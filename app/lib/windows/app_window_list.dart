@@ -5,6 +5,7 @@ import 'package:agent_orchestration/product_name.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/windows/app_window_page.dart';
 import 'package:agent_orchestration/windows/native_windows.dart';
 import 'package:agent_orchestration/windows/open_app_window.dart';
@@ -13,7 +14,7 @@ import 'package:agent_orchestration/windows/run_window_opener.dart';
 const NativeWindowShape mainWindowShape = NativeWindowShape(
   title: productName,
   size: Size(1280, 800),
-  smallestSize: Size(640, 480),
+  smallestSize: Size(LayoutSize.mediumMinimumWidth, 480),
 );
 const Size runWindowSize = Size(480, 720);
 const Size smallestRunWindowSize = Size(360, 420);

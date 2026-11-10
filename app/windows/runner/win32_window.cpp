@@ -17,6 +17,10 @@ constexpr const wchar_t kGetPreferredBrightnessRegKey[] =
   L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
 constexpr const wchar_t kGetPreferredBrightnessRegValue[] = L"AppsUseLightTheme";
 
+constexpr int kMinimumWindowWidth = 768;
+constexpr int kMinimumWindowHeight = 480;
+constexpr double kStandardDpi = 96.0;
+
 static int g_active_window_count = 0;
 
 using EnableNonClientDpiScaling = BOOL __stdcall(HWND hwnd);
@@ -174,6 +178,16 @@ Win32Window::MessageHandler(HWND hwnd,
       SetWindowPos(hwnd, nullptr, newRectSize->left, newRectSize->top, newWidth,
                    newHeight, SWP_NOZORDER | SWP_NOACTIVATE);
 
+      return 0;
+    }
+    case WM_GETMINMAXINFO: {
+      auto size_limits = reinterpret_cast<MINMAXINFO*>(lparam);
+      double scale_factor =
+          FlutterDesktopGetDpiForHWND(hwnd) / kStandardDpi;
+      size_limits->ptMinTrackSize.x =
+          Scale(kMinimumWindowWidth, scale_factor);
+      size_limits->ptMinTrackSize.y =
+          Scale(kMinimumWindowHeight, scale_factor);
       return 0;
     }
     case WM_SIZE: {

@@ -16,6 +16,8 @@ static const char kDeleteEventSignal[] = "delete-event";
 static const char kFirstFrameSignal[] = "first-frame";
 static const int kDefaultWindowWidth = 1280;
 static const int kDefaultWindowHeight = 720;
+static const int kMinimumWindowWidth = 768;
+static const int kMinimumWindowHeight = 480;
 
 struct _MyApplication {
   GtkApplication parent_instance;
@@ -79,6 +81,8 @@ static void my_application_activate(GApplication* application) {
 
   gtk_window_set_default_size(window, kDefaultWindowWidth,
                               kDefaultWindowHeight);
+  gtk_widget_set_size_request(GTK_WIDGET(window), kMinimumWindowWidth,
+                              kMinimumWindowHeight);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(

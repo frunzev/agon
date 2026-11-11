@@ -121,7 +121,7 @@ void main() {
   );
 
   testWidgets(
-    'test_approvals_property_deny_from_the_list_pushes_nothing',
+    'test_approvals_property_deny_on_the_run_page_pushes_nothing',
     (WidgetTester tester) async {
       final RealStack stack = await RealStack.openWithAccount(tester);
       final RunnerDevice runner = await pairRunnerWithProject(
@@ -135,18 +135,7 @@ void main() {
       final String pushRowTitle = describePushRowTitle(push);
       final String pushDialogTitle = describePushDialogTitle(push);
 
-      await openRailSection(
-        tester,
-        label: 'Approvals',
-        pageTitle: 'Approvals',
-      );
-      await waitUntilShown(tester, find.text(pushRowTitle));
-      expect(find.text('1 waiting. It needs your approval.'), findsOneWidget);
-      await tapAndWait(
-        tester,
-        find.text(pushRowTitle),
-        expected: find.text(pushDialogTitle),
-      );
+      await waitUntilShown(tester, find.text(pushDialogTitle));
       await tapWhenShown(tester, find.text('Deny'));
       await waitUntilGone(tester, find.text(pushDialogTitle));
       await waitUntilRunStatus(

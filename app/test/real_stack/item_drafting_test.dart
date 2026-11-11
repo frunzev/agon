@@ -10,6 +10,7 @@ import 'package:agent_orchestration/bridge/commands/task_commands.dart'
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/screens/new_items/draft_with_agent_button.dart';
+import 'package:agent_orchestration/screens/new_items/new_item_screen.dart';
 import 'package:agent_orchestration/screens/new_items/new_item_texts.dart';
 import 'package:agent_orchestration/screens/workflow_builder/workflow_change_chat.dart';
 
@@ -100,7 +101,11 @@ void main() {
       );
       await _openNewTaskChat(tester, stack);
 
-      await tester.enterText(find.byType(TextField).first, _wish);
+      final Finder wishField = find.descendant(
+        of: find.byType(NewItemScreen),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(wishField.first, _wish);
       await tapAndWait(
         tester,
         find.text('Draft task'),

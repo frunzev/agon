@@ -155,7 +155,7 @@ void main() {
         title: _readableLogTitle,
         status: node.RunStatus.done,
       );
-      await waitUntilShown(tester, find.textContaining(_saidLine));
+      await waitUntilShown(tester, find.textContaining(agentFinishedReply));
       final node.Run finished = await askNode(
         tester,
         () => readLatestNodeRun(stack, _readableLogTitle),

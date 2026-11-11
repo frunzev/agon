@@ -16,7 +16,6 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/qr_code_scanner.dart';
 import 'package:agent_orchestration/data/repository/agent_login_repository.dart';
 import 'package:agent_orchestration/data/repository/approval_repository.dart';
-import 'package:agent_orchestration/data/repository/audit_repository.dart';
 import 'package:agent_orchestration/data/repository/chat_repository.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/file_repository.dart';
@@ -65,7 +64,6 @@ AppDependencies replaceRepositories(
   SkillRepository? skillRepository,
   RuleRepository? ruleRepository,
   PairingRepository? pairingRepository,
-  AuditRepository? auditRepository,
   FileRepository? fileRepository,
   DeviceRepository? deviceRepository,
   RunnerRepository? runnerRepository,
@@ -91,7 +89,6 @@ AppDependencies replaceRepositories(
     agentLoginRepository: agentLoginRepository ?? base.agentLoginRepository,
     deviceRepository: deviceRepository ?? base.deviceRepository,
     pairingRepository: pairingRepository ?? base.pairingRepository,
-    auditRepository: auditRepository ?? base.auditRepository,
     fileRepository: fileRepository ?? base.fileRepository,
     itemDraftRepository: itemDraftRepository ?? base.itemDraftRepository,
     qrCodeScanner: qrCodeScanner ?? base.qrCodeScanner,

@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/account_values.dart';
 import 'package:agent_orchestration/bridge/codecs/agent_login_values.dart';
-import 'package:agent_orchestration/bridge/codecs/audit_values.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/pairing_values.dart';
 import 'package:agent_orchestration/bridge/codecs/person_step_values.dart';
@@ -52,14 +51,6 @@ const List<ConstructorRow> accountConstructorRows = <ConstructorRow>[
       decode: AgentLoginStatusView.fromJson,
     ),
     rebuild: _rebuildAgentLoginStatusView,
-  ),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'audit_entry_view',
-      buildJson: randomAuditEntryJson,
-      decode: AuditEntryView.fromJson,
-    ),
-    rebuild: _rebuildAuditEntryView,
   ),
   ConstructorRow(
     encodable: EncodableRow(
@@ -145,11 +136,6 @@ const List<EncodableRow> accountEncodableRows = <EncodableRow>[
     buildJson: randomAgentLoginJson,
     decode: AgentLoginView.fromJson,
   ),
-  EncodableRow(
-    typeName: 'audit_view',
-    buildJson: randomAuditViewJson,
-    decode: AuditView.fromJson,
-  ),
 ];
 
 Object? randomJoinWaitingJson(Random random) {
@@ -229,19 +215,6 @@ JsonEncodable _rebuildAgentLoginStatusView(JsonEncodable value) {
   return AgentLoginStatusView(
     claudeLogin: status.claudeLogin,
     containerCredential: status.containerCredential,
-  );
-}
-
-JsonEncodable _rebuildAuditEntryView(JsonEncodable value) {
-  final AuditEntryView entry = value as AuditEntryView;
-  return AuditEntryView(
-    index: entry.index,
-    at: entry.at,
-    deviceId: entry.deviceId,
-    event: entry.event,
-    detail: entry.detail,
-    previousHash: entry.previousHash,
-    hash: entry.hash,
   );
 }
 

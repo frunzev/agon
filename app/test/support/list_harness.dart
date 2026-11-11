@@ -9,7 +9,6 @@ import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
-import 'package:agent_orchestration/data/models/audit.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
@@ -151,13 +150,6 @@ AppDependencies buildDependenciesWithRunners(List<Runner> runners) {
       thisDeviceOffers: null,
       thisRunnerProblem: null,
     ),
-  );
-}
-
-AppDependencies buildDependenciesWithAuditEntries(List<AuditEntry> entries) {
-  return replaceRepositories(
-    buildGalleryDependencies(),
-    auditRepository: FakeAuditRepository(entries: entries),
   );
 }
 

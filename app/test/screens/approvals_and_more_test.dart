@@ -61,7 +61,7 @@ void main() {
         'Reusable chains of agents',
         'Instructions agents can follow',
         'What every agent must follow',
-        'App server, commands, audit log',
+        'App server, commands, protected files',
         'Devices',
         'Runners, servers and pairing',
         'Switch workspace',

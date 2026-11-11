@@ -107,7 +107,5 @@ Type sectionTypeOfTab(SettingsTab tab) {
       return WorkspaceApprovalPolicySection;
     case SettingsTab.protectedFiles:
       return ProtectedFilesSection;
-    case SettingsTab.auditLog:
-      return AuditLogTab;
   }
 }

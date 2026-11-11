@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/bridge/codecs/approval_views.dart';
-import 'package:agent_orchestration/bridge/codecs/audit_values.dart';
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart';
 import 'package:agent_orchestration/bridge/codecs/change_values.dart';
 import 'package:agent_orchestration/bridge/codecs/device_values.dart';
@@ -62,15 +61,6 @@ const List<_CountFields> _countFields = <_CountFields>[
     RunProgress.fromJson,
     <String>['number', 'step_count'],
   ),
-  _CountFields(
-    'audit_entry_view',
-    randomAuditEntryJson,
-    AuditEntryView.fromJson,
-    <String>['index'],
-  ),
-  _CountFields('audit_view', randomAuditViewJson, AuditView.fromJson, <String>[
-    'entry_count',
-  ]),
   _CountFields(
     'task_summary',
     randomTaskSummaryJson,

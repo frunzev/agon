@@ -51,7 +51,6 @@ const List<String> nodeCommandNames = <String>[
   'create_workspace',
   'add_device_to_workspace',
   'remove_device_from_workspace',
-  'list_audit',
   'set_protected_files',
   'reset_protected_files',
   'list_projects',

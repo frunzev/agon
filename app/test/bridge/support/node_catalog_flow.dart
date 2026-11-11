@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/bridge/codecs/approval_values.dart';
 import 'package:agent_orchestration/bridge/codecs/approval_views.dart';
-import 'package:agent_orchestration/bridge/codecs/audit_values.dart';
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart';
 import 'package:agent_orchestration/bridge/codecs/device_values.dart';
 import 'package:agent_orchestration/bridge/codecs/library_values.dart';
@@ -45,14 +44,11 @@ Future<void> expectNodeCatalogFlow({
   final ApprovalsView approvals = await channel.execute(
     const ListApprovalsCommand(),
   );
-  final AuditView audit = await channel.execute(const ListAuditCommand());
 
   expect(devices.single.device.id, deviceId);
   expect(devices.single.isThisDevice, isTrue);
   expect(runners.runners, isEmpty);
   expect(approvals.waitingCount, 0);
-  expect(audit.intact, isTrue);
-  expect(audit.entries.length, audit.entryCount);
 }
 
 Future<Project> _expectProjectListed(

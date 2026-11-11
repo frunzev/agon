@@ -31,11 +31,6 @@ const List<CommandMemberRow> deviceFieldlessCommandRows = <CommandMemberRow>[
     commandName: 'list_workspaces',
     construct: _constructListWorkspaces,
   ),
-  CommandMemberRow(
-    typeName: 'list_audit_command',
-    commandName: 'list_audit',
-    construct: _constructListAudit,
-  ),
 ];
 
 const List<CommandMemberRow> deviceFieldCommandRows = <CommandMemberRow>[
@@ -94,9 +89,6 @@ CommandConstruction _constructListWorkspaces(Random random) {
   return constructWithoutFields(const ListWorkspacesCommand());
 }
 
-CommandConstruction _constructListAudit(Random random) {
-  return constructWithoutFields(const ListAuditCommand());
-}
 
 CommandConstruction _constructCreateApproval(Random random) {
   final RunId? runId = random.nextBool() ? randomRunId(random) : null;

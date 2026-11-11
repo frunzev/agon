@@ -12,7 +12,6 @@ const List<String> _designTabLabels = <String>[
   'Server',
   'Commands and pushes',
   'Protected files',
-  'Audit log',
 ];
 const String _protectedFilesTitle = 'Protected files';
 

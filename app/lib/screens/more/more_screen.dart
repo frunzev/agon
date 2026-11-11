@@ -59,7 +59,7 @@ class MoreScreen extends StatelessWidget {
             ),
             _buildRow(
               title: 'Settings',
-              subtitle: 'App server, commands, audit log',
+              subtitle: 'App server, commands, protected files',
               route: const SectionRoute(AppSection.settings),
             ),
             _buildRow(

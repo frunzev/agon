@@ -21,7 +21,6 @@ const List<String> _designTabLabels = <String>[
   'Server',
   'Commands and pushes',
   'Protected files',
-  'Audit log',
 ];
 
 AppButton _readDeleteButton(WidgetTester tester) {
@@ -47,8 +46,6 @@ void main() {
         final WorkspaceSettingsScreen screen = WorkspaceSettingsScreen(
           workspaceRepository: dependencies.workspaceRepository,
           deviceRepository: dependencies.deviceRepository,
-          auditRepository: dependencies.auditRepository,
-          clock: dependencies.clock,
           navigation: navigation,
           runnerPresence: hasPresence ? recorded.presence : null,
           key: key,
@@ -56,8 +53,6 @@ void main() {
 
         expect(screen.workspaceRepository, dependencies.workspaceRepository);
         expect(screen.deviceRepository, dependencies.deviceRepository);
-        expect(screen.auditRepository, dependencies.auditRepository);
-        expect(screen.clock, dependencies.clock);
         expect(screen.navigation, navigation);
         expect(screen.runnerPresence == null, !hasPresence);
         expect(screen.key, key);
@@ -73,8 +68,6 @@ void main() {
       final WorkspaceSettingsScreen screen = WorkspaceSettingsScreen(
         workspaceRepository: dependencies.workspaceRepository,
         deviceRepository: dependencies.deviceRepository,
-        auditRepository: dependencies.auditRepository,
-        clock: dependencies.clock,
         navigation: AppNavigation(initialRoute: settingsRoute),
         runnerPresence: null,
       );
@@ -118,8 +111,6 @@ void main() {
       final WorkspaceSettingsScreen screen = WorkspaceSettingsScreen(
         workspaceRepository: dependencies.workspaceRepository,
         deviceRepository: dependencies.deviceRepository,
-        auditRepository: dependencies.auditRepository,
-        clock: dependencies.clock,
         navigation: AppNavigation(initialRoute: settingsRoute),
         runnerPresence: null,
       );

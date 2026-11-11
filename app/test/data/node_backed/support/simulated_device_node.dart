@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:math';
 
 import '../../../bridge/support/node_json_primitives.dart';
-import '../../../bridge/support/random_account_json.dart';
 import '../../../bridge/support/random_catalog_json.dart';
 import '../../../bridge/support/scripted_node_transport.dart';
 import 'simulated_server_group.dart';
@@ -24,8 +23,6 @@ const String _alreadyMemberRefusal =
 const String _missingKeyRefusal = 'this device holds no key for workspace';
 const String _notMemberRefusal =
     'the app server answered 404: the workspace member was not found';
-const String _genesisHash =
-    '0000000000000000000000000000000000000000000000000000000000000000';
 
 final class SimulatedDeviceNode {
   SimulatedDeviceNode({required this.thisDeviceId});
@@ -33,9 +30,7 @@ final class SimulatedDeviceNode {
   final String thisDeviceId;
   final Map<String, WireRecord> devices = <String, WireRecord>{};
   final Map<String, WireRecord> runners = <String, WireRecord>{};
-  final List<WireRecord> auditChain = <WireRecord>[];
   final List<String> receivedCommands = <String>[];
-  bool isAuditIntact = true;
   String? peerProblem;
   String? runnerProblem;
   WireRecord? runnerSettings;
@@ -57,7 +52,6 @@ final class SimulatedDeviceNode {
       'pause_runner' => _setAccepting(command, isAccepting: false),
       'resume_runner' => _setAccepting(command, isAccepting: true),
       'choose_agent_offers' => _chooseAgentOffers(command),
-      'list_audit' => encodeSuccessReply(_listAudit()),
       'status' => encodeSuccessReply(_readStatus()),
       _ => encodeErrorReply('unknown command: $name'),
     };
@@ -77,12 +71,6 @@ final class SimulatedDeviceNode {
     runner['device_id'] = deviceId;
     runners[deviceId] = runner;
     return deviceId;
-  }
-
-  void appendAuditEntry(Random random) {
-    final WireRecord entry = randomAuditEntryJson(random);
-    entry['index'] = auditChain.length;
-    auditChain.add(entry);
   }
 
   List<Object?> _listDevices() {
@@ -221,18 +209,6 @@ final class SimulatedDeviceNode {
       },
       'runner_settings': runnerSettings,
       'app_servers': describeStandaloneServer(),
-    };
-  }
-
-  WireRecord _listAudit() {
-    final String headHash = auditChain.isEmpty
-        ? _genesisHash
-        : auditChain.last['hash']! as String;
-    return <String, Object?>{
-      'entries': auditChain,
-      'entry_count': auditChain.length,
-      'head_hash': headHash,
-      'intact': isAuditIntact,
     };
   }
 }

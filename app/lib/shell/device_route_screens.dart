@@ -23,8 +23,6 @@ Widget buildSettingsScreen({
   return WorkspaceSettingsScreen(
     workspaceRepository: dependencies.workspaceRepository,
     deviceRepository: dependencies.deviceRepository,
-    auditRepository: dependencies.auditRepository,
-    clock: dependencies.clock,
     navigation: navigation,
     runnerPresence: dependencies.runnerPresence,
   );

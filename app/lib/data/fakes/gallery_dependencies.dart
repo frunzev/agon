@@ -6,7 +6,6 @@ import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/fakes/fake_task_work.dart';
 import 'package:agent_orchestration/data/fakes/fake_workspace_contents.dart';
 import 'package:agent_orchestration/data/gallery/gallery_approvals.dart';
-import 'package:agent_orchestration/data/gallery/gallery_audit.dart';
 import 'package:agent_orchestration/data/gallery/gallery_chat.dart';
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/gallery/gallery_files.dart';
@@ -182,7 +181,6 @@ AppDependencies buildGalleryDependencies() {
       joinOutcome: galleryPairingOutcome,
       startedPairingRendezvousProblem: null,
     ),
-    auditRepository: FakeAuditRepository(entries: galleryAuditEntries),
     fileRepository: FakeFileRepository(
       sources: galleryFileSources,
       files: galleryRepositoryFiles,

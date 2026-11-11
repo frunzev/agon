@@ -3,13 +3,11 @@ import 'dart:math';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/gallery/gallery_audit.dart';
 import 'package:agent_orchestration/data/gallery/gallery_chat.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_library.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
-import 'package:agent_orchestration/data/models/audit.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -20,13 +18,9 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 
 import '../support/app_harness.dart';
-import '../support/form_finders.dart';
 import '../support/list_harness.dart';
 import '../support/random_inputs.dart';
 
-const String _auditMessage =
-    'Pairings, signed workflows and other changes show up here, each signed '
-    'by the device that made it.';
 const String _repositoriesMessage =
     "Add a repo so this project's tasks have code to work on.";
 const String _tokenNote =
@@ -71,40 +65,6 @@ void main() {
       }
     },
   );
-
-  testWidgets('test_audit_log_tab_property_empty_only_without_entries', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(7202);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<AuditEntry> entries = pickRandomRecords(
-        random,
-        galleryAuditEntries,
-      );
-      await pumpApp(
-        tester,
-        size: pickOne(random, _sizes),
-        route: const SectionRoute(AppSection.settings),
-        dependencies: buildDependenciesWithAuditEntries(entries),
-      );
-      await tapVisible(tester, find.text('Audit log'));
-      await pumpFrames(tester);
-
-      expect(
-        find.text('Nothing logged yet'),
-        entries.isEmpty ? findsOneWidget : findsNothing,
-      );
-      expect(
-        find.text(_auditMessage),
-        entries.isEmpty ? findsOneWidget : findsNothing,
-      );
-      expect(
-        find.text('The log is intact'),
-        entries.isNotEmpty ? findsOneWidget : findsNothing,
-      );
-    }
-  });
 
   testWidgets('test_project_screen_property_empty_only_without_repositories', (
     WidgetTester tester,

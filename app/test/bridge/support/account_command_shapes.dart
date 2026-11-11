@@ -167,13 +167,6 @@ const List<CommandShape> accountCommandShapes = <CommandShape>[
     buildReplyJson: buildNoReply,
     encodeReply: encodeNoReply,
   ),
-  CommandShape(
-    commandName: 'list_audit',
-    argumentFields: <String>{},
-    buildCommand: _buildListAudit,
-    buildReplyJson: randomAuditViewJson,
-    encodeReply: encodeValueReply,
-  ),
 ];
 
 NodeCommand<Object?> _buildStatus(Random random) => const StatusCommand();
@@ -280,10 +273,6 @@ NodeCommand<Object?> _buildRemoveDeviceFromWorkspace(Random random) {
     workspaceId: randomWorkspaceId(random),
     deviceId: randomDeviceId(random),
   );
-}
-
-NodeCommand<Object?> _buildListAudit(Random random) {
-  return const ListAuditCommand();
 }
 
 Object? _randomDeviceViewsJson(Random random) {

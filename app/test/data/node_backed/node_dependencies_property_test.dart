@@ -74,7 +74,6 @@ List<Object> _listRepositories(AppDependencies app) {
     app.agentLoginRepository,
     app.deviceRepository,
     app.pairingRepository,
-    app.auditRepository,
     app.fileRepository,
     app.itemDraftRepository,
   ];

@@ -1,6 +1,5 @@
 export 'fakes/fake_agent_login_repository.dart';
 export 'fakes/fake_approval_repository.dart';
-export 'fakes/fake_audit_repository.dart';
 export 'fakes/fake_chat_repository.dart';
 export 'fakes/fake_device_repository.dart';
 export 'fakes/fake_file_repository.dart';

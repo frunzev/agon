@@ -182,24 +182,3 @@ Map<String, Object?> randomEventsResponseJson(Random random) {
     'latest_sequence': randomCount(random),
   };
 }
-
-Map<String, Object?> randomAuditEntryJson(Random random) {
-  return <String, Object?>{
-    'index': randomCount(random),
-    'at': randomMomentText(random),
-    'device_id': randomDeviceIdText(random),
-    'event': randomText(random),
-    'detail': randomOptional(random, randomText),
-    'previous_hash': randomText(random),
-    'hash': randomText(random),
-  };
-}
-
-Map<String, Object?> randomAuditViewJson(Random random) {
-  return <String, Object?>{
-    'entries': randomListOf(random, randomAuditEntryJson),
-    'entry_count': randomCount(random),
-    'head_hash': randomText(random),
-    'intact': random.nextBool(),
-  };
-}

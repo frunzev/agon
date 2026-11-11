@@ -78,9 +78,6 @@ NodeDependencies buildNodeDependencies({
       NodeBackedApprovalRepository(channel: channel);
   final NodeBackedPersonStepRepository personStepRepository =
       NodeBackedPersonStepRepository(channel: channel);
-  final NodeBackedAuditRepository auditRepository = NodeBackedAuditRepository(
-    channel: channel,
-  );
 
   final AppDependencies app = AppDependencies(
     clock: clock,
@@ -110,7 +107,6 @@ NodeDependencies buildNodeDependencies({
       pollInterval: _pairingPollInterval,
       runnerLabels: _labelsOfAClientOnlyNode,
     ),
-    auditRepository: auditRepository,
     fileRepository: NodeBackedFileRepository(channel: channel),
     itemDraftRepository: NodeBackedItemDraftRepository(
       channel: channel,
@@ -135,7 +131,6 @@ NodeDependencies buildNodeDependencies({
       runnerRepository,
       approvalRepository,
       personStepRepository,
-      auditRepository,
     ],
     retryDelay: _serverRetryInterval,
     recheckAppServer: workspaceRepository.retryAppServer,

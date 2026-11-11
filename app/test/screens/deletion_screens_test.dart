@@ -184,7 +184,7 @@ void main() {
         dependencies: buildGalleryDependencies(),
       );
 
-      await tapVisible(tester, find.text('Audit log'));
+      await tapVisible(tester, find.text('Protected files'));
       await pumpFrames(tester);
 
       expect(

@@ -4,7 +4,6 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
-import 'package:agent_orchestration/data/models/audit.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
@@ -172,10 +171,6 @@ void main() {
     }
     for (final Runner runner in dependencies.runnerRepository.listRunners()) {
       dependencies.deviceRepository.findDevice(runner.deviceId);
-    }
-    for (final AuditEntry entry
-        in dependencies.auditRepository.listEntries()) {
-      dependencies.deviceRepository.findDevice(entry.deviceId);
     }
     final bool listsThisDevice = group.members.any(
       (AppServerMember member) =>

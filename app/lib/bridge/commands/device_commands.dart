@@ -1,5 +1,4 @@
 import 'package:agent_orchestration/bridge/codecs/approval_values.dart';
-import 'package:agent_orchestration/bridge/codecs/audit_values.dart';
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart';
@@ -178,17 +177,4 @@ final class RemoveDeviceFromWorkspaceCommand implements NodeCommand<void> {
 
   @override
   void decodeReply(Object? okValue) => decodeNothing(okValue);
-}
-
-final class ListAuditCommand implements NodeCommand<AuditView> {
-  const ListAuditCommand();
-
-  @override
-  String get name => 'list_audit';
-
-  @override
-  JsonObject get arguments => noArguments;
-
-  @override
-  AuditView decodeReply(Object? okValue) => AuditView.fromJson(okValue);
 }

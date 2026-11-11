@@ -11,7 +11,6 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
-import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
 import 'package:agent_orchestration/widgets/notice_banner.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
 import 'package:agent_orchestration/widgets/tab_strip.dart';
@@ -72,12 +71,6 @@ List<double> _measureServerDownGaps(WidgetTester tester) {
   return <double>[_gapBetween(banner, members)];
 }
 
-List<double> _measureAuditGaps(WidgetTester tester) {
-  final Rect banner = tester.getRect(find.byType(NoticeBanner));
-  final Rect list = tester.getRect(find.byType(ResponsiveList));
-  return <double>[_gapBetween(banner, list)];
-}
-
 const List<_PageCase> _pageCases = <_PageCase>[
   _PageCase(
     name: 'Server',
@@ -99,13 +92,6 @@ const List<_PageCase> _pageCases = <_PageCase>[
     tab: null,
     buildDependencies: buildDependenciesWithServerDown,
     measureGaps: _measureServerDownGaps,
-  ),
-  _PageCase(
-    name: 'Audit log',
-    section: AppSection.settings,
-    tab: 'Audit log',
-    buildDependencies: buildGalleryDependencies,
-    measureGaps: _measureAuditGaps,
   ),
 ];
 
@@ -178,10 +164,6 @@ void main() {
 
       await _openPage(tester, width: width, pageCase: _pageCases[2]);
       _expectBodyMuted(tester, find.textContaining('Last connected 14:12'));
-
-      await _openPage(tester, width: width, pageCase: _pageCases[3]);
-      _expectBodyMuted(tester, find.textContaining('Latest '));
-      _expectBodyMuted(tester, find.text('14:09'));
     }
   });
 }

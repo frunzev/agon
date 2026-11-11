@@ -2,7 +2,6 @@ import 'package:agent_orchestration/bridge/codecs/drafting_task_views.dart';
 import 'package:agent_orchestration/bridge/codecs/account_values.dart';
 import 'package:agent_orchestration/bridge/codecs/approval_values.dart';
 import 'package:agent_orchestration/bridge/codecs/approval_views.dart';
-import 'package:agent_orchestration/bridge/codecs/audit_values.dart';
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart';
 import 'package:agent_orchestration/bridge/codecs/change_values.dart';
 import 'package:agent_orchestration/bridge/codecs/device_values.dart';
@@ -192,7 +191,6 @@ const List<NodeShape> nodeShapes = <NodeShape>[
     randomEventsResponseJson,
     EventsResponse.fromJson,
   ),
-  NodeShape('audit_view_from_json', randomAuditViewJson, AuditView.fromJson),
   NodeShape(
     'agent_connection_from_json',
     randomAgentConnectionJson,
@@ -263,11 +261,6 @@ const List<NodeShape> nodeShapes = <NodeShape>[
     'change_topic_from_json',
     randomChangeTopicJson,
     ChangeTopic.fromJson,
-  ),
-  NodeShape(
-    'audit_entry_view_from_json',
-    randomAuditEntryJson,
-    AuditEntryView.fromJson,
   ),
   NodeShape(
     'app_server_view_from_json',

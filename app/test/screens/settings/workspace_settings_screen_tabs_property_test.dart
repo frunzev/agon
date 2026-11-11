@@ -22,7 +22,6 @@ import 'support/settings_screen_harness.dart';
 import 'support/start_at_login_harness.dart';
 
 const String _removeLabel = 'Remove';
-const String _intactLogTitle = 'The log is intact';
 
 AppDependencies _buildDependenciesOnDevice(
   Device device, {
@@ -241,7 +240,7 @@ void main() {
   );
 
   testWidgets(
-    'test_build_tab_property_commands_and_audit_tabs_use_their_data',
+    'test_build_tab_property_commands_tab_uses_its_data',
     (WidgetTester tester) async {
       final Random random = seededRandom(311069);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -265,12 +264,6 @@ void main() {
               find.byType(ChoiceListField<ApprovalPolicy>),
             );
         expect(field.selected, policy);
-
-        await selectSettingsTab(tester, SettingsTab.auditLog);
-        expect(
-          findInSettingsScreen(find.text(_intactLogTitle)),
-          findsOneWidget,
-        );
       }
     },
   );

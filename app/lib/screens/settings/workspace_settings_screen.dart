@@ -3,11 +3,9 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/background/runner_presence.dart';
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
-import 'package:agent_orchestration/data/repository/audit_repository.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/device_roles.dart';
@@ -29,8 +27,7 @@ const SectionRoute _projectsRoute = SectionRoute(AppSection.projects);
 enum SettingsTab {
   server('Server'),
   commandsAndPushes('Commands and pushes'),
-  protectedFiles('Protected files'),
-  auditLog('Audit log');
+  protectedFiles('Protected files');
 
   const SettingsTab(this.label);
 
@@ -41,8 +38,6 @@ class WorkspaceSettingsScreen extends StatefulWidget {
   const WorkspaceSettingsScreen({
     required this.workspaceRepository,
     required this.deviceRepository,
-    required this.auditRepository,
-    required this.clock,
     required this.navigation,
     required this.runnerPresence,
     super.key,
@@ -50,8 +45,6 @@ class WorkspaceSettingsScreen extends StatefulWidget {
 
   final WorkspaceRepository workspaceRepository;
   final DeviceRepository deviceRepository;
-  final AuditRepository auditRepository;
-  final Clock clock;
   final AppNavigation navigation;
   final RunnerPresence? runnerPresence;
 
@@ -173,12 +166,6 @@ class _WorkspaceSettingsScreenState extends State<WorkspaceSettingsScreen> {
         return ProtectedFilesSection(
           key: ValueKey<WorkspaceId>(workspace.id),
           workspaceRepository: widget.workspaceRepository,
-        );
-      case SettingsTab.auditLog:
-        return AuditLogTab(
-          auditRepository: widget.auditRepository,
-          deviceRepository: widget.deviceRepository,
-          clock: widget.clock,
         );
     }
   }

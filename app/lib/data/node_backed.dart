@@ -5,7 +5,6 @@ export 'node_backed/current_workspace_lookup.dart';
 export 'node_backed/fetch_sequence.dart';
 export 'node_backed/node_backed_agent_login_repository.dart';
 export 'node_backed/node_backed_approval_repository.dart';
-export 'node_backed/node_backed_audit_repository.dart';
 export 'node_backed/node_backed_chat_repository.dart';
 export 'node_backed/node_backed_device_repository.dart';
 export 'node_backed/node_backed_file_repository.dart';

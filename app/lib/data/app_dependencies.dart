@@ -4,7 +4,6 @@ import 'package:agent_orchestration/data/folder_picker.dart';
 import 'package:agent_orchestration/data/qr_code_scanner.dart';
 import 'package:agent_orchestration/data/repository/agent_login_repository.dart';
 import 'package:agent_orchestration/data/repository/approval_repository.dart';
-import 'package:agent_orchestration/data/repository/audit_repository.dart';
 import 'package:agent_orchestration/data/repository/chat_repository.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/file_repository.dart';
@@ -37,7 +36,6 @@ final class AppDependencies {
     required this.agentLoginRepository,
     required this.deviceRepository,
     required this.pairingRepository,
-    required this.auditRepository,
     required this.fileRepository,
     required this.itemDraftRepository,
     required this.qrCodeScanner,
@@ -60,7 +58,6 @@ final class AppDependencies {
   final AgentLoginRepository agentLoginRepository;
   final DeviceRepository deviceRepository;
   final PairingRepository pairingRepository;
-  final AuditRepository auditRepository;
   final FileRepository fileRepository;
   final ItemDraftRepository itemDraftRepository;
   final QrCodeScanner qrCodeScanner;

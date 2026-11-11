@@ -3,12 +3,14 @@ use std::time::Duration;
 use serde_json::json;
 use tempfile::TempDir;
 
-use crate::backup_group::{BackupGroup, PairedDevice, revoke_device};
-use crate::hosting_desk::{
+use crate::hosting_properties::backup_group::{
+    BackupGroup, PairedDevice, revoke_device,
+};
+use crate::hosting_properties::hosting_desk::{
     hosting_configuration, keep_data_in_target, keeping_configuration,
     stop_and_keep_data,
 };
-use crate::logged_host::LoggedHost;
+use crate::hosting_properties::logged_host::LoggedHost;
 use crate::support::hosting_steps::{
     HOSTED_WORKSPACE_NAME, HOSTING_DEVICE_NAME, HostingDevice, pick_free_port,
 };

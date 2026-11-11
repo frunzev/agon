@@ -3,7 +3,9 @@ use std::time::Duration;
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::silent_server::{HeldConnection, SilentServer};
+use crate::local_join_attempt_properties::silent_server::{
+    HeldConnection, SilentServer,
+};
 use crate::support::code_join_retries::join_until_a_server_accepts;
 use crate::support::hosting_steps::{
     NO_SERVER_ACCEPTED_CODE, start_hosting_device,

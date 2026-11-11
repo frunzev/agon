@@ -8,9 +8,11 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::gemini_lines::{finished_line, message_line, speech_lines};
-use crate::gemini_reading::read_gemini;
-use crate::stream_support::{strip_tool_calls, used_tool};
+use crate::agent_streams::gemini_lines::{
+    finished_line, message_line, speech_lines,
+};
+use crate::agent_streams::stream_support::{strip_tool_calls, used_tool};
+use crate::hub_files_and_terminal_properties::gemini_reading::read_gemini;
 
 const TERMINAL_CODES: [&str; 5] = [
     "\u{1b}[31m",

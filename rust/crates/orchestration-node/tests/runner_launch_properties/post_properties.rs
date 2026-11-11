@@ -5,7 +5,7 @@ use orchestration_runner::runner_server::RunnerServer;
 use proptest::prelude::*;
 use uuid::Uuid;
 
-use crate::server_desk::{
+use crate::runner_launch_properties::server_desk::{
     DETAILS_PATTERN, NO_ACCOUNT, SERVER_CASES, chat_event,
     missing_claim_reason, open_accountless_runner, read_chat_texts,
     server_desk,

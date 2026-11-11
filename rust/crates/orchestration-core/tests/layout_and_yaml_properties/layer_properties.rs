@@ -4,13 +4,17 @@ use orchestration_core::workflow_layout::lay_out_workflow;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::dag_strategies::{forked_dag_workflow, shuffle_storage};
-use crate::layer_model::{
+use crate::fork_lane_layout_properties::dag_strategies::{
+    forked_dag_workflow, shuffle_storage,
+};
+use crate::layout_and_yaml_properties::layer_model::{
     expect_rows, find_vertical, list_agent_ids, list_positions,
     list_verticals, row_vertical,
 };
-use crate::layout_reading::{hostile_workflow, is_same_coordinate};
 use crate::routing_fixtures::{connect, routing_workflow};
+use crate::workflow_graph_properties::layout_reading::{
+    hostile_workflow, is_same_coordinate,
+};
 use crate::workflow_strategies::{agent_identifier, workflow_from_parts};
 
 const MISSING_STEP_BASE: u128 = 1_000;

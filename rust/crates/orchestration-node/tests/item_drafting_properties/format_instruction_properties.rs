@@ -7,8 +7,10 @@ use orchestration_node::item_drafting::{
 };
 use proptest::prelude::*;
 
-use crate::drafting_texts::{break_every_text, broken_text_strategy};
-use crate::prompt_instructions::{
+use crate::item_drafting_properties::drafting_texts::{
+    break_every_text, broken_text_strategy,
+};
+use crate::item_drafting_properties::prompt_instructions::{
     REPLY_OPENING, cut_instructions, find_field_line, list_field_names,
     render_instructions,
 };

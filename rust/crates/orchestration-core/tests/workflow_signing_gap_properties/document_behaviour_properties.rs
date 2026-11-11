@@ -7,9 +7,9 @@ use proptest::collection::{btree_set, vec};
 use proptest::prelude::*;
 
 use crate::branching_strategies::{branching_plan, build_branching_workflow};
-use crate::document_connection_reading::read_document_connections;
 use crate::routing_fixtures::{connect, routing_agent, routing_workflow};
-use crate::signing_gap_support::{
+use crate::workflow_signing_gap_properties::document_connection_reading::read_document_connections;
+use crate::workflow_signing_gap_properties::signing_gap_support::{
     agent_count, candidate_count, list_candidate_connections,
     list_named_connections, pick_connections,
 };

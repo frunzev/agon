@@ -3,9 +3,9 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
-use crate::command_builders::create_workflow_command;
-use crate::drafting_desk::{DraftingDesk, open_desk_or_panic};
-use crate::test_device::{fail, read_text};
+use crate::support::command_builders::create_workflow_command;
+use crate::support::drafting_desk::{DraftingDesk, open_desk_or_panic};
+use crate::support::test_device::{fail, read_text};
 
 const DRAFTING_CASES: u32 = 2;
 const PLANNING_AGENT_ID: &str = "00000000-0000-0000-0000-000000000011";

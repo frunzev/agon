@@ -4,7 +4,7 @@ use orchestration_node::code_rendezvous::decode_rendezvous_record;
 use proptest::prelude::*;
 use proptest::sample::Index;
 
-use crate::rendezvous_records::{
+use crate::reply_and_host_properties::rendezvous_records::{
     DIRECT_PREFIX, EXPIRY_PREFIX, SERVER_PREFIX, decode_problem,
     describe_malformed_field, live_record_strategy, recorded_direct_addresses,
     shuffled_live_record_strategy,

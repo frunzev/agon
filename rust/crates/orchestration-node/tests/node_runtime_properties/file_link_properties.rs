@@ -9,9 +9,11 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::fake_runner::RunnerAnswer;
-use crate::file_questions::{FILE_LISTING_NAMES, file_question};
-use crate::forged_workspace::{
+use crate::command_handler_properties::file_questions::{
+    FILE_LISTING_NAMES, file_question,
+};
+use crate::node_runtime_properties::fake_runner::RunnerAnswer;
+use crate::node_runtime_properties::forged_workspace::{
     HolderDesk, TAMPERINGS, UNTRUSTED_ADDRESS_END, open_holder_desk,
 };
 use crate::support::test_device::{fail, read_text};

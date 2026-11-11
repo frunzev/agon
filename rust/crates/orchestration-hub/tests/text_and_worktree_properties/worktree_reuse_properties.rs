@@ -8,8 +8,8 @@ use orchestration_hub::worktrees::{
 use proptest::prelude::*;
 
 use crate::git_support::commit_file;
-use crate::held_folders::to_case_error;
-use crate::worktree_folders::{
+use crate::hub_files_and_terminal_properties::held_folders::to_case_error;
+use crate::text_and_worktree_properties::worktree_folders::{
     GIT_CASES, REPOSITORY_NAMES, create, create_origins, git, plan_task,
     prepare_folders,
 };

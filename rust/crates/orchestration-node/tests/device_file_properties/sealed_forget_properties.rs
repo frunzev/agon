@@ -4,8 +4,10 @@ use orchestration_node::identity_store::{
 use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
-use crate::device_folder::{create_device_folder, list_file_names};
-use crate::sealed_store_desk::{
+use crate::device_file_properties::device_folder::{
+    create_device_folder, list_file_names,
+};
+use crate::device_file_properties::sealed_store_desk::{
     AGENT_CREDENTIAL_FILE_NAME, PEER_SECRET_FILE_NAME, PeerSecretBytes,
     SEALED_CASE_COUNT, SEALED_IDENTITY_FILE_NAME, StoreKey,
     credential_strategy, identity_strategy, open_sealed_store,

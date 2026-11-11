@@ -3,11 +3,15 @@ use std::collections::BTreeSet;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::handler_desk::{read_problem, uuid_text_strategy};
+use crate::command_handler_properties::handler_desk::{
+    read_problem, uuid_text_strategy,
+};
 use crate::support::command_builders::PROJECT_NAME;
 use crate::support::test_device::{TestDevice, fail, read_text};
-use crate::task_creation_properties::{list_task_views, list_view};
-use crate::work_desk::{
+use crate::work_command_properties::task_creation_properties::{
+    list_task_views, list_view,
+};
+use crate::work_command_properties::work_desk::{
     START_LATER, check_on_workspace, create_task, list_task_runs,
     open_work_place, run_on_run,
 };

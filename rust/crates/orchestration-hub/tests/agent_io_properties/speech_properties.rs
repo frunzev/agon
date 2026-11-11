@@ -4,11 +4,11 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::gemini_lines::{
+use crate::agent_io_properties::log_support::UNICODE_SPACES;
+use crate::agent_streams::gemini_lines::{
     finished_line, message_line, speech_lines, tool_use_line,
 };
-use crate::log_support::UNICODE_SPACES;
-use crate::stream_support::{
+use crate::agent_streams::stream_support::{
     any_tool_detail, read_container_events, strip_tool_calls, used_tool,
 };
 

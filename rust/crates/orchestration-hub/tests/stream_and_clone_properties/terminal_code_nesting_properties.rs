@@ -4,13 +4,15 @@ use proptest::prelude::*;
 use proptest::sample::Index;
 use serde_json::json;
 
+use crate::agent_streams::codex_lines::{completed_line, file_change_item};
+use crate::agent_streams::stream_support::read_container_events;
 use crate::claude_lines::parse_claude;
 use crate::claude_tool_results::{
     ToolOutcome, ToolResultContent, tool_result_line,
 };
-use crate::codex_lines::{completed_line, file_change_item};
-use crate::stream_support::read_container_events;
-use crate::text_shapes::{any_code_placements, any_colour_code, insert_codes};
+use crate::stream_and_clone_properties::text_shapes::{
+    any_code_placements, any_colour_code, insert_codes,
+};
 
 const LARGEST_TEXT_COUNT: usize = 4;
 

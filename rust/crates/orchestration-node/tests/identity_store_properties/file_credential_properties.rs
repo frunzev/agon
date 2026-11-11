@@ -3,10 +3,10 @@ use std::fs;
 use orchestration_node::identity_store::{FileIdentityStore, IdentityStore};
 use proptest::prelude::*;
 
-use crate::store_contract::{
+use crate::identity_store_properties::store_contract::{
     fill_every_secret, full_snapshot_strategy, read_snapshot,
 };
-use crate::store_desk::{
+use crate::identity_store_properties::store_desk::{
     AGENT_CREDENTIAL_FILE_NAME, STORE_CASE_COUNT, SecretKind,
     create_case_folder, credential_strategy, list_file_names, open_file_desk,
 };

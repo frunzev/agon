@@ -10,7 +10,9 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use uuid::Uuid;
 
-use crate::claimant_samples::{describe_verdict, is_trusted_client};
+use crate::runner_host_properties::claimant_samples::{
+    describe_verdict, is_trusted_client,
+};
 use crate::support::file_reader_samples::{
     ADDRESS, READER_KEY, ReaderShape, build_device, project, reader_shape,
     reference,

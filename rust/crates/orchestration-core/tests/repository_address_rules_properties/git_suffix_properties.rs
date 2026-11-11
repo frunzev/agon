@@ -3,7 +3,7 @@ use orchestration_core::repository_address::{
 };
 use proptest::prelude::*;
 
-use crate::address_strategies::{
+use crate::repository_and_run_properties::address_strategies::{
     GIT_SUFFIX, canonical_address, host, path_part,
 };
 

@@ -2,7 +2,7 @@ use orchestration_hub::cached_clones::encode_clone_folder_name;
 use proptest::prelude::*;
 use sha2::{Digest, Sha256};
 
-use crate::clone_name_support::{
+use crate::process_and_cover_properties::clone_name_support::{
     ESCAPE_MARKER, LONGEST_FOLDER_NAME_BYTES, any_address, any_long_address,
     escape_like_today, split_shortened_name,
 };

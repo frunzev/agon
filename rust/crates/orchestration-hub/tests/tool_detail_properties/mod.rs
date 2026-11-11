@@ -1,0 +1,11 @@
+mod tool_detail_support;
+
+mod claude_file_change_properties;
+mod claude_tool_call_properties;
+mod claude_tool_output_properties;
+mod codex_tool_answer_properties;
+mod codex_tool_call_properties;
+mod gemini_tool_detail_properties;
+mod speech_log_properties;
+mod task_folder_path_properties;
+mod tool_detail_log_properties;

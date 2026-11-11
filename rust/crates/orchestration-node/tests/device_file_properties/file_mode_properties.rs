@@ -6,12 +6,12 @@ use orchestration_node::identity_store::{FileIdentityStore, IdentityStore};
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::device_folder::{
+use crate::device_file_properties::device_folder::{
     DeviceFolder, HOSTED_SERVER_FILE_NAME, create_device_folder,
     link_to_outside_file, open_device_files,
 };
-use crate::record_strategies::account_strategy;
-use crate::sealed_store_desk::{
+use crate::device_file_properties::record_strategies::account_strategy;
+use crate::device_file_properties::sealed_store_desk::{
     PEER_SECRET_FILE_NAME, PeerSecretBytes, SEALED_CASE_COUNT, StoreKey,
     credential_strategy, identity_strategy, open_sealed_store,
     read_permission_bits,

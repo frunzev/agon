@@ -2,14 +2,14 @@ use orchestration_hub::agent_event::AgentEvent;
 use orchestration_hub::agent_log::{AgentLogLine, describe_agent_log_lines};
 use proptest::prelude::*;
 
-use crate::agent_reading::parse_agent_line;
-use crate::command_support::any_agent;
-use crate::json_texts::{join_words, reads_as_json};
-use crate::log_support::{
+use crate::agent_io_properties::command_support::any_agent;
+use crate::agent_io_properties::log_support::{
     FAILED_PREFIX, MAXIMUM_LOG_TEXT_CHARACTERS, any_agent_event,
     any_agent_events, any_approval_action, any_event_text, describe_events,
     has_only_kept_controls, is_failure, is_readable,
 };
+use crate::agent_reading::parse_agent_line;
+use crate::json_texts::{join_words, reads_as_json};
 
 fn describe_one_at_a_time(agent_events: &[AgentEvent]) -> Vec<AgentLogLine> {
     let mut log_lines = Vec::new();

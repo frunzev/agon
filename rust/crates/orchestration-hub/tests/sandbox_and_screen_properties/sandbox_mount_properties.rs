@@ -6,7 +6,7 @@ use orchestration_hub::sandbox::{
 };
 use proptest::prelude::*;
 
-use crate::hostile_mounts::{
+use crate::sandbox_and_screen_properties::hostile_mounts::{
     DockerMount, HostileMounts, WORKSPACE, any_hostile_name,
     any_mounts_named_by, any_safe_name, container_options, intended_mounts,
     mount_values, read_mount_like_docker,

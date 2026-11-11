@@ -10,13 +10,13 @@ use orchestration_node::live_link_messages::{
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::fake_runner::RunnerAnswer;
-use crate::support::test_device::fail;
-use crate::watch_desk::{
+use crate::node_runtime_properties::fake_runner::RunnerAnswer;
+use crate::node_runtime_properties::watch_desk::{
     NO_ACTIVE_RUNNER, UNREACHABLE_LINK, change_claimed_step,
     open_unclaimed_desk, open_watch_desk, read_watch_problem,
     watch_claimed_run, watch_run,
 };
+use crate::support::test_device::fail;
 
 const WATCH_CASES: u32 = 2;
 const MOST_WATCHES: usize = 3;

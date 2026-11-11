@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
 
-use crate::command_builders::{PreparedWorkspace, prepare_workspace};
-use crate::test_device::read_text;
+use crate::support::command_builders::{PreparedWorkspace, prepare_workspace};
+use crate::support::test_device::read_text;
 
 pub const TITLE_CASES: u32 = 4;
 const MARKDOWN_POINTER: &str = "/markdown";

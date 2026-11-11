@@ -1,11 +1,11 @@
 use portable_pty::ChildKiller;
 use proptest::prelude::*;
 
-use crate::group_support::{
+use crate::process_and_cover_properties::group_support::{
     StartedLeader, ensure_no_survivors, script_with_members, start_leader,
 };
-use crate::process_support::CaseOutcome;
-use crate::target_folders::fail_with;
+use crate::process_and_cover_properties::process_support::CaseOutcome;
+use crate::process_and_cover_properties::target_folders::fail_with;
 
 const LEAVE_A_MEMBER_AND_EXIT: &str =
     "sleep 30 </dev/null >/dev/null 2>&1 & echo $!; exit 0";

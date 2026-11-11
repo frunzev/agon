@@ -5,8 +5,8 @@ use orchestration_hub::agent_log::{AgentLogLine, describe_agent_log_lines};
 use proptest::collection::vec;
 use proptest::prelude::*;
 
+use crate::agent_streams::stream_support::used_tool;
 use crate::json_texts::{join_words, reads_as_json};
-use crate::stream_support::used_tool;
 
 pub const JSON_LINE: &str = r#"{"type":"assistant"}"#;
 pub const SAID_PREFIX: &str = "Said: ";

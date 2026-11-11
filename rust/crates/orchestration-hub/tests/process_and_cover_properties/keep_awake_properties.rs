@@ -5,7 +5,7 @@ use orchestration_hub::keep_awake::{KeepAwakeError, KeepAwakeGuard};
 use proptest::prelude::*;
 use proptest::sample::Index;
 
-use crate::target_folders::fail_with;
+use crate::process_and_cover_properties::target_folders::fail_with;
 
 const KEEP_AWAKE_CASES: u32 = 4;
 const LARGEST_GUARD_COUNT: usize = 4;

@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::local_search_bound::join_locally_within_search_bound;
+use crate::command_handler_properties::local_search_bound::join_locally_within_search_bound;
 use crate::support::code_join_retries::join_until_a_server_accepts;
 use crate::support::command_builders::prepare_workspace;
 use crate::support::hosting_steps::{

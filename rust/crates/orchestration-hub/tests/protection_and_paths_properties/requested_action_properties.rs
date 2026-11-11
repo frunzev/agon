@@ -2,7 +2,7 @@ use orchestration_hub::command_label::label_shell_command;
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::requested_action_support::{
+use crate::protection_and_paths_properties::requested_action_support::{
     SHORTENED_MARKER, TASK_FOLDER_ITSELF, any_file_tool, any_task_folder,
     any_text_tool, describe, is_one_short_line,
 };

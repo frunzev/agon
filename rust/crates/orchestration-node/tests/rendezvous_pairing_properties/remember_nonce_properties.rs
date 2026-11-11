@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 
-use crate::approver_desk::{
+use crate::rendezvous_pairing_properties::approver_desk::{
     ApproverDesk, DESK_CASES, JoinedPairing, NOT_STARTED_HERE, count_words,
     open_desk_or_panic, read_approver_words, read_joiner_words, read_request,
     start_pairing,

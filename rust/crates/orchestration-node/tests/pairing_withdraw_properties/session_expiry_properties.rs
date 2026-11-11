@@ -4,10 +4,12 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::Value;
 
-use crate::approver_desk::start_pairing;
-use crate::command_device::CommandDevice;
-use crate::skipping_clock_server::SkippingClockServer;
-use crate::slow_board::{SilentBoardDevice, SilentBoardProxy};
+use crate::node_leftover_properties::slow_board::{
+    SilentBoardDevice, SilentBoardProxy,
+};
+use crate::pairing_withdraw_properties::skipping_clock_server::SkippingClockServer;
+use crate::rendezvous_pairing_properties::approver_desk::start_pairing;
+use crate::rendezvous_pairing_properties::command_device::CommandDevice;
 use crate::support::pairing_steps::join_at_address;
 use crate::support::test_device::{TestDevice, fail, read_text};
 

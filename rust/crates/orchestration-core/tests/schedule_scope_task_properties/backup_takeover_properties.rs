@@ -4,11 +4,13 @@ use orchestration_core::server_group::ServerStanding;
 use orchestration_core::server_keeping::{KeeperAction, ProbeAnswer};
 use proptest::prelude::*;
 
-use crate::keeper_situation_support::{
+use crate::schedule_scope_task_properties::keeper_situation_support::{
     MOST_SILENCE_SECONDS, Situation, backup_situation, decide, is_member,
     remembered_leader, seconds, silenced,
 };
-use crate::server_group_support::{join_key, server};
+use crate::schedule_scope_task_properties::server_group_support::{
+    join_key, server,
+};
 
 proptest! {
     #[test]

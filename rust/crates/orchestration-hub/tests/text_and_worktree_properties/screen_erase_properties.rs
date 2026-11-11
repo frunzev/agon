@@ -1,6 +1,8 @@
 use proptest::prelude::*;
 
-use crate::screen_support::{ESCAPE, WIDE_SIZE, show};
+use crate::text_and_worktree_properties::screen_support::{
+    ESCAPE, WIDE_SIZE, show,
+};
 
 const SCREEN_ROWS: usize = WIDE_SIZE.rows as usize;
 

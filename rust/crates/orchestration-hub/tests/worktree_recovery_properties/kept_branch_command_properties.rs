@@ -5,7 +5,9 @@ use orchestration_core::workspace::Repository;
 use orchestration_hub::worktree_plan::{WorktreeLifetime, WorktreePlan};
 use proptest::prelude::*;
 
-use crate::worktree_folders::{CaseResult, REPOSITORY_NAMES};
+use crate::text_and_worktree_properties::worktree_folders::{
+    CaseResult, REPOSITORY_NAMES,
+};
 use crate::worktree_support::{
     any_canonical_address, any_hostile_title, any_lifetime, any_task_id,
     plan_or_fail, repository_at, request_for,

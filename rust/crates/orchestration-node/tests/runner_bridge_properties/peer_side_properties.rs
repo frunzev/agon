@@ -5,8 +5,10 @@ use orchestration_p2p::peer_address::PeerAddress;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::peer_publishing::{read_announcement, wait_for_announcement};
-use crate::peer_side_steps::{
+use crate::node_runtime_properties::peer_publishing::{
+    read_announcement, wait_for_announcement,
+};
+use crate::runner_bridge_properties::peer_side_steps::{
     create_account_on, read_listed_own_address, start_with_account, wait_ticks,
 };
 use crate::support::test_device::{TestDevice, fail};

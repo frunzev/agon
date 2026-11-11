@@ -4,11 +4,11 @@ use orchestration_node::live_link_messages::{FileRequest, RunnerMessage};
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::file_host_fixture::{
+use crate::runner_bridge_properties::file_host_fixture::{
     CRAFTED_FILES, LINK_NAME, MAIN_BRANCH, ODD_BRANCH, ODD_TEXT_NAME,
     file_host,
 };
-use crate::file_host_steps::{
+use crate::runner_bridge_properties::file_host_steps::{
     ask_raw, entry_names, list_folder, own_repository, read_file,
 };
 use crate::support::test_device::fail;

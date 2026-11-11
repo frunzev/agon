@@ -4,14 +4,14 @@ use orchestration_hub::process_group::ProcessGroupLeader;
 use portable_pty::{Child, ChildKiller};
 use proptest::prelude::*;
 
-use crate::group_support::{
+use crate::process_and_cover_properties::group_support::{
     StartedLeader, describe_status, ensure_no_survivors, script_with_members,
     spawn_in_own_group, start_leader, wait_until_finished,
 };
-use crate::process_support::{
+use crate::process_and_cover_properties::process_support::{
     CaseOutcome, finish_within_time_limit, read_process_group,
 };
-use crate::target_folders::fail_with;
+use crate::process_and_cover_properties::target_folders::fail_with;
 
 const GROUP_CASES: u32 = 3;
 const READ_INPUT_PROGRAM: &str = "/bin/cat";

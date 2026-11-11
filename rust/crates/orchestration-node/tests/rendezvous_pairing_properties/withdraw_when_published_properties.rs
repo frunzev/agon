@@ -4,14 +4,14 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
-use crate::approver_desk::{
+use crate::rendezvous_pairing_properties::approver_desk::{
     ApproverDesk, DESK_CASES, JoinedPairing, NOT_STARTED_HERE, PairingEnding,
     open_desk_or_panic, pairing_endings, read_join_state, read_request,
     read_status_problem, start_pairing,
 };
-use crate::at_once::run_at_once;
-use crate::command_device::crossing_relay_choices;
-use crate::pairing_actions::NO_PEER_ENDPOINT;
+use crate::rendezvous_pairing_properties::at_once::run_at_once;
+use crate::rendezvous_pairing_properties::command_device::crossing_relay_choices;
+use crate::rendezvous_pairing_properties::pairing_actions::NO_PEER_ENDPOINT;
 use crate::support::test_device::fail;
 
 const NOBODY_JOINED: &str = "nobody has entered the pairing code yet";

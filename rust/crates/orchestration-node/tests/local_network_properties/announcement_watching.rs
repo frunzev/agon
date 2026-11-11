@@ -3,7 +3,9 @@ use std::time::{Duration, Instant};
 
 use mdns_sd::{Receiver, ResolvedService, ServiceDaemon, ServiceEvent};
 
-use crate::announcing::{APP_SERVER_SERVICE_TYPE, SERVER_ADDRESS_PROPERTY};
+use crate::local_network_properties::announcing::{
+    APP_SERVER_SERVICE_TYPE, SERVER_ADDRESS_PROPERTY,
+};
 use crate::support::test_device::describe;
 
 const NOT_ANNOUNCED: &str = "the wanted server was not announced in time";

@@ -4,14 +4,14 @@ use orchestration_hub::workspace_mounts::GIT_DIRECTORY_NAME;
 use orchestration_hub::worktrees::WorktreeOrigin;
 use proptest::prelude::*;
 
-use crate::held_folders::to_case_error;
-use crate::recovery_support::{
-    RECOVERED_TASK, WORK_FILE_NAME, branch_commit, checked_out_branch,
-    commit_work, delete_by_hand, head_commit, read_text, try_create,
-};
-use crate::worktree_folders::{
+use crate::hub_files_and_terminal_properties::held_folders::to_case_error;
+use crate::text_and_worktree_properties::worktree_folders::{
     GIT_CASES, REPOSITORY_NAMES, create, create_origins, git, plan_task,
     prepare_folders,
+};
+use crate::worktree_recovery_properties::recovery_support::{
+    RECOVERED_TASK, WORK_FILE_NAME, branch_commit, checked_out_branch,
+    commit_work, delete_by_hand, head_commit, read_text, try_create,
 };
 use crate::worktree_support::{any_hostile_title, any_lifetime};
 

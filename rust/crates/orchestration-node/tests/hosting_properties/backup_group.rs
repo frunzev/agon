@@ -5,7 +5,7 @@ use std::time::Duration;
 use orchestration_api::server_group::ServerGroupView;
 use serde_json::{Value, json};
 
-use crate::hosting_desk::{
+use crate::hosting_properties::hosting_desk::{
     host_a_server, keep_data_in_target, read_own_group,
 };
 use crate::support::hosting_steps::{

@@ -3,8 +3,8 @@ use proptest::sample::{Index, select};
 use proptest::test_runner::TestCaseError;
 use serde_json::Value;
 
-use crate::command_shapes::CommandShape;
-use crate::handler_desk::{
+use crate::command_handler_properties::command_shapes::CommandShape;
+use crate::command_handler_properties::handler_desk::{
     INVALID_ARGUMENTS_START, read_problem, shared_fresh_device,
 };
 

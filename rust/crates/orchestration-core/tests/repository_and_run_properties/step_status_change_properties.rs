@@ -5,7 +5,7 @@ use orchestration_core::run_lifecycle::{
 use proptest::prelude::*;
 
 use crate::entity_strategies::ordinary_timestamp;
-use crate::step_status_support::{
+use crate::repository_and_run_properties::step_status_support::{
     OPEN_STEP_STATUSES, apply_to_single_step, chosen_step_name, recorded_step,
     unfinished_run,
 };

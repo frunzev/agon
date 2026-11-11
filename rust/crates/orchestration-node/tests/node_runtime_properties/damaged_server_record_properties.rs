@@ -4,16 +4,18 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::access_node::{has_no_app_server, open_node};
-use crate::damaged_server_records::{
+use crate::node_access_properties::access_node::{
+    has_no_app_server, open_node,
+};
+use crate::node_leftover_properties::hosting_problem_steps::{
+    forget_device_on, prepare_hosted_data, read_status_on,
+};
+use crate::node_runtime_properties::damaged_server_records::{
     KIND_FIELD, PROBLEM_FIELD, RECORD_DAMAGED_KIND,
     damaged_server_record_strategy, forget_device, read_status,
     server_record_in, set_up_again, start_with_damaged_record,
 };
-use crate::hosting_problem_steps::{
-    forget_device_on, prepare_hosted_data, read_status_on,
-};
-use crate::runtime_steps::start_runtime;
+use crate::server_hosting_backup_properties::runtime_steps::start_runtime;
 use crate::support::test_device::fail;
 
 const OPEN_CASES: u32 = 24;

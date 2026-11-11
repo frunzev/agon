@@ -43,3 +43,24 @@ mod workflow_graph_tests;
 mod workflow_layout_tests;
 mod workflow_loop_tests;
 mod workflow_strategies;
+
+#[path = "../core_rules_properties/mod.rs"]
+mod core_rules_properties;
+#[path = "../fork_lane_layout_properties/mod.rs"]
+mod fork_lane_layout_properties;
+#[path = "../layout_and_yaml_properties/mod.rs"]
+mod layout_and_yaml_properties;
+#[path = "../repository_address_rules_properties/mod.rs"]
+mod repository_address_rules_properties;
+#[path = "../repository_and_run_properties/mod.rs"]
+mod repository_and_run_properties;
+#[path = "../run_engine_fix_properties/mod.rs"]
+mod run_engine_fix_properties;
+#[path = "../schedule_scope_task_properties/mod.rs"]
+mod schedule_scope_task_properties;
+#[path = "../task_summary_table_properties/mod.rs"]
+mod task_summary_table_properties;
+#[path = "../workflow_graph_properties/mod.rs"]
+mod workflow_graph_properties;
+#[path = "../workflow_signing_gap_properties/mod.rs"]
+mod workflow_signing_gap_properties;

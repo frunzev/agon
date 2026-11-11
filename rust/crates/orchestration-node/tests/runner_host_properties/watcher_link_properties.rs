@@ -4,19 +4,19 @@ use orchestration_node::live_link_messages::{ClientMessage, RunnerMessage};
 use proptest::prelude::*;
 use uuid::Uuid;
 
-use crate::live_link_steps::{
+use crate::runner_host_properties::live_link_steps::{
     LinkSide, QUIET_PERIOD, ask, collect_for, count_frames_until_end,
     is_direct_link_change, link_side, open_link, receive_message,
     send_client_message, wait_for_direct_link_change,
 };
-use crate::run_view_steps::{
+use crate::runner_host_properties::run_view_steps::{
     DIRECT_LINK, LOST_AT_FIELD, wait_for_server_link,
 };
-use crate::support::test_device::fail;
-use crate::watcher_steps::{
+use crate::runner_host_properties::watcher_steps::{
     close_watchers, link_and_wait, open_watchers, read_lost_at,
     unlink_and_wait,
 };
+use crate::support::test_device::fail;
 
 const LINK_CASES: u32 = 1;
 const MOST_WATCHERS: usize = 3;

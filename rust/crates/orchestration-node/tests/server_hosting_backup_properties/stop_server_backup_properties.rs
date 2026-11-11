@@ -1,11 +1,11 @@
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::backup_fixtures::{
+use crate::server_hosting_backup_properties::backup_fixtures::{
     STEADY_TAKEOVER_SECONDS, list_server_device_ids, pair_backup_device,
     read_own_standing,
 };
-use crate::hosted_files::{
+use crate::server_hosting_backup_properties::hosted_files::{
     is_port_free, list_left_server_files, loopback_address, read_record_port,
 };
 use crate::support::hosting_steps::pick_free_port;

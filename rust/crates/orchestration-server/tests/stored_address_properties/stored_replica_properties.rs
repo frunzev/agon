@@ -4,12 +4,12 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 
 use crate::fixtures::{create_project, identity_from_seed};
-use crate::old_stored_addresses::{
-    distinct_old_addresses, list_addresses, list_canonical_addresses,
-    list_stored_addresses, local_address, replace_repositories,
-};
 use crate::server_group_fixtures::{
     BACKUP_SEED, GroupFixture, fetch_replica_bytes, start_group,
+};
+use crate::stored_address_properties::old_stored_addresses::{
+    distinct_old_addresses, list_addresses, list_canonical_addresses,
+    list_stored_addresses, local_address, replace_repositories,
 };
 use crate::test_client::block_on;
 

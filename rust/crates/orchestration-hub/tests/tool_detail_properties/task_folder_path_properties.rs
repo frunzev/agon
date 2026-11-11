@@ -1,7 +1,7 @@
 use orchestration_hub::task_folder_paths::relate_to_task_folder;
 use proptest::prelude::*;
 
-use crate::tool_detail_support::any_relative_path;
+use crate::tool_detail_properties::tool_detail_support::any_relative_path;
 
 const TASK_FOLDER_ITSELF: &str = ".";
 

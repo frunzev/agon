@@ -6,11 +6,11 @@ use proptest::prelude::*;
 use proptest::sample::Index;
 use uuid::Uuid;
 
-use crate::live_link_steps::{
+use crate::runner_host_properties::live_link_steps::{
     LinkSide, close_link, link_side, read_chat_texts, send_client_message,
     wait_for_chat, watch,
 };
-use crate::run_view_steps::finish_new_run;
+use crate::runner_host_properties::run_view_steps::finish_new_run;
 use crate::support::test_device::fail;
 
 const LAG_CASES: u32 = 4;

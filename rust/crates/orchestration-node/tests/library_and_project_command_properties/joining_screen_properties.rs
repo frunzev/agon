@@ -3,11 +3,11 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::json;
 
-use crate::approver_desk::{
+use crate::rendezvous_pairing_properties::approver_desk::{
     TRANSCRIPT_CHANGED, WAITING_STATE, changing_rewrites, open_desk_or_panic,
     read_join_state, read_joiner_words, read_request,
 };
-use crate::meddling_server::JoiningRewrite;
+use crate::rendezvous_pairing_properties::meddling_server::JoiningRewrite;
 use crate::support::pairing_steps::JOINING_NAME;
 use crate::support::test_device::fail;
 

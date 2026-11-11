@@ -4,11 +4,11 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::agent_reading::parse_agent_line;
-use crate::codex_lines::{
+use crate::agent_streams::codex_lines::{
     agent_message, command_item, completed_line, file_change_item,
     started_line, tool_call_item,
 };
-use crate::stream_support::{
+use crate::agent_streams::stream_support::{
     UNKNOWN_AGENT_ERROR, any_tool_detail, expect_given_text, strip_tool_calls,
     used_tool,
 };

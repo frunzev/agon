@@ -2,8 +2,8 @@ use orchestration_core::run::{RunStatus, StepStatus};
 use orchestration_core::workflow_graph::validate_workflow;
 use proptest::prelude::*;
 
-use crate::loop_support::count_loop_rounds;
-use crate::nested_loop_support::{
+use crate::core_rules_properties::loop_support::count_loop_rounds;
+use crate::run_engine_fix_properties::nested_loop_support::{
     NestedPlan, build_nested_workflow, drive_nested_run, loop_names,
     nested_plan, same_target_plan,
 };

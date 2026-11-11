@@ -3,8 +3,8 @@ use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
 use serde_json::json;
 
-use crate::command_shapes::CommandShape;
-use crate::handler_desk::{
+use crate::command_handler_properties::command_shapes::CommandShape;
+use crate::command_handler_properties::handler_desk::{
     NO_ACCOUNT_KIND, NO_ACCOUNT_PROBLEM, NOT_A_RUNNER_PROBLEM,
     read_error_kind, read_reply_problem, shared_fresh_device,
 };

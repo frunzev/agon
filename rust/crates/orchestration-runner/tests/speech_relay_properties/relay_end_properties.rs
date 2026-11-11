@@ -3,7 +3,7 @@ use orchestration_runner::output_relay::RelayEnding;
 use proptest::prelude::*;
 
 use crate::event_queries::{chat_texts, log_texts, sessions};
-use crate::speech_relay_support::{
+use crate::speech_relay_properties::speech_relay_support::{
     MESSAGE_DELIVERED_NOTE, SAID_PREFIX, any_session, any_speech_parts,
     gemini_finished_line, gemini_init_line, gemini_speech_lines, join_speech,
     relay_until_output_ends, relay_until_stopped_for_messages,

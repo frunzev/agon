@@ -1,13 +1,13 @@
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::hosting_desk::{
+use crate::hosting_properties::hosting_desk::{
     heavy_cases, host_a_server, read_hosted_peer_address,
 };
-use crate::local_announcements::{
+use crate::hosting_properties::local_announcements::{
     describe_announced_address, watch_for_announcement,
 };
-use crate::server_announcement_properties::watch_hosted_announcement;
+use crate::local_network_properties::server_announcement_properties::watch_hosted_announcement;
 use crate::support::test_device::fail;
 
 proptest! {

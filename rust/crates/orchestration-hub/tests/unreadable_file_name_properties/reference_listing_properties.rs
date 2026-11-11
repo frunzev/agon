@@ -4,10 +4,12 @@ use std::fs;
 use orchestration_hub::branch_names::TASK_BRANCH_PREFIX;
 use proptest::prelude::*;
 
-use crate::hook_running::to_case_error;
-use crate::raw_trees::{RAW_TREE_CASES, any_unreadable_names};
-use crate::repository_copies::{
+use crate::protection_and_paths_properties::hook_running::to_case_error;
+use crate::protection_and_paths_properties::repository_copies::{
     CaseResult, MAIN_BRANCH, RepositoryCopy, create_repository, list_branches,
+};
+use crate::unreadable_file_name_properties::raw_trees::{
+    RAW_TREE_CASES, any_unreadable_names,
 };
 
 const PACKED_REFERENCES_FILE: &str = ".git/packed-refs";

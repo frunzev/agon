@@ -5,7 +5,7 @@ use proptest::prelude::*;
 use proptest::sample::Index;
 use uuid::Uuid;
 
-use crate::sealing_samples::{
+use crate::sealing_properties::sealing_samples::{
     SEALING_CASES, foreign_keyring, hostile_text_strategy,
     hostile_texts_strategy, is_hex_only_sealed_text, is_unreadable,
     tamper_sealed_text, workspace_number,

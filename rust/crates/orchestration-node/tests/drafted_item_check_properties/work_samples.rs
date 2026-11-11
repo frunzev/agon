@@ -3,7 +3,9 @@ use orchestration_core::task::Schedule;
 use orchestration_node::item_drafting::{DraftingContext, WorkDraft};
 use proptest::prelude::*;
 
-use crate::drafted_item_checks::{blank_text_strategy, kept_text_strategy};
+use crate::drafted_item_check_properties::drafted_item_checks::{
+    blank_text_strategy, kept_text_strategy,
+};
 use crate::support::drafting_samples::{
     context_strategy, foreign_uuid, valid_work_draft,
 };

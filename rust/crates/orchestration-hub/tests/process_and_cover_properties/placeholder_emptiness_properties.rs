@@ -7,11 +7,11 @@ use orchestration_hub::protected_file_covers::{
 use proptest::collection::btree_set;
 use proptest::prelude::*;
 
-use crate::cover_support::{
+use crate::process_and_cover_properties::cover_support::{
     SECRETS_FOLDER, TaskTree, any_plain_name, cover_or_fail, make_task_tree,
     mounts_for, protect,
 };
-use crate::target_folders::fail_with;
+use crate::process_and_cover_properties::target_folders::fail_with;
 
 const COVER_CASES: u32 = 12;
 const EMPTY_FOLDER_NAME: &str = "empty-folder";

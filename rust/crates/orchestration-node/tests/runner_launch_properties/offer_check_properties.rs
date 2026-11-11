@@ -9,7 +9,7 @@ use orchestration_node::runner_settings::SandboxSettings;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::runner_settings_samples::sandbox_strategy;
+use crate::runner_bridge_properties::runner_settings_samples::sandbox_strategy;
 
 const MOST_SANDBOXES: usize = 6;
 

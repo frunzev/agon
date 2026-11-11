@@ -8,7 +8,7 @@ use orchestration_node::code_rendezvous::{
 use orchestration_node::server_address::ServerAddress;
 use proptest::prelude::*;
 
-use crate::rendezvous_records::{
+use crate::reply_and_host_properties::rendezvous_records::{
     DIRECT_PREFIX, decode_problem, describe_malformed_field, moment_strategy,
 };
 use crate::support::address_strategies::direct_address_strategy;

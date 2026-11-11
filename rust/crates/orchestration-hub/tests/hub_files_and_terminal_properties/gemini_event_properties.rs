@@ -5,11 +5,13 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::gemini_lines::{
+use crate::agent_streams::gemini_lines::{
     any_gemini_line, error_event_line, finished_line, init_line, speech_lines,
     tool_result_line, tool_use_line,
 };
-use crate::gemini_reading::{any_speech_parts, read_gemini, said_speech};
+use crate::hub_files_and_terminal_properties::gemini_reading::{
+    any_speech_parts, read_gemini, said_speech,
+};
 
 const KNOWN_EVENT_TYPES: [&str; 6] = [
     "init",

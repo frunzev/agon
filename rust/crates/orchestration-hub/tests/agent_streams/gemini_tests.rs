@@ -3,18 +3,18 @@ use orchestration_hub::agent_event::AgentEvent;
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::gemini_lines::{
+use crate::agent_streams::gemini_lines::{
     GEMINI_FILE_TOOLS, GEMINI_TEXT_TOOLS, any_gemini_line, any_speech_parts,
     error_event_line, finished_line, init_line, known_gemini_tools,
     message_line, result_line, speech_lines, tool_result_line, tool_use_line,
 };
-use crate::json_texts::{join_words, reads_as_json};
-use crate::stream_support::{
+use crate::agent_streams::stream_support::{
     UNKNOWN_AGENT_ERROR, UNKNOWN_FAILURE_REASON, answered_tool,
     any_relative_path, any_tool_detail, describe_container_log,
     expect_given_text, normal_line, read_container_events, shows_no_raw_line,
     strip_log_tool_details, strip_tool_calls, used_tool,
 };
+use crate::json_texts::{join_words, reads_as_json};
 
 const RESULT_TOOL_ID: &str = "read_file-1761815523402-0";
 

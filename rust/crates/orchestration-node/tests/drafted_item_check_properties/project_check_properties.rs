@@ -7,11 +7,11 @@ use orchestration_node::item_drafting::{
 };
 use proptest::prelude::*;
 
-use crate::drafted_item_checks::{
+use crate::drafted_item_check_properties::drafted_item_checks::{
     CHECK_CASES, blank_text_strategy, check_again, check_project,
     count_labelled,
 };
-use crate::repository_sentence_properties::github_project;
+use crate::drafted_item_check_properties::repository_sentence_properties::github_project;
 use crate::support::drafting_samples::{
     FOREIGN_DEVICE_ID, context_strategy, empty_context, padded,
 };

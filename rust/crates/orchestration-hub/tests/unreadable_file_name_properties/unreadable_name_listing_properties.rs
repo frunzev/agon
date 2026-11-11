@@ -3,13 +3,13 @@ use std::collections::BTreeSet;
 use orchestration_hub::repository_reading::RepositoryReadError;
 use proptest::prelude::*;
 
-use crate::hook_running::to_case_error;
-use crate::raw_trees::{
+use crate::protection_and_paths_properties::hook_running::to_case_error;
+use crate::protection_and_paths_properties::repository_copies::MAIN_BRANCH;
+use crate::unreadable_file_name_properties::raw_trees::{
     RAW_TREE_CASES, RawNode, RawTree, any_readable_names, any_unreadable_name,
     any_unreadable_names, commit_raw_tree, files_named, is_folder, list_root,
     listed_names, read_main_text, readable_files,
 };
-use crate::repository_copies::MAIN_BRANCH;
 
 const HIDDEN_CONTENT: &[u8] = b"hidden";
 const READABLE_FOLDER_NAME: &str = "folder+inner";

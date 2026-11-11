@@ -4,15 +4,15 @@ use orchestration_node::identity_store::{
 };
 use proptest::prelude::*;
 
-use crate::keychain_problems::{
+use crate::identity_store_properties::keychain_problems::{
     injected_problem_strategy, open_refusing_keychain, problem_text_strategy,
     read_keychain_message,
 };
-use crate::store_contract::{
+use crate::identity_store_properties::store_contract::{
     fill_every_secret, forget_secret_of, full_snapshot_strategy,
     kind_strategy, read_secret_of, read_snapshot,
 };
-use crate::store_desk::{
+use crate::identity_store_properties::store_desk::{
     SECRET_KINDS, STORE_CASE_COUNT, TEST_SERVICE_NAME, open_keychain_desk,
     open_mock_keychain, service_name_strategy,
 };

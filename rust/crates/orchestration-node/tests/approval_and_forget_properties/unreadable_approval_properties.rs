@@ -1,13 +1,13 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::support::test_device::fail;
-use crate::unreadable_approval_desk::{
+use crate::approval_and_forget_properties::unreadable_approval_desk::{
     FIRST_INSTRUCTIONS, SUMMARY, check_listings, count_waiting_views,
     create_asking_skill, find_views_of_skill, list_approvals,
     post_unreadable_proposal, propose_readably, proposed_lines,
     seal_unreadably, unreadable_texts,
 };
+use crate::support::test_device::fail;
 
 const DEPLOY_TARGET_PATTERN: &str = "[a-z][a-z0-9-]{0,12}";
 

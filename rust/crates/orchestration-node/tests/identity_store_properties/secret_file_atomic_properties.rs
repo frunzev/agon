@@ -6,11 +6,11 @@ use orchestration_node::identity_store::{IdentityStore, IdentityStoreError};
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::store_contract::{
+use crate::identity_store_properties::store_contract::{
     apply_step, kind_and_secret_strategy, kind_strategy, read_secret_of,
     read_snapshot, save_secret_of, secret_strategy_of, step_strategy,
 };
-use crate::store_desk::{
+use crate::identity_store_properties::store_desk::{
     STORE_CASE_COUNT, SecretKind, UNFINISHED_FILE_SUFFIX, identity_strategy,
     list_file_names, open_file_desk,
 };

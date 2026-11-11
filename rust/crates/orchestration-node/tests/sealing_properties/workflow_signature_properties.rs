@@ -1,15 +1,19 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::handler_desk::{read_problem, uuid_text_strategy};
+use crate::command_handler_properties::handler_desk::{
+    read_problem, uuid_text_strategy,
+};
+use crate::sealing_properties::workflow_view_properties::{
+    sign_then_change, step_task_strategy,
+};
 use crate::support::command_builders::PreparedWorkspace;
 use crate::support::pairing_steps::pair_into_workspace;
 use crate::support::test_device::{TestDevice, fail};
-use crate::work_desk::check_on_workspace;
-use crate::workflow_desk::{
+use crate::work_command_properties::work_desk::check_on_workspace;
+use crate::work_command_properties::workflow_desk::{
     create_workflow, find_workflow_view, run_on_workflow, save_workflow,
 };
-use crate::workflow_view_properties::{sign_then_change, step_task_strategy};
 
 const NOT_SIGNED_YET: &str = "not_signed_yet";
 pub const SIGNED: &str = "signed";

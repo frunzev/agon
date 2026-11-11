@@ -11,7 +11,9 @@ use proptest::option;
 use proptest::prelude::*;
 
 use crate::entity_strategies::ordinary_timestamp;
-use crate::routing_run_strategies::{RoutedRun, fresh_routed_run, routed_run};
+use crate::repository_and_run_properties::routing_run_strategies::{
+    RoutedRun, fresh_routed_run, routed_run,
+};
 use crate::run_fixtures::run_with_steps;
 
 const MAXIMUM_FINISHED_STEPS: usize = 4;

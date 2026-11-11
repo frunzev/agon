@@ -2,7 +2,7 @@ use proptest::prelude::*;
 use proptest::sample::{Index, select};
 use serde_json::{Value, json};
 
-use crate::handler_desk::{
+use crate::command_handler_properties::handler_desk::{
     INVALID_ARGUMENTS_START, NO_ACCOUNT_PROBLEM, read_problem,
     shared_fresh_device,
 };

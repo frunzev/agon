@@ -3,13 +3,17 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::Index;
 
-use crate::device_folder::{ACCOUNT_FILE_NAME, RECORD_FILE_NAMES};
-use crate::record_checks::{
+use crate::device_file_properties::device_folder::{
+    ACCOUNT_FILE_NAME, RECORD_FILE_NAMES,
+};
+use crate::device_file_properties::record_checks::{
     check_half_written_file_is_refused, check_last_save_wins,
     check_only_its_file_is_written, check_round_trip,
     check_unrelated_files_load_nothing, check_wrong_shape_is_refused,
 };
-use crate::record_strategies::{account_strategy, wrong_shape_strategy};
+use crate::device_file_properties::record_strategies::{
+    account_strategy, wrong_shape_strategy,
+};
 
 const CASE_COUNT: u32 = 24;
 const MOST_SAVES: usize = 4;

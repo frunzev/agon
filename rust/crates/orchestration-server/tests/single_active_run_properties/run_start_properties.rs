@@ -1,7 +1,7 @@
 use orchestration_core::task::TaskStatus;
 use proptest::prelude::*;
 
-use crate::active_run_desk::{
+use crate::single_active_run_properties::active_run_desk::{
     ObservedAction, RunAction, count_active_runs, is_accepted,
     is_refused_as_running, open_desk, run_actions_strategy,
     work_kind_strategy,

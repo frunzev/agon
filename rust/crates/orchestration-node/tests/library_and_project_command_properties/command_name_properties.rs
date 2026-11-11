@@ -1,6 +1,6 @@
 use proptest::prelude::*;
 
-use crate::command_name_checks::{
+use crate::library_and_project_command_properties::command_name_checks::{
     NAME_CASES, check_listed_once, check_reaches_its_parser, check_spelling,
     select_name,
 };

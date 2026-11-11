@@ -5,7 +5,7 @@ use orchestration_hub::file_previews::{
 };
 use proptest::prelude::*;
 
-use crate::image_bytes::png_header;
+use crate::hub_files_and_terminal_properties::image_bytes::png_header;
 
 const LIMIT_CASES: u32 = 6;
 const LONE_CONTINUATION_BYTES: std::ops::Range<u8> = 0x80..0xC0;

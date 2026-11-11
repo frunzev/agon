@@ -4,7 +4,7 @@ use orchestration_core::identifiers::DeviceId;
 use orchestration_core::server_group::{ServerGroup, ServerMember};
 use proptest::prelude::*;
 
-use crate::server_group_support::{
+use crate::schedule_scope_task_properties::server_group_support::{
     SERVER_NAMES, STRANGER_NAME, any_group, group_of, join_key, kept_group,
     member_for, reversed_members, server, server_ids,
 };

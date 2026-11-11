@@ -6,7 +6,7 @@ use orchestration_core::repository_files::{
 use orchestration_core::repository_paths::normalize_file_path;
 use proptest::prelude::*;
 
-use crate::repository_copies::{
+use crate::protection_and_paths_properties::repository_copies::{
     FileTree, REPOSITORY_CASES, any_file_tree, create_repository,
     list_direct_children, list_main_folder,
 };

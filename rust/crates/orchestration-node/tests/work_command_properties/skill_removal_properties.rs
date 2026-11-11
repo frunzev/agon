@@ -1,15 +1,17 @@
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::handler_desk::count_requests_to;
-use crate::skill_desk::{
+use crate::command_handler_properties::handler_desk::count_requests_to;
+use crate::support::test_device::{fail, read_text};
+use crate::work_command_properties::skill_desk::{
     AGENT_COUNT, SKILL_COUNT, STEP_TASK_PATTERN, create_skilled_workflow,
     create_skills, delete_skill, listed_view, pick_skills, skill_choices,
     without,
 };
-use crate::support::test_device::{fail, read_text};
-use crate::work_desk::check_on_workspace;
-use crate::workflow_desk::{PUT_METHOD, WORKFLOWS_PATH, run_on_workflow};
+use crate::work_command_properties::work_desk::check_on_workspace;
+use crate::work_command_properties::workflow_desk::{
+    PUT_METHOD, WORKFLOWS_PATH, run_on_workflow,
+};
 
 #[test]
 fn test_without_skill_property_no_agent_keeps_the_deleted_skill() {

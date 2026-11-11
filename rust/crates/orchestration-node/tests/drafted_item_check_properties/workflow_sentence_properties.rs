@@ -8,17 +8,17 @@ use orchestration_node::item_drafting::{
 use proptest::prelude::*;
 use uuid::Uuid;
 
-use crate::drafted_item_checks::{
+use crate::drafted_item_check_properties::drafted_item_checks::{
     CHECK_CASES, WorkWrapper, check_work, is_clear_sentence, read_labelled,
     work_wrapper_strategy,
 };
+use crate::drafted_item_check_properties::work_samples::read_choices;
 use crate::support::draft_problem_texts::{
     join_choices, list_signed_workflow_names,
 };
 use crate::support::drafting_samples::{
     context_strategy, foreign_uuid, valid_work_draft,
 };
-use crate::work_samples::read_choices;
 
 const DOER_LABEL: &str = "Who does it";
 const UNSIGNED_NAME_PATTERN: &str = "[a-z]{3,6}-draft";

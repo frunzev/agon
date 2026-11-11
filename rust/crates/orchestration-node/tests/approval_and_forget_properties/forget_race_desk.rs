@@ -9,8 +9,8 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
-use crate::stalling_account_server::StallingAccountServer;
 use crate::support::test_device::{TestDevice, describe, fail};
+use crate::work_command_properties::stalling_account_server::StallingAccountServer;
 
 pub const NO_ACCOUNT_KIND: &str = "no_account";
 pub const NO_ACCOUNT_PROBLEM: &str = "this device has no account yet";

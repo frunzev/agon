@@ -2,7 +2,7 @@ use proptest::collection::{hash_set, vec};
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::backup_fixtures::{
+use crate::server_hosting_backup_properties::backup_fixtures::{
     block_state_file, list_server_device_ids, pair_backup_device,
     read_own_device_id, read_own_standing,
 };

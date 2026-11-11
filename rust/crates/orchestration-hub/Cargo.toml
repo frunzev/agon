@@ -26,5 +26,6 @@ uuid = "1.29.0"
 nix = { version = "0.28.0", features = ["signal"] }
 
 [dev-dependencies]
+chrono = "0.4.45"
 proptest = "1.12.0"
 tempfile = "3.27.0"

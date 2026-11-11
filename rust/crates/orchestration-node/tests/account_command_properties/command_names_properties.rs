@@ -2,7 +2,7 @@ use orchestration_node::commands::command_names;
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::account_steps::{
+use crate::account_command_properties::account_steps::{
     PARSING_CASES, account_command_name_strategy, harmless_command,
     read_error, shared_fresh_device,
 };

@@ -4,7 +4,7 @@ use orchestration_core::workflow_document::render_workflow_document;
 use orchestration_core::workflow_graph::{agents_in_order, upstream_agents};
 use proptest::prelude::*;
 
-use crate::document_reading::{
+use crate::workflow_graph_properties::document_reading::{
     OUTCOMES_PREFIX, STEP_START, approval_choice, count_changed_lines,
     document_workflow, list_step_blocks, read_block_of, replace_agent,
 };

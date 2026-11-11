@@ -9,7 +9,7 @@ use proptest::prelude::*;
 use serde_json::json;
 
 use crate::json_texts::join_words;
-use crate::tool_detail_support::{
+use crate::tool_detail_properties::tool_detail_support::{
     UNKNOWN_TOOL_FAILURE, any_call_id, any_plain_text,
     claude_tool_result_block, claude_tool_result_line, claude_tool_use_line,
     read_events,

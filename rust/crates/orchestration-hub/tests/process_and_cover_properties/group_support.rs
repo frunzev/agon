@@ -8,8 +8,10 @@ use orchestration_hub::process_group::ProcessGroupLeader;
 use portable_pty::{Child, ExitStatus};
 use proptest::test_runner::TestCaseError;
 
-use crate::process_support::{SHELL, list_survivors};
-use crate::target_folders::fail_with;
+use crate::process_and_cover_properties::process_support::{
+    SHELL, list_survivors,
+};
+use crate::process_and_cover_properties::target_folders::fail_with;
 
 pub type DescribedStatus = (u32, bool, Option<String>);
 

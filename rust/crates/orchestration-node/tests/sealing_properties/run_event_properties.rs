@@ -7,7 +7,7 @@ use orchestration_node::content_sealing::{
 };
 use proptest::prelude::*;
 
-use crate::sealing_samples::{
+use crate::sealing_properties::sealing_samples::{
     SEALING_CASES, hostile_text_strategy, is_hex_only_sealed_text,
     workspace_number,
 };

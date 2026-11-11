@@ -9,7 +9,9 @@ use orchestration_node::place_offers::{
 use proptest::prelude::*;
 use tempfile::TempDir;
 
-use crate::runner_settings_samples::{offers_strategy, place_strategy};
+use crate::runner_bridge_properties::runner_settings_samples::{
+    offers_strategy, place_strategy,
+};
 use crate::support::test_device::fail;
 
 const OFFERS_FILE_NAME: &str = "agent-place.json";

@@ -4,13 +4,15 @@ use orchestration_node::node_runtime::NodeRuntime;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::backup_group::{STEADY_TAKEOVER_SECONDS, start_backup_group};
-use crate::hosting_desk::{
+use crate::hosting_properties::backup_group::{
+    STEADY_TAKEOVER_SECONDS, start_backup_group,
+};
+use crate::hosting_properties::hosting_desk::{
     heavy_cases, host_a_server, hosting_configuration,
     read_hosted_peer_address, read_loopback_health, start_node_with,
     stop_and_keep_data,
 };
-use crate::restart_support::{
+use crate::restart_reachability_properties::restart_support::{
     check_health_at, read_hosted_ipv4_port, read_ipv4_peer_port,
     restart_keeping_the_port_free, restart_with_the_port_taken,
 };

@@ -5,7 +5,7 @@ use orchestration_node::live_link_messages::{
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::link_message_samples::{
+use crate::local_network_properties::link_message_samples::{
     LINK_CASES, client_message_strategy, file_answer_strategy,
     file_request_strategy, hostile_text_strategy, name_client_kind,
     name_runner_kind, repository_reference_strategy, runner_message_strategy,

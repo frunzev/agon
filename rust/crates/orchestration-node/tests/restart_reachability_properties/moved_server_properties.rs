@@ -2,13 +2,13 @@ use std::time::{Duration, Instant};
 
 use proptest::prelude::*;
 
-use crate::hosting_desk::{
+use crate::hosting_properties::hosting_desk::{
     heavy_cases, host_a_server, read_hosted_peer_address, shared_hosting,
 };
-use crate::local_announcements::{
+use crate::hosting_properties::local_announcements::{
     describe_announced_address, watch_for_announcement,
 };
-use crate::restart_support::{
+use crate::restart_reachability_properties::restart_support::{
     check_health_at, read_hosted_ipv4_port, read_ipv4_peer_port,
     restart_keeping_the_port_free, restart_with_the_port_taken,
     retry_until_reached, wait_for_the_new_announcement,

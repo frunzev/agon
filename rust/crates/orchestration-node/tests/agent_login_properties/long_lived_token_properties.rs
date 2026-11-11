@@ -6,12 +6,12 @@ use orchestration_node::agent_login::{
 };
 use proptest::prelude::*;
 
-use crate::support::test_device::fail;
-use crate::token_texts::{
+use crate::agent_login_properties::token_texts::{
     HIDDEN_TOKEN, TOKEN_PREFIX, any_hostile_token_text, any_long_secret_token,
     any_other_character, any_token, any_tokenless_text, expect_hidden_text,
     expect_tokens,
 };
+use crate::support::test_device::fail;
 
 const MAXIMUM_TOKENS: usize = 5;
 const LONG_SECRET_START: usize = "sk-ant-oat01-".len();

@@ -10,7 +10,7 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::access_node::{ACCESS_CASES, open_node};
+use crate::node_access_properties::access_node::{ACCESS_CASES, open_node};
 use crate::support::fake_engine::{
     EngineAnswers, EngineRunner, local_sandbox,
 };

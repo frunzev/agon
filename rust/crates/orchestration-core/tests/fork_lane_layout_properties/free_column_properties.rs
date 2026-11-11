@@ -3,22 +3,24 @@ use orchestration_core::workflow_graph::find_agent_by_id;
 use orchestration_core::workflow_layout::lay_out_workflow;
 use proptest::prelude::*;
 
-use crate::dag_strategies::{
+use crate::fork_lane_layout_properties::dag_strategies::{
     FIRST_LANE_HEAD, count_side_chain_steps, find_side_head,
     wide_forked_dag_workflow,
 };
-use crate::layout_checks::{
+use crate::fork_lane_layout_properties::layout_checks::{
     find_bound_violation, find_collision, find_free_row_centre_violation,
     find_group_overlap_violation, find_intruder_violation,
     find_lane_order_violation, find_leaf_lane_centre_violation,
     find_left_edge_violation, find_shared_step_violation,
     find_stranger_violation,
 };
-use crate::layout_reading::{is_same_coordinate, read_column};
-use crate::pair_reading::column_of;
-use crate::side_chain_families::{
+use crate::fork_lane_layout_properties::pair_reading::column_of;
+use crate::fork_lane_layout_properties::side_chain_families::{
     ChainFamily, list_chain, share_one_column, side_chain_family,
     two_side_chain_family,
+};
+use crate::workflow_graph_properties::layout_reading::{
+    is_same_coordinate, read_column,
 };
 use crate::workflow_strategies::agent_identifier;
 

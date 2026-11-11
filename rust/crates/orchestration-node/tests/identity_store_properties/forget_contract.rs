@@ -1,11 +1,11 @@
 use orchestration_node::identity_store::IdentityStore;
 use proptest::prelude::*;
 
-use crate::store_contract::{
+use crate::identity_store_properties::store_contract::{
     StoreSnapshot, fill_every_secret, forget_secret_of, read_snapshot,
     secret_in,
 };
-use crate::store_desk::SecretKind;
+use crate::identity_store_properties::store_desk::SecretKind;
 use crate::support::test_device::fail;
 
 pub const LONGEST_FORGET_RUN: usize = 4;

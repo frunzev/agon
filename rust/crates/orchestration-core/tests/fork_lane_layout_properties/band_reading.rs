@@ -2,8 +2,10 @@ use orchestration_core::identifiers::WorkflowAgentId;
 use orchestration_core::workflow::Workflow;
 use orchestration_core::workflow_graph::find_agent_by_id;
 
-use crate::lane_model::{HeldLane, list_group_members};
-use crate::layout_reading::{
+use crate::fork_lane_layout_properties::lane_model::{
+    HeldLane, list_group_members,
+};
+use crate::workflow_graph_properties::layout_reading::{
     COLUMN_PITCH, ROW_PITCH, StepIds, find_span, list_columns_of, read_column,
 };
 

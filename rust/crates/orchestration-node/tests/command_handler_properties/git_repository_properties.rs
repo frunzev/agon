@@ -2,7 +2,7 @@ use std::fs;
 
 use proptest::prelude::*;
 
-use crate::git_desk::{
+use crate::command_handler_properties::git_desk::{
     GIT_CASES, GIT_FOLDER_NAME, check_chosen_folder, folder_files_strategy,
     folder_name_strategy, guard_committed, guard_unborn,
     read_repository_state, write_files,

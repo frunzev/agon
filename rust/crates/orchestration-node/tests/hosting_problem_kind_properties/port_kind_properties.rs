@@ -1,15 +1,15 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::hosting_problem_steps::{
-    HostingFailure, hosting_failure_strategy, read_status_on,
-    start_after_failure,
-};
-use crate::kind_reading::{
+use crate::hosting_problem_kind_properties::kind_reading::{
     PORT_UNAVAILABLE_KIND, RECORD_DAMAGED_KIND, read_kind, read_problem,
     start_with_port_held,
 };
-use crate::runtime_steps::start_runtime;
+use crate::node_leftover_properties::hosting_problem_steps::{
+    HostingFailure, hosting_failure_strategy, read_status_on,
+    start_after_failure,
+};
+use crate::server_hosting_backup_properties::runtime_steps::start_runtime;
 use crate::support::test_device::fail;
 
 const PORT_CASES: u32 = 3;

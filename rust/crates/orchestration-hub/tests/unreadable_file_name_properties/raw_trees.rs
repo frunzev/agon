@@ -8,8 +8,8 @@ use orchestration_core::repository_files::{
 use orchestration_hub::repository_reading::RepositoryReader;
 use proptest::prelude::*;
 
-use crate::hook_running::to_case_error;
-use crate::repository_copies::{
+use crate::protection_and_paths_properties::hook_running::to_case_error;
+use crate::protection_and_paths_properties::repository_copies::{
     CaseResult, MAIN_BRANCH, RepositoryCopy, create_repository,
 };
 

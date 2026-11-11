@@ -3,7 +3,7 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::select;
 
-use crate::reference_screen::ReferenceScreen;
+use crate::sandbox_and_screen_properties::reference_screen::ReferenceScreen;
 
 pub const NARROW_CHARACTERS: [char; 8] =
     ['a', 'Z', '7', ' ', 'é', 'ß', '→', '─'];

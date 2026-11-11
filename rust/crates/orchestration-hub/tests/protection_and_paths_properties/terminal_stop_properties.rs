@@ -7,10 +7,10 @@ use orchestration_hub::interactive_terminal::InteractiveTerminal;
 use orchestration_hub::process_supervisor::ProcessExit;
 use proptest::prelude::*;
 
-use crate::hook_running::to_case_error;
-use crate::terminal_support::{
+use crate::hub_files_and_terminal_properties::terminal_support::{
     TERMINAL_CASES, read_to_end, read_until, start_script,
 };
+use crate::protection_and_paths_properties::hook_running::to_case_error;
 
 const READY_MARK: &str = "ready>";
 const STOP_LIMIT: Duration = Duration::from_secs(5);

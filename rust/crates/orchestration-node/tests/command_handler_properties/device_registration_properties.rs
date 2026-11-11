@@ -1,7 +1,9 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::handler_desk::{name_strategy, read_own_device_id};
+use crate::command_handler_properties::handler_desk::{
+    name_strategy, read_own_device_id,
+};
 use crate::support::test_device::{TestDevice, fail};
 use crate::support::test_server::TestServer;
 

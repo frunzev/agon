@@ -6,8 +6,10 @@ use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use proptest::prelude::*;
 use uuid::Uuid;
 
-use crate::file_host_steps::{own_repository, repository_of};
-use crate::live_link_steps::{
+use crate::runner_bridge_properties::file_host_steps::{
+    own_repository, repository_of,
+};
+use crate::runner_host_properties::live_link_steps::{
     LinkSide, QUIET_PERIOD, ask, close_link, collect_for, link_side,
     read_chat_texts, send_client_message, wait_for_chat, watch,
 };

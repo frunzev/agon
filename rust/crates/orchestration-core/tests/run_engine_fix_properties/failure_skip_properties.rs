@@ -5,7 +5,7 @@ use orchestration_core::run_lifecycle::{
 use proptest::prelude::*;
 
 use crate::entity_strategies::ordinary_timestamp;
-use crate::skipped_step_support::{
+use crate::run_engine_fix_properties::skipped_step_support::{
     choose_step_name, is_step_open, scattered_steps, unfinished_scattered_run,
 };
 

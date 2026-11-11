@@ -4,7 +4,7 @@ use orchestration_core::run_lifecycle::is_step_finished;
 use proptest::prelude::*;
 
 use crate::branching_fixtures::read_run;
-use crate::finished_run_support::{
+use crate::finished_run_properties::finished_run_support::{
     WORK_STATUSES, cancel_run, cancel_while_asking,
 };
 use crate::test_client::{TestServer, block_on};

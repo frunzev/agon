@@ -1,12 +1,12 @@
 use orchestration_core::workflow::Workflow;
 use proptest::prelude::*;
 
-use crate::dag_strategies::{
+use crate::fork_lane_layout_properties::dag_strategies::{
     late_fork_beside_group, shuffle_storage, side_chain_beside_group,
     two_side_chains_beside_group,
 };
-use crate::layout_reading::is_same_coordinate;
-use crate::pair_reading::column_of;
+use crate::fork_lane_layout_properties::pair_reading::column_of;
+use crate::workflow_graph_properties::layout_reading::is_same_coordinate;
 
 const SMALLEST_LANE_LENGTH: u128 = 2;
 const LARGEST_LANE_LENGTH: u128 = 4;

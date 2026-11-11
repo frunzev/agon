@@ -4,7 +4,7 @@ use orchestration_core::workspace::AgentAccess;
 use orchestration_node::item_drafting::{ProjectDraft, RepositoryDraft};
 use proptest::prelude::*;
 
-use crate::drafted_item_checks::{
+use crate::drafted_item_check_properties::drafted_item_checks::{
     CHECK_CASES, check_project, count_labelled, is_clear_sentence,
 };
 use crate::support::drafting_samples::empty_context;

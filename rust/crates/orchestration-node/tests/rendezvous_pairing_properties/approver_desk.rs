@@ -4,9 +4,13 @@ use orchestration_node::node_configuration::PeerRelayChoice;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::at_once::CommandOutcome;
-use crate::command_device::{BareNode, CommandDevice};
-use crate::meddling_server::{EndingAnswer, JoiningRewrite, MeddlingServer};
+use crate::rendezvous_pairing_properties::at_once::CommandOutcome;
+use crate::rendezvous_pairing_properties::command_device::{
+    BareNode, CommandDevice,
+};
+use crate::rendezvous_pairing_properties::meddling_server::{
+    EndingAnswer, JoiningRewrite, MeddlingServer,
+};
 use crate::support::pairing_steps::join_at_address;
 use crate::support::test_device::{TestDevice, read_text};
 

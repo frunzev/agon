@@ -3,14 +3,14 @@ use orchestration_node::item_drafting::{
 };
 use proptest::prelude::*;
 
-use crate::drafted_item_checks::{
+use crate::drafted_item_check_properties::drafted_item_checks::{
     CHECK_CASES, blank_text_strategy, check_again, check_rule, check_skill,
     check_work, kept_text_strategy, work_wrapper_strategy,
 };
+use crate::drafted_item_check_properties::work_samples::title_strategy;
 use crate::support::drafting_samples::{
     context_strategy, valid_rule_draft, valid_skill_draft, valid_work_draft,
 };
-use crate::work_samples::title_strategy;
 
 const SKILL_NAME: &str = "notes";
 

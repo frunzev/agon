@@ -1,7 +1,7 @@
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::account_steps::{
+use crate::account_command_properties::account_steps::{
     AccountRequest, NODE_CASES, read_status, retry_server,
     shared_fresh_device, start_device_and_server, start_device_with_account,
     valid_name_strategy,

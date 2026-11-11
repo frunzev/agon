@@ -5,8 +5,8 @@ use crate::support::command_builders::{
     PreparedWorkspace, two_step_workflow_command,
 };
 use crate::support::test_device::fail;
-use crate::work_desk::check_on_workspace;
-use crate::workflow_desk::{
+use crate::work_command_properties::work_desk::check_on_workspace;
+use crate::work_command_properties::workflow_desk::{
     create_workflow, find_workflow_view, run_on_workflow, save_workflow,
 };
 

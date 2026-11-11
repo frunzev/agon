@@ -1,6 +1,6 @@
 use proptest::prelude::*;
 
-use crate::screen_support::{
+use crate::text_and_worktree_properties::screen_support::{
     ESCAPE, WIDE_SIZE, any_plain_text, show, shown_alone,
 };
 

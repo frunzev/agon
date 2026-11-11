@@ -6,7 +6,7 @@ use proptest::prelude::*;
 use crate::branching_fixtures::{
     answer_step, claim_step, find_step, read_run,
 };
-use crate::finished_run_support::{
+use crate::finished_run_properties::finished_run_support::{
     LOOP_ANSWER, QUESTION_STEP, WORK_STATUSES, cancel_while_asking,
     list_open_steps, reach_question,
 };

@@ -8,16 +8,16 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::backup_group::shared_backup_group;
-use crate::hosting_desk::{
+use crate::hosting_properties::backup_group::shared_backup_group;
+use crate::hosting_properties::hosting_desk::{
     heavy_cases, host_a_server, hosting_configuration, loopback_address,
     read_group_at, read_hosted_peer_address, read_loopback_health,
     read_own_group, shared_hosting, stop_and_keep_data, use_server_within,
 };
-use crate::local_announcements::{
+use crate::hosting_properties::local_announcements::{
     describe_announced_address, watch_for_announcement,
 };
-use crate::start_problem_reading::read_hosting_problem_after_start;
+use crate::hosting_properties::start_problem_reading::read_hosting_problem_after_start;
 use crate::support::hosting_steps::{
     HostingDevice, hosted_server_files, read_status,
 };

@@ -3,7 +3,7 @@ use orchestration_hub::process_supervisor::ProcessExit;
 use orchestration_node::agent_login::{LoginOutcome, decide_login_outcome};
 use proptest::prelude::*;
 
-use crate::login_records::STOPPED_PROBLEM;
+use crate::login_secret_and_status_properties::login_records::STOPPED_PROBLEM;
 
 fn any_place() -> impl Strategy<Value = AgentPlace> {
     prop_oneof![Just(AgentPlace::Container), Just(AgentPlace::LocalProcess)]

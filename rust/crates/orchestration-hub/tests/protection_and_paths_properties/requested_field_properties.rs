@@ -1,7 +1,7 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::requested_action_support::{
+use crate::protection_and_paths_properties::requested_action_support::{
     TASK_FOLDER_ITSELF, any_file_tool, any_task_folder, any_text_tool,
     describe,
 };

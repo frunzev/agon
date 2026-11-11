@@ -7,7 +7,7 @@ use orchestration_node::runner_bridge::{
 use orchestration_node::runner_settings::SandboxSettings;
 use proptest::prelude::*;
 
-use crate::runner_settings_samples::{
+use crate::runner_bridge_properties::runner_settings_samples::{
     container_strategy, data_directory, sandbox_strategy, settings_strategy,
 };
 use crate::support::test_device::fail;

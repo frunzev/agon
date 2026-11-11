@@ -4,7 +4,7 @@ use orchestration_node::agent_credentials::{
 };
 use proptest::prelude::*;
 
-use crate::secret_rules::{
+use crate::agent_login_properties::secret_rules::{
     BROKEN_SECRET_PROBLEM, any_control_character, any_credential,
     any_hostile_text, any_kind, any_valid_secret, any_white_space,
     any_white_space_padding, expect_secret_rules, is_breaking_character,

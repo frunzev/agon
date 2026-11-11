@@ -6,14 +6,16 @@ use orchestration_node::node_configuration::PeerRelayChoice;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::approver_desk::{
+use crate::node_leftover_properties::short_session_server::{
+    SHORT_SESSION_LIFETIME, SessionLifetime, ShortSessionServer,
+};
+use crate::rendezvous_pairing_properties::approver_desk::{
     ApproverDesk, DESK_CASES, PairingEnding, pairing_endings, read_request,
     read_status_problem, start_pairing,
 };
-use crate::at_once::run_at_once;
-use crate::command_device::{BareNode, CommandDevice, crossing_relay_choices};
-use crate::short_session_server::{
-    SHORT_SESSION_LIFETIME, SessionLifetime, ShortSessionServer,
+use crate::rendezvous_pairing_properties::at_once::run_at_once;
+use crate::rendezvous_pairing_properties::command_device::{
+    BareNode, CommandDevice, crossing_relay_choices,
 };
 use crate::support::test_device::fail;
 

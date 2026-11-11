@@ -8,7 +8,7 @@ use orchestration_security::decisions::sign_decision;
 use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
-use crate::finished_run_support::{
+use crate::finished_run_properties::finished_run_support::{
     cancel_run, failure_events, post_run_events, step_events,
 };
 use crate::run_fixtures::{ClaimedRun, start_claimed_run};

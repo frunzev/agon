@@ -5,7 +5,7 @@ use orchestration_node::node_configuration::{
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::configuration_samples::{
+use crate::node_runtime_properties::configuration_samples::{
     INVALID_CONFIGURATION_START, KNOWN_FIELDS, REQUIRED_FIELDS,
     configuration_strategy, parse_fields, write_configuration,
 };

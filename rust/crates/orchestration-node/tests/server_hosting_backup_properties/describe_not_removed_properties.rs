@@ -3,10 +3,10 @@ use std::fs;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::folder_locks::{
+use crate::server_hosting_backup_properties::folder_locks::{
     OPEN_FOLDER_MODE, lock_server_folder, set_folder_mode,
 };
-use crate::hosted_files::{
+use crate::server_hosting_backup_properties::hosted_files::{
     hosted_server_record, is_named_refusal, list_left_server_files,
 };
 use crate::support::hosting_steps::{pick_free_port, start_hosting_device};

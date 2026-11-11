@@ -4,8 +4,10 @@ use orchestration_p2p::peer_link::PeerLink;
 use proptest::sample::Index;
 use serde_json::Value;
 
-use crate::live_link_steps::{LinkSide, close_link, watch};
-use crate::run_view_steps::{
+use crate::runner_host_properties::live_link_steps::{
+    LinkSide, close_link, watch,
+};
+use crate::runner_host_properties::run_view_steps::{
     DIRECT_LINK, LOST_AT_FIELD, UNREACHABLE_LINK, wait_for_server_link,
 };
 use crate::support::test_device::describe;

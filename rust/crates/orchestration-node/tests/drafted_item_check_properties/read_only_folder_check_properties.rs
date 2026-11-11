@@ -2,11 +2,11 @@ use orchestration_core::workspace::AgentAccess;
 use orchestration_node::item_drafting::{ProjectDraft, RepositoryDraft};
 use proptest::prelude::*;
 
-use crate::drafted_folders::{
+use crate::drafted_item_check_properties::drafted_folders::{
     create_case_folder, create_empty_repository, create_plain_folder,
     has_own_git, planned_files_strategy, snapshot_folder,
 };
-use crate::drafted_item_checks::check_project;
+use crate::drafted_item_check_properties::drafted_item_checks::check_project;
 use crate::support::drafting_samples::{THIS_DEVICE_ID, empty_context};
 use crate::support::git_folders::create_git_folder;
 use crate::support::test_device::fail;

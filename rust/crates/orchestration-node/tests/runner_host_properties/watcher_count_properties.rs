@@ -1,16 +1,18 @@
 use proptest::prelude::*;
 use proptest::sample::Index;
 
-use crate::live_link_steps::{QUIET_PERIOD, link_side};
-use crate::run_view_steps::{
+use crate::runner_host_properties::live_link_steps::{
+    QUIET_PERIOD, link_side,
+};
+use crate::runner_host_properties::run_view_steps::{
     DIRECT_LINK, LOST_AT_FIELD, UNREACHABLE_LINK, stays_linked,
     wait_for_server_link,
 };
-use crate::support::test_device::fail;
-use crate::watcher_steps::{
+use crate::runner_host_properties::watcher_steps::{
     close_watchers, link_and_wait, open_watchers, open_watchers_at_once,
     open_watchers_of, take_one, unlink_and_wait,
 };
+use crate::support::test_device::fail;
 
 const COUNT_CASES: u32 = 1;
 const MOST_WATCHERS: usize = 3;

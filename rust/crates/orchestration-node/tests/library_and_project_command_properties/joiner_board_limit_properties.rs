@@ -5,8 +5,10 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
-use crate::command_device::CommandDevice;
-use crate::slow_board::{SilentBoardDevice, SilentBoardProxy};
+use crate::node_leftover_properties::slow_board::{
+    SilentBoardDevice, SilentBoardProxy,
+};
+use crate::rendezvous_pairing_properties::command_device::CommandDevice;
 use crate::support::rendezvous_lookup::generate_unissued_code;
 use crate::support::test_device::fail;
 

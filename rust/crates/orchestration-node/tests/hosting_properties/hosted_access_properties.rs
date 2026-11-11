@@ -6,8 +6,10 @@ use orchestration_node::device_files::DeviceFiles;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::backup_group::{shared_backup_group, take_over_and_return};
-use crate::hosting_desk::{
+use crate::hosting_properties::backup_group::{
+    shared_backup_group, take_over_and_return,
+};
+use crate::hosting_properties::hosting_desk::{
     heavy_cases, host_a_server, keep_data_in_target, loopback_address,
     read_own_group, shared_hosting, wait_until_listed_address_is_current,
 };

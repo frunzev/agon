@@ -2,13 +2,13 @@ use proptest::prelude::*;
 use proptest::sample::select;
 use serde_json::{Value, json};
 
-use crate::handler_desk::{
+use crate::command_handler_properties::handler_desk::{
     POST_METHOD, count_requests_to, read_problem, uuid_text_strategy,
 };
 use crate::support::command_builders::two_step_workflow_command;
 use crate::support::test_device::fail;
-use crate::work_desk::check_on_workspace;
-use crate::workflow_desk::{
+use crate::work_command_properties::work_desk::check_on_workspace;
+use crate::work_command_properties::workflow_desk::{
     BUILD_AGENT_ID, PLAN_AGENT_ID, PUT_METHOD, WORKFLOWS_PATH,
     create_workflow, find_workflow_view, list_workflow_views, save_workflow,
 };

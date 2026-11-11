@@ -8,11 +8,11 @@ use orchestration_node::device_files::{
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::device_folder::{
+use crate::device_file_properties::device_folder::{
     DEVICE_RECORD_NAMES, create_device_folder, list_file_names,
     open_device_files,
 };
-use crate::record_strategies::{
+use crate::device_file_properties::record_strategies::{
     account_strategy, app_server_strategy, pending_join_strategy,
 };
 use crate::support::group_strategies::group_strategy;

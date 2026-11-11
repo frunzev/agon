@@ -10,7 +10,7 @@ use orchestration_hub::process_supervisor::{ProcessExit, RunningProcess};
 use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
 
-use crate::target_folders::fail_with;
+use crate::process_and_cover_properties::target_folders::fail_with;
 
 pub type CaseOutcome = Result<(), TestCaseError>;
 

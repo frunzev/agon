@@ -6,7 +6,9 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 
 use crate::routing_fixtures::{connect, routing_workflow};
-use crate::signing_gap_support::{CONDITION_CHOICES, agent_count, name_agent};
+use crate::workflow_signing_gap_properties::signing_gap_support::{
+    CONDITION_CHOICES, agent_count, name_agent,
+};
 use crate::workflow_strategies::agent_identifier;
 
 const LARGEST_DRAWN_CONNECTION_COUNT: usize = 8;

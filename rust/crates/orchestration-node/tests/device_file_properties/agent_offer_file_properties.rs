@@ -6,7 +6,7 @@ use proptest::prelude::*;
 use proptest::sample::Index;
 use serde_json::{Value, json};
 
-use crate::device_folder::{
+use crate::device_file_properties::device_folder::{
     AGENT_PLACE_FILE_NAME, RECORD_FILE_NAMES, create_device_folder,
     list_file_names, open_device_files,
 };

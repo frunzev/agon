@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use tokio::task::JoinSet;
 use tokio::time::timeout;
 
-use crate::hosting_desk::{
+use crate::hosting_properties::hosting_desk::{
     heavy_cases, host_a_server, read_group_at, read_hosted_peer_address,
     read_own_group, shared_hosting, use_server_within,
 };

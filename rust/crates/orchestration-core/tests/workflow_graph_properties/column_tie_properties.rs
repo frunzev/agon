@@ -4,12 +4,12 @@ use orchestration_core::workflow_layout::lay_out_workflow;
 use proptest::prelude::*;
 use uuid::Uuid;
 
-use crate::fork_reading::read_column_of;
-use crate::layout_reading::{
+use crate::routing_fixtures::{connect, routing_workflow};
+use crate::workflow_graph_properties::fork_reading::read_column_of;
+use crate::workflow_graph_properties::layout_reading::{
     drafted_workflow, drafted_workflow_without_forks, find_row_index,
     is_same_coordinate, list_rows, measure_count, read_column,
 };
-use crate::routing_fixtures::{connect, routing_workflow};
 use crate::workflow_strategies::{agent_identifier, workflow_from_parts};
 
 const LEFT_OUTCOME: &str = "left";

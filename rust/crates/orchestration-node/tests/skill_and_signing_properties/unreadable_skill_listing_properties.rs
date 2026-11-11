@@ -1,13 +1,13 @@
 use proptest::prelude::*;
 
-use crate::support::test_device::fail;
-use crate::unreadable_approval_desk::{
+use crate::approval_and_forget_properties::unreadable_approval_desk::{
     FIRST_INSTRUCTIONS, check_listings, post_unreadable_proposal,
     propose_readably, proposed_lines, seal_unreadably, unreadable_texts,
 };
-use crate::unreadable_skill_desk::{
+use crate::skill_and_signing_properties::unreadable_skill_desk::{
     create_automatic_skill, find_listed_skill, list_skills, read_stored_skill,
 };
+use crate::support::test_device::fail;
 
 const MOST_UNREADABLE_SKILLS: usize = 3;
 

@@ -5,19 +5,19 @@ use orchestration_core::server_group::{ServerStanding, ServerTerm};
 use orchestration_security::server_group::verify_server_term;
 use proptest::prelude::*;
 
-use crate::backup_group::{
+use crate::hosting_properties::backup_group::{
     READY_TAKEOVER_SECONDS, RETURN_LIMIT, STEADY_TAKEOVER_SECONDS,
     TAKEOVER_LIMIT, start_and_take_over, start_backup_group,
 };
-use crate::hosting_desk::{
+use crate::hosting_properties::hosting_desk::{
     heavy_cases, loopback_address, read_group_with, read_loopback_health,
     read_own_group,
 };
-use crate::logged_host::count_lines_starting;
-use crate::process_group::{
+use crate::hosting_properties::logged_host::count_lines_starting;
+use crate::hosting_properties::process_group::{
     move_backup_into_a_process, revoke_the_backup, wait_for_logged_line,
 };
-use crate::refusal_steps::{
+use crate::revocation_and_repository_properties::refusal_steps::{
     KeptBackup, MISDIRECTED_ANSWER_START, REMOVAL_LINE, read_state_in,
     refuse_a_process_backup, restart_logged_host,
 };

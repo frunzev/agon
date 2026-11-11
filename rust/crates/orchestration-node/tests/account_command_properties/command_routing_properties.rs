@@ -4,7 +4,7 @@ use std::fs;
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::account_steps::{
+use crate::account_command_properties::account_steps::{
     ACCOUNT_FILE_NAME, NODE_CASES, PARSING_CASES,
     account_command_name_strategy, harmless_command, read_error,
     shared_fresh_device, start_device_with_account, with_field,

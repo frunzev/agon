@@ -3,10 +3,10 @@ use orchestration_core::workflow_graph::agents_in_order;
 use proptest::collection::btree_set;
 use proptest::prelude::*;
 
-use crate::canvas_reading::{
+use crate::routing_fixtures::routing_agent;
+use crate::workflow_graph_properties::canvas_reading::{
     canvas_position, compare_by_canvas, list_order_ids, repositioned,
 };
-use crate::routing_fixtures::routing_agent;
 use crate::workflow_strategies::{arbitrary_workflow, workflow_from_parts};
 
 const LARGEST_SHARED_PLACE_COUNT: usize = 6;

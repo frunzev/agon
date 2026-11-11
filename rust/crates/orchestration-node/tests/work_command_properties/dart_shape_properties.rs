@@ -1,11 +1,11 @@
 use proptest::prelude::*;
 use proptest::sample::{Index, select};
 
-use crate::dart_command_shapes::{
+use crate::work_command_properties::dart_command_shapes::{
     check_dart_shape_reaches_the_handler, check_missing_field_is_refused,
     check_stray_field_is_refused, shape_with_stray_field,
 };
-use crate::dart_shape_tables::{
+use crate::work_command_properties::dart_shape_tables::{
     RUN_SHAPES, RUNNER_SHAPES, SERVER_BACKUP_SHAPES, TASK_SHAPES,
     WORKFLOW_AGENT_SHAPES, WORKFLOW_DRAFT_SHAPES, WORKFLOW_SHAPES,
 };

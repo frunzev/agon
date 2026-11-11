@@ -11,7 +11,7 @@ use orchestration_node::runner_settings::SandboxSettings;
 use orchestration_runner::agent_sandbox::AgentSandbox;
 use proptest::prelude::*;
 
-use crate::runner_settings_samples::{
+use crate::runner_bridge_properties::runner_settings_samples::{
     credential_strategy, environment_strategy, sandbox_strategy,
 };
 

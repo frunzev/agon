@@ -3,7 +3,7 @@ use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_event::{AgentEvent, ToolUse};
 use serde_json::json;
 
-use crate::stream_support::{
+use crate::agent_streams::stream_support::{
     answered_tool, describe_container_log, error_line, fixture_lines,
     normal_line, read_container_events, strip_log_tool_details,
 };

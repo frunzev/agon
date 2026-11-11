@@ -5,7 +5,7 @@ use proptest::prelude::*;
 use tempfile::TempDir;
 
 use crate::fixtures::{create_account, create_project};
-use crate::old_stored_addresses::{
+use crate::stored_address_properties::old_stored_addresses::{
     OldAddress, distinct_old_addresses, list_addresses, list_stored_addresses,
     project_at, restart_with_stored_addresses, state_with, store_then_load,
     two_old_spellings_of_one_repository,

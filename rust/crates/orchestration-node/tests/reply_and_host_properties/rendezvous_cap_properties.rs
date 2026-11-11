@@ -8,7 +8,7 @@ use orchestration_node::code_rendezvous::{
 use orchestration_node::server_address::ServerAddress;
 use proptest::prelude::*;
 
-use crate::rendezvous_records::{
+use crate::reply_and_host_properties::rendezvous_records::{
     CROWDED_ADDRESS_LIMIT, DIRECT_PREFIX, EXPIRY_PREFIX, LiveRecord,
     NO_SERVER_ACCEPTED_CODE, SERVER_PREFIX, crowded_peer_strategy,
     fields_named, live_record_strategy, moment_strategy,

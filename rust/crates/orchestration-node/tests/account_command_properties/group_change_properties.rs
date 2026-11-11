@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::account_steps::{
+use crate::account_command_properties::account_steps::{
     NODE_CASES, SERVER_GROUP_FILE_NAME, has_data_file, poll_events,
     read_status, start_device_with_account,
 };

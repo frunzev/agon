@@ -14,11 +14,11 @@ use orchestration_hub::worktrees::{
 };
 use proptest::prelude::*;
 
-use crate::held_folders::{
+use crate::hub_files_and_terminal_properties::held_folders::{
     TASK_BRANCH_PREFIX, any_address, any_slug, any_task_id,
     create_cached_clone, create_held_folders, task_folder_name, to_case_error,
 };
-use crate::worktree_folders::{
+use crate::text_and_worktree_properties::worktree_folders::{
     CaseResult, GIT_CASES, branch_exists, create, create_origins, git,
     plan_task, prepare_folders,
 };

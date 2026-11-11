@@ -2,12 +2,12 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
-use crate::approver_desk::{
+use crate::rendezvous_pairing_properties::approver_desk::{
     APPROVED_STATE, ApproverDesk, DESK_CASES, NOT_STARTED_HERE, WAITING_STATE,
     WORDS_NOT_READY, open_desk_or_panic, read_approver_words, read_join_state,
     read_joiner_words, read_request,
 };
-use crate::meddling_server::JoiningRewrite;
+use crate::rendezvous_pairing_properties::meddling_server::JoiningRewrite;
 use crate::support::test_device::{TestDevice, fail, read_text};
 
 const SPELLING_CHOICES: usize = 4;

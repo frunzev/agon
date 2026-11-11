@@ -8,7 +8,9 @@ use proptest::prelude::*;
 use crate::git_support::{
     RunnerFolders, create_origin, numbered_task_id, plan_for, run_git,
 };
-use crate::held_folders::{create_held_folders, to_case_error};
+use crate::hub_files_and_terminal_properties::held_folders::{
+    create_held_folders, to_case_error,
+};
 
 pub type CaseResult<T> = Result<T, TestCaseError>;
 

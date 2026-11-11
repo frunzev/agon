@@ -7,10 +7,12 @@ use proptest::prelude::*;
 use proptest::sample::select;
 
 use crate::agent_reading::parse_agent_line;
-use crate::codex_lines::{
+use crate::agent_streams::codex_lines::{
     FILE_CHANGE_VERBS, any_file_change_kind, completed_line, file_change_item,
 };
-use crate::stream_support::{UNKNOWN_TOOL_FAILURE, any_relative_path};
+use crate::agent_streams::stream_support::{
+    UNKNOWN_TOOL_FAILURE, any_relative_path,
+};
 
 const FAILED_STATUSES: [&str; 2] = ["failed", "declined"];
 const FAILED_PATCH_PREFIX: &str = "Could not change ";

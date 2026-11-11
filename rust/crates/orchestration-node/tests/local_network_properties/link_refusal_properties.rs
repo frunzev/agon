@@ -5,7 +5,7 @@ use orchestration_node::node_error::NodeError;
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::link_message_samples::{
+use crate::local_network_properties::link_message_samples::{
     LINK_CASES, client_message_strategy, hostile_text_strategy,
     runner_message_strategy,
 };

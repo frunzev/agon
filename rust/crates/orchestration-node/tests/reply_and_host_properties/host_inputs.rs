@@ -2,7 +2,7 @@ use orchestration_node::commands::command_names;
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::reply_values::json_value_strategy;
+use crate::reply_and_host_properties::reply_values::json_value_strategy;
 
 pub const STATUS_COMMAND: &str = r#"{"command":"status"}"#;
 const PRINTABLE_TEXT_PATTERN: &str = "\\PC{0,40}";

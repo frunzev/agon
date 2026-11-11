@@ -3,11 +3,13 @@ use std::time::{Duration, Instant};
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::approver_desk::{
+use crate::node_leftover_properties::slow_board::{
+    SilentBoardDevice, SilentBoardProxy,
+};
+use crate::rendezvous_pairing_properties::approver_desk::{
     APPROVED_STATE, ApproverDesk, read_approver_words, read_join_state,
     read_joiner_words, read_status_problem, start_pairing,
 };
-use crate::slow_board::{SilentBoardDevice, SilentBoardProxy};
 use crate::support::test_device::fail;
 
 const BOARD_CASES: u32 = 2;

@@ -3,7 +3,7 @@ use orchestration_p2p::peer_link::PeerLink;
 use proptest::prelude::*;
 use uuid::Uuid;
 
-use crate::live_link_steps::{
+use crate::runner_host_properties::live_link_steps::{
     LinkSide, close_link, link_side, send_client_message, wait_for_chat, watch,
 };
 use crate::support::test_device::fail;

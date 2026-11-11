@@ -7,12 +7,12 @@ use std::time::Duration;
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::backup_group::{
+use crate::hosting_properties::backup_group::{
     STEADY_TAKEOVER_SECONDS, pair_a_keeping_device, start_backup_group,
 };
-use crate::hosting_desk::{heavy_cases, read_own_group};
-use crate::logged_host::count_lines_starting;
-use crate::process_group::{
+use crate::hosting_properties::hosting_desk::{heavy_cases, read_own_group};
+use crate::hosting_properties::logged_host::count_lines_starting;
+use crate::hosting_properties::process_group::{
     ProcessBackup, move_backup_into_a_process,
     move_paired_device_into_a_process, revoke_the_backup,
     wait_for_logged_line,

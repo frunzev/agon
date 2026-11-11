@@ -4,7 +4,7 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::handler_desk::{
+use crate::command_handler_properties::handler_desk::{
     list_object_keys, read_own_device_id, read_problem, uuid_text_strategy,
 };
 use crate::support::command_builders::PreparedWorkspace;
@@ -12,7 +12,7 @@ use crate::support::runner_access::{
     open_runner, sample_heartbeat, test_runtime,
 };
 use crate::support::test_device::{TestDevice, describe, fail};
-use crate::work_desk::check_on_workspace;
+use crate::work_command_properties::work_desk::check_on_workspace;
 
 const MOST_SLOTS: u32 = 8;
 const MOST_SWITCHES: usize = 4;

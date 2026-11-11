@@ -11,7 +11,9 @@ use crate::entity_strategies::{
     agent_kind, one_agent_doer, ordinary_timestamp, task_with_doer,
     workflow_doer,
 };
-use crate::run_creation_support::{create_test_run, workflow_id_from};
+use crate::repository_and_run_properties::run_creation_support::{
+    create_test_run, workflow_id_from,
+};
 use crate::workflow_strategies::{
     acyclic_workflow, arbitrary_workflow, workflow_identifier,
     workflow_with_cycle,

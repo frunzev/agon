@@ -20,7 +20,7 @@ use tempfile::TempDir;
 use tokio::net::TcpListener;
 use tokio::runtime::Runtime;
 
-use crate::command_device::CommandDevice;
+use crate::rendezvous_pairing_properties::command_device::CommandDevice;
 use crate::support::test_device::describe;
 
 pub const SHORT_SESSION_LIFETIME: Duration = Duration::from_millis(500);

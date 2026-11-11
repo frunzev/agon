@@ -3,8 +3,12 @@ use orchestration_core::approval::{ApprovalAction, ApprovalDecision};
 use orchestration_runner::runner_server::RunnerServer;
 use proptest::prelude::*;
 
-use crate::approval_desk::{ApprovalDesk, open_approval_desk};
-use crate::server_desk::{NO_ACCOUNT, open_accountless_runner, unknown_run};
+use crate::runner_bridge_properties::approval_desk::{
+    ApprovalDesk, open_approval_desk,
+};
+use crate::runner_launch_properties::server_desk::{
+    NO_ACCOUNT, open_accountless_runner, unknown_run,
+};
 use crate::support::runner_access::test_runtime;
 use crate::support::test_device::fail;
 

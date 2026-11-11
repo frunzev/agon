@@ -8,7 +8,7 @@ use orchestration_core::workflow_graph::{
 use orchestration_core::workflow_layout::lay_out_workflow;
 use proptest::prelude::*;
 
-use crate::layout_reading::{
+use crate::workflow_graph_properties::layout_reading::{
     ROW_PITCH, drafted_workflow, drafted_workflow_without_forks,
     hostile_workflow, is_same_coordinate, list_rows, read_column,
 };

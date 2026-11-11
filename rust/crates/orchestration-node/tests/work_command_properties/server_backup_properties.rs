@@ -2,7 +2,9 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
-use crate::handler_desk::{NO_ACCOUNT_PROBLEM, read_own_device_id};
+use crate::command_handler_properties::handler_desk::{
+    NO_ACCOUNT_PROBLEM, read_own_device_id,
+};
 use crate::support::hosting_steps::{
     HostingDevice, pick_free_port, read_hosted_address, read_status,
     start_hosting_device,
@@ -12,7 +14,7 @@ use crate::support::server_backups::{
 };
 use crate::support::test_device::{TestDevice, fail, read_text};
 use crate::support::test_server::TestServer;
-use crate::work_desk::CheckOutcome;
+use crate::work_command_properties::work_desk::CheckOutcome;
 
 const BACKUP_CASES: u32 = 3;
 const MOST_ATTEMPTS: usize = 3;

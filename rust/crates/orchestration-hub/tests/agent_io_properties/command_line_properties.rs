@@ -3,7 +3,7 @@ use orchestration_hub::agent_command::build_claude_control_command;
 use proptest::option;
 use proptest::prelude::*;
 
-use crate::command_support::{
+use crate::agent_io_properties::command_support::{
     CLAUDE_RESUME_OPTION, CODEX_RESUME_COMMAND, END_OF_OPTIONS,
     GEMINI_PROMPT_OPTION, GEMINI_RESUME_OPTION, any_prompt, any_sandbox,
     any_valid_session, build_for, count_equal, find_position,

@@ -4,9 +4,13 @@ use orchestration_hub::process_group::ProcessGroupLeader;
 use portable_pty::{Child, ChildKiller};
 use proptest::prelude::*;
 
-use crate::group_support::{script_with_members, spawn_in_own_group};
-use crate::process_support::{CaseOutcome, finish_within_time_limit};
-use crate::target_folders::fail_with;
+use crate::process_and_cover_properties::group_support::{
+    script_with_members, spawn_in_own_group,
+};
+use crate::process_and_cover_properties::process_support::{
+    CaseOutcome, finish_within_time_limit,
+};
+use crate::process_and_cover_properties::target_folders::fail_with;
 
 const GROUP_CASES: u32 = 3;
 const READ_INPUT_PROGRAM: &str = "/bin/cat";

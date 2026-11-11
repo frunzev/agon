@@ -9,11 +9,13 @@ use orchestration_hub::workspace_mounts::{PlaceholderMount, WorkspaceMounts};
 use proptest::prelude::*;
 use proptest::sample::select;
 
-use crate::hostile_mounts::{
+use crate::sandbox_and_screen_properties::hostile_mounts::{
     BREAKING_CHARACTERS, HostileMounts, any_mounts_named_by, any_safe_name,
     has_breaking_character, path_from_names,
 };
-use crate::sandbox_mount_properties::{agent_command, agent_settings};
+use crate::sandbox_and_screen_properties::sandbox_mount_properties::{
+    agent_command, agent_settings,
+};
 use crate::sandbox_support::{any_inner_command, wrap_in_container};
 
 const PLAIN_HOSTILE_NAME_PATTERN: &str =

@@ -4,7 +4,7 @@ use orchestration_security::sealing::seal_text;
 use proptest::prelude::*;
 use proptest::sample::Index;
 
-use crate::sealing_samples::{
+use crate::sealing_properties::sealing_samples::{
     SEALING_CASES, SampleKeys, build_keyring, generate_sample_keys,
     hostile_text_strategy, is_unreadable, tamper_sealed_text,
     workspace_number,

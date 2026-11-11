@@ -3,10 +3,10 @@ use orchestration_hub::agent_event::AgentEvent;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
+use crate::agent_io_properties::command_support::{ALL_AGENTS, any_agent};
 use crate::agent_reading::parse_agent_line;
-use crate::codex_lines::any_codex_line;
-use crate::command_support::{ALL_AGENTS, any_agent};
-use crate::gemini_lines::any_gemini_line;
+use crate::agent_streams::codex_lines::any_codex_line;
+use crate::agent_streams::gemini_lines::any_gemini_line;
 use crate::json_texts::reads_as_json;
 
 const HUGE_LINE_CHARACTERS: usize = 200_000;

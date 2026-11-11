@@ -17,7 +17,7 @@ use serde::Serialize;
 use serde_json::Value;
 use uuid::Uuid;
 
-use crate::prompt_instructions::{
+use crate::item_drafting_properties::prompt_instructions::{
     find_field_line, list_field_names, render_instructions,
 };
 use crate::support::draft_answer_samples::well_formed_answer;

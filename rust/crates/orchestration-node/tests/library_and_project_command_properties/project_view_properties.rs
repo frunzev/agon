@@ -3,8 +3,8 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
-use crate::library_desk::FOREIGN_WORKSPACE_ID;
-use crate::project_desk::{
+use crate::library_and_project_command_properties::library_desk::FOREIGN_WORKSPACE_ID;
+use crate::library_and_project_command_properties::project_desk::{
     PROJECT_CASES, create_project, find_project_view, list_projects,
     list_repositories, repository_strategy,
 };

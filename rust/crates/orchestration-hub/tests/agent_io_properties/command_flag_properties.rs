@@ -8,7 +8,7 @@ use orchestration_hub::agent_command::{
 use proptest::option;
 use proptest::prelude::*;
 
-use crate::command_support::{
+use crate::agent_io_properties::command_support::{
     any_agent, any_policy, any_prompt, any_sandbox, any_valid_session,
     build_for, contains_in_order, expected_permission_flags, expected_program,
     list_permission_flag_words,

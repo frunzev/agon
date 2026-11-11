@@ -4,7 +4,7 @@ use std::time::Duration;
 use orchestration_api::routes::DEVICE_PEER_ADDRESS;
 use serde_json::{Value, json};
 
-use crate::peer_publishing::read_announcement;
+use crate::node_runtime_properties::peer_publishing::read_announcement;
 use crate::support::test_device::TestDevice;
 use crate::support::test_server::TestServer;
 use crate::support::waiting::wait_for;

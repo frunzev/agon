@@ -3,19 +3,19 @@ use std::fs;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::damaged_device_records::{
+use crate::node_leftover_properties::hosting_problem_steps::{
+    forget_device_on, prepare_hosted_data, read_status_on,
+};
+use crate::node_runtime_properties::damaged_server_records::{
+    KIND_FIELD, PROBLEM_FIELD, RECORD_DAMAGED_KIND, forget_device,
+    read_status, set_up_again,
+};
+use crate::runner_bridge_properties::damaged_device_records::{
     damaged_account_strategy, damaged_device_record_strategy,
     damaged_pending_join_strategy, damaged_server_group_strategy,
     start_with_damaged_device_record,
 };
-use crate::damaged_server_records::{
-    KIND_FIELD, PROBLEM_FIELD, RECORD_DAMAGED_KIND, forget_device,
-    read_status, set_up_again,
-};
-use crate::hosting_problem_steps::{
-    forget_device_on, prepare_hosted_data, read_status_on,
-};
-use crate::runtime_steps::start_runtime;
+use crate::server_hosting_backup_properties::runtime_steps::start_runtime;
 use crate::support::test_device::fail;
 
 const DAMAGE_CASES: u32 = 3;

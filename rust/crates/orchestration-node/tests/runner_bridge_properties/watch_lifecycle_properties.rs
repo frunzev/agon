@@ -6,17 +6,17 @@ use orchestration_node::live_link_messages::RunnerMessage;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::fake_runner::RunnerAnswer;
-use crate::scripted_desk::{
-    LINK_LIMIT, QUIET_PAUSE, is_linked_view, open_scripted_desk, read_events,
-    session_events,
-};
-use crate::scripted_runner::Opening;
-use crate::support::test_device::fail;
-use crate::watch_desk::{
+use crate::node_runtime_properties::fake_runner::RunnerAnswer;
+use crate::node_runtime_properties::watch_desk::{
     NO_ACTIVE_RUNNER, UNREACHABLE_LINK, open_watch_desk, read_watch_problem,
     watch_claimed_run, watch_run,
 };
+use crate::runner_bridge_properties::scripted_desk::{
+    LINK_LIMIT, QUIET_PAUSE, is_linked_view, open_scripted_desk, read_events,
+    session_events,
+};
+use crate::runner_bridge_properties::scripted_runner::Opening;
+use crate::support::test_device::fail;
 
 const WATCH_CASES: u32 = 1;
 const MOST_EVENTS: usize = 6;

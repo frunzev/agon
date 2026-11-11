@@ -2,15 +2,15 @@ use proptest::prelude::*;
 use serde_json::Value;
 use tempfile::TempDir;
 
-use crate::hosting_problem_steps::{
-    forget_device_on, has_hosted_files, hosting_failure_strategy,
-    read_status_on, start_after_failure,
-};
-use crate::kind_reading::{
+use crate::hosting_problem_kind_properties::kind_reading::{
     DeviceStage, KIND_FIELD, KNOWN_KINDS, read_kind, read_problem,
     read_status_at_stage,
 };
-use crate::runtime_steps::start_runtime;
+use crate::node_leftover_properties::hosting_problem_steps::{
+    forget_device_on, has_hosted_files, hosting_failure_strategy,
+    read_status_on, start_after_failure,
+};
+use crate::server_hosting_backup_properties::runtime_steps::start_runtime;
 use crate::support::hosting_steps::pick_free_port;
 use crate::support::test_device::{describe, fail};
 

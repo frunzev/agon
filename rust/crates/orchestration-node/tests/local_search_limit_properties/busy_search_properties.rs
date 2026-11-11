@@ -4,7 +4,7 @@ use proptest::prelude::*;
 use proptest::test_runner::Config;
 use serde_json::{Value, json};
 
-use crate::silent_server::SilentServer;
+use crate::local_join_attempt_properties::silent_server::SilentServer;
 use crate::support::hosting_steps::{NO_SERVER_ACCEPTED_CODE, read_status};
 use crate::support::pairing_steps::join_on_local_network;
 use crate::support::test_device::{TestDevice, fail};

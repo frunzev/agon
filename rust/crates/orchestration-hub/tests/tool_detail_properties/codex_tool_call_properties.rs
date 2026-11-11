@@ -4,8 +4,10 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::codex_lines::{any_file_change_kind, completed_line, started_line};
-use crate::tool_detail_support::{
+use crate::agent_streams::codex_lines::{
+    any_file_change_kind, completed_line, started_line,
+};
+use crate::tool_detail_properties::tool_detail_support::{
     MAXIMUM_INPUT_CHARACTERS, any_call_id, any_long_text, any_plain_text,
     any_relative_path, any_tool_name, codex_command_item, inside_task_folder,
     is_capped_copy, read_events, read_tool_calls,

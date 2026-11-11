@@ -8,8 +8,8 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
-use crate::stalling_account_server::StallingAccountServer;
 use crate::support::test_device::{TestDevice, describe, fail, read_text};
+use crate::work_command_properties::stalling_account_server::StallingAccountServer;
 
 const CONCURRENT_CASES: u32 = 4;
 const WORKSPACE_NAME_PATTERN: &str = "[a-z]{3,10}";

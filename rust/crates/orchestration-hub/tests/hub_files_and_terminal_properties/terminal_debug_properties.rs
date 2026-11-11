@@ -1,7 +1,9 @@
 use orchestration_hub::interactive_terminal::InteractiveTerminal;
 use proptest::prelude::*;
 
-use crate::terminal_support::{TERMINAL_CASES, read_to_end, start_script};
+use crate::hub_files_and_terminal_properties::terminal_support::{
+    TERMINAL_CASES, read_to_end, start_script,
+};
 
 const KEYBOARD_DEBUG: &str = "TerminalKeyboard { .. }";
 const STOPPER_DEBUG: &str = "TerminalStopper { .. }";

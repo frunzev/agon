@@ -2,8 +2,10 @@ use axum::http::StatusCode;
 use orchestration_core::run::Run;
 use proptest::prelude::*;
 
+use crate::approval_and_retry_properties::two_task_desk::{
+    TwoTaskDesk, open_two_task_desk,
+};
 use crate::test_client::block_on;
-use crate::two_task_desk::{TwoTaskDesk, open_two_task_desk};
 
 const NUMBER_CASES: u32 = 6;
 const MOST_RUNS_PER_TASK: usize = 4;

@@ -2,20 +2,22 @@ use orchestration_core::workflow::Workflow;
 use orchestration_core::workflow_layout::lay_out_workflow;
 use proptest::prelude::*;
 
-use crate::dag_strategies::{
+use crate::fork_lane_layout_properties::dag_strategies::{
     FIRST_LANE_HEAD, GROUP_FORK, SIDE_ROOT, count_side_chain_steps,
     find_side_head,
 };
-use crate::layout_checks::{
+use crate::fork_lane_layout_properties::layout_checks::{
     find_collision, find_group_overlap_violation, find_intruder_violation,
     find_lane_order_violation,
 };
-use crate::layout_reading::ONE_COLUMN;
-use crate::pair_reading::{column_of, is_beside_in_order};
-use crate::side_chain_families::{
+use crate::fork_lane_layout_properties::pair_reading::{
+    column_of, is_beside_in_order,
+};
+use crate::fork_lane_layout_properties::side_chain_families::{
     late_fork_family, list_chain, share_one_column, side_chain_family,
     two_side_chain_family,
 };
+use crate::workflow_graph_properties::layout_reading::ONE_COLUMN;
 
 struct ChainBeside {
     root: u128,

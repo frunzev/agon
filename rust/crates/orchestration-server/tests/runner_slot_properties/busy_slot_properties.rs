@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use proptest::prelude::*;
 
-use crate::runner_slot_desk::{
+use crate::runner_slot_properties::runner_slot_desk::{
     claim_counting_work, offer_busy_slots, open_slot_desk, read_slot_runner,
     report_busy_slots,
 };

@@ -3,15 +3,15 @@ use orchestration_core::workflow_layout::lay_out_workflow;
 use proptest::prelude::*;
 
 use crate::branching_strategies::shuffled_fork_workflow;
-use crate::fork_reading::{
+use crate::routing_fixtures::{connect, routing_agent, routing_workflow};
+use crate::workflow_graph_properties::fork_reading::{
     are_lanes_apart, is_lane_left_of, is_leaf_lane, list_fork_ids,
     list_lane_rows, list_nested_fork_ids,
 };
-use crate::layout_reading::{
+use crate::workflow_graph_properties::layout_reading::{
     StepIds, find_row_index, hostile_workflow, is_same_coordinate,
     list_branch_heads, list_lanes, list_rows, measure_count, read_column,
 };
-use crate::routing_fixtures::{connect, routing_agent, routing_workflow};
 use crate::workflow_strategies::workflow_from_parts;
 
 const SHARED_OUTCOME: &str = "shared";

@@ -5,11 +5,13 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::agent_reading::parse_agent_line;
-use crate::claude_lines::assistant_line;
-use crate::codex_lines::{completed_line, started_line, tool_call_item};
-use crate::stream_support::{
+use crate::agent_streams::codex_lines::{
+    completed_line, started_line, tool_call_item,
+};
+use crate::agent_streams::stream_support::{
     any_relative_path, any_tool_detail, strip_tool_calls, used_tool,
 };
+use crate::claude_lines::assistant_line;
 
 type ClaudeTool = (&'static str, &'static str, &'static str);
 

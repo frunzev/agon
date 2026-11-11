@@ -1,4 +1,4 @@
-#![allow(clippy::expect_used)]
+#![cfg(test)]
 
 mod approval_tests;
 mod audit_tests;
@@ -71,3 +71,28 @@ mod workspace_deletion_tests;
 mod workspace_task_tests;
 mod writer_schedule_tests;
 mod writer_simulation;
+
+#[path = "../../../orchestration-core/tests/repository_and_run_properties/address_strategies.rs"]
+mod address_strategies;
+#[path = "../approval_and_retry_properties/mod.rs"]
+mod approval_and_retry_properties;
+#[path = "../backup_route_properties/mod.rs"]
+mod backup_route_properties;
+#[path = "../chat_follow_up_properties/mod.rs"]
+mod chat_follow_up_properties;
+#[path = "../finished_run_properties/mod.rs"]
+mod finished_run_properties;
+#[path = "../live_run_event_table_properties/mod.rs"]
+mod live_run_event_table_properties;
+#[path = "../rule_title_properties/mod.rs"]
+mod rule_title_properties;
+#[path = "../runner_audit_properties/mod.rs"]
+mod runner_audit_properties;
+#[path = "../runner_slot_properties/mod.rs"]
+mod runner_slot_properties;
+#[path = "../single_active_run_properties/mod.rs"]
+mod single_active_run_properties;
+#[path = "../stored_address_properties/mod.rs"]
+mod stored_address_properties;
+#[path = "../workflow_signing_gap_properties/mod.rs"]
+mod workflow_signing_gap_properties;

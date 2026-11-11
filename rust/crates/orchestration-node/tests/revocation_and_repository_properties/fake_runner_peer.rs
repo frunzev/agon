@@ -23,7 +23,7 @@ use serde_json::{Value, json};
 use tokio::runtime::Runtime;
 use tokio::time::sleep;
 
-use crate::fake_peer_answers::{
+use crate::revocation_and_repository_properties::fake_peer_answers::{
     CONFUSED_ADDRESS, HONEST_ADDRESS, answer_file_request,
 };
 use crate::support::command_builders::{PreparedWorkspace, prepare_workspace};

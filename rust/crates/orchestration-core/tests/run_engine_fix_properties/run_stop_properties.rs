@@ -4,7 +4,9 @@ use orchestration_core::run_lifecycle::{
 };
 use proptest::prelude::*;
 
-use crate::skipped_step_support::{ALL_RUN_STATUSES, scattered_steps};
+use crate::run_engine_fix_properties::skipped_step_support::{
+    ALL_RUN_STATUSES, scattered_steps,
+};
 
 proptest! {
     #[test]

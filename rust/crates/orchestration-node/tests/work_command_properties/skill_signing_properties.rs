@@ -2,13 +2,15 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::skill_desk::{
+use crate::support::test_device::fail;
+use crate::work_command_properties::skill_desk::{
     MOST_WORKFLOWS, STEP_TASK_PATTERN, create_skilled_workflow, create_skills,
     delete_skill, listed_view,
 };
-use crate::support::test_device::fail;
-use crate::work_desk::check_on_workspace;
-use crate::workflow_desk::{run_on_workflow, save_workflow};
+use crate::work_command_properties::work_desk::check_on_workspace;
+use crate::work_command_properties::workflow_desk::{
+    run_on_workflow, save_workflow,
+};
 
 #[test]
 fn test_remove_skill_from_workflows_property_a_signed_workflow_stays_signed() {

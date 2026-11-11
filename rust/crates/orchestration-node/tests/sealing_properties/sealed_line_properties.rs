@@ -6,7 +6,7 @@ use orchestration_node::content_sealing::open_sealed_document;
 use orchestration_security::sealing::{SEALED_TEXT_PREFIX, seal_text};
 use proptest::prelude::*;
 
-use crate::sealing_samples::{
+use crate::sealing_properties::sealing_samples::{
     SEALING_CASES, hostile_text_strategy, hostile_texts_strategy,
     is_unreadable, workspace_number,
 };

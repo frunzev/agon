@@ -7,7 +7,9 @@ use orchestration_hub::workspace_mounts::WorkspaceMounts;
 use proptest::prelude::*;
 use tempfile::TempDir;
 
-use crate::target_folders::{create_target_folder, fail_with};
+use crate::process_and_cover_properties::target_folders::{
+    create_target_folder, fail_with,
+};
 
 pub const KEY_PATTERN: &str = "*.pem";
 pub const SECRETS_FOLDER: &str = "secrets";

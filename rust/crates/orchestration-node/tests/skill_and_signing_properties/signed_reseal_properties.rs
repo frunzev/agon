@@ -9,7 +9,7 @@ use orchestration_security::sealing::WorkspaceKey;
 use proptest::prelude::*;
 use proptest::sample::Index;
 
-use crate::sealing_samples::{
+use crate::sealing_properties::sealing_samples::{
     hostile_text_strategy, hostile_texts_strategy, is_hex_only_sealed_text,
     workspace_number,
 };

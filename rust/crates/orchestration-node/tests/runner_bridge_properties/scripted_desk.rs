@@ -4,15 +4,21 @@ use orchestration_api::work::RunEvent;
 use orchestration_core::run::StepStatus;
 use serde_json::{Value, json};
 
-use crate::peer_publishing::{publish_address_for, wait_for_announcement};
-use crate::scripted_runner::{Opening, ScriptedRunner};
+use crate::node_runtime_properties::peer_publishing::{
+    publish_address_for, wait_for_announcement,
+};
+use crate::node_runtime_properties::watch_desk::{
+    UNREACHABLE_LINK, post_step_status, watch_run,
+};
+use crate::runner_bridge_properties::scripted_runner::{
+    Opening, ScriptedRunner,
+};
 use crate::support::command_builders::prepare_workspace;
 use crate::support::runner_access::{
     ClaimedRun, claim_started_task, started_task_command,
 };
 use crate::support::test_device::describe;
 use crate::support::waiting::wait_for;
-use crate::watch_desk::{UNREACHABLE_LINK, post_step_status, watch_run};
 
 pub const LINK_LIMIT: Duration = Duration::from_secs(20);
 pub const QUIET_PAUSE: Duration = Duration::from_millis(600);

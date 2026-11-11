@@ -9,7 +9,7 @@ use proptest::prelude::*;
 
 use crate::branching_strategies::{branching_plan, build_branching_workflow};
 use crate::routing_fixtures::routing_workflow;
-use crate::signing_gap_support::{
+use crate::workflow_signing_gap_properties::signing_gap_support::{
     agent_count, candidate_count, list_candidate_connections, name_agent,
     pick_connections,
 };

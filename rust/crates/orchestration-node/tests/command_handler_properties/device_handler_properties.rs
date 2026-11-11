@@ -1,14 +1,14 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::command_shapes::DEVICE_SHAPES;
-use crate::handler_desk::{
+use crate::command_handler_properties::command_shapes::DEVICE_SHAPES;
+use crate::command_handler_properties::handler_desk::{
     HANDLER_CASES, NO_ACCOUNT_KIND, NO_ACCOUNT_PROBLEM, NOT_FOUND_START,
     POST_METHOD, count_requests_to, read_error_kind, read_own_device_id,
     read_problem, read_reply_problem, shared_fresh_device, shared_workspace,
     uuid_text_strategy,
 };
-use crate::shape_checks::shape_strategy;
+use crate::command_handler_properties::shape_checks::shape_strategy;
 use crate::support::command_builders::prepare_workspace;
 use crate::support::test_device::fail;
 

@@ -9,7 +9,9 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::Index;
 
-use crate::device_folder::{DeviceFolder, list_file_names, open_device_files};
+use crate::device_file_properties::device_folder::{
+    DeviceFolder, list_file_names, open_device_files,
+};
 use crate::support::test_device::fail;
 
 pub const STORE_KEY_LENGTH: usize = 32;

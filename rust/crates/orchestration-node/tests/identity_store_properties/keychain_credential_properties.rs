@@ -1,10 +1,10 @@
 use orchestration_node::identity_store::IdentityStore;
 use proptest::prelude::*;
 
-use crate::store_contract::{
+use crate::identity_store_properties::store_contract::{
     fill_every_secret, full_snapshot_strategy, read_snapshot,
 };
-use crate::store_desk::{
+use crate::identity_store_properties::store_desk::{
     STORE_CASE_COUNT, SecretKind, TEST_SERVICE_NAME, credential_strategy,
     open_keychain_desk,
 };

@@ -1,9 +1,11 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::handler_desk::{NOT_FOUND_START, read_problem, uuid_text_strategy};
+use crate::command_handler_properties::handler_desk::{
+    NOT_FOUND_START, read_problem, uuid_text_strategy,
+};
 use crate::support::test_device::{fail, read_text};
-use crate::work_desk::{
+use crate::work_command_properties::work_desk::{
     DETAILS_PATTERN, check_on_workspace, list_task_runs, open_work_place,
     run_on_run, start_one_run,
 };

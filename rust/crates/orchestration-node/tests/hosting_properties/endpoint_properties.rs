@@ -6,12 +6,12 @@ use orchestration_node::server_address::ServerAddress;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::hosting_desk::{
+use crate::hosting_properties::hosting_desk::{
     heavy_cases, host_a_server, hosting_configuration,
     read_hosted_peer_address, shared_hosting, stop_and_keep_data,
     use_server_within,
 };
-use crate::start_problem_reading::read_hosting_problem_after_start;
+use crate::hosting_properties::start_problem_reading::read_hosting_problem_after_start;
 use crate::support::hosting_steps::{HostingDevice, hosted_server_files};
 use crate::support::test_device::{TestDevice, fail};
 

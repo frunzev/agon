@@ -7,8 +7,12 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::hosting_problem_steps::{forget_device_on, read_status_on};
-use crate::runtime_steps::{host_on, hosted_record_in, start_runtime};
+use crate::node_leftover_properties::hosting_problem_steps::{
+    forget_device_on, read_status_on,
+};
+use crate::server_hosting_backup_properties::runtime_steps::{
+    host_on, hosted_record_in, start_runtime,
+};
 use crate::support::hosting_steps::{
     create_hosted_account, pick_free_port, read_hosted_address, read_status,
     start_hosting_device,

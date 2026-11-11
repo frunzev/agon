@@ -5,7 +5,7 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::event_queries::{chat_texts, log_lines};
-use crate::speech_relay_support::{
+use crate::speech_relay_properties::speech_relay_support::{
     SAID_PREFIX, STEP_NAME, relay_until_output_ends,
 };
 use crate::support::to_case_error;

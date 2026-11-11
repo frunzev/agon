@@ -3,7 +3,7 @@ use orchestration_runner::runner_server::RunnerServer;
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::server_desk::{
+use crate::runner_launch_properties::server_desk::{
     DETAILS_PATTERN, NO_ACCOUNT, SERVER_CASES, chat_event,
     open_accountless_runner, server_desk, unknown_run,
 };

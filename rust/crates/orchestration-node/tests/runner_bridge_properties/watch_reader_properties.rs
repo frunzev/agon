@@ -3,11 +3,11 @@ use std::thread;
 use orchestration_node::live_link_messages::RunnerMessage;
 use proptest::prelude::*;
 
-use crate::scripted_desk::{
+use crate::runner_bridge_properties::scripted_desk::{
     QUIET_PAUSE, ScriptedDesk, is_linked_view, open_scripted_desk,
     session_events,
 };
-use crate::scripted_runner::Opening;
+use crate::runner_bridge_properties::scripted_runner::Opening;
 use crate::support::test_device::fail;
 
 const WATCH_CASES: u32 = 1;

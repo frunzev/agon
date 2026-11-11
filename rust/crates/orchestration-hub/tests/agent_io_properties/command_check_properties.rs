@@ -4,7 +4,7 @@ use orchestration_hub::agent_command::{
 };
 use proptest::prelude::*;
 
-use crate::command_support::{
+use crate::agent_io_properties::command_support::{
     ALL_AGENTS, any_agent, any_blank_prompt, any_prompt, any_sandbox,
     any_valid_session,
 };

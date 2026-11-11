@@ -2,7 +2,7 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::Value;
 
-use crate::approver_desk::{
+use crate::rendezvous_pairing_properties::approver_desk::{
     DESK_CASES, open_desk_or_panic, pairing_endings, read_approver_words,
     read_join_state, read_joiner_words, read_request, read_status_problem,
 };

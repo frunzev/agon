@@ -3,8 +3,10 @@ use orchestration_security::pairing::PairingPublicKeys;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::device_folder::{create_device_folder, open_device_files};
-use crate::record_strategies::pending_join_strategy;
+use crate::device_file_properties::device_folder::{
+    create_device_folder, open_device_files,
+};
+use crate::device_file_properties::record_strategies::pending_join_strategy;
 use crate::support::test_device::fail;
 
 const SHOWN_FIELDS: [&str; 2] = ["display_code", "join_id"];

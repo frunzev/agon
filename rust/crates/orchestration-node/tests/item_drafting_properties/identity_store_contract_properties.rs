@@ -7,7 +7,7 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use tempfile::TempDir;
 
-use crate::identity_files::{
+use crate::item_drafting_properties::identity_files::{
     PLAIN_IDENTITY_FILE_NAME, PLAIN_PEER_SECRET_FILE_NAME,
     SEALED_IDENTITY_FILE_NAME, SEALED_PEER_SECRET_FILE_NAME, StoreKey,
     open_node, open_sealed_store, plant, plant_sealed, sealed_choice,

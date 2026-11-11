@@ -3,7 +3,7 @@ use std::thread;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::launch_desk::{
+use crate::runner_launch_properties::launch_desk::{
     LAUNCH_CASES, QUIET_PERIOD, SILENCE_LIMIT, ask_live_host,
     ask_live_host_patiently, count_runner_requests, local_settings,
     open_launch_desk, unknown_run_refusal, wait_for_first_heartbeat,

@@ -2,12 +2,12 @@ use orchestration_core::workflow::Workflow;
 use orchestration_core::workflow_layout::lay_out_workflow;
 use proptest::prelude::*;
 
-use crate::layout_reading::{
+use crate::routing_fixtures::{connect, routing_workflow};
+use crate::workflow_graph_properties::layout_reading::{
     LaidOutRow, ONE_COLUMN, drafted_workflow, drafted_workflow_without_forks,
     find_widest_row_size, hostile_workflow, is_same_coordinate, list_rows,
     measure_count, read_column,
 };
-use crate::routing_fixtures::{connect, routing_workflow};
 
 const LEFT_EDGE: f64 = 0.0;
 const SIDES_OF_A_ROW: f64 = 2.0;

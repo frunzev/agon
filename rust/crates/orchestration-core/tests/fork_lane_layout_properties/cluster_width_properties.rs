@@ -2,18 +2,20 @@ use orchestration_core::workflow::Workflow;
 use orchestration_core::workflow_layout::lay_out_workflow;
 use proptest::prelude::*;
 
-use crate::dag_strategies::{
+use crate::fork_lane_layout_properties::dag_strategies::{
     FIRST_LANE_HEAD, forked_dag_workflow, reported_example, shuffle_storage,
 };
-use crate::layout_checks::{
+use crate::fork_lane_layout_properties::layout_checks::{
     find_bound_violation, find_collision, find_free_row_centre_violation,
     find_left_edge_violation,
 };
-use crate::layout_reading::{ONE_COLUMN, is_same_coordinate, read_column};
-use crate::side_chain_families::{
+use crate::fork_lane_layout_properties::side_chain_families::{
     list_chain, share_one_column, side_chain_family, two_side_chain_family,
 };
-use crate::tree_layout_table::read_tree_cases;
+use crate::fork_lane_layout_properties::tree_layout_table::read_tree_cases;
+use crate::workflow_graph_properties::layout_reading::{
+    ONE_COLUMN, is_same_coordinate, read_column,
+};
 
 const SIDE_CHAIN_WIDTH: f64 = 3.0;
 const TWO_SIDE_CHAINS_WIDTH: f64 = 4.0;

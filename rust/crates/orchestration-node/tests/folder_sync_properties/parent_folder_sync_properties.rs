@@ -7,7 +7,7 @@ use orchestration_node::identity_store::{IdentityStore, IdentityStoreError};
 use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
-use crate::store_desk::{
+use crate::identity_store_properties::store_desk::{
     FileDesk, IDENTITY_FILE_NAME, STORE_CASE_COUNT, identity_strategy,
     list_file_names, open_file_desk,
 };

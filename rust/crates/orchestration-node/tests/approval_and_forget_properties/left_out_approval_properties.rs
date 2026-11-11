@@ -2,13 +2,13 @@ use orchestration_core::approval::{ApprovalAction, ApprovalRequest};
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::support::runner_access::ClaimedRun;
-use crate::support::server_access::use_server_at;
-use crate::support::test_device::fail;
-use crate::unreadable_approval_desk::{
+use crate::approval_and_forget_properties::unreadable_approval_desk::{
     check_listings, create_asking_skill, list_approvals,
     post_unreadable_proposal, seal_unreadably, unreadable_texts,
 };
+use crate::support::runner_access::ClaimedRun;
+use crate::support::server_access::use_server_at;
+use crate::support::test_device::fail;
 
 const LISTING_FIELDS: [&str; 2] = ["approvals", "waiting_count"];
 const VIEW_FIELDS: [&str; 4] =

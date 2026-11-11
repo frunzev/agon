@@ -3,7 +3,7 @@ use std::time::Duration;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::handler_desk::{
+use crate::command_handler_properties::handler_desk::{
     NOT_A_RUNNER_PROBLEM, read_error_kind, read_reply_problem,
     shared_fresh_device,
 };

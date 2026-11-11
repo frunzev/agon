@@ -4,11 +4,11 @@ use orchestration_node::device_files::DeviceFiles;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::device_folder::{
+use crate::device_file_properties::device_folder::{
     DEVICE_RECORD_NAMES, PENDING_JOIN_FILE_NAME, create_device_folder,
     link_to_outside_file, list_file_names, open_device_files,
 };
-use crate::path_checks::FOLDER_NAME_PATTERN;
+use crate::device_file_properties::path_checks::FOLDER_NAME_PATTERN;
 use crate::support::test_device::fail;
 
 const CASE_COUNT: u32 = 16;

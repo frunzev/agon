@@ -3,12 +3,12 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
+use crate::agent_streams::stream_support::answered_tool;
 use crate::claude_lines::parse_claude;
 use crate::claude_tool_results::{
     ToolOutcome, ToolResultContent, render_tool_result_content,
     tool_result_line, user_line,
 };
-use crate::stream_support::answered_tool;
 
 const LARGEST_BLOCK_COUNT: usize = 6;
 const CALL_ID: &str = "toolu_01";

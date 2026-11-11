@@ -6,7 +6,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::engine_scripts::{
+use crate::runner_host_properties::engine_scripts::{
     EngineAnswers, EngineManner, read_calls, write_engine,
 };
 use crate::support::node_process::{

@@ -8,11 +8,11 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::agent_log_lines::{any_stream_json_line, init_line};
-use crate::claude_lines::{assistant_line, parse_claude};
-use crate::stream_support::{
+use crate::agent_streams::stream_support::{
     any_relative_path, any_tool_detail, read_agent_events, strip_tool_calls,
     used_tool,
 };
+use crate::claude_lines::{assistant_line, parse_claude};
 
 const KNOWN_EVENT_TYPES: [&str; 4] = ["system", "assistant", "user", "result"];
 const BLANK_TEXTS: [&str; 5] = ["", " ", "\t\n", "\u{a0}\u{3000}", "\r\n "];

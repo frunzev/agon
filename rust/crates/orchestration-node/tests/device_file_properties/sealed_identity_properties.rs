@@ -4,8 +4,10 @@ use orchestration_node::identity_store::{
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::device_folder::{create_device_folder, list_file_names};
-use crate::sealed_store_desk::{
+use crate::device_file_properties::device_folder::{
+    create_device_folder, list_file_names,
+};
+use crate::device_file_properties::sealed_store_desk::{
     PeerSecretBytes, SEALED_CASE_COUNT, SEALED_IDENTITY_FILE_NAME,
     STORE_KEY_LENGTH, StoreKey, apply_damage, credential_strategy,
     damage_strategy, distinct_keys_strategy, find_files_holding,
@@ -157,10 +159,10 @@ mod owner_only {
     use orchestration_node::identity_store::IdentityStore;
     use proptest::prelude::*;
 
-    use crate::device_folder::{
+    use crate::device_file_properties::device_folder::{
         create_device_folder, list_unfinished_file_names, open_device_files,
     };
-    use crate::sealed_store_desk::{
+    use crate::device_file_properties::sealed_store_desk::{
         SEALED_CASE_COUNT, SEALED_IDENTITY_FILE_NAME, StoreKey,
         identity_strategy, open_sealed_store, read_permission_bits,
     };

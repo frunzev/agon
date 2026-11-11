@@ -12,7 +12,9 @@ use orchestration_hub::worktree_plan::{
 };
 use proptest::prelude::*;
 
-use crate::held_folders::{create_held_folders, to_case_error};
+use crate::hub_files_and_terminal_properties::held_folders::{
+    create_held_folders, to_case_error,
+};
 use crate::worktree_support::{
     any_canonical_address, any_hostile_title, any_lifetime, any_task_id,
     plan_or_fail, repository_at, request_for,

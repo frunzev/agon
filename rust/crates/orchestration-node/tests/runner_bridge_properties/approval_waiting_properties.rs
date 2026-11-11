@@ -4,8 +4,8 @@ use std::time::Duration;
 use orchestration_core::approval::ApprovalDecision;
 use proptest::prelude::*;
 
-use crate::approval_desk::open_approval_desk;
-use crate::approval_forging_server::ApprovalForgery;
+use crate::runner_bridge_properties::approval_desk::open_approval_desk;
+use crate::runner_bridge_properties::approval_forging_server::ApprovalForgery;
 use crate::support::test_device::fail;
 
 const APPROVAL_CASES: u32 = 1;

@@ -2,8 +2,8 @@ use orchestration_hub::agent_event::AgentEvent;
 use proptest::prelude::*;
 use serde_json::json;
 
+use crate::agent_streams::stream_support::UNKNOWN_FAILURE_REASON;
 use crate::claude_lines::parse_claude;
-use crate::stream_support::UNKNOWN_FAILURE_REASON;
 
 const SUCCESS_SUBTYPE: &str = "success";
 const BLANK_TEXTS: [&str; 4] = ["", " ", "\n\t", "\u{a0} \u{2003}"];

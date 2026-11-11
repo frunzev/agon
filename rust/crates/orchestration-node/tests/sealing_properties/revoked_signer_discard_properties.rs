@@ -1,17 +1,17 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::handler_desk::read_problem;
-use crate::support::command_builders::PreparedWorkspace;
-use crate::support::test_device::fail;
-use crate::work_desk::check_on_workspace;
-use crate::workflow_desk::{
-    find_workflow_view, run_on_workflow, save_workflow,
-};
-use crate::workflow_signature_properties::{
+use crate::command_handler_properties::handler_desk::read_problem;
+use crate::sealing_properties::workflow_signature_properties::{
     CHANGED_NOT_SIGNED, SIGNED, revoke, sign_on_joined_device,
 };
-use crate::workflow_view_properties::step_task_strategy;
+use crate::sealing_properties::workflow_view_properties::step_task_strategy;
+use crate::support::command_builders::PreparedWorkspace;
+use crate::support::test_device::fail;
+use crate::work_command_properties::work_desk::check_on_workspace;
+use crate::work_command_properties::workflow_desk::{
+    find_workflow_view, run_on_workflow, save_workflow,
+};
 
 const DISCARD_COMMAND: &str = "discard_workflow_change";
 const SIGN_COMMAND: &str = "sign_workflow";

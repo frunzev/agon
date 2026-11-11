@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 use crate::entity_strategies::agent_kind;
-use crate::wire_reading::read_wire_cases;
+use crate::workflow_graph_properties::wire_reading::read_wire_cases;
 
 const AGENT_KIND_COUNT: usize = 3;
 const SIGNATURE_STATE_COUNT: usize = 3;

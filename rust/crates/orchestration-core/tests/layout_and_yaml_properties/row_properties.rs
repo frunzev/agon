@@ -3,10 +3,14 @@ use orchestration_core::workflow_layout::lay_out_workflow;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::dag_strategies::{forked_dag_workflow, wide_forked_dag_workflow};
-use crate::layer_model::{expect_rows, list_distinct_rows, row_vertical};
-use crate::layout_reading::is_same_coordinate;
+use crate::fork_lane_layout_properties::dag_strategies::{
+    forked_dag_workflow, wide_forked_dag_workflow,
+};
+use crate::layout_and_yaml_properties::layer_model::{
+    expect_rows, list_distinct_rows, row_vertical,
+};
 use crate::routing_fixtures::connect;
+use crate::workflow_graph_properties::layout_reading::is_same_coordinate;
 use crate::workflow_strategies::workflow_from_parts;
 
 const LARGEST_DANGLING_CONNECTIONS: usize = 5;

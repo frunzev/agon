@@ -2,7 +2,7 @@ use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_event::AgentEvent;
 use proptest::prelude::*;
 
-use crate::stream_support::read_container_events;
+use crate::agent_streams::stream_support::read_container_events;
 
 pub fn any_speech_parts() -> impl Strategy<Value = Vec<String>> {
     proptest::collection::vec("[a-zA-Z0-9,.']{1,8} ?", 1..5)

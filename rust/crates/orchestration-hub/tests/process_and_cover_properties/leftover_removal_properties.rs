@@ -11,11 +11,11 @@ use orchestration_hub::worktree_roots::WorktreeRoots;
 use proptest::prelude::*;
 
 use crate::git_support::numbered_task_id;
-use crate::leftover_support::{
+use crate::process_and_cover_properties::leftover_support::{
     UNCOMMITTED_FILE, add_detached_worktree, create_origins, create_tasks,
     first_clone_of, list_addresses, prepare_target_runner_folders, roots_of,
 };
-use crate::target_folders::fail_with;
+use crate::process_and_cover_properties::target_folders::fail_with;
 
 const REMOVAL_CASES: u32 = 3;
 const UNKNOWN_TASK_NUMBER: u128 = 0x9900;

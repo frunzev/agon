@@ -2,12 +2,12 @@ use orchestration_hub::agent_event::AgentEvent;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::json_texts::join_words;
-use crate::log_support::{
+use crate::agent_io_properties::log_support::{
     FAILED_PREFIX, MAXIMUM_LOG_TEXT_CHARACTERS, SAID_PREFIX, SESSION_PREFIX,
     SHORTENED_MARKER, UNICODE_SPACES, any_agent_events, any_event_text,
     any_white_space_run, describe_events,
 };
+use crate::json_texts::join_words;
 
 const SHORTENED_TEXT_CHARACTERS: usize = MAXIMUM_LOG_TEXT_CHARACTERS + 1;
 const ESCAPE: char = '\u{1b}';

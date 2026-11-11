@@ -3,7 +3,7 @@ use std::fs;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::hosted_files::{
+use crate::server_hosting_backup_properties::hosted_files::{
     hosted_server_directory, loopback_address, read_app_server_record,
     read_hosted_setup_code, write_hosted_record,
 };

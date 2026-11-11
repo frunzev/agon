@@ -1,10 +1,12 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::address_spellings::spelling_of;
-use crate::fake_peer_answers::CONFUSED_ADDRESS;
-use crate::fake_runner_peer::{CountedReply, shared_fake_runner_peer};
-use crate::file_question_steps::{
+use crate::revocation_and_repository_properties::address_spellings::spelling_of;
+use crate::revocation_and_repository_properties::fake_peer_answers::CONFUSED_ADDRESS;
+use crate::revocation_and_repository_properties::fake_runner_peer::{
+    CountedReply, shared_fake_runner_peer,
+};
+use crate::revocation_and_repository_properties::file_question_steps::{
     FileCommandKind, FileQuestion, PLACE_PATTERN, UNEXPECTED_ANSWER_PROBLEM,
     UNIQUE_BRANCH_PATTERN, make_branch_unique, read_refusal,
 };

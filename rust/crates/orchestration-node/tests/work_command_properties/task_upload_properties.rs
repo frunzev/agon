@@ -1,17 +1,19 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::handler_desk::{
+use crate::command_handler_properties::handler_desk::{
     NOT_FOUND_START, POST_METHOD, count_requests_to, read_problem,
     uuid_text_strategy,
 };
 use crate::support::test_device::{TestDevice, fail};
 use crate::support::test_server::TestServer;
-use crate::task_creation_properties::{
+use crate::work_command_properties::task_creation_properties::{
     create_task_from, find_listed_task, list_task_views, list_view,
 };
-use crate::task_samples::{TaskSample, schedule_sample, task_sample};
-use crate::work_desk::{
+use crate::work_command_properties::task_samples::{
+    TaskSample, schedule_sample, task_sample,
+};
+use crate::work_command_properties::work_desk::{
     START_LATER, WorkPlace, check_on_workspace, open_work_place,
 };
 

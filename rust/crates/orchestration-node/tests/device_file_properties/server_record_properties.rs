@@ -4,15 +4,15 @@ use proptest::prelude::*;
 use proptest::sample::Index;
 use serde_json::{Value, json};
 
-use crate::device_folder::{
+use crate::device_file_properties::device_folder::{
     HOSTED_SERVER_FILE_NAME, RECORD_FILE_NAMES, SERVER_FILE_NAME,
 };
-use crate::record_checks::{
+use crate::device_file_properties::record_checks::{
     check_half_written_file_is_refused, check_last_save_wins,
     check_only_its_file_is_written, check_round_trip,
     check_unrelated_files_load_nothing, check_wrong_shape_is_refused,
 };
-use crate::record_strategies::{
+use crate::device_file_properties::record_strategies::{
     app_server_strategy, hosted_server_strategy, wrong_shape_strategy,
 };
 

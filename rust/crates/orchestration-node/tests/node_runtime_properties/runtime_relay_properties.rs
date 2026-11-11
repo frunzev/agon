@@ -10,9 +10,9 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::damaged_server_records::server_record_in;
-use crate::fake_runner::{FakeRunner, RunnerAnswer};
-use crate::hosting_problem_steps::read_status_on;
+use crate::node_leftover_properties::hosting_problem_steps::read_status_on;
+use crate::node_runtime_properties::damaged_server_records::server_record_in;
+use crate::node_runtime_properties::fake_runner::{FakeRunner, RunnerAnswer};
 use crate::support::test_device::{TestDevice, fail};
 use crate::support::test_server::TestServer;
 

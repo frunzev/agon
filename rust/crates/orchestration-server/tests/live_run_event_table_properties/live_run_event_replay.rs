@@ -7,7 +7,7 @@ use crate::branching_fixtures::{
     BranchingRun, branching_workflow, claim_step, read_run,
     start_branching_run,
 };
-use crate::live_run_event_plans::PostedEvent;
+use crate::live_run_event_table_properties::live_run_event_plans::PostedEvent;
 use crate::run_fixtures::post_events;
 use crate::test_client::TestServer;
 

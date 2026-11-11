@@ -3,7 +3,7 @@ use orchestration_node::node_error::NodeError;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::claimant_samples::{
+use crate::runner_host_properties::claimant_samples::{
     Claimant, MOST_CLAIMANTS, build_claimants, claim_other_key,
     claimant_strategy, describe_verdict, forge_claim, is_trusted_claim,
     read_with,

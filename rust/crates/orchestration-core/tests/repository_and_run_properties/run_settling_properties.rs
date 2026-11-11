@@ -10,7 +10,9 @@ use orchestration_core::workflow_graph::find_agent_by_id;
 use proptest::prelude::*;
 
 use crate::entity_strategies::ordinary_timestamp;
-use crate::routing_run_strategies::{RoutedRun, fresh_routed_run, routed_run};
+use crate::repository_and_run_properties::routing_run_strategies::{
+    RoutedRun, fresh_routed_run, routed_run,
+};
 use crate::workflow_strategies::{agent_identifier, workflow_from_parts};
 
 const FINAL_RUN_STATUSES: [RunStatus; 3] =

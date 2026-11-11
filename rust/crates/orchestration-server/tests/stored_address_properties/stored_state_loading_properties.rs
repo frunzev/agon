@@ -8,7 +8,7 @@ use tempfile::TempDir;
 
 use crate::address_strategies::canonical_address;
 use crate::fixtures::{OWNER_SEED, identity_from_seed};
-use crate::old_stored_addresses::{
+use crate::stored_address_properties::old_stored_addresses::{
     OldAddress, branch_name, distinct_old_addresses, list_addresses,
     list_canonical_addresses, list_stored_addresses, local_address,
     project_at, project_with, state_with, store_then_load,

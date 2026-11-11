@@ -4,7 +4,7 @@ use orchestration_core::run_lifecycle::is_run_finished;
 use orchestration_core::task::TaskStatus;
 use proptest::prelude::*;
 
-use crate::active_run_desk::{
+use crate::single_active_run_properties::active_run_desk::{
     ActiveRunDesk, RunAction, WorkKind, open_desk, work_kind_strategy,
 };
 use crate::test_client::block_on;

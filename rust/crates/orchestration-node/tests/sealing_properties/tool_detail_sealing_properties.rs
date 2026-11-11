@@ -8,7 +8,7 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::Index;
 
-use crate::sealing_samples::{
+use crate::sealing_properties::sealing_samples::{
     SEALING_CASES, hostile_text_strategy, is_hex_only_sealed_text,
     is_unreadable, tamper_sealed_text, workspace_number,
 };

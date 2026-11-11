@@ -5,7 +5,7 @@ use orchestration_security::identity::{
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::store_desk::{
+use crate::identity_store_properties::store_desk::{
     PeerSecretBytes, SECRET_KINDS, SecretKind, credential_strategy,
     peer_secret_strategy,
 };

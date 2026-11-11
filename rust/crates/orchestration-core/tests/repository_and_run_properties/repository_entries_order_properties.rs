@@ -3,7 +3,7 @@ use orchestration_core::repository_files::{
 };
 use proptest::prelude::*;
 
-use crate::repository_entry_strategies::folder_listing;
+use crate::repository_and_run_properties::repository_entry_strategies::folder_listing;
 
 fn names_of(entries: &[RepositoryEntry]) -> Vec<String> {
     let mut names = Vec::new();

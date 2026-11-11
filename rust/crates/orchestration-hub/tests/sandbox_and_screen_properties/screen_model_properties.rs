@@ -2,7 +2,7 @@ use orchestration_hub::terminal_screen::{TerminalScreen, TerminalSize};
 use proptest::prelude::*;
 use proptest::sample::select;
 
-use crate::screen_operations::{
+use crate::sandbox_and_screen_properties::screen_operations::{
     IGNORED_SEQUENCES, NARROW_CHARACTERS, ScreenOperation, WIDE_CHARACTERS,
     any_cursor_move, any_narrow_print, any_operations, any_size,
     any_unicode_print, render, show_on_reference, show_on_screen,

@@ -6,7 +6,9 @@ use proptest::prelude::*;
 use proptest::strategy::LazyJust;
 use serde_json::{Map, Value};
 
-use crate::reply_values::{json_value_strategy, tricky_text_strategy};
+use crate::reply_and_host_properties::reply_values::{
+    json_value_strategy, tricky_text_strategy,
+};
 use crate::support::test_device::{fail, is_defined_reply};
 
 const SUCCESS_FIELD: &str = "ok";

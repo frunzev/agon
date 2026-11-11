@@ -8,7 +8,7 @@ use crate::support::command_builders::{
     PreparedWorkspace, create_skill_command, two_step_workflow_command,
 };
 use crate::support::test_device::read_text;
-use crate::workflow_desk::find_workflow_view;
+use crate::work_command_properties::workflow_desk::find_workflow_view;
 
 pub const SKILL_COUNT: usize = 3;
 pub const STEP_TASK_PATTERN: &str = "[a-z]{16,22}";

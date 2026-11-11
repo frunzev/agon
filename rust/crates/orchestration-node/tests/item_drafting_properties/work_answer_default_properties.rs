@@ -1,6 +1,6 @@
 use proptest::prelude::*;
 
-use crate::answer_default_cases::{
+use crate::item_drafting_properties::answer_default_cases::{
     agent_place_field, automatic_skills_field,
     check_an_answered_choice_is_kept, check_missing_gives_the_form_default,
     check_the_default_adds_no_problem, doer_field, runner_target_field,

@@ -5,7 +5,7 @@ use orchestration_core::run_lifecycle::is_run_finished;
 use orchestration_server::{find_due_jobs, start_due_jobs};
 use proptest::prelude::*;
 
-use crate::active_run_desk::{
+use crate::single_active_run_properties::active_run_desk::{
     ActiveRunDesk, WorkKind, count_active_runs, open_desk,
 };
 use crate::test_client::block_on;

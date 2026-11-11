@@ -10,7 +10,7 @@ use orchestration_hub::held_work::{TaskBranch, list_held_work};
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::held_folders::{
+use crate::hub_files_and_terminal_properties::held_folders::{
     TASK_BRANCH_PREFIX, any_address, any_slug, any_task_id,
     create_cached_clone, create_held_folders, task_folder_name, to_case_error,
 };

@@ -3,7 +3,7 @@ use orchestration_node::code_rendezvous::decode_rendezvous_record;
 use orchestration_node::server_address::ServerAddress;
 use proptest::prelude::*;
 
-use crate::rendezvous_records::{
+use crate::reply_and_host_properties::rendezvous_records::{
     DIRECT_PREFIX, SERVER_PREFIX, crowded_peer_strategy, decode_problem,
     describe_malformed_field, fields_named, live_record_strategy,
 };

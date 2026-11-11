@@ -6,13 +6,13 @@ use proptest::sample::select;
 use proptest::test_runner::TestCaseError;
 use serde_json::{Value, json};
 
-use crate::approver_desk::{
-    NOT_STARTED_HERE, WAITING_STATE, count_words, read_approver_words,
-    read_join_state, read_joiner_words, read_request,
-};
-use crate::short_session_server::{
+use crate::node_leftover_properties::short_session_server::{
     SESSION_LIFETIMES, SHORT_SESSION_LIFETIME, SessionLifetime,
     ShortSessionServer,
+};
+use crate::rendezvous_pairing_properties::approver_desk::{
+    NOT_STARTED_HERE, WAITING_STATE, count_words, read_approver_words,
+    read_join_state, read_joiner_words, read_request,
 };
 use crate::support::pairing_steps::join_at_address;
 use crate::support::test_device::{TestDevice, fail, read_text};

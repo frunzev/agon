@@ -5,20 +5,20 @@ use orchestration_core::workflow_layout::lay_out_workflow;
 use proptest::prelude::*;
 
 use crate::branching_strategies::shuffled_fork_workflow;
-use crate::dag_strategies::{
+use crate::fork_lane_layout_properties::dag_strategies::{
     forked_dag_workflow, forks_sharing_a_head, outer_join_through_inner_lane,
     shuffle_storage, smaller_lane_beside_a_wider_one,
 };
-use crate::lane_model::list_held_lanes;
-use crate::layout_checks::{
+use crate::fork_lane_layout_properties::lane_model::list_held_lanes;
+use crate::fork_lane_layout_properties::layout_checks::{
     find_group_overlap_violation, find_intruder_violation,
     find_lane_order_violation, find_shared_step_violation,
     find_stranger_violation,
 };
-use crate::layout_reading::is_same_coordinate;
-use crate::pair_reading::{
+use crate::fork_lane_layout_properties::pair_reading::{
     column_of, find_listed_position, is_beside_in_order,
 };
+use crate::workflow_graph_properties::layout_reading::is_same_coordinate;
 
 const FIRST_FORK: u128 = 0;
 const SECOND_FORK: u128 = 1;

@@ -2,12 +2,14 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::Value;
 
-use crate::approver_desk::{
+use crate::rendezvous_pairing_properties::approver_desk::{
     DESK_CASES, NOT_STARTED_HERE, open_desk_or_panic, pairing_endings,
     read_approver_words, read_joiner_words, read_request, start_pairing,
 };
-use crate::at_once::{run_at_once, run_both_at_once};
-use crate::meddling_server::EndingAnswer;
+use crate::rendezvous_pairing_properties::at_once::{
+    run_at_once, run_both_at_once,
+};
+use crate::rendezvous_pairing_properties::meddling_server::EndingAnswer;
 use crate::support::test_device::fail;
 
 const FEWEST_THREADS: usize = 2;

@@ -6,7 +6,9 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::repository_entry_strategies::{entry_kind, repository_entry};
+use crate::repository_and_run_properties::repository_entry_strategies::{
+    entry_kind, repository_entry,
+};
 
 const MAXIMUM_BRANCHES: usize = 6;
 const ENTRY_KIND_NAMES: [&str; 3] = ["folder", "file", "link"];

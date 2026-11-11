@@ -3,8 +3,10 @@ use orchestration_node::live_link_messages::ClientMessage;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::scripted_desk::{ScriptedDesk, is_linked_view, open_scripted_desk};
-use crate::scripted_runner::Opening;
+use crate::runner_bridge_properties::scripted_desk::{
+    ScriptedDesk, is_linked_view, open_scripted_desk,
+};
+use crate::runner_bridge_properties::scripted_runner::Opening;
 use crate::support::test_device::{describe, fail};
 
 const WATCH_CASES: u32 = 1;

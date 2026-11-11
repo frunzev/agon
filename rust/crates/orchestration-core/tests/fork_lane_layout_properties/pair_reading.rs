@@ -1,7 +1,9 @@
 use orchestration_core::workflow::Workflow;
 
-use crate::fork_reading::read_column_of;
-use crate::layout_reading::{ONE_COLUMN, is_same_coordinate};
+use crate::workflow_graph_properties::fork_reading::read_column_of;
+use crate::workflow_graph_properties::layout_reading::{
+    ONE_COLUMN, is_same_coordinate,
+};
 use crate::workflow_strategies::agent_identifier;
 
 pub fn find_listed_position(

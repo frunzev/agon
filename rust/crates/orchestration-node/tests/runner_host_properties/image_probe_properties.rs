@@ -7,7 +7,7 @@ use proptest::prelude::*;
 use proptest::sample::select;
 use tempfile::TempDir;
 
-use crate::engine_scripts::{
+use crate::runner_host_properties::engine_scripts::{
     ENGINE_FILE_NAME, EngineAnswers, EngineManner, probe_within_limit,
     read_calls, read_probed_image, write_engine,
 };

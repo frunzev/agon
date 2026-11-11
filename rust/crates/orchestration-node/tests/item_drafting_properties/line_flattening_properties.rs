@@ -3,7 +3,7 @@ use orchestration_node::item_drafting::{
 };
 use proptest::prelude::*;
 
-use crate::drafting_texts::LINE_BREAKS;
+use crate::item_drafting_properties::drafting_texts::LINE_BREAKS;
 use crate::support::drafting_samples::empty_context;
 
 const FLATTENING_CASES: u32 = 96;

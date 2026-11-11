@@ -6,7 +6,7 @@ use orchestration_p2p::peer_configuration::{PeerConfiguration, RelayChoice};
 use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use serde_json::{Value, json};
 
-use crate::file_host_fixture::FileHost;
+use crate::runner_bridge_properties::file_host_fixture::FileHost;
 use crate::support::git_origin::LOCAL_REPOSITORY_ADDRESS;
 use crate::support::runner_access::test_runtime;
 use crate::support::test_device::describe;

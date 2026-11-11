@@ -12,7 +12,9 @@ use serde_json::{Value, json};
 use tokio::time::timeout;
 use uuid::Uuid;
 
-use crate::engine_desk::{CLAIM_PATH, HEARTBEAT_PATH, RUNNER_LIMIT};
+use crate::runner_launch_properties::engine_desk::{
+    CLAIM_PATH, HEARTBEAT_PATH, RUNNER_LIMIT,
+};
 use crate::support::runner_access::test_runtime;
 use crate::support::test_device::{TestDevice, describe};
 use crate::support::test_server::TestServer;

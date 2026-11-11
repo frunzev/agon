@@ -7,17 +7,17 @@ use orchestration_node::item_drafting::{
 use proptest::prelude::*;
 use uuid::Uuid;
 
-use crate::drafted_item_checks::{
+use crate::drafted_item_check_properties::drafted_item_checks::{
     CHECK_CASES, check_work, count_labelled, find_labelled, is_clear_sentence,
     is_unicode_blank, work_wrapper_strategy,
+};
+use crate::drafted_item_check_properties::work_samples::{
+    EMPTY_WORK_TITLE, WORK_LABELS, read_choices, title_strategy,
+    varied_work_strategy,
 };
 use crate::support::draft_problem_texts::list_project_names;
 use crate::support::drafting_samples::{
     context_strategy, foreign_uuid, valid_work_draft,
-};
-use crate::work_samples::{
-    EMPTY_WORK_TITLE, WORK_LABELS, read_choices, title_strategy,
-    varied_work_strategy,
 };
 
 const PROJECT_LABEL: &str = "Project";

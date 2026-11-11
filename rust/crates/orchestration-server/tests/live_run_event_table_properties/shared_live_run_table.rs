@@ -5,8 +5,10 @@ use chrono::DateTime;
 use orchestration_core::run::{Run, RunStep};
 use serde::{Deserialize, Serialize};
 
-use crate::live_run_event_plans::{CaseDice, PostedEvent, plan_case};
-use crate::live_run_event_replay::replay_posted_events;
+use crate::live_run_event_table_properties::live_run_event_plans::{
+    CaseDice, PostedEvent, plan_case,
+};
+use crate::live_run_event_table_properties::live_run_event_replay::replay_posted_events;
 use crate::test_client::{START_TIME_SECONDS, block_on};
 
 pub const WRITE_TABLE_VARIABLE: &str = "WRITE_SHARED_LIVE_RUN_CASES";

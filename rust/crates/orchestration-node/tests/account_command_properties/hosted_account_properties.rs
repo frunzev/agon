@@ -2,7 +2,7 @@ use proptest::prelude::*;
 use proptest::sample::select;
 use serde_json::{Value, json};
 
-use crate::account_steps::{
+use crate::account_command_properties::account_steps::{
     ACCOUNT_FILE_NAME, AccountRequest, HOSTED_SERVER_FILE_NAME, NODE_CASES,
     has_data_file, invalid_name_strategy, read_error, read_status,
     role_strategy, valid_name_strategy,

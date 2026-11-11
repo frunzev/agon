@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::login_steps::{
+use crate::agent_login_properties::login_steps::{
     API_KEY_NAME, CONTAINER_PLACE, CREDENTIAL_KIND_FIELD, ENTER_KEY,
     FINISHED_STATE, LOCAL_PLACE, LOGIN_CASES, RUNNING_STATE, TOKEN_START,
     any_login_code, any_place, fail_container_login, finish_login,

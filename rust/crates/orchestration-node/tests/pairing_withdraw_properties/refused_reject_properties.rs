@@ -2,13 +2,15 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
-use crate::approver_desk::{
+use crate::rendezvous_pairing_properties::approver_desk::{
     ApproverDesk, DESK_CASES, NOT_STARTED_HERE, PairingEnding, REJECTED_STATE,
     open_desk_or_panic, read_approver_words, read_join_state,
     read_joiner_words, read_request, read_status_problem, start_pairing,
 };
-use crate::command_device::crossing_relay_choices;
-use crate::meddling_server::{EndingAnswer, REFUSED_ENDING_MESSAGE};
+use crate::rendezvous_pairing_properties::command_device::crossing_relay_choices;
+use crate::rendezvous_pairing_properties::meddling_server::{
+    EndingAnswer, REFUSED_ENDING_MESSAGE,
+};
 use crate::support::test_device::fail;
 
 const MOST_READS: usize = 2;

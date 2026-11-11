@@ -56,3 +56,6 @@ mod workspace_run_tests;
 mod worktree_failure_tests;
 mod worktree_isolation_tests;
 mod worktree_request_tests;
+
+#[path = "../speech_relay_properties/mod.rs"]
+mod speech_relay_properties;

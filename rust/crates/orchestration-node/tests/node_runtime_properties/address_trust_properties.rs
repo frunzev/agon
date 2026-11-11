@@ -3,16 +3,18 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::fake_runner::RunnerAnswer;
-use crate::forged_workspace::{
+use crate::node_runtime_properties::fake_runner::RunnerAnswer;
+use crate::node_runtime_properties::forged_workspace::{
     TAMPERINGS, UNTRUSTED_ADDRESS_END, list_device_views,
     prepare_forged_workspace, publish_own_fake_runner, read_verified_flag,
     start_running_run,
 };
-use crate::forging_server::Forgery;
-use crate::peer_publishing::wait_for_announcement;
+use crate::node_runtime_properties::forging_server::Forgery;
+use crate::node_runtime_properties::peer_publishing::wait_for_announcement;
+use crate::node_runtime_properties::watch_desk::{
+    read_watch_problem, watch_run,
+};
 use crate::support::test_device::fail;
-use crate::watch_desk::{read_watch_problem, watch_run};
 
 const TRUST_CASES: u32 = 3;
 const MOST_LISTINGS: usize = 6;

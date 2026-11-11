@@ -1,16 +1,18 @@
 use orchestration_core::run::StepStatus;
 use serde_json::{Value, json};
 
-use crate::fake_runner::{FakeRunner, RunnerAnswer};
-use crate::forging_server::{Forgery, ForgingServer};
-use crate::peer_publishing::{publish_address_for, wait_for_announcement};
+use crate::node_runtime_properties::fake_runner::{FakeRunner, RunnerAnswer};
+use crate::node_runtime_properties::forging_server::{Forgery, ForgingServer};
+use crate::node_runtime_properties::peer_publishing::{
+    publish_address_for, wait_for_announcement,
+};
+use crate::node_runtime_properties::watch_desk::post_step_status;
 use crate::support::command_builders::{
     create_project_command, create_task_command,
 };
 use crate::support::pairing_steps::join_at_address;
 use crate::support::runner_access::{claim_next_assignment, test_runtime};
 use crate::support::test_device::{TestDevice, read_text};
-use crate::watch_desk::post_step_status;
 
 pub const UNTRUSTED_ADDRESS_END: &str =
     "has published no trusted peer address";

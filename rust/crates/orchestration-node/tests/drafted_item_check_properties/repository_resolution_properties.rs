@@ -7,11 +7,13 @@ use orchestration_core::repository_address::parse_repository_address;
 use orchestration_node::item_drafting::{ItemDraft, check_item_draft};
 use proptest::prelude::*;
 
-use crate::drafted_folders::{
+use crate::drafted_item_check_properties::drafted_folders::{
     PlannedFiles, create_case_folder, create_plain_folder,
 };
-use crate::drafted_item_checks::{check_again, check_project};
-use crate::repository_sentence_properties::github_project;
+use crate::drafted_item_check_properties::drafted_item_checks::{
+    check_again, check_project,
+};
+use crate::drafted_item_check_properties::repository_sentence_properties::github_project;
 use crate::support::drafting_samples::{
     FOREIGN_DEVICE_ID, THIS_DEVICE_ID, empty_context,
 };

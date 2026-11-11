@@ -8,10 +8,10 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::gemini_lines::{
+use crate::agent_streams::gemini_lines::{
     finished_line, init_line, speech_lines, tool_use_line,
 };
-use crate::gemini_reading::{
+use crate::hub_files_and_terminal_properties::gemini_reading::{
     any_printed_line, any_speech_parts, read_gemini, said_speech,
 };
 

@@ -2,15 +2,17 @@ use orchestration_core::identifiers::WorkflowAgentId;
 use orchestration_core::workflow::Workflow;
 use orchestration_core::workflow_graph::forward_reachable_agents;
 
-use crate::band_reading::{
+use crate::fork_lane_layout_properties::band_reading::{
     are_groups_apart, do_groups_share_a_row, does_step_overlap,
     find_group_band, is_in_group_rows, is_inside_lanes_of, list_intruders,
 };
-use crate::fork_reading::{
+use crate::fork_lane_layout_properties::lane_model::{
+    HeldLane, list_held_lanes, list_held_lanes_of,
+};
+use crate::workflow_graph_properties::fork_reading::{
     are_lanes_apart, is_lane_left_of, list_fork_ids, list_lane_rows,
 };
-use crate::lane_model::{HeldLane, list_held_lanes, list_held_lanes_of};
-use crate::layout_reading::{
+use crate::workflow_graph_properties::layout_reading::{
     ONE_COLUMN, StepIds, is_same_coordinate, list_branch_heads, list_rows,
     measure_count, read_column,
 };

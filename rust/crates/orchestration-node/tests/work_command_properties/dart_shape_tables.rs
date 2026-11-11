@@ -1,8 +1,8 @@
-use crate::dart_command_shapes::DartField::{
+use crate::work_command_properties::dart_command_shapes::DartField::{
     AgentKind, Availability, DeviceIdentifier, EmptyList, Identifier,
     Schedule, TaskArguments, TaskStart, Text, Workflow,
 };
-use crate::dart_command_shapes::DartShape;
+use crate::work_command_properties::dart_command_shapes::DartShape;
 
 pub const RUN_SHAPES: [DartShape; 7] = [
     DartShape {

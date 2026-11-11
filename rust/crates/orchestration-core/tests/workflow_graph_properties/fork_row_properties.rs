@@ -2,11 +2,11 @@ use orchestration_core::workflow_layout::lay_out_workflow;
 use proptest::prelude::*;
 
 use crate::branching_strategies::shuffled_fork_workflow;
-use crate::fork_reading::{
+use crate::workflow_graph_properties::fork_reading::{
     find_first_fork, is_leaf_lane, list_fork_ids, list_lane_rows,
     measure_leaf_lane_width, read_column_of,
 };
-use crate::layout_reading::{
+use crate::workflow_graph_properties::layout_reading::{
     StepIds, is_same_coordinate, list_branch_heads, list_lanes, list_rows,
     read_column,
 };

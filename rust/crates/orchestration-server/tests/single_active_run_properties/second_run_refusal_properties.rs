@@ -3,11 +3,11 @@ use orchestration_core::device::RunnerTarget;
 use orchestration_core::task::{TaskPlace, TaskStatus};
 use proptest::prelude::*;
 
-use crate::active_run_desk::{
+use crate::fixtures::{one_agent_task, save_task};
+use crate::single_active_run_properties::active_run_desk::{
     count_active_runs, is_accepted, open_desk, run_actions_strategy,
     work_kind_strategy,
 };
-use crate::fixtures::{one_agent_task, save_task};
 use crate::test_client::block_on;
 
 const REFUSAL_CASES: u32 = 16;

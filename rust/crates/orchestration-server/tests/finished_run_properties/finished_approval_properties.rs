@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use proptest::prelude::*;
 
-use crate::approval_ending_support::{
+use crate::finished_run_properties::approval_ending_support::{
     SUMMARY_PATTERN, ask_while_running, choose_decision, decide_approval,
     end_run, find_listed, list_approvals, run_ending,
 };

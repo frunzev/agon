@@ -2,7 +2,7 @@ use std::fs;
 
 use serde_json::{Value, json};
 
-use crate::hosted_files::hosted_server_directory;
+use crate::server_hosting_backup_properties::hosted_files::hosted_server_directory;
 use crate::support::hosting_steps::{
     HostingDevice, pick_free_port, read_hosted_address, start_hosting_device,
 };

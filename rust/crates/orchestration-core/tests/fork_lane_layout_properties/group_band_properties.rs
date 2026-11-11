@@ -1,17 +1,21 @@
 use orchestration_core::workflow_layout::lay_out_workflow;
 use proptest::prelude::*;
 
-use crate::dag_strategies::{
+use crate::fork_lane_layout_properties::dag_strategies::{
     FIRST_LANE_HEAD, GROUP_FORK, forked_dag_workflow, reported_example,
     shuffle_storage,
 };
-use crate::layout_checks::{
+use crate::fork_lane_layout_properties::layout_checks::{
     find_bound_violation, find_collision, find_free_row_centre_violation,
     find_lane_order_violation, find_leaf_lane_centre_violation,
 };
-use crate::layout_reading::is_same_coordinate;
-use crate::pair_reading::{column_of, is_beside_in_order};
-use crate::side_chain_families::{list_chain, side_chain_family};
+use crate::fork_lane_layout_properties::pair_reading::{
+    column_of, is_beside_in_order,
+};
+use crate::fork_lane_layout_properties::side_chain_families::{
+    list_chain, side_chain_family,
+};
+use crate::workflow_graph_properties::layout_reading::is_same_coordinate;
 
 const REPORTED_FORK: u128 = 1;
 const REPORTED_FIRST_HEAD: u128 = 5;

@@ -4,11 +4,11 @@ use std::time::Duration;
 use orchestration_core::server_group::ServerStanding;
 use proptest::prelude::*;
 
-use crate::backup_group::{
+use crate::hosting_properties::backup_group::{
     STEADY_TAKEOVER_SECONDS, read_state_revision, shared_backup_group,
     start_backup_group, take_over_and_return,
 };
-use crate::hosting_desk::{
+use crate::hosting_properties::hosting_desk::{
     heavy_cases, host_a_server, loopback_address, read_group_at,
     read_loopback_health, read_own_group, shared_hosting,
 };

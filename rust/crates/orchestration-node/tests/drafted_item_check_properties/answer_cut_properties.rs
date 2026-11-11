@@ -10,7 +10,7 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::drafted_item_checks::CHECK_CASES;
+use crate::drafted_item_check_properties::drafted_item_checks::CHECK_CASES;
 use crate::support::drafting_samples::{
     context_strategy, describe_kind, kind_strategy, valid_rule_draft,
 };

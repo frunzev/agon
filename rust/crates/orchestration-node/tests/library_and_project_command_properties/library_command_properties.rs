@@ -3,7 +3,7 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
-use crate::library_desk::{
+use crate::library_and_project_command_properties::library_desk::{
     FOREIGN_WORKSPACE_ID, LIBRARY_CASES, create_rule, create_skill,
     everywhere_scope, find_listed, free_text_strategy, list_library,
     skill_fields_strategy, worded_title_strategy, workspace_scope,

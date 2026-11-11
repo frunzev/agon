@@ -5,7 +5,9 @@ use orchestration_node::item_drafting::{
 };
 use proptest::prelude::*;
 
-use crate::drafted_item_checks::{CHECK_CASES, check_rule, check_skill};
+use crate::drafted_item_check_properties::drafted_item_checks::{
+    CHECK_CASES, check_rule, check_skill,
+};
 use crate::support::draft_problem_texts::{join_choices, list_project_names};
 use crate::support::drafting_samples::{
     context_strategy, foreign_uuid, valid_rule_draft, valid_skill_draft,

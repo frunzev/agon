@@ -4,7 +4,7 @@ use orchestration_node::item_drafting::{
 };
 use proptest::prelude::*;
 
-use crate::drafting_texts::{
+use crate::item_drafting_properties::drafting_texts::{
     break_every_text, broken_text_strategy, count_expected_context_lines,
     find_line_with, is_section_heading, read_section_entries, split_lines,
 };

@@ -6,11 +6,13 @@ use orchestration_node::server_address::ServerAddress;
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::backup_group::{STEADY_TAKEOVER_SECONDS, start_backup_group};
-use crate::hosting_desk::{
+use crate::hosting_properties::backup_group::{
+    STEADY_TAKEOVER_SECONDS, start_backup_group,
+};
+use crate::hosting_properties::hosting_desk::{
     heavy_cases, host_a_server, read_group_at, use_server_within,
 };
-use crate::restart_support::{
+use crate::restart_reachability_properties::restart_support::{
     WATCH_PERIOD, WATCHED_TAKEOVER_SECONDS, restart_the_active,
     restart_with_the_port_taken, retry_until_reached,
     wait_for_the_new_announcement,

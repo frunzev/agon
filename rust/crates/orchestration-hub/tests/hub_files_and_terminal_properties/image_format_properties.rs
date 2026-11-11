@@ -3,7 +3,7 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::select;
 
-use crate::image_bytes::{
+use crate::hub_files_and_terminal_properties::image_bytes::{
     GIF_SIGNATURES, JPEG_BASELINE_FRAME, JPEG_FRAME_MARKERS,
     JPEG_MARKER_PREFIX, JPEG_STANDALONE_MARKERS, dimensions, gif_header,
     jpeg_frame, jpeg_image, jpeg_segment, png_header, png_header_with_chunk,

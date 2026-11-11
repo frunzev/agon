@@ -4,11 +4,13 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::json;
 
-use crate::folder_desk::{
+use crate::library_and_project_command_properties::folder_desk::{
     FOLDER_CASES, branch_strategy, create_folder_project,
     create_temporary_folder, folder_name_strategy, render_local_address,
 };
-use crate::project_desk::{repository_strategy, spelling_strategy};
+use crate::library_and_project_command_properties::project_desk::{
+    repository_strategy, spelling_strategy,
+};
 use crate::support::folder_checks::{check_folder, prepared_or_panic};
 use crate::support::git_folders::{GIT_FOLDER_NAME, create_named_git_folder};
 use crate::support::git_origin::run_git;

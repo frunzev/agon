@@ -4,7 +4,7 @@ use orchestration_node::item_drafting::render_drafting_context;
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::drafting_texts::{
+use crate::item_drafting_properties::drafting_texts::{
     break_every_text, broken_text_strategy, find_line_with,
     has_line_with_every_part, read_section_entries, split_lines,
 };

@@ -1,0 +1,10 @@
+mod command_check_properties;
+mod command_flag_properties;
+mod command_line_properties;
+pub(crate) mod command_support;
+mod log_event_properties;
+pub(crate) mod log_support;
+mod log_text_properties;
+mod parser_differential_properties;
+mod reader_properties;
+mod speech_properties;

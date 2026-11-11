@@ -1,12 +1,14 @@
 use proptest::prelude::*;
 
-use crate::screen_support::{
+use crate::stream_and_clone_properties::text_shapes::{
+    any_code_placements, insert_codes,
+};
+use crate::text_and_worktree_properties::screen_support::{
     BELL, ESCAPE, STRING_TERMINATOR, any_charset_designation,
     any_control_string, any_operating_system_command, any_parameters,
     any_plain_text, any_string_payload, any_two_character_escape, show,
     shown_alone,
 };
-use crate::text_shapes::{any_code_placements, insert_codes};
 
 fn any_restarting_prefix() -> impl Strategy<Value = String> {
     prop_oneof![

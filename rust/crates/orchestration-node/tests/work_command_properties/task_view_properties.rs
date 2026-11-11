@@ -6,12 +6,14 @@ use serde_json::{Value, json};
 
 use crate::support::command_builders::PROJECT_NAME;
 use crate::support::test_device::{TestDevice, fail, read_text};
-use crate::task_creation_properties::{list_task_views, list_view};
-use crate::task_listing_properties::start_task;
-use crate::task_samples::{
+use crate::work_command_properties::task_creation_properties::{
+    list_task_views, list_view,
+};
+use crate::work_command_properties::task_listing_properties::start_task;
+use crate::work_command_properties::task_samples::{
     measure_schedule_period, read_moment, schedule_sample,
 };
-use crate::work_desk::{
+use crate::work_command_properties::work_desk::{
     START_LATER, START_NOW, WorkPlace, check_on_workspace, create_task,
     open_work_place, run_on_run, start_one_run, task_command,
 };

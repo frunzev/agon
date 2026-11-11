@@ -4,7 +4,9 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 
 use crate::entity_strategies::{task_with_doer, workflow_doer};
-use crate::run_creation_support::{create_test_run, workflow_id_from};
+use crate::repository_and_run_properties::run_creation_support::{
+    create_test_run, workflow_id_from,
+};
 use crate::workflow_strategies::{workflow_identifier, workflow_with_cycle};
 
 const MAXIMUM_CHOICES: usize = 4;

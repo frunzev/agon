@@ -7,12 +7,12 @@ use orchestration_core::server_group::ServerStanding;
 use orchestration_node::server_address::ServerAddress;
 use serde_json::Value;
 
-use crate::backup_group::BackupGroup;
-use crate::hosting_desk::{
+use crate::hosting_properties::backup_group::BackupGroup;
+use crate::hosting_properties::hosting_desk::{
     read_hosted_peer_address, read_own_group, use_server_within,
     wait_until_server_standing,
 };
-use crate::local_announcements::{
+use crate::hosting_properties::local_announcements::{
     ResolvedAnnouncement, describe_announced_address, watch_for_announcement,
 };
 use crate::support::hosting_steps::HostingDevice;

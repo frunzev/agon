@@ -9,8 +9,8 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::access_node::open_node;
-use crate::damaged_server_records::{
+use crate::node_access_properties::access_node::open_node;
+use crate::node_runtime_properties::damaged_server_records::{
     PROBLEM_FIELD, SERVER_RECORD_NAME, damaged_server_record_strategy,
 };
 use crate::support::address_strategies::server_address_strategy;

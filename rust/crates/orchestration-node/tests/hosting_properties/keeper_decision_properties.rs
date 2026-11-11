@@ -4,16 +4,16 @@ use std::time::{Duration, Instant};
 use orchestration_core::server_group::ServerStanding;
 use proptest::prelude::*;
 
-use crate::backup_group::{
+use crate::hosting_properties::backup_group::{
     READY_TAKEOVER_SECONDS, STEADY_TAKEOVER_SECONDS, TAKEOVER_LIMIT,
     shared_backup_group, start_and_take_over, start_backup_group,
     take_over_and_return,
 };
-use crate::hosting_desk::{
+use crate::hosting_properties::hosting_desk::{
     heavy_cases, host_a_server, read_own_group, shared_hosting,
     wait_until_listed_address_is_current, wait_until_server_standing,
 };
-use crate::restart_support::restart_with_the_port_taken;
+use crate::restart_reachability_properties::restart_support::restart_with_the_port_taken;
 use crate::support::hosting_steps::HostingDevice;
 use crate::support::server_backups::{
     create_project, read_hosted_state, wait_until_copied, wait_until_standing,

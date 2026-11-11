@@ -5,13 +5,15 @@ use orchestration_hub::agent_event::{AgentEvent, ToolUse};
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::claude_lines::assistant_line;
-use crate::codex_lines::{completed_line, file_change_item};
-use crate::gemini_lines::{GeminiTool, known_gemini_tools, tool_use_line};
-use crate::stream_support::{
+use crate::agent_streams::codex_lines::{completed_line, file_change_item};
+use crate::agent_streams::gemini_lines::{
+    GeminiTool, known_gemini_tools, tool_use_line,
+};
+use crate::agent_streams::stream_support::{
     any_relative_path, any_tool_detail, read_agent_events,
     read_container_events, strip_tool_calls, used_tool,
 };
+use crate::claude_lines::assistant_line;
 
 const LONGEST_DETAIL: usize = 100;
 const SHORTENED_MARKER: char = '…';

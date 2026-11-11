@@ -4,10 +4,10 @@ use orchestration_node::device_files::{DeviceFiles, HostedServerRecord};
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::device_folder::{
+use crate::device_file_properties::device_folder::{
     create_device_folder, list_file_names, open_device_files,
 };
-use crate::path_checks::{
+use crate::device_file_properties::path_checks::{
     FOLDER_NAME_PATTERN, PATH_CASE_COUNT, check_differs_from_every_other_path,
     check_sits_directly_in_data_folder, check_survives_reopening,
 };

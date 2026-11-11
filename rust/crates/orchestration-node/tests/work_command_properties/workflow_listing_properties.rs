@@ -1,11 +1,15 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::handler_desk::{read_problem, uuid_text_strategy};
+use crate::command_handler_properties::handler_desk::{
+    read_problem, uuid_text_strategy,
+};
 use crate::support::command_builders::two_step_workflow_command;
 use crate::support::test_device::{fail, read_text};
-use crate::work_desk::{check_on_workspace, open_work_place};
-use crate::workflow_desk::{
+use crate::work_command_properties::work_desk::{
+    check_on_workspace, open_work_place,
+};
+use crate::work_command_properties::workflow_desk::{
     create_workflow, find_workflow_view, list_workflow_views, run_on_workflow,
     save_workflow,
 };

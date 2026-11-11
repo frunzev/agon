@@ -4,7 +4,7 @@ use orchestration_core::identifiers::WorkflowAgentId;
 use orchestration_core::workflow::{CanvasPosition, Workflow};
 use orchestration_core::workflow_graph::forward_connections;
 
-use crate::layout_reading::ROW_PITCH;
+use crate::workflow_graph_properties::layout_reading::ROW_PITCH;
 
 pub type ExpectedRows = BTreeMap<WorkflowAgentId, usize>;
 

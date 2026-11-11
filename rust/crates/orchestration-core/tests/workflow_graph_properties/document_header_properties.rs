@@ -7,11 +7,11 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use uuid::Uuid;
 
-use crate::document_reading::{
+use crate::entity_strategies::runner_target;
+use crate::workflow_graph_properties::document_reading::{
     count_changed_lines, document_workflow, find_block, list_step_blocks,
     lists_in_order,
 };
-use crate::entity_strategies::runner_target;
 use crate::workflow_strategies::workflow_from_parts;
 
 const AVAILABILITY_LINE: usize = 1;

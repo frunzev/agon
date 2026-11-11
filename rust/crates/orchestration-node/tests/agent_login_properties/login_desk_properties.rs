@@ -1,10 +1,10 @@
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::desk_model::{
+use crate::agent_login_properties::desk_model::{
     ModelLogin, any_desk_actions, play_against_the_model,
 };
-use crate::login_steps::{
+use crate::agent_login_properties::login_steps::{
     CLAUDE_LOGIN_FIELD, CONTAINER_PLACE, CREDENTIAL_KIND_FIELD, ENTER_KEY,
     LOCAL_PLACE, LOGIN_CASES, RUNNING_STATE, any_login_code, any_place,
     fail_container_login, finish_login, read_login, read_status_field,

@@ -4,16 +4,16 @@ use proptest::prelude::*;
 use proptest::sample::select;
 use serde_json::{Value, json};
 
-use crate::agent_desk::{
-    AGENT_KINDS, PLAN_AGENT_ID, REQUEST_PATTERN, STEP_TASK_PATTERN,
-    change_command, check_on_desk, create_two_step_workflow,
-    draft_command_for, fill_command, queue_and_claim,
-};
-use crate::handler_desk::{
+use crate::command_handler_properties::handler_desk::{
     POST_METHOD, count_requests_to, read_problem, uuid_text_strategy,
 };
 use crate::support::drafting_desk::DraftingDesk;
 use crate::support::test_device::{describe, fail, read_text};
+use crate::work_command_properties::agent_desk::{
+    AGENT_KINDS, PLAN_AGENT_ID, REQUEST_PATTERN, STEP_TASK_PATTERN,
+    change_command, check_on_desk, create_two_step_workflow,
+    draft_command_for, fill_command, queue_and_claim,
+};
 
 const BLANK_PATTERN: &str = "[ \t\n]{0,6}";
 const TASKS_PATH: &str = "/tasks";

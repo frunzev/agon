@@ -5,11 +5,11 @@ use proptest::sample::select;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::error_kind_samples::{
+use crate::error_kind_properties::error_kind_samples::{
     ERROR_FIELD, NO_ACCOUNT_COMMANDS, build_account_command, no_account_reply,
     read_kind,
 };
-use crate::host_runs::{
+use crate::reply_and_host_properties::host_runs::{
     HostRun, join_input_lines, parse_reply_lines, quiet_configuration,
     run_host,
 };

@@ -5,12 +5,12 @@ use orchestration_node::device_files::{DeviceFiles, HostedServerRecord};
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::device_folder::{
+use crate::device_file_properties::device_folder::{
     ACCOUNT_FILE_NAME, HOSTED_SERVER_FILE_NAME, PENDING_JOIN_FILE_NAME,
     SERVER_FILE_NAME, create_device_folder, list_file_names,
 };
-use crate::path_checks::FOLDER_NAME_PATTERN;
-use crate::record_strategies::{
+use crate::device_file_properties::path_checks::FOLDER_NAME_PATTERN;
+use crate::device_file_properties::record_strategies::{
     account_strategy, app_server_strategy, pending_join_strategy,
 };
 use crate::support::test_device::fail;

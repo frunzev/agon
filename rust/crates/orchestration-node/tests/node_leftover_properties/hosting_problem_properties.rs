@@ -1,12 +1,12 @@
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::hosting_problem_steps::{
+use crate::node_leftover_properties::hosting_problem_steps::{
     HostingFailure, damaged_record_strategy, forget_device_on,
     has_hosted_files, hosting_failure_strategy, prepare_hosted_data,
     read_status_on, start_after_failure,
 };
-use crate::runtime_steps::start_runtime;
+use crate::server_hosting_backup_properties::runtime_steps::start_runtime;
 use crate::support::test_device::fail;
 
 const HOSTING_CASES: u32 = 3;

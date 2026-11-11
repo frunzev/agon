@@ -5,10 +5,10 @@ use orchestration_core::workflow_graph::{
 };
 use proptest::prelude::*;
 
-use crate::document_reading::{
+use crate::routing_fixtures::{connect, routing_agent, routing_workflow};
+use crate::workflow_graph_properties::document_reading::{
     OUTCOMES_PREFIX, document_workflow, find_block, list_step_blocks, quote,
 };
-use crate::routing_fixtures::{connect, routing_agent, routing_workflow};
 use crate::workflow_strategies::{agent_identifier, workflow_from_parts};
 
 const CONDITION: &str = "[a-z][a-z0-9-]{0,8}";

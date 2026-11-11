@@ -4,11 +4,13 @@ use std::time::{Duration, Instant};
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::damaged_device_records::{
+use crate::node_runtime_properties::peer_publishing::{
+    read_announcement, wait_for_announcement,
+};
+use crate::runner_bridge_properties::damaged_device_records::{
     damaged_account_strategy, start_with_damaged_device_record,
 };
-use crate::peer_publishing::{read_announcement, wait_for_announcement};
-use crate::peer_side_steps::{
+use crate::runner_bridge_properties::peer_side_steps::{
     PROBLEM_LIMIT, count_publishing, create_account_on,
     read_listed_own_address, start_with_account, wait_for_problem, wait_ticks,
 };

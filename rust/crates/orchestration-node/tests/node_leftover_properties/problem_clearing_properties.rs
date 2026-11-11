@@ -5,17 +5,19 @@ use proptest::prelude::*;
 use proptest::sample::select;
 use serde_json::{Value, json};
 
-use crate::approver_desk::{
+use crate::node_leftover_properties::short_session_server::{
+    SESSION_LIFETIMES, SHORT_SESSION_LIFETIME, SessionLifetime,
+    ShortSessionServer,
+};
+use crate::rendezvous_pairing_properties::approver_desk::{
     ApproverDesk, DESK_CASES, PairingEnding, pairing_endings,
     read_approver_words, read_joiner_words, read_status_problem,
     start_pairing,
 };
-use crate::command_device::{BareNode, CommandDevice, crossing_relay_choices};
-use crate::meddling_server::EndingAnswer;
-use crate::short_session_server::{
-    SESSION_LIFETIMES, SHORT_SESSION_LIFETIME, SessionLifetime,
-    ShortSessionServer,
+use crate::rendezvous_pairing_properties::command_device::{
+    BareNode, CommandDevice, crossing_relay_choices,
 };
+use crate::rendezvous_pairing_properties::meddling_server::EndingAnswer;
 use crate::support::test_device::fail;
 
 const NO_PEER_ENDPOINT: &str = "this node has no peer endpoint";

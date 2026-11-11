@@ -9,8 +9,8 @@ use orchestration_node::node_error::NodeError;
 use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
-use crate::access_node::open_node;
-use crate::damaged_server_records::SERVER_RECORD_NAME;
+use crate::node_access_properties::access_node::open_node;
+use crate::node_runtime_properties::damaged_server_records::SERVER_RECORD_NAME;
 use crate::support::runner_access::test_runtime;
 use crate::support::test_device::{TestDevice, fail};
 use crate::support::test_server::TestServer;

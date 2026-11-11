@@ -2,11 +2,11 @@ use proptest::prelude::*;
 use serde_json::Value;
 use tempfile::TempDir;
 
-use crate::host_inputs::{
+use crate::reply_and_host_properties::host_inputs::{
     STATUS_COMMAND, hostile_text_line_strategy, invalid_utf8_line_strategy,
     unknown_command_strategy,
 };
-use crate::host_runs::{
+use crate::reply_and_host_properties::host_runs::{
     HostRun, join_input_lines, parse_reply_lines, quiet_configuration,
     run_host,
 };

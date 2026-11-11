@@ -1,9 +1,9 @@
 use orchestration_hub::agent_event::AgentEvent;
 use proptest::prelude::*;
 
-use crate::command_support::ALL_AGENTS;
-use crate::stream_support::read_container_events;
-use crate::text_shapes::{
+use crate::agent_io_properties::command_support::ALL_AGENTS;
+use crate::agent_streams::stream_support::read_container_events;
+use crate::stream_and_clone_properties::text_shapes::{
     any_code_placements, any_colour_code, any_text_shape, insert_codes,
 };
 

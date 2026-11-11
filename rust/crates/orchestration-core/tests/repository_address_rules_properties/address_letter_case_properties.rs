@@ -4,7 +4,9 @@ use orchestration_core::repository_address::{
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::address_strategies::{canonical_address, host, path_part};
+use crate::repository_and_run_properties::address_strategies::{
+    canonical_address, host, path_part,
+};
 
 const SUPPORTED_SCHEME: &str = "https";
 const OTHER_SCHEME: &str = "[A-Za-z][A-Za-z0-9+.-]{0,8}";

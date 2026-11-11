@@ -3,7 +3,7 @@ use orchestration_core::run::{Run, RunStatus, StepStatus};
 use proptest::prelude::*;
 
 use crate::branching_fixtures::{answer_step, find_step, read_run};
-use crate::finished_run_support::{
+use crate::finished_run_properties::finished_run_support::{
     LOOP_ANSWER, QUESTION_STEP, fail_beside_question, list_open_steps,
     restart_with_question_still_open,
 };

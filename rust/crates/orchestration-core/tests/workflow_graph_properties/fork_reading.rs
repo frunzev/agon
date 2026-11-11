@@ -4,7 +4,7 @@ use orchestration_core::workflow_graph::{
     find_agent_by_id, forward_reachable_agents,
 };
 
-use crate::layout_reading::{
+use crate::workflow_graph_properties::layout_reading::{
     COLUMN_PITCH, StepIds, find_span, is_same_coordinate, list_branch_heads,
     list_columns_of, list_lanes, list_rows, measure_count, read_column,
 };

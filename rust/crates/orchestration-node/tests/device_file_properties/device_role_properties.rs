@@ -4,7 +4,7 @@ use orchestration_node::runner_bridge::check_reader_access;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::role_device::{
+use crate::device_file_properties::role_device::{
     CLIENT_ROLE_NAMES, ROLE_NAMES, RUNNER_ROLE_NAMES, RoleDevice,
 };
 use crate::support::file_reader_samples::{

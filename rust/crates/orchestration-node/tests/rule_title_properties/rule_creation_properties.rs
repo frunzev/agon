@@ -3,14 +3,14 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::json;
 
-use crate::rule_title_strategies::{
-    RULE_WORD, blank_or_worded_title, blank_title, worded_title,
-};
-use crate::rule_workspace::{
+use crate::rule_title_properties::rule_workspace::{
     TITLE_CASES, create_rule, list_agents_markdown_rule_lines,
     list_rule_titles, prepared_or_panic,
 };
-use crate::test_device::fail;
+use crate::rule_title_strategies::{
+    RULE_WORD, blank_or_worded_title, blank_title, worded_title,
+};
+use crate::support::test_device::fail;
 
 const MOST_RULES: usize = 4;
 

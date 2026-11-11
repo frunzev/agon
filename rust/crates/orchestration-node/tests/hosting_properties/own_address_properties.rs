@@ -4,10 +4,10 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::backup_group::{
+use crate::hosting_properties::backup_group::{
     STEADY_TAKEOVER_SECONDS, pair_a_keeping_device, shared_backup_group,
 };
-use crate::hosting_desk::{
+use crate::hosting_properties::hosting_desk::{
     heavy_cases, host_a_server, read_own_group, shared_hosting,
     wait_until_listed_address_is_current,
 };

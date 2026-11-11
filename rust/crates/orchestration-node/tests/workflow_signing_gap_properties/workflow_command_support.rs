@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-use crate::command_builders::{PreparedWorkspace, prepare_workspace};
+use crate::support::command_builders::{PreparedWorkspace, prepare_workspace};
 
 pub const START_ID: &str = "00000000-0000-0000-0000-000000000041";
 pub const BUILD_ID: &str = "00000000-0000-0000-0000-000000000042";

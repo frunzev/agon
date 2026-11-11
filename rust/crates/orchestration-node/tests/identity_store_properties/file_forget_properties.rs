@@ -1,11 +1,13 @@
 use proptest::prelude::*;
 
-use crate::forget_contract::{
+use crate::identity_store_properties::forget_contract::{
     LONGEST_FORGET_RUN, check_forget_is_idempotent,
     check_forget_removes_only_its_secret, check_save_after_forget_restores,
 };
-use crate::store_contract::{StoreSnapshot, full_snapshot_strategy};
-use crate::store_desk::{
+use crate::identity_store_properties::store_contract::{
+    StoreSnapshot, full_snapshot_strategy,
+};
+use crate::identity_store_properties::store_desk::{
     SECRET_KINDS, STORE_CASE_COUNT, SecretKind, list_file_names,
     open_file_desk,
 };

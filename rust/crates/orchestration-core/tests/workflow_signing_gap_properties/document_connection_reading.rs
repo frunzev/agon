@@ -1,9 +1,9 @@
 use std::collections::BTreeSet;
 
-use crate::document_reading::{
+use crate::workflow_graph_properties::document_reading::{
     OUTCOMES_PREFIX, STEP_START, find_value, list_step_blocks,
 };
-use crate::signing_gap_support::NamedConnection;
+use crate::workflow_signing_gap_properties::signing_gap_support::NamedConnection;
 
 const AFTER_PREFIX: &str = "    after: ";
 const EMPTY_LIST_TEXT: &str = "[]";

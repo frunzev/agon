@@ -3,7 +3,7 @@ use proptest::prelude::*;
 use proptest::sample::select;
 use serde_json::{Value, json};
 
-use crate::work_desk::{TITLE_PATTERN, WorkPlace};
+use crate::work_command_properties::work_desk::{TITLE_PATTERN, WorkPlace};
 
 const AGENT_KINDS: [&str; 3] = ["claude_code", "codex", "gemini_cli"];
 const AGENT_PLACES: [&str; 2] = ["local_process", "container"];

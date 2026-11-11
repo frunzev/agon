@@ -3,7 +3,7 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::json;
 
-use crate::person_step_desk::{
+use crate::library_and_project_command_properties::person_step_desk::{
     ASK_STEP_NAME, answer_step, find_open_step, list_open_steps,
     start_question_run, wait_for_open_step,
 };

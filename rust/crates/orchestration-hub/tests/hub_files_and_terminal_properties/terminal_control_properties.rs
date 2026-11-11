@@ -6,8 +6,8 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::select;
 
-use crate::held_folders::to_case_error;
-use crate::terminal_support::{
+use crate::hub_files_and_terminal_properties::held_folders::to_case_error;
+use crate::hub_files_and_terminal_properties::terminal_support::{
     TERMINAL_CASES, read_to_end, read_until, start_script,
 };
 

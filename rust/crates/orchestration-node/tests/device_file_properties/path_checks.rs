@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use orchestration_node::device_files::DeviceFiles;
 use proptest::prelude::*;
 
-use crate::device_folder::{
+use crate::device_file_properties::device_folder::{
     ACCOUNT_FILE_NAME, AGENT_PLACE_FILE_NAME, PENDING_JOIN_FILE_NAME,
     SERVER_FILE_NAME, SERVER_GROUP_FILE_NAME, create_device_folder,
     open_device_files,

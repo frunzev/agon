@@ -3,14 +3,14 @@ use std::net::{Ipv4Addr, TcpListener};
 
 use serde_json::Value;
 
-use crate::backup_fixtures::{
+use crate::server_hosting_backup_properties::backup_fixtures::{
     BackupGroup, list_server_device_ids, pair_backup_device,
 };
-use crate::folder_locks::{
+use crate::server_hosting_backup_properties::folder_locks::{
     OPEN_FOLDER_MODE, READ_ONLY_FOLDER_MODE, lock_server_folder,
     set_folder_mode,
 };
-use crate::hosted_files::{
+use crate::server_hosting_backup_properties::hosted_files::{
     hosted_server_directory, hosted_server_record, is_named_refusal,
     is_port_free, list_left_server_files,
 };

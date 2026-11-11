@@ -6,10 +6,10 @@ use proptest::sample::select;
 use serde_json::{Value, json};
 
 use crate::support::test_device::{TestDevice, fail, read_text};
-use crate::task_samples::{
+use crate::work_command_properties::task_samples::{
     TaskSample, read_moment, schedule_sample, task_sample,
 };
-use crate::work_desk::{
+use crate::work_command_properties::work_desk::{
     START_LATER, START_NOW, WorkPlace, check_on_workspace, list_task_runs,
     open_work_place,
 };

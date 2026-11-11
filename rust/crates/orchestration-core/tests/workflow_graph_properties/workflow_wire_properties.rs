@@ -7,8 +7,8 @@ use proptest::prelude::*;
 use serde_json::Value;
 use uuid::Uuid;
 
-use crate::document_reading::document_workflow;
-use crate::wire_reading::{
+use crate::workflow_graph_properties::document_reading::document_workflow;
+use crate::workflow_graph_properties::wire_reading::{
     list_keys, read_wire_cases, read_wire_part, without_fields,
 };
 

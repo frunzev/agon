@@ -6,12 +6,16 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::Value;
 
-use crate::approver_desk::{
+use crate::node_leftover_properties::slow_board::{
+    SilentBoardDevice, SilentBoardProxy,
+};
+use crate::rendezvous_pairing_properties::approver_desk::{
     ApproverDesk, PairingEnding, pairing_endings, read_approver_words,
     read_join_state,
 };
-use crate::at_once::{CommandOutcome, run_at_once};
-use crate::slow_board::{SilentBoardDevice, SilentBoardProxy};
+use crate::rendezvous_pairing_properties::at_once::{
+    CommandOutcome, run_at_once,
+};
 use crate::support::test_device::fail;
 
 const SILENT_CASES: u32 = 3;

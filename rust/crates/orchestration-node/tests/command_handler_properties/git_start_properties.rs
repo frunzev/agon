@@ -3,7 +3,7 @@ use std::path::Path;
 
 use proptest::prelude::*;
 
-use crate::git_desk::{
+use crate::command_handler_properties::git_desk::{
     FolderFiles, GIT_CASES, GIT_FOLDER_NAME, GuardHistory, STARTED_BRANCH,
     check_chosen_folder, folder_files_strategy, folder_name_strategy,
     guard_committed, guard_unborn, list_committed_files,

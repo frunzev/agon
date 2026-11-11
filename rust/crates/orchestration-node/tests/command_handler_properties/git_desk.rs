@@ -7,7 +7,7 @@ use proptest::test_runner::TestCaseError;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::handler_desk::shared_workspace;
+use crate::command_handler_properties::handler_desk::shared_workspace;
 use crate::support::git_origin::run_git;
 use crate::support::test_device::{describe, fail};
 

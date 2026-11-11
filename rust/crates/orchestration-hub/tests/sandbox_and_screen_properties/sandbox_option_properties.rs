@@ -6,8 +6,8 @@ use orchestration_hub::sandbox::{
 use proptest::prelude::*;
 use proptest::sample::select;
 
-use crate::hostile_mounts::container_options;
-use crate::sandbox_mount_properties::agent_command;
+use crate::sandbox_and_screen_properties::hostile_mounts::container_options;
+use crate::sandbox_and_screen_properties::sandbox_mount_properties::agent_command;
 use crate::sandbox_support::{
     any_hosts, any_inner_command, any_mounts, any_settings, wrap_in_container,
 };

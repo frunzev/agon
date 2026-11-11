@@ -2,11 +2,13 @@ use orchestration_node::node_configuration::PeerRelayChoice;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::approver_desk::{
+use crate::rendezvous_pairing_properties::approver_desk::{
     ApproverDesk, DESK_CASES, read_status_problem, start_pairing,
 };
-use crate::command_device::{BareNode, every_relay_choice};
-use crate::pairing_actions::{
+use crate::rendezvous_pairing_properties::command_device::{
+    BareNode, every_relay_choice,
+};
+use crate::rendezvous_pairing_properties::pairing_actions::{
     NO_PEER_ENDPOINT, observe_pairing_actions, pairing_actions,
 };
 use crate::support::test_device::fail;

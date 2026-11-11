@@ -1,14 +1,14 @@
 use proptest::prelude::*;
 
-use crate::support::test_device::fail;
-use crate::unreadable_approval_desk::{
+use crate::approval_and_forget_properties::unreadable_approval_desk::{
     FIRST_INSTRUCTIONS, check_listings, post_unreadable_proposal,
     proposed_lines, seal_unreadably, unreadable_texts,
 };
-use crate::unreadable_skill_desk::{
+use crate::skill_and_signing_properties::unreadable_skill_desk::{
     UNREADABLE_PROBLEM, create_automatic_skill, find_listed_skill,
     list_skills, read_stored_skill, undo_skill_change, update_skill,
 };
+use crate::support::test_device::fail;
 
 #[test]
 fn test_open_skill_property_editing_an_unreadable_skill_fails_clearly() {

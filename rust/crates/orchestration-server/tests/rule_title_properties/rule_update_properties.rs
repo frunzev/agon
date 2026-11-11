@@ -6,7 +6,7 @@ use proptest::prelude::*;
 
 use crate::fixtures::create_account;
 use crate::library_fixtures::{list_rules, rule_path, sample_rule, save_rule};
-use crate::rule_title_strategies::{
+use crate::rule_title_properties::rule_title_strategies::{
     RULE_WORD, blank_or_worded_title, blank_title, worded_title,
 };
 use crate::test_client::{TestServer, block_on};

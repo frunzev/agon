@@ -1,11 +1,11 @@
 use proptest::prelude::*;
 
-use crate::command_shapes::{
+use crate::command_handler_properties::command_shapes::{
     AGENT_LOGIN_SHAPES, AGENT_PLACE_SHAPES, APPROVAL_SHAPES, DELETION_SHAPES,
     DEVICE_SHAPES, FILE_SHAPES,
 };
-use crate::handler_desk::HANDLER_CASES;
-use crate::shape_checks::{
+use crate::command_handler_properties::handler_desk::HANDLER_CASES;
+use crate::command_handler_properties::shape_checks::{
     check_dart_command_is_accepted, check_missing_field_is_refused,
     check_mistyped_field_is_refused, check_stray_field_is_refused,
     dart_command_strategy, shape_strategy, stray_field_strategy,

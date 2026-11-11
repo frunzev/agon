@@ -5,8 +5,10 @@ use std::os::unix::fs::PermissionsExt;
 use proptest::prelude::*;
 use tempfile::TempDir;
 
-use crate::hosted_files::{hosted_server_directory, is_port_free};
-use crate::runtime_steps::{
+use crate::server_hosting_backup_properties::hosted_files::{
+    hosted_server_directory, is_port_free,
+};
+use crate::server_hosting_backup_properties::runtime_steps::{
     host_on, hosted_directory_in, hosted_record_in, read_hosted_address_on,
     start_runtime,
 };

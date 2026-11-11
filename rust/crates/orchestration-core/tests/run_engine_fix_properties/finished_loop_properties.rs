@@ -10,11 +10,11 @@ use orchestration_core::step_results::record_step_result;
 use orchestration_core::workflow::Workflow;
 use proptest::prelude::*;
 
-use crate::entity_strategies::ordinary_timestamp;
-use crate::loop_support::{
+use crate::core_rules_properties::loop_support::{
     LOOP_OUTCOME, LoopPlan, build_loop_workflow, count_loop_rounds, loop_plan,
     step_name,
 };
+use crate::entity_strategies::ordinary_timestamp;
 use crate::routing_fixtures::{finish_step, fresh_run, step_named};
 
 const STOPPED_RUN_STATUSES: [RunStatus; 2] =

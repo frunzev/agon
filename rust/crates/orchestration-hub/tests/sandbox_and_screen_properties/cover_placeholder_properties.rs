@@ -10,11 +10,11 @@ use orchestration_hub::workspace_mounts::WorkspaceMounts;
 use proptest::collection::btree_set;
 use proptest::prelude::*;
 
-use crate::cover_support::{
+use crate::process_and_cover_properties::cover_support::{
     KEY_PATTERN, SECRETS_FOLDER, any_plain_name, covered_relative_paths,
     make_task_tree, mounts_for, protect,
 };
-use crate::target_folders::fail_with;
+use crate::process_and_cover_properties::target_folders::fail_with;
 
 const COVER_CASES: u32 = 16;
 const EMPTY_FOLDER_NAME: &str = "empty-folder";

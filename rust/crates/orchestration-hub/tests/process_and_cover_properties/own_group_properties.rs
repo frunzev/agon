@@ -5,13 +5,13 @@ use orchestration_hub::piped_process::PipedProcess;
 use orchestration_hub::process_supervisor::RunningProcess;
 use proptest::prelude::*;
 
-use crate::group_support::READY_LINE;
-use crate::process_support::{
+use crate::process_and_cover_properties::group_support::READY_LINE;
+use crate::process_and_cover_properties::process_support::{
     CaseOutcome, finish_within_time_limit, list_survivors, read_every_line,
     read_next_line, read_process_group, run_piped_to_end, shell_command,
     start_piped,
 };
-use crate::target_folders::fail_with;
+use crate::process_and_cover_properties::target_folders::fail_with;
 
 const PROCESS_CASES: u32 = 6;
 const PRINT_OWN_GROUP: &str = "echo $$; ps -o pgid= -p $$";

@@ -3,12 +3,12 @@ use orchestration_core::workflow_layout::lay_out_workflow;
 use proptest::prelude::*;
 
 use crate::branching_strategies::shuffled_fork_workflow;
-use crate::fork_reading::{
+use crate::workflow_graph_properties::fork_reading::{
     are_lanes_apart, find_root_join, is_leaf_lane, list_fork_ids,
     list_lane_rows, measure_centre_distance, measure_leaf_lane_width,
     read_column_of,
 };
-use crate::layout_reading::{
+use crate::workflow_graph_properties::layout_reading::{
     ONE_COLUMN, StepIds, drafted_workflow, find_row_index, hostile_workflow,
     is_same_coordinate, list_branch_heads, list_lanes, list_rows, read_column,
 };
@@ -105,17 +105,17 @@ proptest! {
 
         for fork_id in list_fork_ids(&laid_out) {
             for lane in list_lanes(&laid_out, fork_id) {
-                let columns = crate::layout_reading::list_columns_of(
+                let columns = crate::workflow_graph_properties::layout_reading::list_columns_of(
                     &laid_out, &lane,
                 );
                 let Some((leftmost, rightmost)) =
-                    crate::layout_reading::find_span(&columns)
+                    crate::workflow_graph_properties::layout_reading::find_span(&columns)
                 else {
                     continue;
                 };
                 let span = rightmost - leftmost + ONE_COLUMN;
                 let step_count =
-                    crate::layout_reading::measure_count(lane.len());
+                    crate::workflow_graph_properties::layout_reading::measure_count(lane.len());
                 prop_assert!(span <= step_count, "{span} > {step_count}");
             }
         }
@@ -157,7 +157,7 @@ proptest! {
                         .map(|agent| read_column(agent))
                         .collect();
                     let Some((leftmost, rightmost)) =
-                        crate::layout_reading::find_span(&lane_columns)
+                        crate::workflow_graph_properties::layout_reading::find_span(&lane_columns)
                     else {
                         continue;
                     };

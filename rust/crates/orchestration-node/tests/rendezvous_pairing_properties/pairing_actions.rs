@@ -1,10 +1,10 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::approver_desk::{
+use crate::rendezvous_pairing_properties::approver_desk::{
     ApproverDesk, read_request, read_status_problem, start_pairing,
 };
-use crate::command_device::CommandDevice;
+use crate::rendezvous_pairing_properties::command_device::CommandDevice;
 
 pub const NO_PEER_ENDPOINT: &str = "this node has no peer endpoint";
 const MOST_ACTIONS: usize = 5;

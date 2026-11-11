@@ -3,7 +3,7 @@ use std::fs;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::damaged_hosting_steps::{
+use crate::revocation_and_repository_properties::damaged_hosting_steps::{
     PEER_PORT_FILE_NAME, PEER_SECRET_FILE_NAME, RECORD_DAMAGED_KIND,
     damaged_hosted_bytes_strategy, read_kind_text, read_problem_text,
     start_with_file_bytes,

@@ -2,7 +2,7 @@ use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::protected_paths::is_protected_path;
 use proptest::prelude::*;
 
-use crate::protected_path_support::{
+use crate::core_rules_properties::protected_path_support::{
     HOME, absolute, insert_after, path_segment, path_segments, pattern_list,
 };
 

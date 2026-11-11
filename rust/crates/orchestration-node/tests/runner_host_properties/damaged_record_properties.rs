@@ -2,18 +2,18 @@ use orchestration_node::device_files::AppServerRecord;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::damaged_device_records::{
-    ACCOUNT_RECORD_NAME, PENDING_JOIN_RECORD_NAME, SERVER_GROUP_RECORD_NAME,
-    damaged_device_record_strategy, damaged_server_group_strategy,
-    start_with_damaged_device_record,
+use crate::node_leftover_properties::hosting_problem_steps::{
+    HostingFailure, damaged_record_strategy, read_status_on,
+    start_after_failure,
 };
-use crate::damaged_server_records::{
+use crate::node_runtime_properties::damaged_server_records::{
     KIND_FIELD, PROBLEM_FIELD, RECORD_DAMAGED_KIND,
     damaged_server_record_strategy, read_status, start_with_damaged_record,
 };
-use crate::hosting_problem_steps::{
-    HostingFailure, damaged_record_strategy, read_status_on,
-    start_after_failure,
+use crate::runner_bridge_properties::damaged_device_records::{
+    ACCOUNT_RECORD_NAME, PENDING_JOIN_RECORD_NAME, SERVER_GROUP_RECORD_NAME,
+    damaged_device_record_strategy, damaged_server_group_strategy,
+    start_with_damaged_device_record,
 };
 use crate::support::test_device::fail;
 

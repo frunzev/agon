@@ -7,7 +7,7 @@ use proptest::prelude::*;
 use proptest::sample::select;
 
 use crate::agent_reading::parse_agent_line;
-use crate::codex_lines::{command_item, started_line};
+use crate::agent_streams::codex_lines::{command_item, started_line};
 
 const SHELLS: [&str; 5] = ["bash", "/bin/bash", "/bin/zsh", "sh", "zsh"];
 const OTHER_PROGRAMS: [&str; 5] =

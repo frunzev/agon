@@ -5,8 +5,10 @@ use crate::support::command_builders::{
     PreparedWorkspace, create_task_command,
 };
 use crate::support::test_device::fail;
-use crate::work_desk::check_on_workspace;
-use crate::workflow_desk::{create_workflow, run_on_workflow, save_workflow};
+use crate::work_command_properties::work_desk::check_on_workspace;
+use crate::work_command_properties::workflow_desk::{
+    create_workflow, run_on_workflow, save_workflow,
+};
 
 const STEP_TASK_PATTERN: &str = "[A-Za-z][a-z ]{2,16}";
 const BUILD_TASK: &str = "Build it";

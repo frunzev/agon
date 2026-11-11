@@ -1,7 +1,7 @@
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::login_steps::{
+use crate::agent_login_properties::login_steps::{
     CLAUDE_LOGIN_FIELD, CONTAINER_PLACE, CREDENTIAL_KIND_FIELD,
     FINISHED_STATE, LOCAL_PLACE, LOGIN_CASES, any_login_code, any_place,
     finish_login, read_login, read_status_field, start_login,

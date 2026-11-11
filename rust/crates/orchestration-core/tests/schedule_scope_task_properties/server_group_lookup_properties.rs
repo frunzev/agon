@@ -5,7 +5,7 @@ use orchestration_core::server_group::{ServerGroup, ServerTerm};
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::server_group_support::{
+use crate::schedule_scope_task_properties::server_group_support::{
     MOST_JOIN_SECOND, MOST_TERM_NUMBER, SERVER_NAMES, STRANGER_NAME,
     any_group, device_of, group_of, joined_at, kept_group, member_for, server,
     term,

@@ -3,7 +3,7 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::select;
 
-use crate::command_label_support::{
+use crate::hub_files_and_terminal_properties::command_label_support::{
     any_named_command, any_separator, any_skipped_prefix, any_unknown_program,
 };
 

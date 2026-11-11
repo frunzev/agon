@@ -8,7 +8,9 @@ use orchestration_core::workflow_graph::{
 use proptest::prelude::*;
 
 use crate::branching_strategies::{branching_plan, build_branching_workflow};
-use crate::canvas_reading::{compare_by_canvas, list_order_ids, repositioned};
+use crate::workflow_graph_properties::canvas_reading::{
+    compare_by_canvas, list_order_ids, repositioned,
+};
 use crate::workflow_strategies::{
     agent_identifier, arbitrary_workflow, workflow_from_parts,
     workflow_with_cycle,

@@ -3,7 +3,9 @@ use orchestration_core::workflow::{AgentConnection, Workflow};
 use proptest::prelude::*;
 use proptest::sample::subsequence;
 
-use crate::loop_support::{FORWARD_OUTCOME, LOOP_OUTCOME, step_name};
+use crate::core_rules_properties::loop_support::{
+    FORWARD_OUTCOME, LOOP_OUTCOME, step_name,
+};
 use crate::routing_fixtures::{
     connect, finish_step, fresh_run, routing_workflow, step_named,
 };

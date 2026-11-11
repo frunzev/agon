@@ -7,8 +7,10 @@ use orchestration_hub::cached_clones::{
 };
 use proptest::prelude::*;
 
-use crate::clone_name_support::any_long_address;
-use crate::target_folders::{create_target_folder, fail_with};
+use crate::process_and_cover_properties::clone_name_support::any_long_address;
+use crate::process_and_cover_properties::target_folders::{
+    create_target_folder, fail_with,
+};
 
 const GIT_DIRECTORY_NAME: &str = ".git";
 const RECORD_CASES: u32 = 24;

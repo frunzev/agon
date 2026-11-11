@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::forged_workspace::list_device_views;
+use crate::node_runtime_properties::forged_workspace::list_device_views;
 use crate::support::command_builders::prepare_workspace;
 use crate::support::pairing_steps::{
     join_at_address, pair_into_workspace, start_pairing,

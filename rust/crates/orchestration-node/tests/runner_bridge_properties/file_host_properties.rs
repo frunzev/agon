@@ -5,10 +5,12 @@ use orchestration_node::live_link_messages::{
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::file_host_fixture::{
+use crate::runner_bridge_properties::file_host_fixture::{
     CRAFTED_FILES, MAIN_BRANCH, ODD_BRANCH, file_host,
 };
-use crate::file_host_steps::{ask_raw, own_repository, repository_of};
+use crate::runner_bridge_properties::file_host_steps::{
+    ask_raw, own_repository, repository_of,
+};
 use crate::support::test_device::{describe, fail};
 
 const FILE_CASES: u32 = 6;

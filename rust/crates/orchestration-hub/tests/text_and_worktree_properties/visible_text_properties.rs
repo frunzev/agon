@@ -7,10 +7,12 @@ use serde_json::json;
 use crate::agent_reading::parse_agent_line;
 use crate::claude_lines::assistant_line;
 use crate::json_texts::join_words;
-use crate::screen_support::{
+use crate::stream_and_clone_properties::text_shapes::{
+    any_code_placements, any_colour_code, insert_codes,
+};
+use crate::text_and_worktree_properties::screen_support::{
     LOG_LINE_START, any_plain_text, any_still_sequence, show_in_log,
 };
-use crate::text_shapes::{any_code_placements, any_colour_code, insert_codes};
 
 const LONGEST_LOG_TEXT: usize = 120;
 const LONGEST_DETAIL: usize = 100;

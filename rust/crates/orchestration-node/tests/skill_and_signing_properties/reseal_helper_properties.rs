@@ -9,10 +9,10 @@ use proptest::prelude::*;
 use proptest::sample::Index;
 use uuid::Uuid;
 
-use crate::sealing_samples::{
+use crate::sealing_properties::sealing_samples::{
     hostile_texts_strategy, is_hex_only_sealed_text, workspace_number,
 };
-use crate::signed_reseal_properties::{
+use crate::skill_and_signing_properties::signed_reseal_properties::{
     change_one_step, save_as_the_server_does, sign_sealed, signed_document_of,
 };
 use crate::support::entity_strategies::{sample_keyring, sample_workflow};

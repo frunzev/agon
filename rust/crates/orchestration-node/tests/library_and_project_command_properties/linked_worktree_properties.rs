@@ -4,7 +4,7 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::json;
 
-use crate::folder_desk::{
+use crate::library_and_project_command_properties::folder_desk::{
     FOLDER_CASES, branch_strategy, create_folder_project,
     create_linked_worktree, folder_name_strategy, render_local_address,
 };

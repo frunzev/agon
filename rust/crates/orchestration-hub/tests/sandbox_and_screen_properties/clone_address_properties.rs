@@ -12,9 +12,13 @@ use orchestration_hub::worktrees::create_worktrees;
 use proptest::collection::btree_set;
 use proptest::prelude::*;
 
-use crate::clone_name_support::{any_address, any_long_address};
 use crate::git_support::{RunnerFolders, create_origin, plan_for};
-use crate::target_folders::{create_target_folder, fail_with};
+use crate::process_and_cover_properties::clone_name_support::{
+    any_address, any_long_address,
+};
+use crate::process_and_cover_properties::target_folders::{
+    create_target_folder, fail_with,
+};
 
 const GIT_DIRECTORY_NAME: &str = ".git";
 const SHORT_ADDRESS_PATTERN: &str =

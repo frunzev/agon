@@ -1,17 +1,19 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::handler_desk::{create_workspace, read_problem};
+use crate::command_handler_properties::handler_desk::{
+    create_workspace, read_problem,
+};
+use crate::sealing_properties::workflow_view_properties::step_task_strategy;
 use crate::support::command_builders::{
     PreparedWorkspace, two_step_workflow_command,
 };
 use crate::support::pairing_steps::pair_into_workspace;
 use crate::support::test_device::{TestDevice, fail, is_defined_reply};
-use crate::work_desk::check_on_workspace;
-use crate::workflow_desk::{
+use crate::work_command_properties::work_desk::check_on_workspace;
+use crate::work_command_properties::workflow_desk::{
     create_workflow, list_workflow_views, run_on_workflow,
 };
-use crate::workflow_view_properties::step_task_strategy;
 
 const UNREADABLE_PROBLEM: &str =
     "the sealed text cannot be opened with any workspace key";

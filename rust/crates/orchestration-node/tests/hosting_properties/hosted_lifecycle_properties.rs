@@ -9,15 +9,15 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::hosting_desk::{
+use crate::hosting_properties::hosting_desk::{
     heavy_cases, host_a_server, hosting_configuration,
     read_hosted_peer_address, read_loopback_health, send_hostile_bytes,
     shared_hosting, start_node_with, stop_and_keep_data,
 };
-use crate::local_announcements::{
+use crate::hosting_properties::local_announcements::{
     describe_announced_address, watch_for_announcement,
 };
-use crate::start_problem_reading::read_hosting_problem_after_start;
+use crate::hosting_properties::start_problem_reading::read_hosting_problem_after_start;
 use crate::support::hosting_steps::{
     HEALTHY_ANSWER_START, HostingDevice, create_hosted_account,
     hosted_server_files, read_health_answer,

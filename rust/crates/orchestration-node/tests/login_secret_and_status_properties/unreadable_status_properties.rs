@@ -1,7 +1,7 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::login_records::{
+use crate::login_secret_and_status_properties::login_records::{
     CLAUDE_LOGIN_FIELD, CREDENTIAL_KIND_FIELD, LOGGED_IN, LOGIN_RUNNER_CASES,
     NOT_LOGGED_IN, UNKNOWN_LOGIN, answer_status_with, read_status,
     save_api_key, start_nodes,

@@ -3,7 +3,7 @@ use orchestration_core::run::Run;
 use orchestration_core::run_lifecycle::is_run_finished;
 use proptest::prelude::*;
 
-use crate::follow_up_desk::{
+use crate::chat_follow_up_properties::follow_up_desk::{
     count_active_runs, find_latest_run, open_follow_up_desk,
     run_endings_strategy,
 };

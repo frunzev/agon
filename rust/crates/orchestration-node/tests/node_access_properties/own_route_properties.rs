@@ -2,7 +2,9 @@ use std::time::Duration;
 
 use proptest::prelude::*;
 
-use crate::hosting_desk::{heavy_cases, host_a_server, shared_hosting};
+use crate::hosting_properties::hosting_desk::{
+    heavy_cases, host_a_server, shared_hosting,
+};
 use crate::support::hosting_steps::{HostingDevice, read_hosted_address};
 use crate::support::server_backups::pair_client_at;
 use crate::support::test_device::{TestDevice, fail, read_text};

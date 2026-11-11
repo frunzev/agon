@@ -1,18 +1,18 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::command_shapes::FILE_SHAPES;
-use crate::file_questions::{
+use crate::command_handler_properties::command_shapes::FILE_SHAPES;
+use crate::command_handler_properties::file_questions::{
     ADDRESS_PATTERN, FILE_LISTING_NAMES, file_command_strategy, file_question,
     list_branches, read_project_address,
 };
-use crate::handler_desk::{
+use crate::command_handler_properties::handler_desk::{
     HANDLER_CASES, INVALID_ARGUMENTS_START, NO_ACCOUNT_KIND,
     NO_ACCOUNT_PROBLEM, read_error_kind, read_own_device_id, read_problem,
     read_reply_problem, shared_fresh_device, shared_workspace,
     uuid_text_strategy,
 };
-use crate::shape_checks::shape_strategy;
+use crate::command_handler_properties::shape_checks::shape_strategy;
 use crate::support::test_device::fail;
 
 const HOSTILE_FOLDER_PATTERN: &str = concat!(

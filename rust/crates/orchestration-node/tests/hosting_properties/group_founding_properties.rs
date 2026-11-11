@@ -6,8 +6,8 @@ use orchestration_security::server_group::{
 };
 use proptest::prelude::*;
 
-use crate::backup_group::shared_backup_group;
-use crate::hosting_desk::{
+use crate::hosting_properties::backup_group::shared_backup_group;
+use crate::hosting_properties::hosting_desk::{
     heavy_cases, host_a_server, read_own_group, shared_hosting,
 };
 use crate::support::hosting_steps::HostingDevice;

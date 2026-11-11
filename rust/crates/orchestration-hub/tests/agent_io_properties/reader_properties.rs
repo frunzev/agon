@@ -6,13 +6,13 @@ use orchestration_hub::agent_output::AgentOutputReader;
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::claude_lines::assistant_line;
-use crate::codex_lines::{completed_line, file_change_item};
-use crate::command_support::{ALL_AGENTS, any_agent};
-use crate::gemini_lines::{finished_line, tool_use_line};
-use crate::stream_support::{
+use crate::agent_io_properties::command_support::{ALL_AGENTS, any_agent};
+use crate::agent_streams::codex_lines::{completed_line, file_change_item};
+use crate::agent_streams::gemini_lines::{finished_line, tool_use_line};
+use crate::agent_streams::stream_support::{
     any_relative_path, read_agent_events, strip_tool_calls, used_tool,
 };
+use crate::claude_lines::assistant_line;
 
 const EDITED_VERB: &str = "Edited";
 const CLAUDE_RESULT_LINE: &str =

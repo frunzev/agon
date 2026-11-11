@@ -3,7 +3,7 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::{Map, Value, json};
 
-use crate::tool_detail_support::{
+use crate::tool_detail_properties::tool_detail_support::{
     MAXIMUM_INPUT_CHARACTERS, any_call_id, any_long_text, any_plain_text,
     any_relative_path, any_tool_name, claude_tool_use_line,
     inside_task_folder, is_capped_copy, read_events, read_single_claude_call,

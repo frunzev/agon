@@ -8,7 +8,7 @@ use proptest::sample::Index;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::device_folder::{
+use crate::device_file_properties::device_folder::{
     create_device_folder, list_file_names, open_device_files,
 };
 use crate::support::test_device::fail;

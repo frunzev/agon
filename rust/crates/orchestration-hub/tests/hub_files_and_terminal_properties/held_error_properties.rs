@@ -5,7 +5,9 @@ use orchestration_hub::worktree_roots::WorktreeRoots;
 use orchestration_hub::worktrees::WorktreeError;
 use proptest::prelude::*;
 
-use crate::held_folders::{any_slug, create_held_folders, to_case_error};
+use crate::hub_files_and_terminal_properties::held_folders::{
+    any_slug, create_held_folders, to_case_error,
+};
 
 const ERROR_CASES: u32 = 12;
 

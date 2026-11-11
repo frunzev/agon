@@ -1,10 +1,10 @@
 use proptest::prelude::*;
 
-use crate::file_questions::{
+use crate::command_handler_properties::file_questions::{
     ADDRESS_PATTERN, file_command_strategy, file_question,
     read_project_address,
 };
-use crate::handler_desk::{
+use crate::command_handler_properties::handler_desk::{
     HANDLER_CASES, read_own_device_id, read_problem, shared_workspace,
     uuid_text_strategy,
 };

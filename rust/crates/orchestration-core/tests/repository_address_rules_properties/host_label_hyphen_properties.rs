@@ -4,7 +4,9 @@ use orchestration_core::repository_address::{
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::address_strategies::{host_label, path_part};
+use crate::repository_and_run_properties::address_strategies::{
+    host_label, path_part,
+};
 
 const MAXIMUM_LABELS: usize = 4;
 const MAXIMUM_EDGE_HYPHENS: usize = 3;

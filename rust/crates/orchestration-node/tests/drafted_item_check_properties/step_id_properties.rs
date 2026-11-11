@@ -7,7 +7,7 @@ use orchestration_node::item_drafting::keep_stored_step_ids;
 use proptest::prelude::*;
 use uuid::Uuid;
 
-use crate::drafted_item_checks::CHECK_CASES;
+use crate::drafted_item_check_properties::drafted_item_checks::CHECK_CASES;
 use crate::support::entity_strategies::sample_workflow;
 
 const MOST_STEPS: usize = 6;

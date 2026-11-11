@@ -3,7 +3,7 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use tempfile::TempDir;
 
-use crate::access_node::{
+use crate::node_access_properties::access_node::{
     ACCESS_CASES, has_no_app_server, open_node, read_app_server_address,
     remember_address,
 };

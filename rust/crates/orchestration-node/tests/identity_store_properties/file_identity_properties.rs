@@ -9,10 +9,10 @@ use orchestration_security::identity::{
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::store_contract::{
+use crate::identity_store_properties::store_contract::{
     StoreSnapshot, fill_every_secret, full_snapshot_strategy, read_snapshot,
 };
-use crate::store_desk::{
+use crate::identity_store_properties::store_desk::{
     AGENT_CREDENTIAL_FILE_NAME, PEER_SECRET_FILE_NAME, STORE_CASE_COUNT,
     SecretKind, create_case_folder, identity_strategy, list_file_names,
     open_file_desk, wrong_length_strategy,

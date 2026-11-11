@@ -2,7 +2,7 @@ use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
 use serde_json::Value;
 
-use crate::login_steps::{
+use crate::agent_login_properties::login_steps::{
     ENTER_KEY, LOGIN_PROMPT, RUNNING_STATE, any_login_code, any_place,
     read_login, start_login, stop_login, type_keys,
 };

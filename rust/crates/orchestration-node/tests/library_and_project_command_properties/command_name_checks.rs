@@ -4,7 +4,9 @@ use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
 use serde_json::json;
 
-use crate::command_device::{BareNode, CommandDevice};
+use crate::rendezvous_pairing_properties::command_device::{
+    BareNode, CommandDevice,
+};
 use crate::support::test_device::fail;
 
 pub const NAME_CASES: u32 = 8;

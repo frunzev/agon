@@ -5,7 +5,9 @@ use proptest::prelude::*;
 
 use crate::fixtures::create_account;
 use crate::library_fixtures::{list_rules, sample_rule, save_rule};
-use crate::rule_title_strategies::{RULE_WORD, blank_title, worded_title};
+use crate::rule_title_properties::rule_title_strategies::{
+    RULE_WORD, blank_title, worded_title,
+};
 use crate::test_client::{TestServer, block_on};
 
 const RULES_PATH: &str = "/rules";

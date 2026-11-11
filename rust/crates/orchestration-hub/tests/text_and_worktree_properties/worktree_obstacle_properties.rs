@@ -8,8 +8,8 @@ use orchestration_hub::worktrees::{WorktreeError, create_worktrees};
 use proptest::prelude::*;
 
 use crate::git_support::RunnerFolders;
-use crate::held_folders::to_case_error;
-use crate::worktree_folders::{
+use crate::hub_files_and_terminal_properties::held_folders::to_case_error;
+use crate::text_and_worktree_properties::worktree_folders::{
     CaseResult, GIT_CASES, create, create_origins, plan_task, prepare_folders,
 };
 use crate::worktree_support::{any_hostile_title, any_lifetime};

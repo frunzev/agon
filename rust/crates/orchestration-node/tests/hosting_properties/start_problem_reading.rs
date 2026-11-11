@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-use crate::hosting_desk::start_node_with;
+use crate::hosting_properties::hosting_desk::start_node_with;
 use crate::support::test_device::{describe, read_success};
 
 const HOSTING_PROBLEM_FIELD: &str = "hosting_problem";

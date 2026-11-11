@@ -1,7 +1,7 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::stream_support::any_tool_detail;
+use crate::agent_streams::stream_support::any_tool_detail;
 
 pub type FileChangeVerb = (&'static str, &'static str);
 

@@ -1,7 +1,7 @@
 use orchestration_node::device_files::DeviceFiles;
 use proptest::prelude::*;
 
-use crate::path_checks::{
+use crate::device_file_properties::path_checks::{
     FOLDER_NAME_PATTERN, PATH_CASE_COUNT, check_differs_from_every_other_path,
     check_sits_directly_in_data_folder, check_survives_reopening,
 };

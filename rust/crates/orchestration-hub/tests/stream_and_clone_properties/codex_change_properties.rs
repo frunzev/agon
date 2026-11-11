@@ -6,15 +6,15 @@ use proptest::prelude::*;
 use serde_json::json;
 
 use crate::agent_reading::parse_agent_line;
-use crate::claude_lines::assistant_line;
-use crate::codex_lines::{
+use crate::agent_streams::codex_lines::{
     FILE_CHANGE_VERBS, any_file_change_kind, command_item, completed_line,
     file_change_item, tool_call_item,
 };
-use crate::stream_support::{
+use crate::agent_streams::stream_support::{
     UNKNOWN_TOOL_FAILURE, answered_tool, any_relative_path, strip_tool_calls,
     used_tool,
 };
+use crate::claude_lines::assistant_line;
 
 const FAILED_STATUSES: [&str; 2] = ["failed", "declined"];
 const OTHER_STATUSES: [&str; 7] = [

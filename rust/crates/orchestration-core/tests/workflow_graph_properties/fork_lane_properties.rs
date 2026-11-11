@@ -5,13 +5,15 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 
 use crate::branching_strategies::shuffled_fork_workflow;
-use crate::fork_reading::{find_root_join, list_fork_ids, read_column_of};
-use crate::layout_reading::{
+use crate::routing_fixtures::{connect, routing_workflow};
+use crate::workflow_graph_properties::fork_reading::{
+    find_root_join, list_fork_ids, read_column_of,
+};
+use crate::workflow_graph_properties::layout_reading::{
     ROW_PITCH, drafted_workflow, drafted_workflow_without_forks,
     find_widest_row_size, is_same_coordinate, list_branch_heads, list_lanes,
     list_rows, measure_count, read_column,
 };
-use crate::routing_fixtures::{connect, routing_workflow};
 use crate::workflow_strategies::{agent_identifier, workflow_from_parts};
 
 const EXTRA_OUTCOME: &str = "also this way";

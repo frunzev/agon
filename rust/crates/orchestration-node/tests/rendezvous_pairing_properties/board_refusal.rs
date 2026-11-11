@@ -12,7 +12,7 @@ use tokio::net::TcpListener;
 use tokio::runtime::Runtime;
 use url::Url;
 
-use crate::command_device::CommandDevice;
+use crate::rendezvous_pairing_properties::command_device::CommandDevice;
 use crate::support::node_process::{NodeProcess, ProcessSetup};
 use crate::support::test_device::describe;
 

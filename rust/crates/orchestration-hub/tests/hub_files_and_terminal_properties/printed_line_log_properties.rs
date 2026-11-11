@@ -5,10 +5,18 @@ use orchestration_hub::agent_log::{
 };
 use proptest::prelude::*;
 
-use crate::gemini_lines::{finished_line, message_line, speech_lines};
-use crate::gemini_reading::{any_printed_line, any_speech_parts};
-use crate::log_support::{JSON_LINE, SAID_PREFIX, any_agent_events};
-use crate::stream_support::{describe_container_log, normal_line};
+use crate::agent_io_properties::log_support::{
+    JSON_LINE, SAID_PREFIX, any_agent_events,
+};
+use crate::agent_streams::gemini_lines::{
+    finished_line, message_line, speech_lines,
+};
+use crate::agent_streams::stream_support::{
+    describe_container_log, normal_line,
+};
+use crate::hub_files_and_terminal_properties::gemini_reading::{
+    any_printed_line, any_speech_parts,
+};
 
 fn any_agent() -> impl Strategy<Value = AgentKind> {
     prop_oneof![

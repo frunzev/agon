@@ -4,11 +4,13 @@ use orchestration_security::pairing::PairingCode;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::approver_desk::{
+use crate::rendezvous_pairing_properties::approver_desk::{
     ApproverDesk, DESK_CASES, read_status_problem, start_pairing,
 };
-use crate::command_device::{CommandDevice, crossing_relay_choices};
-use crate::pairing_actions::NO_PEER_ENDPOINT;
+use crate::rendezvous_pairing_properties::command_device::{
+    CommandDevice, crossing_relay_choices,
+};
+use crate::rendezvous_pairing_properties::pairing_actions::NO_PEER_ENDPOINT;
 use crate::support::test_device::{fail, read_text};
 
 const MOST_STARTS: usize = 3;

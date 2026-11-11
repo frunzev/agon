@@ -1,11 +1,11 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::approver_desk::{
+use crate::rendezvous_pairing_properties::approver_desk::{
     APPROVED_STATE, ApproverDesk, PairingEnding, read_approver_words,
     read_join_state, read_joiner_words, read_status_problem, start_pairing,
 };
-use crate::board_refusal::{
+use crate::rendezvous_pairing_properties::board_refusal::{
     ProxiedDevice, RefusingProxy, count_attempts_per_publish,
 };
 use crate::support::test_device::fail;

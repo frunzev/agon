@@ -4,14 +4,14 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
-use crate::command_builders::create_workflow_command;
-use crate::drafted_graphs::{
+use crate::draft_layout_properties::drafted_graphs::{
     DraftedGraph, acyclic_graph_strategy, any_graph_strategy,
     cyclic_graph_strategy, decode_workflow, drafted_workflow_value,
     expected_draft_problem,
 };
-use crate::drafting_desk::{DraftingDesk, open_desk_or_panic};
-use crate::test_device::{fail, read_text};
+use crate::support::command_builders::create_workflow_command;
+use crate::support::drafting_desk::{DraftingDesk, open_desk_or_panic};
+use crate::support::test_device::{fail, read_text};
 
 const CHANGED_DRAFT_CASES: u32 = 8;
 const STORED_TASK: &str = "Plan the whole feature";

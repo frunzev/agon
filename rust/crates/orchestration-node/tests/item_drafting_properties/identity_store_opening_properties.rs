@@ -9,7 +9,7 @@ use orchestration_security::identity::IDENTITY_SECRET_LENGTH;
 use proptest::prelude::*;
 use tempfile::TempDir;
 
-use crate::identity_files::{
+use crate::item_drafting_properties::identity_files::{
     PLAIN_IDENTITY_FILE_NAME, StoreKey, open_node, open_sealed_store, plant,
     sealed_choice, wrong_length_strategy,
 };

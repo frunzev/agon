@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use orchestration_core::identifiers::WorkflowAgentId;
 use orchestration_core::workflow::Workflow;
 
-use crate::layout_reading::{StepIds, list_lanes};
+use crate::workflow_graph_properties::layout_reading::{StepIds, list_lanes};
 
 type Containers = BTreeMap<WorkflowAgentId, Option<usize>>;
 

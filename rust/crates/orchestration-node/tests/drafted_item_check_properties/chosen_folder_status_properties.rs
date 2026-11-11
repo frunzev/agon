@@ -3,7 +3,7 @@ use std::path::Path;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::drafted_folders::{
+use crate::drafted_item_check_properties::drafted_folders::{
     FolderSnapshot, PlannedFiles, create_case_folder, create_plain_folder,
     has_own_git, planned_files_strategy, snapshot_folder,
 };

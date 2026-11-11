@@ -10,7 +10,7 @@ use proptest::prelude::*;
 use tokio::time::{Instant, timeout};
 use uuid::Uuid;
 
-use crate::live_link_steps::{
+use crate::runner_host_properties::live_link_steps::{
     LinkSide, REPLY_LIMIT, ask, link_side, open_link, receive_message,
     send_client_message,
 };

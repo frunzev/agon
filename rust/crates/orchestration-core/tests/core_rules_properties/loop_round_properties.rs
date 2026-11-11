@@ -4,7 +4,7 @@ use orchestration_core::run_routing::advance_after_step;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::loop_support::{
+use crate::core_rules_properties::loop_support::{
     FORWARD_OUTCOME, LOOP_OUTCOME, LoopPlan, build_loop_workflow,
     count_loop_rounds, finish_round, loop_plan, step_name,
 };

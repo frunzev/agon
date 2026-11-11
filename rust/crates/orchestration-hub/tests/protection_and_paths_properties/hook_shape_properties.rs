@@ -4,7 +4,7 @@ use orchestration_hub::workspace_mounts::CONTAINER_WORKSPACE_DIRECTORY;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::hook_running::{
+use crate::protection_and_paths_properties::hook_running::{
     HOOK_CASES, any_home, any_name, decide_command, decide_read, hook_for,
     read_refusal, run_hook, to_case_error,
 };

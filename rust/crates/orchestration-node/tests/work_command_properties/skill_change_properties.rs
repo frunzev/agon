@@ -14,7 +14,7 @@ use crate::support::runner_access::{
     ClaimedRun, claim_started_task, started_task_command,
 };
 use crate::support::test_device::{describe, fail, read_text};
-use crate::work_desk::CheckOutcome;
+use crate::work_command_properties::work_desk::CheckOutcome;
 
 const PROPOSAL_CASES: u32 = 3;
 const LINE_PATTERN: &str = "[a-z][a-z ]{0,12}";

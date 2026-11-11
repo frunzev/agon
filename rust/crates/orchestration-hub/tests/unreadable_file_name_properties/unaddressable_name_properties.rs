@@ -3,11 +3,11 @@ use std::collections::BTreeSet;
 use orchestration_core::repository_paths::normalize_file_path;
 use proptest::prelude::*;
 
-use crate::raw_trees::{
+use crate::protection_and_paths_properties::repository_copies::MAIN_BRANCH;
+use crate::unreadable_file_name_properties::raw_trees::{
     RAW_TREE_CASES, RawNode, RawTree, any_readable_names, commit_raw_tree,
     files_named, list_root, listed_names, read_main_text, readable_files,
 };
-use crate::repository_copies::MAIN_BRANCH;
 
 const HIDDEN_CONTENT: &[u8] = b"hidden";
 const BACKSLASH: char = '\\';

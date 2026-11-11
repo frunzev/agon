@@ -9,7 +9,7 @@ use orchestration_security::sealing::{open_sealed, seal_for, seal_text};
 use proptest::prelude::*;
 use proptest::sample::Index;
 
-use crate::sealing_samples::{
+use crate::sealing_properties::sealing_samples::{
     SEALING_CASES, SampleKeys, generate_sample_keys, hostile_text_strategy,
     workspace_number,
 };

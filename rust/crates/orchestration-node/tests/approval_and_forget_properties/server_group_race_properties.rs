@@ -1,7 +1,7 @@
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::forget_race_desk::{
+use crate::approval_and_forget_properties::forget_race_desk::{
     check_forget_races, is_success, race_one_command, read_saved_account,
     read_saved_server_group, status_command,
 };

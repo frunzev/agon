@@ -9,7 +9,7 @@ use orchestration_node::runner_settings::{
 use orchestration_runner::agent_sandbox::AgentSandbox;
 use proptest::prelude::*;
 
-use crate::runner_settings_samples::{
+use crate::runner_bridge_properties::runner_settings_samples::{
     container_strategy, data_directory, engine_strategy, settings_strategy,
 };
 use crate::support::test_device::fail;

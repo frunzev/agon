@@ -2,10 +2,12 @@ use orchestration_core::workflow::{CanvasPosition, StepKind, WorkflowAgent};
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::document_reading::{
+use crate::workflow_graph_properties::document_reading::{
     agent_details, apply_details, document_workflow,
 };
-use crate::wire_reading::{list_keys, read_wire_part, without_fields};
+use crate::workflow_graph_properties::wire_reading::{
+    list_keys, read_wire_part, without_fields,
+};
 
 const OPTIONAL_AGENT_FIELDS: [&str; 2] = ["step_kind", "approval_policy"];
 const FIRST_WIRE_AGENT: usize = 0;

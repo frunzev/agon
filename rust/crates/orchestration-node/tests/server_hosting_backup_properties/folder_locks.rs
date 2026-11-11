@@ -2,7 +2,7 @@ use std::fs::{self, Permissions};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
-use crate::hosted_files::hosted_server_directory;
+use crate::server_hosting_backup_properties::hosted_files::hosted_server_directory;
 use crate::support::test_device::{TestDevice, describe};
 
 pub const READ_ONLY_FOLDER_MODE: u32 = 0o500;

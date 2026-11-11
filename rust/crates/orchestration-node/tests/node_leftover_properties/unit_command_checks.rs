@@ -6,7 +6,9 @@ use proptest::sample::select;
 use proptest::test_runner::TestCaseError;
 use serde_json::Value;
 
-use crate::command_device::{BareNode, CommandDevice};
+use crate::rendezvous_pairing_properties::command_device::{
+    BareNode, CommandDevice,
+};
 use crate::support::test_device::{TestDevice, fail};
 use crate::support::test_server::TestServer;
 

@@ -3,16 +3,16 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::agent_desk::check_on_desk;
-use crate::draft_desk::{
-    DRAFTED_NAME_PATTERN, cancel_draft, drafted_answer, fail_draft,
-    start_draft,
-};
-use crate::handler_desk::read_reply_problem;
+use crate::command_handler_properties::handler_desk::read_reply_problem;
 use crate::support::drafting_desk::{
     DraftingDesk, StartedDraft, agent_message,
 };
 use crate::support::test_device::fail;
+use crate::work_command_properties::agent_desk::check_on_desk;
+use crate::work_command_properties::draft_desk::{
+    DRAFTED_NAME_PATTERN, cancel_draft, drafted_answer, fail_draft,
+    start_draft,
+};
 
 const WORKING: &str = "working";
 const DONE: &str = "done";

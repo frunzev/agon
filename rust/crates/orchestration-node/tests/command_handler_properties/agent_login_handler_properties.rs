@@ -1,12 +1,12 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::command_shapes::AGENT_LOGIN_SHAPES;
-use crate::handler_desk::{
+use crate::command_handler_properties::command_shapes::AGENT_LOGIN_SHAPES;
+use crate::command_handler_properties::handler_desk::{
     NOT_A_RUNNER_PROBLEM, list_object_keys, read_error_kind,
     read_reply_problem, shared_fresh_device, sorted_texts,
 };
-use crate::shape_checks::shape_strategy;
+use crate::command_handler_properties::shape_checks::shape_strategy;
 use crate::support::login_runner::{
     ClaudePresence, LoginRunner, local_sandbox,
 };

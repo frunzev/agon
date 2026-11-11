@@ -1,7 +1,7 @@
 use orchestration_core::repository_address::parse_repository_address;
 use proptest::prelude::*;
 
-use crate::address_strategies::{host, path_part};
+use crate::address_strategies::canonical_address;
 
 const PADDING_CHOICES: [&str; 4] = ["", " ", "\t", "\n"];
 const SUFFIX_CHOICES: [&str; 5] = ["", ".git", "/", ".git/", "//"];
@@ -62,11 +62,6 @@ prop_compose! {
     }
 }
 
-fn join_address_parts(address_parts: (String, String, String)) -> String {
-    let (host_text, owner, name) = address_parts;
-    format!("{host_text}/{owner}/{name}")
-}
-
 fn is_canonical(address: &str) -> bool {
     let parsed = parse_repository_address(address);
     parsed.as_deref() == Ok(address)
@@ -77,8 +72,7 @@ fn is_unparseable(address: &str) -> bool {
 }
 
 pub fn foreign_address_strategy() -> impl Strategy<Value = String> {
-    (host(), path_part(), path_part())
-        .prop_map(join_address_parts)
+    canonical_address()
         .prop_filter("a canonical address", |address| is_canonical(address))
 }
 

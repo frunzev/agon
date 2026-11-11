@@ -5,9 +5,13 @@ use serde_json::json;
 
 use crate::agent_log_lines::init_line;
 use crate::agent_reading::parse_agent_line;
-use crate::codex_lines::{codex_event, thread_started_line, turn_failed_line};
-use crate::gemini_lines;
-use crate::stream_support::{UNKNOWN_FAILURE_REASON, expect_given_text};
+use crate::agent_streams::codex_lines::{
+    codex_event, thread_started_line, turn_failed_line,
+};
+use crate::agent_streams::gemini_lines;
+use crate::agent_streams::stream_support::{
+    UNKNOWN_FAILURE_REASON, expect_given_text,
+};
 
 const KNOWN_EVENT_TYPES: [&str; 6] = [
     "thread.started",

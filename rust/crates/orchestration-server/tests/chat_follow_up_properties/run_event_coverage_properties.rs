@@ -6,7 +6,7 @@ use orchestration_core::run_lifecycle::is_run_finished;
 use orchestration_server::{ABANDONED_STEP_TIMEOUT, requeue_abandoned_steps};
 use proptest::prelude::*;
 
-use crate::follow_up_desk::{
+use crate::chat_follow_up_properties::follow_up_desk::{
     FollowUpDesk, find_latest_run, open_follow_up_desk, run_endings_strategy,
     status_shown_for,
 };

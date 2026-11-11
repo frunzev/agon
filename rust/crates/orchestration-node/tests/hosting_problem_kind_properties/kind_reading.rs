@@ -4,11 +4,13 @@ use std::net::{Ipv4Addr, TcpListener};
 use serde_json::Value;
 use tempfile::TempDir;
 
-use crate::hosting_problem_steps::{
+use crate::node_leftover_properties::hosting_problem_steps::{
     FailedHosting, HostedData, HostingFailure, prepare_hosted_data,
     read_status_on, start_after_failure,
 };
-use crate::runtime_steps::{hosted_record_in, start_runtime};
+use crate::server_hosting_backup_properties::runtime_steps::{
+    hosted_record_in, start_runtime,
+};
 use crate::support::hosting_steps::pick_free_port;
 use crate::support::test_device::describe;
 

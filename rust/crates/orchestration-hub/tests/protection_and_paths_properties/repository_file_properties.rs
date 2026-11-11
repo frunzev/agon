@@ -6,8 +6,8 @@ use orchestration_hub::repository_reading::{
 };
 use proptest::prelude::*;
 
-use crate::hook_running::to_case_error;
-use crate::repository_copies::{
+use crate::protection_and_paths_properties::hook_running::to_case_error;
+use crate::protection_and_paths_properties::repository_copies::{
     MAIN_BRANCH, REPOSITORY_CASES, any_file_tree, create_empty_folder,
     create_repository, list_direct_children, list_main_folder, read_main_file,
 };

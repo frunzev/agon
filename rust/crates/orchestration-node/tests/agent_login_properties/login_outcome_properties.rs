@@ -6,11 +6,11 @@ use orchestration_node::agent_credentials::{
 use orchestration_node::agent_login::{LoginOutcome, decide_login_outcome};
 use proptest::prelude::*;
 
-use crate::secret_rules::{
+use crate::agent_login_properties::secret_rules::{
     any_hostile_text, any_white_space_padding, expect_secret_rules,
 };
+use crate::agent_login_properties::token_texts::any_token;
 use crate::support::test_device::fail;
-use crate::token_texts::any_token;
 
 fn any_place() -> impl Strategy<Value = AgentPlace> {
     prop_oneof![Just(AgentPlace::Container), Just(AgentPlace::LocalProcess)]

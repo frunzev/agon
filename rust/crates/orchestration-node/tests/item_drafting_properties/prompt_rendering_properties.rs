@@ -5,8 +5,10 @@ use orchestration_node::item_drafting::{
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::drafting_texts::{break_every_text, broken_text_strategy};
-use crate::prompt_instructions::render_plain_prompt;
+use crate::item_drafting_properties::drafting_texts::{
+    break_every_text, broken_text_strategy,
+};
+use crate::item_drafting_properties::prompt_instructions::render_plain_prompt;
 use crate::support::drafting_samples::{
     THIS_DEVICE_ID, context_strategy, empty_context, kind_strategy,
 };

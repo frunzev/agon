@@ -6,14 +6,14 @@ use proptest::sample::select;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::agent_desk::{
+use crate::support::command_builders::two_step_workflow_command;
+use crate::support::drafting_desk::DraftingDesk;
+use crate::support::test_device::{describe, fail, read_text};
+use crate::work_command_properties::agent_desk::{
     AGENT_KINDS, PLAN_AGENT_ID, REQUEST_PATTERN, STEP_TASK_PATTERN,
     change_command, check_on_desk, create_two_step_workflow,
     draft_command_for, fill_command, queue_and_claim, read_embedded_workflow,
 };
-use crate::support::command_builders::two_step_workflow_command;
-use crate::support::drafting_desk::DraftingDesk;
-use crate::support::test_device::{describe, fail, read_text};
 
 const WORKFLOW_NAME_PATTERN: &str = "[a-z]{4,8}-[a-z]{4,8}";
 const CHANGE_END_MARK: &str = "\nRequested change:";

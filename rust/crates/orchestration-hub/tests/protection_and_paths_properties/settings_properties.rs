@@ -11,7 +11,9 @@ use orchestration_hub::protected_files_settings::{
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::hook_running::{any_valid_pattern, protect, to_case_error};
+use crate::protection_and_paths_properties::hook_running::{
+    any_valid_pattern, protect, to_case_error,
+};
 
 const DENIED_TOOL_KINDS: [&str; 2] = ["Read", "Edit"];
 const RULES_PER_PATTERN: usize = 4;

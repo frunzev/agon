@@ -8,8 +8,10 @@ use orchestration_hub::utf8_chunks::drain_complete_text;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::held_folders::{create_held_folders, to_case_error};
-use crate::terminal_support::{
+use crate::hub_files_and_terminal_properties::held_folders::{
+    create_held_folders, to_case_error,
+};
+use crate::hub_files_and_terminal_properties::terminal_support::{
     TERMINAL_CASES, read_to_end, shell_command, start_command, start_script,
 };
 

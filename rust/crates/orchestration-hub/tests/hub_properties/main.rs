@@ -1,0 +1,42 @@
+#[path = "../agent_io_properties/mod.rs"]
+mod agent_io_properties;
+#[path = "../agent_log_lines/mod.rs"]
+mod agent_log_lines;
+mod agent_log_tests;
+mod agent_output_tool_result_tests;
+#[path = "../agent_reading/mod.rs"]
+mod agent_reading;
+#[path = "../agent_streams/mod.rs"]
+mod agent_streams;
+#[path = "../claude_lines/mod.rs"]
+mod claude_lines;
+#[path = "../claude_tool_results/mod.rs"]
+mod claude_tool_results;
+#[path = "../git_support/mod.rs"]
+mod git_support;
+#[path = "../hub_files_and_terminal_properties/mod.rs"]
+mod hub_files_and_terminal_properties;
+#[path = "../json_texts/mod.rs"]
+mod json_texts;
+#[path = "../process_and_cover_properties/mod.rs"]
+mod process_and_cover_properties;
+#[path = "../protection_and_paths_properties/mod.rs"]
+mod protection_and_paths_properties;
+#[path = "../sandbox_and_screen_properties/mod.rs"]
+mod sandbox_and_screen_properties;
+#[path = "../sandbox_support/mod.rs"]
+mod sandbox_support;
+#[path = "../stream_and_clone_properties/mod.rs"]
+mod stream_and_clone_properties;
+#[path = "../task_branch_table_properties/mod.rs"]
+mod task_branch_table_properties;
+#[path = "../text_and_worktree_properties/mod.rs"]
+mod text_and_worktree_properties;
+#[path = "../tool_detail_properties/mod.rs"]
+mod tool_detail_properties;
+#[path = "../unreadable_file_name_properties/mod.rs"]
+mod unreadable_file_name_properties;
+#[path = "../worktree_recovery_properties/mod.rs"]
+mod worktree_recovery_properties;
+#[path = "../worktree_support/mod.rs"]
+mod worktree_support;

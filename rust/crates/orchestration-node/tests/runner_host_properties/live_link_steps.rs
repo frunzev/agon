@@ -13,8 +13,10 @@ use orchestration_p2p::peer_link::PeerLink;
 use tokio::runtime::{Builder, Runtime};
 use tokio::time::{Instant, timeout};
 
-use crate::file_host_fixture::{FileHost, file_host};
-use crate::run_view_steps::finish_new_run;
+use crate::runner_bridge_properties::file_host_fixture::{
+    FileHost, file_host,
+};
+use crate::runner_host_properties::run_view_steps::finish_new_run;
 use crate::support::test_device::describe;
 
 pub const REPLY_LIMIT: Duration = Duration::from_secs(20);

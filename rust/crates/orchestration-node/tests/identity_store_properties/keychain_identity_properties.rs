@@ -6,11 +6,11 @@ use orchestration_security::identity::IDENTITY_SECRET_LENGTH;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::store_contract::{
+use crate::identity_store_properties::store_contract::{
     StoreSnapshot, fill_every_secret, full_snapshot_strategy, read_snapshot,
     secret_in,
 };
-use crate::store_desk::{
+use crate::identity_store_properties::store_desk::{
     SECRET_KINDS, STORE_CASE_COUNT, SecretKind, TEST_SERVICE_NAME,
     identity_strategy, open_keychain_desk, open_mock_keychain,
     peer_secret_strategy, service_name_strategy, wrong_length_strategy,

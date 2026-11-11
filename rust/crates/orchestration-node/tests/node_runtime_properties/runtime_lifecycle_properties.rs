@@ -11,9 +11,11 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::configuration_samples::INVALID_CONFIGURATION_START;
-use crate::hosting_problem_steps::read_status_on;
-use crate::runtime_steps::{host_on, start_runtime};
+use crate::node_leftover_properties::hosting_problem_steps::read_status_on;
+use crate::node_runtime_properties::configuration_samples::INVALID_CONFIGURATION_START;
+use crate::server_hosting_backup_properties::runtime_steps::{
+    host_on, start_runtime,
+};
 use crate::support::hosting_steps::pick_free_port;
 use crate::support::test_device::fail;
 

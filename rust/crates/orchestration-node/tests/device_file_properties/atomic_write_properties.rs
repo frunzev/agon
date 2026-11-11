@@ -7,11 +7,11 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::device_folder::{
+use crate::device_file_properties::device_folder::{
     ACCOUNT_FILE_NAME, HOSTED_SERVER_FILE_NAME, SERVER_FILE_NAME,
     create_device_folder, list_file_names, open_device_files,
 };
-use crate::record_strategies::{
+use crate::device_file_properties::record_strategies::{
     account_strategy, app_server_strategy, hosted_server_strategy,
 };
 use crate::support::test_device::fail;
@@ -173,11 +173,11 @@ proptest! {
 mod linked_records {
     use proptest::prelude::*;
 
-    use crate::device_folder::{
+    use crate::device_file_properties::device_folder::{
         SERVER_FILE_NAME, create_device_folder, link_to_outside_file,
         open_device_files,
     };
-    use crate::record_strategies::app_server_strategy;
+    use crate::device_file_properties::record_strategies::app_server_strategy;
     use crate::support::test_device::fail;
 
     proptest! {

@@ -1,11 +1,13 @@
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::drafting_context_steps::{
+use crate::command_handler_properties::drafting_context_steps::{
     DRAFTING_CASES, DraftingTable, EMPTY_SECTION_LINE, names_identifier,
     only_workspace_scope, open_table_or_fail, read_section,
 };
-use crate::handler_desk::{create_workspace, name_strategy};
+use crate::command_handler_properties::handler_desk::{
+    create_workspace, name_strategy,
+};
 use crate::support::command_builders::create_project_command;
 use crate::support::test_device::{fail, read_text};
 

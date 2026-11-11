@@ -6,8 +6,8 @@ use orchestration_hub::worktree_plan::WorktreePlan;
 use orchestration_hub::worktrees::{PreparedWorkspace, create_worktrees};
 
 use crate::git_support::commit_file;
-use crate::held_folders::to_case_error;
-use crate::worktree_folders::{CaseResult, git};
+use crate::hub_files_and_terminal_properties::held_folders::to_case_error;
+use crate::text_and_worktree_properties::worktree_folders::{CaseResult, git};
 
 pub type CreationAttempt = Result<PreparedWorkspace, String>;
 

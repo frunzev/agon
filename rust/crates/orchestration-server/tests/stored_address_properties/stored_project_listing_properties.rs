@@ -4,7 +4,7 @@ use orchestration_core::workspace::Project;
 use proptest::prelude::*;
 
 use crate::fixtures::{Account, create_account, create_project};
-use crate::old_stored_addresses::{
+use crate::stored_address_properties::old_stored_addresses::{
     OldAddress, distinct_old_addresses, list_addresses,
     list_canonical_addresses, list_stored_addresses,
     restart_with_stored_addresses,

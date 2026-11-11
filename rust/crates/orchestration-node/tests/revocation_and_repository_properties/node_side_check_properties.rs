@@ -1,11 +1,13 @@
 use proptest::prelude::*;
 
-use crate::address_spellings::{
+use crate::revocation_and_repository_properties::address_spellings::{
     foreign_address_strategy, foreign_spelling_strategy,
 };
-use crate::fake_peer_answers::{CONFUSED_ADDRESS, HONEST_ADDRESS};
-use crate::fake_runner_peer::shared_fake_runner_peer;
-use crate::file_question_steps::{
+use crate::revocation_and_repository_properties::fake_peer_answers::{
+    CONFUSED_ADDRESS, HONEST_ADDRESS,
+};
+use crate::revocation_and_repository_properties::fake_runner_peer::shared_fake_runner_peer;
+use crate::revocation_and_repository_properties::file_question_steps::{
     FILE_COMMAND_KINDS, FileCommandKind, FileQuestion, PLACE_PATTERN,
     SAMPLE_PLACE, UNIQUE_BRANCH_PATTERN, file_command_kind_strategy,
     make_branch_unique, outside_problem, read_refusal,

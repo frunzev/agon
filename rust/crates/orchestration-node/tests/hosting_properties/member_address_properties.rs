@@ -6,11 +6,11 @@ use orchestration_core::server_group::{ServerGroup, ServerStanding};
 use orchestration_node::server_address::ServerAddress;
 use proptest::prelude::*;
 
-use crate::backup_group::{
+use crate::hosting_properties::backup_group::{
     BackupGroup, STEADY_TAKEOVER_SECONDS, shared_backup_group,
     start_backup_group, take_over_and_return,
 };
-use crate::hosting_desk::{
+use crate::hosting_properties::hosting_desk::{
     heavy_cases, read_group_at, read_hosted_peer_address, read_own_group,
     use_server_within, wait_until_listed_address_is_current,
     wait_until_server_standing,

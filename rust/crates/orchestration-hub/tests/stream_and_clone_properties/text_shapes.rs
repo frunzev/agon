@@ -4,16 +4,16 @@ use proptest::prelude::*;
 use proptest::sample::Index;
 use serde_json::json;
 
-use crate::claude_lines::assistant_line;
-use crate::claude_tool_results::{
-    ToolOutcome, ToolResultContent, tool_result_line,
-};
-use crate::codex_lines::{
+use crate::agent_streams::codex_lines::{
     agent_message, command_item, completed_line, error_line_of, started_line,
     turn_failed_line,
 };
-use crate::gemini_lines::{
+use crate::agent_streams::gemini_lines::{
     error_event_line, finished_line, message_line, result_line, tool_use_line,
+};
+use crate::claude_lines::assistant_line;
+use crate::claude_tool_results::{
+    ToolOutcome, ToolResultContent, tool_result_line,
 };
 
 const LARGEST_CODE_COUNT: usize = 5;

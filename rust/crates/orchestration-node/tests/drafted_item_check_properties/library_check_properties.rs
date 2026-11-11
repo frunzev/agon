@@ -7,14 +7,14 @@ use orchestration_node::item_drafting::{
 };
 use proptest::prelude::*;
 
-use crate::drafted_item_checks::{
+use crate::drafted_item_check_properties::drafted_item_checks::{
     CHECK_CASES, blank_text_strategy, check_again, check_rule, check_skill,
     count_labelled, is_unicode_blank,
 };
+use crate::drafted_item_check_properties::work_samples::title_strategy;
 use crate::support::drafting_samples::{
     context_strategy, padded, valid_rule_draft, valid_skill_draft,
 };
-use crate::work_samples::title_strategy;
 
 const NAME_LABEL: &str = "Name";
 const SUMMARY_LABEL: &str = "What it does";

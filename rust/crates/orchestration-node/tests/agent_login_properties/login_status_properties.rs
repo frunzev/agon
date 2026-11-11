@@ -4,12 +4,12 @@ use orchestration_node::agent_login::{ClaudeLogin, interpret_login_answer};
 use proptest::prelude::*;
 use serde_json::{Map, Value, json};
 
-use crate::login_steps::{
+use crate::agent_login_properties::login_steps::{
     CLAUDE_LOGIN_FIELD, CONTAINER_PLACE, LOCAL_PLACE, LOGGED_IN_RECORD_NAME,
     LOGIN_CASES, any_login_code, finish_login, start_nodes,
     start_nodes_without_claude,
 };
-use crate::secret_rules::any_white_space_padding;
+use crate::agent_login_properties::secret_rules::any_white_space_padding;
 use crate::support::test_device::fail;
 
 const LOGGED_IN_FIELD: &str = "loggedIn";

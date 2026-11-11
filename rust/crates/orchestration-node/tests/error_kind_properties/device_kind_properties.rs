@@ -4,7 +4,7 @@ use proptest::prelude::*;
 use proptest::sample::select;
 use serde_json::{Value, json};
 
-use crate::error_kind_samples::{
+use crate::error_kind_properties::error_kind_samples::{
     ERROR_FIELD, NO_ACCOUNT_COMMANDS, SUCCESS_FIELD, build_account_command,
     no_account_reply, read_kind,
 };

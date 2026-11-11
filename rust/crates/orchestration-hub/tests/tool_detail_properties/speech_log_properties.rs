@@ -7,7 +7,9 @@ use orchestration_hub::agent_log::{
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::tool_detail_support::{any_long_text, is_capped_copy};
+use crate::tool_detail_properties::tool_detail_support::{
+    any_long_text, is_capped_copy,
+};
 
 const SAID_PREFIX: &str = "Said: ";
 const MAXIMUM_SAID_CHARACTERS: usize = 16_000;

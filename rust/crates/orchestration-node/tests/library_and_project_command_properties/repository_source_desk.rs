@@ -7,8 +7,8 @@ use orchestration_hub::cached_clones::{
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::folder_desk::create_temporary_folder;
-use crate::project_desk::create_project;
+use crate::library_and_project_command_properties::folder_desk::create_temporary_folder;
+use crate::library_and_project_command_properties::project_desk::create_project;
 use crate::support::command_builders::PreparedWorkspace;
 use crate::support::folder_checks::prepared_or_panic;
 use crate::support::git_origin::{

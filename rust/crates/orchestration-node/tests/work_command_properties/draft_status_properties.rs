@@ -1,12 +1,7 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::agent_desk::check_on_desk;
-use crate::draft_desk::{
-    DRAFTED_NAME_PATTERN, PLANNING_TASK, drafted_answer, everywhere,
-    fail_draft, start_draft,
-};
-use crate::handler_desk::{
+use crate::command_handler_properties::handler_desk::{
     list_object_keys, read_reply_problem, uuid_text_strategy,
 };
 use crate::support::command_builders::{
@@ -14,7 +9,12 @@ use crate::support::command_builders::{
 };
 use crate::support::drafting_desk::{DraftingDesk, drafted_workflow_with};
 use crate::support::test_device::{fail, read_text};
-use crate::work_desk::open_work_place;
+use crate::work_command_properties::agent_desk::check_on_desk;
+use crate::work_command_properties::draft_desk::{
+    DRAFTED_NAME_PATTERN, PLANNING_TASK, drafted_answer, everywhere,
+    fail_draft, start_draft,
+};
+use crate::work_command_properties::work_desk::open_work_place;
 
 const NAME_TAKEN_START: &str = "the drafting agent did not answer with a \
                                 workflow: another workflow is already named";

@@ -1,17 +1,19 @@
 use portable_pty::ChildKiller;
 use proptest::prelude::*;
 
-use crate::group_stopping::{
+use crate::process_and_cover_properties::group_stopping::{
     ENDED_GROUP_CODE, ENDED_GROUP_SCRIPT,
     ends_a_member_left_by_an_exited_leader, ends_every_member,
     harmless_after_the_group_ended, kill_with_copy, kill_with_copy_of_copies,
     kill_with_leader,
 };
-use crate::group_support::{
+use crate::process_and_cover_properties::group_support::{
     ensure_no_survivors, script_with_members, start_leader,
 };
-use crate::process_support::{CaseOutcome, finish_within_time_limit};
-use crate::target_folders::fail_with;
+use crate::process_and_cover_properties::process_support::{
+    CaseOutcome, finish_within_time_limit,
+};
+use crate::process_and_cover_properties::target_folders::fail_with;
 
 const GROUP_CASES: u32 = 3;
 const IGNORE_HANG_UP: &str = "trap '' HUP; ";

@@ -6,14 +6,16 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::Value;
 
-use crate::drafted_graphs::{
+use crate::draft_layout_properties::drafted_graphs::{
     DraftedGraph, acyclic_graph_strategy, any_graph_strategy,
     cyclic_graph_strategy, decode_workflow, drafted_workflow_value,
     expected_draft_problem, has_step_in_top_row, lowest_row_vertical,
     row_limit,
 };
-use crate::drafting_desk::{DraftingDesk, draft_command, open_desk_or_panic};
-use crate::test_device::fail;
+use crate::support::drafting_desk::{
+    DraftingDesk, draft_command, open_desk_or_panic,
+};
+use crate::support::test_device::fail;
 
 const NEW_DRAFT_CASES: u32 = 12;
 const DRAFT_NAME_PREFIX: &str = "drafted-";

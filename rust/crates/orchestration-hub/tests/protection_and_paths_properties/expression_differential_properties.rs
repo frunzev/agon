@@ -2,11 +2,11 @@ use orchestration_core::protected_paths::is_protected_path;
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::hook_running::{
+use crate::protection_and_paths_properties::hook_running::{
     HOOK_CASES, any_home, any_valid_pattern, decide_command, decide_read,
     decide_tool, hook_for, protect,
 };
-use crate::path_spelling::{
+use crate::protection_and_paths_properties::path_spelling::{
     any_hostile_spelling, any_path_filling, respell_path, spell_protected_path,
 };
 

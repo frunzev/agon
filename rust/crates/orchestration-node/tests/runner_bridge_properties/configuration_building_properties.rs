@@ -10,7 +10,7 @@ use orchestration_runner::runner_configuration::RunnerConfiguration;
 use proptest::prelude::*;
 use proptest::sample::subsequence;
 
-use crate::runner_settings_samples::{
+use crate::runner_bridge_properties::runner_settings_samples::{
     ProcessEnvironment, data_directory, environment_strategy,
     sandbox_strategy, settings_strategy,
 };

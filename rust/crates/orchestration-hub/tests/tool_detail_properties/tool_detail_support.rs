@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use orchestration_core::tool_activity::{ToolCall, ToolOutput};
+use orchestration_core::tool_activity::ToolCall;
 use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_event::{AgentEvent, ToolAnswer, ToolUse};
 use orchestration_hub::agent_output::AgentOutputReader;
@@ -68,14 +68,6 @@ pub fn read_tool_answers(agent_events: &[AgentEvent]) -> Vec<ToolAnswer> {
         }
     }
     tool_answers
-}
-
-pub fn read_tool_outputs(agent_events: &[AgentEvent]) -> Vec<ToolOutput> {
-    let mut tool_outputs = Vec::new();
-    for tool_answer in read_tool_answers(agent_events) {
-        tool_outputs.push(tool_answer.output);
-    }
-    tool_outputs
 }
 
 pub fn is_capped_copy(shown: &str, original: &str, maximum: usize) -> bool {

@@ -6,13 +6,13 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use uuid::Uuid;
 
-use crate::file_host_steps::own_repository;
-use crate::live_link_steps::{
+use crate::runner_bridge_properties::file_host_steps::own_repository;
+use crate::runner_host_properties::live_link_steps::{
     LinkSide, QUIET_PERIOD, close_link, collect_for, count_frames_until_end,
     has_chat, link_side, read_chat_texts, send_client_message, send_frame,
     wait_for_chat, watch,
 };
-use crate::run_view_steps::wait_for_chat_text;
+use crate::runner_host_properties::run_view_steps::wait_for_chat_text;
 use crate::support::test_device::fail;
 
 const WATCH_CASES: u32 = 2;

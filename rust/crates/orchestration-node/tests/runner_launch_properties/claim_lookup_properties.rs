@@ -8,7 +8,7 @@ use orchestration_runner::runner_server::RunnerServer;
 use proptest::prelude::*;
 use uuid::Uuid;
 
-use crate::server_desk::{
+use crate::runner_launch_properties::server_desk::{
     DETAILS_PATTERN, SERVER_CASES, chat_event, missing_claim_reason,
     server_desk, unknown_run,
 };

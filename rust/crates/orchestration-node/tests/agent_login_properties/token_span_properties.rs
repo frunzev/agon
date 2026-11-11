@@ -3,7 +3,7 @@ use orchestration_node::agent_login::{
 };
 use proptest::prelude::*;
 
-use crate::token_texts::{
+use crate::agent_login_properties::token_texts::{
     HIDDEN_TOKEN, TOKEN_PREFIX, any_other_character, any_token,
     any_tokenless_text, is_token_character,
 };

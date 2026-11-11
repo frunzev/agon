@@ -6,11 +6,11 @@ use orchestration_node::identity_store::{
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::store_contract::{
+use crate::identity_store_properties::store_contract::{
     fill_every_secret, forget_secret_of, full_snapshot_strategy,
     kind_strategy, read_secret_of, read_snapshot,
 };
-use crate::store_desk::{
+use crate::identity_store_properties::store_desk::{
     STORE_CASE_COUNT, SecretKind, create_case_folder, open_file_desk,
 };
 use crate::support::test_device::fail;
@@ -110,11 +110,11 @@ mod unix_secret_files {
     use proptest::collection::vec;
     use proptest::prelude::*;
 
-    use crate::store_contract::{
+    use crate::identity_store_properties::store_contract::{
         forget_secret_of, kind_and_secret_strategy, kind_strategy,
         read_secret_of, save_secret_of, secret_strategy_of,
     };
-    use crate::store_desk::{
+    use crate::identity_store_properties::store_desk::{
         SECRET_KINDS, STORE_CASE_COUNT, SecretKind, UNFINISHED_FILE_SUFFIX,
         create_case_folder, open_file_desk, read_permission_bits,
     };

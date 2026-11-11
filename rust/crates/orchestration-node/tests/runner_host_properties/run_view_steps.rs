@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 use orchestration_core::identifiers::RunId;
 use serde_json::{Value, json};
 
-use crate::file_host_fixture::FileHost;
+use crate::runner_bridge_properties::file_host_fixture::FileHost;
 use crate::support::command_builders::create_task_command;
 use crate::support::test_device::{describe, read_text};
 use crate::support::waiting::wait_for;

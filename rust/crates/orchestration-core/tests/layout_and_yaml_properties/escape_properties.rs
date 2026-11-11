@@ -1,7 +1,7 @@
 use proptest::prelude::*;
 
-use crate::yaml_reading::decode_yaml_scalar;
-use crate::yaml_scalar_properties::render_task;
+use crate::layout_and_yaml_properties::yaml_reading::decode_yaml_scalar;
+use crate::layout_and_yaml_properties::yaml_scalar_properties::render_task;
 
 const LARGEST_SHORT_ESCAPE: char = '\u{FFFF}';
 const BASIC_PLANE_HIDDEN_SAMPLES: [char; 10] = [

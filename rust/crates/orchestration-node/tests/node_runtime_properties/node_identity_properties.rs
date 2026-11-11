@@ -7,7 +7,7 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use tempfile::TempDir;
 
-use crate::access_node::{ACCESS_CASES, open_node};
+use crate::node_access_properties::access_node::{ACCESS_CASES, open_node};
 use crate::support::test_device::fail;
 
 const MOST_CALLS: usize = 6;

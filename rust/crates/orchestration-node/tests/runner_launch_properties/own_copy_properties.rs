@@ -1,7 +1,9 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::repository_source_desk::{SourceDesk, open_source_desk};
+use crate::library_and_project_command_properties::repository_source_desk::{
+    SourceDesk, open_source_desk,
+};
 use crate::support::git_origin::LOCAL_REPOSITORY_ADDRESS;
 use crate::support::test_device::fail;
 

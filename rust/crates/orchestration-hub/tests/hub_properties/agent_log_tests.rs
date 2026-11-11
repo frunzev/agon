@@ -1,0 +1,288 @@
+use orchestration_core::tool_activity::ToolCall;
+use orchestration_hub::agent_log::AgentLogLine;
+use proptest::prelude::*;
+use serde_json::{Value, json};
+
+use crate::agent_log_lines::{
+    Ending, any_agent, any_stream_json_line, describe_claude_log,
+    describe_log, error_line, has_content, init_line, is_shortened_from,
+    normal_line, result_line, said_line,
+};
+use crate::claude_lines::{any_detail, assistant_line};
+use crate::claude_tool_results::{
+    ToolOutcome, any_tool_result_content, read_tool_result_text,
+    tool_result_line,
+};
+use crate::json_texts::reads_as_json;
+
+const CLAUDE_STREAM: &str = include_str!("../fixtures/claude_stream.jsonl");
+const SAID_PREFIX: &str = "Said: ";
+const FAILED_PREFIX: &str = "Failed: ";
+const SESSION_PREFIX: &str = "Agent started, session ";
+const FINISHED_TEXT: &str = "Finished";
+const UNKNOWN_TOOL_FAILURE: &str = "the tool failed";
+const BUILD_CALL_ID: &str = "toolu_01Hc8mV2pQ5wZ3xN7rT1yB6k";
+const EDIT_CALL_ID: &str = "toolu_01Rk7nW3qL9vB2xM5tY8zC4d";
+
+type DetailCallIds<'line> = (Option<&'line str>, Option<&'line str>);
+const READ_EVENT_TYPES: [&str; 16] = [
+    "system",
+    "assistant",
+    "user",
+    "result",
+    "thread.started",
+    "turn.started",
+    "turn.completed",
+    "turn.failed",
+    "item.started",
+    "item.updated",
+    "item.completed",
+    "error",
+    "init",
+    "message",
+    "tool_use",
+    "tool_result",
+];
+
+fn read_detail_call_ids(log_line: &AgentLogLine) -> DetailCallIds<'_> {
+    let call_id = log_line
+        .tool_call
+        .as_ref()
+        .map(|call| call.call_id.as_str());
+    let output_call_id = log_line
+        .tool_output
+        .as_ref()
+        .map(|output| output.call_id.as_str());
+    (call_id, output_call_id)
+}
+
+fn strip_tool_details(log_lines: &[AgentLogLine]) -> Vec<AgentLogLine> {
+    let mut stripped_lines = Vec::new();
+    for log_line in log_lines {
+        stripped_lines.push(AgentLogLine {
+            tool_call: None,
+            tool_output: None,
+            ..log_line.clone()
+        });
+    }
+    stripped_lines
+}
+
+#[test]
+fn describes_a_realistic_claude_stream_as_readable_lines() {
+    let mut log_lines = Vec::new();
+    for line in CLAUDE_STREAM.lines() {
+        log_lines.extend(describe_claude_log(line));
+    }
+
+    let expected = vec![
+        normal_line(
+            "Agent started, session 5f0c3e2a-9b1d-4c7e-8a6f-2d4b1e9c7a30",
+        ),
+        normal_line("Said: I'll build the app first to see the error."),
+        normal_line("Ran xcodebuild -scheme App"),
+        error_line(
+            "** BUILD FAILED ** error: Signing for \"App\" requires a \
+             development team.",
+        ),
+        normal_line("Edited ios/App.xcodeproj/project.pbxproj"),
+        normal_line(
+            "The file ios/App.xcodeproj/project.pbxproj has been updated.",
+        ),
+        normal_line("Said: The signing team is set and the build passes now."),
+        normal_line(FINISHED_TEXT),
+    ];
+    assert_eq!(strip_tool_details(&log_lines), expected);
+
+    let detail_call_ids: Vec<DetailCallIds> =
+        log_lines.iter().map(read_detail_call_ids).collect();
+    let expected_call_ids = vec![
+        (None, None),
+        (None, None),
+        (Some(BUILD_CALL_ID), None),
+        (None, Some(BUILD_CALL_ID)),
+        (Some(EDIT_CALL_ID), None),
+        (None, Some(EDIT_CALL_ID)),
+        (None, None),
+        (None, None),
+    ];
+    assert_eq!(detail_call_ids, expected_call_ids);
+}
+
+proptest! {
+    #[test]
+    fn test_describe_agent_log_lines_property_stream_json_never_shows_raw(
+        line in any_stream_json_line(),
+    ) {
+        for log_line in describe_claude_log(&line) {
+            prop_assert!(!reads_as_json(&log_line.text));
+            prop_assert!(!log_line.text.contains(line.as_str()));
+            let is_speech = log_line.text.starts_with(SAID_PREFIX);
+            prop_assert!(is_speech || !log_line.text.contains('\n'));
+        }
+    }
+
+    #[test]
+    fn test_describe_agent_log_lines_property_each_tool_use_is_one_line(
+        commands in proptest::collection::vec(any_detail(), 0..6),
+        thinking in any::<String>(),
+    ) {
+        let mut content = Vec::new();
+        let mut expected = Vec::new();
+        for command in &commands {
+            content.push(json!({"type": "thinking", "thinking": thinking}));
+            content.push(json!({
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {"command": command},
+            }));
+            expected.push(AgentLogLine {
+                tool_call: Some(ToolCall {
+                    call_id: String::new(),
+                    tool: "Bash".to_owned(),
+                    input: command.clone(),
+                    file_changes: Vec::new(),
+                }),
+                ..normal_line(&format!("Ran {command}"))
+            });
+        }
+
+        let log_lines =
+            describe_claude_log(&assistant_line(&Value::Array(content)));
+
+        prop_assert_eq!(log_lines, expected);
+    }
+
+    #[test]
+    fn test_describe_agent_log_lines_property_said_keeps_the_speech(
+        text in "(\\PC|\n|\t){1,60}",
+    ) {
+        prop_assume!(has_content(&text) && !reads_as_json(&text));
+
+        let log_lines = describe_claude_log(&said_line(&text));
+
+        prop_assert_eq!(log_lines.len(), 1);
+        let shown = log_lines[0].text.strip_prefix(SAID_PREFIX);
+        prop_assert_eq!(shown, Some(text.trim()));
+        prop_assert!(!log_lines[0].is_error);
+    }
+
+    #[test]
+    fn test_describe_agent_log_lines_property_json_speech_stays_out(
+        key in "[a-z]{1,10}",
+        text in any::<String>(),
+    ) {
+        let drafted = json!({key: text}).to_string();
+
+        prop_assert_eq!(describe_claude_log(&said_line(&drafted)), Vec::new());
+    }
+
+    #[test]
+    fn test_describe_agent_log_lines_property_tool_errors_are_errors(
+        content in any_tool_result_content(),
+    ) {
+        let given_error = read_tool_result_text(&content);
+        let error_text = if given_error.is_empty() {
+            UNKNOWN_TOOL_FAILURE.to_string()
+        } else {
+            given_error
+        };
+        prop_assume!(!reads_as_json(&error_text));
+
+        let failed_line = tool_result_line(&content, ToolOutcome::Failed);
+        let succeeded_line =
+            tool_result_line(&content, ToolOutcome::Succeeded);
+        let failed = describe_claude_log(&failed_line);
+        let succeeded = describe_claude_log(&succeeded_line);
+
+        prop_assert_eq!(failed.len(), 1);
+        prop_assert!(failed[0].is_error);
+        prop_assert!(is_shortened_from(&failed[0].text, &error_text));
+        prop_assert!(failed[0].tool_output.is_some());
+        prop_assert_eq!(succeeded.len(), 1);
+        prop_assert!(!succeeded[0].is_error);
+        prop_assert!(succeeded[0].tool_output.is_some());
+    }
+
+    #[test]
+    fn test_describe_agent_log_lines_property_results_close_the_log(
+        reason in any::<String>()
+            .prop_filter("has a reason", |text| has_content(text)),
+    ) {
+        prop_assume!(!reads_as_json(&reason));
+
+        let finished =
+            describe_claude_log(&result_line(Ending::Finished, &reason));
+        let failed =
+            describe_claude_log(&result_line(Ending::Failed, &reason));
+
+        prop_assert_eq!(finished, vec![normal_line(FINISHED_TEXT)]);
+        prop_assert_eq!(failed.len(), 1);
+        prop_assert!(failed[0].is_error);
+        let shown = failed[0].text.strip_prefix(FAILED_PREFIX);
+        let is_readable_reason =
+            shown.is_some_and(|text| is_shortened_from(text, &reason));
+        prop_assert!(is_readable_reason);
+    }
+
+    #[test]
+    fn test_describe_agent_log_lines_property_start_names_the_session(
+        session in "[a-zA-Z0-9-]{1,40}",
+    ) {
+        let log_lines = describe_claude_log(&init_line(&session));
+
+        let expected = normal_line(&format!("{SESSION_PREFIX}{session}"));
+        prop_assert_eq!(log_lines, vec![expected]);
+    }
+
+    #[test]
+    fn test_describe_agent_log_lines_property_plain_lines_stay_plain(
+        agent in any_agent(),
+        line in "[ -~]{0,40}",
+    ) {
+        prop_assume!(!reads_as_json(&line));
+
+        let log_lines = describe_log(agent, &line);
+
+        let mut expected = Vec::new();
+        if !line.trim().is_empty() {
+            expected.push(normal_line(line.trim_end()));
+        }
+        prop_assert_eq!(log_lines, expected);
+    }
+
+    #[test]
+    fn test_describe_agent_log_lines_property_colours_leave_plain_lines(
+        agent in any_agent(),
+        text in "[a-zA-Z0-9:][a-zA-Z0-9: ]{0,30}",
+    ) {
+        let coloured = format!("\u{1b}[31m{text}\u{1b}[0m\r");
+
+        let log_lines = describe_log(agent, &coloured);
+
+        prop_assert_eq!(log_lines, vec![normal_line(text.trim_end())]);
+    }
+
+    #[test]
+    fn test_describe_agent_log_lines_property_unread_json_stays_out(
+        agent in any_agent(),
+        event_type in "[a-z_.]{1,16}",
+        text in any::<String>(),
+    ) {
+        prop_assume!(!READ_EVENT_TYPES.contains(&event_type.as_str()));
+        let line = json!({"type": event_type, "text": text}).to_string();
+
+        prop_assert_eq!(describe_log(agent, &line), Vec::new());
+    }
+
+    #[test]
+    fn test_describe_agent_log_lines_property_no_output_shows_as_json(
+        agent in any_agent(),
+        line in any::<String>(),
+    ) {
+        for log_line in describe_log(agent, &line) {
+            prop_assert!(!reads_as_json(&log_line.text));
+            prop_assert!(has_content(&log_line.text));
+        }
+    }
+}

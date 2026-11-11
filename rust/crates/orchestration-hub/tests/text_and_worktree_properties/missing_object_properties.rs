@@ -4,8 +4,8 @@ use std::fs;
 use orchestration_hub::repository_reading::RepositoryReadError;
 use proptest::prelude::*;
 
-use crate::hook_running::to_case_error;
-use crate::repository_copies::{
+use crate::protection_and_paths_properties::hook_running::to_case_error;
+use crate::protection_and_paths_properties::repository_copies::{
     CaseResult, FileTree, MAIN_BRANCH, REPOSITORY_CASES, RepositoryCopy,
     create_repository, list_main_folder,
 };

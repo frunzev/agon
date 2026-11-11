@@ -3,14 +3,14 @@ use orchestration_core::workflow::Workflow;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::loop_support::{
+use crate::core_rules_properties::loop_support::{
     FORWARD_OUTCOME, LOOP_OUTCOME, count_loop_rounds, step_name,
 };
-use crate::nested_loop_support::{
+use crate::routing_fixtures::{finish_step, fresh_run};
+use crate::run_engine_fix_properties::nested_loop_support::{
     LoopSpan, NestedPlan, build_nested_workflow, loop_names, nested_plan,
     same_target_plan,
 };
-use crate::routing_fixtures::{finish_step, fresh_run};
 
 const MOST_UNKNOWN_LOOPS: usize = 3;
 

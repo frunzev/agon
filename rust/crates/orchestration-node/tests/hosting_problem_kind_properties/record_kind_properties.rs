@@ -1,10 +1,12 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::hosting_problem_steps::{damaged_record_strategy, read_status_on};
-use crate::kind_reading::{
+use crate::hosting_problem_kind_properties::kind_reading::{
     RECORD_DAMAGED_KIND, SERVER_FAILED_KIND, read_kind, read_problem,
     start_with_record_as_folder, start_with_record_bytes,
+};
+use crate::node_leftover_properties::hosting_problem_steps::{
+    damaged_record_strategy, read_status_on,
 };
 use crate::support::test_device::fail;
 

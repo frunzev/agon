@@ -4,14 +4,16 @@ use orchestration_hub::agent_event::{AgentEvent, ToolAnswer};
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::gemini_lines::{
+use crate::agent_io_properties::log_support::UNICODE_SPACES;
+use crate::agent_streams::gemini_lines::{
     error_event_line, result_line, speech_lines, tool_result_line,
 };
-use crate::gemini_reading::{any_speech_parts, read_gemini, said_speech};
-use crate::log_support::UNICODE_SPACES;
-use crate::stream_support::{
+use crate::agent_streams::stream_support::{
     UNKNOWN_AGENT_ERROR, UNKNOWN_FAILURE_REASON, UNKNOWN_TOOL_FAILURE,
     describe_container_log, error_line, strip_log_tool_details,
+};
+use crate::hub_files_and_terminal_properties::gemini_reading::{
+    any_speech_parts, read_gemini, said_speech,
 };
 
 const SUCCESS_STATUS: &str = "success";

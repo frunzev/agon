@@ -5,13 +5,13 @@ use proptest::prelude::*;
 use serde_json::Value;
 use tempfile::TempDir;
 
-use crate::backup_fixtures::{
+use crate::server_hosting_backup_properties::backup_fixtures::{
     list_server_device_ids, pair_backup_device, read_own_standing,
 };
-use crate::hosted_files::{
+use crate::server_hosting_backup_properties::hosted_files::{
     is_port_free, loopback_address, pick_two_free_ports, write_hosted_record,
 };
-use crate::runtime_steps::{
+use crate::server_hosting_backup_properties::runtime_steps::{
     host_on, hosted_record_in, read_hosted_address_on, start_runtime,
 };
 use crate::support::hosting_steps::{

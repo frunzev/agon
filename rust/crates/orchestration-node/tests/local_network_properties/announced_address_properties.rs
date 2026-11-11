@@ -3,9 +3,11 @@ use std::net::{Ipv4Addr, SocketAddr, UdpSocket};
 use orchestration_node::server_address::ServerAddress;
 use proptest::prelude::*;
 
-use crate::announcing::{AnnouncedProperty, Announcer};
-use crate::counting_peer_server::CountingPeerServer;
-use crate::search_joining::{
+use crate::local_network_properties::announcing::{
+    AnnouncedProperty, Announcer,
+};
+use crate::local_network_properties::counting_peer_server::CountingPeerServer;
+use crate::local_network_properties::search_joining::{
     check_asked_at_most_once, count_asks_until_asked,
     describe_with_direct_addresses, search_cases,
 };

@@ -3,10 +3,12 @@ use std::path::Path;
 
 use serde_json::Value;
 
-use crate::backup_group::{READY_TAKEOVER_SECONDS, start_backup_group};
-use crate::hosting_desk::keeping_configuration;
-use crate::logged_host::LoggedHost;
-use crate::process_group::{
+use crate::hosting_properties::backup_group::{
+    READY_TAKEOVER_SECONDS, start_backup_group,
+};
+use crate::hosting_properties::hosting_desk::keeping_configuration;
+use crate::hosting_properties::logged_host::LoggedHost;
+use crate::hosting_properties::process_group::{
     ProcessBackup, move_backup_into_a_process, revoke_the_backup,
     wait_for_logged_line,
 };

@@ -2,7 +2,7 @@ use orchestration_hub::image_dimensions::read_image_dimensions;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::image_bytes::{
+use crate::hub_files_and_terminal_properties::image_bytes::{
     LARGEST_FOURTEEN_BITS, LARGEST_TWENTY_FOUR_BITS, dimensions,
     extended_webp, lossless_webp, lossless_webp_with_size, lossy_webp,
     webp_with_chunk,

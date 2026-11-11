@@ -6,12 +6,14 @@ use orchestration_core::workflow_document::render_workflow_document;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::routing_fixtures::routing_agent;
-use crate::workflow_strategies::workflow_from_parts;
-use crate::yaml_reading::{
+use crate::layout_and_yaml_properties::yaml_reading::{
     decode_yaml_list, find_field, is_default_ignorable,
 };
-use crate::yaml_scalar_properties::{hostile_text, render_task};
+use crate::layout_and_yaml_properties::yaml_scalar_properties::{
+    hostile_text, render_task,
+};
+use crate::routing_fixtures::routing_agent;
+use crate::workflow_strategies::workflow_from_parts;
 
 const REQUIRES_FIELD: &str = "    requires: ";
 const AFTER_FIELD: &str = "    after: ";

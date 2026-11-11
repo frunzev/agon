@@ -1,7 +1,9 @@
 use orchestration_node::node_runtime::NodeRuntime;
 use serde_json::{Value, json};
 
-use crate::device_folder::{DeviceFolder, create_device_folder};
+use crate::device_file_properties::device_folder::{
+    DeviceFolder, create_device_folder,
+};
 use crate::support::test_device::{describe, read_success};
 use crate::support::test_server::TestServer;
 

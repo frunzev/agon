@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::account_steps::{
+use crate::account_command_properties::account_steps::{
     NODE_CASES, PARSING_CASES, collect_names, read_field_names, retry_server,
     shared_fresh_device, start_device_with_account,
 };

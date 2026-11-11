@@ -2,11 +2,13 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::handler_desk::{
+use crate::command_handler_properties::handler_desk::{
     POST_METHOD, count_requests_to, read_problem, uuid_text_strategy,
 };
 use crate::support::test_device::{TestDevice, fail};
-use crate::work_desk::{check_on_workspace, open_work_place, start_one_run};
+use crate::work_command_properties::work_desk::{
+    check_on_workspace, open_work_place, start_one_run,
+};
 
 const MESSAGE_PATTERN: &str = " {0,2}[a-z]{6,12}( [a-z0-9]{1,8}){0,3} {0,2}";
 const BLANK_PATTERN: &str = "[ \t\n]{0,6}";

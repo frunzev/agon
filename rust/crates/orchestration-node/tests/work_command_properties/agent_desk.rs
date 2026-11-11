@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use crate::support::command_builders::two_step_workflow_command;
 use crate::support::drafting_desk::{DraftingDesk, open_desk_or_panic};
-use crate::work_desk::CheckOutcome;
+use crate::work_command_properties::work_desk::CheckOutcome;
 
 pub const AGENT_CASES: u32 = 3;
 pub const REQUEST_PATTERN: &str = "[A-Z][a-z]{2,8}( [a-z0-9]{1,8}){1,4}";

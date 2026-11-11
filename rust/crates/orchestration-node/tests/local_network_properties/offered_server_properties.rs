@@ -3,9 +3,9 @@ use std::time::Duration;
 
 use proptest::prelude::*;
 
-use crate::announcing::Announcer;
-use crate::counting_peer_server::CountingPeerServer;
-use crate::search_joining::{
+use crate::local_network_properties::announcing::Announcer;
+use crate::local_network_properties::counting_peer_server::CountingPeerServer;
+use crate::local_network_properties::search_joining::{
     check_asked_at_most_once, count_asks_until_asked, search_cases,
 };
 use crate::support::test_device::{TestDevice, fail};

@@ -5,11 +5,11 @@ use std::time::Duration;
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::backup_group::{
+use crate::hosting_properties::backup_group::{
     STEADY_TAKEOVER_SECONDS, read_state_revision, shared_backup_group,
     start_backup_group, take_over_and_return,
 };
-use crate::hosting_desk::heavy_cases;
+use crate::hosting_properties::hosting_desk::heavy_cases;
 use crate::support::server_backups::{
     create_project, read_hosted_state, wait_until_copied,
 };

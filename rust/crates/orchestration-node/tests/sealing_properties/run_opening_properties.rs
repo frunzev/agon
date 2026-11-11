@@ -2,8 +2,10 @@ use orchestration_node::content_sealing::open_run;
 use proptest::prelude::*;
 use proptest::sample::Index;
 
-use crate::run_sealing_samples::{plain_run_with_steps, seal_whole_run};
-use crate::sealing_samples::{
+use crate::sealing_properties::run_sealing_samples::{
+    plain_run_with_steps, seal_whole_run,
+};
+use crate::sealing_properties::sealing_samples::{
     SEALING_CASES, foreign_keyring, hostile_texts_strategy, is_unreadable,
     tamper_sealed_text, workspace_number,
 };

@@ -11,7 +11,7 @@ use proptest::prelude::*;
 use tempfile::TempDir;
 
 use crate::git_support::run_git;
-use crate::hook_running::to_case_error;
+use crate::protection_and_paths_properties::hook_running::to_case_error;
 
 pub type CaseResult<T> = Result<T, TestCaseError>;
 pub type FileTree = BTreeMap<String, Vec<u8>>;

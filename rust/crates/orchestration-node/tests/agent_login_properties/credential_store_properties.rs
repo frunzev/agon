@@ -4,11 +4,11 @@ use orchestration_node::agent_credentials::AgentCredential;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::credential_folders::{
+use crate::agent_login_properties::credential_folders::{
     create_node_folder, find_credential_file, list_files_containing,
     open_credentials, replace_folder_with_a_file, write_credential_file,
 };
-use crate::secret_rules::{
+use crate::agent_login_properties::secret_rules::{
     any_credential, any_hostile_text, any_kind, any_valid_secret,
     any_white_space_padding, expect_secret_rules,
 };

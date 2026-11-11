@@ -6,7 +6,7 @@ use proptest::collection::btree_set;
 use proptest::prelude::*;
 
 use crate::branching_strategies::{branching_plan, build_branching_workflow};
-use crate::loop_support::{
+use crate::core_rules_properties::loop_support::{
     LOOP_OUTCOME, build_loop_workflow, chain_workflow, loop_plan,
     rename_agents, step_name,
 };

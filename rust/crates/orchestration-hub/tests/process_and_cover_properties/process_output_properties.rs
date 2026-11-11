@@ -3,11 +3,11 @@ use orchestration_hub::process_supervisor::{ProcessExit, start_process};
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::process_support::{
+use crate::process_and_cover_properties::process_support::{
     CaseOutcome, any_signal_name, finish_within_time_limit, read_every_line,
     read_next_line, run_piped_to_end, shell_command, start_piped,
 };
-use crate::target_folders::fail_with;
+use crate::process_and_cover_properties::target_folders::fail_with;
 
 const PROCESS_CASES: u32 = 6;
 const PRINT_FIRST_ARGUMENT: &str = "printf '%s' \"$1\"";

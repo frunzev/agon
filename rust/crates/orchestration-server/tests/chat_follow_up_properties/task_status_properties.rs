@@ -3,13 +3,15 @@ use orchestration_api::work::RunEvent;
 use orchestration_core::run::LogLine;
 use proptest::prelude::*;
 
-use crate::follow_up_desk::{
+use crate::chat_follow_up_properties::follow_up_desk::{
     find_latest_run, open_follow_up_desk, run_endings_strategy,
     status_shown_for,
 };
+use crate::chat_follow_up_properties::run_history_properties::{
+    history_strategy, observe_history,
+};
 use crate::follow_up_fixtures::numbered_text;
 use crate::run_fixtures::post_events;
-use crate::run_history_properties::{history_strategy, observe_history};
 use crate::test_client::block_on;
 
 const STATUS_CASES: u32 = 10;

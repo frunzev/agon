@@ -7,11 +7,11 @@ use orchestration_node::live_link_messages::{
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::scripted_desk::{
+use crate::runner_bridge_properties::scripted_desk::{
     LINK_LIMIT, QUIET_PAUSE, ScriptedDesk, is_linked_view, open_scripted_desk,
     session_events,
 };
-use crate::scripted_runner::Opening;
+use crate::runner_bridge_properties::scripted_runner::Opening;
 use crate::support::test_device::fail;
 use crate::support::waiting::wait_for;
 

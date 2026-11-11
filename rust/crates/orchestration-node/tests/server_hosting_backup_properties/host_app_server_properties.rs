@@ -3,7 +3,7 @@ use std::net::{Ipv4Addr, TcpListener};
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::hosted_files::{
+use crate::server_hosting_backup_properties::hosted_files::{
     is_port_free, list_left_server_files, loopback_address,
     pick_two_free_ports, read_record_port, write_hosted_record,
 };

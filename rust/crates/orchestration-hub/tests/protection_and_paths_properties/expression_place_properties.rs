@@ -2,7 +2,7 @@ use orchestration_core::protected_paths::is_protected_path;
 use orchestration_hub::workspace_mounts::CONTAINER_WORKSPACE_DIRECTORY;
 use proptest::prelude::*;
 
-use crate::hook_running::{
+use crate::protection_and_paths_properties::hook_running::{
     HOOK_CASES, any_home, any_name, decide_command, decide_read, hook_for,
     protect,
 };

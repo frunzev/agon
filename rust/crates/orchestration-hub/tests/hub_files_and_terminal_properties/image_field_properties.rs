@@ -1,7 +1,7 @@
 use orchestration_hub::image_dimensions::read_image_dimensions;
 use proptest::prelude::*;
 
-use crate::image_bytes::{
+use crate::hub_files_and_terminal_properties::image_bytes::{
     GIF_SIGNATURES, JPEG_BASELINE_FRAME, LARGEST_TWENTY_FOUR_BITS, dimensions,
     extended_webp, gif_header, jpeg_frame, jpeg_image, lossless_webp,
     png_header,

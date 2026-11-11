@@ -10,11 +10,13 @@ use orchestration_hub::process_supervisor::{
 use proptest::collection::{btree_map, vec};
 use proptest::prelude::*;
 
-use crate::process_support::{
+use crate::process_and_cover_properties::process_support::{
     CaseOutcome, any_printed_word, finish_within_time_limit, read_every_line,
     read_next_line, run_piped_to_end, shell_command,
 };
-use crate::target_folders::{create_target_folder, fail_with};
+use crate::process_and_cover_properties::target_folders::{
+    create_target_folder, fail_with,
+};
 
 const PROCESS_CASES: u32 = 6;
 const PRINT_EACH_ARGUMENT: &str =

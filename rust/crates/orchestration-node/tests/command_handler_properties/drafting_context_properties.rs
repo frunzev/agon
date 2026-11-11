@@ -1,11 +1,11 @@
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::drafting_context_steps::{
+use crate::command_handler_properties::drafting_context_steps::{
     DRAFTING_CASES, DRAFTING_DEVICE_NAME, FIRST_WORKSPACE_NAME,
     SECTION_HEADINGS, draft_command, open_drafting_table,
 };
-use crate::handler_desk::{
+use crate::command_handler_properties::handler_desk::{
     POST_METHOD, count_requests_to, create_workspace, name_strategy,
     read_own_device_id, read_problem, uuid_text_strategy,
 };

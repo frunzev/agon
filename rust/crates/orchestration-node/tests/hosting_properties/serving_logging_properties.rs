@@ -4,10 +4,14 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::backup_group::{STEADY_TAKEOVER_SECONDS, start_backup_group};
-use crate::hosting_desk::{heavy_cases, send_hostile_bytes};
-use crate::logged_host::count_lines_starting;
-use crate::process_group::{
+use crate::hosting_properties::backup_group::{
+    STEADY_TAKEOVER_SECONDS, start_backup_group,
+};
+use crate::hosting_properties::hosting_desk::{
+    heavy_cases, send_hostile_bytes,
+};
+use crate::hosting_properties::logged_host::count_lines_starting;
+use crate::hosting_properties::process_group::{
     ProcessHosting, host_in_a_process, move_backup_into_a_process,
 };
 use crate::support::hosting_steps::{

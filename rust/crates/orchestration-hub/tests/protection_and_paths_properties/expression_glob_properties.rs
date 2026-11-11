@@ -3,7 +3,7 @@ use proptest::prelude::*;
 
 use orchestration_core::protected_paths::is_protected_path;
 
-use crate::hook_running::{
+use crate::protection_and_paths_properties::hook_running::{
     Decision, HOOK_CASES, any_home, any_name, decide_read, hook_for, protect,
 };
 

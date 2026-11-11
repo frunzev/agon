@@ -5,7 +5,9 @@ use orchestration_core::workflow_graph::{WorkflowProblem, validate_workflow};
 use proptest::collection::{btree_set, vec};
 use proptest::prelude::*;
 
-use crate::loop_support::{LOOP_OUTCOME, chain_workflow, step_name};
+use crate::core_rules_properties::loop_support::{
+    LOOP_OUTCOME, chain_workflow, step_name,
+};
 use crate::routing_fixtures::{connect, routing_workflow};
 
 const ALLOWED_PUNCTUATION: [char; 2] = [' ', '-'];

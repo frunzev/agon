@@ -4,15 +4,17 @@ use orchestration_node::item_drafting::{
 };
 use proptest::prelude::*;
 
-use crate::drafted_item_checks::{
+use crate::drafted_item_check_properties::drafted_item_checks::{
     CHECK_CASES, blank_text_strategy, check_again, check_work,
     kept_text_strategy,
+};
+use crate::drafted_item_check_properties::work_samples::{
+    JOB_WITHOUT_SCHEDULE, varied_work_strategy,
 };
 use crate::support::drafting_samples::{
     context_strategy, empty_context, foreign_uuid, sample_project,
     valid_work_draft,
 };
-use crate::work_samples::{JOB_WITHOUT_SCHEDULE, varied_work_strategy};
 
 const MOST_PROJECTS: usize = 4;
 

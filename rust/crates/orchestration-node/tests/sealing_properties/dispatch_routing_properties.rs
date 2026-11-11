@@ -3,7 +3,9 @@ use proptest::prelude::*;
 use proptest::sample::select;
 use serde_json::{Value, json};
 
-use crate::handler_desk::{read_reply_problem, shared_fresh_device};
+use crate::command_handler_properties::handler_desk::{
+    read_reply_problem, shared_fresh_device,
+};
 use crate::support::test_device::is_defined_reply;
 
 const ROUTING_CASES: u32 = 48;

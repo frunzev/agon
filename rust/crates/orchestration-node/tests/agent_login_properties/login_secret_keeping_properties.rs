@@ -1,7 +1,7 @@
 use proptest::prelude::*;
 
-use crate::credential_folders::list_files_containing;
-use crate::login_steps::{
+use crate::agent_login_properties::credential_folders::list_files_containing;
+use crate::agent_login_properties::login_steps::{
     API_KEY_NAME, CONTAINER_PLACE, CREDENTIAL_FILE_NAME,
     CREDENTIAL_KIND_FIELD, LOGIN_CASES, TOKEN_START, finish_login,
     read_status_field, save_api_key, start_nodes,

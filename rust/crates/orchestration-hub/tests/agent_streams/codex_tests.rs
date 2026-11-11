@@ -3,13 +3,13 @@ use orchestration_hub::agent_event::AgentEvent;
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::codex_lines::{
+use crate::agent_streams::codex_lines::{
     agent_message, any_codex_line, any_file_change_kind, any_finished_status,
     codex_event, command_item, completed_line, error_line_of,
     file_change_item, started_line, thread_started_line, tool_call_item,
     turn_failed_line,
 };
-use crate::stream_support::{
+use crate::agent_streams::stream_support::{
     UNKNOWN_AGENT_ERROR, UNKNOWN_FAILURE_REASON, answered_tool,
     any_relative_path, any_tool_detail, describe_container_log,
     expect_given_text, normal_line, read_container_events, shows_no_raw_line,

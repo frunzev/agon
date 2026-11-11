@@ -7,7 +7,9 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::server_desk::{SERVER_CASES, ServerDesk, server_desk};
+use crate::runner_launch_properties::server_desk::{
+    SERVER_CASES, ServerDesk, server_desk,
+};
 use crate::support::test_device::fail;
 
 const FIRST_WORDS: &str = "first words";

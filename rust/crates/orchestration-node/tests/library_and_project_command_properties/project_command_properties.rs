@@ -3,8 +3,8 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
-use crate::library_desk::valid_name_strategy;
-use crate::project_desk::{
+use crate::library_and_project_command_properties::library_desk::valid_name_strategy;
+use crate::library_and_project_command_properties::project_desk::{
     PROJECT_CASES, add_repository, create_project, find_project_view,
     list_projects, list_repositories, remove_repository, repository_strategy,
     spelling_strategy,

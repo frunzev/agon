@@ -3,13 +3,15 @@ use std::fs;
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::damaged_hosting_steps::{
+use crate::node_leftover_properties::hosting_problem_steps::{
+    forget_device_on, has_hosted_files,
+};
+use crate::revocation_and_repository_properties::damaged_hosting_steps::{
     RECORD_DAMAGED_KIND, SERVER_FAILED_KIND, SERVER_KEY_FILE_NAME,
     STATE_FILE_NAME, damaged_hosted_bytes_strategy, hosted_file_strategy,
     read_kind_text, read_problem_text, start_with_file_bytes,
     start_with_folder_instead_of,
 };
-use crate::hosting_problem_steps::{forget_device_on, has_hosted_files};
 use crate::support::test_device::fail;
 
 const DAMAGE_CASES: u32 = 4;

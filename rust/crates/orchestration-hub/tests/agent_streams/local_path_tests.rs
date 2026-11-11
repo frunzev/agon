@@ -10,9 +10,9 @@ use orchestration_hub::workspace_mounts::{
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::codex_lines::{completed_line, file_change_item};
-use crate::gemini_lines::tool_use_line;
-use crate::stream_support::{
+use crate::agent_streams::codex_lines::{completed_line, file_change_item};
+use crate::agent_streams::gemini_lines::tool_use_line;
+use crate::agent_streams::stream_support::{
     any_relative_path, describe_agent_log, normal_line, read_agent_events,
     read_container_events, strip_log_tool_details, strip_tool_calls,
     used_tool,

@@ -7,8 +7,10 @@ use orchestration_p2p::peer_address::PeerAddress;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::forged_workspace::list_device_views;
-use crate::peer_publishing::{read_announcement, wait_for_announcement};
+use crate::node_runtime_properties::forged_workspace::list_device_views;
+use crate::node_runtime_properties::peer_publishing::{
+    read_announcement, wait_for_announcement,
+};
 use crate::support::test_device::{TestDevice, fail};
 use crate::support::test_server::TestServer;
 use crate::support::waiting::wait_for;

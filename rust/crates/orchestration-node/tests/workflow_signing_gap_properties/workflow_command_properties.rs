@@ -3,8 +3,8 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
-use crate::test_device::fail;
-use crate::workflow_command_support::{
+use crate::support::test_device::fail;
+use crate::workflow_signing_gap_properties::workflow_command_support::{
     BUILD_ID, OUTCOME_COUNT, START_ID, connection, create_fork,
     fork_connections, list_workflows, prepared_or_panic,
 };

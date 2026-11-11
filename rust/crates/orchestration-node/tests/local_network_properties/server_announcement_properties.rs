@@ -3,12 +3,16 @@ use std::time::Duration;
 use orchestration_node::server_address::ServerAddress;
 use proptest::prelude::*;
 
-use crate::announcement_watching::{AnnouncementBrowser, WatchedAnnouncement};
-use crate::announcing::{APP_SERVER_SERVICE_TYPE, SERVER_ADDRESS_PROPERTY};
-use crate::hosting_desk::{
+use crate::hosting_properties::hosting_desk::{
     heavy_cases, read_hosted_peer_address, read_own_group, shared_hosting,
 };
-use crate::local_announcements::describe_announced_address;
+use crate::hosting_properties::local_announcements::describe_announced_address;
+use crate::local_network_properties::announcement_watching::{
+    AnnouncementBrowser, WatchedAnnouncement,
+};
+use crate::local_network_properties::announcing::{
+    APP_SERVER_SERVICE_TYPE, SERVER_ADDRESS_PROPERTY,
+};
 use crate::support::hosting_steps::HostingDevice;
 use crate::support::test_device::{TestDevice, fail};
 use crate::support::waiting::wait_for;

@@ -4,11 +4,11 @@ use orchestration_core::workflow_document::render_workflow_document;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::routing_fixtures::routing_agent;
-use crate::workflow_strategies::workflow_from_parts;
-use crate::yaml_reading::{
+use crate::layout_and_yaml_properties::yaml_reading::{
     decode_yaml_scalar, find_field, is_line_break, is_yaml_printable,
 };
+use crate::routing_fixtures::routing_agent;
+use crate::workflow_strategies::workflow_from_parts;
 
 pub const WORKFLOW_NAME_FIELD: &str = "name: ";
 pub const TASK_FIELD: &str = "    task: ";

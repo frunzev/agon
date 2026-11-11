@@ -5,8 +5,10 @@ use orchestration_runner::runner_server::RunnerServer;
 use serde_json::{Value, json};
 use tokio::runtime::Runtime;
 
-use crate::fake_runner::{FakeRunner, RunnerAnswer};
-use crate::peer_publishing::{publish_address_for, wait_for_announcement};
+use crate::node_runtime_properties::fake_runner::{FakeRunner, RunnerAnswer};
+use crate::node_runtime_properties::peer_publishing::{
+    publish_address_for, wait_for_announcement,
+};
 use crate::support::command_builders::{PreparedWorkspace, prepare_workspace};
 use crate::support::runner_access::{
     ClaimedRun, claim_started_task, started_task_command,

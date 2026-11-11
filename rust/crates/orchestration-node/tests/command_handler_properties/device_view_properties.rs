@@ -1,7 +1,7 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::handler_desk::{
+use crate::command_handler_properties::handler_desk::{
     HANDLER_CASES, POST_METHOD, count_requests_to, create_workspace,
     list_object_keys, name_strategy, read_own_device_id, read_problem,
     shared_workspace, sorted_texts,

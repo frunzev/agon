@@ -5,7 +5,7 @@ use proptest::prelude::*;
 use proptest::sample::Index;
 use tempfile::TempDir;
 
-use crate::search_path_steps::{
+use crate::runner_host_properties::search_path_steps::{
     EXECUTABLE_MODE, XCODE_LABEL, XCODE_PROGRAM, place_program_folder,
     place_program_link, read_detected_labels, write_program,
 };

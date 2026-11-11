@@ -1,8 +1,8 @@
 mod frame_sequences;
 mod link_support;
 
-use iroh::SecretKey;
 use frame_sequences::{FrameSequence, arbitrary_frame_sequence};
+use iroh::SecretKey;
 use link_support::{
     SecretKeyBytes, build_runtime, local_configuration, localhost_address_of,
 };

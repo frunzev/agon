@@ -5,7 +5,7 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::select;
 
-use crate::screen_operations::{
+use crate::sandbox_and_screen_properties::screen_operations::{
     NARROW_CHARACTERS, ScreenOperation, any_cursor_move, any_erase,
     any_narrow_print, any_operations, any_size, any_unicode_print, render,
     show_on_reference, show_on_screen,

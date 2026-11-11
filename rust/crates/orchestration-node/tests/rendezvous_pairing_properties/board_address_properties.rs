@@ -4,14 +4,14 @@ use orchestration_p2p::board_retry::BOARD_RETRY_PAUSES;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::approver_desk::{
+use crate::rendezvous_pairing_properties::approver_desk::{
     APPROVED_STATE, ApproverDesk, read_request, start_pairing,
 };
-use crate::at_once::run_at_once;
-use crate::board_refusal::{
+use crate::rendezvous_pairing_properties::at_once::run_at_once;
+use crate::rendezvous_pairing_properties::board_refusal::{
     ProxiedDevice, RefusingProxy, count_attempts_per_publish,
 };
-use crate::command_device::CommandDevice;
+use crate::rendezvous_pairing_properties::command_device::CommandDevice;
 use crate::support::pairing_steps::JOINING_NAME;
 use crate::support::test_device::{fail, read_text};
 

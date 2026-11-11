@@ -9,9 +9,11 @@ use orchestration_core::run_lifecycle::{
 };
 use proptest::prelude::*;
 
-use crate::live_run_event_plans::{CaseDice, PostedEvent, plan_case};
-use crate::live_run_event_replay::replay_posted_events;
-use crate::shared_live_run_table::{
+use crate::live_run_event_table_properties::live_run_event_plans::{
+    CaseDice, PostedEvent, plan_case,
+};
+use crate::live_run_event_table_properties::live_run_event_replay::replay_posted_events;
+use crate::live_run_event_table_properties::shared_live_run_table::{
     WRITE_TABLE_VARIABLE, adopt_table_identity, read_shared_table,
     write_shared_table,
 };

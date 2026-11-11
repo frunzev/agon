@@ -11,7 +11,7 @@ use orchestration_hub::worktree_roots::WorktreeRoots;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::held_folders::{
+use crate::hub_files_and_terminal_properties::held_folders::{
     any_slug, any_task_id, create_held_folders, create_task_folder,
     task_folder_name, to_case_error,
 };

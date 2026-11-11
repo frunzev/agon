@@ -5,7 +5,7 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::project_desk::create_project;
+use crate::library_and_project_command_properties::project_desk::create_project;
 use crate::support::command_builders::PreparedWorkspace;
 use crate::support::git_folders::create_named_git_folder;
 use crate::support::git_origin::run_git;

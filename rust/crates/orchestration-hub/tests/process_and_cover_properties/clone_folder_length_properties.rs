@@ -5,11 +5,13 @@ use orchestration_hub::cached_clones::{
 };
 use proptest::prelude::*;
 
-use crate::clone_name_support::{
+use crate::process_and_cover_properties::clone_name_support::{
     LONGEST_FOLDER_NAME_BYTES, any_address, any_long_address,
     escape_like_today,
 };
-use crate::target_folders::{create_target_folder, fail_with};
+use crate::process_and_cover_properties::target_folders::{
+    create_target_folder, fail_with,
+};
 
 const CREATION_CASES: u32 = 32;
 

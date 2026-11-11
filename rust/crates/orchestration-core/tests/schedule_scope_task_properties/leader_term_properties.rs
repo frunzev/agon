@@ -3,10 +3,12 @@ use orchestration_core::server_keeping::{KeeperAction, ProbeAnswer};
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::keeper_situation_support::{
+use crate::schedule_scope_task_properties::keeper_situation_support::{
     MOST_PROBES, Situation, decide, remembered_leader, situation, standing,
 };
-use crate::server_group_support::{MOST_TERM_NUMBER, server, term};
+use crate::schedule_scope_task_properties::server_group_support::{
+    MOST_TERM_NUMBER, server, term,
+};
 
 const MOST_OWN_TERM_NUMBER: u64 = MOST_TERM_NUMBER * 2;
 

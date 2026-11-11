@@ -6,7 +6,9 @@ use orchestration_core::repository_address::{
 };
 use proptest::prelude::*;
 
-use crate::address_strategies::{canonical_address, host, path_part};
+use crate::repository_and_run_properties::address_strategies::{
+    canonical_address, host, path_part,
+};
 
 const SURROUNDING_WHITESPACE: &str = "[ \t\r\n\u{a0}\u{3000}]{0,4}";
 const OTHER_SCHEME: &str = "[a-z][a-z0-9+.-]{0,8}";

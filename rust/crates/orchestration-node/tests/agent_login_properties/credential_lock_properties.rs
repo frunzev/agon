@@ -6,8 +6,10 @@ use orchestration_node::agent_credentials::{
 };
 use proptest::prelude::*;
 
-use crate::credential_folders::{create_node_folder, open_credentials};
-use crate::secret_rules::any_credential;
+use crate::agent_login_properties::credential_folders::{
+    create_node_folder, open_credentials,
+};
+use crate::agent_login_properties::secret_rules::any_credential;
 use crate::support::test_device::{describe, fail};
 
 const LOCK_CASES: u32 = 12;

@@ -2,11 +2,17 @@ use std::time::Duration;
 
 use proptest::prelude::*;
 
-use crate::backup_group::TAKEOVER_LIMIT;
-use crate::hosting_desk::{heavy_cases, read_loopback_health};
-use crate::logged_host::{LoggedHost, count_lines_starting};
-use crate::process_group::{ProcessBackup, wait_for_logged_line};
-use crate::refusal_steps::{
+use crate::hosting_properties::backup_group::TAKEOVER_LIMIT;
+use crate::hosting_properties::hosting_desk::{
+    heavy_cases, read_loopback_health,
+};
+use crate::hosting_properties::logged_host::{
+    LoggedHost, count_lines_starting,
+};
+use crate::hosting_properties::process_group::{
+    ProcessBackup, wait_for_logged_line,
+};
+use crate::revocation_and_repository_properties::refusal_steps::{
     KeptBackup, MISDIRECTED_ANSWER_START, REMOVAL_LINE, keep_a_process_backup,
     refuse_a_process_backup, restart_logged_host,
 };

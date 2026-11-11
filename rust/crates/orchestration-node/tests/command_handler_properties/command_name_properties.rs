@@ -1,15 +1,15 @@
 use proptest::prelude::*;
 
-use crate::command_shapes::{
+use crate::command_handler_properties::command_shapes::{
     AGENT_LOGIN_SHAPES, AGENT_PLACE_SHAPES, APPROVAL_SHAPES, DELETION_SHAPES,
     DEVICE_SHAPES, FILE_SHAPES,
 };
-use crate::handler_desk::HANDLER_CASES;
-use crate::name_checks::{
+use crate::command_handler_properties::handler_desk::HANDLER_CASES;
+use crate::command_handler_properties::name_checks::{
     AreaRefusal, check_dart_names_are_known_once,
     check_name_routes_to_its_area, check_names_are_snake_case,
 };
-use crate::shape_checks::shape_strategy;
+use crate::command_handler_properties::shape_checks::shape_strategy;
 
 const NAME_SUFFIX_PATTERN: &str = "[a-zA-Z_ ]{1,6}";
 

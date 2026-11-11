@@ -1,6 +1,6 @@
 use orchestration_hub::terminal_screen::TerminalSize;
 
-use crate::screen_operations::{
+use crate::sandbox_and_screen_properties::screen_operations::{
     MARK_CHARACTERS, ScreenOperation, WIDE_CHARACTERS,
 };
 

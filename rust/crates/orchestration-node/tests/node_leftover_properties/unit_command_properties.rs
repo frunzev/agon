@@ -1,13 +1,13 @@
 use proptest::prelude::*;
 
-use crate::support::command_strategies::arbitrary_json;
-use crate::unit_command_checks::{
+use crate::node_leftover_properties::unit_command_checks::{
     AGENT_LOGIN_UNIT_COMMANDS, APPROVAL_UNIT_COMMANDS, DEVICE_UNIT_COMMANDS,
     PAIRING_UNIT_COMMANDS, RUN_UNIT_COMMANDS, SERVER_BACKUP_UNIT_COMMANDS,
     UNIT_COMMAND_CASES, check_bare_command_parses,
     check_refused_command_stays_local, check_stray_field_is_refused,
     stray_field_strategy, unit_command_strategy,
 };
+use crate::support::command_strategies::arbitrary_json;
 
 const MOST_REPEATS: usize = 3;
 

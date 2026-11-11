@@ -2,12 +2,12 @@ use axum::http::StatusCode;
 use orchestration_core::approval::ApprovalAction;
 use proptest::prelude::*;
 
-use crate::skill_improvement_fixtures::{start_with_skill, stored_skill};
-use crate::skill_proposal_desk::{
+use crate::approval_and_retry_properties::skill_proposal_desk::{
     PLAIN_INSTRUCTIONS_PATTERN, SEALED_HEX_PATTERN, SEALED_TEXT_PREFIX,
     UNSEALED_REFUSAL, asking_or_automatic, list_every_approval,
     propose_instructions,
 };
+use crate::skill_improvement_fixtures::{start_with_skill, stored_skill};
 use crate::test_client::{TestServer, block_on};
 
 const IMPROVEMENT_CASES: u32 = 6;

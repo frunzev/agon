@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use tokio::runtime::Runtime;
 use tokio::task::JoinHandle;
 
-use crate::approval_forging_server::ApprovalForgingServer;
+use crate::runner_bridge_properties::approval_forging_server::ApprovalForgingServer;
 use crate::support::command_builders::{
     create_project_command, create_task_command,
 };

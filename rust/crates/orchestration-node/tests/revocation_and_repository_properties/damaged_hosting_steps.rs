@@ -5,10 +5,12 @@ use orchestration_node::node_runtime::NodeRuntime;
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::hosting_problem_steps::{
+use crate::node_leftover_properties::hosting_problem_steps::{
     HostedData, damaged_record_strategy, prepare_hosted_data, read_status_on,
 };
-use crate::runtime_steps::{hosted_directory_in, start_runtime};
+use crate::server_hosting_backup_properties::runtime_steps::{
+    hosted_directory_in, start_runtime,
+};
 use crate::support::test_device::describe;
 
 pub const SERVER_KEY_FILE_NAME: &str = "server-identity.key";

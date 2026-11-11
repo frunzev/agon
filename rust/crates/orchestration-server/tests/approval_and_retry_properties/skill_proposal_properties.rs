@@ -4,11 +4,11 @@ use orchestration_core::approval::ApprovalAction;
 use orchestration_core::library::SkillImprovement;
 use proptest::prelude::*;
 
-use crate::skill_improvement_fixtures::{start_with_skill, stored_skill};
-use crate::skill_proposal_desk::{
+use crate::approval_and_retry_properties::skill_proposal_desk::{
     SKILL_PROPOSAL_REFUSAL, SUMMARY_PATTERN, ask_for_approval,
     list_every_approval, proposed_instructions, skill_proposal_request,
 };
+use crate::skill_improvement_fixtures::{start_with_skill, stored_skill};
 use crate::test_client::{TestServer, block_on};
 
 const PROPOSAL_CASES: u32 = 6;

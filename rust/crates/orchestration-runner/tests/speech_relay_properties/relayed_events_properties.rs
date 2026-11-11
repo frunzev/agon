@@ -4,7 +4,7 @@ use proptest::prelude::*;
 use serde_json::json;
 
 use crate::event_queries::{chat_texts, log_texts};
-use crate::speech_relay_support::{
+use crate::speech_relay_properties::speech_relay_support::{
     SAID_PREFIX, any_speech_parts, gemini_speech_lines, join_speech,
     relay_until_output_ends,
 };

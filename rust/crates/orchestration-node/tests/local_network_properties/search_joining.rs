@@ -6,7 +6,7 @@ use proptest::prelude::*;
 use proptest::test_runner::Config;
 use uuid::Uuid;
 
-use crate::counting_peer_server::CountingPeerServer;
+use crate::local_network_properties::counting_peer_server::CountingPeerServer;
 use crate::support::hosting_steps::NO_SERVER_ACCEPTED_CODE;
 use crate::support::pairing_steps::join_on_local_network;
 use crate::support::test_device::TestDevice;

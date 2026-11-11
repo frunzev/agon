@@ -5,13 +5,15 @@ use orchestration_hub::workspace_mounts::CONTAINER_WORKSPACE_DIRECTORY;
 use proptest::collection::btree_set;
 use proptest::prelude::*;
 
-use crate::cover_support::{
+use crate::process_and_cover_properties::cover_support::{
     KEY_PATTERN, SECRETS_FOLDER, any_plain_name, any_relative_folder,
     cover_or_fail, covered_relative_paths, join_relative, make_task_tree,
     protect,
 };
-use crate::process_support::{CaseOutcome, finish_within_time_limit};
-use crate::target_folders::fail_with;
+use crate::process_and_cover_properties::process_support::{
+    CaseOutcome, finish_within_time_limit,
+};
+use crate::process_and_cover_properties::target_folders::fail_with;
 
 const COVER_CASES: u32 = 16;
 const OUTSIDE_FOLDER_NAME: &str = "outside";

@@ -2,7 +2,7 @@ use orchestration_hub::command_label::label_shell_command;
 use proptest::prelude::*;
 use proptest::sample::select;
 
-use crate::command_label_support::{
+use crate::hub_files_and_terminal_properties::command_label_support::{
     PACKAGE_MANAGERS, PACKAGE_RUNNERS, PROGRAM_LABELS, RUN_THE_TESTS,
     SUBCOMMAND_LABELS, SUBCOMMAND_PROGRAMS, any_named_command,
     any_unknown_program, any_word, any_words, join_command,

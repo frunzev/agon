@@ -3,12 +3,12 @@ use std::collections::BTreeSet;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::approver_desk::{
+use crate::rendezvous_pairing_properties::approver_desk::{
     APPROVED_STATE, ApproverDesk, DESK_CASES, read_approver_words,
     read_join_state, read_joiner_words, read_status_problem,
 };
-use crate::command_device::crossing_relay_choices;
-use crate::pairing_actions::{
+use crate::rendezvous_pairing_properties::command_device::crossing_relay_choices;
+use crate::rendezvous_pairing_properties::pairing_actions::{
     NO_PEER_ENDPOINT, PairingAction, observe_pairing_actions, pairing_actions,
 };
 use crate::support::test_device::fail;

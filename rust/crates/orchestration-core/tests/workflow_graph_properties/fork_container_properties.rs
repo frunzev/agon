@@ -4,16 +4,16 @@ use orchestration_core::workflow_layout::lay_out_workflow;
 use proptest::prelude::*;
 
 use crate::branching_strategies::shuffled_fork_workflow;
-use crate::fork_reading::{
+use crate::routing_fixtures::routing_agent;
+use crate::workflow_graph_properties::fork_reading::{
     are_lanes_apart, find_first_fork, find_root_join, is_lane_left_of,
     list_fork_ids, list_lane_steps_of_fork, list_steps_in_lanes,
     read_column_of,
 };
-use crate::layout_reading::{
+use crate::workflow_graph_properties::layout_reading::{
     LaidOutRow, StepIds, drafted_workflow, find_span, is_same_coordinate,
     list_lanes, list_rows, read_column,
 };
-use crate::routing_fixtures::routing_agent;
 use crate::workflow_strategies::workflow_from_parts;
 
 const SIDES_OF_A_ROW: f64 = 2.0;

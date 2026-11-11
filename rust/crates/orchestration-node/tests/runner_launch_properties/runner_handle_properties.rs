@@ -4,10 +4,10 @@ use std::time::Duration;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::engine_desk::{
+use crate::runner_launch_properties::engine_desk::{
     CLAIM_PATH, LONGER_THAN_A_CLAIM_INTERVAL, RUNNER_LIMIT,
 };
-use crate::launch_desk::{
+use crate::runner_launch_properties::launch_desk::{
     LAUNCH_CASES, LaunchDesk, QUIET_PERIOD, SILENCE_LIMIT, ask_live_host,
     ask_live_host_patiently, count_runner_requests, local_settings,
     open_launch_desk, read_heartbeats, unknown_run_refusal,

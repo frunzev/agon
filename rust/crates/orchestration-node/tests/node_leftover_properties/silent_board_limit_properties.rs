@@ -4,9 +4,13 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
-use crate::approver_desk::{ApproverDesk, start_pairing};
-use crate::command_device::CommandDevice;
-use crate::slow_board::{SilentBoardDevice, SilentBoardProxy};
+use crate::node_leftover_properties::slow_board::{
+    SilentBoardDevice, SilentBoardProxy,
+};
+use crate::rendezvous_pairing_properties::approver_desk::{
+    ApproverDesk, start_pairing,
+};
+use crate::rendezvous_pairing_properties::command_device::CommandDevice;
 use crate::support::test_device::fail;
 
 const LIMIT_CASES: u32 = 2;

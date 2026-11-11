@@ -4,7 +4,7 @@ use std::process::{Command, Stdio};
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::hook_running::{
+use crate::protection_and_paths_properties::hook_running::{
     Decision, HOOK_CASES, any_home, any_name, decide_tool, hook_for,
     read_refusal, to_case_error,
 };

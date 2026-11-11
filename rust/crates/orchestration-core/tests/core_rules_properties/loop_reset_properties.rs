@@ -4,7 +4,7 @@ use orchestration_core::run::{LoopRounds, Run, RunStep, StepStatus};
 use proptest::collection::{btree_set, vec};
 use proptest::prelude::*;
 
-use crate::loop_support::{
+use crate::core_rules_properties::loop_support::{
     LOOP_OUTCOME, LoopPlan, build_loop_workflow, count_loop_rounds,
     finish_round, loop_plan, name_in_run,
 };

@@ -7,10 +7,12 @@ use orchestration_hub::process_supervisor::{SupervisorError, start_process};
 use orchestration_hub::terminal_screen::TerminalSize;
 use proptest::prelude::*;
 
-use crate::process_support::{
+use crate::process_and_cover_properties::process_support::{
     CaseOutcome, finish_within_time_limit, read_every_line, shell_command,
 };
-use crate::target_folders::{create_target_folder, fail_with};
+use crate::process_and_cover_properties::target_folders::{
+    create_target_folder, fail_with,
+};
 
 const FOLDER_CASES: u32 = 6;
 const PRINT_WORKING_DIRECTORY: &str = "pwd -P";

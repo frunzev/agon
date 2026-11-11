@@ -2,7 +2,7 @@ use orchestration_hub::run_activity::{RunActivity, SleepPrevention};
 use orchestration_hub::slots::SlotError;
 use proptest::prelude::*;
 
-use crate::hook_running::to_case_error;
+use crate::protection_and_paths_properties::hook_running::to_case_error;
 
 const ACTIVITY_CASES: u32 = 24;
 

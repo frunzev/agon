@@ -9,7 +9,7 @@ use orchestration_core::server_keeping::{
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::server_group_support::{
+use crate::schedule_scope_task_properties::server_group_support::{
     MOST_TERM_NUMBER, SERVER_NAMES, group_of, join_plan, members_of, server,
     term,
 };

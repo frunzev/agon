@@ -12,7 +12,9 @@ use proptest::prelude::*;
 use crate::git_support::{
     RunnerFolders, create_origin, numbered_task_id, plan_for, run_git,
 };
-use crate::target_folders::{create_target_folder, fail_with};
+use crate::process_and_cover_properties::target_folders::{
+    create_target_folder, fail_with,
+};
 
 pub const ORIGIN_NAMES: [&str; 2] = ["app", "site"];
 pub const UNCOMMITTED_FILE: &str = "notes.txt";

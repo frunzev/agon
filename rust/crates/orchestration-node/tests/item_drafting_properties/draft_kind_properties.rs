@@ -7,7 +7,9 @@ use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
 use serde_json::Value;
 
-use crate::prompt_instructions::{ALL_KINDS, render_plain_prompt};
+use crate::item_drafting_properties::prompt_instructions::{
+    ALL_KINDS, render_plain_prompt,
+};
 use crate::support::drafting_samples::{context_strategy, kind_strategy};
 use crate::support::entity_strategies::secret_text_strategy;
 

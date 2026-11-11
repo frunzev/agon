@@ -4,7 +4,7 @@ use orchestration_core::workflow::{
 use orchestration_core::workflow_document::render_workflow_document;
 use proptest::prelude::*;
 
-use crate::document_reading::{
+use crate::workflow_graph_properties::document_reading::{
     AgentDetails, OUTCOMES_PREFIX, agent_details, apply_details,
     document_workflow, find_value, list_keys, lists_in_order, read_block_of,
     replace_agent,

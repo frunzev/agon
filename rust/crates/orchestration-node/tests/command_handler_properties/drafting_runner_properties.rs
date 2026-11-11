@@ -1,10 +1,10 @@
 use proptest::prelude::*;
 
-use crate::drafting_context_steps::{
+use crate::command_handler_properties::drafting_context_steps::{
     DRAFTING_CASES, EMPTY_SECTION_LINE, names_identifier, open_table_or_fail,
     read_section,
 };
-use crate::handler_desk::{
+use crate::command_handler_properties::handler_desk::{
     create_workspace, name_strategy, read_own_device_id,
 };
 use crate::support::test_device::fail;

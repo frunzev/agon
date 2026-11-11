@@ -4,11 +4,11 @@ use orchestration_node::item_drafting::{DraftingContext, SkillDraft};
 use proptest::prelude::*;
 use uuid::Uuid;
 
-use crate::drafted_item_checks::{
+use crate::drafted_item_check_properties::drafted_item_checks::{
     CHECK_CASES, blank_text_strategy, check_project, check_skill,
     count_labelled, find_labelled, is_clear_sentence, read_labelled,
 };
-use crate::repository_sentence_properties::github_project;
+use crate::drafted_item_check_properties::repository_sentence_properties::github_project;
 use crate::support::draft_problem_texts::{
     join_choices, list_project_names, list_skill_names,
 };

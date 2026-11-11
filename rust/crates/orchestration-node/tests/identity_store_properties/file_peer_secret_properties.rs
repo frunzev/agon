@@ -7,10 +7,10 @@ use orchestration_security::identity::IDENTITY_SECRET_LENGTH;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::store_contract::{
+use crate::identity_store_properties::store_contract::{
     fill_every_secret, full_snapshot_strategy, read_snapshot,
 };
-use crate::store_desk::{
+use crate::identity_store_properties::store_desk::{
     STORE_CASE_COUNT, SecretKind, list_file_names, open_file_desk,
     peer_secret_strategy, wrong_length_strategy,
 };

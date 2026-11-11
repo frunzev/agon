@@ -5,7 +5,7 @@ use orchestration_node::node_error::NodeError;
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::error_kind_samples::{
+use crate::error_kind_properties::error_kind_samples::{
     ERROR_FIELD, ERROR_KIND_FIELD, ErrorRecipe, NO_ACCOUNT_KIND,
     SUCCESS_FIELD, error_recipe_strategy, is_one_line,
     kindless_recipe_strategy, no_account_reply, read_kind,

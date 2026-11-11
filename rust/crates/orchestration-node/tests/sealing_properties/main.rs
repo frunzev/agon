@@ -16,6 +16,7 @@ mod chat_and_log_properties;
 mod command_reading_properties;
 mod dispatch_routing_properties;
 mod keyless_listing_properties;
+mod revoked_signer_discard_properties;
 mod run_assignment_properties;
 mod run_event_properties;
 mod run_opening_properties;

@@ -28,6 +28,13 @@ const Duration _workspaceRetryInterval = Duration(seconds: 30);
 const node.AreaChanged _workflowsChanged = node.AreaChanged(
   area: node.ChangeArea.workflows,
 );
+const node.AreaChanged _devicesChanged = node.AreaChanged(
+  area: node.ChangeArea.devices,
+);
+const Set<node.ChangeArea> _signatureAreas = <node.ChangeArea>{
+  node.ChangeArea.workflows,
+  node.ChangeArea.devices,
+};
 
 final class _NotificationTally {
   int count = 0;
@@ -46,10 +53,10 @@ void _changeTheNodeElsewhere(Random random, WorkflowWorkspaceRig rig) {
   seedWorkflowAvailableOver(random, rig.simulated, rig.workspaceIds);
 }
 
-List<node.ChangeTopic> _listTopicsOutsideWorkflows(Random random) {
+List<node.ChangeTopic> _listTopicsOutsideSignatures(Random random) {
   return <node.ChangeTopic>[
     for (final node.ChangeArea area in node.ChangeArea.values)
-      if (area != node.ChangeArea.workflows) node.AreaChanged(area: area),
+      if (!_signatureAreas.contains(area)) node.AreaChanged(area: area),
     node.RunChanged(runId: RunId('run-${randomText(random)}')),
   ];
 }
@@ -114,6 +121,21 @@ void main() {
     }
   });
 
+  test('${_typePrefix}_apply_change_property_device_changes_reload_what_'
+      'the_node_now_holds', () async {
+    final Random random = seededRandom(90809);
+    for (int i = 0; i < _iterations; i += 1) {
+      final WorkflowWorkspaceRig rig = openWorkflowWorkspaceRig(random);
+      await rig.repository.load();
+      _changeTheNodeElsewhere(random, rig);
+
+      await rig.repository.applyChange(_devicesChanged);
+
+      _expectListingMatchesCurrentWorkspace(rig);
+      rig.repository.dispose();
+    }
+  });
+
   test('${_typePrefix}_apply_change_property_other_topics_ask_nothing_and_'
       'stay_silent', () async {
     final Random random = seededRandom(90804);
@@ -126,7 +148,7 @@ void main() {
       rig.repository.addListener(tally.record);
       _changeTheNodeElsewhere(random, rig);
 
-      for (final node.ChangeTopic topic in _listTopicsOutsideWorkflows(
+      for (final node.ChangeTopic topic in _listTopicsOutsideSignatures(
         random,
       )) {
         await rig.repository.applyChange(topic);
@@ -161,7 +183,11 @@ void main() {
 
       for (int step = 0; step < announcementCount; step += 1) {
         _changeTheNodeElsewhere(random, rig);
-        pending.start(repository.applyChange(_workflowsChanged));
+        final node.AreaChanged announced = pickOne(
+          random,
+          const <node.AreaChanged>[_workflowsChanged, _devicesChanged],
+        );
+        pending.start(repository.applyChange(announced));
         if (random.nextBool()) {
           transport.releaseRandomReply();
         }

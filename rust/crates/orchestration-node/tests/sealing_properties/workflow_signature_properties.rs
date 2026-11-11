@@ -12,8 +12,8 @@ use crate::workflow_desk::{
 use crate::workflow_view_properties::{sign_then_change, step_task_strategy};
 
 const NOT_SIGNED_YET: &str = "not_signed_yet";
-const SIGNED: &str = "signed";
-const CHANGED_NOT_SIGNED: &str = "changed_not_signed";
+pub const SIGNED: &str = "signed";
+pub const CHANGED_NOT_SIGNED: &str = "changed_not_signed";
 
 #[test]
 fn test_read_signature_state_property_follows_the_signing_lifecycle() {
@@ -154,13 +154,13 @@ fn test_read_stored_workflow_property_discarding_restores_the_signed_text() {
     });
 }
 
-fn revoke(device: &TestDevice, device_id: &str) -> Result<(), String> {
+pub fn revoke(device: &TestDevice, device_id: &str) -> Result<(), String> {
     device
         .run(&json!({ "command": "revoke_device", "device_id": device_id }))?;
     Ok(())
 }
 
-fn sign_on_joined_device(
+pub fn sign_on_joined_device(
     prepared: &PreparedWorkspace,
     plan_task: &str,
 ) -> Result<(TestDevice, String, Value), String> {

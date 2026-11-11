@@ -24,6 +24,7 @@ import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 
 const Set<node.ChangeArea> _workflowAreas = <node.ChangeArea>{
   node.ChangeArea.workflows,
+  node.ChangeArea.devices,
 };
 
 final class NodeBackedWorkflowRepository extends ChangeNotifier

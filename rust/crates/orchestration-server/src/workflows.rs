@@ -24,8 +24,10 @@ use crate::extractors::{PathValue, parse_json_body};
 use crate::server::SharedServer;
 use crate::stored_state::{StoredState, WorkflowRecord};
 use crate::workflow_listings::{ChangeStamp, describe_listing, stamp_change};
+use crate::workflow_signatures::read_signature_state;
 
 const UNKNOWN_WORKFLOW: &str = "the workflow";
+const NO_SIGNED_VERSION: &str = "the workflow has no signed version";
 
 pub async fn list_workflows(
     State(server): State<SharedServer>,
@@ -113,16 +115,7 @@ pub fn signed_workflow(
 ) -> Result<&Workflow, ServerError> {
     let record = find_workflow(state, workflow_id)?;
     let current = &record.current;
-    let signer_key = current
-        .signature
-        .as_ref()
-        .and_then(|signature| signing_key_of(state, &signature.signed_by));
-    let current_state = signature_state(
-        current.signature.as_ref(),
-        &render_workflow_document(current),
-        signer_key.as_deref(),
-    );
-    if current_state != SignatureState::Signed {
+    if read_signature_state(state, current) != SignatureState::Signed {
         return Err(describe_unsigned(current));
     }
     record
@@ -133,6 +126,14 @@ pub fn signed_workflow(
 
 fn describe_unsigned(workflow: &Workflow) -> ServerError {
     ServerError::Conflict(format!("workflow {} is not signed", workflow.name))
+}
+
+fn describe_unverifiable(workflow: &Workflow) -> ServerError {
+    ServerError::Conflict(format!(
+        "the signed version of workflow {} can no longer be checked, \
+         so it cannot be restored; sign this version instead",
+        workflow.name
+    ))
 }
 
 fn find_workflow(
@@ -256,13 +257,19 @@ fn restore_signed_version(
     workflow_id: WorkflowId,
     stamp: ChangeStamp<'_>,
 ) -> Result<Change<Workflow>, ServerError> {
+    let signed_version =
+        find_workflow(state, workflow_id)?.last_signed.clone();
+    let Some(restored) = signed_version else {
+        return Err(ServerError::Conflict(NO_SIGNED_VERSION.to_owned()));
+    };
+    if read_signature_state(state, &restored) != SignatureState::Signed {
+        return Err(describe_unverifiable(&restored));
+    }
+
     let record = state
         .workflows
         .get_mut(&workflow_id)
         .ok_or(ServerError::NotFound(UNKNOWN_WORKFLOW))?;
-    let restored = record.last_signed.clone().ok_or_else(|| {
-        ServerError::Conflict("the workflow has no signed version".to_owned())
-    })?;
     record.current = restored.clone();
     stamp_change(record, stamp);
     let event_text =

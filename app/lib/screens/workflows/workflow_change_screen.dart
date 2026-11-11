@@ -29,10 +29,6 @@ const SectionRoute _workflowsRoute = SectionRoute(AppSection.workflows);
 const String _discardChangeLabel = 'Discard change';
 const String _signChangeLabel = 'Sign change';
 
-typedef WorkflowChangeSettlement = Future<Workflow> Function(
-  WorkflowId workflowId,
-);
-
 class WorkflowChangeScreen extends StatefulWidget {
   const WorkflowChangeScreen({
     required this.workflowId,
@@ -185,7 +181,11 @@ class _WorkflowChangeScreenState extends State<WorkflowChangeScreen> {
       context: context,
       title: title,
       actionLabel: actionLabel,
-      action: () => settle(widget.workflowId),
+      action: () => settleToSignedVersion(
+        workflowRepository: widget.workflowRepository,
+        workflowId: widget.workflowId,
+        settle: settle,
+      ),
     ).whenComplete(_stopSettling);
 
     final bool isChangePageShown =

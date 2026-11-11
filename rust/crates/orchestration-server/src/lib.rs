@@ -61,6 +61,7 @@ mod tasks;
 mod work_removal;
 mod workflow_deletion;
 mod workflow_listings;
+mod workflow_signatures;
 mod workflows;
 mod workspace_approvals;
 mod workspace_deletion;

@@ -7,7 +7,7 @@ import '../../../bridge/support/scripted_node_transport.dart';
 const String _unixRoot = '/';
 const String _driveSeparator = ':';
 const int _driveRootLength = 3;
-const List<String> _folderSeparators = <String>['/', '\\'];
+const List<String> _folderSeparators = <String>['/', r'\'];
 const List<String> _reservedParts = <String>['.', '..'];
 const String _checkedOutBranch = 'main';
 final RegExp _controlCharacter = RegExp(r'[\u0000-\u001F\u007F-\u009F]');

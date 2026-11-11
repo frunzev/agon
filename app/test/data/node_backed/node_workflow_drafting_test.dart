@@ -183,7 +183,7 @@ void main() {
         state: signedState,
       );
       final String workflowId =
-          (seeded['workflow'] as Map<String, Object?>)['id'] as String;
+          (seeded['workflow']! as Map<String, Object?>)['id']! as String;
 
       final node.WorkflowView changed = await _buildDrafting(simulated)
           .redraftWorkflow(

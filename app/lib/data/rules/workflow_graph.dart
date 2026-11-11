@@ -13,7 +13,7 @@ enum ConnectionProblem {
   sameAgent("A step can't feed into itself"),
   alreadyConnected('These steps are already connected');
 
-  const ConnectionProblem(this.message);
+  ConnectionProblem(this.message);
 
   final String message;
 }

@@ -17,12 +17,12 @@ const List<String> folderParts = <String>[
   'a:b',
   '\uFEFFodd',
 ];
-const List<String> _separators = <String>['/', '\\'];
+const List<String> _separators = <String>['/', r'\'];
 const List<String> _driveLetters = <String>['C', 'd', 'Z'];
 const List<String> trailingFolderNoise = <String>[
   '',
   '/',
-  '\\',
+  r'\',
   ' ',
   '//',
   '/ \t',

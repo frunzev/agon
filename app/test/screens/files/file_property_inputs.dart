@@ -40,8 +40,8 @@ const List<String> _hostileNamePieces = <String>[
   '\u0007',
   '\t',
   '\n',
-  '\\',
-  'C:\\Users',
+  r'\',
+  r'C:\Users',
   '\u202e',
   '\u{1F600}',
   'e\u0301',
@@ -49,7 +49,7 @@ const List<String> _hostileNamePieces = <String>[
   '..',
 ];
 const String _pathSeparator = '/';
-const String _foreignSeparator = '\\';
+const String _foreignSeparator = r'\';
 const int _largestLineCount = 40;
 const int _largestImageSide = 5000;
 const int _largestFileSizeBase = 1 << 30;

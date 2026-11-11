@@ -54,7 +54,7 @@ enum RepeatChoice {
   daily('Every day'),
   weekly('Every week');
 
-  const RepeatChoice(this.label);
+  RepeatChoice(this.label);
 
   final String label;
 

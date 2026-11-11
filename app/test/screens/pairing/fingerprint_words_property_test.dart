@@ -13,7 +13,7 @@ const String _rustWordListPath =
 const int _rustWordListLength = 256;
 const int _fingerprintWordCount = 4;
 const double _largestTextScale = 2;
-final RegExp _quotedRustWord = RegExp(r'"([a-z]+)"');
+final RegExp _quotedRustWord = RegExp('"([a-z]+)"');
 final List<String> _nodeWords = _readNodeWordList();
 
 List<String> _readNodeWordList() {

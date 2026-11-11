@@ -65,7 +65,7 @@ List<String> _listNodeIds(
   final List<String> recordIds = <String>[
     for (final Map<String, Object?> record in records)
       if (isSimulatedScopeInWorkspace(record, workspaceId.value))
-        record['id'] as String,
+        record['id']! as String,
   ];
   recordIds.sort();
   return recordIds;
@@ -89,7 +89,7 @@ void main() {
       hasAccount: true,
     );
     final WorkspaceId workspaceId = WorkspaceId(
-      simulated.addWorkspace('home')['id'] as String,
+      simulated.addWorkspace('home')['id']! as String,
     );
     final _OpenedLibrary opened = await _openLibrary(simulated);
 
@@ -135,7 +135,7 @@ void main() {
       hasAccount: true,
     );
     final WorkspaceId workspaceId = WorkspaceId(
-      simulated.addWorkspace('home')['id'] as String,
+      simulated.addWorkspace('home')['id']! as String,
     );
     final _OpenedLibrary opened = await _openLibrary(simulated);
 
@@ -169,7 +169,7 @@ void main() {
       hasAccount: true,
     );
     for (final String name in <String>['home', 'office', 'lab']) {
-      final String workspaceId = simulated.addWorkspace(name)['id'] as String;
+      final String workspaceId = simulated.addWorkspace(name)['id']! as String;
       simulated.addSkill(workspaceId: workspaceId, name: '$name-skill');
       final Map<String, Object?> rule = simulated.addRule(
         workspaceId: workspaceId,
@@ -206,7 +206,7 @@ void main() {
       hasAccount: true,
     );
     final WorkspaceId workspaceId = WorkspaceId(
-      simulated.addWorkspace('home')['id'] as String,
+      simulated.addWorkspace('home')['id']! as String,
     );
     final _OpenedLibrary opened = await _openLibrary(simulated);
     for (int i = 0; i < 4; i += 1) {

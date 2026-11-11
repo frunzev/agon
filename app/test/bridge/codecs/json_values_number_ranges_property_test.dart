@@ -21,7 +21,7 @@ const List<double> _nonFiniteNumbers = <double>[
 ];
 const List<double> _extremeFiniteNumbers = <double>[
   0,
-  -0.0,
+  -0,
   double.minPositive,
   -double.minPositive,
   double.maxFinite,

@@ -13,7 +13,7 @@ import '../../../support/random_inputs.dart';
 
 const List<double> _edgeCoordinates = <double>[
   0,
-  -0.0,
+  -0,
   -1,
   1e-300,
   -1e300,

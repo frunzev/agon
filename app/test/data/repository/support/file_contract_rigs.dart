@@ -31,7 +31,7 @@ const List<String> _segments = <String>[
   '\u{1F600}.txt',
   'with space',
   'bell\u0007',
-  'back\\slash',
+  r'back\slash',
 ];
 const int _largestFileCount = 10;
 const int _largestDepth = 3;
@@ -171,7 +171,7 @@ const List<String> folderSpellings = <String>[
   '/',
   '..',
   'src/..',
-  'a\\b',
+  r'a\b',
   'missing',
 ];
 

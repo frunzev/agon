@@ -59,7 +59,7 @@ enum PeerRelayChoice implements WireNamed {
   defaultRelay('default'),
   disabled('disabled');
 
-  const PeerRelayChoice(this.wireName);
+  PeerRelayChoice(this.wireName);
 
   @override
   final String wireName;

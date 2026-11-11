@@ -25,7 +25,7 @@ const int _seededItemCount = 4;
 Future<_OpenedLibrary> _openSeededLibrary(
   SimulatedCatalogNode simulated,
 ) async {
-  final String workspaceId = simulated.addWorkspace('home')['id'] as String;
+  final String workspaceId = simulated.addWorkspace('home')['id']! as String;
   for (int i = 0; i < _seededItemCount; i += 1) {
     simulated.addSkill(workspaceId: workspaceId, name: 'skill-$i');
     simulated.addRule(workspaceId: workspaceId, title: 'Rule $i');
@@ -59,7 +59,7 @@ void _closeLibrary(_OpenedLibrary opened) {
 
 List<String> _listIds(List<Map<String, Object?>> records) {
   return <String>[
-    for (final Map<String, Object?> record in records) record['id'] as String,
+    for (final Map<String, Object?> record in records) record['id']! as String,
   ];
 }
 

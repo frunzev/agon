@@ -12,7 +12,7 @@ import 'support/edge_distance_model.dart';
 import 'support/random_canvas_points.dart';
 import 'support/random_diagram_layouts.dart';
 
-const double _hugeReach = 1e9;
+const double _hugeReach = 1000000000;
 const double _onPathTolerance = 1e-6;
 const double _controlBoxTolerance = 1;
 const int _largestRoundLimit = 1 << 31;

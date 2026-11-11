@@ -17,7 +17,7 @@ enum ChangeArea implements WireNamed {
   audit('audit'),
   serverGroup('server_group');
 
-  const ChangeArea(this.wireName);
+  ChangeArea(this.wireName);
 
   @override
   final String wireName;

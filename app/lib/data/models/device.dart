@@ -5,7 +5,7 @@ enum DeviceRole {
   runner('Runner'),
   clientAndRunner('Client and runner');
 
-  const DeviceRole(this.label);
+  DeviceRole(this.label);
 
   final String label;
 }
@@ -14,7 +14,7 @@ enum DeviceKind {
   computer('Computer'),
   phone('Phone');
 
-  const DeviceKind(this.label);
+  DeviceKind(this.label);
 
   final String label;
 }
@@ -25,7 +25,7 @@ enum HardwareKeyKind {
   strongBox('StrongBox'),
   software('Software key');
 
-  const HardwareKeyKind(this.label);
+  HardwareKeyKind(this.label);
 
   final String label;
 }

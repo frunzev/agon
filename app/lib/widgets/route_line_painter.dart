@@ -13,7 +13,7 @@ enum RoutePath {
   relay(AppColors.ink),
   broken(AppColors.danger);
 
-  const RoutePath(this.color);
+  RoutePath(this.color);
 
   final Color color;
 }

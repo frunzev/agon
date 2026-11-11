@@ -8,7 +8,7 @@ enum LineChange {
   added(AppColors.actionTint, '+ ', AppColors.action),
   removed(AppColors.dangerTint, '- ', AppColors.danger);
 
-  const LineChange(this.background, this.marker, this.markerColor);
+  LineChange(this.background, this.marker, this.markerColor);
 
   final Color? background;
   final String marker;

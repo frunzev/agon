@@ -10,7 +10,7 @@ enum AgentKind implements WireNamed {
   codex('codex'),
   geminiCli('gemini_cli');
 
-  const AgentKind(this.wireName);
+  AgentKind(this.wireName);
 
   @override
   final String wireName;
@@ -22,7 +22,7 @@ enum StepKind implements WireNamed {
   agent('agent'),
   person('person');
 
-  const StepKind(this.wireName);
+  StepKind(this.wireName);
 
   @override
   final String wireName;

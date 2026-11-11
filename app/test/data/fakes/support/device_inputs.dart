@@ -26,7 +26,7 @@ const List<String> _trailingFolderNoise = <String>[
   ' ',
   '\u3000',
   '/ /',
-  '\\',
+  r'\',
 ];
 const int _largestFolderDepth = 4;
 const int _largestOtherDeviceCount = 5;

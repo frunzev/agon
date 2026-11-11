@@ -11,7 +11,7 @@ enum HostingProblemKind implements WireNamed {
   recordDamaged('record_damaged'),
   serverFailed('server_failed');
 
-  const HostingProblemKind(this.wireName);
+  HostingProblemKind(this.wireName);
 
   @override
   final String wireName;

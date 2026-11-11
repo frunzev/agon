@@ -11,7 +11,7 @@ enum StatusTone {
   attention(AppColors.attention, FontWeight.w700),
   danger(AppColors.danger, FontWeight.w700);
 
-  const StatusTone(this.color, this.weight);
+  StatusTone(this.color, this.weight);
 
   final Color color;
   final FontWeight weight;

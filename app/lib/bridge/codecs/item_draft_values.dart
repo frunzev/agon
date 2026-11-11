@@ -15,7 +15,7 @@ enum DraftKind implements WireNamed {
   skill('skill'),
   rule('rule');
 
-  const DraftKind(this.wireName);
+  DraftKind(this.wireName);
 
   @override
   final String wireName;

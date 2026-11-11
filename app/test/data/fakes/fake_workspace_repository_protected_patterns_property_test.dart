@@ -18,7 +18,7 @@ const List<String> _hostilePatterns = <String>[
   'trailing ',
   'a/../b',
   '~',
-  'it\'s',
+  "it's",
   r'back\slash',
   '(bracket)',
   'bell\u0007',

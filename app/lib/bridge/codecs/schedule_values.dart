@@ -9,7 +9,7 @@ enum Weekday implements WireNamed {
   saturday('Sat'),
   sunday('Sun');
 
-  const Weekday(this.wireName);
+  Weekday(this.wireName);
 
   @override
   final String wireName;

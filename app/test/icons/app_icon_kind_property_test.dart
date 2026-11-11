@@ -16,8 +16,8 @@ final RegExp _symbolPattern = RegExp(
   r'<symbol id="icon-([a-z-]+)" viewBox="0 0 (\d+) (\d+)">(.*?)</symbol>',
   dotAll: true,
 );
-final RegExp _elementPattern = RegExp(r'<(path|circle|rect) ([^>]*?)/>');
-final RegExp _attributePattern = RegExp(r'([a-z]+)="([^"]*)"');
+final RegExp _elementPattern = RegExp('<(path|circle|rect) ([^>]*?)/>');
+final RegExp _attributePattern = RegExp('([a-z]+)="([^"]*)"');
 final RegExp _capitalLetter = RegExp('[A-Z]');
 
 String _kebabCase(String camelCaseName) {

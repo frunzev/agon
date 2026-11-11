@@ -272,7 +272,7 @@ class _TaskFormState extends State<TaskForm> {
       return;
     }
     if (widget.options.findWorkflowToSign(values.doer) != null) {
-      unawaited(Scrollable.ensureVisible(_signNoticeKey.currentContext!));
+      Scrollable.ensureVisible(_signNoticeKey.currentContext!);
       return;
     }
 

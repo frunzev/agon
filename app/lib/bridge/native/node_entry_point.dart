@@ -2,7 +2,7 @@ enum NodeEntryPoint {
   start('orchestration_start'),
   handleCommand('orchestration_handle_command');
 
-  const NodeEntryPoint(this.symbol);
+  NodeEntryPoint(this.symbol);
 
   final String symbol;
 }

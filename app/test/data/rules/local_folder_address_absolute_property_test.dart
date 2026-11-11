@@ -12,7 +12,7 @@ const List<String> _relativeStarts = <String>[
   '~',
   './',
   '../',
-  '\\\\server\\',
+  r'\\server\',
   'C:',
   'C:relative',
   '1:/',

@@ -12,7 +12,7 @@ final RegExp _fleetPattern = RegExp(
   r'^(\d+) of (\d+) online · (\d+) free (slot|slots)$',
 );
 final RegExp _reachablePattern = RegExp(r'^(\d+) of (\d+) reachable$');
-final RegExp _wireNamePattern = RegExp(r'[a-z][A-Z]|_');
+final RegExp _wireNamePattern = RegExp('[a-z][A-Z]|_');
 
 Runner _withSlots(Runner runner, {required int total, required int busy}) {
   return Runner(

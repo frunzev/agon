@@ -8,7 +8,7 @@ enum ApprovalPolicy implements WireNamed {
   askBeforeRiskyActions('ask_before_risky_actions'),
   neverAsk('never_ask');
 
-  const ApprovalPolicy(this.wireName);
+  ApprovalPolicy(this.wireName);
 
   @override
   final String wireName;
@@ -22,7 +22,7 @@ enum ApprovalDecision implements WireNamed {
   approved('approved'),
   denied('denied');
 
-  const ApprovalDecision(this.wireName);
+  ApprovalDecision(this.wireName);
 
   @override
   final String wireName;

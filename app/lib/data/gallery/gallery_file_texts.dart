@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-const String galleryReadmeText = r'''
+const String galleryReadmeText = '''
 # acme-app
 
 The acme mobile app for iOS and Android, built with React Native.
@@ -28,7 +28,7 @@ The `release` workflow builds on mac-studio and asks for approval before it
 pushes.
 ''';
 
-const String galleryRedirectText = r'''
+const String galleryRedirectText = '''
 import { Router } from "../router";
 import { readSession } from "./session";
 
@@ -68,7 +68,7 @@ export async function redirectAfterLogin(
 }
 ''';
 
-const String galleryLoginText = r'''
+const String galleryLoginText = '''
 import { redirectAfterLogin } from "./redirect";
 
 export async function signIn(router, search: string) {
@@ -76,13 +76,13 @@ export async function signIn(router, search: string) {
 }
 ''';
 
-const String gallerySessionText = r'''
+const String gallerySessionText = '''
 export async function readSession(): Promise<string | null> {
   return localStorage.getItem("session");
 }
 ''';
 
-const String galleryAppText = r'''
+const String galleryAppText = '''
 import { HomeScreen } from "./screens/Home";
 
 export function App() {
@@ -90,7 +90,7 @@ export function App() {
 }
 ''';
 
-const String galleryIndexText = r'''
+const String galleryIndexText = '''
 import { App } from "./App";
 
 export default App;
@@ -133,13 +133,13 @@ const String galleryPodText = '''
 platform :ios, "16.0"
 ''';
 
-const String galleryButtonText = r'''
+const String galleryButtonText = '''
 export function Button() {
   return null;
 }
 ''';
 
-const String galleryHomeText = r'''
+const String galleryHomeText = '''
 export function HomeScreen() {
   return null;
 }

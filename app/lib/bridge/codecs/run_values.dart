@@ -14,7 +14,7 @@ enum StepStatus implements WireNamed {
   failed('failed'),
   skipped('skipped');
 
-  const StepStatus(this.wireName);
+  StepStatus(this.wireName);
 
   @override
   final String wireName;
@@ -30,7 +30,7 @@ enum RunStatus implements WireNamed {
   cancelled('cancelled'),
   done('done');
 
-  const RunStatus(this.wireName);
+  RunStatus(this.wireName);
 
   @override
   final String wireName;

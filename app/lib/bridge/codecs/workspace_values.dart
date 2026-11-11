@@ -7,7 +7,7 @@ enum AgentAccess implements WireNamed {
   readOnly('read_only'),
   pushAfterApproval('push_after_approval');
 
-  const AgentAccess(this.wireName);
+  AgentAccess(this.wireName);
 
   @override
   final String wireName;

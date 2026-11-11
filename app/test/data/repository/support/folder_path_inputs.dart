@@ -6,7 +6,7 @@ import 'white_space_inputs.dart';
 
 const int folderPathsPerWorld = 8;
 const int _largestPartCount = 4;
-const List<String> _roots = <String>['/', 'C:\\', 'd:/', '', 'C:', '~/'];
+const List<String> _roots = <String>['/', r'C:\', 'd:/', '', 'C:', '~/'];
 const List<String> _parts = <String>[
   'home',
   'projects',
@@ -21,7 +21,7 @@ const List<String> _parts = <String>[
   byteOrderMark,
   '\u0085x',
 ];
-const List<String> _separators = <String>['/', '\\'];
+const List<String> _separators = <String>['/', r'\'];
 const List<String> folderNameInputs = <String>[
   'app',
   'new folder',
@@ -33,7 +33,7 @@ const List<String> folderNameInputs = <String>[
   '${byteOrderMark}bom',
   'bom$byteOrderMark',
   'a/b',
-  'a\\b',
+  r'a\b',
   'bell\u0007',
   'café',
 ];

@@ -16,7 +16,7 @@ const Map<String, String> _quotedForbiddenCharacters = <String, String>{
   '(': "'('",
   ')': "')'",
 };
-const String _allowedPunctuation = '*?[]{}!@#\$%^&+=,;:<>|`~-_';
+const String _allowedPunctuation = r'*?[]{}!@#$%^&+=,;:<>|`~-_';
 
 String _problemOf(String pattern) {
   return describeProtectedFilesProblem(<String>[pattern]) ?? '';

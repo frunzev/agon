@@ -65,7 +65,7 @@ List<String> _listNodeProjectIds(
   final List<String> projectIds = <String>[
     for (final Map<String, Object?> project in simulated.projects)
       if (project['workspace_id'] == workspaceId.value)
-        project['id'] as String,
+        project['id']! as String,
   ];
   projectIds.sort();
   return projectIds;
@@ -132,7 +132,7 @@ void main() {
       hasAccount: true,
     );
     final WorkspaceId workspaceId = WorkspaceId(
-      simulated.addWorkspace('home')['id'] as String,
+      simulated.addWorkspace('home')['id']! as String,
     );
     final _OpenedProjects opened = await _openProjects(simulated);
 
@@ -168,7 +168,7 @@ void main() {
       hasAccount: true,
     );
     final WorkspaceId workspaceId = WorkspaceId(
-      simulated.addWorkspace('home')['id'] as String,
+      simulated.addWorkspace('home')['id']! as String,
     );
     final _OpenedProjects opened = await _openProjects(simulated);
     final Project project = await opened.projects.createProject(
@@ -218,7 +218,7 @@ void main() {
       hasAccount: true,
     );
     final WorkspaceId workspaceId = WorkspaceId(
-      simulated.addWorkspace('home')['id'] as String,
+      simulated.addWorkspace('home')['id']! as String,
     );
     final _OpenedProjects opened = await _openProjects(simulated);
     final Project project = await opened.projects.createProject(
@@ -271,7 +271,7 @@ void main() {
     for (int i = 0; i < _followIterations; i += 1) {
       simulated.hasAccount = true;
       final String workspaceId =
-          simulated.addWorkspace('joined-$i')['id'] as String;
+          simulated.addWorkspace('joined-$i')['id']! as String;
       simulated.projects.add(<String, Object?>{
         'id': simulated.nextIdentifier('project'),
         'workspace_id': workspaceId,

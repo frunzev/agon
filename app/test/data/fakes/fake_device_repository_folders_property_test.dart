@@ -17,7 +17,7 @@ const List<String> _unsafeNames = <String>[
   ' padded',
   'padded ',
   'a/b',
-  'a\\b',
+  r'a\b',
   'tab\there',
   'bell\u0007',
 ];

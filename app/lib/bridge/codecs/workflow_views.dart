@@ -8,7 +8,7 @@ enum SignatureState implements WireNamed {
   notSignedYet('not_signed_yet'),
   changedNotSigned('changed_not_signed');
 
-  const SignatureState(this.wireName);
+  SignatureState(this.wireName);
 
   @override
   final String wireName;
@@ -23,7 +23,7 @@ enum DiffLineChange implements WireNamed {
   added('added'),
   removed('removed');
 
-  const DiffLineChange(this.wireName);
+  DiffLineChange(this.wireName);
 
   @override
   final String wireName;

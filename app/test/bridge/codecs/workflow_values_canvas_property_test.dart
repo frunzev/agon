@@ -15,7 +15,7 @@ const List<String> _coordinateFields = <String>['horizontal', 'vertical'];
 
 const List<double> _extremeCoordinates = <double>[
   0,
-  -0.0,
+  -0,
   1,
   -1,
   0.1,

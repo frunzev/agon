@@ -11,7 +11,7 @@ const String _deviceIdProblem = 'This is not a device id';
 const String _folderPathProblem =
     'Choose an absolute folder with no control character, empty part, '
     '. or .. part';
-const List<String> _folderPathStarts = <String>['/', '\\', '~'];
+const List<String> _folderPathStarts = <String>['/', r'\', '~'];
 const List<String> _reservedFolderParts = <String>['.', '..'];
 final RegExp _folderSeparators = RegExp(r'[\\/]');
 final RegExp _driveRoot = RegExp(r'^[A-Za-z]:[\\/]');

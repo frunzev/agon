@@ -6,7 +6,7 @@ enum SkillUsage {
   automatic('Automatic'),
   whenChosen('When chosen');
 
-  const SkillUsage(this.label);
+  SkillUsage(this.label);
 
   final String label;
 }
@@ -21,7 +21,7 @@ enum SkillImprovement {
   ),
   auto('Auto', "An agent's better version is saved at once. You can undo it.");
 
-  const SkillImprovement(this.label, this.explanation);
+  SkillImprovement(this.label, this.explanation);
 
   final String label;
   final String explanation;

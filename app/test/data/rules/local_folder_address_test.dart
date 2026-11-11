@@ -118,7 +118,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<String> parts = _randomParts(random);
-      final String trailing = pickOne(random, <String>['', '/', '\\']);
+      final String trailing = pickOne(random, <String>['', '/', r'\']);
       final String unixPath = '/${parts.join('/')}$trailing';
       final String windowsFolder = buildWindowsFolderPath(
         driveLetter: _otherDriveLetter,

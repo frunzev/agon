@@ -42,7 +42,7 @@ List<String> _listWorkspaceIds(NodeBackedWorkspaceRepository repository) {
 List<String> _listNodeWorkspaceIds(SimulatedCatalogNode simulated) {
   final List<String> workspaceIds = <String>[
     for (final Map<String, Object?> workspace in simulated.workspaces)
-      workspace['id'] as String,
+      workspace['id']! as String,
   ];
   workspaceIds.sort();
   return workspaceIds;

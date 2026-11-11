@@ -121,7 +121,7 @@ enum RepositoryEntryKind implements WireNamed {
   file('file'),
   link('link');
 
-  const RepositoryEntryKind(this.wireName);
+  RepositoryEntryKind(this.wireName);
 
   @override
   final String wireName;

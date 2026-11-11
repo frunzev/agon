@@ -10,7 +10,7 @@ import '../../support/random_workflows.dart';
 import 'support/workflow_run_planning.dart';
 
 const List<String> _crowdedNames = <String>['plan', 'build', 'plan'];
-const List<double> _crowdedCoordinates = <double>[0, 1, -0.0];
+const List<double> _crowdedCoordinates = <double>[0, 1, -0];
 const int _largestCrowdSize = 7;
 
 Workflow _randomCrowdedWorkflow(Random random) {

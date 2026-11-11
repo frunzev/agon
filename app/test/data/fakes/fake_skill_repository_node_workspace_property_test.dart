@@ -32,7 +32,7 @@ enum _Focus {
   updateSkill('update_skill'),
   deleteSkill('delete_skill');
 
-  const _Focus(this.methodName);
+  _Focus(this.methodName);
 
   final String methodName;
 }

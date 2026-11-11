@@ -8,8 +8,8 @@ const String _nodeWordListPath =
 const String _pairApproveDesignPath = '../docs/design/pair-approve.html';
 const int _nodeWordListLength = 256;
 const int _nodeFingerprintWordCount = 4;
-final RegExp _quotedNodeWord = RegExp(r'"([a-z]+)"');
-final RegExp _designWordItem = RegExp(r'<li class="word">([^<]*)</li>');
+final RegExp _quotedNodeWord = RegExp('"([a-z]+)"');
+final RegExp _designWordItem = RegExp('<li class="word">([^<]*)</li>');
 
 List<String> _readMatchedWords(String path, RegExp pattern) {
   final String source = File(path).readAsStringSync();

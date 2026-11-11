@@ -103,7 +103,7 @@ enum _Operation {
   removeRepository('remove_repository'),
   deleteProject('delete_project');
 
-  const _Operation(this.methodName);
+  _Operation(this.methodName);
 
   final String methodName;
 }

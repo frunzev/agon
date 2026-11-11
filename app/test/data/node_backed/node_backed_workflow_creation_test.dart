@@ -65,8 +65,8 @@ Workflow _buildUnsavedWorkflow(Random random) {
 
 List<Object?> _readAgentNames(SimulatedCommand command) {
   final List<Object?> agentNames = <Object?>[];
-  for (final Object? agent in command['agents'] as List<Object?>) {
-    agentNames.add((agent as Map<String, Object?>)['name']);
+  for (final Object? agent in command['agents']! as List<Object?>) {
+    agentNames.add((agent! as Map<String, Object?>)['name']);
   }
   return agentNames;
 }

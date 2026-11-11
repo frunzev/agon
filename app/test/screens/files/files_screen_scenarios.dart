@@ -223,7 +223,7 @@ FilesScreenScenario randomFilePageScenario(Random random) {
 }
 
 List<String> listBranchesOf(FilesScreenScenario scenario) {
-  final FilesFromRunner source = scenario.source as FilesFromRunner;
+  final FilesFromRunner source = scenario.source! as FilesFromRunner;
   return <String>[...source.branches, ...source.taskBranches];
 }
 
@@ -237,7 +237,7 @@ RepositoryFileRoute randomFileRoute(
   ];
   return RepositoryFileRoute(
     filesRoute: scenario.route,
-    source: scenario.source as FilesFromRunner,
+    source: scenario.source! as FilesFromRunner,
     branch: pickOne(random, listBranchesOf(scenario)),
     path: pickOne(random, paths),
   );
@@ -278,7 +278,7 @@ FilesScreenScenario randomOfflineScenario(Random random) {
 }
 
 FilesScreenScenario replaceWithPlainBranches(FilesScreenScenario scenario) {
-  final FilesFromRunner source = scenario.source as FilesFromRunner;
+  final FilesFromRunner source = scenario.source! as FilesFromRunner;
   return replaceScenarioSource(
     scenario,
     FilesFromRunner(

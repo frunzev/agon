@@ -21,7 +21,7 @@ const List<String> _hostileNames = <String>[
   'é',
   '',
 ];
-const List<double> _crowdedCoordinates = <double>[-1, -0.0, 0, 2];
+const List<double> _crowdedCoordinates = <double>[-1, -0, 0, 2];
 
 int _compareByCodePoints(String first, String second) {
   final List<int> firstRunes = first.runes.toList();

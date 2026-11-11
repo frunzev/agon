@@ -23,7 +23,7 @@ const List<String> _states = <String>[
 List<String> _listNodeWorkflowIds(SimulatedWorkflowNode simulated) {
   return <String>[
     for (final Map<String, Object?> view in simulated.views)
-      (view['workflow'] as Map<String, Object?>)['id'] as String,
+      (view['workflow']! as Map<String, Object?>)['id']! as String,
   ];
 }
 
@@ -37,7 +37,7 @@ void _expectMirrorsNode(
   ], _listNodeWorkflowIds(simulated));
   for (final Map<String, Object?> view in simulated.views) {
     final String workflowId =
-        (view['workflow'] as Map<String, Object?>)['id'] as String;
+        (view['workflow']! as Map<String, Object?>)['id']! as String;
     final WorkflowChange? change = repository.findPendingChange(
       WorkflowId(workflowId),
     );

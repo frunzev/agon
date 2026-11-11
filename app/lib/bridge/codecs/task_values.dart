@@ -14,7 +14,7 @@ enum TaskStatus implements WireNamed {
   failed('failed'),
   done('done');
 
-  const TaskStatus(this.wireName);
+  TaskStatus(this.wireName);
 
   @override
   final String wireName;
@@ -26,7 +26,7 @@ enum TaskStart implements WireNamed {
   now('now'),
   later('later');
 
-  const TaskStart(this.wireName);
+  TaskStart(this.wireName);
 
   @override
   final String wireName;

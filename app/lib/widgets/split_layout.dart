@@ -6,7 +6,7 @@ enum SplitProportion {
   narrowStart(2, 3),
   wideStart(3, 2);
 
-  const SplitProportion(this.startFlex, this.endFlex);
+  SplitProportion(this.startFlex, this.endFlex);
 
   final int startFlex;
   final int endFlex;

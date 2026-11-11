@@ -8,7 +8,7 @@ enum SkillUsage implements WireNamed {
   automatic('automatic'),
   whenChosen('when_chosen');
 
-  const SkillUsage(this.wireName);
+  SkillUsage(this.wireName);
 
   @override
   final String wireName;
@@ -20,7 +20,7 @@ enum SkillSource implements WireNamed {
   builtIn('built_in'),
   created('created');
 
-  const SkillSource(this.wireName);
+  SkillSource(this.wireName);
 
   @override
   final String wireName;
@@ -33,7 +33,7 @@ enum SkillImprovement implements WireNamed {
   askMe('ask_me'),
   auto('auto');
 
-  const SkillImprovement(this.wireName);
+  SkillImprovement(this.wireName);
 
   @override
   final String wireName;

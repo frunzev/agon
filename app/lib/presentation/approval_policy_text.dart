@@ -19,7 +19,7 @@ enum ApprovalPolicyFallback {
     detail: 'Uses the workspace setting in Settings.',
   );
 
-  const ApprovalPolicyFallback({required this.title, required this.detail});
+  ApprovalPolicyFallback({required this.title, required this.detail});
 
   final String title;
   final String detail;

@@ -10,7 +10,7 @@ enum LineTone {
   normal(AppColors.ink),
   danger(AppColors.danger);
 
-  const LineTone(this.color);
+  LineTone(this.color);
 
   final Color color;
 }

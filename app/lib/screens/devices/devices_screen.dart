@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
@@ -107,6 +105,6 @@ class _DevicesScreenState extends State<DevicesScreen> {
     if (allDevicesContext == null) {
       throw StateError(_missingAllDevicesProblem);
     }
-    unawaited(Scrollable.ensureVisible(allDevicesContext));
+    Scrollable.ensureVisible(allDevicesContext);
   }
 }

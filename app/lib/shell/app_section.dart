@@ -12,7 +12,7 @@ enum AppSection {
   settings('Settings', AppIconKind.settings),
   more('More', AppIconKind.more);
 
-  const AppSection(this.label, this.icon);
+  AppSection(this.label, this.icon);
 
   final String label;
   final AppIconKind icon;

@@ -11,9 +11,9 @@ import 'support/edge_distance_model.dart';
 import 'support/random_canvas_points.dart';
 import 'support/random_diagram_layouts.dart';
 
-const double _longCurveReach = 1e4;
+const double _longCurveReach = 10000;
 const double _modelCurveReach = 3000;
-const double _hugeShiftReach = 1e6;
+const double _hugeShiftReach = 1000000;
 const double _modelBand = 1;
 const AgentConnection _someConnection = AgentConnection(
   from: WorkflowAgentId('curve-source'),

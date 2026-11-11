@@ -255,7 +255,7 @@ void main() {
       final String empty = random.nextBool() ? '' : ' ';
 
       final List<List<SyntaxToken>> highlighted = highlightLines(<String>[
-        'x = `a\\',
+        r'x = `a\',
         empty,
         'b',
       ], language);

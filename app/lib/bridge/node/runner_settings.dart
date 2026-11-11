@@ -4,7 +4,7 @@ enum ContainerEngineChoice implements WireNamed {
   docker('docker'),
   podman('podman');
 
-  const ContainerEngineChoice(this.wireName);
+  ContainerEngineChoice(this.wireName);
 
   @override
   final String wireName;
@@ -18,7 +18,7 @@ enum AgentPlace implements WireNamed {
   container('container'),
   localProcess('local_process');
 
-  const AgentPlace(this.wireName);
+  AgentPlace(this.wireName);
 
   @override
   final String wireName;

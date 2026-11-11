@@ -61,7 +61,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final String path = randomNormalFolderPath(random);
-      final String separators = pickOne(random, <String>['/', '\\', '//\\']);
+      final String separators = pickOne(random, <String>['/', r'\', r'//\']);
 
       final String folderName = describeFolderName('$path$separators');
 

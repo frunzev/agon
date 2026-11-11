@@ -6,7 +6,7 @@ enum ServerStanding implements WireNamed {
   active('active'),
   backup('backup');
 
-  const ServerStanding(this.wireName);
+  ServerStanding(this.wireName);
 
   @override
   final String wireName;
@@ -19,7 +19,7 @@ enum ThisDeviceStanding implements WireNamed {
   backup('backup'),
   none('none');
 
-  const ThisDeviceStanding(this.wireName);
+  ThisDeviceStanding(this.wireName);
 
   @override
   final String wireName;

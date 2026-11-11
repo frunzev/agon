@@ -29,7 +29,7 @@ enum ButtonTone {
   primary(AppColors.actionFill, AppColors.actionFill, AppColors.onFill),
   danger(AppColors.dangerFill, AppColors.dangerFill, AppColors.onFill);
 
-  const ButtonTone(this.fill, this.border, this.text);
+  ButtonTone(this.fill, this.border, this.text);
 
   final Color fill;
   final Color border;

@@ -10,7 +10,7 @@ const List<String> _hostileTexts = <String>[
   ' padded ',
   'line\nbreak',
   'quote"inside',
-  'back\\slash',
+  r'back\slash',
   '\u200b',
   '\u202eright to left',
   'e\u0301',

@@ -95,7 +95,7 @@ CommandShape _findAccountShape(String commandName) {
 }
 
 NodeValueDecoder _decoderOf(NodeCommand<Object?> command) {
-  return (Object? json) => command.decodeReply(json) as JsonEncodable;
+  return (Object? json) => command.decodeReply(json)! as JsonEncodable;
 }
 
 Object? _randomReplyThatIsNotAnObject(Random random, JsonObject replyJson) {

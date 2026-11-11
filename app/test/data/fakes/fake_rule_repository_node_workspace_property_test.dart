@@ -30,7 +30,7 @@ enum _Focus {
   updateRule('update_rule'),
   deleteRule('delete_rule');
 
-  const _Focus(this.methodName);
+  _Focus(this.methodName);
 
   final String methodName;
 }

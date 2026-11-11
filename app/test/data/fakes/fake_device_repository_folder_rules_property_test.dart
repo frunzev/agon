@@ -19,7 +19,7 @@ const List<String> _innerSpacedParts = <String>[
 const List<String> _dottedParts = <String>['...', '.x', 'x.', '..x', 'x..'];
 const List<String> _reservedParts = <String>['.', '..'];
 const List<String> _paddedNames = <String>[' x', 'x ', '\t', '\u{3000}x'];
-const List<String> _separatedNames = <String>['a/b', 'a\\b', '/', '\\'];
+const List<String> _separatedNames = <String>['a/b', r'a\b', '/', r'\'];
 const List<String> _acceptedNames = <String>[
   'My Code',
   'café',

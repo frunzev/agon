@@ -37,7 +37,7 @@ const List<String> _terminalControlTexts = <String>[
   '\u0004',
   '\u001b[A',
   '\u007f',
-  '\\u0000',
+  r'\u0000',
 ];
 
 void testNothingReplyProperties({

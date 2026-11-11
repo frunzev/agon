@@ -6,7 +6,7 @@ enum ChatAuthor implements WireNamed {
   agent('agent'),
   tool('tool');
 
-  const ChatAuthor(this.wireName);
+  ChatAuthor(this.wireName);
 
   @override
   final String wireName;

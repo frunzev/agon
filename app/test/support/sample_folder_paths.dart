@@ -1,7 +1,7 @@
 import 'dart:io';
 
 const String _unixSeparator = '/';
-const String _windowsSeparator = '\\';
+const String _windowsSeparator = r'\';
 const String _driveSeparator = ':';
 
 String buildTemporaryFolderPath(String pathInsideTemporaryFolder) {

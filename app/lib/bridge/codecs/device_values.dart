@@ -8,7 +8,7 @@ enum DeviceRole implements WireNamed {
   runner('runner'),
   clientAndRunner('client_and_runner');
 
-  const DeviceRole(this.wireName);
+  DeviceRole(this.wireName);
 
   @override
   final String wireName;
@@ -20,7 +20,7 @@ enum DeviceKind implements WireNamed {
   computer('computer'),
   phone('phone');
 
-  const DeviceKind(this.wireName);
+  DeviceKind(this.wireName);
 
   @override
   final String wireName;
@@ -34,7 +34,7 @@ enum HardwareKeyKind implements WireNamed {
   strongBox('strong_box'),
   software('software');
 
-  const HardwareKeyKind(this.wireName);
+  HardwareKeyKind(this.wireName);
 
   @override
   final String wireName;
@@ -50,7 +50,7 @@ enum RunnerLink implements WireNamed {
   localNetwork('local_network'),
   unreachable('unreachable');
 
-  const RunnerLink(this.wireName);
+  RunnerLink(this.wireName);
 
   @override
   final String wireName;

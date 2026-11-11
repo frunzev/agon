@@ -21,7 +21,7 @@ Future<_OpenedRules> _openRules() async {
   final SimulatedCatalogNode simulated = SimulatedCatalogNode(
     hasAccount: true,
   );
-  final String workspaceId = simulated.addWorkspace('home')['id'] as String;
+  final String workspaceId = simulated.addWorkspace('home')['id']! as String;
   final Map<String, Object?> existing = simulated.addRule(
     workspaceId: workspaceId,
     title: 'Keep commits small',
@@ -42,7 +42,7 @@ Future<_OpenedRules> _openRules() async {
   return (
     workspaces: workspaces,
     rules: rules,
-    existingRuleId: RuleId(existing['id'] as String),
+    existingRuleId: RuleId(existing['id']! as String),
   );
 }
 

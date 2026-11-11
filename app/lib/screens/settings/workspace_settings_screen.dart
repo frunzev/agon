@@ -28,7 +28,7 @@ enum SettingsTab {
   commandsAndPushes('Commands and pushes'),
   protectedFiles('Protected files');
 
-  const SettingsTab(this.label);
+  SettingsTab(this.label);
 
   final String label;
 }

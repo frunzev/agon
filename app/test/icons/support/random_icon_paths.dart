@@ -15,7 +15,7 @@ enum IconPathStep {
   arc('A', 7),
   close('Z', 0);
 
-  const IconPathStep(this.letter, this.numberCount);
+  IconPathStep(this.letter, this.numberCount);
 
   final String letter;
   final int numberCount;

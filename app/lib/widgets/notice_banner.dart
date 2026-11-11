@@ -11,7 +11,7 @@ enum BannerTone {
   attention(AppColors.attention, AppColors.attentionTint),
   danger(AppColors.danger, AppColors.dangerTint);
 
-  const BannerTone(this.accent, this.tint);
+  BannerTone(this.accent, this.tint);
 
   final Color accent;
   final Color tint;

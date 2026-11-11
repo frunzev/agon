@@ -23,8 +23,8 @@ Map<String, Object?> buildSimulatedWorkflowView(
   return <String, Object?>{
     'workflow': workflow,
     'agent_names': <Object?>[
-      for (final Object? agent in workflow['agents'] as List<Object?>)
-        (agent as Map<String, Object?>)['name'],
+      for (final Object? agent in workflow['agents']! as List<Object?>)
+        (agent! as Map<String, Object?>)['name'],
     ],
     'document': 'name: ${workflow['name']}\nsteps: new\n',
     'signature_state': state,

@@ -119,7 +119,7 @@ void main() {
       final node.TaskDoer? startedDoer = started?.task.doer;
       expect(startedDoer, isA<node.WorkflowDoer>());
       expect(
-        (startedDoer as node.WorkflowDoer).workflowId,
+        (startedDoer! as node.WorkflowDoer).workflowId,
         drafted.workflow.id,
       );
       await stack.close(tester);

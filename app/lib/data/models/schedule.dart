@@ -7,7 +7,7 @@ enum Weekday {
   saturday('Saturday'),
   sunday('Sunday');
 
-  const Weekday(this.label);
+  Weekday(this.label);
 
   final String label;
 

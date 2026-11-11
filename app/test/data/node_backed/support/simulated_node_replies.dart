@@ -34,7 +34,7 @@ String answerSimulatedCommand({
   required Set<String> failingCommands,
 }) {
   final SimulatedCommand command = jsonDecode(inputJson) as SimulatedCommand;
-  final String name = command['command'] as String;
+  final String name = command['command']! as String;
   final SimulatedHandler? handler = handlers[name];
   if (handler == null) {
     return encodeErrorReply('unknown command: $name');

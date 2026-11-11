@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../support/random_inputs.dart';
 
 const double ordinaryCanvasReach = 2000;
-const double hugeCanvasReach = 1e9;
+const double hugeCanvasReach = 1000000000;
 const double _absoluteTolerance = 1e-6;
 const double _relativeTolerance = 1e-12;
 const double _middleShare = 0.5;

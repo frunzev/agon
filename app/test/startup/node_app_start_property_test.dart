@@ -121,7 +121,7 @@ void main() {
       final Object? problem = await _readStartProblem(scripted);
 
       expect(problem, isA<HostingProblem>());
-      expect((problem as HostingProblem).message, nodeText);
+      expect((problem! as HostingProblem).message, nodeText);
     }
   });
 
@@ -178,7 +178,7 @@ void main() {
       final Object? problem = await _readStartProblem(scripted);
 
       expect(problem, isA<HostingProblem>());
-      expect((problem as HostingProblem).kind, kind);
+      expect((problem! as HostingProblem).kind, kind);
       final bool isDamaged = kind == node.HostingProblemKind.recordDamaged;
       expect(isDamagedDeviceRecordProblem(problem), isDamaged);
     }
@@ -200,7 +200,7 @@ void main() {
       final Object? problem = await _readStartProblem(scripted);
 
       expect(problem, isA<HostingProblem>());
-      expect((problem as HostingProblem).kind, isNull);
+      expect((problem! as HostingProblem).kind, isNull);
       expect(isDamagedDeviceRecordProblem(problem), isFalse);
     }
   });

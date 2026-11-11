@@ -20,7 +20,7 @@ const List<String> _rawPathPieces = <String>[
   '.',
   '..',
   '',
-  '\\',
+  r'\',
   '\u0000',
   '\u0085',
   ' ',

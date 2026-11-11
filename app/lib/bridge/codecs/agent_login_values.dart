@@ -7,7 +7,7 @@ enum ClaudeLogin implements WireNamed {
   notInstalled('not_installed'),
   unknown('unknown');
 
-  const ClaudeLogin(this.wireName);
+  ClaudeLogin(this.wireName);
 
   @override
   final String wireName;
@@ -19,7 +19,7 @@ enum AgentCredentialKind implements WireNamed {
   longLivedToken('long_lived_token'),
   apiKey('api_key');
 
-  const AgentCredentialKind(this.wireName);
+  AgentCredentialKind(this.wireName);
 
   @override
   final String wireName;
@@ -34,7 +34,7 @@ enum LoginState implements WireNamed {
   finished('finished'),
   failed('failed');
 
-  const LoginState(this.wireName);
+  LoginState(this.wireName);
 
   @override
   final String wireName;

@@ -104,7 +104,7 @@ final class SimulatedWorkflowNode {
   Map<String, Object?> _findView(Object? workflowId) {
     for (final Map<String, Object?> view in views) {
       final Map<String, Object?> workflow =
-          view['workflow'] as Map<String, Object?>;
+          view['workflow']! as Map<String, Object?>;
       if (workflow['id'] == workflowId) {
         return view;
       }
@@ -116,11 +116,11 @@ final class SimulatedWorkflowNode {
     final Object? workflowId = workflow['id'];
     final int index = views.indexWhere(
       (Map<String, Object?> view) =>
-          (view['workflow'] as Map<String, Object?>)['id'] == workflowId,
+          (view['workflow']! as Map<String, Object?>)['id'] == workflowId,
     );
     final Map<String, Object?>? stored = index < 0
         ? null
-        : views[index]['workflow'] as Map<String, Object?>;
+        : views[index]['workflow']! as Map<String, Object?>;
     final Object? signature = stored?['signature'];
     final bool isSignedNow =
         index >= 0 && views[index]['signature_state'] == signedState;
@@ -145,7 +145,7 @@ final class SimulatedWorkflowNode {
 
   Object? _saveWorkflow(SimulatedCommand command) {
     final Map<String, Object?> workflow =
-        command['workflow'] as Map<String, Object?>;
+        command['workflow']! as Map<String, Object?>;
     _findView(workflow['id']);
     return _storeWorkflow(workflow);
   }
@@ -173,7 +173,7 @@ final class SimulatedWorkflowNode {
   Map<String, Object?> _replaceState(Object? workflowId, String state) {
     final Map<String, Object?> view = _findView(workflowId);
     final Map<String, Object?> signed = <String, Object?>{
-      ...view['workflow'] as Map<String, Object?>,
+      ...view['workflow']! as Map<String, Object?>,
       'signature': simulatedSignatureJson,
     };
     final Map<String, Object?> replaced = buildSimulatedWorkflowView(
@@ -208,9 +208,10 @@ final class SimulatedWorkflowNode {
     }
     changeAgents.add(agent);
     final Map<String, Object?> workflow = <String, Object?>{
-      ..._findView(command['workflow_id'])['workflow'] as Map<String, Object?>,
+      ..._findView(command['workflow_id'])['workflow']!
+          as Map<String, Object?>,
     };
-    final List<Object?> agents = workflow['agents'] as List<Object?>;
+    final List<Object?> agents = workflow['agents']! as List<Object?>;
     workflow['agents'] = <Object?>[
       ...agents,
       buildSimulatedAgentJson(_nextIdentifier('requested'), 'requested'),
@@ -220,11 +221,15 @@ final class SimulatedWorkflowNode {
 
   Object? _fillAgentSettings(SimulatedCommand command) {
     final Map<String, Object?> workflow = <String, Object?>{
-      ..._findView(command['workflow_id'])['workflow'] as Map<String, Object?>,
+      ..._findView(command['workflow_id'])['workflow']!
+          as Map<String, Object?>,
     };
     workflow['agents'] = <Object?>[
-      for (final Object? agent in workflow['agents'] as List<Object?>)
-        fillSimulatedAgent(agent as Map<String, Object?>, command['agent_id']),
+      for (final Object? agent in workflow['agents']! as List<Object?>)
+        fillSimulatedAgent(
+          agent! as Map<String, Object?>,
+          command['agent_id'],
+        ),
     ];
     return _queueDraft(workflow);
   }

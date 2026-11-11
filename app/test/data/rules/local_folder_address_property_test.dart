@@ -31,13 +31,13 @@ const List<String> _controlCharacters = <String>[
 const List<String> _relativeStarts = <String>[
   'x/',
   '~/',
-  '\\\\server\\',
-  '1:\\',
+  r'\\server\',
+  r'1:\',
   'C:',
   './',
   'local:',
 ];
-const List<String> _bareRoots = <String>['/', 'C:\\', 'c:/', '/ //', 'Z:\\\\'];
+const List<String> _bareRoots = <String>['/', r'C:\', 'c:/', '/ //', r'Z:\\'];
 
 DeviceId _randomDeviceId(Random random) {
   return DeviceId(randomDeviceIdText(random));

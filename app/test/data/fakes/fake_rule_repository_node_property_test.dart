@@ -30,7 +30,7 @@ enum _Operation {
   turnRuleOff('turn_rule_off'),
   deleteRule('delete_rule');
 
-  const _Operation(this.methodName);
+  _Operation(this.methodName);
 
   final String methodName;
 }

@@ -5,7 +5,7 @@ import '../../../bridge/support/scripted_node_transport.dart';
 const String _pathSeparator = '/';
 const String _currentFolder = '.';
 const String _parentFolder = '..';
-const String _foreignSeparator = '\\';
+const String _foreignSeparator = r'\';
 const String _folderKind = 'folder';
 const String _fileKind = 'file';
 final RegExp _controlCharacter = RegExp(r'[\u0000-\u001F\u007F-\u009F]');

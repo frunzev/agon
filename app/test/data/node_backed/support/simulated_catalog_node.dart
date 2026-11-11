@@ -186,7 +186,7 @@ final class SimulatedCatalogNode {
 
   Object? _createWorkspace(SimulatedCommand command) {
     _requireAccount();
-    return addWorkspace(command['name'] as String);
+    return addWorkspace(command['name']! as String);
   }
 
   Object? _changeApprovalPolicy(SimulatedCommand command) {
@@ -227,8 +227,8 @@ final class SimulatedCatalogNode {
 
   Object? _createSkill(SimulatedCommand command) {
     final Map<String, Object?> skill = addSkill(
-      workspaceId: command['workspace_id'] as String,
-      name: command['name'] as String,
+      workspaceId: command['workspace_id']! as String,
+      name: command['name']! as String,
     );
     skill['summary'] = command['summary'];
     skill['instructions'] = command['instructions'];
@@ -240,8 +240,8 @@ final class SimulatedCatalogNode {
 
   Object? _createRule(SimulatedCommand command) {
     final Map<String, Object?> rule = addRule(
-      workspaceId: command['workspace_id'] as String,
-      title: command['title'] as String,
+      workspaceId: command['workspace_id']! as String,
+      title: command['title']! as String,
     );
     rule['details'] = command['details'];
     rule['scope'] = command['scope'];

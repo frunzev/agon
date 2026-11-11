@@ -28,11 +28,11 @@ const String _sharedWireCasesPath =
 const int _byteValueCount = 256;
 
 const List<double> _closeCoordinates = <double>[
-  0.0,
-  -0.0,
+  0,
+  -0,
   0.5,
-  1.0,
-  -1.0,
+  1,
+  -1,
   1e300,
   double.minPositive,
   double.maxFinite,
@@ -171,7 +171,7 @@ void main() {
       otherKinds: <Object>[
         0.0,
         const Point<double>(0, 0),
-        const <double>[0.0, 0.0],
+        const <double>[0, 0],
         'CanvasPosition',
       ],
     ),

@@ -115,7 +115,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       final int roundLines = find
-          .textContaining(RegExp(r'^Round [0-9]+ · '))
+          .textContaining(RegExp('^Round [0-9]+ · '))
           .evaluate()
           .length;
       expect(roundLines, isShown ? step.earlierRounds.length : 0);

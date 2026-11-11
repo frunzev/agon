@@ -13,7 +13,7 @@ import 'random_connection_scenes.dart';
 
 const double layoutColumnPitch = 208;
 const double layoutRowPitch = 152;
-const double farCanvasReach = 1e5;
+const double farCanvasReach = 100000;
 const double _overlapReach = 40;
 const double _spreadReach = 4000;
 const double _halfColumn = 0.5;

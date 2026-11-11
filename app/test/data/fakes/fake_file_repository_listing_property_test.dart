@@ -125,7 +125,7 @@ void main() {
         'missing-${randomText(random)}',
         '/${findParentFolder(file.path)}',
         '../${findParentFolder(file.path)}',
-        'src\\auth',
+        r'src\auth',
       ]);
 
       await expectLater(

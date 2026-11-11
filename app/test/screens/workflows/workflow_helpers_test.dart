@@ -120,14 +120,7 @@ void main() {
       ),
       'Changed 1 h ago on air-laptop',
     );
-    expect(
-      describeKeptVersion(galleryWorkflows[3].signature, galleryNow),
-      'Until then, runners keep using the version signed 2 days ago.',
-    );
-    expect(
-      describeKeptVersion(null, galleryNow),
-      'Until then, runners cannot run it.',
-    );
+    expect(pendingChangeBlocksRunsText, 'Until then, runners cannot run it.');
   });
 
   test('test_find_workflow_route_property_every_state_has_a_page', () {

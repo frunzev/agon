@@ -131,22 +131,4 @@ void main() {
       expect(text, isNot(contains(_missingValueText)));
     }
   });
-
-  test('test_describe_kept_version_property_unknown_moment_keeps_promise', () {
-    final Random random = seededRandom(75203);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final DateTime? signedAt = _randomOptionalMoment(random);
-      final WorkflowSignature signature = _randomSignature(random, signedAt);
-
-      final String text = describeKeptVersion(signature, galleryNow);
-
-      expect(text, startsWith('Until then, runners keep using the '));
-      expect(text, isNot(contains(_missingValueText)));
-      if (signedAt == null) {
-        expect(text, 'Until then, runners keep using the signed version.');
-      } else {
-        expect(text, contains(_describeSince(signedAt)));
-      }
-    }
-  });
 }

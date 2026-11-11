@@ -66,7 +66,7 @@ const List<String> _changeTexts = <String>[
   'Discard change',
   'Sign change',
   "This version won't run until you sign it",
-  'Until then, runners keep using the version signed 2 days ago.',
+  'Until then, runners cannot run it.',
   'What changes',
   'Time limit for train',
   '2 h, now 6 h',

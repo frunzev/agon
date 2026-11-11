@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
@@ -156,36 +155,6 @@ void main() {
       );
       expect(summary, startsWith('$expectedCount$_partSeparator'));
       expect(summary, contains('all workspaces'));
-    }
-  });
-
-  test('test_describe_kept_version_property_unsigned_cannot_run', () {
-    final Random random = seededRandom(12326);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      expect(
-        describeKeptVersion(null, randomUtcMoment(random)),
-        'Until then, runners cannot run it.',
-      );
-    }
-  });
-
-  test('test_describe_kept_version_property_known_moment_names_its_age', () {
-    final Random random = seededRandom(12327);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final WorkflowSignature signature = randomSignature(random);
-      final DateTime? signedAt = signature.signedAt;
-
-      final String text = describeKeptVersion(signature, galleryNow);
-
-      expect(text, startsWith('Until then, runners keep using the '));
-      expect(text, endsWith('.'));
-      expect(text, isNot(contains('cannot')));
-      if (signedAt != null) {
-        final int minutes = galleryNow.difference(signedAt).inMinutes;
-        expect(text, endsWith('version signed $minutes min ago.'));
-      }
     }
   });
 }

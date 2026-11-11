@@ -285,16 +285,5 @@ String describeChangeSummary({
   return parts.join(' ');
 }
 
-String describeKeptVersion(WorkflowSignature? signature, DateTime now) {
-  if (signature == null) {
-    return 'Until then, runners cannot run it.';
-  }
-
-  final DateTime? signedAt = signature.signedAt;
-  if (signedAt == null) {
-    return 'Until then, runners keep using the signed version.';
-  }
-
-  final String since = lowercaseFirstLetter(describeTimeSince(signedAt, now));
-  return 'Until then, runners keep using the version signed $since.';
-}
+const String pendingChangeBlocksRunsText =
+    'Until then, runners cannot run it.';

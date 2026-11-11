@@ -50,18 +50,6 @@ String _describeExpectedChangeSummary(WorkflowChange change) {
   return parts.join(' ');
 }
 
-String _describeExpectedKeptVersion(WorkflowSignature? signature) {
-  if (signature == null) {
-    return 'Until then, runners cannot run it.';
-  }
-  final DateTime? signedAt = signature.signedAt;
-  if (signedAt == null) {
-    return 'Until then, runners keep using the signed version.';
-  }
-  final int minutes = galleryNow.difference(signedAt).inMinutes;
-  return 'Until then, runners keep using the version signed $minutes min ago.';
-}
-
 void main() {
   test('test_workflow_change_screen_constructor_property_keeps_every_'
       'field', () {
@@ -188,10 +176,7 @@ void main() {
       }
 
       expect(_readSummary(tester), _describeExpectedChangeSummary(change));
-      expect(
-        find.text(_describeExpectedKeptVersion(page.workflow.signature)),
-        findsOneWidget,
-      );
+      expect(find.text(pendingChangeBlocksRunsText), findsOneWidget);
     }
   });
 

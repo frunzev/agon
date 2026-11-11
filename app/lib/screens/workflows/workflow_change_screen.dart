@@ -126,11 +126,11 @@ class _WorkflowChangeScreenState extends State<WorkflowChangeScreen> {
             ),
           ],
         ),
-        NoticeBanner(
+        const NoticeBanner(
           tone: BannerTone.attention,
           icon: AppIconKind.alert,
           title: "This version won't run until you sign it",
-          body: <Widget>[Text(describeKeptVersion(workflow.signature, now))],
+          body: <Widget>[Text(pendingChangeBlocksRunsText)],
         ),
         SplitLayout(
           start: PageSection(

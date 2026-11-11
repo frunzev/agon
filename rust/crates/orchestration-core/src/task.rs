@@ -67,7 +67,9 @@ pub struct Task {
     pub created_at: DateTime<Utc>,
 }
 
-#[allow(clippy::unnecessary_wraps)]
+const PLACE_OF_TASKS_SAVED_BEFORE_PLACES: Option<AgentPlace> =
+    Some(AgentPlace::LocalProcess);
+
 const fn place_of_tasks_saved_before_places() -> Option<AgentPlace> {
-    Some(AgentPlace::LocalProcess)
+    PLACE_OF_TASKS_SAVED_BEFORE_PLACES
 }

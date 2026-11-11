@@ -1,10 +1,9 @@
 import 'dart:ffi';
 
-import 'package:ffi/ffi.dart';
-
 import 'package:agent_orchestration/bridge/native/native_library_opening.dart';
 import 'package:agent_orchestration/bridge/native/native_library_source.dart';
 import 'package:agent_orchestration/bridge/native/node_entry_point.dart';
+import 'package:ffi/ffi.dart';
 
 typedef NodeTextFunction = Pointer<Utf8> Function(Pointer<Utf8> input);
 

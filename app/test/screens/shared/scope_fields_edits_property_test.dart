@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
@@ -10,6 +7,8 @@ import 'package:agent_orchestration/screens/shared/scope_fields.dart';
 import 'package:agent_orchestration/screens/shared/scope_selection.dart';
 import 'package:agent_orchestration/widgets/forms/removable_tag.dart';
 import 'package:agent_orchestration/widgets/forms/tag_input_field.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/random_scope_catalogs.dart';

@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/screens/task_run/run_conversation_panel.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/random_panel_scenes.dart';

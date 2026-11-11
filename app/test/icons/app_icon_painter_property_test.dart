@@ -1,13 +1,12 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/icons/app_icon_painter.dart';
 import 'package:agent_orchestration/icons/icon_path_parser.dart';
 import 'package:agent_orchestration/icons/icon_shape.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import 'support/random_icon_paths.dart';
@@ -161,9 +160,8 @@ void main() {
       expect(canvas.calls.last, 'restore');
       expect(canvas.scales, <double>[scale]);
       for (final Path path in canvas.paths) {
-        final Rect scaledBounds = measureDrawnBounds(
-          path,
-        ).inflate(AppSizes.iconStroke / 2);
+        final Rect scaledBounds = measureDrawnBounds(path)
+            .inflate(AppSizes.iconStroke / 2);
         expect(scaledBounds.left * scale, greaterThan(-_boundsTolerance));
         expect(scaledBounds.top * scale, greaterThan(-_boundsTolerance));
         final double farthestEdge = size.shortestSide + _boundsTolerance;
@@ -259,7 +257,12 @@ void main() {
 
       final Rect bounds = buildIconShapePath(shape).getBounds();
 
-      final Rect expected = Rect.fromLTWH(shape.left, shape.top, width, height);
+      final Rect expected = Rect.fromLTWH(
+        shape.left,
+        shape.top,
+        width,
+        height,
+      );
       expect(bounds.left, closeTo(expected.left, _boundsTolerance));
       expect(bounds.top, closeTo(expected.top, _boundsTolerance));
       expect(bounds.right, closeTo(expected.right, _boundsTolerance));

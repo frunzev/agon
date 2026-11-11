@@ -1,13 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/screens/task_run/shown_step.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
-import '../../support/random_inputs.dart';
 import '../../data/rules/support/random_progress_runs.dart';
+import '../../support/random_inputs.dart';
 import 'support/timed_run_steps.dart';
 
 const String _unknownStepName = '\u0000no such step';

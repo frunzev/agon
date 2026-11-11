@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-
 import 'package:agent_orchestration/data/models/agent_login.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
@@ -13,6 +11,7 @@ import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/blinking_cursor.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
+import 'package:flutter/material.dart';
 
 const String _enterKey = '\r';
 

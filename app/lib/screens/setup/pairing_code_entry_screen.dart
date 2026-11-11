@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/qr_code_scanner.dart';
@@ -18,6 +16,7 @@ import 'package:agent_orchestration/theme/code_tracking.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/forms/labelled_text_field.dart';
 import 'package:agent_orchestration/widgets/setup_panel.dart';
+import 'package:flutter/material.dart';
 
 const String noOtherDevicesText =
     'No other devices yet? Make this computer the server, then pair your '

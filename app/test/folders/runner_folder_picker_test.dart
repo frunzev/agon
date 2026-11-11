@@ -1,13 +1,12 @@
 import 'dart:io';
 import 'dart:math';
 
-import 'package:flutter/services.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/folder_picker.dart';
 import 'package:agent_orchestration/folders/folder_picker_choice.dart';
 import 'package:agent_orchestration/folders/platform_folder_picker.dart';
 import 'package:agent_orchestration/folders/runner_folder_picker.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 

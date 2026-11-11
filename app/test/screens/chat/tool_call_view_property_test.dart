@@ -1,13 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/tool_activity.dart';
 import 'package:agent_orchestration/screens/chat/file_change_view.dart';
 import 'package:agent_orchestration/screens/chat/tool_call_view.dart';
 import 'package:agent_orchestration/screens/chat/tool_text_block.dart';
 import 'package:agent_orchestration/screens/task_run/step_conversation_entries.dart';
 import 'package:agent_orchestration/widgets/log_block.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/long_tool_texts.dart';

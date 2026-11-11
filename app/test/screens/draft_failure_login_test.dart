@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -12,14 +10,15 @@ import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/form_finders.dart';
 import '../support/random_inputs.dart';
+import '../support/runner_memberships.dart';
 import '../support/sample_runners.dart';
 import '../support/scripted_item_draft_repository.dart';
 import 'new_items/new_item_harness.dart';
-import '../support/runner_memberships.dart';
 
 const DeviceId _thisDeviceId = GalleryDeviceIds.airLaptop;
 const DeviceId _otherRunnerId = GalleryDeviceIds.macStudio;

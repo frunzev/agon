@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
@@ -10,6 +8,7 @@ import 'package:agent_orchestration/widgets/app_dialog.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
 import 'package:agent_orchestration/widgets/fact_list.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
+import 'package:flutter/material.dart';
 
 const String approveDecisionLabel = 'Approve';
 const String denyDecisionLabel = 'Deny';

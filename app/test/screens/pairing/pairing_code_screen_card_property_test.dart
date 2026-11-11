@@ -1,15 +1,14 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/presentation/device_text.dart';
 import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
+import 'package:agent_orchestration/presentation/device_text.dart';
 import 'package:agent_orchestration/screens/pairing.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';

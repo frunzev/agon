@@ -1,9 +1,8 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/theme/app_typography.dart';
 
 import 'markdown_view_inputs.dart';
 

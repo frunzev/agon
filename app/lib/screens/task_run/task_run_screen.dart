@@ -1,5 +1,3 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -38,6 +36,7 @@ import 'package:agent_orchestration/theme/page_metrics.dart';
 import 'package:agent_orchestration/widgets/fact_list.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 import 'package:agent_orchestration/windows/run_window_opener.dart';
+import 'package:flutter/widgets.dart';
 
 const String _sendLabel = 'Send';
 

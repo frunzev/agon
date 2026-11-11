@@ -1,6 +1,3 @@
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
@@ -13,14 +10,16 @@ import 'package:agent_orchestration/presentation/agent_place_text.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/runner_memberships.dart';
 import '../../support/server_group_repositories.dart';
 import '../support/planned_refusal.dart';
 import '../support/refused_action_properties.dart';
 import '../support/refusing_place_repositories.dart';
 import '../support/refusing_work_repositories.dart';
-import '../../support/runner_memberships.dart';
 
 const SectionRoute _devicesRoute = SectionRoute(AppSection.devices);
 

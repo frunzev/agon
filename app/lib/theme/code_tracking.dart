@@ -1,6 +1,5 @@
-import 'package:flutter/painting.dart';
-
 import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:flutter/painting.dart';
 
 double codeLetterSpacingFor({
   required TextScaler textScaler,

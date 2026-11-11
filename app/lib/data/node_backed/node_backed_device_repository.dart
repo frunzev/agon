@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
@@ -19,6 +17,7 @@ import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:flutter/foundation.dart';
 
 const String _deviceKind = 'device';
 const String _thisDeviceMissingProblem =

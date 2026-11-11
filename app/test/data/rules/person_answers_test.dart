@@ -1,8 +1,7 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/rules/person_answers.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';

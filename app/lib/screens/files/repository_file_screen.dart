@@ -1,12 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/data/repository/file_repository.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
+import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/screens/files/branch_choice.dart';
 import 'package:agent_orchestration/screens/files/file_content_view.dart';
@@ -17,7 +15,6 @@ import 'package:agent_orchestration/screens/files/file_tree_view.dart';
 import 'package:agent_orchestration/screens/files/files_page_parts.dart';
 import 'package:agent_orchestration/screens/files/path_breadcrumb.dart';
 import 'package:agent_orchestration/screens/files/repository_file_paths.dart';
-import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
@@ -26,6 +23,8 @@ import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/widgets/split_layout.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 const String copyPathLabel = 'Copy path';
 

@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../bridge/support/random_moments.dart';
 import '../support/random_device_records.dart';

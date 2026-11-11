@@ -1,13 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/route_line_painter.dart';
+import 'package:flutter/widgets.dart';
 
 class RouteLine extends StatelessWidget {
   const RouteLine({

@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -11,6 +8,8 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/runner_target_text.dart';
 import 'package:agent_orchestration/presentation/step_round_text.dart';
 import 'package:agent_orchestration/screens/task_run/run_steps_section.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/random_shown_runs.dart';

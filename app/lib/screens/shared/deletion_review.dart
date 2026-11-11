@@ -1,6 +1,3 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/shared/delete_confirmation_dialog.dart';
@@ -10,6 +7,8 @@ import 'package:agent_orchestration/screens/task_form/submit_refusal.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_dialog.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 typedef RecordDeletion = Future<void> Function();
 

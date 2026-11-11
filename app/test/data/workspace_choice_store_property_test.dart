@@ -1,11 +1,10 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/workspace_choice_store.dart';
 import 'package:agent_orchestration/storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../bridge/support/hostile_texts.dart';
 import '../support/memory_workspace_choice_store.dart';
@@ -128,9 +127,8 @@ void main() {
       });
       final WorkspaceId saved = _randomWorkspaceId(random);
 
-      await const SharedPreferencesWorkspaceChoiceStore().saveChosenWorkspaceId(
-        saved,
-      );
+      await const SharedPreferencesWorkspaceChoiceStore()
+          .saveChosenWorkspaceId(saved);
       final WorkspaceId? readByNewStore =
           await const SharedPreferencesWorkspaceChoiceStore()
               .readChosenWorkspaceId();

@@ -1,6 +1,5 @@
-import 'package:shared_preferences/shared_preferences.dart';
-
 import 'package:agent_orchestration/background/start_at_login_choice_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const String _startAtLoginChosenKey = 'is_start_at_login_chosen';
 const bool _isStartAtLoginChosenBeforeAnyChoice = true;

@@ -1,11 +1,10 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/shell/problem_messenger.dart';
 import 'package:agent_orchestration/startup/node_startup.dart';
 import 'package:agent_orchestration/windows/app_window_content.dart';
 import 'package:agent_orchestration/windows/app_window_list.dart';
 import 'package:agent_orchestration/windows/native_windows.dart';
 import 'package:agent_orchestration/windows/open_app_window.dart';
+import 'package:flutter/widgets.dart';
 
 class AppWindowsHost extends StatelessWidget {
   const AppWindowsHost({

@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import 'package:agent_orchestration/bridge/codecs/agent_login_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/commands/agent_login_commands.dart'
@@ -12,6 +10,7 @@ import 'package:agent_orchestration/data/node_backed/fetch_sequence.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/node_backed/node_command_execution.dart';
 import 'package:agent_orchestration/data/repository/agent_login_repository.dart';
+import 'package:flutter/foundation.dart';
 
 final class NodeBackedAgentLoginRepository extends ChangeNotifier
     implements AgentLoginRepository {

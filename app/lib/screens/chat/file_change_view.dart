@@ -1,5 +1,3 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/data/models/diff_line.dart';
 import 'package:agent_orchestration/data/models/tool_activity.dart';
 import 'package:agent_orchestration/data/rules/document_line_diff.dart';
@@ -9,6 +7,7 @@ import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
+import 'package:flutter/widgets.dart';
 
 final TextStyle _pathStyle = AppTextStyles.small
     .merge(AppTextStyles.monospace)

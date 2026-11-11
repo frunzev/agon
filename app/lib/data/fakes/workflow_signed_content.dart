@@ -1,9 +1,8 @@
-import 'package:flutter/foundation.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/workflow_graph.dart';
+import 'package:flutter/foundation.dart';
 
 const String _unsignedEditSummary = 'Changed since it was signed';
 const List<int> _fakeSignature = <int>[0];

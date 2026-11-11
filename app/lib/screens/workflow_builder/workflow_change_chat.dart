@@ -1,9 +1,8 @@
-import 'package:flutter/foundation.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
+import 'package:flutter/foundation.dart';
 
 const String draftedWorkflowGreeting =
     'I drafted this from your description. Check each agent before you '
@@ -17,12 +16,11 @@ const String _blankRequestProblem = 'Say what the agent should change';
 const String _busyProblem = 'The agent is still changing the workflow';
 const AgentKind _firstAgent = AgentKind.claudeCode;
 
-typedef WorkflowChangeRequest =
-    Future<Workflow> Function(
-      WorkflowId workflowId,
-      String request,
-      AgentKind agent,
-    );
+typedef WorkflowChangeRequest = Future<Workflow> Function(
+  WorkflowId workflowId,
+  String request,
+  AgentKind agent,
+);
 
 sealed class WorkflowChatMessage {
   const WorkflowChatMessage(this.text);
@@ -48,9 +46,11 @@ final class WorkflowChangeChat extends ChangeNotifier {
     required WorkflowChangeRequest changeWorkflow,
   }) : _workflowId = workflowId,
        _changeWorkflow = changeWorkflow,
-       _messages = List<WorkflowChatMessage>.unmodifiable(<WorkflowChatMessage>[
-         AgentMessage(agent: _firstAgent, text: greeting),
-       ]);
+       _messages = List<WorkflowChatMessage>.unmodifiable(
+         <WorkflowChatMessage>[
+           AgentMessage(agent: _firstAgent, text: greeting),
+         ],
+       );
 
   final WorkflowId _workflowId;
   final WorkflowChangeRequest _changeWorkflow;

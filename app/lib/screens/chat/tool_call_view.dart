@@ -1,5 +1,3 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/data/models/tool_activity.dart';
 import 'package:agent_orchestration/screens/chat/chat_message_views.dart';
 import 'package:agent_orchestration/screens/chat/file_change_view.dart';
@@ -8,6 +6,7 @@ import 'package:agent_orchestration/screens/task_run/step_conversation_entries.d
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 import 'package:agent_orchestration/widgets/log_block.dart';
+import 'package:flutter/widgets.dart';
 
 const EdgeInsets _detailsIndent = EdgeInsets.only(
   left: AppSizes.iconSmall + AppSpacing.space2,

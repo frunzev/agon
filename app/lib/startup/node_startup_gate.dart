@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/startup/forgotten_device_problem.dart';
 import 'package:agent_orchestration/startup/hosting_problem.dart';
@@ -7,6 +5,7 @@ import 'package:agent_orchestration/startup/node_app_start.dart';
 import 'package:agent_orchestration/startup/node_startup.dart';
 import 'package:agent_orchestration/startup/startup_pages.dart';
 import 'package:agent_orchestration/startup/startup_stage.dart';
+import 'package:flutter/material.dart';
 
 typedef StartedAppBuilder = Widget Function(StartedApp started);
 

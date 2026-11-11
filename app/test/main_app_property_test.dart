@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_shell.dart';
@@ -10,6 +7,8 @@ import 'package:agent_orchestration/shell/problem_messenger.dart';
 import 'package:agent_orchestration/startup/app_startup_choice.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
 import 'package:agent_orchestration/startup/node_startup.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'support/app_harness.dart';
 import 'support/main_wiring_harness.dart';

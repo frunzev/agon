@@ -1,12 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/data/repository/file_repository.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
+import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/screens/files/branch_choice.dart';
 import 'package:agent_orchestration/screens/files/file_pickers.dart';
@@ -15,13 +14,13 @@ import 'package:agent_orchestration/screens/files/file_tree_view.dart';
 import 'package:agent_orchestration/screens/files/files_page_parts.dart';
 import 'package:agent_orchestration/screens/files/no_runner_view.dart';
 import 'package:agent_orchestration/screens/files/readme_column.dart';
-import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/split_layout.dart';
+import 'package:flutter/material.dart';
 
 const String _rootFolder = '';
 

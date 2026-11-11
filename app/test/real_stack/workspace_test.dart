@@ -1,10 +1,9 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart' as node;
 import 'package:agent_orchestration/bridge/commands/device_commands.dart'
     as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/workspace_device_finders.dart';
 import 'support/real_stack.dart';

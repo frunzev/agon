@@ -1,7 +1,6 @@
-import 'package:flutter/services.dart';
-
 import 'package:agent_orchestration/windows/app_window_list.dart';
 import 'package:agent_orchestration/windows/window_channel.dart';
+import 'package:flutter/services.dart';
 
 const String openNewWindowMethod = 'openNewWindow';
 const String reopenMethod = 'reopen';

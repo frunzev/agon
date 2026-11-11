@@ -1,5 +1,3 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/approval_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/repository_file_values.dart'
@@ -8,6 +6,7 @@ import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
 import 'package:agent_orchestration/presentation/kept_branch_text.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/form_finders.dart';
 import 'support/real_stack.dart';

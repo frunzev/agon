@@ -1,13 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes/fake_workflow_checks.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
 import '../../support/rule_title_white_space_table.dart';
-
 
 void main() {
   final RuleTitleWhiteSpaceTable table = readRuleTitleWhiteSpaceTable();

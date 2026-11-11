@@ -1,15 +1,14 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/library_values.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/arbitrary_json.dart';
-import '../support/random_moments.dart';
 import '../support/random_catalog_json.dart';
+import '../support/random_moments.dart';
 
 const String _historyField = 'history';
 const String _addedAtField = 'added_at';

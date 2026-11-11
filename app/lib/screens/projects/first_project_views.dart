@@ -1,11 +1,10 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/screens/task_form/submit_refusal.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/notice_banner.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
+import 'package:flutter/widgets.dart';
 
 const String firstProjectPageTitle = 'First project';
 const String makeFirstProjectLabel = 'Make a project';

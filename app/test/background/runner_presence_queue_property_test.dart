@@ -1,11 +1,10 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/background/login_item.dart';
 import 'package:agent_orchestration/background/runner_presence.dart';
 import 'package:agent_orchestration/data/models/device.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/memory_start_at_login_choice_store.dart';
 import '../support/random_inputs.dart';

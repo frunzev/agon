@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -37,6 +35,7 @@ import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
 import 'package:agent_orchestration/widgets/split_layout.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
+import 'package:flutter/widgets.dart';
 
 const String _pauseLabel = 'Pause new runs';
 const String _resumeLabel = 'Resume new runs';

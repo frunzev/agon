@@ -1,5 +1,3 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -7,6 +5,7 @@ import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/forms/choice_list_field.dart';
 import 'package:agent_orchestration/widgets/setup_panel.dart';
+import 'package:flutter/widgets.dart';
 
 ChoiceOption<DeviceRole> describeSetupRoleChoice({
   required DeviceRole role,

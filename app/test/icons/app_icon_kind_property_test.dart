@@ -1,12 +1,11 @@
 import 'dart:io';
 import 'dart:ui';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/icons/app_icon_painter.dart';
 import 'package:agent_orchestration/icons/icon_shape.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'support/random_icon_paths.dart';
 
@@ -107,9 +106,8 @@ void main() {
       expect(kind.shapes, isNotEmpty, reason: kind.name);
       for (final IconShape shape in kind.shapes) {
         final Path path = buildIconShapePath(shape);
-        final Rect drawn = measureDrawnBounds(
-          path,
-        ).inflate(AppSizes.iconStroke / 2);
+        final Rect drawn = measureDrawnBounds(path)
+            .inflate(AppSizes.iconStroke / 2);
 
         expect(path.computeMetrics().isEmpty, isFalse, reason: kind.name);
         expect(drawn.left, greaterThan(-_boundsTolerance), reason: kind.name);

@@ -1,11 +1,10 @@
 import 'dart:math';
 import 'dart:ui' show Tristate;
 
+import 'package:agent_orchestration/screens/files/file_tree_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/screens/files/file_tree_view.dart';
 
 import '../../support/random_inputs.dart';
 import 'file_tree_row_inputs.dart';

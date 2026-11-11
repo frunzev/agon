@@ -1,8 +1,7 @@
 import 'dart:io';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_pairing.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 const String _nodeWordListPath =
     '../rust/crates/orchestration-security/src/pairing/word_list.rs';

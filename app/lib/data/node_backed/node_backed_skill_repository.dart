@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/library_values.dart' as node;
 import 'package:agent_orchestration/bridge/commands/library_commands.dart'
@@ -15,6 +13,7 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/skill_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/skill_names.dart';
+import 'package:flutter/foundation.dart';
 
 const String _skillKind = 'skill';
 const Set<node.ChangeArea> _skillAreas = <node.ChangeArea>{

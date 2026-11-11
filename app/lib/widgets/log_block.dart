@@ -1,9 +1,8 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/blinking_cursor.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
+import 'package:flutter/widgets.dart';
 
 const String _timeSeparator = ' ';
 

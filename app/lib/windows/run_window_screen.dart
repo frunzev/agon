@@ -1,5 +1,3 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -11,6 +9,7 @@ import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
 import 'package:agent_orchestration/windows/keep_on_top_button.dart';
 import 'package:agent_orchestration/windows/native_windows.dart';
+import 'package:flutter/widgets.dart';
 
 const String _deletedRunTitle = 'This run was deleted';
 const String _deletedRunMessage = 'Close this window to go on.';

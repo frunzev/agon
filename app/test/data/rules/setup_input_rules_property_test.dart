@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/rules/naming.dart';
 import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
@@ -190,10 +189,7 @@ void main() {
       if (workspaceProblem == null) {
         expect(failure, isNull);
       } else {
-        expect(
-          (failure! as PeopleFacingRefusal).message,
-          workspaceProblem,
-        );
+        expect((failure! as PeopleFacingRefusal).message, workspaceProblem);
       }
     }
   });

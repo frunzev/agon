@@ -1,6 +1,5 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/windows/native_windows.dart';
+import 'package:flutter/widgets.dart';
 
 final class RecordingOnTopSwitch implements OnTopSwitch {
   bool isKeptOnTop = false;

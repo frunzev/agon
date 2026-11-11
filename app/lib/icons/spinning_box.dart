@@ -1,6 +1,5 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:flutter/widgets.dart';
 
 class SpinningBox extends StatefulWidget {
   const SpinningBox({required this.child, super.key});

@@ -1,11 +1,10 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_device_records.dart';
 import '../../support/random_inputs.dart';

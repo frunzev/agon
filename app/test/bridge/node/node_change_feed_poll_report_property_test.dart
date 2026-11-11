@@ -1,11 +1,10 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/change_values.dart';
 import 'package:agent_orchestration/bridge/node/node_change_feed.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/random_account_json.dart';

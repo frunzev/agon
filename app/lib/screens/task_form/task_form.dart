@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
@@ -25,6 +23,7 @@ import 'package:agent_orchestration/widgets/forms/field_problem_text.dart';
 import 'package:agent_orchestration/widgets/forms/form_action.dart';
 import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 import 'package:agent_orchestration/widgets/forms/select_field.dart';
+import 'package:flutter/material.dart';
 
 const int _detailsMinimumLines = 3;
 const int _detailsMaximumLines = 8;

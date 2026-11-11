@@ -1,8 +1,7 @@
-import 'package:flutter/painting.dart';
-
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/dense_font_size.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
+import 'package:flutter/painting.dart';
 
 class DenseTextScaler extends TextScaler {
   const DenseTextScaler({required this.platformTextScaler});

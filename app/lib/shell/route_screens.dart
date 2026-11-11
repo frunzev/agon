@@ -1,5 +1,3 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/screens/workflows/new_workflow_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -13,6 +11,7 @@ import 'package:agent_orchestration/shell/section_route_screens.dart';
 import 'package:agent_orchestration/shell/task_route_screens.dart';
 import 'package:agent_orchestration/shell/workflow_route_screens.dart';
 import 'package:agent_orchestration/windows/run_window_opener.dart';
+import 'package:flutter/widgets.dart';
 
 bool _startsNewWork(AppRoute route) {
   if (route is ItemDraftingRoute) {

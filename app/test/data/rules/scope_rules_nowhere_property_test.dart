@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/rules/scope_rules.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
@@ -65,9 +64,8 @@ void main() {
     final Random random = seededRandom(51202);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final WorkspaceScope workspaces = randomScopeOrNowhere(
-        random,
-      ).workspaces;
+      final WorkspaceScope workspaces = randomScopeOrNowhere(random)
+          .workspaces;
       final WorkspaceId queried = WorkspaceId(randomHostileText(random));
 
       if (listsNoWorkspace(workspaces)) {

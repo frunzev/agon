@@ -1,5 +1,3 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/screens/files/file_pickers.dart';
 import 'package:agent_orchestration/screens/files/file_source_status.dart';
@@ -8,6 +6,7 @@ import 'package:agent_orchestration/widgets/gaps.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
+import 'package:flutter/widgets.dart';
 
 const String filesPageTitle = 'Files';
 const String _filesPageSummary = 'Read only';

@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/fakes/current_workspace_records.dart';
@@ -14,6 +12,7 @@ import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/scope_cleanup.dart';
 import 'package:agent_orchestration/data/rules/skill_names.dart';
 import 'package:agent_orchestration/data/rules/skill_undo.dart';
+import 'package:flutter/foundation.dart';
 
 const String _skillKind = 'skill';
 const String _createdSkillPrefix = 'created-skill-';

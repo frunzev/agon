@@ -1,7 +1,6 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/presentation/approval_policy_text.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('test_describe_approval_policy_title_property_auto_or_ask_me', () {

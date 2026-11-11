@@ -1,9 +1,8 @@
 import 'dart:io';
 
+import 'package:agent_orchestration/folders/runner_folder_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/folders/runner_folder_picker.dart';
 
 const MethodChannel fileSelectorChannel = MethodChannel(
   'plugins.flutter.io/file_selector',

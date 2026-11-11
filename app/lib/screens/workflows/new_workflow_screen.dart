@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 import 'package:agent_orchestration/data/models/workflow_draft.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/screens/new_items/item_request_view.dart';
@@ -11,6 +9,7 @@ import 'package:agent_orchestration/theme/field_padding.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
+import 'package:flutter/material.dart';
 
 const String newWorkflowTitle = 'New workflow';
 const String workflowQuestion = 'What should this workflow do?';

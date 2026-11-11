@@ -1,8 +1,7 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/windows/native_windows.dart';
+import 'package:flutter/widgets.dart';
 
 const String keepOnTopLabel = 'Keep on top';
 const String stopKeepingOnTopLabel = 'Stop keeping on top';

@@ -1,10 +1,9 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/approval_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/approval_views.dart' as node;
 import 'package:agent_orchestration/bridge/commands/approval_commands.dart'
     as node;
+import 'package:flutter_test/flutter_test.dart';
 
 import 'real_stack.dart';
 import 'stack_waiting.dart';

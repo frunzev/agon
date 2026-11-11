@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/item_draft.dart';
@@ -13,13 +11,14 @@ import 'package:agent_orchestration/screens/new_items/draft_review.dart';
 import 'package:agent_orchestration/screens/new_items/work_draft_review.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
 import 'draft_record_fields.dart';
+import 'new_item_harness.dart';
 import 'random_drafts.dart';
 import 'work_draft_form_scene.dart';
-import 'new_item_harness.dart';
 import 'work_draft_support.dart';
 
 const List<String> _blankTitles = <String>['', ' ', '\t', '\n', '\u3000'];

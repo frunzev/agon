@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
@@ -10,6 +7,8 @@ import 'package:agent_orchestration/screens/devices/add_workspace_device_dialog.
 import 'package:agent_orchestration/screens/devices/devices_screen.dart';
 import 'package:agent_orchestration/screens/devices/revoke_device_dialog.dart';
 import 'package:agent_orchestration/screens/devices/runner_notices.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_device_records.dart';

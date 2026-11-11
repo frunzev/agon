@@ -1,9 +1,8 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../../bridge/support/wire_name_checks.dart';
 import '../../../support/random_inputs.dart';

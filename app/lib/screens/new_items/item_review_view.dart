@@ -1,5 +1,3 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/screens/new_items/change_request_composer.dart';
 import 'package:agent_orchestration/screens/new_items/draft_approval.dart';
@@ -12,6 +10,7 @@ import 'package:agent_orchestration/widgets/gaps.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/notice_banner.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
+import 'package:flutter/widgets.dart';
 
 class ItemReviewView extends StatelessWidget {
   const ItemReviewView({

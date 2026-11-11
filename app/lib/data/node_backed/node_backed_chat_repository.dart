@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import 'package:agent_orchestration/bridge/codecs/run_chat_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/commands/run_commands.dart' as node;
@@ -7,13 +5,14 @@ import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/chat_repository.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/run_conversation.dart';
 import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
+import 'package:flutter/foundation.dart';
 
 const String _emptyMessageProblem = 'Write a message first';
 

@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes/record_lists.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
@@ -10,6 +8,7 @@ import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/rules/run_conversation.dart';
 import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
+import 'package:flutter/foundation.dart';
 
 const String _conversationKind = 'conversation';
 

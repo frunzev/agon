@@ -1,5 +1,3 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/approval_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/device_values.dart' as node;
@@ -12,6 +10,7 @@ import 'package:agent_orchestration/bridge/commands/workflow_commands.dart'
     as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'support/real_stack.dart';
 import 'support/stack_navigation.dart';

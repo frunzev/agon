@@ -1,7 +1,6 @@
+import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/theme/app_colors.dart';
 
 import '../../support/app_harness.dart';
 import 'file_screen_steps.dart';

@@ -1,8 +1,7 @@
-import 'package:flutter/foundation.dart';
-
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
+import 'package:flutter/foundation.dart';
 
 const String noShowingPairingCode = 'No pairing code is showing';
 const String noDeviceWaitingToPair = 'No device is waiting to be paired';

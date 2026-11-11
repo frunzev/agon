@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/rail_link.dart';
 import 'package:agent_orchestration/shell/rail_workspace_header.dart';
@@ -8,6 +6,7 @@ import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 import 'package:agent_orchestration/widgets/selection.dart';
+import 'package:flutter/material.dart';
 
 class SideRail extends StatelessWidget {
   const SideRail({

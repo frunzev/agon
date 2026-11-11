@@ -1,9 +1,8 @@
-import 'package:flutter/foundation.dart';
-
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
+import 'package:flutter/foundation.dart';
 
 enum AgentKind {
   claudeCode('Claude Code'),

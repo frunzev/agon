@@ -1,6 +1,3 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/folder_picker.dart';
 import 'package:agent_orchestration/folders/new_projects_folder.dart';
@@ -14,6 +11,8 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 FolderPicker? _findFolderPickerForThisPlatform(AppDependencies dependencies) {
   if (!canChooseFolders(defaultTargetPlatform)) {

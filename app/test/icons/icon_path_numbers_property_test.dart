@@ -1,9 +1,8 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/icons/icon_path_parser.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import 'support/random_icon_paths.dart';
@@ -132,8 +131,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final String letter = pickOne(random, <String>['M', 'm', 'L', 'l']);
       final int count = 1 + 2 * random.nextInt(_mostExtraPairs);
-      final String pathData =
-          'M0 0$letter${_spellGridNumbers(random, count)}';
+      final String pathData = 'M0 0$letter${_spellGridNumbers(random, count)}';
 
       expect(
         () => parseIconPath(pathData),

@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
@@ -8,6 +6,7 @@ import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
+import 'package:flutter/material.dart';
 
 Future<DeviceId?> showAddWorkspaceDeviceDialog({
   required BuildContext context,

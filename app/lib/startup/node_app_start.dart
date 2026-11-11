@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-
 import 'package:agent_orchestration/background/platform_runner_presence.dart';
 import 'package:agent_orchestration/background/runner_presence.dart';
 import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
@@ -21,6 +19,7 @@ import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/startup/hosting_problem.dart';
 import 'package:agent_orchestration/startup/local_node_start.dart';
 import 'package:agent_orchestration/storage.dart';
+import 'package:flutter/foundation.dart';
 
 final class StartedApp {
   const StartedApp({required this.dependencies, required this.navigation});

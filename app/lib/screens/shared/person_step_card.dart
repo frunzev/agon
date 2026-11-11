@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/repository/person_step_repository.dart';
@@ -14,6 +12,7 @@ import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/forms/message_field.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
+import 'package:flutter/material.dart';
 
 const String whatCameInLabel = 'What came in';
 const String writtenAnswerHint = 'Or write an answer';

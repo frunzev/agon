@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/connection_rules.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
@@ -8,6 +6,7 @@ import 'package:agent_orchestration/widgets/forms/field_problem_text.dart';
 import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 import 'package:agent_orchestration/widgets/forms/select_entry.dart';
 import 'package:agent_orchestration/widgets/forms/select_field.dart';
+import 'package:flutter/material.dart';
 
 const String outcomeLabel = 'Outcome';
 const String roundsLabel = 'Rounds';

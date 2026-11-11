@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
-
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:flutter/material.dart';
 
 const String addAgentLabel = 'Add agent';
 const String addPersonStepLabel = 'Add a person step';

@@ -1,8 +1,6 @@
 import 'dart:io';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/commands/account_commands.dart';
 import 'package:agent_orchestration/bridge/commands/device_commands.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
@@ -16,6 +14,7 @@ import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/startup/forgotten_device_problem.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import 'support/host_node_files.dart';

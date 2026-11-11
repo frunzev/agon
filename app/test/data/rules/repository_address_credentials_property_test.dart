@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/rules/local_folder_address.dart';
 import 'package:agent_orchestration/data/rules/repository_address.dart';
-import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/random_repository_addresses.dart';
@@ -88,9 +87,7 @@ void main() {
       final String canonical = _randomCanonical(random);
       final String extra = pickOne(random, <String>['/more', '/a/b', '']);
       final String short = canonical.substring(0, canonical.lastIndexOf('/'));
-      final String address = extra.isEmpty
-          ? 'u@$short'
-          : 'u@$canonical$extra';
+      final String address = extra.isEmpty ? 'u@$short' : 'u@$canonical$extra';
 
       expect(parseRepositoryAddress(address), isNull, reason: address);
       expect(holdsRepositoryCredentials(address), isFalse, reason: address);
@@ -107,7 +104,10 @@ void main() {
       final String suffixes = '.git' * random.nextInt(3);
       final String padded = '$canonical$suffixes$slashes';
 
-      expect(parseRepositoryAddress(padded), parseRepositoryAddress(canonical));
+      expect(
+        parseRepositoryAddress(padded),
+        parseRepositoryAddress(canonical),
+      );
       expect(holdsRepositoryCredentials('t@$padded'), isTrue, reason: padded);
     }
   });

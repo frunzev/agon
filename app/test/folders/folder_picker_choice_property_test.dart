@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/folder_picker.dart';
 import 'package:agent_orchestration/folders/folder_picker_choice.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import '../support/sample_folder_paths.dart';
@@ -18,16 +17,13 @@ void main() {
     final Random random = seededRandom(91101);
 
     for (final TargetPlatform platform in TargetPlatform.values) {
-      final String chosenFolder = buildTemporaryFolderPath(
-        randomText(random),
-      );
+      final String chosenFolder = buildTemporaryFolderPath(randomText(random));
       final FolderChannels channels = answerBothFolderChannels(
         chosenFolder: chosenFolder,
       );
 
-      final String? answered = await buildPlatformFolderPicker(
-        platform,
-      ).chooseFolder();
+      final String? answered = await buildPlatformFolderPicker(platform)
+          .chooseFolder();
 
       final bool isMacos = platform == TargetPlatform.macOS;
       expect(answered, chosenFolder, reason: platform.name);

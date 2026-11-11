@@ -1,5 +1,3 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
@@ -7,6 +5,7 @@ import 'package:agent_orchestration/screens/projects/project_text.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
+import 'package:flutter/widgets.dart';
 
 const String startedGitNote = 'Started git in this folder';
 

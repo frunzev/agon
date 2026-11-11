@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/models/project.dart';
@@ -13,14 +11,15 @@ import 'package:agent_orchestration/screens/tasks/task_form_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/fake_task_work_links.dart';
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
+import '../../support/runner_memberships.dart';
 import '../../support/scripted_item_draft_repository.dart';
 import 'new_item_harness.dart';
-import '../../support/runner_memberships.dart';
 
 const String _newProjectLabel = 'New project';
 const String _projectQuestion = 'What is this project, and where is its code?';

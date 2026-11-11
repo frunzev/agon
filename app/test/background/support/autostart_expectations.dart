@@ -1,8 +1,7 @@
 import 'dart:io';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/background/xdg_autostart.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/desktop_entry_reading.dart';
 

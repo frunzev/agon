@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/dense_font_size.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 

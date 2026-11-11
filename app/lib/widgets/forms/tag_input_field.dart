@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart';
-
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:agent_orchestration/widgets/forms/removable_tag.dart';
 import 'package:agent_orchestration/widgets/forms/tag_suggestions.dart';
+import 'package:flutter/material.dart';
 
 class TagInputField extends StatefulWidget {
   const TagInputField({

@@ -1,11 +1,10 @@
-import 'package:flutter/foundation.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/data/rules/workflow_edits.dart'
     as workflow_edits;
 import 'package:agent_orchestration/data/rules/workflow_graph.dart';
+import 'package:flutter/foundation.dart';
 
 final class WorkflowDiagramEditor extends ChangeNotifier {
   WorkflowDiagramEditor({

@@ -1,9 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/rules/naming.dart';
 import 'package:agent_orchestration/data/rules/skill_names.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
@@ -26,10 +25,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final String name = randomInvalidSkillName(random);
 
-      expect(
-        () => requireValidSkillName(name),
-        throwsPeopleFacingRefusal,
-      );
+      expect(() => requireValidSkillName(name), throwsPeopleFacingRefusal);
     }
   });
 

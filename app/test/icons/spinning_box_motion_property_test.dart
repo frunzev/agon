@@ -1,9 +1,8 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/icons/spinning_box.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/icons/spinning_box.dart';
 
 import '../support/random_inputs.dart';
 import 'support/spinning_box_harness.dart';

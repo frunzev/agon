@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
@@ -17,6 +15,7 @@ import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/windows/run_window_opener.dart';
+import 'package:flutter/widgets.dart';
 
 const SectionRoute _tasksRoute = SectionRoute(AppSection.tasks);
 const String openInNewWindowLabel = 'Open in new window';

@@ -1,9 +1,8 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/icons/icon_path_parser.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import 'support/random_icon_paths.dart';
@@ -213,12 +212,10 @@ void main() {
       final String prefix = 'M${_point(start)}A$radius $radius 0';
       final String suffix = _point(end);
 
-      final Rect smallClockwise = parseIconPath(
-        '$prefix 0 1 $suffix',
-      ).getBounds();
-      final Rect smallCounterClockwise = parseIconPath(
-        '$prefix 0 0 $suffix',
-      ).getBounds();
+      final Rect smallClockwise = parseIconPath('$prefix 0 1 $suffix')
+          .getBounds();
+      final Rect smallCounterClockwise = parseIconPath('$prefix 0 0 $suffix')
+          .getBounds();
 
       expect(smallClockwise.top, lessThan(start.dy - _geometryTolerance));
       expect(smallClockwise.bottom, closeTo(start.dy, _geometryTolerance));

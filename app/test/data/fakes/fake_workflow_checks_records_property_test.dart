@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes/fake_workflow_checks.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
@@ -115,10 +114,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final String blank = pickOne(random, _blankRequests);
 
-      expect(
-        () => requireChangeRequest(blank),
-        throwsPeopleFacingRefusal,
-      );
+      expect(() => requireChangeRequest(blank), throwsPeopleFacingRefusal);
     }
   });
 

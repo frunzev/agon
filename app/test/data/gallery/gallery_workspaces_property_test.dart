@@ -1,5 +1,3 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
@@ -11,6 +9,7 @@ import 'package:agent_orchestration/data/rules/default_protected_patterns.dart';
 import 'package:agent_orchestration/data/rules/naming.dart';
 import 'package:agent_orchestration/data/rules/repository_address.dart';
 import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'support/gallery_records.dart';
 

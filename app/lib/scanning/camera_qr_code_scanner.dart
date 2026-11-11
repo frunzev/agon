@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
-
 import 'package:agent_orchestration/data/qr_code_scanner.dart';
 import 'package:agent_orchestration/scanning/qr_scanner_page.dart';
+import 'package:flutter/material.dart';
 
 final class CameraQrCodeScanner implements QrCodeScanner {
   const CameraQrCodeScanner();

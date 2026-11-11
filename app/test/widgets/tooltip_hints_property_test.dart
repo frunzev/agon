@@ -1,11 +1,10 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/screens/workflow_builder.dart';
+import 'package:agent_orchestration/widgets/forms/removable_tag.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/screens/workflow_builder.dart';
-import 'package:agent_orchestration/widgets/forms/removable_tag.dart';
 
 import '../support/app_harness.dart';
 import '../support/hovered_cursor.dart';

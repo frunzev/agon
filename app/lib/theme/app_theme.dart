@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
-
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/field_padding.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
+import 'package:flutter/material.dart';
 
 ThemeData buildAppTheme() {
   const ColorScheme colorScheme = ColorScheme.dark(

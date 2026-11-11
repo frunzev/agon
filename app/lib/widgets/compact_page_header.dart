@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
-
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
+import 'package:flutter/material.dart';
 
 const double compactHeaderSingleRowMinimumWidth = 640;
 

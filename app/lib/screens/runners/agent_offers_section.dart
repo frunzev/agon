@@ -1,10 +1,9 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/presentation/agent_place_text.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/forms/check_choice_list_field.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
+import 'package:flutter/widgets.dart';
 
 class AgentOffersSection extends StatelessWidget {
   const AgentOffersSection({

@@ -1,9 +1,8 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/screens/files/markdown_tables.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown/markdown.dart' as markdown;
-
-import 'package:agent_orchestration/screens/files/markdown_tables.dart';
 
 import '../../support/random_inputs.dart';
 

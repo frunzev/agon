@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/rules/schedule_rules.dart';
 import 'package:agent_orchestration/screens/task_form/task_form_values.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/rule_title_white_space_table.dart';

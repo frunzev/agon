@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
-
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:flutter/material.dart';
 
 class RepositoryEntryField extends StatelessWidget {
   const RepositoryEntryField({

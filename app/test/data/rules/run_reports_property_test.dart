@@ -1,15 +1,14 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/rules/run_reports.dart';
 import 'package:agent_orchestration/data/rules/run_step_progress.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/random_moments.dart';
-import '../models/support/random_run_records.dart';
 import '../../support/random_inputs.dart';
+import '../models/support/random_run_records.dart';
 import 'support/random_progress_runs.dart';
 
 bool _isAlreadyFailed(Run run, String stepName) {

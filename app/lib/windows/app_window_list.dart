@@ -1,5 +1,3 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/product_name.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -10,6 +8,7 @@ import 'package:agent_orchestration/windows/app_window_page.dart';
 import 'package:agent_orchestration/windows/native_windows.dart';
 import 'package:agent_orchestration/windows/open_app_window.dart';
 import 'package:agent_orchestration/windows/run_window_opener.dart';
+import 'package:flutter/widgets.dart';
 
 const NativeWindowShape mainWindowShape = NativeWindowShape(
   title: productName,

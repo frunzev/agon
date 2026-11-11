@@ -1,5 +1,3 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
@@ -11,13 +9,14 @@ import 'package:agent_orchestration/presentation/step_text.dart';
 import 'package:agent_orchestration/screens/shared/status_labels.dart';
 import 'package:agent_orchestration/screens/task_run/earlier_rounds_block.dart';
 import 'package:agent_orchestration/screens/task_run/run_notes_section.dart';
+import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/lists/stacked_list_row.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
-import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:flutter/widgets.dart';
 
 const String _separator = ' · ';
 const BoxDecoration _stepListTopBorder = BoxDecoration(

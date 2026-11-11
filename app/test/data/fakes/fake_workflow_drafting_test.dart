@@ -1,16 +1,15 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
-import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
-import 'package:agent_orchestration/data/rules/naming.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/models/workflow_draft.dart';
+import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
+import 'package:agent_orchestration/data/rules/naming.dart';
 import 'package:agent_orchestration/data/rules/workflow_graph.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
@@ -252,28 +251,31 @@ void main() {
     },
   );
 
-  test('test_change_workflow_property_agent_choice_keeps_the_change', () async {
-    final Random random = seededRandom(8410);
+  test(
+    'test_change_workflow_property_agent_choice_keeps_the_change',
+    () async {
+      final Random random = seededRandom(8410);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final String request = 'add ${randomWordPhrase(random)} step';
-      final List<int> agentCounts = <int>[];
+      for (int i = 0; i < propertyIterations; i += 1) {
+        final String request = 'add ${randomWordPhrase(random)} step';
+        final List<int> agentCounts = <int>[];
 
-      for (final AgentKind agent in AgentKind.values) {
-        final FakeWorkflowRepository repository =
-            buildGalleryWorkflowRepository();
-        final Workflow changed = await repository.changeWorkflow(
-          GalleryWorkflowIds.release,
-          request,
-          agent,
-        );
-        agentCounts.add(changed.agents.length);
-        expect(changed.agents.last.task, request);
+        for (final AgentKind agent in AgentKind.values) {
+          final FakeWorkflowRepository repository =
+              buildGalleryWorkflowRepository();
+          final Workflow changed = await repository.changeWorkflow(
+            GalleryWorkflowIds.release,
+            request,
+            agent,
+          );
+          agentCounts.add(changed.agents.length);
+          expect(changed.agents.last.task, request);
+        }
+
+        expect(agentCounts.toSet(), hasLength(1));
       }
-
-      expect(agentCounts.toSet(), hasLength(1));
-    }
-  });
+    },
+  );
 
   test('test_change_workflow_property_refuses_every_blank_request', () async {
     final Random random = seededRandom(8411);

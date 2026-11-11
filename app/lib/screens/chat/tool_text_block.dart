@@ -1,9 +1,8 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
 import 'package:agent_orchestration/widgets/log_block.dart';
+import 'package:flutter/widgets.dart';
 
 class ToolTextBlock extends StatelessWidget {
   const ToolTextBlock({required this.text, required this.tone, super.key});

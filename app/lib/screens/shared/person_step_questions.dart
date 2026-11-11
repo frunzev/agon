@@ -1,5 +1,3 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -14,6 +12,7 @@ import 'package:agent_orchestration/presentation/step_round_text.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/screens/shared/person_step_card.dart';
 import 'package:agent_orchestration/screens/shared/run_label_lookup.dart';
+import 'package:flutter/widgets.dart';
 
 const String _separator = ' · ';
 

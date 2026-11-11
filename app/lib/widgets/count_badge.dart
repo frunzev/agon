@@ -1,8 +1,7 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:flutter/widgets.dart';
 
 const double _badgeExtent = AppSpacing.space4 + AppSpacing.space1;
 

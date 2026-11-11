@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/background/runner_presence.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
@@ -14,6 +12,7 @@ import 'package:agent_orchestration/screens/settings.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/forms/choice_list_field.dart';
 import 'package:agent_orchestration/widgets/tab_strip.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
@@ -239,32 +238,31 @@ void main() {
     },
   );
 
-  testWidgets(
-    'test_build_tab_property_commands_tab_uses_its_data',
-    (WidgetTester tester) async {
-      final Random random = seededRandom(311069);
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final AppDependencies dependencies = buildGalleryDependencies();
-        final Workspace current = dependencies.workspaceRepository
-            .currentWorkspace();
-        final ApprovalPolicy policy = pickOne(random, ApprovalPolicy.values);
-        await dependencies.workspaceRepository.changeApprovalPolicy(
-          workspaceId: current.id,
-          approvalPolicy: policy,
-        );
-        await pumpSettingsScreen(
-          tester,
-          size: randomWindowSize(random),
-          dependencies: dependencies,
-        );
+  testWidgets('test_build_tab_property_commands_tab_uses_its_data', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(311069);
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final AppDependencies dependencies = buildGalleryDependencies();
+      final Workspace current = dependencies.workspaceRepository
+          .currentWorkspace();
+      final ApprovalPolicy policy = pickOne(random, ApprovalPolicy.values);
+      await dependencies.workspaceRepository.changeApprovalPolicy(
+        workspaceId: current.id,
+        approvalPolicy: policy,
+      );
+      await pumpSettingsScreen(
+        tester,
+        size: randomWindowSize(random),
+        dependencies: dependencies,
+      );
 
-        await selectSettingsTab(tester, SettingsTab.commandsAndPushes);
-        final ChoiceListField<ApprovalPolicy> field = tester
-            .widget<ChoiceListField<ApprovalPolicy>>(
-              find.byType(ChoiceListField<ApprovalPolicy>),
-            );
-        expect(field.selected, policy);
-      }
-    },
-  );
+      await selectSettingsTab(tester, SettingsTab.commandsAndPushes);
+      final ChoiceListField<ApprovalPolicy> field = tester
+          .widget<ChoiceListField<ApprovalPolicy>>(
+            find.byType(ChoiceListField<ApprovalPolicy>),
+          );
+      expect(field.selected, policy);
+    }
+  });
 }

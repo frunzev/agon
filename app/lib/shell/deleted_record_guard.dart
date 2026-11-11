@@ -1,11 +1,10 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/route_records.dart';
 import 'package:agent_orchestration/shell/route_screens.dart';
 import 'package:agent_orchestration/windows/run_window_opener.dart';
+import 'package:flutter/widgets.dart';
 
 class DeletedRecordGuard extends StatelessWidget {
   const DeletedRecordGuard({

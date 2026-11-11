@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
@@ -22,6 +20,7 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
+import 'package:flutter/material.dart';
 
 const WorkflowId _unsavedWorkflowId = WorkflowId('unsaved');
 const SectionRoute _workflowsRoute = SectionRoute(AppSection.workflows);

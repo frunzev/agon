@@ -1,11 +1,10 @@
 import 'dart:async';
 
+import 'package:agent_orchestration/windows/native_windows.dart';
+import 'package:agent_orchestration/windows/window_channel.dart';
 import 'package:flutter/src/widgets/_window.dart';
 import 'package:flutter/src/widgets/_window_macos.dart';
 import 'package:flutter/widgets.dart';
-
-import 'package:agent_orchestration/windows/native_windows.dart';
-import 'package:agent_orchestration/windows/window_channel.dart';
 
 const String _keepOnTopMethod = 'keepOnTop';
 const String _stopKeepingOnTopMethod = 'stopKeepingOnTop';

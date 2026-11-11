@@ -1,9 +1,8 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/data/folder_picker.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/screens/projects/repository_entry.dart';
+import 'package:flutter/widgets.dart';
 
 final class ProjectRepositoriesEditor extends ChangeNotifier {
   ProjectRepositoriesEditor({

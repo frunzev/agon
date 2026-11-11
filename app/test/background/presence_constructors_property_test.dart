@@ -1,12 +1,11 @@
 import 'dart:io';
 import 'dart:math';
 
-import 'package:flutter/services.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/background/channel_presence.dart';
 import 'package:agent_orchestration/background/xdg_autostart.dart';
 import 'package:agent_orchestration/background/xdg_autostart_login_item.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import 'support/autostart_expectations.dart';

@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/fakes/fake_workspace_contents.dart';
@@ -14,6 +12,7 @@ import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/default_protected_patterns.dart';
 import 'package:agent_orchestration/data/rules/naming.dart';
 import 'package:agent_orchestration/data/rules/protected_patterns.dart';
+import 'package:flutter/foundation.dart';
 
 const String _workspaceKind = 'workspace';
 const String _createdWorkspacePrefix = 'created-workspace-';

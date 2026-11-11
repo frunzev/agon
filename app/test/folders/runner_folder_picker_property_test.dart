@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter/services.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/folder_picker.dart';
 import 'package:agent_orchestration/folders/runner_folder_picker.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import '../support/sample_folder_paths.dart';
@@ -79,7 +78,10 @@ void main() {
       'runner_and_send_no_arguments', () async {
     final Random random = seededRandom(91304);
 
-    expect(folderChannel.name, readRunnerSwiftConstant(_runnerChannelConstant));
+    expect(
+      folderChannel.name,
+      readRunnerSwiftConstant(_runnerChannelConstant),
+    );
     expect(chooseFolderMethod, readRunnerSwiftConstant(_runnerMethodConstant));
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final FolderChannels channels = answerBothFolderChannels(

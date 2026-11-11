@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
-
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_theme.dart';
 import 'package:agent_orchestration/theme/apply_layout_density.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
+import 'package:flutter/material.dart';
 
 const String retryStartupLabel = 'Try again';
 const String setUpDeviceAgainLabel = 'Set up this device again';

@@ -1,5 +1,3 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/approval_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/device_values.dart' as node;
@@ -14,6 +12,7 @@ import 'package:agent_orchestration/bridge/commands/task_commands.dart'
     as node;
 import 'package:agent_orchestration/bridge/node/runner_settings.dart' as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/form_finders.dart';
 import 'support/real_stack.dart';

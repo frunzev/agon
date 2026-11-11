@@ -1,36 +1,33 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/models/project.dart';
-import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/screens/shared/approval_policy_field.dart';
-import 'package:agent_orchestration/screens/task_form/agent_place_field.dart';
-import 'package:agent_orchestration/screens/task_form/schedule_fields.dart';
-import 'package:agent_orchestration/screens/task_form/task_skills_field.dart';
-import 'package:agent_orchestration/widgets/forms/select_field.dart';
-
-import '../../support/form_finders.dart';
-
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/schedule.dart';
+import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/screens/new_items/new_item_texts.dart';
 import 'package:agent_orchestration/screens/new_items/work_draft_review.dart';
+import 'package:agent_orchestration/screens/shared/approval_policy_field.dart';
+import 'package:agent_orchestration/screens/task_form/agent_place_field.dart';
+import 'package:agent_orchestration/screens/task_form/schedule_fields.dart';
 import 'package:agent_orchestration/screens/task_form/task_form.dart';
 import 'package:agent_orchestration/screens/task_form/task_form_values.dart';
+import 'package:agent_orchestration/screens/task_form/task_skills_field.dart';
 import 'package:agent_orchestration/widgets/forms/form_action.dart';
+import 'package:agent_orchestration/widgets/forms/select_field.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
+import 'new_item_harness.dart';
 import 'random_drafts.dart';
 import 'work_draft_form_scene.dart';
-import 'new_item_harness.dart';
 import 'work_draft_support.dart';
 
 const String _deletedProjectLabel = 'Deleted project';

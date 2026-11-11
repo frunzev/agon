@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/screens/projects/folder_choice.dart';
 import 'package:agent_orchestration/screens/projects/new_project_repos_field.dart';
 import 'package:agent_orchestration/screens/projects/repository_rows.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'project_form_steps.dart';

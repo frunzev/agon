@@ -1,7 +1,5 @@
 import 'dart:typed_data';
 
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/screens/files/code_view.dart';
 import 'package:agent_orchestration/screens/files/file_frames.dart';
@@ -10,6 +8,7 @@ import 'package:agent_orchestration/screens/files/image_preview.dart';
 import 'package:agent_orchestration/screens/files/markdown_view.dart';
 import 'package:agent_orchestration/screens/files/repository_file_paths.dart';
 import 'package:agent_orchestration/screens/files/unavailable_preview.dart';
+import 'package:flutter/widgets.dart';
 
 class FileContentView extends StatelessWidget {
   const FileContentView({

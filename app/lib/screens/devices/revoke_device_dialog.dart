@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
-
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_dialog.dart';
 import 'package:agent_orchestration/widgets/fact_list.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
+import 'package:flutter/material.dart';
 
 enum RevokeChoice { keep, revoke }
 

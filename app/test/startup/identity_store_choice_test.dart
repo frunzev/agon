@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/node/node_start_configuration.dart';
 import 'package:agent_orchestration/startup/app_build_mode.dart';
 import 'package:agent_orchestration/startup/identity_store_choice.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/memory_secret_store.dart';
 import '../support/random_inputs.dart';

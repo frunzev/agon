@@ -1,5 +1,3 @@
-#![allow(clippy::missing_errors_doc)]
-
 mod agent_invocation;
 pub mod agent_run_executor;
 pub mod agent_sandbox;

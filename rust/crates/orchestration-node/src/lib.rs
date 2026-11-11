@@ -1,5 +1,3 @@
-#![allow(clippy::missing_errors_doc)]
-
 pub mod agent_credentials;
 #[cfg(feature = "runner")]
 pub mod agent_login;

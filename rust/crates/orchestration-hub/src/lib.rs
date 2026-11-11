@@ -1,5 +1,3 @@
-#![allow(clippy::missing_errors_doc)]
-
 pub mod agent_command;
 pub mod agent_event;
 pub mod agent_log;

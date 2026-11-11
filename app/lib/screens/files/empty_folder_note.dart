@@ -1,0 +1,45 @@
+import 'package:flutter/widgets.dart';
+
+import 'package:agent_orchestration/screens/files/tree_indent.dart';
+import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/theme/app_typography.dart';
+
+const String emptyBranchText = 'No files on this branch yet.';
+const String emptyFolderText = 'Empty folder';
+const double _markerAndGapWidth =
+    AppBorders.selected + AppSizes.iconSmall + AppSpacing.space2;
+
+class EmptyFolderNote extends StatelessWidget {
+  const EmptyFolderNote({
+    required this.folder,
+    required this.depth,
+    required this.message,
+    super.key,
+  });
+
+  final String folder;
+  final int depth;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: _buildIndentedNote);
+  }
+
+  Widget _buildIndentedNote(BuildContext context, BoxConstraints limits) {
+    final double indent = describeTreeIndent(
+      depth: depth,
+      rowWidth: limits.maxWidth,
+    );
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        indent + _markerAndGapWidth,
+        AppSpacing.space2,
+        AppSpacing.space3,
+        AppSpacing.space2,
+      ),
+      child: Text(message, style: AppTextStyles.bodyMuted),
+    );
+  }
+}

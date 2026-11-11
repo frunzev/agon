@@ -1,14 +1,14 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/screens/files/empty_folder_note.dart';
 import 'package:agent_orchestration/screens/files/file_sizes.dart';
 import 'package:agent_orchestration/screens/files/file_tree_controller.dart';
 import 'package:agent_orchestration/screens/files/files_page_parts.dart';
 import 'package:agent_orchestration/screens/files/repository_file_paths.dart';
+import 'package:agent_orchestration/screens/files/tree_indent.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
@@ -18,18 +18,29 @@ import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 const String _rootFolder = '';
 const double _expandedTurns = 0.25;
 const double _collapsedTurns = 0;
-const double _largestIndentShare = 0.4;
+const String _emptyNoteKeySuffix = '/(empty)';
 
-final class _TreeLine {
-  const _TreeLine({
+sealed class _TreeLine {
+  const _TreeLine({required this.depth});
+
+  final int depth;
+}
+
+final class _EntryLine extends _TreeLine {
+  const _EntryLine({
     required this.entry,
     required this.path,
-    required this.depth,
+    required super.depth,
   });
 
   final RepositoryEntry entry;
   final String path;
-  final int depth;
+}
+
+final class _EmptyFolderLine extends _TreeLine {
+  const _EmptyFolderLine({required this.folder, required super.depth});
+
+  final String folder;
 }
 
 class FileTreeView extends StatelessWidget {
@@ -62,19 +73,25 @@ class FileTreeView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           if (problem != null) FilesProblem(text: problem),
-          for (final _TreeLine line in lines) _buildRow(line),
+          for (final _TreeLine line in lines) _buildLine(line),
         ],
       ),
     );
   }
 
   void _collectLines(String folder, int depth, List<_TreeLine> lines) {
-    final List<RepositoryEntry> entries =
-        controller.entriesOf(folder) ?? const <RepositoryEntry>[];
+    final List<RepositoryEntry>? entries = controller.entriesOf(folder);
+    if (entries == null) {
+      return;
+    }
+    if (entries.isEmpty) {
+      lines.add(_EmptyFolderLine(folder: folder, depth: depth));
+      return;
+    }
 
     for (final RepositoryEntry entry in entries) {
       final String path = joinRepositoryPath(folder, entry.name);
-      lines.add(_TreeLine(entry: entry, path: path, depth: depth));
+      lines.add(_EntryLine(entry: entry, path: path, depth: depth));
       final bool isOpenFolder =
           entry.kind == RepositoryEntryKind.folder &&
           controller.isExpanded(path);
@@ -84,7 +101,25 @@ class FileTreeView extends StatelessWidget {
     }
   }
 
-  Widget _buildRow(_TreeLine line) {
+  Widget _buildLine(_TreeLine line) {
+    return switch (line) {
+      _EntryLine() => _buildRow(line),
+      _EmptyFolderLine() => _buildEmptyNote(line),
+    };
+  }
+
+  Widget _buildEmptyNote(_EmptyFolderLine line) {
+    final bool isBranchRoot = line.folder == _rootFolder;
+
+    return EmptyFolderNote(
+      key: ValueKey<String>('${line.folder}$_emptyNoteKeySuffix'),
+      folder: line.folder,
+      depth: line.depth,
+      message: isBranchRoot ? emptyBranchText : emptyFolderText,
+    );
+  }
+
+  Widget _buildRow(_EntryLine line) {
     final bool isFolder = line.entry.kind == RepositoryEntryKind.folder;
     final bool isCurrent = line.path == currentPath;
 
@@ -141,7 +176,10 @@ class FileTreeRow extends StatelessWidget {
     final double controlHeight = AppSizes.controlHeightFor(layoutDensity);
 
     final int? fileSize = size;
-    final double indent = _describeIndent(limits.maxWidth);
+    final double indent = describeTreeIndent(
+      depth: depth,
+      rowWidth: limits.maxWidth,
+    );
 
     return Semantics(
       button: true,
@@ -183,11 +221,6 @@ class FileTreeRow extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  double _describeIndent(double rowWidth) {
-    final double depthIndent = AppSpacing.space3 + depth * AppSpacing.space5;
-    return min(depthIndent, rowWidth * _largestIndentShare);
   }
 
   bool? _describeExpandedState() {

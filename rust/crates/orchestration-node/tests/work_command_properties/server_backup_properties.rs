@@ -66,7 +66,7 @@ fn list_server_ids(app_servers: &Value) -> Vec<Value> {
 }
 
 #[test]
-fn test_start_backup_here_property_a_runner_device_is_refused_at_once() {
+fn test_start_server_backup_property_a_runner_device_is_refused_at_once() {
     check_attempts(Some("runner"), |server, device, attempts| {
         let requests_before = server.recorded_requests().len();
 
@@ -82,7 +82,7 @@ fn test_start_backup_here_property_a_runner_device_is_refused_at_once() {
 }
 
 #[test]
-fn test_start_backup_here_property_a_lone_server_keeps_no_backups() {
+fn test_start_server_backup_property_a_lone_server_keeps_no_backups() {
     check_attempts(Some("client"), |_server, device, attempts| {
         for _ in 0..attempts {
             let refused = start_server_backup(device);
@@ -97,7 +97,7 @@ fn test_start_backup_here_property_a_lone_server_keeps_no_backups() {
 }
 
 #[test]
-fn test_start_backup_here_property_a_device_without_account_is_refused() {
+fn test_start_server_backup_property_a_device_without_account_is_refused() {
     check_attempts(None, |_server, device, attempts| {
         for _ in 0..attempts {
             let refused = start_server_backup(device);
@@ -110,7 +110,7 @@ fn test_start_backup_here_property_a_device_without_account_is_refused() {
 }
 
 #[test]
-fn test_stop_backup_here_property_keeping_nothing_sends_nothing() {
+fn test_stop_server_backup_property_keeping_nothing_sends_nothing() {
     check_attempts(Some("client"), |server, device, attempts| {
         let requests_before = server.recorded_requests().len();
 
@@ -125,7 +125,7 @@ fn test_stop_backup_here_property_keeping_nothing_sends_nothing() {
 }
 
 #[test]
-fn test_stop_backup_here_property_a_device_without_account_is_refused() {
+fn test_stop_server_backup_property_a_device_without_account_is_refused() {
     check_attempts(None, |_server, device, attempts| {
         for _ in 0..attempts {
             let refused = stop_server_backup(device);
@@ -138,7 +138,7 @@ fn test_stop_backup_here_property_a_device_without_account_is_refused() {
 }
 
 #[test]
-fn test_stop_backup_here_property_a_runner_device_keeps_nothing() {
+fn test_stop_server_backup_property_a_runner_device_keeps_nothing() {
     check_attempts(Some("runner"), |server, device, attempts| {
         let requests_before = server.recorded_requests().len();
 

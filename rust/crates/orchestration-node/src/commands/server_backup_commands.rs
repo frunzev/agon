@@ -3,9 +3,11 @@ use serde_json::Value;
 
 #[cfg(feature = "app-server")]
 use crate::app_server_hosting::{start_server_backup, stop_server_backup};
+#[cfg(feature = "app-server")]
 use crate::command_reply::encode_reply;
 use crate::node::Node;
 use crate::node_error::NodeError;
+#[cfg(feature = "app-server")]
 use crate::views::describe_fresh_app_servers;
 
 pub(super) const SERVER_BACKUP_COMMAND_NAMES: [&str; 2] =
@@ -18,16 +20,17 @@ pub(super) enum ServerBackupCommand {
     StopServerBackup {},
 }
 
+#[cfg(feature = "app-server")]
 pub(super) async fn handle_server_backup_command(
     node: &Node,
     command: ServerBackupCommand,
 ) -> Result<Value, NodeError> {
     match command {
         ServerBackupCommand::StartServerBackup {} => {
-            start_backup_here(node).await?;
+            start_server_backup(node).await?;
         }
         ServerBackupCommand::StopServerBackup {} => {
-            stop_backup_here(node).await?;
+            stop_server_backup(node).await?;
         }
     }
     let session = node.open_session()?;
@@ -37,24 +40,10 @@ pub(super) async fn handle_server_backup_command(
     encode_reply(&view)
 }
 
-#[cfg(feature = "app-server")]
-async fn start_backup_here(node: &Node) -> Result<(), NodeError> {
-    start_server_backup(node).await
-}
-
-#[cfg(feature = "app-server")]
-async fn stop_backup_here(node: &Node) -> Result<(), NodeError> {
-    stop_server_backup(node).await
-}
-
 #[cfg(not(feature = "app-server"))]
-#[allow(clippy::unused_async)]
-async fn start_backup_here(_node: &Node) -> Result<(), NodeError> {
-    Err(NodeError::HostingUnavailable)
-}
-
-#[cfg(not(feature = "app-server"))]
-#[allow(clippy::unused_async)]
-async fn stop_backup_here(_node: &Node) -> Result<(), NodeError> {
-    Err(NodeError::HostingUnavailable)
+pub(super) fn handle_server_backup_command(
+    _node: &Node,
+    _command: ServerBackupCommand,
+) -> std::future::Ready<Result<Value, NodeError>> {
+    std::future::ready(Err(NodeError::HostingUnavailable))
 }

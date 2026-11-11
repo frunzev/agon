@@ -51,7 +51,7 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(FEATURELESS_CASES))]
 
     #[test]
-    fn test_holds_own_copy_property_a_runnerless_device_holds_nothing(
+    fn test_open_repository_source_property_a_runnerless_device_holds_nothing(
         _seed in any::<u8>(),
     ) {
         let served = start_served_node().map_err(fail)?;
@@ -62,7 +62,7 @@ proptest! {
     }
 
     #[test]
-    fn test_holds_own_copy_property_preferring_itself_changes_nothing(
+    fn test_open_repository_source_property_preferring_itself_changes_nothing(
         _seed in any::<u8>(),
     ) {
         let served = start_served_node().map_err(fail)?;
@@ -74,7 +74,7 @@ proptest! {
     }
 
     #[test]
-    fn test_holds_own_copy_property_asking_again_gives_the_same_answer(
+    fn test_open_repository_source_property_asking_again_gives_the_same_answer(
         repeat_count in 2..=MOST_REPEATS,
     ) {
         let served = start_served_node().map_err(fail)?;

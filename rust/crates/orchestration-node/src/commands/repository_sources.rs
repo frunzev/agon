@@ -3,12 +3,14 @@ use orchestration_core::identifiers::{DeviceId, ProjectId};
 use orchestration_core::repository_address::parse_repository_address;
 use serde::Serialize;
 
-use super::file_holders::{ask_holder_for_files, holds_own_copy};
+use super::file_holders::ask_holder_for_files;
 use crate::live_link_messages::{
     FileAnswer, FileRequest, RepositoryReference,
 };
 use crate::node::{DeviceSession, Node};
 use crate::node_error::NodeError;
+#[cfg(feature = "runner")]
+use crate::runner_bridge::holds_own_copy;
 use crate::views::{
     RepositoryHolder, find_repository_holders, order_file_sources,
 };
@@ -76,7 +78,10 @@ pub(super) async fn open_repository_source(
     let devices = search.devices;
     let address = &repository.address;
     let holders = find_repository_holders(search.runners, devices, address);
+    #[cfg(feature = "runner")]
     let own_copy = find_own_copy(search, address)?;
+    #[cfg(not(feature = "runner"))]
+    let own_copy: Option<RepositoryHolder> = None;
     let sources = order_file_sources(
         &holders,
         own_copy.as_ref(),
@@ -115,6 +120,7 @@ pub(super) async fn open_repository_source(
     }
 }
 
+#[cfg(feature = "runner")]
 fn find_own_copy(
     search: &SourceSearch<'_>,
     address: &str,

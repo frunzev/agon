@@ -1,0 +1,143 @@
+use super::{
+    account_commands, agent_place_commands, approval_commands,
+    deletion_commands, device_commands, file_commands, item_draft_commands,
+    library_commands, library_edits, live_commands, pairing_commands,
+    project_commands, protected_files_commands, run_commands, runner_commands,
+    server_backup_commands, task_commands, workflow_agent_commands,
+    workflow_commands, workflow_drafts,
+};
+use crate::node_error::NodeError;
+
+const HOSTED_ACCOUNT_COMMAND_NAMES: [&str; 1] = ["create_hosted_account"];
+
+const AGENT_LOGIN_COMMAND_NAMES: [&str; 7] = [
+    "agent_login_status",
+    "start_agent_login",
+    "read_agent_login",
+    "type_agent_login",
+    "stop_agent_login",
+    "save_agent_api_key",
+    "forget_agent_credential",
+];
+
+#[derive(Clone, Copy, Debug)]
+pub(super) enum CapabilityArea {
+    HostedAccount,
+    AgentLogin,
+    ServerBackup,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) enum CommandArea {
+    Account,
+    Capability(CapabilityArea),
+    Pairing,
+    Device,
+    Project,
+    Library,
+    LibraryEdit,
+    Workflow,
+    WorkflowAgent,
+    WorkflowDraft,
+    ItemDraft,
+    Task,
+    Run,
+    Live,
+    File,
+    Approval,
+    Runner,
+    AgentPlace,
+    Deletion,
+    ProtectedFiles,
+}
+
+const COMMAND_AREAS: [(CommandArea, &[&str]); 22] = [
+    (
+        CommandArea::Account,
+        &account_commands::ACCOUNT_COMMAND_NAMES,
+    ),
+    (
+        CommandArea::Capability(CapabilityArea::HostedAccount),
+        &HOSTED_ACCOUNT_COMMAND_NAMES,
+    ),
+    (
+        CommandArea::Pairing,
+        &pairing_commands::PAIRING_COMMAND_NAMES,
+    ),
+    (CommandArea::Device, &device_commands::DEVICE_COMMAND_NAMES),
+    (
+        CommandArea::Project,
+        &project_commands::PROJECT_COMMAND_NAMES,
+    ),
+    (
+        CommandArea::Library,
+        &library_commands::LIBRARY_COMMAND_NAMES,
+    ),
+    (
+        CommandArea::LibraryEdit,
+        &library_edits::LIBRARY_EDIT_COMMAND_NAMES,
+    ),
+    (
+        CommandArea::Workflow,
+        &workflow_commands::WORKFLOW_COMMAND_NAMES,
+    ),
+    (
+        CommandArea::WorkflowAgent,
+        &workflow_agent_commands::WORKFLOW_AGENT_COMMAND_NAMES,
+    ),
+    (
+        CommandArea::WorkflowDraft,
+        &workflow_drafts::WORKFLOW_DRAFT_COMMAND_NAMES,
+    ),
+    (
+        CommandArea::ItemDraft,
+        &item_draft_commands::ITEM_DRAFT_COMMAND_NAMES,
+    ),
+    (CommandArea::Task, &task_commands::TASK_COMMAND_NAMES),
+    (CommandArea::Run, &run_commands::RUN_COMMAND_NAMES),
+    (CommandArea::Live, &live_commands::LIVE_COMMAND_NAMES),
+    (CommandArea::File, &file_commands::FILE_COMMAND_NAMES),
+    (
+        CommandArea::Approval,
+        &approval_commands::APPROVAL_COMMAND_NAMES,
+    ),
+    (CommandArea::Runner, &runner_commands::RUNNER_COMMAND_NAMES),
+    (
+        CommandArea::AgentPlace,
+        &agent_place_commands::AGENT_PLACE_COMMAND_NAMES,
+    ),
+    (
+        CommandArea::Capability(CapabilityArea::AgentLogin),
+        &AGENT_LOGIN_COMMAND_NAMES,
+    ),
+    (
+        CommandArea::Capability(CapabilityArea::ServerBackup),
+        &server_backup_commands::SERVER_BACKUP_COMMAND_NAMES,
+    ),
+    (
+        CommandArea::Deletion,
+        &deletion_commands::DELETION_COMMAND_NAMES,
+    ),
+    (
+        CommandArea::ProtectedFiles,
+        &protected_files_commands::PROTECTED_FILES_COMMAND_NAMES,
+    ),
+];
+
+#[must_use]
+pub fn command_names() -> Vec<&'static str> {
+    let mut names = Vec::new();
+    for (_, area_names) in COMMAND_AREAS {
+        names.extend_from_slice(area_names);
+    }
+    names
+}
+
+pub(super) fn find_command_area(name: &str) -> Result<CommandArea, NodeError> {
+    for (area, area_names) in COMMAND_AREAS {
+        if area_names.contains(&name) {
+            return Ok(area);
+        }
+    }
+    Err(NodeError::UnknownCommand(name.to_owned()))
+}

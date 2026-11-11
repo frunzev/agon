@@ -5,8 +5,6 @@ use crate::node::{DeviceSession, Node};
 use crate::node_error::NodeError;
 use crate::peer_side::ask_runner_for_files;
 #[cfg(feature = "runner")]
-pub(super) use crate::runner_bridge::holds_own_copy;
-#[cfg(feature = "runner")]
 use crate::runner_bridge::read_own_copy;
 
 pub(super) async fn ask_holder_for_files(
@@ -23,20 +21,10 @@ pub(super) async fn ask_holder_for_files(
 }
 
 #[cfg(not(feature = "runner"))]
-#[allow(clippy::unnecessary_wraps)]
-pub(super) fn holds_own_copy(
-    _cache_root: &std::path::Path,
-    _address: &str,
-) -> Result<bool, NodeError> {
-    Ok(false)
-}
-
-#[cfg(not(feature = "runner"))]
-#[allow(clippy::unused_async)]
-async fn read_own_copy(
+fn read_own_copy(
     _session: &DeviceSession,
     _cache_root: &std::path::Path,
     _request: FileRequest,
-) -> Result<FileAnswer, NodeError> {
-    Err(NodeError::RunnerUnavailable)
+) -> std::future::Ready<Result<FileAnswer, NodeError>> {
+    std::future::ready(Err(NodeError::RunnerUnavailable))
 }

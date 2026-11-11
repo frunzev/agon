@@ -30,6 +30,7 @@ use crate::node_error::NodeError;
 use crate::peer_side::PeerSide;
 use crate::place_offers::normalize_offers;
 use crate::runner_state::RunnerState;
+#[cfg(feature = "app-server")]
 use crate::server_address::ServerAddress;
 use crate::server_client::{PeerDialer, ServerClient, SignedServerClient};
 use app_server_access::connect_recorded_server;
@@ -260,12 +261,6 @@ impl Node {
     pub(crate) fn hosted_server_address(&self) -> Option<ServerAddress> {
         let hosted_slot = self.lock_hosted_app_server();
         hosted_slot.as_ref().map(HostedAppServer::public_address)
-    }
-
-    #[cfg(not(feature = "app-server"))]
-    #[allow(clippy::unused_self)]
-    pub(crate) fn hosted_server_address(&self) -> Option<ServerAddress> {
-        None
     }
 
     #[cfg(feature = "app-server")]

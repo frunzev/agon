@@ -18,6 +18,7 @@ const AGENT_LOGIN_COMMANDS: [&str; 7] = [
 ];
 const CREDENTIAL_FILE_NAME: &str = "agent-credential.key";
 const SECRET_PATTERN: &str = "[A-Za-z0-9_-]{1,24}";
+const STRAY_FIELD_PATTERN: &str = "stray_[a-z]{1,8}";
 
 fn build_login_command(name: &str, secret: &str) -> Value {
     let mut command = json!({ "command": name });
@@ -38,7 +39,7 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(FEATURELESS_CASES))]
 
     #[test]
-    fn test_handle_agent_login_command_property_refuses_without_a_runner(
+    fn test_run_capability_command_property_agent_login_needs_a_runner(
         name in login_command_strategy(),
         secret in SECRET_PATTERN,
     ) {
@@ -51,7 +52,7 @@ proptest! {
     }
 
     #[test]
-    fn test_handle_agent_login_command_property_an_account_changes_nothing(
+    fn test_run_capability_command_property_agent_login_refused_with_account(
         name in login_command_strategy(),
         secret in SECRET_PATTERN,
     ) {
@@ -63,7 +64,23 @@ proptest! {
     }
 
     #[test]
-    fn test_handle_agent_login_command_property_keeps_no_credential(
+    fn test_run_capability_command_property_agent_login_ignores_arguments(
+        name in login_command_strategy(),
+        stray_field in STRAY_FIELD_PATTERN,
+        stray_value in SECRET_PATTERN,
+    ) {
+        let node = FeaturelessNode::start().map_err(fail)?;
+        let mut command = json!({ "command": name });
+        command[stray_field.as_str()] = json!(stray_value);
+
+        let reply = node.send(&command);
+
+        prop_assert_eq!(&reply["error"], &json!(NOT_A_RUNNER_PROBLEM));
+        prop_assert!(reply.get(ERROR_KIND_FIELD).is_none(), "{}", reply);
+    }
+
+    #[test]
+    fn test_run_capability_command_property_agent_login_keeps_no_credential(
         secrets in prop::collection::vec(SECRET_PATTERN, 1..4),
     ) {
         let node = FeaturelessNode::start().map_err(fail)?;

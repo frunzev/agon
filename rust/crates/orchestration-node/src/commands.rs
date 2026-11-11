@@ -1,4 +1,5 @@
 mod account_commands;
+#[cfg(feature = "runner")]
 mod agent_login_commands;
 #[cfg(feature = "runner")]
 mod agent_login_status;
@@ -6,6 +7,7 @@ mod agent_place_commands;
 mod approval_commands;
 mod approval_logging;
 mod code_joining;
+mod command_areas;
 mod deletion_commands;
 mod device_commands;
 mod device_forgetting;
@@ -14,6 +16,7 @@ mod drafting_context_reading;
 mod file_commands;
 mod file_holders;
 mod folder_git_start;
+#[cfg(feature = "app-server")]
 mod hosted_account;
 mod item_draft_commands;
 mod join_status;
@@ -48,113 +51,15 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use crate::command_reply::render_reply;
+use crate::commands::command_areas::{
+    CapabilityArea, CommandArea, find_command_area,
+};
 use crate::node::Node;
 use crate::node_error::NodeError;
 
+pub use crate::commands::command_areas::command_names;
+
 const COMMAND_FIELD: &str = "command";
-
-#[derive(Clone, Copy, Debug)]
-enum CommandArea {
-    Account,
-    Pairing,
-    Device,
-    Project,
-    Library,
-    LibraryEdit,
-    Workflow,
-    WorkflowAgent,
-    WorkflowDraft,
-    ItemDraft,
-    Task,
-    Run,
-    Live,
-    File,
-    Approval,
-    Runner,
-    AgentPlace,
-    AgentLogin,
-    ServerBackup,
-    Deletion,
-    ProtectedFiles,
-}
-
-const COMMAND_AREAS: [(CommandArea, &[&str]); 21] = [
-    (
-        CommandArea::Account,
-        &account_commands::ACCOUNT_COMMAND_NAMES,
-    ),
-    (
-        CommandArea::Pairing,
-        &pairing_commands::PAIRING_COMMAND_NAMES,
-    ),
-    (CommandArea::Device, &device_commands::DEVICE_COMMAND_NAMES),
-    (
-        CommandArea::Project,
-        &project_commands::PROJECT_COMMAND_NAMES,
-    ),
-    (
-        CommandArea::Library,
-        &library_commands::LIBRARY_COMMAND_NAMES,
-    ),
-    (
-        CommandArea::LibraryEdit,
-        &library_edits::LIBRARY_EDIT_COMMAND_NAMES,
-    ),
-    (
-        CommandArea::Workflow,
-        &workflow_commands::WORKFLOW_COMMAND_NAMES,
-    ),
-    (
-        CommandArea::WorkflowAgent,
-        &workflow_agent_commands::WORKFLOW_AGENT_COMMAND_NAMES,
-    ),
-    (
-        CommandArea::WorkflowDraft,
-        &workflow_drafts::WORKFLOW_DRAFT_COMMAND_NAMES,
-    ),
-    (
-        CommandArea::ItemDraft,
-        &item_draft_commands::ITEM_DRAFT_COMMAND_NAMES,
-    ),
-    (CommandArea::Task, &task_commands::TASK_COMMAND_NAMES),
-    (CommandArea::Run, &run_commands::RUN_COMMAND_NAMES),
-    (CommandArea::Live, &live_commands::LIVE_COMMAND_NAMES),
-    (CommandArea::File, &file_commands::FILE_COMMAND_NAMES),
-    (
-        CommandArea::Approval,
-        &approval_commands::APPROVAL_COMMAND_NAMES,
-    ),
-    (CommandArea::Runner, &runner_commands::RUNNER_COMMAND_NAMES),
-    (
-        CommandArea::AgentPlace,
-        &agent_place_commands::AGENT_PLACE_COMMAND_NAMES,
-    ),
-    (
-        CommandArea::AgentLogin,
-        &agent_login_commands::AGENT_LOGIN_COMMAND_NAMES,
-    ),
-    (
-        CommandArea::ServerBackup,
-        &server_backup_commands::SERVER_BACKUP_COMMAND_NAMES,
-    ),
-    (
-        CommandArea::Deletion,
-        &deletion_commands::DELETION_COMMAND_NAMES,
-    ),
-    (
-        CommandArea::ProtectedFiles,
-        &protected_files_commands::PROTECTED_FILES_COMMAND_NAMES,
-    ),
-];
-
-#[must_use]
-pub fn command_names() -> Vec<&'static str> {
-    let mut names = Vec::new();
-    for (_, area_names) in COMMAND_AREAS {
-        names.extend_from_slice(area_names);
-    }
-    names
-}
 
 pub async fn dispatch_command(node: &Node, command_json: &str) -> String {
     let outcome = run_command(node, command_json).await;
@@ -174,6 +79,9 @@ async fn run_command(
         CommandArea::Account => {
             let parsed = parse_command(&name, command)?;
             account_commands::handle_account_command(node, parsed).await
+        }
+        CommandArea::Capability(capability) => {
+            run_capability_command(node, capability, &name, command).await
         }
         CommandArea::Pairing => {
             let parsed = parse_command(&name, command)?;
@@ -242,16 +150,6 @@ async fn run_command(
             let parsed = parse_command(&name, command)?;
             agent_place_commands::handle_agent_place_command(node, &parsed)
         }
-        CommandArea::AgentLogin => {
-            let parsed = parse_command(&name, command)?;
-            agent_login_commands::handle_agent_login_command(node, parsed)
-                .await
-        }
-        CommandArea::ServerBackup => {
-            let parsed = parse_command(&name, command)?;
-            server_backup_commands::handle_server_backup_command(node, parsed)
-                .await
-        }
         CommandArea::Deletion => {
             let parsed = parse_command(&name, command)?;
             deletion_commands::handle_deletion_command(node, parsed).await
@@ -266,6 +164,36 @@ async fn run_command(
     }
 }
 
+async fn run_capability_command(
+    node: &Node,
+    capability: CapabilityArea,
+    name: &str,
+    command: Value,
+) -> Result<Value, NodeError> {
+    match capability {
+        #[cfg(feature = "app-server")]
+        CapabilityArea::HostedAccount => {
+            let parsed = parse_command(name, command)?;
+            hosted_account::create_hosted_account(node, parsed).await
+        }
+        #[cfg(not(feature = "app-server"))]
+        CapabilityArea::HostedAccount => Err(NodeError::HostingUnavailable),
+        #[cfg(feature = "runner")]
+        CapabilityArea::AgentLogin => {
+            let parsed = parse_command(name, command)?;
+            agent_login_commands::handle_agent_login_command(node, parsed)
+                .await
+        }
+        #[cfg(not(feature = "runner"))]
+        CapabilityArea::AgentLogin => Err(NodeError::RunnerUnavailable),
+        CapabilityArea::ServerBackup => {
+            let parsed = parse_command(name, command)?;
+            server_backup_commands::handle_server_backup_command(node, parsed)
+                .await
+        }
+    }
+}
+
 fn read_command_name(command: &Value) -> Result<String, NodeError> {
     let name = command.get(COMMAND_FIELD).and_then(Value::as_str);
     let Some(name) = name else {
@@ -274,15 +202,6 @@ fn read_command_name(command: &Value) -> Result<String, NodeError> {
         )));
     };
     Ok(name.to_owned())
-}
-
-fn find_command_area(name: &str) -> Result<CommandArea, NodeError> {
-    for (area, area_names) in COMMAND_AREAS {
-        if area_names.contains(&name) {
-            return Ok(area);
-        }
-    }
-    Err(NodeError::UnknownCommand(name.to_owned()))
 }
 
 fn parse_command<Command: DeserializeOwned>(

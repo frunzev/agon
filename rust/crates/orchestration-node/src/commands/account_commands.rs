@@ -11,7 +11,6 @@ use serde_json::Value;
 
 use super::device_forgetting::forget_this_device;
 use super::device_registration::register_this_device;
-use super::hosted_account::{HostedAccountSetup, create_hosted_account};
 use crate::command_reply::encode_reply;
 use crate::content_sealing::seal_workspace_key;
 use crate::device_files::{DeviceFiles, PendingJoin, PendingJoinView};
@@ -28,10 +27,9 @@ use crate::views::{
 const GROUP_CHANGE_TOPICS: [ChangeTopic; 2] =
     [ChangeTopic::ServerGroup, ChangeTopic::Devices];
 
-pub(super) const ACCOUNT_COMMAND_NAMES: [&str; 6] = [
+pub(super) const ACCOUNT_COMMAND_NAMES: [&str; 5] = [
     "status",
     "create_account",
-    "create_hosted_account",
     "retry_server",
     "poll_events",
     "forget_this_device",
@@ -47,11 +45,6 @@ pub(super) enum AccountCommand {
         device_name: String,
         role: DeviceRole,
         workspace_name: String,
-    },
-    CreateHostedAccount {
-        workspace_name: String,
-        device_name: String,
-        role: DeviceRole,
     },
     RetryServer {},
     PollEvents {
@@ -123,18 +116,6 @@ pub(super) async fn handle_account_command(
             };
             encode_reply(&create_account(node, setup).await?)
         }
-        AccountCommand::CreateHostedAccount {
-            workspace_name,
-            device_name,
-            role,
-        } => {
-            let setup = HostedAccountSetup {
-                workspace_name,
-                device_name,
-                role,
-            };
-            encode_reply(&create_hosted_account(node, setup).await?)
-        }
         AccountCommand::RetryServer {} => {
             encode_reply(&check_server(node).await)
         }
@@ -205,7 +186,10 @@ async fn describe_status(node: &Node) -> Result<StatusView, NodeError> {
         .map(|server| server.address().to_string());
     let pending_join =
         node.load_record_reporting_damage(DeviceFiles::load_pending_join)?;
+    #[cfg(feature = "app-server")]
     let hosted_address = node.hosted_server_address();
+    #[cfg(not(feature = "app-server"))]
+    let hosted_address: Option<ServerAddress> = None;
     let hosting_problem = node.hosting_problem();
     let hosting_problem_kind =
         hosting_problem.as_ref().map(|problem| problem.kind);

@@ -62,6 +62,7 @@ async fn publish_announcement(
 fn find_public_server_address(
     node: &Node,
 ) -> Result<ServerAddress, NodeError> {
+    #[cfg(feature = "app-server")]
     if let Some(hosted_address) = node.hosted_server_address() {
         return Ok(hosted_address);
     }

@@ -2,28 +2,14 @@ use orchestration_core::agent_place::AgentPlace;
 use serde::Deserialize;
 use serde_json::Value;
 
-#[cfg(feature = "runner")]
 use super::agent_login_status::read_agent_login_status;
-#[cfg(feature = "runner")]
 use crate::agent_credentials::{AgentCredential, AgentCredentialKind};
-#[cfg(feature = "runner")]
 use crate::command_reply::encode_reply;
 use crate::node::Node;
 use crate::node_error::NodeError;
 
-pub(super) const AGENT_LOGIN_COMMAND_NAMES: [&str; 7] = [
-    "agent_login_status",
-    "start_agent_login",
-    "read_agent_login",
-    "type_agent_login",
-    "stop_agent_login",
-    "save_agent_api_key",
-    "forget_agent_credential",
-];
-
 #[derive(Debug, Deserialize)]
 #[serde(tag = "command", rename_all = "snake_case", deny_unknown_fields)]
-#[cfg_attr(not(feature = "runner"), allow(dead_code))]
 pub(super) enum AgentLoginCommand {
     AgentLoginStatus {},
     StartAgentLogin { place: AgentPlace },
@@ -34,7 +20,6 @@ pub(super) enum AgentLoginCommand {
     ForgetAgentCredential {},
 }
 
-#[cfg(feature = "runner")]
 pub(super) async fn handle_agent_login_command(
     node: &Node,
     command: AgentLoginCommand,
@@ -71,13 +56,4 @@ pub(super) async fn handle_agent_login_command(
             Ok(Value::Null)
         }
     }
-}
-
-#[cfg(not(feature = "runner"))]
-#[allow(clippy::unused_async)]
-pub(super) async fn handle_agent_login_command(
-    _node: &Node,
-    _command: AgentLoginCommand,
-) -> Result<Value, NodeError> {
-    Err(NodeError::RunnerUnavailable)
 }

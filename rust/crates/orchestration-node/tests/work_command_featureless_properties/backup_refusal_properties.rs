@@ -60,7 +60,7 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(FEATURELESS_CASES))]
 
     #[test]
-    fn test_start_backup_here_property_without_hosting_every_role_is_refused(
+    fn test_handle_server_backup_command_property_every_role_start_is_refused(
         role in select(ROLE_NAMES.to_vec()),
         attempts in 1..=MOST_ATTEMPTS,
     ) {
@@ -68,7 +68,7 @@ proptest! {
     }
 
     #[test]
-    fn test_start_backup_here_property_without_hosting_even_with_no_account(
+    fn test_handle_server_backup_command_property_no_account_start_is_refused(
         attempts in 1..=MOST_ATTEMPTS,
     ) {
         let node = FeaturelessNode::start().map_err(fail)?;
@@ -77,7 +77,7 @@ proptest! {
     }
 
     #[test]
-    fn test_start_backup_here_property_without_hosting_stop_stays_refused(
+    fn test_handle_server_backup_command_property_stop_after_start_is_refused(
         role in select(ROLE_NAMES.to_vec()),
         attempts in 1..=MOST_ATTEMPTS,
     ) {
@@ -86,7 +86,7 @@ proptest! {
     }
 
     #[test]
-    fn test_stop_backup_here_property_without_hosting_every_role_is_refused(
+    fn test_handle_server_backup_command_property_every_role_stop_is_refused(
         role in select(ROLE_NAMES.to_vec()),
         attempts in 1..=MOST_ATTEMPTS,
     ) {
@@ -94,7 +94,7 @@ proptest! {
     }
 
     #[test]
-    fn test_stop_backup_here_property_without_hosting_even_with_no_account(
+    fn test_handle_server_backup_command_property_no_account_stop_is_refused(
         attempts in 1..=MOST_ATTEMPTS,
     ) {
         let node = FeaturelessNode::start().map_err(fail)?;
@@ -103,7 +103,7 @@ proptest! {
     }
 
     #[test]
-    fn test_stop_backup_here_property_without_hosting_leaves_no_server_files(
+    fn test_handle_server_backup_command_property_leaves_no_server_files(
         attempts in 1..=MOST_ATTEMPTS,
     ) {
         let node = FeaturelessNode::start().map_err(fail)?;

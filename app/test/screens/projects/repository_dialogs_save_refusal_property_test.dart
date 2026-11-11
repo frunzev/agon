@@ -184,7 +184,7 @@ void main() {
       await _openNamedDialog(tester, random, name, PlannedRefusal());
 
       await typeAddressAndAdd(tester, 'nowhere ${random.nextInt(99)}');
-      await tester.tap(find.text('Read only'));
+      await tester.tap(find.text('Read'));
       await tester.pump();
 
       expect(find.text('Add repo to $name'), findsOneWidget);

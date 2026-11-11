@@ -86,9 +86,9 @@ StatusLabel buildProjectActivityLabel({
 String describeAgentAccess(AgentAccess access) {
   switch (access) {
     case AgentAccess.readOnly:
-      return 'Read only';
+      return 'Read';
     case AgentAccess.pushAfterApproval:
-      return 'Read and push';
+      return 'Write';
   }
 }
 

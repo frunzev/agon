@@ -4,13 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/screens/projects/agent_access_choices.dart';
+import 'package:agent_orchestration/screens/projects/project_text.dart';
 import 'package:agent_orchestration/widgets/forms/choice_list_field.dart';
 
 import '../../support/random_inputs.dart';
 
 const Map<AgentAccess, String> _designTitles = <AgentAccess, String>{
-  AgentAccess.readOnly: 'Read only',
-  AgentAccess.pushAfterApproval: 'Read and push',
+  AgentAccess.readOnly: 'Read',
+  AgentAccess.pushAfterApproval: 'Write',
 };
 const Map<AgentAccess, String> _designDetails = <AgentAccess, String>{
   AgentAccess.readOnly:
@@ -42,8 +43,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<AgentAccess> order = _randomAccessOrder(random);
       final List<String> titles = <String>[
-        for (final AgentAccess access in order)
-          describeAgentAccessChoiceTitle(access),
+        for (final AgentAccess access in order) describeAgentAccess(access),
       ];
 
       expect(titles.toSet(), hasLength(AgentAccess.values.length));
@@ -60,26 +60,26 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final AgentAccess access = pickOne(random, AgentAccess.values);
 
-      expect(describeAgentAccessChoiceTitle(access), _designTitles[access]);
+      expect(describeAgentAccess(access), _designTitles[access]);
     }
   });
 
-  test('test_describe_agent_access_choice_title_property_only_push_access_'
-      'names_pushing_as_allowed', () {
+  test('test_describe_agent_access_property_names_read_or_write_never_'
+      'push', () {
     final Random random = seededRandom(104103);
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final AgentAccess access = pickOne(random, AgentAccess.values);
-      final String title = describeAgentAccessChoiceTitle(access);
+      final String title = describeAgentAccess(access);
 
-      final bool canPush = access == AgentAccess.pushAfterApproval;
-      expect(title.toLowerCase().contains('push'), canPush, reason: title);
-      expect(title.toLowerCase(), startsWith('read'));
+      final bool canWrite = access == AgentAccess.pushAfterApproval;
+      expect(title, canWrite ? 'Write' : 'Read');
+      expect(title.toLowerCase().contains('push'), isFalse, reason: title);
     }
   });
 
   test('test_build_agent_access_choices_property_offers_every_access_once_'
-      'read_only_first', () {
+      'read_first', () {
     final Random random = seededRandom(104104);
 
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -104,7 +104,7 @@ void main() {
           buildAgentAccessChoices();
       final ChoiceOption<AgentAccess> choice = pickOne(random, choices);
 
-      expect(choice.title, describeAgentAccessChoiceTitle(choice.value));
+      expect(choice.title, describeAgentAccess(choice.value));
       expect(choice.detail, _designDetails[choice.value]);
       expect(choice.detail, matches(_plainSentences));
     }

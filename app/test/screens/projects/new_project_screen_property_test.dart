@@ -9,7 +9,7 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
-import 'package:agent_orchestration/screens/projects/agent_access_choices.dart';
+import 'package:agent_orchestration/screens/projects/project_text.dart';
 import 'package:agent_orchestration/screens/projects/new_project_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -251,7 +251,7 @@ void main() {
       );
       await _addRandomRepositories(tester, random);
       final AgentAccess access = pickOne(random, AgentAccess.values);
-      await tapShownText(tester, describeAgentAccessChoiceTitle(access));
+      await tapShownText(tester, describeAgentAccess(access));
 
       await createWithName(tester, 'access-${random.nextInt(1000)}');
 

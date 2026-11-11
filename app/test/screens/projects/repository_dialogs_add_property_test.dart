@@ -18,7 +18,7 @@ const String _computerHint =
     'Paste a GitHub address or choose a folder on this computer.';
 const String _phoneHint = 'Paste a GitHub address.';
 const String _chooseFolderLabel = 'Choose folder…';
-const List<String> _accessTitles = <String>['Read only', 'Read and push'];
+const List<String> _accessTitles = <String>['Read', 'Write'];
 
 AddRepositoryDialog _buildDialog(Random random, {Key? key}) {
   final StoredProject stored = buildStoredProject(

@@ -227,7 +227,7 @@ void main() {
       );
       final bool choosesReadOnly = random.nextBool();
       if (choosesReadOnly) {
-        await tester.tap(find.text('Read only'));
+        await tester.tap(find.text('Read'));
         await tester.pump();
       }
 

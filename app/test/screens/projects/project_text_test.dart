@@ -164,11 +164,8 @@ void main() {
       expect(label.icon, canPush ? AppIconKind.approval : AppIconKind.lock);
       expect(label.text, describeAgentAccess(access));
     }
-    expect(
-      describeAgentAccess(AgentAccess.pushAfterApproval),
-      'Read and push',
-    );
-    expect(describeAgentAccess(AgentAccess.readOnly), 'Read only');
+    expect(describeAgentAccess(AgentAccess.pushAfterApproval), 'Write');
+    expect(describeAgentAccess(AgentAccess.readOnly), 'Read');
   });
 
   test('test_describe_workspace_contents_property_counts_both', () {

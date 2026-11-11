@@ -117,7 +117,7 @@ void main() {
       );
       final bool isReadOnly = random.nextBool();
       if (isReadOnly) {
-        await tapVisible(tester, find.text('Read only').last);
+        await tapVisible(tester, find.text('Read').last);
         await tester.pump();
       }
       final String address = '${randomCanonicalHostedAddress(random)}-new';

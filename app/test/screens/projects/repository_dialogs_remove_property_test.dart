@@ -17,8 +17,8 @@ import 'repository_dialog_steps.dart';
 const String _removeLabel = 'Remove repo';
 const String _closeLabel = 'Close';
 const Map<AgentAccess, String> _accessWords = <AgentAccess, String>{
-  AgentAccess.readOnly: 'Read only',
-  AgentAccess.pushAfterApproval: 'Read and push',
+  AgentAccess.readOnly: 'Read',
+  AgentAccess.pushAfterApproval: 'Write',
 };
 
 List<Repository> _atLeastOneRepository(Random random) {

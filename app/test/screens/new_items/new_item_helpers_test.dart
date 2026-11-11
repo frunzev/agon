@@ -14,7 +14,7 @@ import 'package:agent_orchestration/data/rules/local_folder_address.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/screens/new_items/item_drafting_view.dart';
 import 'package:agent_orchestration/screens/new_items/new_item_texts.dart';
-import 'package:agent_orchestration/screens/projects/agent_access_choices.dart';
+import 'package:agent_orchestration/screens/projects/project_text.dart';
 import 'package:agent_orchestration/screens/projects/repository_rows.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -71,7 +71,7 @@ void main() {
     'test_describe_agent_access_choice_title_property_every_access_has_one',
     () {
       for (final AgentAccess access in AgentAccess.values) {
-        expect(describeAgentAccessChoiceTitle(access), isNotEmpty);
+        expect(describeAgentAccess(access), isNotEmpty);
       }
     },
   );

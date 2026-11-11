@@ -52,7 +52,7 @@ void main() {
     expect(find.text('acme/billing'), findsOneWidget);
     expect(find.text('github.com · main'), findsOneWidget);
 
-    await tapVisible(tester, find.text('Read only'));
+    await tapVisible(tester, find.text('Read'));
     await tapVisible(tester, find.text('Create project'));
     await pumpFrames(tester);
 

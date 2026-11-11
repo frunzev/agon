@@ -21,8 +21,8 @@ import '../../support/random_inputs.dart';
 import 'project_repositories_editor_inputs.dart';
 
 const Map<AgentAccess, String> _designedAccessWords = <AgentAccess, String>{
-  AgentAccess.readOnly: 'Read only',
-  AgentAccess.pushAfterApproval: 'Read and push',
+  AgentAccess.readOnly: 'Read',
+  AgentAccess.pushAfterApproval: 'Write',
 };
 
 int _countRunnersByModel(

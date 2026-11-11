@@ -100,7 +100,7 @@ void main() {
       await enterFieldText(tester, label: 'Repos', text: _typedAddress);
       await tapWhenShown(tester, find.text(_addRepositoryLabel));
       await waitUntilShown(tester, find.text(_sitePath));
-      await tapWhenShown(tester, find.text('Read only'));
+      await tapWhenShown(tester, find.text('Read'));
       await tapWhenShown(tester, find.text('Create project'));
       await waitUntilShown(tester, findPageTitle(_projectName));
       await waitUntilGone(tester, findPageTitle(_newProjectTitle));

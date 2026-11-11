@@ -71,9 +71,7 @@ void main() {
     testWireEncodingProperties(codec);
   }
 
-  for (final WireCodec codec in _changeTopicCodecs) {
-    testWireEncodingProperties(codec);
-  }
+  _changeTopicCodecs.forEach(testWireEncodingProperties);
 
   testListCopyProperties(
     const ListCopy<EventsResponse, ChangeNotification>(

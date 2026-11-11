@@ -26,7 +26,7 @@ final class LocalOrchestrationServer {
     required Directory dataDirectory,
   }) async {
     final int port = await findFreePort();
-    return startOnPort(
+    return await startOnPort(
       programPath: programPath,
       dataDirectory: dataDirectory,
       port: port,
@@ -71,7 +71,7 @@ final class LocalOrchestrationServer {
 
   Future<LocalOrchestrationServer> restart() async {
     await stop();
-    return startOnPort(
+    return await startOnPort(
       programPath: programPath,
       dataDirectory: dataDirectory,
       port: port,

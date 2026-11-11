@@ -57,7 +57,7 @@ Future<void> _pumpStepPanel(
   required bool canFillIn,
   required List<Runner> runners,
 }) async {
-  final Widget? panel = buildBuilderPanel(
+  final Widget panel = buildBuilderPanel(
     workflow: step.workflow,
     selection: SelectedStep(step.agent.id),
     sources: BuilderPanelSources(
@@ -66,11 +66,12 @@ Future<void> _pumpStepPanel(
       deviceNames: DeviceNames(galleryDevices),
     ),
     actions: actions.build(canFillIn: canFillIn),
-  );
+  )!;
+
   await pumpPageInRandomWindow(
     tester,
     random: random,
-    page: SingleChildScrollView(child: panel!),
+    page: SingleChildScrollView(child: panel),
   );
 }
 

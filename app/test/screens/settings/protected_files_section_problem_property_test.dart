@@ -31,10 +31,12 @@ String _randomSegment(Random random) {
 }
 
 String _randomLongPattern(Random random) {
-  String pattern = '~/${_randomSegment(random)}';
-  while (pattern.length < _shortestLongPattern) {
-    pattern = '$pattern/${_randomSegment(random)}';
+  final StringBuffer longPattern = StringBuffer('~/${_randomSegment(random)}');
+  while (longPattern.length < _shortestLongPattern) {
+    longPattern.write('/${_randomSegment(random)}');
   }
+
+  String pattern = longPattern.toString();
   if (pattern.length > maximumProtectedPatternLength) {
     pattern = pattern.substring(0, maximumProtectedPatternLength);
   }

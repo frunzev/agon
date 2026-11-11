@@ -65,7 +65,7 @@ Future<AppNavigation> _openFailedRun(
       if (galleryRun.id == run.id) run else galleryRun,
   ];
   await tester.pumpWidget(const SizedBox.shrink());
-  return pumpApp(
+  return await pumpApp(
     tester,
     size: desktopSize,
     route: TaskRunRoute(run.id),

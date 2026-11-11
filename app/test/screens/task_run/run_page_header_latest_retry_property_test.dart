@@ -24,7 +24,7 @@ Future<Run> _stopRun(TaskRepository tasks, RunId runId) async {
   if (!isRunActive(run)) {
     return run;
   }
-  return tasks.cancelRun(runId);
+  return await tasks.cancelRun(runId);
 }
 
 Future<List<Run>> _stopNewerRuns(

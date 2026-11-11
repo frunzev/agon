@@ -89,7 +89,7 @@ final class HeldProjectRepository implements ProjectRepository {
     if (hold != null) {
       await hold.future;
     }
-    return stored.createProject(draft);
+    return await stored.createProject(draft);
   }
 
   @override

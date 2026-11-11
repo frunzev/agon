@@ -28,7 +28,7 @@ Future<AppNavigation> openTasksPage(
     most: widestWidth,
   );
   await tester.pumpWidget(const SizedBox());
-  return pumpApp(
+  return await pumpApp(
     tester,
     size: Size(width, desktopHeight),
     route: tasksRoute,

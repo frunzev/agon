@@ -35,7 +35,7 @@ Future<RepositoryEntry> readTypedRepository({
   required AddedAddressesReader listAddedAddresses,
 }) async {
   if (checkFolder != null && looksLikeFolderPath(text)) {
-    return readCheckedFolder(
+    return await readCheckedFolder(
       folderAnswer: checkFolder(text),
       listAddedAddresses: listAddedAddresses,
     );

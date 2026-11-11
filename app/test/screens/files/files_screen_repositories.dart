@@ -104,7 +104,7 @@ final class ScreenFileRepository implements FileRepository {
   }) async {
     preferredRunners.add(preferredRunnerId);
     await _ask(FileOperation.open);
-    return answers.openRepository(
+    return await answers.openRepository(
       projectId: projectId,
       repositoryAddress: repositoryAddress,
       preferredRunnerId: preferredRunnerId,
@@ -119,7 +119,7 @@ final class ScreenFileRepository implements FileRepository {
     listedFolders.add(folder);
     askedLocations.add(location);
     await _ask(FileOperation.list);
-    return answers.listFolder(location: location, folder: folder);
+    return await answers.listFolder(location: location, folder: folder);
   }
 
   @override
@@ -130,6 +130,6 @@ final class ScreenFileRepository implements FileRepository {
     readPaths.add(path);
     askedLocations.add(location);
     await _ask(FileOperation.read);
-    return answers.readFile(location: location, path: path);
+    return await answers.readFile(location: location, path: path);
   }
 }

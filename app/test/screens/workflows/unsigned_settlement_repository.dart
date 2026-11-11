@@ -20,7 +20,7 @@ final class UnsignedSettlementRepository implements WorkflowRepository {
   ) async {
     settlementAttempts += 1;
     if (unsignedSettlements == 0) {
-      return settleForReal();
+      return await settleForReal();
     }
     unsignedSettlements -= 1;
     return stored.findWorkflow(workflowId);

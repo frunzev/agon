@@ -76,7 +76,7 @@ final class _QuietThenBrokenPolls {
     if (answeredPolls > quietPolls) {
       return encodeSuccessReply(<String, Object?>{'notifications': 1});
     }
-    return answerFeedPollQuietly(inputJson);
+    return await answerFeedPollQuietly(inputJson);
   }
 }
 

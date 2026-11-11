@@ -30,7 +30,7 @@ Future<StepPanelHost> _pumpNameField(
   final WorkflowAgent agent = random.nextBool()
       ? scene.step
       : pickOne(random, scene.workflow.agents);
-  return pumpStepHost(
+  return await pumpStepHost(
     tester,
     workflow: scene.workflow,
     agent: agent,

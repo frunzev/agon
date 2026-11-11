@@ -52,7 +52,7 @@ List<String> _describeHistory(Skill skill) {
 
 Future<Skill> _createListedSkill(Random random, SkillRig rig) async {
   await rig.skills.load();
-  return rig.skills.createSkill(
+  return await rig.skills.createSkill(
     randomSkillDraftNamed(random, 'own-${random.nextInt(1 << 20)}'),
   );
 }

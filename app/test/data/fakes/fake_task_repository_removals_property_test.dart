@@ -45,7 +45,7 @@ _LinkedTasks _buildLinkedTasks(Random random) {
     random,
     seededApprovals,
   );
-  tasks.linkApprovals(approvals);
+  tasks.linkedApprovalRepository = approvals;
   return (
     seed: seed,
     tasks: tasks,
@@ -133,7 +133,7 @@ void main() {
         random,
         linked.seededApprovals,
       );
-      linked.tasks.linkApprovals(latest);
+      linked.tasks.linkedApprovalRepository = latest;
 
       for (final Task task in linked.seed.tasks) {
         if (!_isRunning(linked.seed, task.id)) {

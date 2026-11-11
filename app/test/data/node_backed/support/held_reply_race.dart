@@ -65,7 +65,7 @@ SimulatedCatalogNode buildSimulatedHomeNode() {
 }
 
 String readHomeWorkspaceId(SimulatedCatalogNode simulated) {
-  return simulated.workspaces.first['id'] as String;
+  return simulated.workspaces.first['id']! as String;
 }
 
 Future<HeldReplyRace> openHeldReplyRace({
@@ -122,7 +122,7 @@ Future<Created> createWhileAFetchSeesIt<Created>({
   await race.repositories.skills.applyChange(change);
 
   race.transport.releaseHeldReply();
-  return creating;
+  return await creating;
 }
 
 Future<void> closeHeldReplyRace(HeldReplyRace race) async {

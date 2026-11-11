@@ -120,7 +120,7 @@ Future<AddRepositoryDialogPage> _openNamedDialog(
     approvalPolicy: project.approvalPolicy,
   );
   await tester.pumpWidget(const SizedBox.shrink());
-  return openAddRepositoryDialog(
+  return await openAddRepositoryDialog(
     tester,
     random: random,
     stored: (

@@ -54,9 +54,7 @@ void main() {
     testWireEncodingProperties(codec);
   }
 
-  for (final WireCodec codec in approvalActionCodecs) {
-    testWireEncodingProperties(codec);
-  }
+  approvalActionCodecs.forEach(testWireEncodingProperties);
 
   testListCopyProperties(
     const ListCopy<PushCommits, String>(

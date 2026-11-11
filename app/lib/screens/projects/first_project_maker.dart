@@ -51,7 +51,7 @@ final class FirstProjectMaker {
       parent: parent,
       name: name,
     );
-    return _createProject(
+    return await _createProject(
       name: name,
       repositories: <RepositoryDraft>[folder.repository],
     );

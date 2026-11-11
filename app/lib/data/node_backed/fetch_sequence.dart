@@ -6,14 +6,18 @@ final class FetchSequence {
   int _newestAccepted = 0;
 
   int startFetch() {
-    _latestStarted += 1;
-    _latestFetch = _latestStarted;
-    return _latestFetch;
+    final int fetch = _latestStarted + 1;
+
+    _latestStarted = fetch;
+    _latestFetch = fetch;
+    return fetch;
   }
 
   int startLocalChange() {
-    _latestStarted += 1;
-    return _latestStarted;
+    final int change = _latestStarted + 1;
+
+    _latestStarted = change;
+    return change;
   }
 
   void finishLocalChange(

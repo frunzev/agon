@@ -51,7 +51,7 @@ Future<AddRepositoryDialogPage> _openDialog(
   List<Repository> repositories,
 ) async {
   await tester.pumpWidget(const SizedBox.shrink());
-  return openAddRepositoryDialog(
+  return await openAddRepositoryDialog(
     tester,
     random: random,
     stored: buildStoredProject(random, repositories),

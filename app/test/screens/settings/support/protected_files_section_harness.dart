@@ -150,7 +150,7 @@ final class HeldProtectedFilesRepository extends Fake
   }) async {
     saveCount += 1;
     await _holdChange();
-    return _inner.saveProtectedFiles(
+    return await _inner.saveProtectedFiles(
       workspaceId: workspaceId,
       patterns: patterns,
     );
@@ -160,7 +160,7 @@ final class HeldProtectedFilesRepository extends Fake
   Future<Workspace> resetProtectedFiles(WorkspaceId workspaceId) async {
     resetCount += 1;
     await _holdChange();
-    return _inner.resetProtectedFiles(workspaceId);
+    return await _inner.resetProtectedFiles(workspaceId);
   }
 
   void releaseChanges() {

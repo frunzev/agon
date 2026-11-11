@@ -45,7 +45,7 @@ Future<Run> _startRun(Random random, _Fixture fixture) async {
   final Task task = await fixture.repository.createTask(
     randomTaskDraft(random),
   );
-  return fixture.repository.startTask(task.id);
+  return await fixture.repository.startTask(task.id);
 }
 
 Future<void> _waitUntil(bool Function() isReached) async {

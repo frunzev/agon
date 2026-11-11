@@ -15,6 +15,7 @@ const String chooseRoundsLabel = 'Choose how many rounds';
 const String loopOutcomeHint =
     'The outcome that sends the work back, like changes.';
 
+@immutable
 final class RoundLimitChoice {
   const RoundLimitChoice(this.rounds);
 

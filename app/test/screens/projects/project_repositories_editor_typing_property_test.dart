@@ -150,9 +150,7 @@ void main() {
           randomOptionalHostileText(random),
       ];
 
-      for (final String? problem in problems) {
-        subject.editor.showAddressProblem(problem);
-      }
+      problems.forEach(subject.editor.showAddressProblem);
 
       expect(subject.editor.addressProblem, problems.last);
       expect(subject.notificationCount, problems.length);

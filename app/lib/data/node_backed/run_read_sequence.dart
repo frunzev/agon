@@ -7,8 +7,10 @@ final class RunReadSequence {
   final Map<TaskId, int> _taskRemovals = <TaskId, int>{};
 
   int startRead() {
-    _latestStarted += 1;
-    return _latestStarted;
+    final int read = _latestStarted + 1;
+
+    _latestStarted = read;
+    return read;
   }
 
   bool acceptIfNewest(Run run, int read) {

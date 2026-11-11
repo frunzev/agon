@@ -22,7 +22,7 @@ Future<StepPanelHost> _pumpPersonPanel(
 }) async {
   final ({Workflow workflow, WorkflowAgent step}) scene =
       randomPersonStepScene(random);
-  return pumpStepHost(
+  return await pumpStepHost(
     tester,
     workflow: scene.workflow,
     agent: scene.step,

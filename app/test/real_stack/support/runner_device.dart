@@ -122,7 +122,7 @@ final class RunnerDevice {
     final Object? status = await node.run(<String, Object?>{
       'command': 'join_status',
     });
-    return readField(decodeObject(status), 'state', decodeText);
+    return await readField(decodeObject(status), 'state', decodeText);
   }
 
   Future<bool> isApproved() async {

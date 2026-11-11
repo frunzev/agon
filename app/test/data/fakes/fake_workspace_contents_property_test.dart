@@ -222,7 +222,7 @@ void main() {
       final WorldWithIdle picked = buildWorldWithIdleWorkspace(random);
       final WorkspaceWorld world = picked.world;
       final FakeWorkspaceRepository copy = _buildUnlinkedCopy(random, world);
-      copy.linkContents(world.contents);
+      copy.linkedContents = world.contents;
 
       await copy.deleteWorkspace(picked.idle.id);
 
@@ -243,8 +243,8 @@ void main() {
         random,
         picked.world,
       );
-      copy.linkContents(replaced.contents);
-      copy.linkContents(picked.world.contents);
+      copy.linkedContents = replaced.contents;
+      copy.linkedContents = picked.world.contents;
 
       await copy.deleteWorkspace(picked.idle.id);
 

@@ -80,11 +80,7 @@ final class FakeProjectRepository extends ChangeNotifier
   int _createdProjectCount = 0;
   FakeSkillRepository? _skillRepository;
   FakeRuleRepository? _ruleRepository;
-  DeviceRepository? _deviceRepository;
-
-  void linkDevices(DeviceRepository deviceRepository) {
-    _deviceRepository = deviceRepository;
-  }
+  DeviceRepository? linkedDeviceRepository;
 
   void linkLibrary({
     required FakeSkillRepository skillRepository,
@@ -179,7 +175,7 @@ final class FakeProjectRepository extends ChangeNotifier
   @override
   Future<void> deleteProject(ProjectId projectId) async {
     final Project project = findProject(projectId);
-    final DeviceRepository? deviceRepository = _deviceRepository;
+    final DeviceRepository? deviceRepository = linkedDeviceRepository;
     if (deviceRepository != null) {
       refuseDeviceOutsideWorkspace(deviceRepository, project.workspaceId);
     }

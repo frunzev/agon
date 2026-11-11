@@ -37,9 +37,7 @@ Future<List<NamedApprovalRepository>> buildEveryApprovalRepository(
   final List<ApprovalRequest> seeded = rig.repository.listApprovals();
 
   final ArrivingApprovalRepository arriving = ArrivingApprovalRepository();
-  for (final ApprovalRequest approval in seeded) {
-    arriving.raiseApproval(approval);
-  }
+  seeded.forEach(arriving.raiseApproval);
   final RefusingApprovalRepository refusing = RefusingApprovalRepository(
     stored: _buildFakeApprovals(seeded, random),
     refusal: PlannedRefusal(),

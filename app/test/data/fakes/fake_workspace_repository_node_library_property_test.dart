@@ -149,7 +149,7 @@ Future<_World> _buildWorld(Random random) async {
     clock: FixedClock(galleryNow),
     workspaceRepository: fakeWorkspaces,
   );
-  fakeWorkspaces.linkContents(_buildContents(fakeRules, workspaceIds));
+  fakeWorkspaces.linkedContents = _buildContents(fakeRules, workspaceIds);
   return (
     fakeWorkspaces: fakeWorkspaces,
     fakeRules: fakeRules,

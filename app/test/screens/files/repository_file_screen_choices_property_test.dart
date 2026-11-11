@@ -242,11 +242,10 @@ void main() {
         randomHostileText(random),
         randomHostileText(random),
       ];
-      for (final String path in paths) {
-        tester
-            .widget<FileTreeView>(find.byType(FileTreeView))
-            .onOpenFile(path);
-      }
+      final FileTreeView fileTree = tester.widget<FileTreeView>(
+        find.byType(FileTreeView),
+      );
+      paths.forEach(fileTree.onOpenFile);
 
       final RepositoryFileRoute route =
           navigation.currentRoute as RepositoryFileRoute;

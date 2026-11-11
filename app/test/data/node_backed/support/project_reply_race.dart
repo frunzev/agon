@@ -56,9 +56,7 @@ Future<ProjectReplyRace> openProjectReplyRace(Random random) async {
   final SimulatedCatalogNode simulated = SimulatedCatalogNode(
     hasAccount: true,
   );
-  for (final String name in _workspaceNames) {
-    simulated.addWorkspace(name);
-  }
+  _workspaceNames.forEach(simulated.addWorkspace);
   final int seededCount = random.nextInt(_largestSeededProjectCount);
   for (int i = 0; i < seededCount; i += 1) {
     addProjectElsewhere(random, simulated);

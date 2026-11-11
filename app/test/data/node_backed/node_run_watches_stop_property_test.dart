@@ -82,9 +82,7 @@ void main() {
       final List<RunId> runIds = _randomRunIds(random);
       final RunId stoppedRun = pickOne(random, runIds);
 
-      for (final RunId runId in runIds) {
-        rig.watches.watch(runId);
-      }
+      runIds.forEach(rig.watches.watch);
       await rig.settle();
       rig.watches.stopWatching(stoppedRun);
       await rig.settle();
@@ -106,9 +104,7 @@ void main() {
       final LiveWatchRig rig = LiveWatchRig(random);
       final List<RunId> runIds = _randomRunIds(random);
 
-      for (final RunId runId in runIds) {
-        rig.watches.watch(runId);
-      }
+      runIds.forEach(rig.watches.watch);
       await rig.settle();
       rig.liveNode.isHoldingPolls = true;
       await rig.settle();
@@ -229,9 +225,7 @@ void main() {
       final RunId stoppedRun = pickOne(random, runIds);
 
       rig.liveNode.refusedStops.add(stoppedRun.value);
-      for (final RunId runId in runIds) {
-        rig.watches.watch(runId);
-      }
+      runIds.forEach(rig.watches.watch);
       rig.watches.stopWatching(stoppedRun);
       await rig.settle();
 

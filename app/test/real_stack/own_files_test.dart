@@ -32,7 +32,7 @@ node.RunnerSettings _runAgentsHere() {
 Future<Directory> _prepareCopyOutsideTheStack() async {
   final Directory parent = Directory.systemTemp.createTempSync('own_copy_');
   addTearDown(() => parent.deleteSync(recursive: true));
-  return createGitFolder(parent, _cachedCloneFolderName);
+  return await createGitFolder(parent, _cachedCloneFolderName);
 }
 
 void _keepAsOwnCopy(RealStack stack, Directory preparedCopy) {

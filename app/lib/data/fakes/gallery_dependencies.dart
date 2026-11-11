@@ -93,7 +93,7 @@ AppDependencies buildGalleryDependencies() {
     currentDeviceId: GalleryDeviceIds.airLaptop,
     workflowRepository: workflowRepository,
   );
-  taskRepository.linkApprovals(approvalRepository);
+  taskRepository.linkedApprovalRepository = approvalRepository;
   final FakeJobRepository jobRepository = FakeJobRepository(
     taskRepository: taskRepository,
     clock: clock,
@@ -108,7 +108,7 @@ AppDependencies buildGalleryDependencies() {
     projects: galleryProjects,
     taskWork: taskWork,
   );
-  projectRepository.linkDevices(deviceRepository);
+  projectRepository.linkedDeviceRepository = deviceRepository;
   taskRepository.linkPlaces((
     workspaceRepository: workspaceRepository,
     projectRepository: projectRepository,
@@ -118,7 +118,7 @@ AppDependencies buildGalleryDependencies() {
     clock: clock,
     workspaceRepository: workspaceRepository,
   );
-  skillRepository.linkTasks(taskRepository);
+  skillRepository.linkedTaskRepository = taskRepository;
   final FakeRuleRepository ruleRepository = FakeRuleRepository(
     rules: galleryRules,
     clock: clock,
@@ -128,15 +128,13 @@ AppDependencies buildGalleryDependencies() {
     skillRepository: skillRepository,
     ruleRepository: ruleRepository,
   );
-  workspaceRepository.linkContents(
-    FakeWorkspaceContents(
-      projectRepository: projectRepository,
-      taskWork: taskWork,
-      skillRepository: skillRepository,
-      ruleRepository: ruleRepository,
-      workflowRepository: workflowRepository,
-      deviceRepository: deviceRepository,
-    ),
+  workspaceRepository.linkedContents = FakeWorkspaceContents(
+    projectRepository: projectRepository,
+    taskWork: taskWork,
+    skillRepository: skillRepository,
+    ruleRepository: ruleRepository,
+    workflowRepository: workflowRepository,
+    deviceRepository: deviceRepository,
   );
 
   return AppDependencies(

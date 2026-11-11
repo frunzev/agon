@@ -137,8 +137,9 @@ void main() {
           policyProblem,
         ]) {
           expect(problem, isA<RecordNotFound>());
-          expect((problem as RecordNotFound).kind, _workspaceKind);
-          expect(problem.identifier, unknownId.value);
+          final RecordNotFound notFound = problem! as RecordNotFound;
+          expect(notFound.kind, _workspaceKind);
+          expect(notFound.identifier, unknownId.value);
         }
       }
     },

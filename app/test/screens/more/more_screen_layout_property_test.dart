@@ -31,7 +31,7 @@ Future<Workspace> _switchToWorkspaceNamed(
 ) async {
   final Workspace created = await dependencies.workspaceRepository
       .createWorkspace(name: name);
-  return dependencies.workspaceRepository.switchWorkspace(created.id);
+  return await dependencies.workspaceRepository.switchWorkspace(created.id);
 }
 
 String _randomLongName(Random random) {

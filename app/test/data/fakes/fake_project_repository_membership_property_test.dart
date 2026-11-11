@@ -116,9 +116,9 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final Project project = _randomProject(random);
       final FakeProjectRepository projects = _buildLonelyProjects(project);
-      projects.linkDevices(
-        _buildDevices(random, <WorkspaceId>[project.workspaceId]),
-      );
+      projects.linkedDeviceRepository = _buildDevices(random, <WorkspaceId>[
+        project.workspaceId,
+      ]);
 
       await projects.deleteProject(project.id);
 
@@ -148,7 +148,7 @@ void main() {
         random,
         const <WorkspaceId>[],
       );
-      projects.linkDevices(devices);
+      projects.linkedDeviceRepository = devices;
       await expectLater(
         projects.deleteProject(project.id),
         throwsA(_isOutsiderRefusal()),
@@ -167,16 +167,12 @@ void main() {
       final Project project = _randomProject(random);
       final FakeProjectRepository projects = _buildLonelyProjects(project);
       final bool isMemberAtLast = random.nextBool();
-      projects.linkDevices(
-        _buildDevices(random, <WorkspaceId>[
-          if (!isMemberAtLast) project.workspaceId,
-        ]),
-      );
-      projects.linkDevices(
-        _buildDevices(random, <WorkspaceId>[
-          if (isMemberAtLast) project.workspaceId,
-        ]),
-      );
+      projects.linkedDeviceRepository = _buildDevices(random, <WorkspaceId>[
+        if (!isMemberAtLast) project.workspaceId,
+      ]);
+      projects.linkedDeviceRepository = _buildDevices(random, <WorkspaceId>[
+        if (isMemberAtLast) project.workspaceId,
+      ]);
 
       final Future<void> deleting = projects.deleteProject(project.id);
 

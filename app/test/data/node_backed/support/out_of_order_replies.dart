@@ -60,7 +60,7 @@ final class OutOfOrderReplyTransport implements NodeTransport {
       delivery: Completer<String>(),
     );
     _heldExchanges.add(held);
-    return held.delivery.future;
+    return await held.delivery.future;
   }
 
   @override

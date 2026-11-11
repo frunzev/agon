@@ -129,7 +129,7 @@ final class NodeBackedRunnerRepository extends ChangeNotifier
       return null;
     }
 
-    return executeNodeCommand(
+    return await executeNodeCommand(
       _channel,
       node.ListRunnersCommand(workspaceId: workspaceId),
     );

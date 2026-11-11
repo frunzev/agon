@@ -133,9 +133,7 @@ void main() {
         in dependencies.workflowRepository.listWorkflows()) {
       for (final WorkflowAgent agent in workflow.agents) {
         _expectRunnerTargetResolves(dependencies, agent.runsOn);
-        for (final SkillId skillId in agent.skills) {
-          dependencies.skillRepository.findSkill(skillId);
-        }
+        agent.skills.forEach(dependencies.skillRepository.findSkill);
       }
     }
   });

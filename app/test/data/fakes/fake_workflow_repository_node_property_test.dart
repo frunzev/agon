@@ -153,11 +153,11 @@ Future<void> _checkAgreement({
     for (int stepIndex = 0; stepIndex < stepCount; stepIndex += 1) {
       final _PlannedStep step = _planStep(random, pair, focus);
       final bool isFakeRefused = await isRefused(
-        () async => _applyStep(pair.fake, step),
+        () async => await _applyStep(pair.fake, step),
         isRefusal: _isWorkflowRefusal,
       );
       final bool isNodeRefused = await isRefused(
-        () async => _applyStep(pair.nodeBacked, step),
+        () async => await _applyStep(pair.nodeBacked, step),
         isRefusal: _isWorkflowRefusal,
       );
 

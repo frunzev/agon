@@ -206,7 +206,7 @@ WorkspaceWorld buildWorkspaceWorld(Random random) {
     skills,
     workspaceRepository,
   );
-  skillRepository.linkTasks(taskRepository);
+  skillRepository.linkedTaskRepository = taskRepository;
   final FakeRuleRepository ruleRepository = FakeRuleRepository(
     rules: rules,
     clock: FixedClock(galleryNow),
@@ -228,7 +228,7 @@ WorkspaceWorld buildWorkspaceWorld(Random random) {
     workflowRepository: workflowRepository,
     deviceRepository: deviceRepository,
   );
-  workspaceRepository.linkContents(contents);
+  workspaceRepository.linkedContents = contents;
   return (
     work: work,
     projects: projects,

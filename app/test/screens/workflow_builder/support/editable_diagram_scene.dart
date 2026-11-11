@@ -65,7 +65,7 @@ Future<EditableDiagramScene> pumpEditableDiagram(
 }) async {
   await tester.pumpWidget(const SizedBox.shrink());
   useViewSize(tester, randomPageWindowSize(random));
-  return repumpEditableDiagram(
+  return await repumpEditableDiagram(
     tester,
     workflow: workflow,
     selection: selection,

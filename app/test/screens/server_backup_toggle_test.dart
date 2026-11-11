@@ -54,7 +54,7 @@ final class _FirstStartRefused {
     if (_attempts == 1) {
       throw PeopleFacingRefusal(_refusals.first);
     }
-    return _inner.startServerBackup();
+    return await _inner.startServerBackup();
   }
 }
 

@@ -138,7 +138,7 @@ final class NodeBackedDeviceRepository extends ChangeNotifier
       _channel,
       node.RevokeDeviceCommand(deviceId: deviceId),
     );
-    return _reloadDevice(deviceId);
+    return await _reloadDevice(deviceId);
   }
 
   @override
@@ -153,7 +153,7 @@ final class NodeBackedDeviceRepository extends ChangeNotifier
         deviceId: deviceId,
       ),
     );
-    return _reloadDevice(deviceId);
+    return await _reloadDevice(deviceId);
   }
 
   @override
@@ -168,7 +168,7 @@ final class NodeBackedDeviceRepository extends ChangeNotifier
         deviceId: deviceId,
       ),
     );
-    return _reloadDevice(deviceId);
+    return await _reloadDevice(deviceId);
   }
 
   Future<Device> _reloadDevice(DeviceId deviceId) async {

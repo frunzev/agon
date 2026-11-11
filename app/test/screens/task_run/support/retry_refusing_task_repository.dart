@@ -54,7 +54,7 @@ final class RetryRefusingTaskRepository implements TaskRepository {
   Future<Run> retryRun(RunId runId) async {
     retryAttempts += 1;
     await refusalArrival;
-    return Future<Run>.error(refusal);
+    return await Future<Run>.error(refusal);
   }
 
   @override

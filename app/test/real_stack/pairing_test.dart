@@ -37,7 +37,7 @@ Future<List<String>> _joinAndOpenRequest(
     find.text('Check ${runner.deviceName}'),
     expected: findPageTitle('Approve ${runner.deviceName}?'),
   );
-  return askNode(tester, runner.readJoinWords);
+  return await askNode(tester, runner.readJoinWords);
 }
 
 List<String> _readShownWords(WidgetTester tester) {

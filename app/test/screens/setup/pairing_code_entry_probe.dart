@@ -72,7 +72,9 @@ final class ScriptedPairingRepository extends ChangeNotifier
       role: role,
       workspaceNames: const <String>['acme'],
     );
-    return joinRefusal.refuseOr(() => Future<PairingOutcome>.value(outcome));
+    return await joinRefusal.refuseOr(
+      () => Future<PairingOutcome>.value(outcome),
+    );
   }
 
   @override
@@ -155,7 +157,7 @@ final class PairingCodeEntryProbe {
     if (pending != null) {
       await pending.future;
     }
-    return hostingRefusal.refuseOr(
+    return await hostingRefusal.refuseOr(
       () => Future<PairingOutcome>.value(hostedOutcome),
     );
   }

@@ -34,11 +34,7 @@ final class FakeSkillRepository extends ChangeNotifier
   final WorkspaceRepository _workspaceRepository;
   List<Skill> _skills;
   int _createdSkillCount = 0;
-  FakeTaskRepository? _taskRepository;
-
-  void linkTasks(FakeTaskRepository taskRepository) {
-    _taskRepository = taskRepository;
-  }
+  FakeTaskRepository? linkedTaskRepository;
 
   @override
   List<Skill> listSkills() {
@@ -206,7 +202,7 @@ final class FakeSkillRepository extends ChangeNotifier
       _skills,
       matches: (Skill skill) => removedSkillIds.contains(skill.id),
     );
-    _taskRepository?.forgetSkills(removedSkillIds);
+    linkedTaskRepository?.forgetSkills(removedSkillIds);
     notifyListeners();
   }
 

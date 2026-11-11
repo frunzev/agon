@@ -50,7 +50,7 @@ Future<node.Task> _createTaskForLater(
     ),
     start: node.TaskStart.later,
   );
-  return askNode(tester, () => stack.channel.execute(command));
+  return await askNode(tester, () => stack.channel.execute(command));
 }
 
 Future<node.TaskView> _requireNodeTask(

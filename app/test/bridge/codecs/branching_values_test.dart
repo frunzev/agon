@@ -13,9 +13,7 @@ import '../support/random_work_json.dart';
 
 JsonObject _withoutFields(JsonObject json, List<String> fields) {
   final JsonObject older = Map<String, Object?>.of(json);
-  for (final String field in fields) {
-    older.remove(field);
-  }
+  fields.forEach(older.remove);
   return older;
 }
 

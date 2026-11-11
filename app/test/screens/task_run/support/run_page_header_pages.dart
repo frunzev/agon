@@ -116,7 +116,7 @@ Future<AppNavigation> openRunPageInRunWindow(
   required RunPageCase page,
 }) async {
   await tester.pumpWidget(const SizedBox.shrink());
-  return pumpRunWindow(
+  return await pumpRunWindow(
     tester,
     runId: page.run.id,
     dependencies: removeApprovals(page.dependencies),

@@ -100,9 +100,7 @@ void _testPlainStoreRow(_PlainStoreRow row) {
 }
 
 void main() {
-  for (final _PlainStoreRow row in _plainStoreRows) {
-    _testPlainStoreRow(row);
-  }
+  _plainStoreRows.forEach(_testPlainStoreRow);
 
   test(
     'test_encrypted_file_identity_store_constructor_property_keeps_key',

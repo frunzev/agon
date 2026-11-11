@@ -70,7 +70,7 @@ final class LiveWatchNode implements NodeTransport {
       await Future<void>.delayed(Duration.zero);
       return _answerStop(runId);
     }
-    return _answerPoll(runId);
+    return await _answerPoll(runId);
   }
 
   @override

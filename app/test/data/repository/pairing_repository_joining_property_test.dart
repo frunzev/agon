@@ -23,11 +23,11 @@ const List<String?> _validServerAddresses = <String?>[
 ];
 
 String _randomMalformedCode(Random random) {
-  String code = randomHostileText(random);
-  while (describePairingCodeProblem(code) == null) {
-    code = '$code${randomHostileText(random)}x';
+  final StringBuffer code = StringBuffer(randomHostileText(random));
+  while (describePairingCodeProblem(code.toString()) == null) {
+    code.write('${randomHostileText(random)}x');
   }
-  return code;
+  return code.toString();
 }
 
 String _randomWorkspaceOrBadName(Random random) {

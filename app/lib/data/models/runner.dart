@@ -7,6 +7,7 @@ enum AgentPlace { container, localProcess }
 
 const AgentPlace defaultAgentPlace = AgentPlace.localProcess;
 
+@immutable
 final class PlaceOffer {
   const PlaceOffer({required this.place, required this.problem});
 
@@ -78,6 +79,7 @@ final class Runner {
   }
 }
 
+@immutable
 sealed class RunnerTarget {
   const RunnerTarget();
 }

@@ -86,9 +86,7 @@ Future<List<Object>> _collectEscapedProblems(
 ) async {
   final List<Object> escaped = <Object>[];
   runZonedGuarded(() {
-    for (final BackgroundNodeWork work in works) {
-      startBackgroundNodeWork(work);
-    }
+    works.forEach(startBackgroundNodeWork);
   }, (Object problem, StackTrace _) => escaped.add(problem));
   await _settle();
   return escaped;

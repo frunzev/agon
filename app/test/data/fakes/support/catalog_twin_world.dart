@@ -150,7 +150,7 @@ Future<CatalogTwinWorld> buildCatalogTwinWorld(Random random) async {
     seeds.skills,
     fakeWorkspaces,
   );
-  fakeSkills.linkTasks(fakeTasks);
+  fakeSkills.linkedTaskRepository = fakeTasks;
   final FakeRuleRepository fakeRules = FakeRuleRepository(
     rules: seeds.rules,
     clock: FixedClock(galleryNow),
@@ -161,15 +161,13 @@ Future<CatalogTwinWorld> buildCatalogTwinWorld(Random random) async {
     ruleRepository: fakeRules,
   );
   final FakeDeviceRepository fakeDevices = _buildFakeDevices(random, seeds);
-  fakeWorkspaces.linkContents(
-    FakeWorkspaceContents(
-      projectRepository: fakeProjects,
-      taskWork: taskWork,
-      skillRepository: fakeSkills,
-      ruleRepository: fakeRules,
-      workflowRepository: _buildFakeWorkflows(fakeWorkspaces, taskWork),
-      deviceRepository: fakeDevices,
-    ),
+  fakeWorkspaces.linkedContents = FakeWorkspaceContents(
+    projectRepository: fakeProjects,
+    taskWork: taskWork,
+    skillRepository: fakeSkills,
+    ruleRepository: fakeRules,
+    workflowRepository: _buildFakeWorkflows(fakeWorkspaces, taskWork),
+    deviceRepository: fakeDevices,
   );
   return (
     simulated: simulated,

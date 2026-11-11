@@ -225,9 +225,7 @@ void main() {
       final int change = model.fetches.startLocalChange();
       earlierFetches.shuffle(random);
 
-      for (final int earlier in earlierFetches) {
-        model.fetches.acceptIfNewest(earlier);
-      }
+      earlierFetches.forEach(model.fetches.acceptIfNewest);
       model.fetches.finishLocalChange(
         change,
         reloadWhenOvertaken: model.reload,

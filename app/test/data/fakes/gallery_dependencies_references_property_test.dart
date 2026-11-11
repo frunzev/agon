@@ -50,9 +50,7 @@ void _expectScopeResolves(AppDependencies dependencies, Scope scope) {
   }
   final ProjectScope projects = scope.projects;
   if (projects is OnlyProjects) {
-    for (final ProjectId projectId in projects.projects) {
-      dependencies.projectRepository.findProject(projectId);
-    }
+    projects.projects.forEach(dependencies.projectRepository.findProject);
   }
 }
 
@@ -73,9 +71,7 @@ void main() {
       final Project project = dependencies.projectRepository.findProject(
         task.projectId,
       );
-      for (final SkillId skillId in task.skills) {
-        dependencies.skillRepository.findSkill(skillId);
-      }
+      task.skills.forEach(dependencies.skillRepository.findSkill);
       final TaskDoer doer = task.doer;
       if (doer is! WorkflowDoer) {
         continue;

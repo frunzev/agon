@@ -28,9 +28,7 @@ final RegExp _identifierWord = RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$');
 
 List<String> _listCodeExtensions() {
   final List<String> extensions = <String>[];
-  for (final List<String> family in _languageFamilies) {
-    extensions.addAll(family);
-  }
+  _languageFamilies.forEach(extensions.addAll);
   return extensions;
 }
 

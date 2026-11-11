@@ -71,7 +71,7 @@ Future<AppNavigation> pumpSettingsScreen(
   required AppDependencies dependencies,
 }) async {
   await tester.pumpWidget(const SizedBox.shrink());
-  return pumpApp(
+  return await pumpApp(
     tester,
     size: size,
     route: settingsRoute,

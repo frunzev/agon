@@ -148,6 +148,9 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
       _storedTask = created;
       return created;
     }
-    return widget.taskRepository.updateTask(task.id, values.toTaskDraft());
+    return await widget.taskRepository.updateTask(
+      task.id,
+      values.toTaskDraft(),
+    );
   }
 }

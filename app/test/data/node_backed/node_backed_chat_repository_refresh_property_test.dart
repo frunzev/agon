@@ -78,7 +78,7 @@ _Fixture _buildFixture() {
 
 Future<Run> _startRandomRun(Random random, _Fixture fixture) async {
   final Task task = await fixture.tasks.createTask(randomTaskDraft(random));
-  return fixture.tasks.startTask(task.id);
+  return await fixture.tasks.startTask(task.id);
 }
 
 void _planRandomRefresh(Random random, _Fixture fixture) {

@@ -60,11 +60,7 @@ final class FakeWorkspaceRepository extends ChangeNotifier
   AppServerStatus _appServerStatus;
   AppServerGroup _appServerGroup;
   int _createdWorkspaceCount = 0;
-  FakeWorkspaceContents? _contents;
-
-  void linkContents(FakeWorkspaceContents contents) {
-    _contents = contents;
-  }
+  FakeWorkspaceContents? linkedContents;
 
   @override
   List<Workspace> listWorkspaces() => _workspaces;
@@ -102,7 +98,7 @@ final class FakeWorkspaceRepository extends ChangeNotifier
       record: workspace,
       identify: _identifyWorkspace,
     );
-    _contents?.grantCreatedWorkspace(workspace.id);
+    linkedContents?.grantCreatedWorkspace(workspace.id);
     notifyListeners();
     return workspace;
   }
@@ -170,11 +166,11 @@ final class FakeWorkspaceRepository extends ChangeNotifier
   @override
   Future<void> deleteWorkspace(WorkspaceId workspaceId) async {
     final Workspace deleted = _findWorkspace(workspaceId);
-    _contents?.refuseOutsiderDevice(deleted.id);
+    linkedContents?.refuseOutsiderDevice(deleted.id);
     if (_workspaces.length == 1) {
       throw PeopleFacingRefusal(_lastWorkspaceProblem);
     }
-    _contents?.refuseRunningWork(deleted);
+    linkedContents?.refuseRunningWork(deleted);
 
     _workspaces = removeRecord(
       _workspaces,
@@ -183,7 +179,7 @@ final class FakeWorkspaceRepository extends ChangeNotifier
     if (_currentWorkspaceId == workspaceId) {
       _currentWorkspaceId = _workspaces.first.id;
     }
-    await _contents?.removeContents(
+    await linkedContents?.removeContents(
       deletedWorkspaceId: workspaceId,
       remainingWorkspaceIds: <WorkspaceId>{
         for (final Workspace workspace in _workspaces) workspace.id,

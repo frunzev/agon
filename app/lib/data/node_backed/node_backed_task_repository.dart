@@ -187,13 +187,13 @@ final class NodeBackedTaskRepository extends ChangeNotifier
   @override
   Future<Run> cancelRun(RunId runId) async {
     await executeNodeCommand(_channel, node.CancelRunCommand(runId: runId));
-    return _refreshRunAndTasks(runId);
+    return await _refreshRunAndTasks(runId);
   }
 
   @override
   Future<Run> retryRun(RunId runId) async {
     await executeNodeCommand(_channel, node.RetryRunCommand(runId: runId));
-    return _refreshRunAndTasks(runId);
+    return await _refreshRunAndTasks(runId);
   }
 
   @override

@@ -9,19 +9,23 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/random_inputs.dart';
 import '../support/random_run_json.dart';
 
+const String _improvementSummary = '1 line added, 1 line removed';
+const String _presentTenseInstruction = 'Write in the present tense.';
+const String _pastTenseInstruction = 'Write in the past tense.';
+const String _skipTestsInstruction = 'Skip tests.';
 const String _backendRunCommandText =
-    '{"kind":"run_command","tool":"Bash","summary":"Run the tests",'
-    '"command":"npm test"}';
+    '{"kind":"run_command","tool":"Bash",'
+    '"summary":"Run the tests","command":"npm test"}';
 const String _backendImproveSkillText =
     '{"kind":"improve_skill",'
     '"skill_id":"0b7c6a52-1d4e-4f0a-9b1e-2c3d4e5f6a7b",'
-    '"summary":"1 line added, 1 line removed",'
-    '"proposed_instructions":"Write in the present tense."}';
+    '"summary":"$_improvementSummary",'
+    '"proposed_instructions":"$_presentTenseInstruction"}';
 const String _backendSkillChangeText =
     '{"skill_name":"changelog-entries",'
-    '"changes":[{"removed":"Write in the past tense."},'
-    '{"added":"Write in the present tense."},'
-    '{"unchanged":"Skip tests."}]}';
+    '"changes":[{"removed":"$_pastTenseInstruction"},'
+    '{"added":"$_presentTenseInstruction"},'
+    '{"unchanged":"$_skipTestsInstruction"}]}';
 
 void main() {
   test('test_run_command_to_json_property_round_trips_through_from_json', () {
@@ -111,8 +115,8 @@ void main() {
         improvement.skillId.value,
         '0b7c6a52-1d4e-4f0a-9b1e-2c3d4e5f6a7b',
       );
-      expect(improvement.summary, '1 line added, 1 line removed');
-      expect(improvement.proposedInstructions, 'Write in the present tense.');
+      expect(improvement.summary, _improvementSummary);
+      expect(improvement.proposedInstructions, _presentTenseInstruction);
       expect(jsonEncode(improvement.toJson()), _backendImproveSkillText);
     },
   );
@@ -131,7 +135,7 @@ void main() {
         DiffLineChange.unchanged,
       ],
     );
-    expect(view.changes.last.text, 'Skip tests.');
+    expect(view.changes.last.text, _skipTestsInstruction);
     expect(jsonEncode(view.toJson()), _backendSkillChangeText);
   });
 

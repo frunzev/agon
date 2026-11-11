@@ -243,7 +243,7 @@ final class NodeBackedWorkflowRepository extends ChangeNotifier
     if (workspaceId == null) {
       return const <node.WorkflowView>[];
     }
-    return executeNodeCommand(
+    return await executeNodeCommand(
       _channel,
       node.ListWorkflowsCommand(workspaceId: workspaceId),
     );

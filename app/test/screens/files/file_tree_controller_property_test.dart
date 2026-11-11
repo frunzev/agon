@@ -78,9 +78,7 @@ Future<void> _takeRandomStep(
       final List<String> chain = listAncestorFolders(
         joinRepositoryPath(folder, 'child'),
       );
-      for (final String link in chain) {
-        model.expand(link);
-      }
+      chain.forEach(model.expand);
       await controller.revealFolders(chain);
     default:
       final Set<String> refused = model.repository.refusedFolders;

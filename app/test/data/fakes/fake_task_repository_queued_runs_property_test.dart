@@ -22,7 +22,7 @@ Future<Run?> _startRandomTask(Random random, TaskRig rig) async {
   if (startable.isEmpty) {
     return null;
   }
-  return rig.repository.startTask(pickOne(random, startable).id);
+  return await rig.repository.startTask(pickOne(random, startable).id);
 }
 
 Run? _pickRetryableRun(Random random, TaskRig rig) {

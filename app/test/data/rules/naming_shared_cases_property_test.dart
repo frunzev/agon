@@ -27,7 +27,9 @@ String? _describeKind(String? kind) {
   if (kind == null) {
     return null;
   }
-  return _problemByKind[kind]!;
+
+  final String problem = _problemByKind[kind]!;
+  return problem;
 }
 
 String _randomNameOfLength(Random random, int length) {

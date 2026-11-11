@@ -260,12 +260,8 @@ void main() {
   });
 
   test('test_new_item_texts_property_labels_and_sentences_read_plainly', () {
-    for (final String label in _labels) {
-      expectPlainLabel(label);
-    }
-    for (final String sentence in _sentences) {
-      expectPlainSentences(sentence);
-    }
+    _labels.forEach(expectPlainLabel);
+    _sentences.forEach(expectPlainSentences);
   });
 
   test('test_new_item_texts_property_every_text_is_distinct', () {

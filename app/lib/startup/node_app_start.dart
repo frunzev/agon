@@ -38,7 +38,10 @@ Future<StartedApp> startNodeApp() async {
     workspaceChoiceStore: const SharedPreferencesWorkspaceChoiceStore(),
     runnerPresence: buildPlatformRunnerPresence(defaultTargetPlatform),
   );
-  return startAppOnNode(channel: channel, nodeDependencies: nodeDependencies);
+  return await startAppOnNode(
+    channel: channel,
+    nodeDependencies: nodeDependencies,
+  );
 }
 
 Future<StartedApp> startAppOnNode({
@@ -85,7 +88,7 @@ Future<StartedApp> startNodeAppAsNewDevice() async {
   if (runnerPresence != null) {
     await runnerPresence.remove();
   }
-  return startNodeApp();
+  return await startNodeApp();
 }
 
 Future<void> _keepRunnerPresence({

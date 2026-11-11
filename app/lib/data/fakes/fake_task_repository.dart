@@ -40,12 +40,8 @@ final class FakeTaskRepository extends ChangeNotifier
   List<Run> _runs;
   final Map<RunId, int> _watcherCounts = <RunId, int>{};
   int _createdRecordCount = 0;
-  FakeApprovalRepository? _approvalRepository;
+  FakeApprovalRepository? linkedApprovalRepository;
   TaskPlaces? _places;
-
-  void linkApprovals(FakeApprovalRepository approvalRepository) {
-    _approvalRepository = approvalRepository;
-  }
 
   void linkPlaces(TaskPlaces places) {
     _places?.workspaceRepository.removeListener(notifyListeners);
@@ -214,7 +210,7 @@ final class FakeTaskRepository extends ChangeNotifier
       matches: (Task stored) => stored.id == taskId,
     );
     _runs = removeRecord(_runs, matches: (Run run) => run.taskId == taskId);
-    _approvalRepository?.forgetRunApprovals(removedRunIds);
+    linkedApprovalRepository?.forgetRunApprovals(removedRunIds);
     notifyListeners();
   }
 

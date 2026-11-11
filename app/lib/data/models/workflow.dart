@@ -9,13 +9,14 @@ enum AgentKind {
   codex('Codex'),
   geminiCli('Gemini CLI');
 
-  const AgentKind(this.label);
+  AgentKind(this.label);
 
   final String label;
 }
 
 enum StepKind { agent, person }
 
+@immutable
 final class CanvasPosition {
   const CanvasPosition({required this.horizontal, required this.vertical});
 
@@ -33,6 +34,7 @@ final class CanvasPosition {
   int get hashCode => Object.hash(horizontal, vertical);
 }
 
+@immutable
 final class WorkflowAgent {
   WorkflowAgent({
     required this.id,
@@ -126,6 +128,7 @@ final class WorkflowAgent {
   );
 }
 
+@immutable
 final class AgentConnection {
   const AgentConnection({
     required this.from,

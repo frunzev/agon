@@ -96,7 +96,7 @@ final class _HostingDevice {
       runnerPresence: null,
     );
     builtDependencies.add(nodeDependencies);
-    return startAppOnNode(
+    return await startAppOnNode(
       channel: channel,
       nodeDependencies: nodeDependencies,
     );
@@ -105,7 +105,7 @@ final class _HostingDevice {
   Future<StartedApp> startAppAsNewDevice() async {
     await startNodeAgain();
     await executeNodeCommand(channel, const node.ForgetThisDeviceCommand());
-    return startApp();
+    return await startApp();
   }
 
   Future<node.StatusView> readStatus() {

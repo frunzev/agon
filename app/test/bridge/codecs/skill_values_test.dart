@@ -9,11 +9,16 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/random_inputs.dart';
 import '../support/random_catalog_json.dart';
 
+const String _skillSummary = 'Build, sign and upload the iOS app';
+const String _buildInstructions = 'Build it.';
+const String _signInstructionsInJson = r'Build it.\nSign it.';
+const String _uploadInstructionsInJson = r'Build it.\nUpload it.';
+const String _shipInstructionsInJson = r'Build it.\nShip it.';
 const String _backendSkillText =
     '{"id":"3f2a1b0c-9d8e-4f7a-8b6c-5d4e3f2a1b0c",'
     '"name":"ios-release",'
-    '"summary":"Build, sign and upload the iOS app",'
-    '"instructions":"Build it.\\nSign it.",'
+    '"summary":"$_skillSummary",'
+    '"instructions":"$_signInstructionsInJson",'
     '"scope":{"workspaces":{"kind":"all_workspaces"},'
     '"projects":{"kind":"all_projects"}},'
     '"usage":"automatic",'
@@ -22,15 +27,15 @@ const String _backendSkillText =
     '"history":['
     '{"origin":{"kind":"person_edit"},'
     '"saved_at":"2026-10-24T09:00:00.000Z",'
-    '"replaced_instructions":"Build it."},'
+    '"replaced_instructions":"$_buildInstructions"},'
     '{"origin":{"kind":"automatic_agent_run",'
     '"run_id":"7a6b5c4d-3e2f-4a1b-9c8d-7e6f5a4b3c2d"},'
     '"saved_at":"2026-10-26T09:00:00.000Z",'
-    '"replaced_instructions":"Build it.\\nUpload it."},'
+    '"replaced_instructions":"$_uploadInstructionsInJson"},'
     '{"origin":{"kind":"approved_agent_run",'
     '"run_id":"1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"},'
     '"saved_at":"2026-10-29T12:00:00.000Z",'
-    '"replaced_instructions":"Build it.\\nShip it."}]}';
+    '"replaced_instructions":"$_shipInstructionsInJson"}]}';
 
 void main() {
   test('test_skill_from_json_property_reads_backend_history_in_order', () {

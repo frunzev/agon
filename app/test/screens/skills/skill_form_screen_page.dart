@@ -44,13 +44,13 @@ final class HeldSkillRepository implements SkillRepository {
   @override
   Future<Skill> createSkill(SkillDraft draft) async {
     await _waitForRelease();
-    return stored.createSkill(draft);
+    return await stored.createSkill(draft);
   }
 
   @override
   Future<Skill> updateSkill(SkillId skillId, SkillDraft draft) async {
     await _waitForRelease();
-    return stored.updateSkill(skillId, draft);
+    return await stored.updateSkill(skillId, draft);
   }
 
   @override
@@ -63,7 +63,7 @@ final class HeldSkillRepository implements SkillRepository {
     if (hold != null) {
       await hold.future;
     }
-    return stored.undoLatestAgentChange(skillId);
+    return await stored.undoLatestAgentChange(skillId);
   }
 
   Future<void> _waitForRelease() async {

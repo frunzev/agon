@@ -58,9 +58,7 @@ AppNavigation _openFormAbove({
   final AppNavigation navigation = AppNavigation(
     initialRoute: stackBelow.first,
   );
-  for (final AppRoute route in stackBelow.skip(1)) {
-    navigation.openRoute(route);
-  }
+  stackBelow.skip(1).forEach(navigation.openRoute);
   if (newPage != null) {
     navigation.openRoute(newPage);
   }

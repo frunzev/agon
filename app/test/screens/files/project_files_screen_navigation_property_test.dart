@@ -192,11 +192,10 @@ void main() {
         randomHostileText(random),
         randomHostileText(random),
       ];
-      for (final String path in paths) {
-        tester
-            .widget<FileTreeView>(find.byType(FileTreeView))
-            .onOpenFile(path);
-      }
+      final FileTreeView fileTree = tester.widget<FileTreeView>(
+        find.byType(FileTreeView),
+      );
+      paths.forEach(fileTree.onOpenFile);
 
       final List<String> opened = <String>[
         for (final AppRoute route in navigation.routes.skip(2))

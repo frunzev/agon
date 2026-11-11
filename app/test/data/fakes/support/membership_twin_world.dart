@@ -179,7 +179,7 @@ Future<MembershipTwinWorld> buildMembershipTwinWorld(Random random) async {
     peerAddressProblem: null,
     gitlessFolderPaths: const <String>{},
   );
-  fakeProjects.linkDevices(fakeDevices);
+  fakeProjects.linkedDeviceRepository = fakeDevices;
   final FakeWorkspaceContents fakeContents = _buildContents(
     seeds: seeds,
     workspaces: fakeWorkspaces,
@@ -187,7 +187,7 @@ Future<MembershipTwinWorld> buildMembershipTwinWorld(Random random) async {
     taskWork: taskWork,
     devices: fakeDevices,
   );
-  fakeWorkspaces.linkContents(fakeContents);
+  fakeWorkspaces.linkedContents = fakeContents;
 
   return (
     simulated: simulated,

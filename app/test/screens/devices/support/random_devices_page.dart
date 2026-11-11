@@ -187,7 +187,7 @@ Future<AppNavigation> _pumpDevicesPageAt(
   required AppDependencies dependencies,
 }) async {
   await tester.pumpWidget(const SizedBox.shrink());
-  return pumpApp(
+  return await pumpApp(
     tester,
     size: size,
     route: const SectionRoute(AppSection.devices),

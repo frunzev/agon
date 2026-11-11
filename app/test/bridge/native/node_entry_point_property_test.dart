@@ -57,9 +57,7 @@ void main() {
     final List<String> symbols = _everyNodeSymbol();
 
     expect(symbols.toSet(), hasLength(symbols.length));
-    for (final String symbol in symbols) {
-      _expectNodeSymbolShape(symbol);
-    }
+    symbols.forEach(_expectNodeSymbolShape);
   });
 
   test('test_node_entry_point_constructor_property_matches_rust_exports', () {

@@ -83,7 +83,7 @@ final class SimulatedPairingNode {
 
   Object? _approvePairing(SimulatedCommand command) {
     _requirePairingCode(command);
-    approvedWorkspaceIds.addAll(command['workspace_ids'] as List<Object?>);
+    approvedWorkspaceIds.addAll(command['workspace_ids']! as List<Object?>);
     devices.add(
       buildSimulatedDeviceJson(
         deviceId: 'joined-${devices.length}',
@@ -131,8 +131,8 @@ final class SimulatedPairingNode {
   Object? _joinWithCode(SimulatedCommand command) {
     joinStatusPollCount = 0;
     joinServerAddresses.add(command['server_address']);
-    joinedDeviceName = command['device_name'] as String;
-    joinedRole = command['role'] as String;
+    joinedDeviceName = command['device_name']! as String;
+    joinedRole = command['role']! as String;
     return <String, Object?>{
       'join_id': 'join-1',
       'display_code': simulatedDisplayCode,
@@ -175,9 +175,9 @@ final class SimulatedPairingNode {
     }
     hasAccount = true;
     return _buildAccountJson(
-      deviceName: command['device_name'] as String,
-      role: command['role'] as String,
-      workspaceName: command['workspace_name'] as String,
+      deviceName: command['device_name']! as String,
+      role: command['role']! as String,
+      workspaceName: command['workspace_name']! as String,
       approvedBy: null,
     );
   }

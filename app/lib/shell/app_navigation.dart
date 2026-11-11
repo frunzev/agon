@@ -65,9 +65,7 @@ final class AppNavigation extends ChangeNotifier {
     if (routes.isEmpty) {
       throw StateError('A window always shows a page');
     }
-    for (final AppRoute route in routes) {
-      _requireOpenable(route);
-    }
+    routes.forEach(_requireOpenable);
 
     _routes = List<AppRoute>.unmodifiable(routes);
     notifyListeners();

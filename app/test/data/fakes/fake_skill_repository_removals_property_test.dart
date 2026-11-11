@@ -62,7 +62,7 @@ _LinkedSkills _buildLinkedSkills(Random random) {
     seeded,
     buildAcmeWorkspaceRepository(),
   );
-  skills.linkTasks(taskRepository);
+  skills.linkedTaskRepository = taskRepository;
   return (
     seeded: seeded,
     tasks: tasks,
@@ -174,7 +174,7 @@ void main() {
       final FakeTaskRepository latest = buildSeededTaskRepository(
         linked.tasks,
       );
-      linked.skills.linkTasks(latest);
+      linked.skills.linkedTaskRepository = latest;
       final Set<SkillId> deleted = _idsOf(linked.skills.listSkills());
 
       for (final SkillId skillId in deleted) {

@@ -40,7 +40,7 @@ Future<List<node.JobView>> fetchCurrentWorkspaceJobViews({
     return const <node.JobView>[];
   }
 
-  return executeNodeCommand(
+  return await executeNodeCommand(
     channel,
     node.ListJobsCommand(workspaceId: workspaceId),
   );

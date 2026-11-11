@@ -66,7 +66,7 @@ final class HeldReplyWorkflowRepository implements WorkflowRepository {
     } finally {
       savesInFlight -= 1;
     }
-    return stored.saveWorkflow(workflow);
+    return await stored.saveWorkflow(workflow);
   }
 
   @override

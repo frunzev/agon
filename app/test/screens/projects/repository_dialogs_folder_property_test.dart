@@ -22,7 +22,7 @@ Future<AddRepositoryDialogPage> _openWithPicker(
   FolderPicker picker,
 ) async {
   await tester.pumpWidget(const SizedBox.shrink());
-  return openAddRepositoryDialog(
+  return await openAddRepositoryDialog(
     tester,
     random: random,
     stored: buildStoredProject(random, randomScreenRepositories(random)),

@@ -129,7 +129,7 @@ final class NodeBackedWorkspaceRepository extends ChangeNotifier
       throw PeopleFacingRefusal(nameProblem);
     }
 
-    return _storeWorkspaceFromNode(
+    return await _storeWorkspaceFromNode(
       node.CreateWorkspaceCommand(workspaceName: trimmedName),
     );
   }
@@ -161,7 +161,7 @@ final class NodeBackedWorkspaceRepository extends ChangeNotifier
   }) async {
     final Workspace known = _findWorkspace(workspaceId);
 
-    return _storeWorkspaceFromNode(
+    return await _storeWorkspaceFromNode(
       node.ChangeWorkspaceApprovalPolicyCommand(
         workspaceId: known.id,
         approvalPolicy: mapApprovalPolicyToNode(approvalPolicy),

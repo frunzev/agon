@@ -90,9 +90,9 @@ void main() {
       final AppNavigation navigation = AppNavigation(
         initialRoute: const SectionRoute(AppSection.tasks),
       );
-      for (final AppRoute route in sampleRoutes(random)) {
-        navigation.openRoute(route);
-      }
+      final List<AppRoute> routes = sampleRoutes(random);
+      routes.forEach(navigation.openRoute);
+
       final SectionRoute section = SectionRoute(
         pickOne(random, AppSection.values),
       );

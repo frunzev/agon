@@ -36,7 +36,7 @@ Future<void> _settle() async {
 
 Future<Run> _startRun(Random random, TaskRepositoryRig rig) async {
   final Task task = await rig.tasks.createTask(randomTaskDraft(random));
-  return rig.tasks.startTask(task.id);
+  return await rig.tasks.startTask(task.id);
 }
 
 int _countWatches(TaskRepositoryRig rig) {

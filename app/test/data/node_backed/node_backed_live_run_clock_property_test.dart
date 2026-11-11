@@ -60,7 +60,7 @@ Future<Run> _startHeldRun(Random random, _Fixture fixture) async {
       'result': null,
     },
   ];
-  return fixture.repository.refreshRun(started.id);
+  return await fixture.repository.refreshRun(started.id);
 }
 
 Future<Run> _watchUntil(

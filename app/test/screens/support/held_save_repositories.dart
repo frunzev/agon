@@ -21,7 +21,7 @@ final class SaveHold {
     if (currentHold != null) {
       await currentHold.future;
     }
-    return save();
+    return await save();
   }
 }
 

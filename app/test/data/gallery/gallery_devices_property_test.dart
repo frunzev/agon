@@ -37,9 +37,7 @@ void main() {
     for (final Device device in galleryDevices) {
       expect(device.workspaces, isNotEmpty, reason: device.name);
       expect(hasNoRepeats(device.workspaces), isTrue, reason: device.name);
-      for (final WorkspaceId workspaceId in device.workspaces) {
-        findGalleryWorkspace(workspaceId);
-      }
+      device.workspaces.forEach(findGalleryWorkspace);
     }
   });
 

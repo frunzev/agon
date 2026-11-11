@@ -63,9 +63,7 @@ void main() {
   test(
     'test_render_local_folder_address_property_agrees_with_shared_table',
     () {
-      for (final SharedFolderRenderingCase sharedCase in renderingCases) {
-        _expectRendering(sharedCase);
-      }
+      renderingCases.forEach(_expectRendering);
     },
   );
 

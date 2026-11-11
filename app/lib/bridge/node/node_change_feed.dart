@@ -79,9 +79,7 @@ final class NodeChangeFeed {
         onRecovered();
       }
       onPolled();
-      for (final ChangeNotification notification in events.notifications) {
-        notifications.add(notification);
-      }
+      events.notifications.forEach(notifications.add);
       nextAfterSequence = events.latestSequence;
     }
     await notifications.close();

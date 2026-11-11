@@ -41,7 +41,7 @@ final class ScriptedFolderDevices extends ChangeNotifier
 
     final Object? plannedRefusal = refusal;
     if (plannedRefusal != null) {
-      return Future<CheckedFolder>.error(plannedRefusal);
+      return await Future<CheckedFolder>.error(plannedRefusal);
     }
     return CheckedFolder(
       repository: RepositoryDraft(

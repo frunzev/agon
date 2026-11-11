@@ -21,7 +21,8 @@ const int _shortestLongText = 10000;
 const int _longTextSpan = 90000;
 const int _longTextIterations = 8;
 const String _echoAlphabet =
-    'abcxyzABCXYZ0123456789 .,:;!?-_()[]{}<>@#%&*+=~'
+    'abcxyzABCXYZ0123456789 '
+    '.,:;!?-_()[]{}<>@#%&*+=~'
     'éüßñЖжΩπ中文字😀🎉🚀';
 
 enum _NodeCall { command, badStart, stop }

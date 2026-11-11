@@ -71,14 +71,14 @@ final class HeldChangesProjectRepository implements ProjectRepository {
   ) async {
     addCount += 1;
     await release.future;
-    return stored.addRepository(projectId, repository);
+    return await stored.addRepository(projectId, repository);
   }
 
   @override
   Future<Project> removeRepository(ProjectId projectId, String address) async {
     removalCount += 1;
     await release.future;
-    return stored.removeRepository(projectId, address);
+    return await stored.removeRepository(projectId, address);
   }
 
   @override
@@ -181,7 +181,7 @@ Future<AddRepositoryDialogPage> openRandomAddRepositoryDialog(
   Random random,
 ) async {
   await tester.pumpWidget(const SizedBox.shrink());
-  return openAddRepositoryDialog(
+  return await openAddRepositoryDialog(
     tester,
     random: random,
     stored: buildStoredProject(random, randomScreenRepositories(random)),

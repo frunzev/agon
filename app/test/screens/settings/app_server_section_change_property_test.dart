@@ -35,7 +35,7 @@ void main() {
             if (attempts == 1) {
               throw PeopleFacingRefusal('first try refused $i');
             }
-            return inner.startServerBackup();
+            return await inner.startServerBackup();
           },
         ),
       );

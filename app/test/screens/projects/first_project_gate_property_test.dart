@@ -43,7 +43,7 @@ final class _ScriptedProjectMaking {
       refusalsLeft -= 1;
       throw PeopleFacingRefusal('No room for project $callCount');
     }
-    return dependencies.projectRepository.createProject(
+    return await dependencies.projectRepository.createProject(
       ProjectDraft(
         workspaceId: _currentWorkspaceId(dependencies),
         name: 'made-$callCount',

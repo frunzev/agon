@@ -1,5 +1,3 @@
-#![allow(clippy::expect_used)]
-
 use orchestration_api::accounts::revocation_statement;
 use orchestration_api::server_group::ReplicaQuery;
 use orchestration_api::updates::{ChangeTopic, EventsQuery};

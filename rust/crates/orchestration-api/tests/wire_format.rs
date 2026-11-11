@@ -1,5 +1,3 @@
-#![allow(clippy::expect_used)]
-
 use orchestration_api::accounts::{
     JoinRequest, JoinStatus, PublishPeerAddressRequest,
 };
@@ -15,13 +13,12 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use uuid::Uuid;
 
-fn round_trip<Value>(value: &Value) -> Value
+fn round_trip<Value>(value: &Value) -> Result<Value, serde_json::Error>
 where
     Value: Serialize + DeserializeOwned,
 {
-    let encoded_value =
-        serde_json::to_string(value).expect("value encodes as JSON");
-    serde_json::from_str(&encoded_value).expect("value decodes from JSON")
+    let encoded_value = serde_json::to_string(value)?;
+    serde_json::from_str(&encoded_value)
 }
 
 fn join_request_for(code: String, name: String) -> JoinRequest {
@@ -75,7 +72,9 @@ fn run_events_keep_their_order_through_json() {
         ],
     };
 
-    assert_eq!(round_trip(&events_request), events_request);
+    let read_back = round_trip(&events_request).expect("the events survive");
+
+    assert_eq!(read_back, events_request);
 }
 
 #[test]
@@ -106,7 +105,7 @@ proptest! {
             outcome,
         };
 
-        prop_assert_eq!(round_trip(&event), event);
+        prop_assert_eq!(round_trip(&event)?, event);
     }
 
     #[test]
@@ -116,7 +115,7 @@ proptest! {
     ) {
         let join_request = join_request_for(code, name);
 
-        prop_assert_eq!(round_trip(&join_request), join_request);
+        prop_assert_eq!(round_trip(&join_request)?, join_request);
     }
 
     #[test]
@@ -139,7 +138,7 @@ proptest! {
             latest_sequence,
         };
 
-        prop_assert_eq!(round_trip(&events_response), events_response);
+        prop_assert_eq!(round_trip(&events_response)?, events_response);
     }
 
     #[test]
@@ -179,6 +178,6 @@ proptest! {
             },
         };
 
-        prop_assert_eq!(round_trip(&request), request);
+        prop_assert_eq!(round_trip(&request)?, request);
     }
 }

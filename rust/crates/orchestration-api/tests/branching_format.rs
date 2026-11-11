@@ -1,5 +1,3 @@
-#![allow(clippy::expect_used)]
-
 use orchestration_api::updates::ApiErrorBody;
 use orchestration_api::work::{AnswerPersonStepRequest, RunEvent};
 use orchestration_core::run::{Run, StepStatus};

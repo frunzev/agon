@@ -1,5 +1,3 @@
-#![allow(clippy::expect_used)]
-
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{DeviceRegistration, JoiningDevice};
 use orchestration_core::device::{
@@ -8,6 +6,9 @@ use orchestration_core::device::{
 use orchestration_core::identifiers::DeviceId;
 use proptest::prelude::*;
 use serde_json::Value;
+
+const KIND_FIELD: &str = "kind";
+const RECORD_IS_NOT_AN_OBJECT: &str = "the record is not a JSON object";
 
 fn kind_strategy() -> impl Strategy<Value = DeviceKind> {
     prop_oneof![Just(DeviceKind::Computer), Just(DeviceKind::Phone)]
@@ -42,12 +43,15 @@ fn registration_of_kind(name: String, kind: DeviceKind) -> DeviceRegistration {
     }
 }
 
-fn without_kind(encodable: &impl serde::Serialize) -> Value {
-    let mut encoded =
-        serde_json::to_value(encodable).expect("the record encodes as JSON");
-    let fields = encoded.as_object_mut().expect("the record is an object");
-    fields.remove("kind");
-    encoded
+fn without_kind(
+    encodable: &impl serde::Serialize,
+) -> Result<Value, TestCaseError> {
+    let mut encoded = serde_json::to_value(encodable)?;
+    let fields = encoded
+        .as_object_mut()
+        .ok_or_else(|| TestCaseError::fail(RECORD_IS_NOT_AN_OBJECT))?;
+    fields.remove(KIND_FIELD);
+    Ok(encoded)
 }
 
 #[test]
@@ -79,7 +83,7 @@ proptest! {
         name in "\\PC{0,30}",
         kind in kind_strategy(),
     ) {
-        let stored_record = without_kind(&device_of_kind(name, kind));
+        let stored_record = without_kind(&device_of_kind(name, kind))?;
 
         let decoded: Device = serde_json::from_value(stored_record)
             .expect("a record without kind decodes");
@@ -93,7 +97,7 @@ proptest! {
         kind in kind_strategy(),
     ) {
         let older_registration =
-            without_kind(&registration_of_kind(name, kind));
+            without_kind(&registration_of_kind(name, kind))?;
 
         let decoded: DeviceRegistration =
             serde_json::from_value(older_registration)

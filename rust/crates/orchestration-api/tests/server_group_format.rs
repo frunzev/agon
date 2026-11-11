@@ -1,5 +1,3 @@
-#![allow(clippy::expect_used)]
-
 use chrono::{DateTime, TimeDelta, Utc};
 use orchestration_api::server_group::{ReplicaCopy, ServerGroupView};
 use orchestration_core::identifiers::DeviceId;

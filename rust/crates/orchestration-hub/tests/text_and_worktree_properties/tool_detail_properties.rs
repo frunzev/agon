@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use orchestration_core::workflow::AgentKind;
-use orchestration_hub::agent_event::AgentEvent;
+use orchestration_hub::agent_event::{AgentEvent, ToolUse};
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
@@ -10,7 +10,7 @@ use crate::codex_lines::{completed_line, file_change_item};
 use crate::gemini_lines::{GeminiTool, known_gemini_tools, tool_use_line};
 use crate::stream_support::{
     any_relative_path, any_tool_detail, read_agent_events,
-    read_container_events, used_tool,
+    read_container_events, strip_tool_calls, used_tool,
 };
 
 const LONGEST_DETAIL: usize = 100;
@@ -51,7 +51,12 @@ fn edit_line(file_path: &str) -> String {
 
 fn read_edits(task_folder: &str, file_path: &str) -> Vec<AgentEvent> {
     let lines = vec![edit_line(file_path)];
-    read_agent_events(AgentKind::ClaudeCode, Path::new(task_folder), &lines)
+    let task_folder = Path::new(task_folder);
+    strip_tool_calls(read_agent_events(
+        AgentKind::ClaudeCode,
+        task_folder,
+        &lines,
+    ))
 }
 
 proptest! {
@@ -68,7 +73,9 @@ proptest! {
         });
         let lines = vec![tool_use_line(tool_name, &parameters)];
 
-        let agent_events = read_container_events(AgentKind::GeminiCli, &lines);
+        let agent_events =
+            read_container_events(AgentKind::GeminiCli, &lines);
+        let agent_events = strip_tool_calls(agent_events);
 
         let expected = used_tool(&format!("{verb} {}", detail.trim()));
         prop_assert_eq!(agent_events, vec![expected]);
@@ -90,7 +97,9 @@ proptest! {
         };
         let lines = vec![tool_use_line(tool_name, &parameters)];
 
-        let agent_events = read_container_events(AgentKind::GeminiCli, &lines);
+        let agent_events =
+            read_container_events(AgentKind::GeminiCli, &lines);
+        let agent_events = strip_tool_calls(agent_events);
 
         prop_assert_eq!(
             agent_events,
@@ -110,7 +119,9 @@ proptest! {
         let parameters = json!({"command": detail, "file_path": detail});
         let lines = vec![tool_use_line(&tool_name, &parameters)];
 
-        let agent_events = read_container_events(AgentKind::GeminiCli, &lines);
+        let agent_events =
+            read_container_events(AgentKind::GeminiCli, &lines);
+        let agent_events = strip_tool_calls(agent_events);
 
         prop_assert_eq!(
             agent_events,
@@ -126,9 +137,11 @@ proptest! {
         let query = format!("  {first_line}\n{later_line}");
         let lines = vec![web_search_line(&query)];
 
-        let agent_events = read_container_events(AgentKind::Codex, &lines);
+        let agent_events =
+            strip_tool_calls(read_container_events(AgentKind::Codex, &lines));
 
-        let Some(AgentEvent::UsedTool(description)) = agent_events.first()
+        let Some(AgentEvent::UsedTool(ToolUse { description, .. })) =
+            agent_events.first()
         else {
             return Err(TestCaseError::fail(format!("{agent_events:?}")));
         };
@@ -152,7 +165,8 @@ proptest! {
             completed_line(&file_change_item(&changes, "completed")),
         ];
 
-        let agent_events = read_container_events(AgentKind::Codex, &lines);
+        let agent_events =
+            strip_tool_calls(read_container_events(AgentKind::Codex, &lines));
 
         let expected =
             vec![used_tool("Used web_search"), used_tool("Used apply_patch")];
@@ -169,9 +183,11 @@ proptest! {
         let lines =
             vec![completed_line(&file_change_item(&changes, "completed"))];
 
-        let agent_events = read_container_events(AgentKind::Codex, &lines);
+        let agent_events =
+            strip_tool_calls(read_container_events(AgentKind::Codex, &lines));
 
-        let Some(AgentEvent::UsedTool(description)) = agent_events.first()
+        let Some(AgentEvent::UsedTool(ToolUse { description, .. })) =
+            agent_events.first()
         else {
             return Err(TestCaseError::fail(format!("{agent_events:?}")));
         };
@@ -182,7 +198,7 @@ proptest! {
     }
 
     #[test]
-    fn test_relative_to_task_folder_property_inside_paths_lose_the_folder(
+    fn test_relate_to_task_folder_property_inside_paths_lose_the_folder(
         task_folder in any_task_folder(),
         relative_path in any_relative_path(),
         extra_separators in "/{0,3}",
@@ -197,7 +213,7 @@ proptest! {
     }
 
     #[test]
-    fn test_relative_to_task_folder_property_lookalike_folders_stay_whole(
+    fn test_relate_to_task_folder_property_lookalike_folders_stay_whole(
         task_folder in any_task_folder(),
         suffix in "[a-z0-9_-]{1,6}",
         relative_path in any_relative_path(),
@@ -214,7 +230,7 @@ proptest! {
     }
 
     #[test]
-    fn test_relative_to_task_folder_property_the_folder_itself_stays_whole(
+    fn test_relate_to_task_folder_property_the_folder_itself_is_a_dot(
         task_folder in any_task_folder(),
         ending in prop_oneof![Just(""), Just("/"), Just("//")],
     ) {
@@ -222,10 +238,7 @@ proptest! {
 
         let agent_events = read_edits(&task_folder, &file_path);
 
-        prop_assert_eq!(
-            agent_events,
-            vec![used_tool(&format!("Edited {file_path}"))]
-        );
+        prop_assert_eq!(agent_events, vec![used_tool("Edited .")]);
     }
 
     #[test]
@@ -250,7 +263,8 @@ proptest! {
     ) {
         let agent_events = read_edits(&task_folder, file_path.trim());
 
-        let Some(AgentEvent::UsedTool(description)) = agent_events.first()
+        let Some(AgentEvent::UsedTool(ToolUse { description, .. })) =
+            agent_events.first()
         else {
             return Err(TestCaseError::fail(format!("{agent_events:?}")));
         };

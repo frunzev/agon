@@ -2,7 +2,8 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::requested_action_support::{
-    TASK_FOLDER_NAME, any_file_tool, any_task_folder, any_text_tool, describe,
+    TASK_FOLDER_ITSELF, any_file_tool, any_task_folder, any_text_tool,
+    describe,
 };
 
 fn any_known_tool() -> impl Strategy<Value = (&'static str, &'static str)> {
@@ -159,7 +160,7 @@ proptest! {
     }
 
     #[test]
-    fn test_continues_a_name_property_separators_end_the_name(
+    fn test_relate_to_task_folder_property_separators_end_the_folder_name(
         task_folder in any_task_folder(),
         separator in prop::sample::select(vec![
             '/', ' ', '"', '\'', ';', '|', '&', ')', '>', '<', '\n', ':',
@@ -172,7 +173,11 @@ proptest! {
 
         let described = describe("Bash", input, &task_folder)?;
 
-        let expected = format!("ls {TASK_FOLDER_NAME}{separator}{rest}");
+        let expected = match (separator, rest.is_empty()) {
+            ('/', false) => format!("ls {rest}"),
+            ('/', true) => format!("ls {TASK_FOLDER_ITSELF}"),
+            _ => format!("ls {TASK_FOLDER_ITSELF}{separator}{rest}"),
+        };
         prop_assert_eq!(described.command, expected);
     }
 }

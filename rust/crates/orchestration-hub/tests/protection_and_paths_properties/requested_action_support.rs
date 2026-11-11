@@ -6,7 +6,7 @@ use serde_json::Value;
 
 pub type ToolShape = (&'static str, &'static str, &'static str);
 
-pub const TASK_FOLDER_NAME: &str = "the task folder";
+pub const TASK_FOLDER_ITSELF: &str = ".";
 pub const LONGEST_SUMMARY_CHARACTERS: usize = 81;
 pub const SHORTENED_MARKER: char = '…';
 

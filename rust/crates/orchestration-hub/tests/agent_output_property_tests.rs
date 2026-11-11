@@ -3,8 +3,9 @@ mod claude_lines;
 
 use agent_reading::parse_agent_line;
 use claude_lines::{any_detail, assistant_line, parse_claude};
+use orchestration_core::tool_activity::ToolCall;
 use orchestration_core::workflow::AgentKind;
-use orchestration_hub::agent_event::AgentEvent;
+use orchestration_hub::agent_event::{AgentEvent, ToolUse};
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
@@ -108,8 +109,15 @@ proptest! {
                         "name": "Bash",
                         "input": {"command": command},
                     }));
-                    let description = format!("Ran {command}");
-                    expected.push(AgentEvent::UsedTool(description));
+                    expected.push(AgentEvent::UsedTool(ToolUse {
+                        description: format!("Ran {command}"),
+                        call: ToolCall {
+                            call_id: String::new(),
+                            tool: "Bash".to_owned(),
+                            input: command.clone(),
+                            file_changes: Vec::new(),
+                        },
+                    }));
                 }
                 ContentBlock::Thinking(thinking) => {
                     content.push(json!({

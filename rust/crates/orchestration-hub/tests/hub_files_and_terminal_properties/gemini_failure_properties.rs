@@ -1,4 +1,6 @@
-use orchestration_hub::agent_event::AgentEvent;
+use orchestration_core::tool_activity::ToolOutput;
+use orchestration_core::workflow::AgentKind;
+use orchestration_hub::agent_event::{AgentEvent, ToolAnswer};
 use proptest::collection::vec;
 use proptest::prelude::*;
 
@@ -9,10 +11,13 @@ use crate::gemini_reading::{any_speech_parts, read_gemini, said_speech};
 use crate::log_support::UNICODE_SPACES;
 use crate::stream_support::{
     UNKNOWN_AGENT_ERROR, UNKNOWN_FAILURE_REASON, UNKNOWN_TOOL_FAILURE,
+    describe_container_log, error_line, strip_log_tool_details,
 };
 
 const SUCCESS_STATUS: &str = "success";
 const ERROR_STATUS: &str = "error";
+const RESULT_TOOL_ID: &str = "read_file-1761815523402-0";
+const KEPT_CONTROLS: [char; 3] = ['\t', '\n', '\r'];
 
 fn any_blank_text() -> impl Strategy<Value = String> {
     let space = proptest::sample::select(UNICODE_SPACES.to_vec());
@@ -41,6 +46,17 @@ fn any_status() -> impl Strategy<Value = String> {
     ]
 }
 
+fn keep_printed_characters(text: &str) -> String {
+    let mut printed = String::new();
+    for character in text.chars() {
+        let is_kept_control = KEPT_CONTROLS.contains(&character);
+        if !character.is_control() || is_kept_control {
+            printed.push(character);
+        }
+    }
+    printed
+}
+
 fn expect_first_given(given_texts: &[&str], fallback: &str) -> String {
     for given_text in given_texts {
         if !given_text.trim().is_empty() {
@@ -52,7 +68,7 @@ fn expect_first_given(given_texts: &[&str], fallback: &str) -> String {
 
 proptest! {
     #[test]
-    fn test_describe_tool_result_property_only_errors_are_reported(
+    fn test_choose_answer_text_property_failures_prefer_the_message(
         status in any_status(),
         output in any_given_text(),
         message in any_given_text(),
@@ -61,30 +77,31 @@ proptest! {
 
         let agent_events = read_gemini(&[line]);
 
-        let expected = if status == ERROR_STATUS {
-            let error = expect_first_given(
-                &[&message, &output],
-                UNKNOWN_TOOL_FAILURE,
-            );
-            vec![AgentEvent::ToolFailed(error)]
-        } else {
-            Vec::new()
-        };
-        prop_assert_eq!(agent_events, expected);
+        let has_failed = status == ERROR_STATUS;
+        let shows_message = has_failed && !message.trim().is_empty();
+        let text = if shows_message { &message } else { &output };
+        let expected = AgentEvent::ToolAnswered(ToolAnswer {
+            output: ToolOutput {
+                call_id: RESULT_TOOL_ID.to_owned(),
+                text: keep_printed_characters(text),
+            },
+            has_failed,
+        });
+        prop_assert_eq!(agent_events, vec![expected]);
     }
 
     #[test]
-    fn test_describe_tool_result_property_missing_texts_use_the_default(
+    fn test_describe_tool_result_property_blank_failures_say_so(
         has_output in any::<bool>(),
         blank in any_blank_text(),
     ) {
         let output = has_output.then_some(blank.as_str());
+        let line = tool_result_line(ERROR_STATUS, output, None);
 
-        let agent_events =
-            read_gemini(&[tool_result_line(ERROR_STATUS, output, None)]);
+        let log_lines = describe_container_log(AgentKind::GeminiCli, &[line]);
 
-        let failure = AgentEvent::ToolFailed(UNKNOWN_TOOL_FAILURE.to_owned());
-        prop_assert_eq!(agent_events, vec![failure]);
+        let expected = vec![error_line(UNKNOWN_TOOL_FAILURE)];
+        prop_assert_eq!(strip_log_tool_details(log_lines), expected);
     }
 
     #[test]

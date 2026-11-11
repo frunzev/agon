@@ -147,6 +147,8 @@ pub fn sample_log_line(text: &str) -> LogLine {
         step_name: "build".to_owned(),
         text: text.to_owned(),
         is_error: false,
+        tool_call: None,
+        tool_output: None,
     }
 }
 

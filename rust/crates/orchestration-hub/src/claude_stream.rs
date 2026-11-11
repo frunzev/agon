@@ -2,11 +2,12 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::agent_event::AgentEvent;
-use crate::claude_tool_results::describe_tool_failures;
+use crate::claude_tool_results::describe_tool_results;
 use crate::failure_texts::{UNKNOWN_FAILURE_REASON, choose_given_text};
 use crate::json_lines::describe_unread_line;
-use crate::known_tools::CLAUDE_TOOLS;
-use crate::tool_description::describe_tool_use;
+use crate::known_tools::{CLAUDE_SHAPED_TOOLS, CLAUDE_TOOLS};
+use crate::tool_inputs::GivenToolCall;
+use crate::tool_uses::use_tool;
 
 const INITIALIZED_SUBTYPE: &str = "init";
 const SUCCESS_SUBTYPE: &str = "success";
@@ -46,6 +47,8 @@ enum ClaudeContent {
         text: String,
     },
     ToolUse {
+        #[serde(default)]
+        id: String,
         name: String,
         #[serde(default)]
         input: Value,
@@ -71,7 +74,7 @@ pub(crate) fn parse_claude_line(
             describe_message(&message, task_folder)
         }
         ClaudeStreamEvent::User { message } => {
-            describe_tool_failures(&message)
+            describe_tool_results(&message, task_folder)
         }
         ClaudeStreamEvent::Result {
             subtype,
@@ -105,10 +108,18 @@ fn describe_message(
             ClaudeContent::Text { text } if !text.trim().is_empty() => {
                 events.push(AgentEvent::Said(text.trim().to_string()));
             }
-            ClaudeContent::ToolUse { name, input } => {
-                let description =
-                    describe_tool_use(&CLAUDE_TOOLS, name, input, task_folder);
-                events.push(AgentEvent::UsedTool(description));
+            ClaudeContent::ToolUse { id, name, input } => {
+                let given_call = GivenToolCall {
+                    call_id: id,
+                    tool_name: name,
+                    input,
+                };
+                events.push(use_tool(
+                    &CLAUDE_TOOLS,
+                    &CLAUDE_SHAPED_TOOLS,
+                    &given_call,
+                    task_folder,
+                ));
             }
             ClaudeContent::Text { .. } | ClaudeContent::Other => {}
         }

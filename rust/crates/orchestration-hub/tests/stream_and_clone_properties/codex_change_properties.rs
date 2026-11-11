@@ -12,7 +12,8 @@ use crate::codex_lines::{
     file_change_item, tool_call_item,
 };
 use crate::stream_support::{
-    UNKNOWN_TOOL_FAILURE, any_relative_path, expect_given_text,
+    UNKNOWN_TOOL_FAILURE, answered_tool, any_relative_path, strip_tool_calls,
+    used_tool,
 };
 
 const FAILED_STATUSES: [&str; 2] = ["failed", "declined"];
@@ -79,15 +80,15 @@ fn render_changes(changes: &[(String, &str)]) -> Vec<FileChange> {
 fn describe_changes(changes: &[(String, &str)]) -> Vec<AgentEvent> {
     let mut agent_events = Vec::new();
     for (relative_path, verb) in changes {
-        let description = format!("{verb} {relative_path}");
-        agent_events.push(AgentEvent::UsedTool(description));
+        agent_events.push(used_tool(&format!("{verb} {relative_path}")));
     }
     agent_events
 }
 
 fn describe_one_change(path: &str, kind: &str) -> Vec<AgentEvent> {
     let change = (path.to_owned(), kind.to_owned());
-    parse_codex(&completed_line(&file_change_item(&[change], "completed")))
+    let line = completed_line(&file_change_item(&[change], "completed"));
+    strip_tool_calls(parse_codex(&line))
 }
 
 fn unknown_failure() -> AgentEvent {
@@ -108,7 +109,7 @@ fn describe_failed_patch(changes: &[(String, &str)]) -> AgentEvent {
 
 proptest! {
     #[test]
-    fn test_describe_failure_property_only_failed_or_declined_report(
+    fn test_answer_tool_call_property_only_failed_or_declined_fail(
         status in any_status(),
         output in "[a-z ]{0,20}",
     ) {
@@ -117,13 +118,14 @@ proptest! {
         let agent_events = parse_codex(&completed_line(&item));
 
         let has_failed = FAILED_STATUSES.contains(&status);
-        prop_assert_eq!(!agent_events.is_empty(), has_failed);
+        let expected = answered_tool("item_2", &output, has_failed);
+        prop_assert_eq!(agent_events, vec![expected]);
     }
 
     #[test]
-    fn test_describe_failure_property_reason_is_the_trimmed_output(
+    fn test_answer_tool_call_property_output_is_kept_with_its_padding(
         status in any_failed_status(),
-        output in any::<String>(),
+        output in "(\\PC|\n|\t){0,40}",
         padding in "[ \n\t]{0,3}",
     ) {
         let padded = format!("{padding}{output}{padding}");
@@ -131,37 +133,43 @@ proptest! {
 
         let agent_events = parse_codex(&completed_line(&item));
 
-        let error = expect_given_text(&output, UNKNOWN_TOOL_FAILURE);
-        prop_assert_eq!(agent_events, vec![AgentEvent::ToolFailed(error)]);
+        let expected = answered_tool("item_2", &padded, true);
+        prop_assert_eq!(agent_events, vec![expected]);
     }
 
     #[test]
-    fn test_describe_failure_property_tool_calls_report_their_error(
+    fn test_read_mcp_answer_text_property_failed_calls_show_their_error(
         status in any_failed_status(),
-        message in proptest::option::of(any::<String>()),
+        message in proptest::option::of("(\\PC|\n){0,40}"),
     ) {
         let item = tool_call_item("search", status, message.as_deref());
 
         let agent_events = parse_codex(&completed_line(&item));
 
         let given_message = message.unwrap_or_default();
-        let error = expect_given_text(&given_message, UNKNOWN_TOOL_FAILURE);
-        prop_assert_eq!(agent_events, vec![AgentEvent::ToolFailed(error)]);
+        let shown_text = if given_message.trim().is_empty() {
+            ""
+        } else {
+            given_message.as_str()
+        };
+        let expected = answered_tool("item_4", shown_text, true);
+        prop_assert_eq!(agent_events, vec![expected]);
     }
 
     #[test]
-    fn test_describe_file_changes_property_one_line_per_change_in_order(
+    fn test_change_files_property_one_line_per_change_in_order(
         changes in vec(any_change(), 0..LARGEST_CHANGE_COUNT),
     ) {
         let item = file_change_item(&render_changes(&changes), "completed");
 
         let agent_events = parse_codex(&completed_line(&item));
 
-        prop_assert_eq!(agent_events, describe_changes(&changes));
+        let described_events = strip_tool_calls(agent_events);
+        prop_assert_eq!(described_events, describe_changes(&changes));
     }
 
     #[test]
-    fn test_describe_file_changes_property_failed_patches_only_fail(
+    fn test_change_files_property_failed_patches_only_fail(
         changes in vec(any_change(), 0..LARGEST_CHANGE_COUNT),
         status in any_failed_status(),
     ) {
@@ -173,7 +181,7 @@ proptest! {
     }
 
     #[test]
-    fn test_describe_file_changes_property_outside_paths_stay_whole(
+    fn test_change_files_property_outside_paths_stay_whole(
         outside_path in "/[a-z]{1,8}(/[a-z0-9_.-]{1,8}){0,3}",
         blank in "[ \t]{0,3}",
     ) {
@@ -185,11 +193,9 @@ proptest! {
         let unnamed = describe_one_change(&blank, "delete");
 
         let edited = format!("Edited {outside_path}");
-        prop_assert_eq!(outside, vec![AgentEvent::UsedTool(edited)]);
-        let wrote = format!("Wrote {CONTAINER_WORKSPACE_DIRECTORY}");
-        prop_assert_eq!(task_root, vec![AgentEvent::UsedTool(wrote)]);
-        let used = AgentEvent::UsedTool("Used apply_patch".to_owned());
-        prop_assert_eq!(unnamed, vec![used]);
+        prop_assert_eq!(outside, vec![used_tool(&edited)]);
+        prop_assert_eq!(task_root, vec![used_tool("Wrote .")]);
+        prop_assert_eq!(unnamed, vec![used_tool("Used apply_patch")]);
     }
 
     #[test]
@@ -201,7 +207,7 @@ proptest! {
         let agent_events = describe_one_change(&file_path, kind);
 
         let description = format!("{verb} {relative_path}");
-        prop_assert_eq!(agent_events, vec![AgentEvent::UsedTool(description)]);
+        prop_assert_eq!(agent_events, vec![used_tool(&description)]);
     }
 
     #[test]
@@ -213,7 +219,7 @@ proptest! {
         let agent_events = describe_one_change(&file_path, &kind);
 
         let description = format!("{CHANGED_VERB} {relative_path}");
-        prop_assert_eq!(agent_events, vec![AgentEvent::UsedTool(description)]);
+        prop_assert_eq!(agent_events, vec![used_tool(&description)]);
     }
 
     #[test]
@@ -236,6 +242,6 @@ proptest! {
         let claude_events =
             parse_agent_line(AgentKind::ClaudeCode, &claude_line);
 
-        prop_assert_eq!(codex_events, claude_events);
+        prop_assert_eq!(codex_events, strip_tool_calls(claude_events));
     }
 }

@@ -9,6 +9,8 @@ use serde_json::Value;
 const CLAUDE_STREAM: &str = include_str!("fixtures/claude_stream.jsonl");
 const CODEX_STREAM: &str = include_str!("fixtures/codex_stream.jsonl");
 const GEMINI_STREAM: &str = include_str!("fixtures/gemini_stream.jsonl");
+const MAXIMUM_INPUT_CHARACTERS: usize = 16_000;
+const MAXIMUM_OUTPUT_CHARACTERS: usize = 4_000;
 
 const JSON_KEYS: [&str; 26] = [
     "type",
@@ -110,10 +112,18 @@ fn any_json() -> impl Strategy<Value = Value> {
 fn has_only_meaningful_text(events: &[AgentEvent]) -> bool {
     events.iter().all(|event| match event {
         AgentEvent::Said(text)
-        | AgentEvent::UsedTool(text)
         | AgentEvent::ToolFailed(text)
         | AgentEvent::Failed(text)
         | AgentEvent::SessionStarted(text) => !text.trim().is_empty(),
+        AgentEvent::UsedTool(tool_use) => {
+            let input_length = tool_use.call.input.chars().count();
+            !tool_use.description.trim().is_empty()
+                && input_length <= MAXIMUM_INPUT_CHARACTERS
+        }
+        AgentEvent::ToolAnswered(tool_answer) => {
+            let output_length = tool_answer.output.text.chars().count();
+            output_length <= MAXIMUM_OUTPUT_CHARACTERS
+        }
         AgentEvent::Finished | AgentEvent::AskedForApproval(_) => true,
     })
 }

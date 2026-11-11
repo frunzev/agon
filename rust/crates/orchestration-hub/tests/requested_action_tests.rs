@@ -9,8 +9,11 @@ use temporary_paths::temporary_path;
 
 const TASK_FOLDER_INSIDE_TEMPORARY_FOLDER: &str =
     "someone/Library/Application Support/agon/worktrees/task-7";
-const TASK_FOLDER_NAME: &str = "the task folder";
 const LONGEST_SUMMARY_CHARACTERS: usize = 81;
+const KEPT_COMMAND_PATTERN: &str = concat!(
+    "[a-zA-Z0-9_é中][a-zA-Z0-9_é中 ;&|=:-]{0,400}",
+    "(\n[a-z ]{1,80}){0,3}",
+);
 const TASK_FOLDER_INSIDE_TEMPORARY_FOLDER_PATTERN: &str = concat!(
     "[a-z]{1,8}/Library/Application Support/",
     "[a-z.]{1,20}/task-[0-9]{1,4}",
@@ -94,7 +97,7 @@ fn a_bash_request_without_a_description_is_named_from_the_command() {
 }
 
 #[test]
-fn the_task_folder_is_named_in_the_command() {
+fn task_folder_paths_in_the_command_are_relative() {
     let task_folder_path = task_folder();
     let command =
         format!("C=\"{task_folder_path}/app\"; cd \"$C\" && npm test");
@@ -102,19 +105,31 @@ fn the_task_folder_is_named_in_the_command() {
 
     let action = describe("Bash", input);
 
-    let shown = "C=\"the task folder/app\"; cd \"$C\" && npm test";
+    let shown = "C=\"app\"; cd \"$C\" && npm test";
     assert_eq!(action, run_command("Bash", "Run the tests", shown));
 }
 
 #[test]
-fn a_file_request_names_the_file_and_keeps_the_whole_path() {
+fn moving_into_the_task_folder_is_shown_as_a_dot() {
+    let task_folder_path = task_folder();
+    let command = format!("cd {task_folder_path} && npm test");
+    let input = json!({"command": command});
+
+    let action = describe("Bash", input);
+
+    let shown = "cd . && npm test";
+    assert_eq!(action, run_command("Bash", "Run the tests", shown));
+}
+
+#[test]
+fn a_file_request_names_the_file_and_keeps_the_relative_path() {
     let task_folder_path = task_folder();
     let path = format!("{task_folder_path}/app/README.md");
     let input = json!({"file_path": path, "old_string": "x"});
 
     let action = describe("Edit", input);
 
-    let shown = "the task folder/app/README.md";
+    let shown = "app/README.md";
     assert_eq!(action, run_command("Edit", "Edit README.md", shown));
 }
 
@@ -175,10 +190,12 @@ proptest! {
         task_folder in any_task_folder(),
         (tool_name, field) in any_tool_with_field(),
         before in "\\PC{0,40}",
-        after in "\\PC{0,40}",
+        after in "[a-zA-Z0-9_é中-]{1,12}(/[a-zA-Z0-9_é中 -]{1,12}){0,3}",
         has_description in any::<bool>(),
     ) {
-        let detail = format!("{before}{task_folder}/{after}{task_folder}");
+        prop_assume!(!before.contains(&task_folder));
+        let detail =
+            format!("{before} {task_folder}/{after} \"{task_folder}\"");
         let mut input = json!({field: detail});
         if has_description {
             let description = format!("{task_folder} {before} {task_folder}");
@@ -197,10 +214,9 @@ proptest! {
     fn test_describe_requested_action_property_keeps_the_whole_command(
         task_folder in any_task_folder(),
         (tool_name, field) in any_tool_with_field(),
-        detail in "\\PC{1,400}(\n\\PC{1,80}){0,3}",
+        detail in KEPT_COMMAND_PATTERN,
         has_folder in any::<bool>(),
     ) {
-        prop_assume!(!detail.contains(TASK_FOLDER_NAME));
         let given_detail = if has_folder {
             format!("{task_folder}/{detail}")
         } else {
@@ -212,8 +228,7 @@ proptest! {
         let action = describe_requested_action(&request, &task_folder);
 
         let (_, command) = read_summary_and_command(&action);
-        let restored = command.replace(TASK_FOLDER_NAME, &task_folder);
-        prop_assert_eq!(restored, given_detail);
+        prop_assert_eq!(command, detail);
     }
 
     #[test]

@@ -1,7 +1,8 @@
 use std::path::Path;
 
+use orchestration_core::tool_activity::{ToolCall, ToolOutput};
 use orchestration_core::workflow::AgentKind;
-use orchestration_hub::agent_event::AgentEvent;
+use orchestration_hub::agent_event::{AgentEvent, ToolAnswer, ToolUse};
 use orchestration_hub::agent_log::{AgentLogLine, describe_agent_log_lines};
 use orchestration_hub::agent_output::AgentOutputReader;
 use orchestration_hub::workspace_mounts::CONTAINER_WORKSPACE_DIRECTORY;
@@ -97,18 +98,72 @@ pub fn normal_line(text: &str) -> AgentLogLine {
     AgentLogLine {
         text: text.to_string(),
         is_error: false,
+        tool_call: None,
+        tool_output: None,
     }
 }
 
 pub fn error_line(text: &str) -> AgentLogLine {
     AgentLogLine {
-        text: text.to_string(),
         is_error: true,
+        ..normal_line(text)
     }
 }
 
 pub fn used_tool(description: &str) -> AgentEvent {
-    AgentEvent::UsedTool(description.to_string())
+    AgentEvent::UsedTool(ToolUse {
+        description: description.to_string(),
+        call: blank_tool_call(),
+    })
+}
+
+pub fn answered_tool(
+    call_id: &str,
+    text: &str,
+    has_failed: bool,
+) -> AgentEvent {
+    AgentEvent::ToolAnswered(ToolAnswer {
+        output: ToolOutput {
+            call_id: call_id.to_owned(),
+            text: text.to_owned(),
+        },
+        has_failed,
+    })
+}
+
+pub fn strip_tool_calls(agent_events: Vec<AgentEvent>) -> Vec<AgentEvent> {
+    let mut stripped_events = Vec::new();
+    for agent_event in agent_events {
+        let stripped_event = match agent_event {
+            AgentEvent::UsedTool(tool_use) => used_tool(&tool_use.description),
+            other_event => other_event,
+        };
+        stripped_events.push(stripped_event);
+    }
+    stripped_events
+}
+
+pub fn strip_log_tool_details(
+    log_lines: Vec<AgentLogLine>,
+) -> Vec<AgentLogLine> {
+    let mut stripped_lines = Vec::new();
+    for log_line in log_lines {
+        stripped_lines.push(AgentLogLine {
+            tool_call: None,
+            tool_output: None,
+            ..log_line
+        });
+    }
+    stripped_lines
+}
+
+fn blank_tool_call() -> ToolCall {
+    ToolCall {
+        call_id: String::new(),
+        tool: String::new(),
+        input: String::new(),
+        file_changes: Vec::new(),
+    }
 }
 
 pub fn expect_given_text(given_text: &str, fallback: &str) -> String {

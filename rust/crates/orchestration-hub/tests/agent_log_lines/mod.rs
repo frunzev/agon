@@ -52,13 +52,15 @@ pub fn normal_line(text: &str) -> AgentLogLine {
     AgentLogLine {
         text: text.to_string(),
         is_error: false,
+        tool_call: None,
+        tool_output: None,
     }
 }
 
 pub fn error_line(text: &str) -> AgentLogLine {
     AgentLogLine {
-        text: text.to_string(),
         is_error: true,
+        ..normal_line(text)
     }
 }
 

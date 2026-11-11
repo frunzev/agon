@@ -1,23 +1,34 @@
-use orchestration_hub::agent_event::AgentEvent;
+use orchestration_hub::agent_event::{AgentEvent, ToolAnswer};
 use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::claude_lines::parse_claude;
 use crate::claude_tool_results::{
-    ToolOutcome, ToolResultContent, any_tool_result_content,
-    read_tool_result_text, render_tool_result_content, tool_result_line,
-    user_line,
+    ToolOutcome, ToolResultContent, render_tool_result_content,
+    tool_result_line, user_line,
 };
-use crate::stream_support::{UNKNOWN_TOOL_FAILURE, expect_given_text};
+use crate::stream_support::answered_tool;
 
 const LARGEST_BLOCK_COUNT: usize = 6;
+const CALL_ID: &str = "toolu_01";
 
 #[derive(Clone, Debug)]
 struct ResultBlock {
     block_type: &'static str,
     is_error: Value,
     content: ToolResultContent,
+}
+
+fn any_printed_text() -> impl Strategy<Value = String> {
+    "(\\PC|\n|\t){0,40}"
+}
+
+fn any_printed_content() -> impl Strategy<Value = ToolResultContent> {
+    prop_oneof![
+        any_printed_text().prop_map(ToolResultContent::Plain),
+        vec(any_printed_text(), 0..3).prop_map(ToolResultContent::TextBlocks),
+    ]
 }
 
 fn any_is_error() -> impl Strategy<Value = Value> {
@@ -32,7 +43,7 @@ fn any_is_error() -> impl Strategy<Value = Value> {
 
 fn any_result_block() -> impl Strategy<Value = ResultBlock> {
     let block_type = prop_oneof![Just("tool_result"), Just("text")];
-    (block_type, any_is_error(), any_tool_result_content()).prop_map(
+    (block_type, any_is_error(), any_printed_content()).prop_map(
         |(block_type, is_error, content)| ResultBlock {
             block_type,
             is_error,
@@ -44,7 +55,7 @@ fn any_result_block() -> impl Strategy<Value = ResultBlock> {
 fn render_result_block(block: &ResultBlock) -> Value {
     let mut rendered = json!({
         "type": block.block_type,
-        "tool_use_id": "toolu_01",
+        "tool_use_id": CALL_ID,
         "content": render_tool_result_content(&block.content),
         "text": "a text block",
     });
@@ -54,22 +65,17 @@ fn render_result_block(block: &ResultBlock) -> Value {
     rendered
 }
 
-fn is_failed_block(block: &ResultBlock) -> bool {
-    block.block_type == "tool_result" && block.is_error == json!(true)
-}
-
-fn failure_of(content: &ToolResultContent) -> AgentEvent {
-    let given_text = read_tool_result_text(content);
-    AgentEvent::ToolFailed(expect_given_text(
-        &given_text,
-        UNKNOWN_TOOL_FAILURE,
-    ))
+fn read_printed_text(content: &ToolResultContent) -> String {
+    match content {
+        ToolResultContent::Plain(text) => text.clone(),
+        ToolResultContent::TextBlocks(texts) => texts.join("\n"),
+    }
 }
 
 fn failed_content_line(content: &Value) -> String {
     let block = json!({
         "type": "tool_result",
-        "tool_use_id": "toolu_01",
+        "tool_use_id": CALL_ID,
         "content": content,
         "is_error": true,
     });
@@ -87,7 +93,7 @@ fn any_unreadable_content() -> impl Strategy<Value = Value> {
 
 proptest! {
     #[test]
-    fn test_describe_tool_failures_property_one_failure_per_failed_block(
+    fn test_describe_tool_results_property_one_answer_per_result_block(
         blocks in vec(any_result_block(), 0..LARGEST_BLOCK_COUNT),
     ) {
         let rendered: Vec<Value> =
@@ -96,14 +102,18 @@ proptest! {
         let agent_events = parse_claude(&user_line(&json!(rendered)));
 
         let mut expected = Vec::new();
-        for block in blocks.iter().filter(|block| is_failed_block(block)) {
-            expected.push(failure_of(&block.content));
+        for block in &blocks {
+            if block.block_type == "tool_result" {
+                let text = read_printed_text(&block.content);
+                let has_failed = block.is_error == json!(true);
+                expected.push(answered_tool(CALL_ID, &text, has_failed));
+            }
         }
         prop_assert_eq!(agent_events, expected);
     }
 
     #[test]
-    fn test_describe_tool_failures_property_typed_messages_give_nothing(
+    fn test_describe_tool_results_property_typed_messages_give_nothing(
         text in any::<String>(),
     ) {
         let typed_message = user_line(&json!(text));
@@ -112,33 +122,45 @@ proptest! {
     }
 
     #[test]
-    fn test_describe_tool_failures_property_succeeded_results_give_nothing(
-        contents in vec(any_tool_result_content(), 0..LARGEST_BLOCK_COUNT),
+    fn test_describe_tool_results_property_outcome_only_flips_the_failure(
+        content in any_printed_content(),
     ) {
-        let mut agent_events = Vec::new();
-        for content in &contents {
-            let line = tool_result_line(content, ToolOutcome::Succeeded);
-            agent_events.extend(parse_claude(&line));
-        }
+        let succeeded =
+            parse_claude(&tool_result_line(&content, ToolOutcome::Succeeded));
+        let failed =
+            parse_claude(&tool_result_line(&content, ToolOutcome::Failed));
 
-        prop_assert_eq!(agent_events, Vec::new());
+        let text = read_printed_text(&content);
+        prop_assert_eq!(succeeded, vec![answered_tool(CALL_ID, &text, false)]);
+        prop_assert_eq!(failed, vec![answered_tool(CALL_ID, &text, true)]);
     }
 
     #[test]
-    fn test_is_failed_tool_result_property_needs_a_true_error_flag(
+    fn test_describe_tool_result_property_needs_a_true_error_flag(
         block in any_result_block(),
     ) {
         let line = user_line(&json!([render_result_block(&block)]));
 
-        let has_failure = !parse_claude(&line).is_empty();
+        let agent_events = parse_claude(&line);
 
-        prop_assert_eq!(has_failure, is_failed_block(&block));
+        let has_failure = agent_events.iter().any(|agent_event| {
+            matches!(
+                agent_event,
+                AgentEvent::ToolAnswered(ToolAnswer {
+                    has_failed: true,
+                    ..
+                })
+            )
+        });
+        let is_failed_block = block.block_type == "tool_result"
+            && block.is_error == json!(true);
+        prop_assert_eq!(has_failure, is_failed_block);
     }
 
     #[test]
-    fn test_is_failed_tool_result_property_other_block_types_never_fail(
+    fn test_describe_tool_results_property_other_block_types_give_nothing(
         block_type in "[a-z_]{1,12}",
-        content in any_tool_result_content(),
+        content in any_printed_content(),
     ) {
         prop_assume!(block_type != "tool_result");
         let block = json!({
@@ -151,8 +173,8 @@ proptest! {
     }
 
     #[test]
-    fn test_is_failed_tool_result_property_failures_need_no_tool_id(
-        content in any_tool_result_content(),
+    fn test_describe_tool_result_property_answers_need_no_tool_id(
+        content in any_printed_content(),
     ) {
         let block = json!({
             "type": "tool_result",
@@ -162,34 +184,34 @@ proptest! {
 
         let agent_events = parse_claude(&user_line(&json!([block])));
 
-        prop_assert_eq!(agent_events, vec![failure_of(&content)]);
+        let text = read_printed_text(&content);
+        prop_assert_eq!(agent_events, vec![answered_tool("", &text, true)]);
     }
 
     #[test]
-    fn test_read_error_text_property_plain_text_is_trimmed(
-        text in any::<String>(),
+    fn test_read_result_text_property_plain_text_keeps_its_padding(
+        text in any_printed_text(),
         padding in "[ \n\t\r]{0,4}",
     ) {
         let padded = format!("{padding}{text}{padding}");
 
         let agent_events = parse_claude(&failed_content_line(&json!(padded)));
 
-        let expected = expect_given_text(&text, UNKNOWN_TOOL_FAILURE);
-        prop_assert_eq!(agent_events, vec![AgentEvent::ToolFailed(expected)]);
-    }
-
-    #[test]
-    fn test_read_error_text_property_unreadable_content_is_unknown(
-        content in any_unreadable_content(),
-    ) {
-        let agent_events = parse_claude(&failed_content_line(&content));
-
-        let expected = AgentEvent::ToolFailed(UNKNOWN_TOOL_FAILURE.to_owned());
+        let expected = answered_tool(CALL_ID, &padded, true);
         prop_assert_eq!(agent_events, vec![expected]);
     }
 
     #[test]
-    fn test_read_error_text_property_missing_content_is_unknown(
+    fn test_read_result_text_property_unreadable_content_is_empty(
+        content in any_unreadable_content(),
+    ) {
+        let agent_events = parse_claude(&failed_content_line(&content));
+
+        prop_assert_eq!(agent_events, vec![answered_tool(CALL_ID, "", true)]);
+    }
+
+    #[test]
+    fn test_read_result_text_property_missing_content_is_empty(
         tool_use_id in "toolu_[a-zA-Z0-9]{1,12}",
     ) {
         let block = json!({
@@ -200,7 +222,7 @@ proptest! {
 
         let agent_events = parse_claude(&user_line(&json!([block])));
 
-        let expected = AgentEvent::ToolFailed(UNKNOWN_TOOL_FAILURE.to_owned());
+        let expected = answered_tool(&tool_use_id, "", true);
         prop_assert_eq!(agent_events, vec![expected]);
     }
 
@@ -214,8 +236,8 @@ proptest! {
         let agent_events = parse_claude(&line);
 
         let joined = texts.join("\n");
-        let expected = expect_given_text(&joined, UNKNOWN_TOOL_FAILURE);
-        prop_assert_eq!(agent_events, vec![AgentEvent::ToolFailed(expected)]);
+        let expected = answered_tool(CALL_ID, &joined, true);
+        prop_assert_eq!(agent_events, vec![expected]);
     }
 
     #[test]
@@ -232,7 +254,8 @@ proptest! {
 
         let agent_events = parse_claude(&failed_content_line(&json!(blocks)));
 
-        let expected = AgentEvent::ToolFailed(texts.join("\n"));
+        let joined = texts.join("\n");
+        let expected = answered_tool(CALL_ID, &joined, true);
         prop_assert_eq!(agent_events, vec![expected]);
     }
 

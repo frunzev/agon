@@ -19,6 +19,8 @@ pub(crate) fn describe_relayed_events(
             step_name: step_name.to_string(),
             text: agent_log_line.text,
             is_error: agent_log_line.is_error,
+            tool_call: agent_log_line.tool_call,
+            tool_output: agent_log_line.tool_output,
         };
         run_events.push(RunEvent::LogAppended { line: log_line });
     }
@@ -28,7 +30,8 @@ pub(crate) fn describe_relayed_events(
             AgentEvent::Said(text) => {
                 run_events.push(chat_appended(ChatAuthor::Agent, text, at));
             }
-            AgentEvent::UsedTool(description) => {
+            AgentEvent::UsedTool(tool_use) => {
+                let description = &tool_use.description;
                 let event = chat_appended(ChatAuthor::Tool, description, at);
                 run_events.push(event);
             }
@@ -37,7 +40,8 @@ pub(crate) fn describe_relayed_events(
                     session: session.clone(),
                 });
             }
-            AgentEvent::ToolFailed(_)
+            AgentEvent::ToolAnswered(_)
+            | AgentEvent::ToolFailed(_)
             | AgentEvent::Finished
             | AgentEvent::Failed(_)
             | AgentEvent::AskedForApproval(_) => {}

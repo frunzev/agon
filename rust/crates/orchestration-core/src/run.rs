@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::device::RunnerLink;
 use crate::identifiers::{DeviceId, RunId, TaskId, WorkflowAgentId};
+use crate::tool_activity::{ToolCall, ToolOutput};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -72,6 +73,10 @@ pub struct LogLine {
     pub step_name: String,
     pub text: String,
     pub is_error: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tool_call: Option<ToolCall>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tool_output: Option<ToolOutput>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

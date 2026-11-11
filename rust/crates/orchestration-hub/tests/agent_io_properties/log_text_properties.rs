@@ -4,7 +4,7 @@ use proptest::prelude::*;
 
 use crate::json_texts::join_words;
 use crate::log_support::{
-    MAXIMUM_LOG_TEXT_CHARACTERS, SAID_PREFIX, SESSION_PREFIX,
+    FAILED_PREFIX, MAXIMUM_LOG_TEXT_CHARACTERS, SAID_PREFIX, SESSION_PREFIX,
     SHORTENED_MARKER, UNICODE_SPACES, any_agent_events, any_event_text,
     any_white_space_run, describe_events,
 };
@@ -22,8 +22,18 @@ const TEXT_EVENTS: [TextEvent; 4] = [
     AgentEvent::SessionStarted,
 ];
 
+const SUMMARY_EVENTS: [TextEvent; 3] = [
+    AgentEvent::ToolFailed,
+    AgentEvent::Failed,
+    AgentEvent::SessionStarted,
+];
+
 fn any_text_event() -> impl Strategy<Value = TextEvent> {
     proptest::sample::select(TEXT_EVENTS.to_vec())
+}
+
+fn any_summary_event() -> impl Strategy<Value = TextEvent> {
+    proptest::sample::select(SUMMARY_EVENTS.to_vec())
 }
 
 fn long_text() -> impl Strategy<Value = String> {
@@ -49,19 +59,16 @@ fn coloured(text: &str) -> String {
     format!("{ESCAPE}[1;31m{text}{ESCAPE}[0m")
 }
 
-fn strip_said_prefix(text: &str) -> String {
-    text.strip_prefix(SAID_PREFIX).unwrap_or(text).to_owned()
-}
-
 proptest! {
     #[test]
     fn test_shorten_readable_text_property_long_texts_are_cut(
         text in long_text(),
     ) {
-        let log_lines = describe_events(&[AgentEvent::Said(text.clone())]);
+        let log_lines =
+            describe_events(&[AgentEvent::ToolFailed(text.clone())]);
 
         prop_assert_eq!(log_lines.len(), 1);
-        let shown = strip_said_prefix(&log_lines[0].text);
+        let shown = &log_lines[0].text;
         prop_assert!(shown.chars().count() <= SHORTENED_TEXT_CHARACTERS);
         let kept = shown.strip_suffix(SHORTENED_MARKER);
         prop_assert!(kept.is_some(), "{}", shown);
@@ -91,7 +98,7 @@ proptest! {
 
     #[test]
     fn test_shorten_readable_text_property_terminal_codes_never_show(
-        text_event in any_text_event(),
+        text_event in any_summary_event(),
         text in "[a-zA-Z0-9 ]{1,40}",
     ) {
         prop_assume!(!text.trim().is_empty());
@@ -109,6 +116,9 @@ proptest! {
         agent_events in any_agent_events(),
     ) {
         for log_line in describe_events(&agent_events) {
+            if log_line.text.starts_with(SAID_PREFIX) {
+                continue;
+            }
             let has_break = log_line
                 .text
                 .contains(['\n', '\r', '\t', '\u{85}', '\u{2028}']);
@@ -129,15 +139,15 @@ proptest! {
         }
 
         let log_lines = describe_events(&[
-            AgentEvent::Said(spoken),
+            AgentEvent::Failed(spoken),
             AgentEvent::SessionStarted(format!("{}{session}", separators[0])),
         ]);
 
-        let said = format!("{SAID_PREFIX}{}", words.join(" "));
+        let failed = format!("{FAILED_PREFIX}{}", words.join(" "));
         let started = format!("{SESSION_PREFIX}{session}");
         let texts: Vec<String> =
             log_lines.into_iter().map(|log_line| log_line.text).collect();
-        prop_assert_eq!(texts, vec![said, started]);
+        prop_assert_eq!(texts, vec![failed, started]);
     }
 
     #[test]

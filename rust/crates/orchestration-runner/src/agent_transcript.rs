@@ -41,6 +41,7 @@ impl AgentTranscript {
                 ..self
             },
             AgentEvent::UsedTool(_)
+            | AgentEvent::ToolAnswered(_)
             | AgentEvent::ToolFailed(_)
             | AgentEvent::Finished
             | AgentEvent::AskedForApproval(_) => self,

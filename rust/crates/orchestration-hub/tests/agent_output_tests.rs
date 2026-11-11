@@ -1,17 +1,12 @@
 mod agent_reading;
+mod claude_stream_events;
 
 use agent_reading::parse_agent_line;
+use claude_stream_events::expected_claude_stream_events;
 use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_event::AgentEvent;
 
 const CLAUDE_STREAM: &str = include_str!("fixtures/claude_stream.jsonl");
-
-const SESSION: &str = "5f0c3e2a-9b1d-4c7e-8a6f-2d4b1e9c7a30";
-
-const BUILD_FAILURE: &str = concat!(
-    "** BUILD FAILED **\n\n",
-    "error: Signing for \"App\" requires a development team.",
-);
 
 const FAILED_RESULT_LINE: &str = concat!(
     r#"{"type":"result","subtype":"error_max_turns","is_error":true,"#,
@@ -27,20 +22,7 @@ fn parses_a_realistic_claude_stream_into_events() {
         events.extend(parse_agent_line(AgentKind::ClaudeCode, line));
     }
 
-    let expected = vec![
-        AgentEvent::SessionStarted(SESSION.to_string()),
-        AgentEvent::Said("I'll build the app first to see the error.".into()),
-        AgentEvent::UsedTool("Ran xcodebuild -scheme App".into()),
-        AgentEvent::ToolFailed(BUILD_FAILURE.into()),
-        AgentEvent::UsedTool(
-            "Edited ios/App.xcodeproj/project.pbxproj".into(),
-        ),
-        AgentEvent::Said(
-            "The signing team is set and the build passes now.".into(),
-        ),
-        AgentEvent::Finished,
-    ];
-    assert_eq!(events, expected);
+    assert_eq!(events, expected_claude_stream_events());
 }
 
 #[test]

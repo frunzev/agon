@@ -25,3 +25,15 @@ pub(crate) fn shorten_keeping_the_end(
     let kept: String = text.chars().skip(skipped_characters).collect();
     format!("{SHORTENED_MARKER}{}", kept.trim_start())
 }
+
+pub(crate) fn shorten_within_characters(
+    text: &str,
+    maximum_characters: usize,
+) -> String {
+    if text.chars().count() <= maximum_characters {
+        return text.to_string();
+    }
+
+    let characters_before_the_marker = maximum_characters.saturating_sub(1);
+    shorten_to_characters(text, characters_before_the_marker)
+}

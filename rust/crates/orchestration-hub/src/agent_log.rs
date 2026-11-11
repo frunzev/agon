@@ -1,19 +1,28 @@
-use crate::agent_event::AgentEvent;
+use orchestration_core::tool_activity::{ToolCall, ToolOutput};
+
+use crate::agent_event::{AgentEvent, ToolAnswer, ToolUse};
+use crate::failure_texts::UNKNOWN_TOOL_FAILURE;
 use crate::json_lines::reads_as_json;
 use crate::terminal_text::strip_terminal_control_sequences;
-use crate::text_shortening::shorten_to_characters;
+use crate::text_shortening::{
+    shorten_to_characters, shorten_within_characters,
+};
 
 const MAXIMUM_LOG_TEXT_CHARACTERS: usize = 120;
+const MAXIMUM_SAID_CHARACTERS: usize = 16_000;
 const SAID_PREFIX: &str = "Said: ";
 const FAILED_PREFIX: &str = "Failed: ";
 const SESSION_PREFIX: &str = "Agent started, session ";
 const FINISHED_TEXT: &str = "Finished";
+const FINISHED_TOOL_TEXT: &str = "the tool finished";
 const WORD_SEPARATOR: &str = " ";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AgentLogLine {
     pub text: String,
     pub is_error: bool,
+    pub tool_call: Option<ToolCall>,
+    pub tool_output: Option<ToolOutput>,
 }
 
 #[must_use]
@@ -61,11 +70,12 @@ fn describe_printed_line(
 fn describe_agent_event(agent_event: &AgentEvent) -> Option<AgentLogLine> {
     match agent_event {
         AgentEvent::Said(text) => {
-            let said = shorten_readable_text(text)?;
+            let said = keep_readable_speech(text)?;
             Some(normal_line(format!("{SAID_PREFIX}{said}")))
         }
-        AgentEvent::UsedTool(description) => {
-            Some(normal_line(description.clone()))
+        AgentEvent::UsedTool(tool_use) => Some(tool_call_line(tool_use)),
+        AgentEvent::ToolAnswered(tool_answer) => {
+            Some(tool_output_line(tool_answer))
         }
         AgentEvent::ToolFailed(error) => {
             shorten_readable_text(error).map(error_line)
@@ -81,6 +91,15 @@ fn describe_agent_event(agent_event: &AgentEvent) -> Option<AgentLogLine> {
         }
         AgentEvent::AskedForApproval(_) => None,
     }
+}
+
+fn keep_readable_speech(text: &str) -> Option<String> {
+    let visible_text = strip_terminal_control_sequences(text);
+    let speech = visible_text.trim();
+    if speech.is_empty() || reads_as_json(speech) {
+        return None;
+    }
+    Some(shorten_within_characters(speech, MAXIMUM_SAID_CHARACTERS))
 }
 
 fn shorten_readable_text(text: &str) -> Option<String> {
@@ -100,16 +119,44 @@ fn join_words(text: &str) -> String {
     words.join(WORD_SEPARATOR)
 }
 
+fn summarize_tool_output(tool_answer: &ToolAnswer) -> String {
+    let readable_output = shorten_readable_text(&tool_answer.output.text);
+    let fallback_text = if tool_answer.has_failed {
+        UNKNOWN_TOOL_FAILURE
+    } else {
+        FINISHED_TOOL_TEXT
+    };
+    readable_output.unwrap_or_else(|| fallback_text.to_string())
+}
+
+fn tool_call_line(tool_use: &ToolUse) -> AgentLogLine {
+    AgentLogLine {
+        tool_call: Some(tool_use.call.clone()),
+        ..normal_line(tool_use.description.clone())
+    }
+}
+
+fn tool_output_line(tool_answer: &ToolAnswer) -> AgentLogLine {
+    AgentLogLine {
+        text: summarize_tool_output(tool_answer),
+        is_error: tool_answer.has_failed,
+        tool_call: None,
+        tool_output: Some(tool_answer.output.clone()),
+    }
+}
+
 fn normal_line(text: String) -> AgentLogLine {
     AgentLogLine {
         text,
         is_error: false,
+        tool_call: None,
+        tool_output: None,
     }
 }
 
 fn error_line(text: String) -> AgentLogLine {
     AgentLogLine {
-        text,
         is_error: true,
+        ..normal_line(text)
     }
 }

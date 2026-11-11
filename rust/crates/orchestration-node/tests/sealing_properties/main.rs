@@ -27,6 +27,7 @@ mod sealed_line_properties;
 mod sealing_samples;
 mod skill_opening_properties;
 mod task_and_rule_sealing_properties;
+mod tool_detail_sealing_properties;
 mod workflow_sealing_properties;
 mod workflow_signature_properties;
 mod workflow_view_properties;

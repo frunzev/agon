@@ -10,6 +10,7 @@ use serde_json::json;
 
 use crate::gemini_lines::{finished_line, message_line, speech_lines};
 use crate::gemini_reading::read_gemini;
+use crate::stream_support::{strip_tool_calls, used_tool};
 
 const TERMINAL_CODES: [&str; 5] = [
     "\u{1b}[31m",
@@ -177,7 +178,7 @@ proptest! {
 
         let agent_events = read_gemini(&[line]);
 
-        let expected = AgentEvent::UsedTool(format!("Ran {}", plain.trim()));
-        prop_assert_eq!(agent_events, vec![expected]);
+        let expected = used_tool(&format!("Ran {}", plain.trim()));
+        prop_assert_eq!(strip_tool_calls(agent_events), vec![expected]);
     }
 }

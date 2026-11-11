@@ -5,6 +5,7 @@ mod branching_strategies;
 #[allow(dead_code)]
 #[path = "../business_rules/entity_strategies.rs"]
 mod entity_strategies;
+mod log_line_wire_properties;
 mod repository_address_part_properties;
 mod repository_address_properties;
 mod repository_entries_order_properties;

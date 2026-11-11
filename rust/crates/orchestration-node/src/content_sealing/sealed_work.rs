@@ -5,6 +5,7 @@ use orchestration_core::run::{
 use orchestration_security::sealing::{WorkspaceKey, seal_text};
 
 use super::sealed_catalog::{open_rule, open_skill, open_task, open_workflow};
+use super::sealed_log_lines::convert_log_line_texts;
 use super::workspace_keyring::WorkspaceKeyring;
 use crate::node_error::NodeError;
 
@@ -32,20 +33,16 @@ pub fn seal_log_line(
     workspace_key: &WorkspaceKey,
     line: &LogLine,
 ) -> Result<LogLine, NodeError> {
-    Ok(LogLine {
-        text: seal_text(workspace_key, &line.text)?,
-        ..line.clone()
-    })
+    let seal = |text: &str| Ok(seal_text(workspace_key, text)?);
+    convert_log_line_texts(line, &seal)
 }
 
 pub fn open_log_line(
     keyring: &WorkspaceKeyring,
     line: &LogLine,
 ) -> Result<LogLine, NodeError> {
-    Ok(LogLine {
-        text: keyring.open_text(&line.text)?,
-        ..line.clone()
-    })
+    let open = |text: &str| keyring.open_text(text);
+    convert_log_line_texts(line, &open)
 }
 
 pub fn open_run(

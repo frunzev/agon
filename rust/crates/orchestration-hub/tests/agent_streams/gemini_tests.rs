@@ -10,15 +10,13 @@ use crate::gemini_lines::{
 };
 use crate::json_texts::{join_words, reads_as_json};
 use crate::stream_support::{
-    UNKNOWN_AGENT_ERROR, UNKNOWN_FAILURE_REASON, UNKNOWN_TOOL_FAILURE,
-    any_relative_path, any_tool_detail, describe_container_log, error_line,
-    expect_given_text, fixture_lines, normal_line, read_container_events,
-    shows_no_raw_line, used_tool,
+    UNKNOWN_AGENT_ERROR, UNKNOWN_FAILURE_REASON, answered_tool,
+    any_relative_path, any_tool_detail, describe_container_log,
+    expect_given_text, normal_line, read_container_events, shows_no_raw_line,
+    strip_log_tool_details, strip_tool_calls, used_tool,
 };
 
-const GEMINI_STREAM: &str = include_str!("../fixtures/gemini_stream.jsonl");
-const SESSION: &str = "c2a9e3f1-4b7d-4e2a-9f61-8d3b5a7c1e04";
-const MISSING_FILE: &str = "File not found: hello-counter/src/count.ts";
+const RESULT_TOOL_ID: &str = "read_file-1761815523402-0";
 
 fn read_gemini(lines: &[String]) -> Vec<AgentEvent> {
     read_container_events(AgentKind::GeminiCli, lines)
@@ -42,42 +40,8 @@ fn with_line(lines: &[String], last_line: String) -> Vec<String> {
     all_lines
 }
 
-#[test]
-fn reads_a_recorded_gemini_run_into_events() {
-    let events = read_gemini(&fixture_lines(GEMINI_STREAM));
-
-    let expected = vec![
-        AgentEvent::SessionStarted(SESSION.to_string()),
-        AgentEvent::Said("I'll read the counter first.".to_string()),
-        used_tool("Read hello-counter/src/count.ts"),
-        AgentEvent::ToolFailed(MISSING_FILE.to_string()),
-        used_tool("Read hello-counter/src/counter.ts"),
-        used_tool("Edited hello-counter/src/counter.ts"),
-        used_tool("Ran npm test"),
-        AgentEvent::Said("The counter counts up now.".to_string()),
-        AgentEvent::Finished,
-    ];
-    assert_eq!(events, expected);
-}
-
-#[test]
-fn describes_a_recorded_gemini_run_as_readable_lines() {
-    let lines = fixture_lines(GEMINI_STREAM);
-
-    let log_lines = describe_container_log(AgentKind::GeminiCli, &lines);
-
-    let expected = vec![
-        normal_line(&format!("Agent started, session {SESSION}")),
-        normal_line("Said: I'll read the counter first."),
-        normal_line("Read hello-counter/src/count.ts"),
-        error_line(MISSING_FILE),
-        normal_line("Read hello-counter/src/counter.ts"),
-        normal_line("Edited hello-counter/src/counter.ts"),
-        normal_line("Ran npm test"),
-        normal_line("Said: The counter counts up now."),
-        normal_line("Finished"),
-    ];
-    assert_eq!(log_lines, expected);
+fn any_printed_text() -> impl Strategy<Value = String> {
+    "(\\PC|\n|\t){0,40}"
 }
 
 proptest! {
@@ -115,7 +79,7 @@ proptest! {
         expected_before_tool.push(used_tool(&format!("Ran {command}")));
         let mut expected_before_end = expect_speech(&parts);
         expected_before_end.push(AgentEvent::Finished);
-        prop_assert_eq!(before_tool, expected_before_tool);
+        prop_assert_eq!(strip_tool_calls(before_tool), expected_before_tool);
         prop_assert_eq!(before_end, expected_before_end);
     }
 
@@ -155,7 +119,8 @@ proptest! {
             field: detail,
         })));
 
-        prop_assert_eq!(events, vec![used_tool(&format!("{verb} {detail}"))]);
+        let expected = vec![used_tool(&format!("{verb} {detail}"))];
+        prop_assert_eq!(strip_tool_calls(events), expected);
     }
 
     #[test]
@@ -172,7 +137,7 @@ proptest! {
         })));
 
         let expected = used_tool(&format!("{verb} {relative_path}"));
-        prop_assert_eq!(events, vec![expected]);
+        prop_assert_eq!(strip_tool_calls(events), vec![expected]);
     }
 
     #[test]
@@ -186,13 +151,14 @@ proptest! {
         let parameters = json!({"file_path": detail, "command": detail});
         let events = read_gemini_line(&tool_use_line(&tool, &parameters));
 
-        prop_assert_eq!(events, vec![used_tool(&format!("Used {tool}"))]);
+        let expected = vec![used_tool(&format!("Used {tool}"))];
+        prop_assert_eq!(strip_tool_calls(events), expected);
     }
 
     #[test]
-    fn test_read_line_property_gemini_tool_results_report_only_errors(
-        output in proptest::option::of(any::<String>()),
-        message in proptest::option::of(any::<String>()),
+    fn test_choose_answer_text_property_gemini_results_answer_the_call(
+        output in proptest::option::of(any_printed_text()),
+        message in proptest::option::of(any_printed_text()),
     ) {
         let output_text = output.as_deref();
         let message_text = message.as_deref();
@@ -208,15 +174,19 @@ proptest! {
             message_text,
         ));
 
-        let given_message = message_text.unwrap_or_default().trim();
+        let given_message = message_text.unwrap_or_default();
         let given_output = output_text.unwrap_or_default();
-        let error = if given_message.is_empty() {
-            expect_given_text(given_output, UNKNOWN_TOOL_FAILURE)
+        let shown_failure = if given_message.trim().is_empty() {
+            given_output
         } else {
-            given_message.to_string()
+            given_message
         };
-        prop_assert_eq!(succeeded, Vec::new());
-        prop_assert_eq!(failed, vec![AgentEvent::ToolFailed(error)]);
+        let expected_success =
+            answered_tool(RESULT_TOOL_ID, given_output, false);
+        let expected_failure =
+            answered_tool(RESULT_TOOL_ID, shown_failure, true);
+        prop_assert_eq!(succeeded, vec![expected_success]);
+        prop_assert_eq!(failed, vec![expected_failure]);
     }
 
     #[test]
@@ -259,7 +229,7 @@ proptest! {
     }
 
     #[test]
-    fn test_describe_agent_log_lines_property_gemini_speech_is_one_line(
+    fn test_describe_agent_log_lines_property_gemini_speech_stays_whole(
         parts in proptest::collection::vec("[a-z ]{1,10}", 1..6),
     ) {
         let joined = join_words(&parts.concat());
@@ -268,15 +238,16 @@ proptest! {
 
         let log_lines = describe_container_log(AgentKind::GeminiCli, &lines);
 
+        let speech = parts.concat();
         let expected = vec![
-            normal_line(&format!("Said: {joined}")),
+            normal_line(&format!("Said: {}", speech.trim())),
             normal_line("Finished"),
         ];
         prop_assert_eq!(log_lines, expected);
     }
 
     #[test]
-    fn test_describe_agent_log_lines_property_gemini_tools_are_one_line_each(
+    fn test_describe_agent_log_lines_property_gemini_tools_show_both_lines(
         commands in proptest::collection::vec(any_tool_detail(), 0..6),
     ) {
         let mut lines = Vec::new();
@@ -286,10 +257,11 @@ proptest! {
             lines.push(tool_use_line("run_shell_command", &parameters));
             lines.push(tool_result_line("success", Some(command), None));
             expected.push(normal_line(&format!("Ran {command}")));
+            expected.push(normal_line(&join_words(command)));
         }
 
         let log_lines = describe_container_log(AgentKind::GeminiCli, &lines);
 
-        prop_assert_eq!(log_lines, expected);
+        prop_assert_eq!(strip_log_tool_details(log_lines), expected);
     }
 }

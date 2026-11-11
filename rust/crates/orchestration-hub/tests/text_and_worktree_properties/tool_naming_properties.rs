@@ -1,5 +1,5 @@
 use orchestration_core::workflow::AgentKind;
-use orchestration_hub::agent_event::AgentEvent;
+use orchestration_hub::agent_event::{AgentEvent, ToolUse};
 use orchestration_hub::workspace_mounts::CONTAINER_WORKSPACE_DIRECTORY;
 use proptest::prelude::*;
 use serde_json::{Value, json};
@@ -7,25 +7,27 @@ use serde_json::{Value, json};
 use crate::agent_reading::parse_agent_line;
 use crate::claude_lines::assistant_line;
 use crate::codex_lines::{completed_line, started_line, tool_call_item};
-use crate::stream_support::{any_relative_path, any_tool_detail, used_tool};
+use crate::stream_support::{
+    any_relative_path, any_tool_detail, strip_tool_calls, used_tool,
+};
 
-type ClaudeTool = (&'static str, &'static str, &'static str, bool);
+type ClaudeTool = (&'static str, &'static str, &'static str);
 
 const LONGEST_DETAIL: usize = 100;
 const SHORTENED_MARKER: char = '…';
 const UNNAMED_TOOL: &str = "Used a tool";
 const SURVIVING_LINE_BREAKS: [char; 4] = ['\n', '\r', '\u{2028}', '\u{2029}'];
 const CLAUDE_TOOLS: [ClaudeTool; 10] = [
-    ("Bash", "command", "Ran", false),
-    ("Edit", "file_path", "Edited", true),
-    ("MultiEdit", "file_path", "Edited", true),
-    ("NotebookEdit", "notebook_path", "Edited", true),
-    ("Write", "file_path", "Wrote", true),
-    ("Read", "file_path", "Read", true),
-    ("Grep", "pattern", "Searched for", false),
-    ("Glob", "pattern", "Looked for files matching", false),
-    ("WebFetch", "url", "Fetched", false),
-    ("WebSearch", "query", "Searched the web for", false),
+    ("Bash", "command", "Ran"),
+    ("Edit", "file_path", "Edited"),
+    ("MultiEdit", "file_path", "Edited"),
+    ("NotebookEdit", "notebook_path", "Edited"),
+    ("Write", "file_path", "Wrote"),
+    ("Read", "file_path", "Read"),
+    ("Grep", "pattern", "Searched for"),
+    ("Glob", "pattern", "Looked for files matching"),
+    ("WebFetch", "url", "Fetched"),
+    ("WebSearch", "query", "Searched the web for"),
 ];
 
 fn any_claude_tool() -> impl Strategy<Value = ClaudeTool> {
@@ -39,26 +41,27 @@ fn any_line_break() -> impl Strategy<Value = char> {
 fn describe_claude_tool(tool_name: &str, input: &Value) -> Vec<AgentEvent> {
     let tool_use =
         json!({"type": "tool_use", "name": tool_name, "input": input});
-    parse_agent_line(
-        AgentKind::ClaudeCode,
-        &assistant_line(&json!([tool_use])),
-    )
+    let line = assistant_line(&json!([tool_use]));
+    strip_tool_calls(parse_agent_line(AgentKind::ClaudeCode, &line))
 }
 
 fn name_codex_tool(tool: &str) -> Vec<AgentEvent> {
     let line = started_line(&tool_call_item(tool, "in_progress", None));
-    parse_agent_line(AgentKind::Codex, &line)
+    strip_tool_calls(parse_agent_line(AgentKind::Codex, &line))
 }
 
 fn search_codex_web(query: &str) -> Vec<AgentEvent> {
     let item = json!({"id": "item_5", "type": "web_search", "query": query});
-    parse_agent_line(AgentKind::Codex, &completed_line(&item))
+    strip_tool_calls(parse_agent_line(
+        AgentKind::Codex,
+        &completed_line(&item),
+    ))
 }
 
 proptest! {
     #[test]
     fn test_define_known_tool_property_every_tool_keeps_its_verb(
-        (tool_name, field, verb, _is_file) in any_claude_tool(),
+        (tool_name, field, verb) in any_claude_tool(),
         detail in any_tool_detail(),
     ) {
         let outside_detail = format!("/elsewhere/{detail}");
@@ -72,8 +75,8 @@ proptest! {
 
     #[test]
     fn test_define_known_tool_property_every_tool_reads_only_its_field(
-        (tool_name, field, _verb, _is_file) in any_claude_tool(),
-        (_other_name, other_field, _other_verb, _other_is_file) in
+        (tool_name, field, _verb) in any_claude_tool(),
+        (_other_name, other_field, _other_verb) in
             any_claude_tool(),
         detail in any_tool_detail(),
     ) {
@@ -89,8 +92,8 @@ proptest! {
     }
 
     #[test]
-    fn test_define_known_tool_property_only_file_tools_shorten_task_paths(
-        (tool_name, field, verb, is_file) in any_claude_tool(),
+    fn test_define_known_tool_property_every_tool_shows_task_paths_relative(
+        (tool_name, field, verb) in any_claude_tool(),
         relative_path in any_relative_path(),
     ) {
         let path = format!("{CONTAINER_WORKSPACE_DIRECTORY}/{relative_path}");
@@ -98,11 +101,8 @@ proptest! {
 
         let agent_events = describe_claude_tool(tool_name, &input);
 
-        let shown = if is_file { relative_path } else { path };
-        prop_assert_eq!(
-            agent_events,
-            vec![used_tool(&format!("{verb} {shown}"))]
-        );
+        let expected = vec![used_tool(&format!("{verb} {relative_path}"))];
+        prop_assert_eq!(agent_events, expected);
     }
 
     #[test]
@@ -139,7 +139,8 @@ proptest! {
     ) {
         let agent_events = name_codex_tool(&name);
 
-        let Some(AgentEvent::UsedTool(description)) = agent_events.first()
+        let Some(AgentEvent::UsedTool(ToolUse { description, .. })) =
+            agent_events.first()
         else {
             return Err(TestCaseError::fail(format!("{agent_events:?}")));
         };

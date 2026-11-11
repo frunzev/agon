@@ -1,10 +1,12 @@
 use orchestration_core::approval::ApprovalAction;
-use orchestration_hub::agent_event::AgentEvent;
+use orchestration_core::tool_activity::ToolOutput;
+use orchestration_hub::agent_event::{AgentEvent, ToolAnswer};
 use orchestration_hub::agent_log::{AgentLogLine, describe_agent_log_lines};
 use proptest::collection::vec;
 use proptest::prelude::*;
 
 use crate::json_texts::{join_words, reads_as_json};
+use crate::stream_support::used_tool;
 
 pub const JSON_LINE: &str = r#"{"type":"assistant"}"#;
 pub const SAID_PREFIX: &str = "Said: ";
@@ -55,10 +57,21 @@ pub fn any_approval_action() -> impl Strategy<Value = ApprovalAction> {
     })
 }
 
+pub fn any_tool_answer() -> impl Strategy<Value = ToolAnswer> {
+    ("toolu_[a-z0-9]{1,8}", any_event_text(), any::<bool>()).prop_map(
+        |(call_id, text, has_failed)| ToolAnswer {
+            output: ToolOutput { call_id, text },
+            has_failed,
+        },
+    )
+}
+
 pub fn any_agent_event() -> impl Strategy<Value = AgentEvent> {
     prop_oneof![
         any_event_text().prop_map(AgentEvent::Said),
-        "[A-Z][a-z]{1,6} [a-z/.]{1,20}".prop_map(AgentEvent::UsedTool),
+        "[A-Z][a-z]{1,6} [a-z/.]{1,20}"
+            .prop_map(|description| used_tool(&description)),
+        any_tool_answer().prop_map(AgentEvent::ToolAnswered),
         any_event_text().prop_map(AgentEvent::ToolFailed),
         Just(AgentEvent::Finished),
         any_event_text().prop_map(AgentEvent::Failed),
@@ -94,8 +107,9 @@ pub fn is_readable(text: &str) -> bool {
 }
 
 pub fn is_failure(agent_event: &AgentEvent) -> bool {
-    matches!(
-        agent_event,
-        AgentEvent::ToolFailed(_) | AgentEvent::Failed(_)
-    )
+    match agent_event {
+        AgentEvent::ToolFailed(_) | AgentEvent::Failed(_) => true,
+        AgentEvent::ToolAnswered(tool_answer) => tool_answer.has_failed,
+        _ => false,
+    }
 }

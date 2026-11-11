@@ -116,6 +116,8 @@ proptest! {
             expected.push(AgentLogLine {
                 text: printed.to_owned(),
                 is_error: false,
+                tool_call: None,
+                tool_output: None,
             });
         }
         prop_assert_eq!(log_lines, expected);
@@ -131,6 +133,8 @@ proptest! {
         let expected = AgentLogLine {
             text: join_words(&error_text),
             is_error: true,
+            tool_call: None,
+            tool_output: None,
         };
         prop_assert_eq!(log_lines, vec![expected]);
     }
@@ -144,6 +148,8 @@ proptest! {
         let expected = AgentLogLine {
             text: format!("{FAILED_PREFIX}{}", join_words(&reason)),
             is_error: true,
+            tool_call: None,
+            tool_output: None,
         };
         prop_assert_eq!(log_lines, vec![expected]);
     }
@@ -161,6 +167,9 @@ proptest! {
             .filter(|agent_event| match agent_event {
                 AgentEvent::ToolFailed(text) | AgentEvent::Failed(text) => {
                     is_readable(text)
+                }
+                AgentEvent::ToolAnswered(tool_answer) => {
+                    tool_answer.has_failed
                 }
                 _ => false,
             })

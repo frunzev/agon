@@ -9,7 +9,8 @@ use crate::codex_lines::{
     started_line, tool_call_item,
 };
 use crate::stream_support::{
-    UNKNOWN_AGENT_ERROR, any_tool_detail, expect_given_text,
+    UNKNOWN_AGENT_ERROR, any_tool_detail, expect_given_text, strip_tool_calls,
+    used_tool,
 };
 
 const SHELL_WRAPPERS: [&str; 4] =
@@ -54,6 +55,15 @@ fn count_used_tools(agent_events: &[AgentEvent]) -> usize {
         .count()
 }
 
+fn count_tool_answers(agent_events: &[AgentEvent]) -> usize {
+    agent_events
+        .iter()
+        .filter(|agent_event| {
+            matches!(agent_event, AgentEvent::ToolAnswered(_))
+        })
+        .count()
+}
+
 proptest! {
     #[test]
     fn test_describe_started_item_property_commands_are_ran(
@@ -65,12 +75,12 @@ proptest! {
 
         let agent_events = parse_codex(&started_line(&item));
 
-        let expected = AgentEvent::UsedTool(format!("Ran {command}"));
-        prop_assert_eq!(agent_events, vec![expected]);
+        let expected = used_tool(&format!("Ran {command}"));
+        prop_assert_eq!(strip_tool_calls(agent_events), vec![expected]);
     }
 
     #[test]
-    fn test_describe_started_item_property_tool_calls_name_the_tool(
+    fn test_use_mcp_tool_property_names_the_tool(
         tool in "[a-z_]{1,16}",
         blank in any_blank_text(),
     ) {
@@ -80,10 +90,10 @@ proptest! {
         let named_events = parse_codex(&started_line(&named));
         let unnamed_events = parse_codex(&started_line(&unnamed));
 
-        let expected = AgentEvent::UsedTool(format!("Used {tool}"));
-        prop_assert_eq!(named_events, vec![expected]);
-        let unnamed_tool = AgentEvent::UsedTool("Used a tool".to_owned());
-        prop_assert_eq!(unnamed_events, vec![unnamed_tool]);
+        let expected = used_tool(&format!("Used {tool}"));
+        prop_assert_eq!(strip_tool_calls(named_events), vec![expected]);
+        let unnamed_tool = used_tool("Used a tool");
+        prop_assert_eq!(strip_tool_calls(unnamed_events), vec![unnamed_tool]);
     }
 
     #[test]
@@ -93,22 +103,24 @@ proptest! {
         let mut agent_events = parse_codex(&started_line(&item));
         agent_events.extend(parse_codex(&completed_line(&item)));
 
+        let answer_count = count_tool_answers(&agent_events);
         prop_assert_eq!(count_used_tools(&agent_events), 1);
-        prop_assert_eq!(agent_events.len(), 1);
+        prop_assert!(answer_count <= 1);
+        prop_assert_eq!(agent_events.len(), 1 + answer_count);
     }
 
     #[test]
-    fn test_describe_completed_item_property_web_searches_name_the_query(
+    fn test_search_the_web_property_names_the_query(
         query in any_tool_detail(),
         blank in any_blank_text(),
     ) {
         let searched = parse_codex(&completed_line(&web_search_item(&query)));
         let unclear = parse_codex(&completed_line(&web_search_item(blank)));
 
-        let expected = format!("Searched the web for {query}");
-        prop_assert_eq!(searched, vec![AgentEvent::UsedTool(expected)]);
-        let unnamed = AgentEvent::UsedTool("Used web_search".to_owned());
-        prop_assert_eq!(unclear, vec![unnamed]);
+        let expected = used_tool(&format!("Searched the web for {query}"));
+        prop_assert_eq!(strip_tool_calls(searched), vec![expected]);
+        let unnamed = used_tool("Used web_search");
+        prop_assert_eq!(strip_tool_calls(unclear), vec![unnamed]);
     }
 
     #[test]

@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use orchestration_core::device::SandboxKind;
 use orchestration_core::workflow::AgentKind;
-use orchestration_hub::agent_event::AgentEvent;
+use orchestration_hub::agent_event::{AgentEvent, ToolUse};
 use orchestration_hub::workspace_mounts::{
     CONTAINER_WORKSPACE_DIRECTORY, WorkspaceMounts,
     locate_task_folder_seen_by_agent,
@@ -14,7 +14,8 @@ use crate::codex_lines::{completed_line, file_change_item};
 use crate::gemini_lines::tool_use_line;
 use crate::stream_support::{
     any_relative_path, describe_agent_log, normal_line, read_agent_events,
-    read_container_events, used_tool,
+    read_container_events, strip_log_tool_details, strip_tool_calls,
+    used_tool,
 };
 
 const MAXIMUM_DETAIL_CHARACTERS: usize = 100;
@@ -63,7 +64,7 @@ fn read_local_edit(
     path: &str,
 ) -> Vec<AgentEvent> {
     let lines = vec![edit_line(agent, path)];
-    read_agent_events(agent, Path::new(task_folder), &lines)
+    strip_tool_calls(read_agent_events(agent, Path::new(task_folder), &lines))
 }
 
 fn edited(path: &str) -> Vec<AgentEvent> {
@@ -96,7 +97,9 @@ proptest! {
 
         let events = read_local_edit(agent, &task_folder, &path);
 
-        let [AgentEvent::UsedTool(description)] = events.as_slice() else {
+        let [AgentEvent::UsedTool(ToolUse { description, .. })] =
+            events.as_slice()
+        else {
             return Err(TestCaseError::fail("expected one tool event"));
         };
         let kept = description.strip_prefix(SHORTENED_PREFIX);
@@ -133,7 +136,7 @@ proptest! {
 
         let events = read_container_events(agent, &lines);
 
-        prop_assert_eq!(events, edited(&relative_path));
+        prop_assert_eq!(strip_tool_calls(events), edited(&relative_path));
     }
 
     #[test]
@@ -149,7 +152,7 @@ proptest! {
             describe_agent_log(agent, Path::new(&task_folder), &lines);
 
         let expected = normal_line(&format!("Edited {relative_path}"));
-        prop_assert_eq!(log_lines, vec![expected]);
+        prop_assert_eq!(strip_log_tool_details(log_lines), vec![expected]);
     }
 
     #[test]

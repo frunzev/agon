@@ -7,7 +7,6 @@ use proptest::prelude::*;
 
 use crate::gemini_lines::{finished_line, message_line, speech_lines};
 use crate::gemini_reading::{any_printed_line, any_speech_parts};
-use crate::json_texts::join_words;
 use crate::log_support::{JSON_LINE, SAID_PREFIX, any_agent_events};
 use crate::stream_support::{describe_container_log, normal_line};
 
@@ -20,7 +19,7 @@ fn any_agent() -> impl Strategy<Value = AgentKind> {
 }
 
 fn said_line(parts: &[String]) -> String {
-    format!("{SAID_PREFIX}{}", join_words(&parts.concat()))
+    format!("{SAID_PREFIX}{}", parts.concat().trim())
 }
 
 proptest! {
@@ -65,7 +64,7 @@ proptest! {
 
         let log_lines = describe_container_log(AgentKind::GeminiCli, &lines);
 
-        let said = format!("{SAID_PREFIX}{}", join_words(&printed));
+        let said = format!("{SAID_PREFIX}{}", printed.trim());
         let expected = vec![normal_line(&said), normal_line(&printed)];
         prop_assert_eq!(log_lines, expected);
     }

@@ -79,6 +79,8 @@ proptest! {
                         step_name: step_name.clone(),
                         text: format!("{SEALED_DETAILS}{position}"),
                         is_error: false,
+                        tool_call: None,
+                        tool_output: None,
                     },
                 })
                 .collect();

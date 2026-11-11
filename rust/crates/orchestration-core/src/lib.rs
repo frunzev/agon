@@ -38,6 +38,7 @@ pub mod step_outcomes;
 pub mod step_results;
 pub mod task;
 pub mod task_summary;
+pub mod tool_activity;
 mod wildcard_matching;
 pub mod workflow;
 mod workflow_column_plan;

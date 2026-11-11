@@ -52,6 +52,8 @@ pub fn note_in_log(
             step_name: step_name.to_owned(),
             text: text.to_owned(),
             is_error: false,
+            tool_call: None,
+            tool_output: None,
         },
     }
 }

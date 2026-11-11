@@ -1,64 +1,71 @@
 mod agent_reading;
 
+#[allow(dead_code)]
 mod claude_tool_results;
 
 use agent_reading::parse_agent_line;
 use claude_tool_results::{
-    ToolOutcome, ToolResultContent, any_tool_result_content,
-    read_tool_result_text, render_tool_result_content, tool_result_line,
-    user_line,
+    ToolOutcome, any_tool_result_content, render_tool_result_content,
+    tool_result_line, user_line,
 };
 use orchestration_core::workflow::AgentKind;
-use orchestration_hub::agent_event::AgentEvent;
+use orchestration_hub::agent_event::{AgentEvent, ToolAnswer};
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-const UNKNOWN_TOOL_FAILURE: &str = "the tool failed";
-
-fn describe_expected_failure(content: &ToolResultContent) -> AgentEvent {
-    let error_text = read_tool_result_text(content);
-    if error_text.is_empty() {
-        return AgentEvent::ToolFailed(UNKNOWN_TOOL_FAILURE.to_string());
-    }
-    AgentEvent::ToolFailed(error_text)
-}
+const CALL_ID: &str = "toolu_01";
 
 fn parse_claude(line: &str) -> Vec<AgentEvent> {
     parse_agent_line(AgentKind::ClaudeCode, line)
 }
 
+fn read_answers(agent_events: &[AgentEvent]) -> Vec<ToolAnswer> {
+    let mut answers = Vec::new();
+    for agent_event in agent_events {
+        if let AgentEvent::ToolAnswered(answer) = agent_event {
+            answers.push(answer.clone());
+        }
+    }
+    answers
+}
+
 proptest! {
     #[test]
-    fn test_parse_agent_line_property_failed_tool_results_report_errors(
+    fn test_parse_agent_line_property_every_tool_result_is_answered(
         results in proptest::collection::vec(
             (proptest::option::of(any::<bool>()), any_tool_result_content()),
             0..5,
         ),
     ) {
         let mut blocks = Vec::new();
-        let mut expected = Vec::new();
+        let mut expected_failures = Vec::new();
         for (is_error, content) in &results {
             let mut block = json!({
                 "type": "tool_result",
-                "tool_use_id": "toolu_01",
+                "tool_use_id": CALL_ID,
                 "content": render_tool_result_content(content),
             });
             if let Some(is_error) = is_error {
                 block["is_error"] = json!(is_error);
             }
             blocks.push(block);
-            if *is_error == Some(true) {
-                expected.push(describe_expected_failure(content));
-            }
+            expected_failures.push(*is_error == Some(true));
         }
 
         let events = parse_claude(&user_line(&Value::Array(blocks)));
 
-        prop_assert_eq!(events, expected);
+        let answers = read_answers(&events);
+        prop_assert_eq!(answers.len(), events.len());
+        let failures: Vec<bool> =
+            answers.iter().map(|answer| answer.has_failed).collect();
+        prop_assert_eq!(failures, expected_failures);
+        for answer in &answers {
+            prop_assert_eq!(&answer.output.call_id, CALL_ID);
+        }
     }
 
     #[test]
-    fn test_parse_agent_line_property_one_failed_tool_gives_one_failure(
+    fn test_parse_agent_line_property_outcome_changes_only_the_failure(
         content in any_tool_result_content(),
     ) {
         let failed =
@@ -66,8 +73,16 @@ proptest! {
         let succeeded =
             parse_claude(&tool_result_line(&content, ToolOutcome::Succeeded));
 
-        prop_assert_eq!(failed, vec![describe_expected_failure(&content)]);
-        prop_assert_eq!(succeeded, Vec::new());
+        let failed_answers = read_answers(&failed);
+        let succeeded_answers = read_answers(&succeeded);
+        prop_assert_eq!(failed_answers.len(), 1);
+        prop_assert_eq!(succeeded_answers.len(), 1);
+        prop_assert!(failed_answers[0].has_failed);
+        prop_assert!(!succeeded_answers[0].has_failed);
+        prop_assert_eq!(
+            &failed_answers[0].output,
+            &succeeded_answers[0].output
+        );
     }
 
     #[test]

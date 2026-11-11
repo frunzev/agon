@@ -10,7 +10,8 @@ use serde_json::{Value, json};
 use crate::agent_log_lines::{any_stream_json_line, init_line};
 use crate::claude_lines::{assistant_line, parse_claude};
 use crate::stream_support::{
-    any_relative_path, any_tool_detail, read_agent_events,
+    any_relative_path, any_tool_detail, read_agent_events, strip_tool_calls,
+    used_tool,
 };
 
 const KNOWN_EVENT_TYPES: [&str; 4] = ["system", "assistant", "user", "result"];
@@ -69,7 +70,7 @@ fn describe_block(block: &ContentBlock) -> Option<AgentEvent> {
             Some(AgentEvent::Said(text.trim().to_owned()))
         }
         ContentBlock::UnknownTool(name) => {
-            Some(AgentEvent::UsedTool(format!("Used {name}")))
+            Some(used_tool(&format!("Used {name}")))
         }
         ContentBlock::Text(_) | ContentBlock::Thinking(_) => None,
     }
@@ -178,7 +179,7 @@ proptest! {
 
         let expected: Vec<AgentEvent> =
             blocks.iter().filter_map(describe_block).collect();
-        prop_assert_eq!(agent_events, expected);
+        prop_assert_eq!(strip_tool_calls(agent_events), expected);
     }
 
     #[test]
@@ -191,8 +192,8 @@ proptest! {
         let line = tool_use_line(tool_name, field, &detail);
         let agent_events = parse_claude(&line);
 
-        let expected = AgentEvent::UsedTool(format!("{verb} {detail}"));
-        prop_assert_eq!(agent_events, vec![expected]);
+        let expected = used_tool(&format!("{verb} {detail}"));
+        prop_assert_eq!(strip_tool_calls(agent_events), vec![expected]);
     }
 
     #[test]
@@ -207,7 +208,7 @@ proptest! {
         let line = tool_use_line(tool_name, field, &file_path);
         let agent_events = parse_claude(&line);
 
-        let expected = AgentEvent::UsedTool(format!("{verb} {relative_path}"));
-        prop_assert_eq!(agent_events, vec![expected]);
+        let expected = used_tool(&format!("{verb} {relative_path}"));
+        prop_assert_eq!(strip_tool_calls(agent_events), vec![expected]);
     }
 }

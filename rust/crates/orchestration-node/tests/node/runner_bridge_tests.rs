@@ -60,6 +60,8 @@ fn log_event(text: &str) -> RunEvent {
             step_name: STEP_NAME.to_owned(),
             text: text.to_owned(),
             is_error: false,
+            tool_call: None,
+            tool_output: None,
         },
     }
 }

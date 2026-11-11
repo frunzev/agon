@@ -1,7 +1,8 @@
 use std::process::Command;
 
+use orchestration_core::tool_activity::ToolCall;
 use orchestration_core::workflow::AgentKind;
-use orchestration_hub::agent_event::AgentEvent;
+use orchestration_hub::agent_event::{AgentEvent, ToolUse};
 use proptest::prelude::*;
 use proptest::sample::select;
 
@@ -12,7 +13,8 @@ const SHELLS: [&str; 5] = ["bash", "/bin/bash", "/bin/zsh", "sh", "zsh"];
 const OTHER_PROGRAMS: [&str; 5] =
     ["python", "/opt/fish", "bashful", "bash -x", "node"];
 const SHELL_CASES: u32 = 64;
-const SCRIPT_PATTERN: &str = "[!-~é中😀]|[!-~é中😀][ -~é中😀]{0,40}[!-~é中😀]";
+const SCRIPT_PATTERN: &str =
+    concat!("[!-~é中😀]|", "[!-~é中😀][ -~é中😀]{0,40}[!-~é中😀]");
 const PLAIN_WORD_PATTERN: &str = "[a-z0-9./=-]{1,10}";
 
 fn quote_singly(script: &str) -> String {
@@ -57,7 +59,15 @@ fn describe_started_command(command: &str) -> Vec<AgentEvent> {
 }
 
 fn ran(script: &str) -> Vec<AgentEvent> {
-    vec![AgentEvent::UsedTool(format!("Ran {script}"))]
+    vec![AgentEvent::UsedTool(ToolUse {
+        description: format!("Ran {script}"),
+        call: ToolCall {
+            call_id: "item_2".to_owned(),
+            tool: "shell".to_owned(),
+            input: script.to_owned(),
+            file_changes: Vec::new(),
+        },
+    })]
 }
 
 fn check_round_trip(

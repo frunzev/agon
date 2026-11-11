@@ -7,8 +7,8 @@ use orchestration_runner::run_executor::RunOutcome;
 
 use crate::assignments::claude_assignment;
 use crate::event_queries::{
-    chat_messages, chat_texts, failures, has_status, log_texts, sessions,
-    step_results, step_statuses,
+    chat_messages, chat_texts, failures, has_status, log_lines, log_texts,
+    sessions, step_results, step_statuses,
 };
 use crate::executor_support::{
     RUN_NUMBER, STEP_NAME, execute_with_git_pusher, step_status_pairs,
@@ -20,6 +20,8 @@ use crate::fake_server::{CancellationRule, FakeServer};
 use crate::support::TestResult;
 
 const REPLAYED_SESSION: &str = "5f0c3e2a-9b1d-4c7e-8a6f-2d4b1e9c7a30";
+const BUILD_CALL_ID: &str = "toolu_01Hc8mV2pQ5wZ3xN7rT1yB6k";
+const EDIT_CALL_ID: &str = "toolu_01Rk7nW3qL9vB2xM5tY8zC4d";
 const CANCELLATION_LIMIT: Duration = Duration::from_secs(10);
 const DRAFTED_WORKFLOW: &str = "{\"name\":\"release\",\"agents\":[\
     {\"name\":\"plan\",\"task\":\"Plan the release\"},\
@@ -50,6 +52,8 @@ async fn replays_a_claude_session_into_run_events() -> TestResult<()> {
          development team."
             .to_string(),
         "Edited ios/App.xcodeproj/project.pbxproj".to_string(),
+        "The file ios/App.xcodeproj/project.pbxproj has been updated."
+            .to_string(),
         "Said: The signing team is set and the build passes now.".to_string(),
         "Finished".to_string(),
     ];
@@ -73,6 +77,30 @@ async fn replays_a_claude_session_into_run_events() -> TestResult<()> {
         step_status_pairs(&[StepStatus::Running, StepStatus::Done]);
     assert_eq!(outcome, RunOutcome::Finished);
     assert_eq!(log_texts(&events), expected_log);
+    let call_ids: Vec<Option<String>> = log_lines(&events)
+        .into_iter()
+        .map(|line| line.tool_call.map(|call| call.call_id))
+        .collect();
+    let output_ids: Vec<Option<String>> = log_lines(&events)
+        .into_iter()
+        .map(|line| line.tool_output.map(|output| output.call_id))
+        .collect();
+    let build_call = Some(BUILD_CALL_ID.to_owned());
+    let edit_call = Some(EDIT_CALL_ID.to_owned());
+    let expected_call_ids = vec![
+        None,
+        None,
+        build_call.clone(),
+        None,
+        edit_call.clone(),
+        None,
+        None,
+        None,
+    ];
+    let expected_output_ids =
+        vec![None, None, None, build_call, None, edit_call, None, None];
+    assert_eq!(call_ids, expected_call_ids);
+    assert_eq!(output_ids, expected_output_ids);
     assert_eq!(chat_texts(&events), expected_chat);
     assert_eq!(authors, expected_authors);
     assert_eq!(sessions(&events), vec![REPLAYED_SESSION.to_string()]);

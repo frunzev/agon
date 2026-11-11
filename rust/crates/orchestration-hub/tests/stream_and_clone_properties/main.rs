@@ -33,7 +33,7 @@ mod branch_name_properties;
 mod claude_control_properties;
 mod claude_result_properties;
 mod claude_stream_properties;
-mod claude_tool_failure_properties;
+mod claude_tool_result_properties;
 mod clone_listing_properties;
 mod clone_lock_properties;
 mod clone_name_properties;

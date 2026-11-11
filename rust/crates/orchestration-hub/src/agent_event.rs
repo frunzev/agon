@@ -1,9 +1,23 @@
 use orchestration_core::approval::ApprovalAction;
+use orchestration_core::tool_activity::{ToolCall, ToolOutput};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ToolUse {
+    pub description: String,
+    pub call: ToolCall,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ToolAnswer {
+    pub output: ToolOutput,
+    pub has_failed: bool,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AgentEvent {
     Said(String),
-    UsedTool(String),
+    UsedTool(ToolUse),
+    ToolAnswered(ToolAnswer),
     ToolFailed(String),
     Finished,
     Failed(String),

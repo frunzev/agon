@@ -1,15 +1,18 @@
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::agent_event::AgentEvent;
+use orchestration_core::tool_activity::ToolOutput;
+
+use crate::agent_event::{AgentEvent, ToolAnswer};
 use crate::failure_texts::{
-    UNKNOWN_AGENT_ERROR, UNKNOWN_FAILURE_REASON, UNKNOWN_TOOL_FAILURE,
-    choose_given_text,
+    UNKNOWN_AGENT_ERROR, UNKNOWN_FAILURE_REASON, choose_given_text,
 };
 use crate::json_lines::describe_unread_line;
 use crate::json_terminal_codes::strip_terminal_codes_in_json;
-use crate::known_tools::GEMINI_TOOLS;
-use crate::tool_description::describe_tool_use;
+use crate::known_tools::{GEMINI_SHAPED_TOOLS, GEMINI_TOOLS};
+use crate::tool_detail_fitting::fit_tool_output;
+use crate::tool_inputs::GivenToolCall;
+use crate::tool_uses::use_tool;
 
 const ASSISTANT_ROLE: &str = "assistant";
 const SUCCESS_STATUS: &str = "success";
@@ -38,9 +41,13 @@ enum GeminiEvent {
         #[serde(default)]
         tool_name: String,
         #[serde(default)]
+        tool_id: String,
+        #[serde(default)]
         parameters: Value,
     },
     ToolResult {
+        #[serde(default)]
+        tool_id: String,
         #[serde(default)]
         status: String,
         #[serde(default)]
@@ -85,23 +92,38 @@ pub(crate) fn parse_gemini_line(line: &str, task_folder: &str) -> GeminiLine {
         }
         GeminiEvent::ToolUse {
             tool_name,
+            tool_id,
             parameters,
         } => {
-            let description = describe_tool_use(
+            let given_call = GivenToolCall {
+                call_id: &tool_id,
+                tool_name: &tool_name,
+                input: &parameters,
+            };
+            let tool_use = use_tool(
                 &GEMINI_TOOLS,
-                &tool_name,
-                &parameters,
+                &GEMINI_SHAPED_TOOLS,
+                &given_call,
                 task_folder,
             );
-            GeminiLine::EndsSpeech(vec![AgentEvent::UsedTool(description)])
+            GeminiLine::EndsSpeech(vec![tool_use])
         }
         GeminiEvent::ToolResult {
+            tool_id,
             status,
             output,
             error,
-        } => GeminiLine::EndsSpeech(describe_tool_result(
-            &status, &output, &error,
-        )),
+        } => {
+            let read_output = ToolOutput {
+                call_id: tool_id,
+                text: choose_answer_text(&status, output, error),
+            };
+            let tool_answer = ToolAnswer {
+                output: fit_tool_output(read_output, task_folder),
+                has_failed: status == ERROR_STATUS,
+            };
+            GeminiLine::EndsSpeech(vec![AgentEvent::ToolAnswered(tool_answer)])
+        }
         GeminiEvent::Error { message } => {
             let error = choose_given_text(&[&message], UNKNOWN_AGENT_ERROR);
             GeminiLine::EndsSpeech(vec![AgentEvent::ToolFailed(error)])
@@ -138,17 +160,16 @@ fn start_session(session_id: String) -> Vec<AgentEvent> {
     vec![AgentEvent::SessionStarted(session_id)]
 }
 
-fn describe_tool_result(
+fn choose_answer_text(
     status: &str,
-    output: &str,
-    error: &GeminiError,
-) -> Vec<AgentEvent> {
-    if status != ERROR_STATUS {
-        return Vec::new();
+    output: String,
+    error: GeminiError,
+) -> String {
+    let has_error_message = !error.message.trim().is_empty();
+    if status == ERROR_STATUS && has_error_message {
+        return error.message;
     }
-    let given_errors = [error.message.as_str(), output];
-    let error_text = choose_given_text(&given_errors, UNKNOWN_TOOL_FAILURE);
-    vec![AgentEvent::ToolFailed(error_text)]
+    output
 }
 
 fn describe_result(status: &str, error: &GeminiError) -> AgentEvent {

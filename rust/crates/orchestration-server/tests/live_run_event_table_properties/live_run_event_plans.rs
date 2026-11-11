@@ -111,6 +111,8 @@ fn plan_event(
                 step_name: pick_step_name(dice, step_names),
                 text: format!("line {position} café"),
                 is_error: dice.flip(),
+                tool_call: None,
+                tool_output: None,
             },
         },
         EventKind::Chat => RunEvent::ChatAppended {

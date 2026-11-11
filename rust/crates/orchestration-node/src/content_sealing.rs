@@ -1,5 +1,6 @@
 mod sealed_catalog;
 mod sealed_document;
+mod sealed_log_lines;
 mod sealed_work;
 mod workspace_keyring;
 

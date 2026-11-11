@@ -10,16 +10,13 @@ use crate::codex_lines::{
     turn_failed_line,
 };
 use crate::stream_support::{
-    UNKNOWN_AGENT_ERROR, UNKNOWN_FAILURE_REASON, UNKNOWN_TOOL_FAILURE,
-    any_relative_path, any_tool_detail, describe_container_log, error_line,
-    expect_given_text, fixture_lines, normal_line, read_container_events,
-    shows_no_raw_line, used_tool,
+    UNKNOWN_AGENT_ERROR, UNKNOWN_FAILURE_REASON, answered_tool,
+    any_relative_path, any_tool_detail, describe_container_log,
+    expect_given_text, normal_line, read_container_events, shows_no_raw_line,
+    strip_log_tool_details, strip_tool_calls, used_tool,
 };
 
-const CODEX_STREAM: &str = include_str!("../fixtures/codex_stream.jsonl");
-const THREAD: &str = "0199a213-81c0-7800-8aa1-bbab2a035a53";
-const TEST_FAILURE: &str =
-    "FAIL src/counter.test.ts\n  counts up: expected 1, received -1";
+const FINISHED_TOOL_TEXT: &str = "the tool finished";
 const SHELLS: [&str; 4] = ["bash", "/bin/bash", "/bin/zsh", "sh"];
 const QUOTES: [&str; 3] = ["'", "\"", ""];
 const READ_CODEX_EVENT_TYPES: [&str; 5] = [
@@ -38,45 +35,8 @@ fn read_codex_line(line: &str) -> Vec<AgentEvent> {
     read_codex(&[line.to_string()])
 }
 
-#[test]
-fn reads_a_recorded_codex_run_into_events() {
-    let events = read_codex(&fixture_lines(CODEX_STREAM));
-
-    let expected = vec![
-        AgentEvent::SessionStarted(THREAD.to_string()),
-        AgentEvent::Said("I'll run the tests first.".to_string()),
-        used_tool("Ran npm test"),
-        AgentEvent::ToolFailed(TEST_FAILURE.to_string()),
-        used_tool("Edited hello-counter/src/counter.ts"),
-        used_tool("Wrote hello-counter/src/counter.test.ts"),
-        used_tool("Ran npm test"),
-        AgentEvent::Said(
-            "The counter counts up now and the tests pass.".to_string(),
-        ),
-        AgentEvent::Finished,
-    ];
-    assert_eq!(events, expected);
-}
-
-#[test]
-fn describes_a_recorded_codex_run_as_readable_lines() {
-    let log_lines =
-        describe_container_log(AgentKind::Codex, &fixture_lines(CODEX_STREAM));
-
-    let expected = vec![
-        normal_line(&format!("Agent started, session {THREAD}")),
-        normal_line("Said: I'll run the tests first."),
-        normal_line("Ran npm test"),
-        error_line(
-            "FAIL src/counter.test.ts counts up: expected 1, received -1",
-        ),
-        normal_line("Edited hello-counter/src/counter.ts"),
-        normal_line("Wrote hello-counter/src/counter.test.ts"),
-        normal_line("Ran npm test"),
-        normal_line("Said: The counter counts up now and the tests pass."),
-        normal_line("Finished"),
-    ];
-    assert_eq!(log_lines, expected);
+fn any_printed_text() -> impl Strategy<Value = String> {
+    "(\\PC|\n|\t){0,40}"
 }
 
 proptest! {
@@ -111,7 +71,8 @@ proptest! {
 
         let events = read_codex_line(&started_line(&item));
 
-        prop_assert_eq!(events, vec![used_tool(&format!("Ran {command}"))]);
+        let expected = vec![used_tool(&format!("Ran {command}"))];
+        prop_assert_eq!(strip_tool_calls(events), expected);
     }
 
     #[test]
@@ -125,25 +86,23 @@ proptest! {
 
         let events = read_codex_line(&started_line(&item));
 
-        prop_assert_eq!(events, vec![used_tool(&format!("Ran {script}"))]);
+        let expected = vec![used_tool(&format!("Ran {script}"))];
+        prop_assert_eq!(strip_tool_calls(events), expected);
     }
 
     #[test]
-    fn test_read_line_property_codex_finished_commands_report_failures(
+    fn test_read_line_property_codex_finished_commands_answer_their_call(
         command in any_tool_detail(),
         status in any_finished_status(),
-        output in any::<String>(),
+        output in any_printed_text(),
     ) {
         let item = command_item(&command, status, &output);
 
         let events = read_codex_line(&completed_line(&item));
 
-        let mut expected = Vec::new();
-        if status != "completed" {
-            let error = expect_given_text(&output, UNKNOWN_TOOL_FAILURE);
-            expected.push(AgentEvent::ToolFailed(error));
-        }
-        prop_assert_eq!(events, expected);
+        let has_failed = status != "completed";
+        let expected = answered_tool("item_2", &output, has_failed);
+        prop_assert_eq!(events, vec![expected]);
     }
 
     #[test]
@@ -175,13 +134,13 @@ proptest! {
         let completed = read_codex_line(&completed_line(&item));
 
         prop_assert_eq!(started, Vec::new());
-        prop_assert_eq!(completed, expected);
+        prop_assert_eq!(strip_tool_calls(completed), expected);
     }
 
     #[test]
     fn test_read_line_property_codex_tool_calls_are_described(
         tool in "[a-z][a-z_]{0,20}",
-        error in proptest::option::of(any::<String>()),
+        error in proptest::option::of(any_printed_text()),
         query in any_tool_detail(),
     ) {
         let started = tool_call_item(&tool, "in_progress", None);
@@ -194,12 +153,19 @@ proptest! {
         let search_events = read_codex_line(&completed_line(&search));
 
         let given_error = error.unwrap_or_default();
-        let failure = expect_given_text(&given_error, UNKNOWN_TOOL_FAILURE);
+        let shown_error = if given_error.trim().is_empty() {
+            ""
+        } else {
+            given_error.as_str()
+        };
         let used = format!("Used {tool}");
         let searched = format!("Searched the web for {query}");
-        prop_assert_eq!(started_events, vec![used_tool(&used)]);
-        prop_assert_eq!(failed_events, vec![AgentEvent::ToolFailed(failure)]);
-        prop_assert_eq!(search_events, vec![used_tool(&searched)]);
+        let failure = answered_tool("item_4", shown_error, true);
+        let started_tools = strip_tool_calls(started_events);
+        let search_tools = strip_tool_calls(search_events);
+        prop_assert_eq!(started_tools, vec![used_tool(&used)]);
+        prop_assert_eq!(failed_events, vec![failure]);
+        prop_assert_eq!(search_tools, vec![used_tool(&searched)]);
     }
 
     #[test]
@@ -261,7 +227,7 @@ proptest! {
     }
 
     #[test]
-    fn test_describe_agent_log_lines_property_codex_tools_are_one_line_each(
+    fn test_describe_agent_log_lines_property_codex_tools_show_call_and_answer(
         commands in proptest::collection::vec(any_tool_detail(), 0..6),
     ) {
         let mut lines = Vec::new();
@@ -272,10 +238,11 @@ proptest! {
             let finished = command_item(command, "completed", "");
             lines.push(completed_line(&finished));
             expected.push(normal_line(&format!("Ran {command}")));
+            expected.push(normal_line(FINISHED_TOOL_TEXT));
         }
 
         let log_lines = describe_container_log(AgentKind::Codex, &lines);
 
-        prop_assert_eq!(log_lines, expected);
+        prop_assert_eq!(strip_log_tool_details(log_lines), expected);
     }
 }

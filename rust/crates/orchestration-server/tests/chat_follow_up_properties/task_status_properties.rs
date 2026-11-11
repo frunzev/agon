@@ -51,6 +51,8 @@ proptest! {
                 step_name: older.steps[0].name.clone(),
                 text: numbered_text(0),
                 is_error: false,
+                tool_call: None,
+                tool_output: None,
             };
             let events = vec![RunEvent::LogAppended { line }];
             let (response_status, _run) =

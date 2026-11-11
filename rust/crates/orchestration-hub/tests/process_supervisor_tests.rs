@@ -1,10 +1,12 @@
 mod agent_reading;
+mod claude_stream_events;
 
 use std::collections::BTreeMap;
 use std::error::Error;
 use std::time::{Duration, Instant};
 
 use agent_reading::parse_agent_line;
+use claude_stream_events::expected_claude_stream_events;
 use orchestration_core::device::SandboxKind;
 use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_command::build_agent_command;
@@ -27,11 +29,6 @@ const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures");
 const SYSTEM_PATH: &str = "/usr/bin:/bin";
 const SHELL: &str = "/bin/sh";
 const OUTPUT_TIMEOUT: Duration = Duration::from_secs(10);
-const SESSION: &str = "5f0c3e2a-9b1d-4c7e-8a6f-2d4b1e9c7a30";
-const BUILD_FAILURE: &str = concat!(
-    "** BUILD FAILED **\n\n",
-    "error: Signing for \"App\" requires a development team.",
-);
 const PRINT_EACH_ARGUMENT: &str =
     "for line in \"$@\"; do printf '%s\\n' \"$line\"; done";
 
@@ -108,20 +105,8 @@ async fn streams_events_from_a_fake_claude_agent_in_its_workspace()
     for line in &lines {
         events.extend(parse_agent_line(AgentKind::ClaudeCode, line));
     }
-    let expected = vec![
-        AgentEvent::Said("Checking the workspace".into()),
-        AgentEvent::SessionStarted(SESSION.into()),
-        AgentEvent::Said("I'll build the app first to see the error.".into()),
-        AgentEvent::UsedTool("Ran xcodebuild -scheme App".into()),
-        AgentEvent::ToolFailed(BUILD_FAILURE.into()),
-        AgentEvent::UsedTool(
-            "Edited ios/App.xcodeproj/project.pbxproj".into(),
-        ),
-        AgentEvent::Said(
-            "The signing team is set and the build passes now.".into(),
-        ),
-        AgentEvent::Finished,
-    ];
+    let mut expected = vec![AgentEvent::Said("Checking the workspace".into())];
+    expected.extend(expected_claude_stream_events());
     assert_eq!(events, expected);
     assert_eq!(exit, ProcessExit::Succeeded);
     Ok(())

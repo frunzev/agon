@@ -15,6 +15,8 @@ use claude_tool_results::{
     tool_result_line,
 };
 use json_texts::reads_as_json;
+use orchestration_core::tool_activity::ToolCall;
+use orchestration_hub::agent_log::AgentLogLine;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
@@ -24,6 +26,10 @@ const FAILED_PREFIX: &str = "Failed: ";
 const SESSION_PREFIX: &str = "Agent started, session ";
 const FINISHED_TEXT: &str = "Finished";
 const UNKNOWN_TOOL_FAILURE: &str = "the tool failed";
+const BUILD_CALL_ID: &str = "toolu_01Hc8mV2pQ5wZ3xN7rT1yB6k";
+const EDIT_CALL_ID: &str = "toolu_01Rk7nW3qL9vB2xM5tY8zC4d";
+
+type DetailCallIds<'line> = (Option<&'line str>, Option<&'line str>);
 const READ_EVENT_TYPES: [&str; 16] = [
     "system",
     "assistant",
@@ -43,6 +49,30 @@ const READ_EVENT_TYPES: [&str; 16] = [
     "tool_result",
 ];
 
+fn read_detail_call_ids(log_line: &AgentLogLine) -> DetailCallIds<'_> {
+    let call_id = log_line
+        .tool_call
+        .as_ref()
+        .map(|call| call.call_id.as_str());
+    let output_call_id = log_line
+        .tool_output
+        .as_ref()
+        .map(|output| output.call_id.as_str());
+    (call_id, output_call_id)
+}
+
+fn strip_tool_details(log_lines: &[AgentLogLine]) -> Vec<AgentLogLine> {
+    let mut stripped_lines = Vec::new();
+    for log_line in log_lines {
+        stripped_lines.push(AgentLogLine {
+            tool_call: None,
+            tool_output: None,
+            ..log_line.clone()
+        });
+    }
+    stripped_lines
+}
+
 #[test]
 fn describes_a_realistic_claude_stream_as_readable_lines() {
     let mut log_lines = Vec::new();
@@ -61,10 +91,27 @@ fn describes_a_realistic_claude_stream_as_readable_lines() {
              development team.",
         ),
         normal_line("Edited ios/App.xcodeproj/project.pbxproj"),
+        normal_line(
+            "The file ios/App.xcodeproj/project.pbxproj has been updated.",
+        ),
         normal_line("Said: The signing team is set and the build passes now."),
         normal_line(FINISHED_TEXT),
     ];
-    assert_eq!(log_lines, expected);
+    assert_eq!(strip_tool_details(&log_lines), expected);
+
+    let detail_call_ids: Vec<DetailCallIds> =
+        log_lines.iter().map(read_detail_call_ids).collect();
+    let expected_call_ids = vec![
+        (None, None),
+        (None, None),
+        (Some(BUILD_CALL_ID), None),
+        (None, Some(BUILD_CALL_ID)),
+        (Some(EDIT_CALL_ID), None),
+        (None, Some(EDIT_CALL_ID)),
+        (None, None),
+        (None, None),
+    ];
+    assert_eq!(detail_call_ids, expected_call_ids);
 }
 
 proptest! {
@@ -75,7 +122,8 @@ proptest! {
         for log_line in describe_claude_log(&line) {
             prop_assert!(!reads_as_json(&log_line.text));
             prop_assert!(!log_line.text.contains(line.as_str()));
-            prop_assert!(!log_line.text.contains('\n'));
+            let is_speech = log_line.text.starts_with(SAID_PREFIX);
+            prop_assert!(is_speech || !log_line.text.contains('\n'));
         }
     }
 
@@ -93,7 +141,15 @@ proptest! {
                 "name": "Bash",
                 "input": {"command": command},
             }));
-            expected.push(normal_line(&format!("Ran {command}")));
+            expected.push(AgentLogLine {
+                tool_call: Some(ToolCall {
+                    call_id: String::new(),
+                    tool: "Bash".to_owned(),
+                    input: command.clone(),
+                    file_changes: Vec::new(),
+                }),
+                ..normal_line(&format!("Ran {command}"))
+            });
         }
 
         let log_lines =
@@ -103,8 +159,8 @@ proptest! {
     }
 
     #[test]
-    fn test_describe_agent_log_lines_property_said_is_one_short_line(
-        text in any::<String>(),
+    fn test_describe_agent_log_lines_property_said_keeps_the_speech(
+        text in "(\\PC|\n|\t){1,60}",
     ) {
         prop_assume!(has_content(&text) && !reads_as_json(&text));
 
@@ -112,7 +168,7 @@ proptest! {
 
         prop_assert_eq!(log_lines.len(), 1);
         let shown = log_lines[0].text.strip_prefix(SAID_PREFIX);
-        prop_assert!(shown.is_some_and(|said| is_shortened_from(said, &text)));
+        prop_assert_eq!(shown, Some(text.trim()));
         prop_assert!(!log_lines[0].is_error);
     }
 
@@ -147,7 +203,10 @@ proptest! {
         prop_assert_eq!(failed.len(), 1);
         prop_assert!(failed[0].is_error);
         prop_assert!(is_shortened_from(&failed[0].text, &error_text));
-        prop_assert_eq!(succeeded, Vec::new());
+        prop_assert!(failed[0].tool_output.is_some());
+        prop_assert_eq!(succeeded.len(), 1);
+        prop_assert!(!succeeded[0].is_error);
+        prop_assert!(succeeded[0].tool_output.is_some());
     }
 
     #[test]

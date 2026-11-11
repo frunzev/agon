@@ -1,5 +1,5 @@
 use orchestration_core::workflow::AgentKind;
-use orchestration_hub::agent_event::AgentEvent;
+use orchestration_hub::agent_event::{AgentEvent, ToolUse};
 use orchestration_hub::agent_log::describe_agent_log_lines;
 use orchestration_hub::workspace_mounts::CONTAINER_WORKSPACE_DIRECTORY;
 use proptest::collection::vec;
@@ -117,7 +117,8 @@ proptest! {
         prop_assert_eq!(failed, vec![failed_patch(&relative_paths)]);
         let pairs = completed.iter().zip(&relative_paths);
         for (agent_event, relative_path) in pairs {
-            let AgentEvent::UsedTool(description) = agent_event else {
+            let AgentEvent::UsedTool(ToolUse { description, .. }) = agent_event
+            else {
                 return Err(TestCaseError::fail("expected a used tool"));
             };
             prop_assert!(description.ends_with(relative_path.as_str()));

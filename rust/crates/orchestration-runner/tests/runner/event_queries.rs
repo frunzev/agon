@@ -1,5 +1,5 @@
 use orchestration_api::work::RunEvent;
-use orchestration_core::run::{ChatMessage, RunFailure, StepStatus};
+use orchestration_core::run::{ChatMessage, LogLine, RunFailure, StepStatus};
 
 pub fn step_statuses(events: &[RunEvent]) -> Vec<(String, StepStatus)> {
     let mut statuses = Vec::new();
@@ -11,12 +11,20 @@ pub fn step_statuses(events: &[RunEvent]) -> Vec<(String, StepStatus)> {
     statuses
 }
 
-pub fn log_texts(events: &[RunEvent]) -> Vec<String> {
-    let mut texts = Vec::new();
+pub fn log_lines(events: &[RunEvent]) -> Vec<LogLine> {
+    let mut lines = Vec::new();
     for event in events {
         if let RunEvent::LogAppended { line } = event {
-            texts.push(line.text.clone());
+            lines.push(line.clone());
         }
+    }
+    lines
+}
+
+pub fn log_texts(events: &[RunEvent]) -> Vec<String> {
+    let mut texts = Vec::new();
+    for line in log_lines(events) {
+        texts.push(line.text);
     }
     texts
 }

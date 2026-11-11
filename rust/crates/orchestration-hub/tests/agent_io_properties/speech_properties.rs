@@ -8,7 +8,9 @@ use crate::gemini_lines::{
     finished_line, message_line, speech_lines, tool_use_line,
 };
 use crate::log_support::UNICODE_SPACES;
-use crate::stream_support::{any_tool_detail, read_container_events};
+use crate::stream_support::{
+    any_tool_detail, read_container_events, strip_tool_calls, used_tool,
+};
 
 const ASSISTANT_ROLE: &str = "assistant";
 const USER_ROLE: &str = "user";
@@ -144,8 +146,8 @@ proptest! {
         let agent_events = read_gemini(&lines);
 
         let mut expected = speech_of(&parts);
-        expected.push(AgentEvent::UsedTool(format!("Ran {command}")));
-        prop_assert_eq!(agent_events, expected);
+        expected.push(used_tool(&format!("Ran {command}")));
+        prop_assert_eq!(strip_tool_calls(agent_events), expected);
     }
 
     #[test]

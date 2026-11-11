@@ -25,7 +25,7 @@ pub type RelayedRun = (RelayEnding, Vec<RunEvent>);
 pub const MESSAGE_DELIVERED_NOTE: &str = "Message delivered to the agent";
 pub const SAID_PREFIX: &str = "Said: ";
 
-const STEP_NAME: &str = "gemini-cli";
+pub const STEP_NAME: &str = "gemini-cli";
 const RUN_NUMBER: u128 = 0x7e11;
 const USER_MESSAGE: &str = "Please also update the readme.";
 

@@ -1,5 +1,5 @@
 use orchestration_core::workflow::AgentKind;
-use orchestration_hub::agent_event::AgentEvent;
+use orchestration_hub::agent_event::{AgentEvent, ToolUse};
 use orchestration_hub::agent_log::describe_agent_event_log_lines;
 use proptest::prelude::*;
 use serde_json::json;
@@ -15,11 +15,10 @@ use crate::text_shapes::{any_code_placements, any_colour_code, insert_codes};
 const LONGEST_LOG_TEXT: usize = 120;
 const LONGEST_DETAIL: usize = 100;
 const SHORTENED_MARKER: char = '…';
-const SAID_PREFIX: &str = "Said: ";
 const READ_PREFIX: &str = "Read ";
 const KEPT_CONTROLS: [char; 4] = ['\t', '\n', '\r', '\u{8}'];
 
-fn any_said_text() -> impl Strategy<Value = String> {
+fn any_failure_text() -> impl Strategy<Value = String> {
     "[a-zé中 ]{0,300}"
 }
 
@@ -28,11 +27,11 @@ fn any_outside_path() -> impl Strategy<Value = String> {
         .prop_map(|path| format!("/data/{path}"))
 }
 
-fn show_said(text: &str) -> Option<String> {
-    let said = [AgentEvent::Said(text.to_owned())];
-    let log_lines = describe_agent_event_log_lines(&said);
+fn show_failure(text: &str) -> Option<String> {
+    let failure = [AgentEvent::ToolFailed(text.to_owned())];
+    let log_lines = describe_agent_event_log_lines(&failure);
     let first = log_lines.first()?;
-    first.text.strip_prefix(SAID_PREFIX).map(str::to_owned)
+    Some(first.text.clone())
 }
 
 fn describe_read(path: &str) -> Option<String> {
@@ -43,7 +42,9 @@ fn describe_read(path: &str) -> Option<String> {
     });
     let line = assistant_line(&json!([tool_use]));
     let agent_events = parse_agent_line(AgentKind::ClaudeCode, &line);
-    let Some(AgentEvent::UsedTool(description)) = agent_events.first() else {
+    let Some(AgentEvent::UsedTool(ToolUse { description, .. })) =
+        agent_events.first()
+    else {
         return None;
     };
     description.strip_prefix(READ_PREFIX).map(str::to_owned)
@@ -98,9 +99,9 @@ proptest! {
 
     #[test]
     fn test_shorten_to_characters_property_keeps_at_most_the_limit(
-        text in any_said_text(),
+        text in any_failure_text(),
     ) {
-        let Some(shown) = show_said(&text) else {
+        let Some(shown) = show_failure(&text) else {
             prop_assert!(join_words(&text).is_empty());
             return Ok(());
         };
@@ -117,7 +118,7 @@ proptest! {
         let joined = join_words(&text);
         prop_assume!(!joined.is_empty());
 
-        prop_assert_eq!(show_said(&text), Some(joined));
+        prop_assert_eq!(show_failure(&text), Some(joined));
     }
 
     #[test]
@@ -127,7 +128,7 @@ proptest! {
         let joined = join_words(&text);
         prop_assume!(joined.chars().count() > LONGEST_LOG_TEXT);
 
-        let shown = show_said(&text).unwrap_or_default();
+        let shown = show_failure(&text).unwrap_or_default();
 
         let kept = shown.strip_suffix(SHORTENED_MARKER).unwrap_or_default();
         prop_assert!(!kept.is_empty());

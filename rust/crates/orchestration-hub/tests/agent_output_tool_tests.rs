@@ -58,9 +58,8 @@ fn any_temporary_path(
 
 fn any_path_outside_the_workspace() -> impl Strategy<Value = String> {
     prop_oneof![
-        Just("/workspace".to_string()),
-        Just("/workspace/".to_string()),
         "/workspaces/[a-z]{1,8}",
+        "/workspace/\\.\\./[a-z]{1,8}",
         any_temporary_path("workspace/[a-z]{1,8}"),
         any_temporary_path("[a-z]{1,8}(/[a-z.]{1,8}){0,3}"),
         "workspace/[a-z]{1,8}",
@@ -73,15 +72,27 @@ fn tool_use_line(tool: &str, input: &Value) -> String {
     ]))
 }
 
-fn used_tool(description: &str) -> Vec<AgentEvent> {
-    vec![AgentEvent::UsedTool(description.to_string())]
+fn used_tool(description: &str) -> Vec<String> {
+    vec![description.to_string()]
+}
+
+fn read_descriptions(events: &[AgentEvent]) -> Vec<String> {
+    let mut descriptions = Vec::new();
+    for event in events {
+        let description = match event {
+            AgentEvent::UsedTool(tool_use) => tool_use.description.clone(),
+            other_event => format!("{other_event:?}"),
+        };
+        descriptions.push(description);
+    }
+    descriptions
 }
 
 fn read_single_description(
     events: &[AgentEvent],
 ) -> Result<String, TestCaseError> {
     match events {
-        [AgentEvent::UsedTool(description)] => Ok(description.clone()),
+        [AgentEvent::UsedTool(tool_use)] => Ok(tool_use.description.clone()),
         _ => Err(TestCaseError::fail("expected one tool event")),
     }
 }
@@ -92,12 +103,13 @@ proptest! {
         (tool, field, verb) in any_known_tool(),
         detail in any_detail(),
     ) {
-        prop_assume!(!detail.starts_with("/workspace/"));
+        prop_assume!(!detail.contains("/workspace"));
         let line = tool_use_line(tool, &json!({ field: detail }));
 
         let events = parse_claude(&line);
 
-        prop_assert_eq!(events, used_tool(&format!("{verb} {detail}")));
+        let expected = used_tool(&format!("{verb} {detail}"));
+        prop_assert_eq!(read_descriptions(&events), expected);
     }
 
     #[test]
@@ -111,7 +123,7 @@ proptest! {
         let events = parse_claude(&line);
 
         let expected = used_tool(&format!("{verb} {relative_path}"));
-        prop_assert_eq!(events, expected);
+        prop_assert_eq!(read_descriptions(&events), expected);
     }
 
     #[test]
@@ -123,11 +135,12 @@ proptest! {
 
         let events = parse_claude(&line);
 
-        prop_assert_eq!(events, used_tool(&format!("{verb} {path}")));
+        let expected = used_tool(&format!("{verb} {path}"));
+        prop_assert_eq!(read_descriptions(&events), expected);
     }
 
     #[test]
-    fn test_parse_agent_line_property_text_details_keep_workspace_prefix(
+    fn test_parse_agent_line_property_text_details_lose_workspace_prefix(
         (tool, field, verb) in any_text_tool(),
         relative_path in any_relative_path(),
     ) {
@@ -136,7 +149,22 @@ proptest! {
 
         let events = parse_claude(&line);
 
-        prop_assert_eq!(events, used_tool(&format!("{verb} {detail}")));
+        let expected = used_tool(&format!("{verb} {relative_path}"));
+        prop_assert_eq!(read_descriptions(&events), expected);
+    }
+
+    #[test]
+    fn test_parse_agent_line_property_the_workspace_itself_is_a_dot(
+        (tool, field, verb) in any_known_tool(),
+        ending in prop_oneof![Just(""), Just("/"), Just("//")],
+    ) {
+        let detail = format!("/workspace{ending}");
+        let line = tool_use_line(tool, &json!({ field: detail }));
+
+        let events = parse_claude(&line);
+
+        let expected = used_tool(&format!("{verb} ."));
+        prop_assert_eq!(read_descriptions(&events), expected);
     }
 
     #[test]
@@ -148,7 +176,8 @@ proptest! {
 
         let events = parse_claude(&line);
 
-        prop_assert_eq!(events, used_tool(&format!("Ran {}", lines[0])));
+        let expected = used_tool(&format!("Ran {}", lines[0]));
+        prop_assert_eq!(read_descriptions(&events), expected);
     }
 
     #[test]
@@ -201,7 +230,8 @@ proptest! {
 
         let events = parse_claude(&tool_use_line(&tool, &input));
 
-        prop_assert_eq!(events, used_tool(&format!("Used {tool}")));
+        let expected = used_tool(&format!("Used {tool}"));
+        prop_assert_eq!(read_descriptions(&events), expected);
     }
 
     #[test]
@@ -210,6 +240,7 @@ proptest! {
     ) {
         let events = parse_claude(&tool_use_line(tool, &json!({})));
 
-        prop_assert_eq!(events, used_tool(&format!("Used {tool}")));
+        let expected = used_tool(&format!("Used {tool}"));
+        prop_assert_eq!(read_descriptions(&events), expected);
     }
 }

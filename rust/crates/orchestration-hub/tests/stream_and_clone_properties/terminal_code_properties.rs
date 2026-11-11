@@ -33,14 +33,19 @@ fn any_json_scalar_line() -> impl Strategy<Value = String> {
     ]
 }
 
-fn read_event_text(agent_event: &AgentEvent) -> Option<&str> {
+fn read_event_texts(agent_event: &AgentEvent) -> Vec<&str> {
     match agent_event {
         AgentEvent::Said(text)
-        | AgentEvent::UsedTool(text)
         | AgentEvent::ToolFailed(text)
         | AgentEvent::Failed(text)
-        | AgentEvent::SessionStarted(text) => Some(text),
-        AgentEvent::Finished | AgentEvent::AskedForApproval(_) => None,
+        | AgentEvent::SessionStarted(text) => vec![text.as_str()],
+        AgentEvent::UsedTool(tool_use) => {
+            vec![tool_use.description.as_str(), tool_use.call.input.as_str()]
+        }
+        AgentEvent::ToolAnswered(tool_answer) => {
+            vec![tool_answer.output.text.as_str()]
+        }
+        AgentEvent::Finished | AgentEvent::AskedForApproval(_) => Vec::new(),
     }
 }
 
@@ -78,12 +83,13 @@ proptest! {
             read_container_events(agent, &text_lines(&hostile_text));
 
         for agent_event in &agent_events {
-            let event_text = read_event_text(agent_event).unwrap_or_default();
-            prop_assert!(
-                !has_terminal_control(event_text),
-                "{:?}",
-                agent_event,
-            );
+            for event_text in read_event_texts(agent_event) {
+                prop_assert!(
+                    !has_terminal_control(event_text),
+                    "{:?}",
+                    agent_event,
+                );
+            }
         }
     }
 

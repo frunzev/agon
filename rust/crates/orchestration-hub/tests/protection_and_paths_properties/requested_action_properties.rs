@@ -3,7 +3,7 @@ use proptest::prelude::*;
 use serde_json::json;
 
 use crate::requested_action_support::{
-    SHORTENED_MARKER, TASK_FOLDER_NAME, any_file_tool, any_task_folder,
+    SHORTENED_MARKER, TASK_FOLDER_ITSELF, any_file_tool, any_task_folder,
     any_text_tool, describe, is_one_short_line,
 };
 
@@ -58,7 +58,7 @@ proptest! {
     }
 
     #[test]
-    fn test_read_agent_description_property_names_the_task_folder(
+    fn test_read_agent_description_property_shows_task_paths_relative(
         task_folder in any_task_folder(),
         words in "[A-Z][a-z ]{0,20}[a-z]",
         inner in "[a-z]{1,8}",
@@ -68,7 +68,7 @@ proptest! {
 
         let described = describe("Bash", input, &task_folder)?;
 
-        let expected = format!("{words} in {TASK_FOLDER_NAME}/{inner}");
+        let expected = format!("{words} in {inner}");
         prop_assert_eq!(described.summary, expected);
     }
 
@@ -171,7 +171,7 @@ proptest! {
 
 proptest! {
     #[test]
-    fn test_name_task_folder_property_sibling_folders_keep_their_names(
+    fn test_relate_to_task_folder_property_sibling_folders_keep_names(
         task_folder in any_task_folder(),
         sibling_ending in prop_oneof![
             Just("0"), Just("-old"), Just(".bak"), Just("_copy"), Just("é"),
@@ -187,7 +187,7 @@ proptest! {
     }
 
     #[test]
-    fn test_name_task_folder_property_text_without_the_folder_is_kept(
+    fn test_relate_to_task_folder_property_text_without_it_is_kept(
         task_folder in any_task_folder(),
         command in "\\PC{0,80}",
     ) {
@@ -200,7 +200,7 @@ proptest! {
     }
 
     #[test]
-    fn test_name_task_folder_property_every_mention_is_named(
+    fn test_relate_to_task_folder_property_every_mention_becomes_a_dot(
         task_folder in any_task_folder(),
         separators in proptest::collection::vec(
             prop_oneof![Just(" "), Just("/"), Just("\""), Just(";"), Just("")],
@@ -214,8 +214,10 @@ proptest! {
             command.push_str(&task_folder);
             command.push_str(separator);
             expected.push(' ');
-            expected.push_str(TASK_FOLDER_NAME);
-            expected.push_str(separator);
+            expected.push_str(TASK_FOLDER_ITSELF);
+            if *separator != "/" {
+                expected.push_str(separator);
+            }
         }
 
         let input = json!({ "command": command });

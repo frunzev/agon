@@ -10,7 +10,9 @@ use crate::claude_lines::assistant_line;
 use crate::codex_lines::{completed_line, file_change_item};
 use crate::command_support::{ALL_AGENTS, any_agent};
 use crate::gemini_lines::{finished_line, tool_use_line};
-use crate::stream_support::{any_relative_path, read_agent_events};
+use crate::stream_support::{
+    any_relative_path, read_agent_events, strip_tool_calls, used_tool,
+};
 
 const EDITED_VERB: &str = "Edited";
 const CLAUDE_RESULT_LINE: &str =
@@ -72,13 +74,13 @@ proptest! {
         let file_path = task_folder.join(&relative_path);
         let file_path = file_path.to_string_lossy();
 
-        let expected = vec![AgentEvent::UsedTool(format!(
-            "{EDITED_VERB} {relative_path}"
-        ))];
+        let expected =
+            vec![used_tool(&format!("{EDITED_VERB} {relative_path}"))];
         for agent in ALL_AGENTS {
             let lines = vec![edit_line(agent, &file_path)];
             let agent_events = read_agent_events(agent, &task_folder, &lines);
-            prop_assert_eq!(&agent_events, &expected, "{:?}", agent);
+            let described_events = strip_tool_calls(agent_events);
+            prop_assert_eq!(&described_events, &expected, "{:?}", agent);
         }
     }
 

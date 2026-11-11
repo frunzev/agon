@@ -1,0 +1,34 @@
+source_directories = [
+    "app/lib",
+    "app/test",
+    "rust/crates/orchestration-api/src",
+    "rust/crates/orchestration-api/tests",
+    "rust/crates/orchestration-core/src",
+    "rust/crates/orchestration-core/tests",
+    "rust/crates/orchestration-ffi/src",
+    "rust/crates/orchestration-ffi/tests",
+    "rust/crates/orchestration-hub/src",
+    "rust/crates/orchestration-hub/tests",
+    "rust/crates/orchestration-node/src",
+    "rust/crates/orchestration-node/tests",
+    "rust/crates/orchestration-p2p/src",
+    "rust/crates/orchestration-p2p/tests",
+    "rust/crates/orchestration-runner/src",
+    "rust/crates/orchestration-runner/tests",
+    "rust/crates/orchestration-security/src",
+    "rust/crates/orchestration-security/tests",
+    "rust/crates/orchestration-server/src",
+    "rust/crates/orchestration-server/tests",
+]
+stable = "pre-commit"
+
+[checks.file-length]
+max-lines = 300
+
+[checks.secrets]
+whitelist = [
+    "d2bf47aad7125f41742431c70675f64ba48fd5cd:app/test/screens/pairing/pairing_qr_code_property_test.dart:generic-api-key:20",
+    "cba649c186d3bc9c3bc5902993912587d65b99ab:rust/crates/orchestration-node/tests/proptest-regressions/login_desk_properties.txt:generic-api-key:7",
+    "a47d6b1ecb4df049698cb23b19240e7d6f9aeda3:rust/Cargo.lock:generic-api-key:772",
+    "0c76a4eaabaa0cfcd0a4c149806817c84e3dcf83:rust/Cargo.lock:generic-api-key:772",
+]

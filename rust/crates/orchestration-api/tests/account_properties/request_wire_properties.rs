@@ -18,6 +18,8 @@ use crate::wire_checks::{
 
 const STATE_FIELD: &str = "state";
 const APPROVER_NONCE_FIELD: &str = "approver_nonce";
+const ACCOUNT_FIELD: &str = "account";
+const APPROVED_STATE: &str = "approved";
 const JOINING_FIELD: &str = "joining";
 const REVOCATION_PREFIX: &str = "orchestration-device-revocation-v1:";
 const MAXIMUM_KEYS: usize = 3;
@@ -54,7 +56,7 @@ fn join_status() -> impl Strategy<Value = JoinStatus> {
             .prop_map(|approver_nonce| JoinStatus::Waiting { approver_nonce }),
         (account_view(), bytes()).prop_map(|(account, approver_nonce)| {
             JoinStatus::Approved {
-                account,
+                account: Box::new(account),
                 approver_nonce,
             }
         }),
@@ -146,6 +148,25 @@ proptest! {
         status in join_status(),
     ) {
         check_required_fields(&status, &optional_status_fields(&status))?;
+    }
+
+    #[test]
+    fn test_join_status_serde_property_approved_writes_the_account_inline(
+        account in account_view(),
+        approver_nonce in bytes(),
+    ) {
+        let account_object = serde_json::to_value(&account)?;
+        let nonce_list = serde_json::to_value(&approver_nonce)?;
+        let status = JoinStatus::Approved {
+            account: Box::new(account),
+            approver_nonce,
+        };
+
+        let encoded = serde_json::to_value(&status)?;
+
+        prop_assert_eq!(&encoded[STATE_FIELD], APPROVED_STATE);
+        prop_assert_eq!(&encoded[ACCOUNT_FIELD], &account_object);
+        prop_assert_eq!(&encoded[APPROVER_NONCE_FIELD], &nonce_list);
     }
 
     #[test]

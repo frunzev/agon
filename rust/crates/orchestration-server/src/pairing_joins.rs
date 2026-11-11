@@ -128,7 +128,7 @@ fn describe_join_status(
         .ok_or(ServerError::NotFound("the join request"))?;
     match &join.outcome {
         JoinOutcome::Approved { device_id } => {
-            let account = build_account_view(state, device_id)?;
+            let account = Box::new(build_account_view(state, device_id)?);
             let approver_nonce = join.approver_nonce.clone().ok_or(
                 ServerError::Internal("the approved join has no nonce"),
             )?;

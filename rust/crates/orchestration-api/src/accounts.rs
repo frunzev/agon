@@ -101,13 +101,12 @@ pub struct ApprovePairingRequest {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "state", rename_all = "snake_case")]
-#[allow(clippy::large_enum_variant)]
 pub enum JoinStatus {
     Waiting {
         approver_nonce: Option<Vec<u8>>,
     },
     Approved {
-        account: AccountView,
+        account: Box<AccountView>,
         approver_nonce: Vec<u8>,
     },
     Rejected,

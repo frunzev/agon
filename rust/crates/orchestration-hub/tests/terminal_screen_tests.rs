@@ -2,6 +2,7 @@ use orchestration_hub::terminal_screen::{
     MAXIMUM_KEPT_LINES, TerminalScreen, TerminalSize,
 };
 use proptest::prelude::*;
+use proptest::sample::Index;
 use unicode_width::UnicodeWidthChar;
 
 const SCREEN_SIZE: TerminalSize = TerminalSize {
@@ -95,15 +96,10 @@ proptest! {
     #[test]
     fn test_feed_property_feeding_in_pieces_matches_feeding_at_once(
         text in TERMINAL_OUTPUT_PATTERN,
-        split_share in 0.0_f64..1.0,
+        split_index in any::<Index>(),
     ) {
         let characters: Vec<char> = text.chars().collect();
-        #[allow(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            clippy::cast_precision_loss
-        )]
-        let split_at = (characters.len() as f64 * split_share) as usize;
+        let split_at = split_index.index(characters.len() + 1);
         let first: String = characters[..split_at].iter().collect();
         let second: String = characters[split_at..].iter().collect();
         let mut pieces = TerminalScreen::new(SCREEN_SIZE);

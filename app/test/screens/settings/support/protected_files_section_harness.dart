@@ -22,7 +22,7 @@ import '../../../support/widget_harness.dart';
 const String addPatternLabel = 'Add pattern';
 const String removePatternLabel = 'Remove';
 const String resetPatternsLabel = 'Reset to defaults';
-const String protectedFilesTitle = "Files agents can't read";
+const String protectedFilesTitle = 'Protected files';
 const String protectedFilesHint = '~/.config/secrets or *.pem';
 const String protectedFilesNote =
     "Agents can't open, edit or search these files. Claude Code refuses "
@@ -85,7 +85,7 @@ Future<void> typeIntoPatternEntry(WidgetTester tester, String text) async {
   final Finder field = findInProtectedFiles(find.byType(TextField));
   await tester.ensureVisible(field);
   await tester.enterText(field, text);
-  await tester.pump();
+  await pumpFrames(tester);
 }
 
 Future<void> tapPatternButton(WidgetTester tester, Finder button) async {

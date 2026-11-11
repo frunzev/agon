@@ -11,10 +11,10 @@ import 'support/settings_screen_harness.dart';
 const List<String> _designTabLabels = <String>[
   'Server',
   'Commands and pushes',
-  "Files agents can't read",
+  'Protected files',
   'Audit log',
 ];
-const String _protectedFilesTitle = "Files agents can't read";
+const String _protectedFilesTitle = 'Protected files';
 
 void _registerSettingsTabProperties(SettingsTab tab, int position) {
   final String prefix = 'test_settings_tab_${tab.name}';

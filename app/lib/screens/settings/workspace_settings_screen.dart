@@ -29,7 +29,7 @@ const SectionRoute _projectsRoute = SectionRoute(AppSection.projects);
 enum SettingsTab {
   server('Server'),
   commandsAndPushes('Commands and pushes'),
-  protectedFiles("Files agents can't read"),
+  protectedFiles('Protected files'),
   auditLog('Audit log');
 
   const SettingsTab(this.label);

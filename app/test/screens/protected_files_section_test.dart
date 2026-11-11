@@ -25,7 +25,7 @@ import '../support/widget_harness.dart';
 const String _addLabel = 'Add pattern';
 const String _removeLabel = 'Remove';
 const String _resetLabel = 'Reset to defaults';
-const String _tabLabel = "Files agents can't read";
+const String _tabLabel = 'Protected files';
 const List<String> _patternStems = <String>[
   '~/.config/secrets-',
   '*.pem.',
@@ -92,6 +92,7 @@ Future<void> _addPattern(WidgetTester tester, String typedText) async {
   final Finder field = _findInSection(find.byType(TextField));
   await tester.ensureVisible(field);
   await tester.enterText(field, typedText);
+  await pumpFrames(tester);
   await tapVisible(tester, _findInSection(find.text(_addLabel)));
   await pumpFrames(tester);
 }

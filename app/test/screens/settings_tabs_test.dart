@@ -19,14 +19,14 @@ import '../support/random_inputs.dart';
 const List<String> _tabLabels = <String>[
   'Server',
   'Commands and pushes',
-  "Files agents can't read",
+  'Protected files',
   'Audit log',
 ];
 
 const Map<String, List<String>> _partsOfTab = <String, List<String>>{
   'Server': <String>['App server', 'Keep a backup of the server'],
   'Commands and pushes': <String>['Ask me'],
-  "Files agents can't read": <String>['Reset to defaults', 'Add pattern'],
+  'Protected files': <String>['Reset to defaults', 'Add pattern'],
   'Audit log': <String>['The log is intact'],
 };
 

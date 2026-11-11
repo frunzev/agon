@@ -16,7 +16,7 @@ import 'package:agent_orchestration/widgets/page_section.dart';
 
 typedef _ProtectedFilesChange = Future<Workspace> Function();
 
-const String _sectionTitle = "Files agents can't read";
+const String _sectionTitle = 'Protected files';
 const String _sectionNote =
     "Agents can't open, edit or search these files. Claude Code refuses "
     'them; in Docker they are hidden; Codex and Gemini CLI run only in '
@@ -61,13 +61,13 @@ class _ProtectedFilesSectionState extends State<ProtectedFilesSection> {
       ],
       children: <Widget>[
         const Text(_sectionNote, style: AppTextStyles.bodyMuted),
+        _buildEntryRow(context),
         if (patterns.isNotEmpty)
           ResponsiveList.plain(
             rows: <ListRowData>[
               for (final String pattern in patterns) _buildPatternRow(pattern),
             ],
           ),
-        _buildEntryRow(context),
       ],
     );
   }

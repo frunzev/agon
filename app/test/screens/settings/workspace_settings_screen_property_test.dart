@@ -20,7 +20,7 @@ import 'support/settings_screen_harness.dart';
 const List<String> _designTabLabels = <String>[
   'Server',
   'Commands and pushes',
-  "Files agents can't read",
+  'Protected files',
   'Audit log',
 ];
 

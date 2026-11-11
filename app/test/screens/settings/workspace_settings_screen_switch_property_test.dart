@@ -33,7 +33,7 @@ Future<void> _addRepeatedPattern(WidgetTester tester, String listed) async {
   );
   await tester.ensureVisible(field);
   await tester.enterText(field, '$listed/');
-  await tester.pump();
+  await pumpFrames(tester);
   final Finder add = find.widgetWithText(AppButton, _addPatternLabel);
   await tester.ensureVisible(add);
   await tester.pump();

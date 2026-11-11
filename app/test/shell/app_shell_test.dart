@@ -24,7 +24,7 @@ List<AppRoute> galleryRoutes() {
     const EditTaskRoute(GalleryTaskIds.cleanUpBranches),
     const TaskRunRoute(GalleryRunIds.release42),
     const TaskRunRoute(GalleryRunIds.release41),
-    const ChatRoute(GalleryRunIds.release42),
+    const TaskRunRoute(GalleryRunIds.release42),
     const SectionRoute(AppSection.jobs),
     const NewJobRoute(),
     const EditJobRoute(GalleryTaskIds.updateDependencies),

@@ -6,8 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/screens/task_run/run_page_header.dart';
-import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 
@@ -38,17 +36,13 @@ List<String> _readActionLabels(WidgetTester tester) {
 
 List<String> _expectedActionLabels(Run run, {required bool canLeave}) {
   if (isRunActive(run)) {
-    return const <String>[cancelRunButtonLabel, _chatLabel];
+    return const <String>[cancelRunButtonLabel];
   }
-  final List<String> labels = <String>[if (canLeave) _deleteLabel, _askLabel];
+  final List<String> labels = <String>[if (canLeave) _deleteLabel];
   if (run.status != RunStatus.done) {
     labels.add(retryRunLabel);
   }
   return labels;
-}
-
-String _chatButtonLabel(Run run) {
-  return isRunActive(run) ? _chatLabel : _askLabel;
 }
 
 void main() {
@@ -117,14 +111,15 @@ void main() {
     }
   });
 
-  testWidgets('test_open_chat_property_opens_the_chat_of_this_run', (
+  testWidgets('test_build_actions_property_no_button_leaves_for_a_chat', (
     WidgetTester tester,
   ) async {
-    final Random random = seededRandom(1141504);
+    final Random random = seededRandom(1141507);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final RunPageCase page = randomRunPageCase(random);
-      final AppNavigation navigation = await openRunPageInMainWindow(
+
+      await openRunPageInMainWindow(
         tester,
         random: random,
         page: page,
@@ -132,55 +127,10 @@ void main() {
         opener: null,
       );
 
-      await tapAppButton(tester, _chatButtonLabel(page.run));
-
-      expect(tester.takeException(), isNull);
-      expect(navigation.currentRoute, ChatRoute(page.run.id));
-    }
-  });
-
-  testWidgets('test_open_chat_property_keeps_the_run_page_below', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(1141505);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RunPageCase page = randomRunPageCase(random);
-      final List<AppRoute> below = randomRoutesBelowRun(random);
-      final AppNavigation navigation = await openRunPageInMainWindow(
-        tester,
-        random: random,
-        page: page,
-        routesBelow: below,
-        opener: null,
-      );
-
-      await tapAppButton(tester, _chatButtonLabel(page.run));
-
-      expect(navigation.routes, <AppRoute>[
-        ...below,
-        TaskRunRoute(page.run.id),
-        ChatRoute(page.run.id),
-      ]);
-    }
-  });
-
-  testWidgets('test_open_chat_property_works_inside_a_run_window', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(1141506);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RunPageCase page = randomRunPageCase(random);
-      final AppNavigation navigation = await openRunPageInRunWindow(
-        tester,
-        page: page,
-      );
-
-      await tapAppButton(tester, _chatButtonLabel(page.run));
-
-      expect(tester.takeException(), isNull);
-      expect(navigation.currentRoute, ChatRoute(page.run.id));
+      expect(_readActionLabels(tester), isNot(contains(_chatLabel)));
+      expect(_readActionLabels(tester), isNot(contains(_askLabel)));
+      expect(find.text(_chatLabel), findsNothing);
+      expect(find.text(_askLabel), findsNothing);
     }
   });
 }

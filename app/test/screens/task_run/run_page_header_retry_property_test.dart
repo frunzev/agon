@@ -15,6 +15,7 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/run_window_harness.dart';
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
 
@@ -41,7 +42,7 @@ Future<AppNavigation> _openRun(
     tester,
     size: _randomWindowSize(random),
     route: TaskRunRoute(runId),
-    dependencies: dependencies,
+    dependencies: removeApprovals(dependencies),
   );
 }
 

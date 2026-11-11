@@ -31,7 +31,12 @@ SectionInputs _receiveLiveUpdate(Random random, SectionInputs shown) {
     steps: randomStepsOfWorkflow(random, workflow: workflow, now: galleryNow),
     now: galleryNow,
   );
-  return (run: updated, task: shown.task, workflow: workflow);
+  return (
+    run: updated,
+    task: shown.task,
+    workflow: workflow,
+    shownStep: pickOne(random, updated.steps),
+  );
 }
 
 void main() {

@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/screens/chat/chat_screen.dart';
+import 'package:agent_orchestration/screens/task_run/task_run_screen.dart';
 import 'package:agent_orchestration/screens/skills/skills_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -72,7 +72,7 @@ void main() {
     });
   }
 
-  testWidgets('reviewing a push opens the agent chat', (
+  testWidgets('reviewing a push opens the run chat', (
     WidgetTester tester,
   ) async {
     final AppNavigation navigation = await pumpApp(
@@ -85,8 +85,8 @@ void main() {
     await tester.tap(find.text('Push 3 commits to release'));
     await pumpFrames(tester);
 
-    expect(navigation.currentRoute, isA<ChatRoute>());
-    expect(find.byType(ChatScreen), findsOneWidget);
+    expect(navigation.currentRoute, isA<TaskRunRoute>());
+    expect(find.byType(TaskRunScreen), findsOneWidget);
   });
 
   testWidgets('more rows open their sections', (WidgetTester tester) async {

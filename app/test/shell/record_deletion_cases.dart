@@ -103,7 +103,7 @@ RecordDeletionCase _buildTaskCase(
   final List<AppRoute> runPages = _withOptionalTop(random, <AppRoute>[
     const SectionRoute(AppSection.tasks),
     TaskRunRoute(run.id),
-  ], ChatRoute(run.id));
+  ], TaskRunRoute(run.id));
   final List<AppRoute> routes = random.nextBool()
       ? runPages
       : <AppRoute>[

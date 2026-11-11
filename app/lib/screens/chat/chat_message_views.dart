@@ -16,41 +16,40 @@ const double _userMessageWidthShare = 0.85;
 const String _editedPrefix = 'Edited ';
 const String _ranPrefix = 'Ran ';
 
-AppIconKind chooseToolStepIcon(ChatMessage message) {
-  if (message.isError) {
+AppIconKind chooseLogLineIcon(LogLine line) {
+  if (line.isError) {
     return AppIconKind.alert;
   }
-  if (message.text.startsWith(_editedPrefix)) {
+  if (line.text.startsWith(_editedPrefix)) {
     return AppIconKind.edit;
   }
-  if (message.text.startsWith(_ranPrefix)) {
+  if (line.text.startsWith(_ranPrefix)) {
     return AppIconKind.terminal;
   }
   return AppIconKind.check;
 }
 
-class ToolStepView extends StatelessWidget {
-  const ToolStepView({required this.message, super.key});
+class LogLineView extends StatelessWidget {
+  const LogLineView({required this.line, super.key});
 
-  final ChatMessage message;
+  final LogLine line;
 
   @override
   Widget build(BuildContext context) {
-    final Color color = message.isError
-        ? AppColors.danger
-        : AppColors.inkMuted;
+    final Color color = line.isError ? AppColors.danger : AppColors.inkMuted;
 
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         AppIcon(
-          chooseToolStepIcon(message),
+          chooseLogLineIcon(line),
           size: AppIconSize.small,
           color: color,
         ),
         const SizedBox(width: AppSpacing.space2),
         Expanded(
           child: Text(
-            message.text,
+            line.text,
             style: AppTextStyles.small
                 .merge(AppTextStyles.monospace)
                 .copyWith(color: color),

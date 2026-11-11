@@ -79,20 +79,14 @@ Widget _buildScreenForRoute({
         navigation: navigation,
       );
     case TaskRunRoute():
-      return buildTaskRunScreen(
-        runId: route.runId,
-        dependencies: dependencies,
-        navigation: navigation,
-        runWindowOpener: runWindowOpener,
-      );
-    case ChatRoute():
       return buildRunApprovalPrompts(
         runId: route.runId,
         dependencies: dependencies,
-        child: buildChatScreen(
+        child: buildTaskRunScreen(
           runId: route.runId,
           dependencies: dependencies,
           navigation: navigation,
+          runWindowOpener: runWindowOpener,
         ),
       );
     case NewJobRoute():

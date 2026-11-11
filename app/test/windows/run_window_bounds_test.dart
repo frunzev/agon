@@ -80,7 +80,7 @@ void main() {
         await tester.tap(control);
         await pumpFrames(tester);
 
-        expect(navigation.currentRoute, isA<RunPageRoute>());
+        expect(navigation.currentRoute, isA<TaskRunRoute>());
         expect(tester.takeException(), isNull, reason: run.id.value);
       }
     }

@@ -13,6 +13,7 @@ import '../../../../bridge/support/random_moments.dart';
 import '../../../../bridge/support/random_typed_values.dart';
 import '../../../../support/random_inputs.dart';
 import '../../../models/support/random_run_records.dart';
+import '../../../models/support/random_tool_activities.dart';
 
 const int _largestRunNumber = 1000;
 const int largestNewRecordCount = 5;
@@ -73,6 +74,7 @@ node.LogAppended buildLogEvent(LogLine line) {
       stepName: line.stepName,
       text: line.text,
       isError: line.isError,
+      toolActivity: buildNodeToolActivity(line.toolActivity),
     ),
   );
 }
@@ -92,7 +94,13 @@ node.ChatAppended buildChatEvent(ChatMessage message) {
 List<ShownRecord> describeLog(List<LogLine> log) {
   return <ShownRecord>[
     for (final LogLine line in log)
-      <Object?>[line.at, line.stepName, line.text, line.isError],
+      <Object?>[
+        line.at,
+        line.stepName,
+        line.text,
+        line.isError,
+        describeToolActivity(line.toolActivity),
+      ],
   ];
 }
 

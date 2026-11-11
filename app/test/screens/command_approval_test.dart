@@ -17,7 +17,7 @@ import '../support/app_harness.dart';
 import '../support/list_harness.dart';
 import '../support/random_inputs.dart';
 
-const ChatRoute _chatRoute = ChatRoute(GalleryRunIds.release42);
+const TaskRunRoute _chatRoute = TaskRunRoute(GalleryRunIds.release42);
 const SectionRoute _approvalsRoute = SectionRoute(AppSection.approvals);
 const String _galleryCommand = 'xcodebuild test -scheme App';
 const String _galleryRowTitle = 'Run the tests';
@@ -100,7 +100,7 @@ void main() {
     await tester.tap(find.text(_galleryRowTitle));
     await pumpFrames(tester);
 
-    expect(navigation.currentRoute, isA<ChatRoute>());
+    expect(navigation.currentRoute, isA<TaskRunRoute>());
     for (final String text in <String>[
       'Run the tests?',
       'The agent in release #42 wants to run a command.',

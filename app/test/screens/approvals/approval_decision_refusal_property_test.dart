@@ -72,7 +72,7 @@ RefusedActionCase _buildRunPromptCase() {
       await pumpApp(
         tester,
         size: size,
-        route: ChatRoute(pushRequest.runId!),
+        route: TaskRunRoute(pushRequest.runId!),
         dependencies: replaceRepositories(
           gallery,
           approvalRepository: RefusingApprovalRepository(

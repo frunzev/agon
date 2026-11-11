@@ -1,5 +1,6 @@
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/models/tool_activity.dart';
 
 enum StepStatus {
   waiting,
@@ -95,12 +96,14 @@ final class LogLine {
     required this.stepName,
     required this.text,
     required this.isError,
+    required this.toolActivity,
   });
 
   final DateTime at;
   final String stepName;
   final String text;
   final bool isError;
+  final ToolActivity? toolActivity;
 }
 
 enum ChatAuthor { you, agent, tool }

@@ -15,21 +15,6 @@ import '../../support/random_inputs.dart';
 import 'support/run_steps_section_scenes.dart';
 
 const String _stepsTitle = 'Steps';
-const Set<StepStatus> _currentStatuses = <StepStatus>{
-  StepStatus.running,
-  StepStatus.waitingForApproval,
-  StepStatus.waitingForPerson,
-  StepStatus.failed,
-};
-
-int? _findExpectedEmphasizedIndex(Run run) {
-  for (int index = 0; index < run.steps.length; index += 1) {
-    if (_currentStatuses.contains(run.steps[index].status)) {
-      return index;
-    }
-  }
-  return null;
-}
 
 void main() {
   test('test_run_steps_section_property_keeps_every_field', () {
@@ -44,6 +29,7 @@ void main() {
       expect(identical(section.workflow, inputs.workflow), isTrue);
       expect(identical(section.deviceNames, galleryDeviceNames), isTrue);
       expect(section.now, galleryNow);
+      expect(identical(section.shownStep, inputs.shownStep), isTrue);
     }
   });
 
@@ -59,6 +45,8 @@ void main() {
         workflow: inputs.workflow,
         deviceNames: galleryDeviceNames,
         now: galleryNow,
+        shownStep: inputs.shownStep,
+        onStepChosen: ignoreChosenStep,
         key: key,
       );
 
@@ -82,6 +70,7 @@ void main() {
           run: stepless,
           task: inputs.task,
           workflow: inputs.workflow,
+          shownStep: inputs.shownStep,
         ), key: UniqueKey()),
         returnsNormally,
       );
@@ -139,7 +128,7 @@ void main() {
   });
 
   testWidgets(
-    'test_run_steps_section_build_property_highlights_current_only',
+    'test_run_steps_section_build_property_highlights_the_shown_step',
     (WidgetTester tester) async {
       final Random random = seededRandom(115106);
 
@@ -152,9 +141,12 @@ void main() {
         );
 
         final List<ListRowData> rows = readStepRows(tester);
-        final int? expected = _findExpectedEmphasizedIndex(inputs.run);
         for (int index = 0; index < rows.length; index += 1) {
-          final RowEmphasis emphasis = index == expected
+          final bool isShown = identical(
+            inputs.run.steps[index],
+            inputs.shownStep,
+          );
+          final RowEmphasis emphasis = isShown
               ? RowEmphasis.current
               : RowEmphasis.normal;
           expect(rows[index].emphasis, emphasis, reason: 'row $index');
@@ -206,4 +198,59 @@ void main() {
       }
     }
   });
+  testWidgets('test_run_steps_section_build_property_tapping_chooses_a_step', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(115120);
+
+    for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
+      final SectionInputs inputs = randomSectionInputs(random);
+      final List<RunStep> chosenSteps = <RunStep>[];
+      final RunStep tapped = pickOne(random, inputs.run.steps);
+      await pumpSection(
+        tester,
+        random: random,
+        section: RunStepsSection(
+          key: UniqueKey(),
+          run: inputs.run,
+          task: inputs.task,
+          workflow: inputs.workflow,
+          deviceNames: galleryDeviceNames,
+          now: galleryNow,
+          shownStep: inputs.shownStep,
+          onStepChosen: chosenSteps.add,
+        ),
+      );
+
+      final Finder title = find.text(tapped.name).first;
+      await tester.ensureVisible(title);
+      await tester.tap(title);
+      await tester.pump();
+
+      expect(chosenSteps, hasLength(1));
+      expect(identical(chosenSteps.single, tapped), isTrue);
+    }
+  });
+
+  testWidgets(
+    'test_run_steps_section_build_property_every_row_can_be_chosen',
+    (WidgetTester tester) async {
+      final Random random = seededRandom(115121);
+
+      for (int i = 0; i < widgetPropertyIterations; i += 1) {
+        final SectionInputs inputs = randomSectionInputs(random);
+        await pumpSection(
+          tester,
+          random: random,
+          section: buildSection(inputs, key: UniqueKey()),
+        );
+
+        final List<ListRowData> rows = readStepRows(tester);
+        expect(rows, hasLength(inputs.run.steps.length));
+        for (final ListRowData row in rows) {
+          expect(row.onTap, isNotNull);
+        }
+      }
+    },
+  );
 }

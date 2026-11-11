@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:agent_orchestration/screens/files/syntax_highlighting.dart';
+import 'package:agent_orchestration/screens/files/highlighted_spans.dart';
 import 'package:agent_orchestration/screens/files/syntax_languages.dart';
 import 'package:agent_orchestration/screens/files/text_lines.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
@@ -8,9 +8,6 @@ import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
 
 const TextStyle _lineNumberStyle = TextStyle(color: AppColors.inkMuted);
-const TextStyle _keywordStyle = TextStyle(color: AppColors.action);
-const TextStyle _stringStyle = TextStyle(color: AppColors.attention);
-const TextStyle _functionStyle = TextStyle(fontWeight: FontWeight.w700);
 
 class CodeView extends StatelessWidget {
   const CodeView({required this.text, required this.language, super.key});
@@ -21,7 +18,10 @@ class CodeView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final List<String> lines = splitTextLines(text);
-    final List<List<InlineSpan>> spansByLine = _buildSpans(lines);
+    final List<List<InlineSpan>> spansByLine = highlightLineSpans(
+      lines: lines,
+      language: language,
+    );
     final int numberDigitCount = '${lines.length}'.length;
 
     return CodePanel(
@@ -53,34 +53,5 @@ class CodeView extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  List<List<InlineSpan>> _buildSpans(List<String> lines) {
-    final SyntaxLanguage? highlightedLanguage = language;
-    if (highlightedLanguage == null) {
-      return <List<InlineSpan>>[
-        for (final String line in lines) <InlineSpan>[TextSpan(text: line)],
-      ];
-    }
-
-    return <List<InlineSpan>>[
-      for (final List<SyntaxToken> tokens in highlightLines(
-        lines,
-        highlightedLanguage,
-      ))
-        <InlineSpan>[
-          for (final SyntaxToken token in tokens)
-            TextSpan(text: token.text, style: _styleFor(token.kind)),
-        ],
-    ];
-  }
-
-  TextStyle? _styleFor(SyntaxKind kind) {
-    return switch (kind) {
-      SyntaxKind.keyword => _keywordStyle,
-      SyntaxKind.string => _stringStyle,
-      SyntaxKind.function => _functionStyle,
-      SyntaxKind.plain => null,
-    };
   }
 }

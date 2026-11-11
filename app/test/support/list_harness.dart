@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_chat.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
 import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
@@ -12,7 +11,6 @@ import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
-import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
@@ -150,11 +148,5 @@ AppDependencies buildDependenciesWithRunners(List<Runner> runners) {
       thisDeviceOffers: null,
       thisRunnerProblem: null,
     ),
-  );
-}
-
-AppDependencies buildDependenciesWithChatMessages(List<ChatMessage> messages) {
-  return buildDependenciesWithConversation(
-    galleryConversationAwaitingApproval.withMessages(messages),
   );
 }

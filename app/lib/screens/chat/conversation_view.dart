@@ -1,24 +1,24 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/models/conversation.dart';
-import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/screens/chat/chat_message_views.dart';
+import 'package:agent_orchestration/screens/chat/tool_call_view.dart';
+import 'package:agent_orchestration/screens/task_run/step_conversation_entries.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
 import 'package:agent_orchestration/widgets/log_block.dart';
-import 'package:agent_orchestration/widgets/notice_banner.dart';
 
 class ConversationView extends StatelessWidget {
   const ConversationView({
-    required this.conversation,
+    required this.entries,
     required this.runnerName,
+    required this.agentActivity,
     super.key,
   });
 
-  final Conversation conversation;
+  final List<StepConversationEntry> entries;
   final String runnerName;
+  final AgentActivity agentActivity;
 
   @override
   Widget build(BuildContext context) {
@@ -26,19 +26,10 @@ class ConversationView extends StatelessWidget {
   }
 
   Widget _buildItems(BuildContext context, BoxConstraints limits) {
-    final List<ChatMessage> messages = conversation.messages;
     final List<Widget> items = <Widget>[
-      for (int index = 0; index < messages.length; index += 1)
-        _buildMessage(index, limits.maxWidth),
+      for (int index = 0; index < entries.length; index += 1)
+        _buildEntry(index, limits.maxWidth),
     ];
-    final DateTime? linkLostAt = conversation.linkLostAt;
-    if (linkLostAt != null) {
-      items.insert(
-        _findFirstMessageAfter(linkLostAt),
-        _buildLostLinkBanner(linkLostAt),
-      );
-    }
-
     if (_isWorkingBeforeItsNextWords()) {
       items.add(_buildWorkingAgentLine());
     }
@@ -69,74 +60,50 @@ class ConversationView extends StatelessWidget {
     );
   }
 
-  int _findFirstMessageAfter(DateTime moment) {
-    final List<ChatMessage> messages = conversation.messages;
-
-    for (int index = 0; index < messages.length; index += 1) {
-      if (messages[index].at.isAfter(moment)) {
-        return index;
-      }
-    }
-    return messages.length;
-  }
-
   Widget _buildSeparator(BuildContext context, int index) {
     return const SizedBox(height: AppSpacing.space4);
   }
 
-  Widget _buildMessage(int index, double availableWidth) {
-    final List<ChatMessage> messages = conversation.messages;
-    final ChatMessage message = messages[index];
+  Widget _buildEntry(int index, double availableWidth) {
+    final StepConversationEntry entry = entries[index];
 
-    switch (message.author) {
-      case ChatAuthor.tool:
-        return ToolStepView(message: message);
-      case ChatAuthor.you:
-        return UserMessageView(
-          message: message,
-          runnerName: runnerName,
-          availableWidth: availableWidth,
-        );
-      case ChatAuthor.agent:
-        final bool isNewest = index == messages.length - 1;
+    switch (entry) {
+      case AgentSpeechEntry():
+        final bool isNewest = index == entries.length - 1;
         final bool isReplying =
-            conversation.agentActivity == AgentActivity.replying && isNewest;
+            agentActivity == AgentActivity.replying && isNewest;
         return AgentMessageView(
-          text: message.text,
+          text: entry.speech,
           cursor: isReplying
               ? CursorVisibility.shown
               : CursorVisibility.hidden,
+        );
+      case PlainLogEntry():
+        return LogLineView(line: entry.line);
+      case ToolCallEntry():
+        return ToolCallView(entry: entry);
+      case LoneToolOutputEntry():
+        return LoneToolOutputView(answer: entry.answer);
+      case PersonMessageEntry():
+        return UserMessageView(
+          message: entry.message,
+          runnerName: runnerName,
+          availableWidth: availableWidth,
         );
     }
   }
 
   bool _isWorkingBeforeItsNextWords() {
-    if (conversation.agentActivity != AgentActivity.replying) {
+    if (agentActivity != AgentActivity.replying) {
       return false;
     }
-
-    final List<ChatMessage> messages = conversation.messages;
-    if (messages.isEmpty) {
+    if (entries.isEmpty) {
       return true;
     }
-    return messages.last.author != ChatAuthor.agent;
+    return entries.last is! AgentSpeechEntry;
   }
 
   Widget _buildWorkingAgentLine() {
     return const AgentMessageView(text: '', cursor: CursorVisibility.shown);
-  }
-
-  Widget _buildLostLinkBanner(DateTime linkLostAt) {
-    return NoticeBanner(
-      tone: BannerTone.attention,
-      icon: AppIconKind.alert,
-      title: 'Lost the direct link at ${formatClockTime(linkLostAt)}',
-      body: const <Widget>[
-        Text(
-          'Trying the relay now. The agent keeps working in its sandbox, '
-          'and your messages wait here until it is back.',
-        ),
-      ],
-    );
   }
 }

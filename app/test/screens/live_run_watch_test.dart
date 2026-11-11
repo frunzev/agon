@@ -17,7 +17,7 @@ import '../support/random_inputs.dart';
 const RunId _watchedRunId = GalleryRunIds.release42;
 const List<AppRoute> _liveRunRoutes = <AppRoute>[
   TaskRunRoute(_watchedRunId),
-  ChatRoute(_watchedRunId),
+  TaskRunRoute(_watchedRunId),
 ];
 
 void main() {

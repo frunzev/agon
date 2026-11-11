@@ -113,7 +113,7 @@ void main() {
         title: _failingTitle,
         status: node.RunStatus.done,
       );
-      await waitUntilShown(tester, find.text('Ask the agent'));
+      await waitUntilGone(tester, find.text(_retryLabel));
       final node.Run retried = await askNode(
         tester,
         () => readLatestNodeRun(stack, _failingTitle),

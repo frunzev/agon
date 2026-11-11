@@ -2,8 +2,6 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/gallery/gallery_chat.dart';
-import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
 import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
@@ -12,8 +10,6 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/presentation/device_names.dart';
-import 'package:agent_orchestration/screens/chat/chat_run_context.dart';
 import 'package:agent_orchestration/screens/shared/runner_link_route.dart';
 import 'package:agent_orchestration/screens/shared/status_labels.dart';
 import 'package:agent_orchestration/screens/task_run/run_steps_section.dart';
@@ -23,8 +19,6 @@ import 'package:agent_orchestration/widgets/status_label.dart';
 
 import '../support/random_inputs.dart';
 import '../support/random_workflows.dart';
-
-final DeviceNames _deviceNames = DeviceNames(galleryDevices);
 
 void main() {
   test('test_find_step_target_property_agent_target_or_task_target', () {
@@ -99,31 +93,5 @@ void main() {
       expect(known.badgeLabel, expected.badgeLabel);
       expect(known.path, expected.path);
     }
-  });
-
-  test('test_chat_run_context_property_describes_the_current_step', () {
-    final Random random = seededRandom(6013);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Run run = pickOne(random, galleryRuns);
-      final Task task = <Task>[...galleryTasks]
-          .firstWhere((Task candidate) => candidate.id == run.taskId);
-      final ChatRunContext context = ChatRunContext(
-        run: run,
-        task: task,
-        workflow: task.doer is WorkflowDoer
-            ? keepRandomAgents(random, galleryWorkflows.first)
-            : null,
-        deviceNames: _deviceNames,
-      );
-
-      expect(
-        context.agentSummary,
-        endsWith('step ${context.currentStep.name}'),
-      );
-      expect(context.runLabel, endsWith('#${run.number}'));
-      expect(context.agentTitle, contains(context.runnerName));
-    }
-    expect(galleryRunChat.length, greaterThan(3));
   });
 }

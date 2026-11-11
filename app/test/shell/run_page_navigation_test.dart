@@ -24,7 +24,7 @@ List<AppRoute> _sampleRoutes(Random random) {
     const NewTaskRoute(),
     EditTaskRoute(TaskId('task-${random.nextInt(3)}')),
     TaskRunRoute(_randomRunId(random)),
-    ChatRoute(_randomRunId(random)),
+    TaskRunRoute(_randomRunId(random)),
     ProjectRoute(ProjectId('project-${random.nextInt(3)}')),
     RunnerDetailRoute(DeviceId('device-${random.nextInt(3)}')),
     const WorkspaceSwitcherRoute(),
@@ -41,7 +41,7 @@ void main() {
       );
       final AppRoute route = pickOne(random, _sampleRoutes(random));
       final List<AppRoute> before = navigation.routes;
-      final bool isRunPage = route is RunPageRoute;
+      final bool isRunPage = route is TaskRunRoute;
 
       expect(navigation.canOpen(route), isRunPage);
       if (isRunPage) {
@@ -87,8 +87,8 @@ void main() {
 
   test('test_point_to_agent_login_property_connects_only_where_it_opens', () {
     final Random random = seededRandom(9404);
-    final DeviceRepository devices = buildGalleryDependencies()
-        .deviceRepository;
+    final DeviceRepository devices =
+        buildGalleryDependencies().deviceRepository;
     final DeviceId thisDevice = devices.currentDevice().id;
 
     for (int i = 0; i < propertyIterations; i += 1) {

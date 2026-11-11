@@ -1,40 +1,47 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/clock.dart';
+import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/approval_repository.dart';
+import 'package:agent_orchestration/data/repository/chat_repository.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/person_step_repository.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/repository/runner_repository.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
-import 'package:agent_orchestration/data/rules/kept_branches.dart';
-import 'package:agent_orchestration/data/rules/place_offers.dart';
+import 'package:agent_orchestration/data/rules/device_runners.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/doer_text.dart';
 import 'package:agent_orchestration/presentation/run_text.dart';
-import 'package:agent_orchestration/screens/shared/agent_login_pointer.dart';
+import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/shared/live_run_watch.dart';
 import 'package:agent_orchestration/screens/shared/person_step_questions.dart';
-import 'package:agent_orchestration/screens/task_run/no_place_banner.dart';
-import 'package:agent_orchestration/screens/task_run/not_pushed_banner.dart';
-import 'package:agent_orchestration/screens/task_run/run_failure_banner.dart';
-import 'package:agent_orchestration/screens/task_run/run_log_section.dart';
+import 'package:agent_orchestration/screens/task_run/message_steps.dart';
+import 'package:agent_orchestration/screens/task_run/run_banners.dart';
+import 'package:agent_orchestration/screens/task_run/run_chat_layout.dart';
+import 'package:agent_orchestration/screens/task_run/run_connection_notices.dart';
+import 'package:agent_orchestration/screens/task_run/run_conversation_panel.dart';
+import 'package:agent_orchestration/screens/task_run/run_facts_section.dart';
 import 'package:agent_orchestration/screens/task_run/run_page_header.dart';
 import 'package:agent_orchestration/screens/task_run/run_steps_section.dart';
 import 'package:agent_orchestration/screens/task_run/run_summary.dart';
+import 'package:agent_orchestration/screens/task_run/shown_step.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/widgets/app_page.dart';
-import 'package:agent_orchestration/widgets/split_layout.dart';
+import 'package:agent_orchestration/theme/page_metrics.dart';
+import 'package:agent_orchestration/widgets/fact_list.dart';
+import 'package:agent_orchestration/widgets/gaps.dart';
 import 'package:agent_orchestration/windows/run_window_opener.dart';
 
-class TaskRunScreen extends StatelessWidget {
+const String _sendLabel = 'Send';
+
+class TaskRunScreen extends StatefulWidget {
   const TaskRunScreen({
     required this.runId,
     required this.taskRepository,
@@ -44,6 +51,7 @@ class TaskRunScreen extends StatelessWidget {
     required this.approvalRepository,
     required this.personStepRepository,
     required this.runnerRepository,
+    required this.chatRepository,
     required this.clock,
     required this.navigation,
     required this.runWindowOpener,
@@ -58,24 +66,33 @@ class TaskRunScreen extends StatelessWidget {
   final ApprovalRepository approvalRepository;
   final PersonStepRepository personStepRepository;
   final RunnerRepository runnerRepository;
+  final ChatRepository chatRepository;
   final Clock clock;
   final AppNavigation navigation;
   final RunWindowOpener? runWindowOpener;
 
   @override
+  State<TaskRunScreen> createState() => _TaskRunScreenState();
+}
+
+class _TaskRunScreenState extends State<TaskRunScreen> {
+  String? _chosenStepName;
+
+  @override
   Widget build(BuildContext context) {
     return LiveRunWatch(
-      runId: runId,
-      taskRepository: taskRepository,
+      runId: widget.runId,
+      taskRepository: widget.taskRepository,
       child: ListenableBuilder(
         listenable: Listenable.merge(<Listenable>[
-          taskRepository,
-          workflowRepository,
-          projectRepository,
-          deviceRepository,
-          approvalRepository,
-          personStepRepository,
-          runnerRepository,
+          widget.taskRepository,
+          widget.workflowRepository,
+          widget.projectRepository,
+          widget.deviceRepository,
+          widget.approvalRepository,
+          widget.personStepRepository,
+          widget.runnerRepository,
+          widget.chatRepository,
         ]),
         builder: _buildPage,
       ),
@@ -83,29 +100,35 @@ class TaskRunScreen extends StatelessWidget {
   }
 
   Widget _buildPage(BuildContext context, Widget? _) {
-    final Run run = taskRepository.findRun(runId);
-    final Task task = taskRepository.findTask(run.taskId);
+    final Run run = widget.taskRepository.findRun(widget.runId);
+    final Task task = widget.taskRepository.findTask(run.taskId);
     final Workflow? workflow = findWorkflowForDoer(
       task.doer,
-      workflowRepository.listWorkflows(),
+      widget.workflowRepository.listWorkflows(),
     );
     final DeviceNames deviceNames = DeviceNames(
-      deviceRepository.listDevices(),
+      widget.deviceRepository.listDevices(),
     );
-    final DateTime now = clock.now();
-    final RunFailure? failure = run.failure;
-    final List<KeptBranch> keptBranches = findKeptBranches(
-      run: run,
-      approvals: approvalRepository.listApprovals(),
-    );
+    final DateTime now = widget.clock.now();
     final String runLabel = describeRunLabel(
       task: task,
       workflow: workflow,
       run: run,
     );
+    final RunStep shownStep = findShownStep(
+      run: run,
+      chosenStepName: _chosenStepName,
+    );
+    final Conversation conversation = widget.chatRepository.findConversation(
+      run.id,
+    );
+    final String runnerName = describeStepRunnerName(
+      step: shownStep,
+      deviceNames: deviceNames,
+    );
 
-    return AppPage(
-      children: <Widget>[
+    return RunChatLayout(
+      topItems: <Widget>[
         RunPageHeader(
           run: run,
           task: task,
@@ -113,57 +136,71 @@ class TaskRunScreen extends StatelessWidget {
           summary: describeRunSummary(
             run: run,
             task: task,
-            projectRepository: projectRepository,
+            projectRepository: widget.projectRepository,
             now: now,
           ),
-          taskRepository: taskRepository,
-          navigation: navigation,
-          runWindowOpener: runWindowOpener,
+          taskRepository: widget.taskRepository,
+          navigation: widget.navigation,
+          runWindowOpener: widget.runWindowOpener,
         ),
-        if (isWaitingForPlace(
+        ...RunBanners(
+          approvalRepository: widget.approvalRepository,
+          runnerRepository: widget.runnerRepository,
+          deviceRepository: widget.deviceRepository,
+          navigation: widget.navigation,
+        ).buildBanners(run: run, task: task, deviceNames: deviceNames),
+        ...buildConnectionNotices(
           run: run,
-          place: task.agentPlace,
-          runners: runnerRepository.listRunners(),
-        ))
-          NoPlaceBanner(place: task.agentPlace),
-        if (failure != null)
-          RunFailureBanner(
-            failure: failure,
-            deviceNames: deviceNames,
-            loginPointer: pointToAgentLogin(
-              reason: failure.reason,
-              runner: failure.runner,
-              deviceRepository: deviceRepository,
-              navigation: navigation,
-            ),
-          ),
-        if (keptBranches.isNotEmpty)
-          NotPushedBanner(
-            keptBranches: keptBranches,
-            deviceNames: deviceNames,
-            onBrowse: _offerBranchBrowsing(task),
-          ),
+          shownStep: shownStep,
+          conversation: conversation,
+          runnerName: runnerName,
+          thisDevice: widget.deviceRepository.currentDevice(),
+        ),
         for (final OpenPersonStep question in findQuestionsForRun(
-          personStepRepository.listOpenPersonSteps(),
+          widget.personStepRepository.listOpenPersonSteps(),
           run.id,
         ))
           _buildQuestionCard(question, run, workflow, now),
-        SplitLayout(
-          start: RunStepsSection(
+      ],
+      stepsPanel: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: spaceVertically(<Widget>[
+          RunStepsSection(
             run: run,
             task: task,
             workflow: workflow,
             deviceNames: deviceNames,
             now: now,
+            shownStep: shownStep,
+            onStepChosen: _showStep,
           ),
-          end: RunLogSection(
-            run: run,
-            deviceNames: deviceNames,
-            thisDevice: deviceRepository.currentDevice(),
-          ),
-        ),
-      ],
+          RunFactsSection(facts: _buildFacts(run, task, shownStep)),
+        ], pageGap),
+      ),
+      conversation: RunConversationPanel(
+        run: run,
+        shownStep: shownStep,
+        conversation: conversation,
+        runnerName: runnerName,
+        onSend: (String text) =>
+            _sendMessage(context, runLabel: runLabel, text: text),
+      ),
     );
+  }
+
+  List<Fact> _buildFacts(Run run, Task task, RunStep shownStep) {
+    final DeviceId? runnerId = shownStep.runner;
+    final Runner? runner = runnerId == null
+        ? null
+        : findDeviceRunner(
+            runners: widget.runnerRepository.listRunners(),
+            deviceId: runnerId,
+          );
+
+    return <Fact>[
+      describeSessionFact(run.agentSession),
+      ...buildRunnerFacts(runner: runner, place: task.agentPlace),
+    ];
   }
 
   Widget _buildQuestionCard(
@@ -173,9 +210,9 @@ class TaskRunScreen extends StatelessWidget {
     DateTime now,
   ) {
     final PersonStepQuestions builder = PersonStepQuestions(
-      taskRepository: taskRepository,
-      workflowRepository: workflowRepository,
-      personStepRepository: personStepRepository,
+      taskRepository: widget.taskRepository,
+      workflowRepository: widget.workflowRepository,
+      personStepRepository: widget.personStepRepository,
     );
     return builder.buildCardOnRunPage(
       openStep: question,
@@ -185,21 +222,28 @@ class TaskRunScreen extends StatelessWidget {
     );
   }
 
-  ValueChanged<KeptBranch>? _offerBranchBrowsing(Task task) {
-    if (!canLeaveRun(navigation)) {
-      return null;
-    }
-    return (KeptBranch kept) => _browseKeptBranch(task, kept);
+  void _showStep(RunStep step) {
+    setState(() => _chosenStepName = step.name);
   }
 
-  void _browseKeptBranch(Task task, KeptBranch kept) {
-    navigation.openRoute(
-      ProjectFilesRoute(
-        projectId: task.projectId,
-        repositoryAddress: kept.repositoryAddress,
-        branch: kept.branch,
-        preferredRunnerId: kept.runner,
-      ),
+  Future<ActionOutcome> _sendMessage(
+    BuildContext context, {
+    required String runLabel,
+    required String text,
+  }) async {
+    final RunStep recipient = findMessageStep(
+      run: widget.taskRepository.findRun(widget.runId),
+      sentAt: widget.clock.now(),
     );
+    final ActionOutcome outcome = await runShowingRefusal(
+      context: context,
+      title: runLabel,
+      actionLabel: _sendLabel,
+      action: () => widget.chatRepository.sendMessage(widget.runId, text),
+    );
+    if (outcome == ActionOutcome.done && mounted) {
+      _showStep(recipient);
+    }
+    return outcome;
   }
 }

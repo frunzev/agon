@@ -87,7 +87,8 @@ void main() {
     expect(find.text('Steps'), findsOneWidget);
     expect(find.text('plan'), findsWidgets);
     expect(find.text('Cancel run'), findsOneWidget);
-    expect(find.text('Chat with agent'), findsOneWidget);
+    expect(find.text('Chat with agent'), findsNothing);
+    expect(find.text('Message the agent'), findsOneWidget);
     expect(find.byType(BackLinkButton), findsNothing);
     expect(find.text('Tasks'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -110,9 +111,8 @@ void main() {
       await _pressKeepOnTop(tester, onTopSwitch);
       expect(onTopSwitch.isKeptOnTop, !isKeptOnTop);
       if (random.nextBool()) {
-        await tester.tap(find.text('Chat with agent'));
-        await pumpFrames(tester);
-        await tester.tap(find.byType(BackLinkButton));
+        await tester.ensureVisible(find.text('plan').first);
+        await tester.tap(find.text('plan').first);
         await pumpFrames(tester);
       }
     }
@@ -188,9 +188,10 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull, reason: 'width $width');
 
-      await tester.tap(find.text('Chat with agent'));
+      await tester.ensureVisible(find.text('plan').first);
+      await tester.tap(find.text('plan').first);
       await pumpFrames(tester);
-      expect(tester.takeException(), isNull, reason: 'chat at $width');
+      expect(tester.takeException(), isNull, reason: 'step at $width');
     }
   });
 

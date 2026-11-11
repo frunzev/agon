@@ -203,7 +203,7 @@ void main() {
         title: _startedTitle,
         status: node.RunStatus.done,
       );
-      await waitUntilShown(tester, find.text('Ask the agent'));
+      await waitUntilGone(tester, find.text('Cancel run'));
       final node.Run finished = await askNode(
         tester,
         () => readLatestNodeRun(stack, _startedTitle),

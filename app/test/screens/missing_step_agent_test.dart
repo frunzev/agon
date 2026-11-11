@@ -167,7 +167,7 @@ Future<void> _expectEveryRunScreenBuilds(
   await pumpApp(
     tester,
     size: desktopSize,
-    route: ChatRoute(run.id),
+    route: TaskRunRoute(run.id),
     dependencies: dependencies,
   );
   expect(tester.takeException(), isNull);

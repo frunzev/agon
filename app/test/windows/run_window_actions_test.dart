@@ -14,13 +14,12 @@ import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
-import 'package:agent_orchestration/screens/chat/chat_screen.dart';
 import 'package:agent_orchestration/screens/task_run/task_run_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_dialog.dart';
-import 'package:agent_orchestration/widgets/page_header.dart';
+import 'package:agent_orchestration/data/gallery/gallery_run_logs.dart';
 
 import '../support/app_harness.dart';
 import '../support/arriving_approval_repository.dart';
@@ -30,7 +29,6 @@ import '../support/recording_native_windows.dart';
 import '../support/run_window_harness.dart';
 
 const TaskRunRoute _releaseRunRoute = TaskRunRoute(GalleryRunIds.release42);
-const ChatRoute _releaseChatRoute = ChatRoute(GalleryRunIds.release42);
 const Map<ApprovalDecision, String> _decisionButtons =
     <ApprovalDecision, String>{
       ApprovalDecision.approved: 'Approve',
@@ -49,13 +47,14 @@ Future<AppNavigation> _pumpReleaseWindow(
   );
 }
 
-Future<void> _openChat(WidgetTester tester) async {
-  await tester.tap(find.text('Chat with agent'));
+Future<void> _showPlanStep(WidgetTester tester) async {
+  await tester.ensureVisible(find.text(galleryPlanStepName));
+  await tester.tap(find.text(galleryPlanStepName));
   await pumpFrames(tester);
 }
 
 void main() {
-  testWidgets('test_run_window_screen_property_chat_opens_here_and_sends', (
+  testWidgets('test_run_window_screen_property_chat_is_here_and_sends', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(9201);
@@ -67,7 +66,6 @@ void main() {
         tester,
         dependencies,
       );
-      await _openChat(tester);
       final String message = '${randomWordPhrase(random)} $i'.trim();
 
       await tester.enterText(find.byType(TextField), message);
@@ -77,14 +75,14 @@ void main() {
 
       final Conversation conversation = dependencies.chatRepository
           .findConversation(GalleryRunIds.release42);
-      expect(navigation.currentRoute, _releaseChatRoute);
-      expect(find.byType(ChatScreen), findsOneWidget);
+      expect(navigation.currentRoute, _releaseRunRoute);
+      expect(find.byType(TaskRunScreen), findsOneWidget);
       expect(conversation.messages.last.text, message);
       expect(find.text(message), findsOneWidget);
     }
   });
 
-  testWidgets('test_run_window_screen_property_back_returns_to_the_run', (
+  testWidgets('test_run_window_screen_property_choosing_steps_stays_here', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(9202);
@@ -95,13 +93,10 @@ void main() {
     final int visits = 1 + random.nextInt(widgetPropertyIterations);
 
     for (int visit = 0; visit < visits; visit += 1) {
-      await _openChat(tester);
-      await tester.tap(find.byType(BackLinkButton));
-      await pumpFrames(tester);
+      await _showPlanStep(tester);
 
       expect(navigation.routes, const <AppRoute>[_releaseRunRoute]);
       expect(find.byType(TaskRunScreen), findsOneWidget);
-      expect(find.byType(ChatScreen), findsNothing);
     }
   });
 
@@ -140,9 +135,9 @@ void main() {
         approvalRepository: approvals,
       );
       await _pumpReleaseWindow(tester, dependencies);
-      final bool isOnChat = random.nextBool();
-      if (isOnChat) {
-        await _openChat(tester);
+      final bool isOnPlanStep = random.nextBool();
+      if (isOnPlanStep) {
+        await _showPlanStep(tester);
       }
       final ApprovalDecision decision = pickOne(
         random,
@@ -162,7 +157,7 @@ void main() {
       expect(decided.decision?.decision, decision);
       expect(approvals.listPendingApprovals(), hasLength(1));
       expect(find.byType(AppDialog), findsNothing);
-      expect(find.byType(ChatScreen), isOnChat ? findsOneWidget : findsNothing);
+      expect(find.byType(TaskRunScreen), findsOneWidget);
     }
   });
 
@@ -177,6 +172,7 @@ void main() {
       await _pumpReleaseWindow(tester, dependencies);
       final String choice = pickOne(random, questionChoices);
 
+      await tester.ensureVisible(find.widgetWithText(AppButton, choice));
       await tester.tap(find.widgetWithText(AppButton, choice));
       await pumpFrames(tester);
 
@@ -199,6 +195,7 @@ void main() {
       dependencies,
     );
 
+    await tester.ensureVisible(find.text('Cancel run'));
     await tester.tap(find.text('Cancel run'));
     await pumpFrames(tester);
 
@@ -208,7 +205,7 @@ void main() {
     expect(isRunActive(cancelled), isFalse);
     expect(navigation.routes, const <AppRoute>[_releaseRunRoute]);
     expect(find.text('Cancel run'), findsNothing);
-    expect(find.text('Ask the agent'), findsOneWidget);
+    expect(find.text('Ask the agent'), findsNothing);
   });
 
   testWidgets('test_run_window_screen_property_retry_reopens_the_same_run', (

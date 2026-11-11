@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/run_chat_values.dart';
+import 'package:agent_orchestration/bridge/codecs/tool_activity_values.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/random_run_json.dart';
@@ -13,7 +14,7 @@ import '../support/wire_name_checks.dart';
 
 const WireFields _logLineFields = WireFields(
   requiredFields: <String>['at', 'step_name', 'text', 'is_error'],
-  optionalFields: <String>[],
+  optionalFields: <String>['tool_call', 'tool_output'],
   defaultedListFields: <String>[],
 );
 
@@ -29,12 +30,21 @@ const WireFields _chatMessageFields = WireFields(
   defaultedListFields: <String>[],
 );
 
+ToolActivity? _randomToolActivity(Random random) {
+  return pickOne(random, <ToolActivity?>[
+    null,
+    ToolCall.fromJson(randomToolCallJson(random)),
+    ToolOutput.fromJson(randomToolOutputJson(random)),
+  ]);
+}
+
 LogLine _randomLocalLogLine(Random random) {
   return LogLine(
     at: randomLocalMoment(random),
     stepName: randomText(random),
     text: randomText(random),
     isError: random.nextBool(),
+    toolActivity: _randomToolActivity(random),
   );
 }
 
@@ -115,6 +125,23 @@ void main() {
       expect(line.stepName, json['step_name']);
       expect(line.text, json['text']);
       expect(line.isError, json['is_error']);
+      expect(writeToolActivity(line.toolActivity), <String, Object?>{
+        'tool_call': json['tool_call'],
+        'tool_output': json['tool_output'],
+      });
+    }
+  });
+
+  test('test_log_line_from_json_property_tool_details_may_be_left_out', () {
+    final Random random = seededRandom(52815);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      expectOptionalFieldsMayBeLeftOut(
+        random,
+        randomLogLineJson(random),
+        _logLineFields,
+        LogLine.fromJson,
+      );
     }
   });
 
@@ -140,6 +167,10 @@ void main() {
       expect(encoded['step_name'], line.stepName);
       expect(encoded['text'], line.text);
       expect(encoded['is_error'], line.isError);
+      expect(
+        encoded['tool_call'],
+        writeToolActivity(line.toolActivity)['tool_call'],
+      );
     }
   });
 

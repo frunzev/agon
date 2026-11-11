@@ -9,6 +9,7 @@ import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/run_window_harness.dart';
 import '../support/refused_action_properties.dart';
 import '../support/refusing_work_repositories.dart';
 
@@ -33,9 +34,8 @@ RefusedActionCase _buildCancelRunCase() {
         tester,
         size: size,
         route: const TaskRunRoute(_activeRunId),
-        dependencies: replaceRepositories(
-          gallery,
-          taskRepository: taskRepository,
+        dependencies: removeApprovals(
+          replaceRepositories(gallery, taskRepository: taskRepository),
         ),
       );
     },

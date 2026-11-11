@@ -17,7 +17,7 @@ import '../support/random_inputs.dart';
 import '../support/recording_native_windows.dart';
 import '../support/run_window_harness.dart';
 
-const ChatRoute _chatRoute = ChatRoute(GalleryRunIds.release42);
+const TaskRunRoute _chatRoute = TaskRunRoute(GalleryRunIds.release42);
 const SectionRoute _approvalsRoute = SectionRoute(AppSection.approvals);
 const String _runLabel = 'release #42';
 const int _longestFolderWords = 12;

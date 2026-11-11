@@ -102,7 +102,7 @@ Future<AppNavigation> openRunPageInMainWindow(
   await tester.pumpWidget(
     AgentOrchestrationApp(
       key: UniqueKey(),
-      dependencies: page.dependencies,
+      dependencies: removeApprovals(page.dependencies),
       navigation: navigation,
       messengerKey: GlobalKey<ScaffoldMessengerState>(),
       runWindowOpener: opener,

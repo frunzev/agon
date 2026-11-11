@@ -85,11 +85,7 @@ void main() {
       );
       expect(pushedBefore, isEmpty);
 
-      await tapAndWait(
-        tester,
-        find.text('Chat with agent'),
-        expected: find.text(pushDialogTitle),
-      );
+      await waitUntilShown(tester, find.text(pushDialogTitle));
       expect(find.text(localRepositoryAddress), findsOneWidget);
       expect(find.text(push.branch), findsOneWidget);
       expect(find.text(push.commits.single), findsOneWidget);

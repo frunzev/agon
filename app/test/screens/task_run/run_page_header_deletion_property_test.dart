@@ -176,7 +176,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(navigation.currentRoute, tasksSectionRoute);
-      expect(navigation.routes.whereType<RunPageRoute>(), isEmpty);
+      expect(navigation.routes.whereType<TaskRunRoute>(), isEmpty);
     }
   });
 

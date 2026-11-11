@@ -24,7 +24,7 @@ const List<AppRoute> _mainScreenRoutes = <AppRoute>[
   SectionRoute(AppSection.tasks),
   TaskRunRoute(GalleryRunIds.release42),
   TaskRunRoute(GalleryRunIds.release41),
-  ChatRoute(GalleryRunIds.writeApiDocs1),
+  TaskRunRoute(GalleryRunIds.writeApiDocs1),
   SectionRoute(AppSection.approvals),
   SectionRoute(AppSection.settings),
   SectionRoute(AppSection.projects),

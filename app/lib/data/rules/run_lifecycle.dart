@@ -158,6 +158,7 @@ Run createRun({
         stepName: steps.first.name,
         text: 'Created worktree $branch from $_baseBranch',
         isError: false,
+        toolActivity: null,
       ),
     ],
     chat: const <ChatMessage>[],

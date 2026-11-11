@@ -59,7 +59,7 @@ void main() {
         scene.idsBefore,
       );
       expect(created.schedule, isNotNull);
-      expect(scene.navigation.routes.whereType<RunPageRoute>(), isEmpty);
+      expect(scene.navigation.routes.whereType<TaskRunRoute>(), isEmpty);
     }
   });
 

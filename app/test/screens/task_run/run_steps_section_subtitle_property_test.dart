@@ -200,6 +200,7 @@ void main() {
           workflow: random.nextBool()
               ? null
               : randomWorkflowWithAgents(random),
+          shownStep: inputs.shownStep,
         );
         final List<String> subtitles = await _pumpAndReadSubtitles(
           tester,

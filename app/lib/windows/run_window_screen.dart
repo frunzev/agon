@@ -56,7 +56,7 @@ class RunWindowScreen extends StatelessWidget {
 
   Widget _buildShownPage(BuildContext context, Widget? _) {
     final AppRoute route = navigation.currentRoute;
-    if (route is! RunPageRoute) {
+    if (route is! TaskRunRoute) {
       throw StateError('A run window shows only run pages');
     }
     if (!_isRunKept(route)) {
@@ -74,15 +74,16 @@ class RunWindowScreen extends StatelessWidget {
     return buildRunApprovalPrompts(
       runId: route.runId,
       dependencies: dependencies,
-      child: buildRunWindowPage(
-        route: route,
+      child: buildTaskRunScreen(
+        runId: route.runId,
         dependencies: dependencies,
         navigation: navigation,
+        runWindowOpener: null,
       ),
     );
   }
 
-  bool _isRunKept(RunPageRoute route) {
+  bool _isRunKept(TaskRunRoute route) {
     try {
       dependencies.taskRepository.findRun(route.runId);
     } on RecordNotFound {

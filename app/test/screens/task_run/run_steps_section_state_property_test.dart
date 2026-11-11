@@ -93,6 +93,8 @@ void main() {
           workflow: inputs.workflow,
           deviceNames: galleryDeviceNames,
           now: galleryNow,
+          shownStep: inputs.shownStep,
+          onStepChosen: ignoreChosenStep,
         ),
       );
 

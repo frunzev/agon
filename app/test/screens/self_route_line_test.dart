@@ -13,7 +13,7 @@ import '../support/app_harness.dart';
 
 const List<AppRoute> _runPages = <AppRoute>[
   TaskRunRoute(GalleryRunIds.release42),
-  ChatRoute(GalleryRunIds.release42),
+  TaskRunRoute(GalleryRunIds.release42),
 ];
 
 DeviceId _findCurrentRunner() {

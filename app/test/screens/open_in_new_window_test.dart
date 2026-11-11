@@ -18,6 +18,7 @@ import 'package:agent_orchestration/windows/run_window_opener.dart';
 
 import '../support/app_harness.dart';
 import '../support/random_inputs.dart';
+import '../support/run_window_harness.dart';
 import '../support/widget_harness.dart';
 
 final class _RecordingRunWindowOpener implements RunWindowOpener {
@@ -35,7 +36,9 @@ Future<AppNavigation> _pumpRunPage(
   required RunId runId,
   required RunWindowOpener? runWindowOpener,
 }) async {
-  final AppDependencies dependencies = buildGalleryDependencies();
+  final AppDependencies dependencies = removeApprovals(
+    buildGalleryDependencies(),
+  );
   final AppNavigation navigation = AppNavigation(
     initialRoute: const SectionRoute(AppSection.tasks),
   );

@@ -179,9 +179,8 @@ void main() {
     WidgetTester tester,
   ) async {
     final _HostedWindows hosted = await _pumpHost(tester);
-    _listNavigations(
-      tester,
-    ).single.openRoute(const TaskRunRoute(GalleryRunIds.release42));
+    _listNavigations(tester).single
+        .openRoute(const TaskRunRoute(GalleryRunIds.release41));
     await pumpFrames(tester);
 
     await tester.tap(find.text(openInNewWindowLabel));

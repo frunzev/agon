@@ -51,6 +51,24 @@ Size windowSizeOn(TargetPlatform platform) {
   return desktopSize;
 }
 
+ChatRepository _chooseChatRepository({
+  required AppDependencies base,
+  required TaskRepository? taskRepository,
+  required ChatRepository? chatRepository,
+}) {
+  if (chatRepository != null) {
+    return chatRepository;
+  }
+  if (taskRepository == null) {
+    return base.chatRepository;
+  }
+  return FakeChatRepository(
+    conversations: const <Conversation>[],
+    taskRepository: taskRepository,
+    clock: base.clock,
+  );
+}
+
 AppDependencies replaceRepositories(
   AppDependencies base, {
   TaskRepository? taskRepository,
@@ -77,7 +95,11 @@ AppDependencies replaceRepositories(
     clock: base.clock,
     taskRepository: taskRepository ?? base.taskRepository,
     jobRepository: jobRepository ?? base.jobRepository,
-    chatRepository: chatRepository ?? base.chatRepository,
+    chatRepository: _chooseChatRepository(
+      base: base,
+      taskRepository: taskRepository,
+      chatRepository: chatRepository,
+    ),
     approvalRepository: approvalRepository ?? base.approvalRepository,
     personStepRepository: personStepRepository ?? base.personStepRepository,
     projectRepository: projectRepository ?? base.projectRepository,

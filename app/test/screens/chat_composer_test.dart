@@ -15,7 +15,7 @@ import '../support/message_keys.dart';
 import '../support/random_inputs.dart';
 import '../support/widget_harness.dart';
 
-const ChatRoute _chatRoute = ChatRoute(GalleryRunIds.release42);
+const TaskRunRoute _chatRoute = TaskRunRoute(GalleryRunIds.release42);
 const List<String> _surroundingBlanks = <String>['', ' ', '\n', ' \t\n '];
 
 String _randomTypedMessage(Random random) {

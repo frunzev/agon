@@ -13,7 +13,7 @@ bool _admitEveryRoute(AppRoute route) {
 }
 
 bool _admitRunPages(AppRoute route) {
-  return route is RunPageRoute;
+  return route is TaskRunRoute;
 }
 
 final class AppNavigation extends ChangeNotifier {

@@ -12,11 +12,12 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/screens/task_run/earlier_rounds_block.dart';
+import 'package:agent_orchestration/screens/task_run/run_notes_section.dart';
 import 'package:agent_orchestration/screens/task_run/run_steps_section.dart';
 import 'package:agent_orchestration/widgets/clickable.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
-import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
+import 'package:agent_orchestration/widgets/lists/stacked_list_row.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 
 import '../../../support/random_inputs.dart';
@@ -27,7 +28,14 @@ const RunId sectionRunId = RunId('section-run');
 
 final DeviceNames galleryDeviceNames = DeviceNames(galleryDevices);
 
-typedef SectionInputs = ({Run run, Task task, Workflow? workflow});
+typedef SectionInputs = ({
+  Run run,
+  Task task,
+  Workflow? workflow,
+  RunStep shownStep,
+});
+
+void ignoreChosenStep(RunStep step) {}
 
 SectionInputs randomSectionInputs(Random random) {
   final Workflow workflow = randomWorkflowWithAgents(random);
@@ -44,7 +52,12 @@ SectionInputs randomSectionInputs(Random random) {
     steps: steps,
     now: galleryNow,
   );
-  return (run: run, task: task, workflow: workflow);
+  return (
+    run: run,
+    task: task,
+    workflow: workflow,
+    shownStep: pickOne(random, run.steps),
+  );
 }
 
 RunStepsSection buildSection(SectionInputs inputs, {required Key key}) {
@@ -55,6 +68,8 @@ RunStepsSection buildSection(SectionInputs inputs, {required Key key}) {
     workflow: inputs.workflow,
     deviceNames: galleryDeviceNames,
     now: galleryNow,
+    shownStep: inputs.shownStep,
+    onStepChosen: ignoreChosenStep,
   );
 }
 
@@ -72,11 +87,21 @@ Future<void> pumpSection(
 }
 
 List<ListRowData> readStepRows(WidgetTester tester) {
-  final Finder lists = find.descendant(
+  final Finder rows = find.descendant(
     of: find.byType(RunStepsSection),
-    matching: find.byType(ResponsiveList),
+    matching: find.byType(StackedListRow),
   );
-  return tester.widget<ResponsiveList>(lists.first).rows;
+  final Finder noteRows = find.descendant(
+    of: find.byType(RunNotesSection),
+    matching: find.byType(StackedListRow),
+  );
+  final Set<StackedListRow> shownNoteRows = tester
+      .widgetList<StackedListRow>(noteRows)
+      .toSet();
+  return <ListRowData>[
+    for (final StackedListRow row in tester.widgetList<StackedListRow>(rows))
+      if (!shownNoteRows.contains(row)) row.row,
+  ];
 }
 
 ListRowMain readRowMain(ListRowData row) {

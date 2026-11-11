@@ -4,6 +4,7 @@ import 'package:agent_orchestration/bridge/codecs/run_chat_values.dart'
     as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/models/tool_activity.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../bridge/support/hostile_texts.dart';
@@ -11,6 +12,7 @@ import '../../bridge/support/random_moments.dart';
 import '../../bridge/support/random_typed_values.dart';
 import '../../support/random_inputs.dart';
 import 'support/domain_model_properties.dart';
+import 'support/random_tool_activities.dart';
 
 const int _largestSafeInteger = 9007199254740991;
 
@@ -62,18 +64,21 @@ void main() {
         randomHostileText(random),
         randomHostileText(random),
         random.nextBool(),
+        randomToolActivity(random),
       ],
       construct: (ModelFieldValues fieldValues) => LogLine(
         at: fieldValues[0]! as DateTime,
         stepName: fieldValues[1]! as String,
         text: fieldValues[2]! as String,
         isError: fieldValues[3]! as bool,
+        toolActivity: fieldValues[4] as ToolActivity?,
       ),
       readFieldValues: (LogLine line) => <Object?>[
         line.at,
         line.stepName,
         line.text,
         line.isError,
+        line.toolActivity,
       ],
     ),
   );

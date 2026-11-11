@@ -7,241 +7,215 @@ import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/screens/chat/chat_message_views.dart';
 import 'package:agent_orchestration/screens/chat/conversation_view.dart';
+import 'package:agent_orchestration/screens/chat/tool_call_view.dart';
+import 'package:agent_orchestration/screens/task_run/step_conversation.dart';
+import 'package:agent_orchestration/screens/task_run/step_conversation_entries.dart';
+import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/widgets/empty_state.dart';
+import 'package:agent_orchestration/widgets/log_block.dart';
 
-import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
-import '../../support/widget_harness.dart';
+import '../task_run/support/random_step_conversations.dart';
 import 'support/random_chat_conversations.dart';
-import 'support/shown_chat_items.dart';
 
-const String _emptyTitle = 'No messages yet';
-const String _emptyMessage =
-    "The agent's replies and the commands it runs show up here as it works.";
+const Size _tallWindow = Size(1400, 12000);
 const double _tolerance = 0.5;
+const String _runnerName = 'mac-studio';
 
-int _countWaitingMessagesShown(List<ShownChatItem> shown) {
-  int count = 0;
-  for (final ShownChatItem item in shown) {
-    final Widget view = item.view;
-    if (view is UserMessageView && view.message.waitingToSend) {
-      count += 1;
-    }
-  }
-  return count;
+List<StepConversationEntry> _randomEntries(Random random) {
+  final ConversationScene scene = randomConversationScene(random);
+  final RunStep step = pickOne(random, scene.run.steps);
+  return buildStepConversation(
+    run: scene.run,
+    step: step,
+    messages: scene.messages,
+  );
 }
 
-ChatMessage _buildNewestMessage(Conversation conversation, Random random) {
-  final List<ChatMessage> messages = conversation.messages;
-  final DateTime at = messages.isEmpty
-      ? DateTime.utc(2026, 11, 8, 15)
-      : messages.last.at.add(const Duration(seconds: 5));
-  return buildChatMessage(
-    at: at,
-    author: pickOne(random, ChatAuthor.values),
-    text: markChatText(messages.length, 'newest ${randomText(random)}'),
+Type _expectedViewType(StepConversationEntry entry) {
+  return switch (entry) {
+    AgentSpeechEntry() => AgentMessageView,
+    PlainLogEntry() => LogLineView,
+    ToolCallEntry() => ToolCallView,
+    LoneToolOutputEntry() => LoneToolOutputView,
+    PersonMessageEntry() => UserMessageView,
+  };
+}
+
+bool _isEntryViewType(Widget widget) {
+  return widget is AgentMessageView ||
+      widget is LogLineView ||
+      widget is ToolCallView ||
+      widget is LoneToolOutputView ||
+      widget is UserMessageView;
+}
+
+bool _isToolView(Widget widget) {
+  return widget is ToolCallView || widget is LoneToolOutputView;
+}
+
+bool _isInsideToolView(Element element) {
+  final Finder toolViews = find.ancestor(
+    of: find.byWidget(element.widget),
+    matching: find.byWidgetPredicate(_isToolView),
+  );
+  return toolViews.evaluate().isNotEmpty;
+}
+
+double _readTop(Element element) {
+  final RenderBox box = element.renderObject! as RenderBox;
+  return box.localToGlobal(Offset.zero).dy;
+}
+
+int _compareTops(Element first, Element second) {
+  return _readTop(first).compareTo(_readTop(second));
+}
+
+List<Element> _readEntryViewsTopDown(WidgetTester tester) {
+  final List<Element> views = <Element>[
+    for (final Element element
+        in find.byWidgetPredicate(_isEntryViewType).evaluate())
+      if (!_isInsideToolView(element)) element,
+  ];
+  views.sort(_compareTops);
+  return views;
+}
+
+bool _isShownCursor(AgentMessageView view) {
+  return view.cursor == CursorVisibility.shown;
+}
+
+bool _isWorkingLine(Widget widget) {
+  return widget is AgentMessageView &&
+      widget.text.isEmpty &&
+      widget.cursor == CursorVisibility.shown;
+}
+
+Future<void> _pumpView(
+  WidgetTester tester,
+  List<StepConversationEntry> entries,
+  AgentActivity activity,
+) {
+  return pumpChatWidget(
+    tester,
+    size: _tallWindow,
+    child: ConversationView(
+      entries: entries,
+      runnerName: _runnerName,
+      agentActivity: activity,
+    ),
   );
 }
 
 void main() {
-  test('test_conversation_view_constructor_property_keeps_conversation_'
-      'and_runner_name', () {
-    final Random random = seededRandom(97101);
+  testWidgets('test_build_entry_property_each_entry_gets_its_own_view', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(84001);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Conversation conversation = randomChatConversation(random);
-      final String runnerName = randomHostileText(random);
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final List<StepConversationEntry> entries = _randomEntries(random);
 
-      final ConversationView view = ConversationView(
-        conversation: conversation,
-        runnerName: runnerName,
-      );
+      await _pumpView(tester, entries, AgentActivity.idle);
 
-      expect(identical(view.conversation, conversation), isTrue);
-      expect(view.runnerName, runnerName);
+      final List<Element> views = _readEntryViewsTopDown(tester);
+      expect(views.length, entries.length);
+      for (int index = 0; index < entries.length; index += 1) {
+        expect(
+          views[index].widget.runtimeType,
+          _expectedViewType(entries[index]),
+        );
+      }
+      expect(tester.takeException(), isNull);
     }
   });
 
-  testWidgets('test_conversation_view_constructor_property_runner_name_'
-      'reaches_every_waiting_message', (WidgetTester tester) async {
-    final Random random = seededRandom(97102);
+  testWidgets('test_build_items_property_working_line_only_before_words', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(84002);
 
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Conversation conversation = randomShortConversation(random);
-      final String runnerName = 'runner ${randomText(random)}';
+    for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
+      final List<StepConversationEntry> entries = _randomEntries(random);
+      final AgentActivity activity = pickOne(random, AgentActivity.values);
 
-      await pumpConversationView(
-        tester,
-        size: const Size(desktopWidth, desktopHeight),
-        conversation: conversation,
-        runnerName: runnerName,
-      );
+      await _pumpView(tester, entries, activity);
 
-      final List<ShownChatItem> shown = readShownChatItemsTopDown();
-      final Finder waitingLabels = find.text('Sends when $runnerName is back');
-      expect(tester.takeException(), isNull);
+      final bool isWorkingBeforeWords =
+          activity == AgentActivity.replying &&
+          (entries.isEmpty || entries.last is! AgentSpeechEntry);
       expect(
-        waitingLabels.evaluate().length,
-        _countWaitingMessagesShown(shown),
+        find.byWidgetPredicate(_isWorkingLine),
+        isWorkingBeforeWords ? findsOneWidget : findsNothing,
       );
     }
   });
 
-  testWidgets('test_conversation_view_build_property_never_overflows', (
+  testWidgets('test_build_entry_property_only_newest_speech_has_a_cursor', (
     WidgetTester tester,
   ) async {
-    final Random random = seededRandom(97103);
+    final Random random = seededRandom(84003);
 
     for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
-      final Size size = randomChatWindowSize(random);
+      final List<StepConversationEntry> entries = _randomEntries(random);
+      final AgentActivity activity = pickOne(random, AgentActivity.values);
 
-      await pumpConversationView(
-        tester,
-        size: size,
-        conversation: randomChatConversation(random),
-        runnerName: randomChatText(random),
-      );
+      await _pumpView(tester, entries, activity);
 
-      expect(tester.takeException(), isNull, reason: 'size $size');
+      final List<AgentMessageView> speeches = <AgentMessageView>[
+        for (final Element element in find.byType(AgentMessageView).evaluate())
+          if ((element.widget as AgentMessageView).text.isNotEmpty)
+            element.widget as AgentMessageView,
+      ];
+      final bool newestIsSpeech =
+          entries.isNotEmpty && entries.last is AgentSpeechEntry;
+      final int expectedCursors =
+          activity == AgentActivity.replying && newestIsSpeech ? 1 : 0;
+      final int cursors = speeches.where(_isShownCursor).length;
+      expect(cursors, expectedCursors);
     }
   });
 
-  testWidgets('test_conversation_view_build_property_only_a_silent_'
-      'conversation_shows_the_design_empty_state', (
+  testWidgets('test_build_items_property_empty_and_idle_shows_empty_state', (
     WidgetTester tester,
   ) async {
-    final Random random = seededRandom(97104);
-
-    for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
-      final Conversation conversation = randomConversationOfAtMost(random, 1);
-      final bool isSilent = listExpectedChatItems(conversation).isEmpty;
-
-      await pumpConversationView(
-        tester,
-        size: randomChatWindowSize(random),
-        conversation: conversation,
-        runnerName: 'mac-studio',
-      );
-
-      final Matcher shown = isSilent ? findsOneWidget : findsNothing;
-      expect(tester.takeException(), isNull);
-      expect(find.text(_emptyTitle), shown);
-      expect(find.text(_emptyMessage), shown);
-    }
-  });
-
-  testWidgets('test_conversation_view_build_property_every_item_stays_'
-      'inside_the_view', (WidgetTester tester) async {
-    final Random random = seededRandom(97105);
-
-    for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
-      final Size size = randomChatWindowSize(random);
-
-      await pumpConversationView(
-        tester,
-        size: size,
-        conversation: randomChatConversation(random),
-        runnerName: randomChatText(random),
-      );
-
-      final Rect view = readConversationArea(tester);
-      for (final ShownChatItem item in readShownChatItemsTopDown()) {
-        final String reason = 'size $size, item ${item.label}';
-        final double leftmost = view.left - _tolerance;
-        final double rightmost = view.right + _tolerance;
-        expect(item.area.left, greaterThanOrEqualTo(leftmost), reason: reason);
-        expect(item.area.right, lessThanOrEqualTo(rightmost), reason: reason);
-        expect(item.area.width, greaterThan(0), reason: reason);
-      }
-    }
-  });
-
-  testWidgets('test_build_items_property_order_is_chronological', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(97106);
-
-    for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
-      final Conversation conversation = randomChatConversation(random);
-
-      await pumpConversationView(
-        tester,
-        size: randomChatWindowSize(random),
-        conversation: conversation,
-        runnerName: 'mac-studio',
-      );
-
-      final List<String> shown = labelShownChatItems(
-        readShownChatItemsTopDown(),
-      );
-      final List<String> expected = listExpectedChatItems(conversation);
-      expect(shown, takeNewestLabels(expected, shown.length));
-      expect(shown.isEmpty, expected.isEmpty);
-    }
-  });
-
-  testWidgets('test_build_items_property_opens_at_the_newest_item', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(97107);
-
-    for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
-      final Conversation conversation = randomChatConversation(random);
-      final List<String> expected = listExpectedChatItems(conversation);
-
-      await pumpConversationView(
-        tester,
-        size: randomChatWindowSize(random),
-        conversation: conversation,
-        runnerName: 'mac-studio',
-      );
-
-      final List<ShownChatItem> shown = readShownChatItemsTopDown();
-      if (expected.isEmpty) {
-        expect(shown, isEmpty);
-        continue;
-      }
-      final Rect view = readConversationArea(tester);
-      final ShownChatItem newest = shown.last;
-      expect(newest.label, expected.last);
-      expect(newest.area.bottom, lessThanOrEqualTo(view.bottom + _tolerance));
-      expect(newest.area.bottom, greaterThan(view.top));
-    }
-  });
-
-  testWidgets('test_build_items_property_a_new_message_lands_at_the_bottom', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(97108);
+    final Random random = seededRandom(84004);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Size size = randomChatWindowSize(random);
-      final Conversation before = randomChatConversation(random);
-      final ChatMessage newest = _buildNewestMessage(before, random);
-      final Conversation after = before.withMessages(<ChatMessage>[
-        ...before.messages,
-        newest,
-      ]);
-      await pumpConversationView(
-        tester,
-        size: size,
-        conversation: before,
-        runnerName: 'mac-studio',
-      );
+      final AgentActivity activity = pickOne(random, AgentActivity.values);
 
-      await pumpConversationView(
-        tester,
-        size: size,
-        conversation: after,
-        runnerName: 'mac-studio',
-      );
+      await _pumpView(tester, const <StepConversationEntry>[], activity);
 
-      final List<String> shown = labelShownChatItems(
-        readShownChatItemsTopDown(),
+      final bool isIdle = activity == AgentActivity.idle;
+      expect(find.byType(EmptyState), isIdle ? findsOneWidget : findsNothing);
+      expect(
+        find.byWidgetPredicate(_isWorkingLine),
+        isIdle ? findsNothing : findsOneWidget,
       );
-      final List<String> expected = listExpectedChatItems(after);
-      expect(tester.takeException(), isNull);
-      expect(shown, takeNewestLabels(expected, shown.length));
-      expect(shown, contains(newest.text));
+    }
+  });
+
+  testWidgets('test_build_separator_property_entries_are_one_gap_apart', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(84005);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final List<StepConversationEntry> entries = _randomEntries(random);
+
+      await _pumpView(tester, entries, AgentActivity.idle);
+
+      final List<Element> views = _readEntryViewsTopDown(tester);
+      for (int index = 1; index < views.length; index += 1) {
+        final Rect above = tester.getRect(
+          find.byWidget(views[index - 1].widget),
+        );
+        final Rect below = tester.getRect(find.byWidget(views[index].widget));
+        expect(
+          below.top - above.bottom,
+          closeTo(AppSpacing.space4, _tolerance),
+        );
+      }
     }
   });
 }

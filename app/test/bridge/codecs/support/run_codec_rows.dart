@@ -106,6 +106,7 @@ JsonEncodable _rebuildLogLine(JsonEncodable value) {
     stepName: line.stepName,
     text: line.text,
     isError: line.isError,
+    toolActivity: line.toolActivity,
   );
 }
 

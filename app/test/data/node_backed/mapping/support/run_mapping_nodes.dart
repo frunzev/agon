@@ -6,6 +6,7 @@ import 'package:agent_orchestration/bridge/codecs/run_round_values.dart'
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
 import 'package:agent_orchestration/data/models/run.dart';
 
+import '../../../models/support/random_tool_activities.dart';
 import 'live_run_views.dart';
 
 node.EarlierRound buildNodeEarlierRound(EarlierRound round) {
@@ -54,6 +55,7 @@ node.LogLine buildNodeLogLine(LogLine line) {
     stepName: line.stepName,
     text: line.text,
     isError: line.isError,
+    toolActivity: buildNodeToolActivity(line.toolActivity),
   );
 }
 

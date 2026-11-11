@@ -37,7 +37,7 @@ abstract final class AppSizes {
   static const double railWidthLarge = 240;
   static const double dialogMaximumWidth = 512;
   static const double dialogMaximumHeightShare = 0.92;
-  static const double chatContextWidth = 320;
+  static const double runStepsPanelWidth = 320;
   static const double logMaximumHeight = 384;
   static const double listEndColumnMinimumWidth = 128;
   static const double listActionColumnMinimumWidth = 96;

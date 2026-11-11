@@ -71,7 +71,7 @@ void main() {
       const NewTaskRoute(),
       const EditTaskRoute(GalleryTaskIds.cleanUpBranches),
       const TaskRunRoute(GalleryRunIds.release42),
-      const ChatRoute(GalleryRunIds.release42),
+      const TaskRunRoute(GalleryRunIds.release42),
       const NewJobRoute(),
       const EditJobRoute(GalleryTaskIds.updateDependencies),
       const WorkflowChangeRoute(GalleryWorkflowIds.trainRanker),

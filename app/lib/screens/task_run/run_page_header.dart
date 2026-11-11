@@ -88,27 +88,16 @@ class RunPageHeader extends StatelessWidget {
           label: _cancelRunLabel,
           onPressed: () => unawaited(_cancelRun(context)),
         ),
-        AppButton.primary(
-          label: 'Chat with agent',
-          icon: AppIconKind.chat,
-          onPressed: _openChat,
-        ),
       ];
     }
 
     final Widget? deleteButton = _buildDeleteAction(context);
-    final Widget askButton = AppButton.secondary(
-      label: 'Ask the agent',
-      icon: AppIconKind.chat,
-      onPressed: _openChat,
-    );
     if (run.status == RunStatus.done) {
-      return <Widget>[?deleteButton, askButton];
+      return <Widget>[?deleteButton];
     }
 
     return <Widget>[
       ?deleteButton,
-      askButton,
       AppButton.primary(
         label: retryRunLabel,
         icon: AppIconKind.retry,
@@ -155,10 +144,6 @@ class RunPageHeader extends StatelessWidget {
       leavePage: _returnToTasks,
       deleteRecord: () => taskRepository.deleteTask(task.id),
     );
-  }
-
-  void _openChat() {
-    navigation.openRoute(ChatRoute(run.id));
   }
 
   Future<void> _cancelRun(BuildContext context) {

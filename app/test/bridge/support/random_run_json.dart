@@ -21,12 +21,39 @@ Map<String, Object?> randomRunStepJson(Random random) {
   };
 }
 
+Map<String, Object?> randomFileChangeJson(Random random) {
+  return <String, Object?>{
+    'path': randomText(random),
+    'old_text': randomText(random),
+    'new_text': randomText(random),
+  };
+}
+
+Map<String, Object?> randomToolCallJson(Random random) {
+  return <String, Object?>{
+    'call_id': randomText(random),
+    'tool': randomText(random),
+    'input': randomText(random),
+    'file_changes': randomListOf(random, randomFileChangeJson),
+  };
+}
+
+Map<String, Object?> randomToolOutputJson(Random random) {
+  return <String, Object?>{
+    'call_id': randomText(random),
+    'text': randomText(random),
+  };
+}
+
 Map<String, Object?> randomLogLineJson(Random random) {
+  final int toolDetailChoice = random.nextInt(3);
   return <String, Object?>{
     'at': randomMomentText(random),
     'step_name': randomText(random),
     'text': randomText(random),
     'is_error': random.nextBool(),
+    'tool_call': toolDetailChoice == 1 ? randomToolCallJson(random) : null,
+    'tool_output': toolDetailChoice == 2 ? randomToolOutputJson(random) : null,
   };
 }
 

@@ -111,6 +111,7 @@ node.RunEvent randomServerEvent(Random random, Run run, int position) {
         stepName: stepName,
         text: 'line $position ${randomHostileText(random)}',
         isError: random.nextBool(),
+        toolActivity: null,
       ),
     ),
     4 => buildNewChatEvent(

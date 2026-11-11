@@ -17,6 +17,7 @@ export 'mapping/scope_mapping.dart';
 export 'mapping/server_group_mapping.dart';
 export 'mapping/server_status_mapping.dart';
 export 'mapping/task_mapping.dart';
+export 'mapping/tool_activity_mapping.dart';
 export 'mapping/workflow_change_mapping.dart';
 export 'mapping/workflow_graph_mapping.dart';
 export 'mapping/workflow_mapping.dart';

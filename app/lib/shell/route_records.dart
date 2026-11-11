@@ -31,7 +31,7 @@ void _lookUpRouteRecords({
       dependencies.taskRepository.findTask(taskId);
     case EditJobRoute(:final TaskId jobId):
       dependencies.jobRepository.findJob(jobId);
-    case RunPageRoute(:final RunId runId):
+    case TaskRunRoute(:final RunId runId):
       final Run run = dependencies.taskRepository.findRun(runId);
       dependencies.taskRepository.findTask(run.taskId);
     case WorkflowDetailRoute(:final WorkflowId workflowId) ||

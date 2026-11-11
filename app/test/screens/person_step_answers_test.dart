@@ -16,6 +16,7 @@ import 'package:agent_orchestration/widgets/count_badge.dart';
 import '../support/app_harness.dart';
 import '../support/form_finders.dart';
 import '../support/person_step_dependencies.dart';
+import '../support/run_window_harness.dart';
 
 const SectionRoute _approvalsRoute = SectionRoute(AppSection.approvals);
 const TaskRunRoute _runRoute = TaskRunRoute(GalleryRunIds.release42);
@@ -30,8 +31,13 @@ Finder _findWrittenAnswerField() {
 }
 
 Future<void> _sendWrittenAnswer(WidgetTester tester, String answer) async {
+  final Finder sendButton = find.descendant(
+    of: find.byType(PersonStepCard),
+    matching: find.widgetWithText(AppButton, sendAnswerLabel),
+  );
   await tester.enterText(_findWrittenAnswerField(), answer);
-  await tester.tap(find.widgetWithText(AppButton, sendAnswerLabel));
+  await tester.ensureVisible(sendButton);
+  await tester.tap(sendButton);
   await pumpFrames(tester);
 }
 
@@ -149,8 +155,8 @@ void main() {
   testWidgets('the run page answers the question with free text', (
     WidgetTester tester,
   ) async {
-    final AppDependencies dependencies = buildDependenciesWithQuestion(
-      notes: const <RunNote>[],
+    final AppDependencies dependencies = removeApprovals(
+      buildDependenciesWithQuestion(notes: const <RunNote>[]),
     );
     await pumpApp(
       tester,
@@ -170,8 +176,10 @@ void main() {
   testWidgets('the run page shows rounds, earlier rounds and notes', (
     WidgetTester tester,
   ) async {
-    final AppDependencies dependencies = buildDependenciesWithQuestion(
-      notes: <RunNote>[RunNote(at: galleryToday(14, 6), text: _limitNote)],
+    final AppDependencies dependencies = removeApprovals(
+      buildDependenciesWithQuestion(
+        notes: <RunNote>[RunNote(at: galleryToday(14, 6), text: _limitNote)],
+      ),
     );
     await pumpApp(
       tester,

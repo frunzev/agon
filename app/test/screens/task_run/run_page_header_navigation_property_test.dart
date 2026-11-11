@@ -206,7 +206,7 @@ void main() {
       await _tapTasksLink(tester);
 
       expect(navigation.routes, isNot(contains(TaskRunRoute(page.run.id))));
-      expect(navigation.routes.whereType<RunPageRoute>(), isEmpty);
+      expect(navigation.routes.whereType<TaskRunRoute>(), isEmpty);
     }
   });
 }

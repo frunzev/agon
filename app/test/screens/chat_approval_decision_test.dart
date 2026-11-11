@@ -13,7 +13,7 @@ import 'package:agent_orchestration/widgets/app_dialog.dart';
 import '../support/app_harness.dart';
 import '../support/random_inputs.dart';
 
-const ChatRoute _chatRoute = ChatRoute(GalleryRunIds.release42);
+const TaskRunRoute _chatRoute = TaskRunRoute(GalleryRunIds.release42);
 const Map<ApprovalDecision, String> _decisionButtons =
     <ApprovalDecision, String>{
       ApprovalDecision.approved: 'Approve',

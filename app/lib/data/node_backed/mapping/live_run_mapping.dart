@@ -5,12 +5,14 @@ import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/rules/run_follow_ups.dart';
 import 'package:agent_orchestration/data/rules/run_reports.dart';
 import 'package:agent_orchestration/data/rules/run_step_progress.dart';
+import 'package:agent_orchestration/data/rules/tool_activity_comparison.dart';
 
 bool _isSameLogLine(LogLine first, LogLine second) {
   return first.at == second.at &&
       first.stepName == second.stepName &&
       first.text == second.text &&
-      first.isError == second.isError;
+      first.isError == second.isError &&
+      isSameToolActivity(first.toolActivity, second.toolActivity);
 }
 
 bool _isSameChatMessage(ChatMessage first, ChatMessage second) {

@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_library.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
+import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -31,7 +32,11 @@ const String _chatMessage =
     "The agent's replies and the commands it runs show up here as it works.";
 const List<Size> _sizes = <Size>[phoneSize, desktopSize];
 const ProjectRoute _acmeAppRoute = ProjectRoute(GalleryProjectIds.acmeApp);
-const ChatRoute _chatRoute = ChatRoute(GalleryRunIds.release42);
+const TaskRunRoute _quietRunRoute = TaskRunRoute(GalleryRunIds.writeApiDocs1);
+
+bool _isPersonMessage(ChatMessage message) {
+  return message.author == ChatAuthor.you;
+}
 
 Project _findAcmeApp() {
   for (final Project project in galleryProjects) {
@@ -125,7 +130,7 @@ void main() {
     }
   });
 
-  testWidgets('test_conversation_view_property_empty_only_without_messages', (
+  testWidgets('test_conversation_view_property_empty_only_without_entries', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(7205);
@@ -135,20 +140,29 @@ void main() {
         random,
         galleryRunChat,
       );
+      final bool hasPersonMessage = messages.any(_isPersonMessage);
       await pumpApp(
         tester,
         size: pickOne(random, _sizes),
-        route: _chatRoute,
-        dependencies: buildDependenciesWithChatMessages(messages),
+        route: _quietRunRoute,
+        dependencies: buildDependenciesWithConversation(
+          Conversation(
+            runId: GalleryRunIds.writeApiDocs1,
+            messages: messages,
+            link: RunnerLink.direct,
+            linkLostAt: null,
+            agentActivity: AgentActivity.idle,
+          ),
+        ),
       );
 
       expect(
         find.text('No messages yet'),
-        messages.isEmpty ? findsOneWidget : findsNothing,
+        hasPersonMessage ? findsNothing : findsOneWidget,
       );
       expect(
         find.text(_chatMessage),
-        messages.isEmpty ? findsOneWidget : findsNothing,
+        hasPersonMessage ? findsNothing : findsOneWidget,
       );
       expect(find.text('Send'), findsOneWidget);
     }

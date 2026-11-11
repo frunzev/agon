@@ -6,7 +6,6 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/run_step_agents.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
-import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/presentation/step_round_text.dart';
 import 'package:agent_orchestration/presentation/step_text.dart';
 import 'package:agent_orchestration/screens/shared/status_labels.dart';
@@ -14,19 +13,16 @@ import 'package:agent_orchestration/screens/task_run/earlier_rounds_block.dart';
 import 'package:agent_orchestration/screens/task_run/run_notes_section.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
-import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
+import 'package:agent_orchestration/widgets/lists/stacked_list_row.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
+import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 
 const String _separator = ' · ';
-
-const Set<StepStatus> _highlightedStatuses = <StepStatus>{
-  StepStatus.running,
-  StepStatus.waitingForApproval,
-  StepStatus.waitingForPerson,
-  StepStatus.failed,
-};
+const BoxDecoration _stepListTopBorder = BoxDecoration(
+  border: Border(top: BorderSide(color: AppColors.line)),
+);
 
 RunnerTarget findStepTarget({
   required RunStep step,
@@ -47,6 +43,8 @@ class RunStepsSection extends StatefulWidget {
     required this.workflow,
     required this.deviceNames,
     required this.now,
+    required this.shownStep,
+    required this.onStepChosen,
     super.key,
   });
 
@@ -55,6 +53,8 @@ class RunStepsSection extends StatefulWidget {
   final Workflow? workflow;
   final DeviceNames deviceNames;
   final DateTime now;
+  final RunStep shownStep;
+  final ValueChanged<RunStep> onStepChosen;
 
   @override
   State<RunStepsSection> createState() => _RunStepsSectionState();
@@ -66,31 +66,40 @@ class _RunStepsSectionState extends State<RunStepsSection> {
   @override
   Widget build(BuildContext context) {
     final Run run = widget.run;
-    final RunStep currentStep = findCurrentStep(run);
 
     return PageSection(
       title: 'Steps',
       children: <Widget>[
-        ResponsiveList.plain(
-          rows: <ListRowData>[
-            for (final RunStep step in run.steps)
-              ListRowData(
-                key: ValueKey<String>(
-                  '${step.name}-${_isShowingEarlierRounds(step)}',
-                ),
-                main: _buildStepMain(step),
-                end: buildStepStatusLabel(step.status),
-                emphasis:
-                    identical(step, currentStep) &&
-                        _highlightedStatuses.contains(step.status)
-                    ? RowEmphasis.current
-                    : RowEmphasis.normal,
-              ),
-          ],
+        DecoratedBox(
+          decoration: _stepListTopBorder,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              for (final ListRowData row in _describeStepRows(run))
+                StackedListRow(key: row.key, row: row),
+            ],
+          ),
         ),
         if (run.notes.isNotEmpty) RunNotesSection(notes: run.notes),
       ],
     );
+  }
+
+  List<ListRowData> _describeStepRows(Run run) {
+    return <ListRowData>[
+      for (final RunStep step in run.steps)
+        ListRowData(
+          key: ValueKey<String>(
+            '${step.name}-${_isShowingEarlierRounds(step)}',
+          ),
+          main: _buildStepMain(step),
+          end: buildStepStatusLabel(step.status),
+          onTap: () => widget.onStepChosen(step),
+          emphasis: identical(step, widget.shownStep)
+              ? RowEmphasis.current
+              : RowEmphasis.normal,
+        ),
+    ];
   }
 
   Widget _buildStepMain(RunStep step) {

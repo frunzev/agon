@@ -85,6 +85,7 @@ LogLine mapLogLineFromNode(node.LogLine line) {
     stepName: line.stepName,
     text: line.text,
     isError: line.isError,
+    toolActivity: mapToolActivityFromNode(line.toolActivity),
   );
 }
 

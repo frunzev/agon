@@ -19,7 +19,7 @@ import 'package:agent_orchestration/data/rules/kept_branches.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/screens/approvals/approval_text.dart';
-import 'package:agent_orchestration/screens/chat/chat_context_panel.dart';
+import 'package:agent_orchestration/screens/task_run/run_facts_section.dart';
 import 'package:agent_orchestration/screens/chat/chat_message_views.dart';
 import 'package:agent_orchestration/screens/tasks/task_row.dart';
 import 'package:agent_orchestration/widgets/fact_list.dart';
@@ -220,7 +220,7 @@ void main() {
     }
   });
 
-  test('test_choose_tool_step_icon_property_errors_always_alert', () {
+  test('test_choose_log_line_icon_property_errors_always_alert', () {
     final Random random = seededRandom(6008);
 
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -230,13 +230,13 @@ void main() {
         'Edited a file',
         randomText(random),
       ]);
-      final AppIconKind icon = chooseToolStepIcon(
-        ChatMessage(
+      final AppIconKind icon = chooseLogLineIcon(
+        LogLine(
           at: galleryNow,
-          author: ChatAuthor.tool,
+          stepName: 'build',
           text: text,
           isError: isError,
-          waitingToSend: false,
+          toolActivity: null,
         ),
       );
 

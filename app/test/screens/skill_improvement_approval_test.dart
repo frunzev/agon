@@ -204,12 +204,15 @@ void main() {
     final AppNavigation navigation = await pumpApp(
       tester,
       size: phoneSize,
-      route: const ChatRoute(GalleryRunIds.release42),
+      route: const TaskRunRoute(GalleryRunIds.release42),
       dependencies: dependencies,
     );
     await pumpFrames(tester);
 
-    expect(navigation.currentRoute, const ChatRoute(GalleryRunIds.release42));
+    expect(
+      navigation.currentRoute,
+      const TaskRunRoute(GalleryRunIds.release42),
+    );
     expect(find.text('Improve skill changelog-entries?'), findsOneWidget);
     expect(
       find.text(

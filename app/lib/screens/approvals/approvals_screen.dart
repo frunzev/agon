@@ -214,7 +214,7 @@ class ApprovalsScreen extends StatelessWidget {
     } else if (action is ImproveSkillAction || runId == null) {
       unawaited(_reviewHere(context, request));
     } else {
-      navigation.openRoute(ChatRoute(runId));
+      navigation.openRoute(TaskRunRoute(runId));
     }
   }
 

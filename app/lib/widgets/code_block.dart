@@ -5,13 +5,15 @@ import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 
 enum LineChange {
-  unchanged(null),
-  added(AppColors.actionTint),
-  removed(AppColors.dangerTint);
+  unchanged(null, '  ', AppColors.inkMuted),
+  added(AppColors.actionTint, '+ ', AppColors.action),
+  removed(AppColors.dangerTint, '- ', AppColors.danger);
 
-  const LineChange(this.background);
+  const LineChange(this.background, this.marker, this.markerColor);
 
   final Color? background;
+  final String marker;
+  final Color markerColor;
 }
 
 final class CodeBlockLine {
@@ -25,7 +27,7 @@ final class CodeBlockLine {
   final LineChange change;
 }
 
-final BoxDecoration _codePanelDecoration = BoxDecoration(
+final BoxDecoration codePanelDecoration = BoxDecoration(
   color: AppColors.sunken,
   border: Border.all(color: AppColors.line),
   borderRadius: BorderRadius.circular(AppRadii.panel),
@@ -40,7 +42,7 @@ class CodePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.space3),
-      decoration: _codePanelDecoration,
+      decoration: codePanelDecoration,
       child: LayoutBuilder(builder: _buildScrollingLines),
     );
   }
@@ -98,7 +100,7 @@ class WrappedCodeBlock extends StatelessWidget {
         horizontal: AppSpacing.space4,
         vertical: AppSpacing.space3,
       ),
-      decoration: _codePanelDecoration,
+      decoration: codePanelDecoration,
       child: Text(text, style: AppTextStyles.code),
     );
   }

@@ -6,14 +6,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/gallery/gallery_chat.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
+import 'package:agent_orchestration/data/gallery/gallery_run_logs.dart';
+import 'package:agent_orchestration/screens/chat/chat_message_views.dart';
 import 'package:agent_orchestration/screens/chat/conversation_view.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/theme/app_spacing.dart';
 
 import '../support/app_harness.dart';
 import '../support/random_inputs.dart';
 
-const ChatRoute _chatRoute = ChatRoute(GalleryRunIds.release42);
+const TaskRunRoute _runRoute = TaskRunRoute(GalleryRunIds.release42);
 const Size _tabletSize = Size(834, 1112);
 const List<String> _blankCharacters = <String>[' ', '\t', '\n'];
 
@@ -50,7 +51,7 @@ void main() {
     await pumpApp(
       tester,
       size: desktopSize,
-      route: _chatRoute,
+      route: _runRoute,
       dependencies: dependencies,
     );
     final int messageCount = _countMessages(dependencies);
@@ -73,7 +74,7 @@ void main() {
     await pumpApp(
       tester,
       size: phoneSize,
-      route: _chatRoute,
+      route: _runRoute,
       dependencies: buildDependenciesWithConversation(
         galleryConversationReplying,
       ),
@@ -83,26 +84,26 @@ void main() {
     expect(send.onPressed, isNotNull);
   });
 
-  testWidgets('this run panel spaces its parts and stretches Open run', (
+  testWidgets('this run facts sit under the steps beside the chat', (
     WidgetTester tester,
   ) async {
     await pumpApp(
       tester,
       size: desktopSize,
-      route: _chatRoute,
+      route: _runRoute,
       dependencies: buildDependenciesWithConversation(
         galleryConversationReplying,
       ),
     );
 
+    final Rect steps = tester.getRect(find.text('Steps'));
     final Rect title = tester.getRect(find.text('This run'));
-    final Rect firstTerm = tester.getRect(find.text('Task'));
-    final Rect openRun = tester.getRect(_findButtonLabelled('Open run'));
-    expect(firstTerm.top - title.bottom, AppSpacing.space5);
-    expect(
-      openRun.width,
-      AppSizes.chatContextWidth - AppSpacing.space6 - AppBorders.thin,
-    );
+    final Rect firstTerm = tester.getRect(find.text('Session'));
+    final Rect conversation = tester.getRect(find.byType(ConversationView));
+    expect(title.top, greaterThan(steps.bottom));
+    expect(firstTerm.top, greaterThan(title.bottom));
+    expect(title.left, greaterThanOrEqualTo(conversation.right));
+    expect(find.text('Open run'), findsNothing);
   });
 
   testWidgets('a short conversation starts at the top', (
@@ -111,16 +112,16 @@ void main() {
     await pumpApp(
       tester,
       size: _tabletSize,
-      route: _chatRoute,
+      route: _runRoute,
       dependencies: buildDependenciesWithConversation(
         galleryConversationReplying,
       ),
     );
+    await tester.tap(find.text(galleryPlanStepName));
+    await pumpFrames(tester);
 
     final Rect conversation = tester.getRect(find.byType(ConversationView));
-    final Rect firstStep = tester.getRect(
-      find.text('Ran xcodebuild -scheme App -configuration Release').last,
-    );
-    expect(firstStep.top, closeTo(conversation.top, 2));
+    final Rect firstEntry = tester.getRect(find.byType(AgentMessageView));
+    expect(firstEntry.top, closeTo(conversation.top, 2));
   });
 }

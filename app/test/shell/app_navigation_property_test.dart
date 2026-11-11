@@ -20,7 +20,7 @@ AppRoute _randomRoute(Random random) {
     ProjectRoute(ProjectId('project-$number')),
     EditTaskRoute(TaskId('task-$number')),
     TaskRunRoute(RunId('run-$number')),
-    ChatRoute(RunId('run-$number')),
+    TaskRunRoute(RunId('run-$number')),
     const WorkspaceSwitcherRoute(),
   ];
   return pickOne(random, choices);
@@ -127,7 +127,7 @@ void main() {
       );
       final List<AppRoute> stack = _randomStack(random);
       final bool isEveryRouteARunPage = stack.every(
-        (AppRoute route) => route is RunPageRoute,
+        (AppRoute route) => route is TaskRunRoute,
       );
 
       if (isEveryRouteARunPage) {

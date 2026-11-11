@@ -20,7 +20,7 @@ List<AppRoute> sampleRoutes(Random random) {
     const NewTaskRoute(),
     EditTaskRoute(TaskId('task-${random.nextInt(3)}')),
     const TaskRunRoute(GalleryRunIds.release42),
-    ChatRoute(RunId('run-${random.nextInt(3)}')),
+    TaskRunRoute(RunId('run-${random.nextInt(3)}')),
     const NewJobRoute(),
     const WorkspaceSwitcherRoute(),
   ];
@@ -115,7 +115,7 @@ void main() {
       if (startsBelow) {
         navigation.openRoute(runRoute);
       }
-      navigation.openRoute(const ChatRoute(GalleryRunIds.release42));
+      navigation.openRoute(const TaskRunRoute(GalleryRunIds.release41));
       final int depthBefore = navigation.routes.length;
       navigation.returnTo(runRoute);
 

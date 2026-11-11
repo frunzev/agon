@@ -65,12 +65,7 @@ void main() {
         isReached: () => runner.hasRecord(agentStartedFileName),
       );
 
-      await tapAndWait(
-        tester,
-        find.text('Chat with agent'),
-        expected: findPageTitle('Agent on $runnerDeviceName'),
-      );
-      await waitUntilGone(
+      await waitUntilShown(
         tester,
         findPageTitle(describeFirstRunTitle(_chattingTitle)),
       );
@@ -125,11 +120,6 @@ void main() {
         status: node.RunStatus.done,
       );
 
-      await tapAndWait(
-        tester,
-        find.text('Ask the agent'),
-        expected: findPageTitle('Agent on $runnerDeviceName'),
-      );
       await waitUntilShown(tester, find.text(agentFinishedReply));
       await _sendThroughComposer(tester, _followUpMessage);
       await waitUntilShown(tester, find.text(_followUpMessage));

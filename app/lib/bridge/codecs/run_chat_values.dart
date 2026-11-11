@@ -1,4 +1,5 @@
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
+import 'package:agent_orchestration/bridge/codecs/tool_activity_values.dart';
 
 enum ChatAuthor implements WireNamed {
   you('you'),
@@ -19,6 +20,7 @@ final class LogLine implements JsonEncodable {
     required this.stepName,
     required this.text,
     required this.isError,
+    required this.toolActivity,
   });
 
   factory LogLine.fromJson(Object? json) {
@@ -28,6 +30,7 @@ final class LogLine implements JsonEncodable {
       stepName: readField(fields, 'step_name', decodeText),
       text: readField(fields, 'text', decodeText),
       isError: readField(fields, 'is_error', decodeFlag),
+      toolActivity: readToolActivity(fields),
     );
   }
 
@@ -35,6 +38,7 @@ final class LogLine implements JsonEncodable {
   final String stepName;
   final String text;
   final bool isError;
+  final ToolActivity? toolActivity;
 
   @override
   JsonObject toJson() {
@@ -43,6 +47,7 @@ final class LogLine implements JsonEncodable {
       'step_name': stepName,
       'text': text,
       'is_error': isError,
+      ...writeToolActivity(toolActivity),
     };
   }
 }

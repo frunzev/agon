@@ -7,6 +7,7 @@ import '../../../bridge/support/hostile_texts.dart';
 import '../../../bridge/support/random_moments.dart';
 import '../../../bridge/support/random_typed_values.dart';
 import '../../../support/random_inputs.dart';
+import 'random_tool_activities.dart';
 
 const int _largestRecordCount = 5;
 const int _largestRounds = 1000;
@@ -56,6 +57,7 @@ LogLine randomLogLine(Random random) {
     stepName: randomHostileText(random),
     text: randomHostileText(random),
     isError: random.nextBool(),
+    toolActivity: randomToolActivity(random),
   );
 }
 

@@ -157,7 +157,7 @@ SampledRoute sampleRecordRoute(Random random, AppDependencies dependencies) {
     (EditTaskRoute(taskId), 2),
     (EditJobRoute(jobId), 3),
     (TaskRunRoute(runId), 4),
-    (ChatRoute(runId), 4),
+    (TaskRunRoute(runId), 4),
     (WorkflowDetailRoute(workflowId), 5),
     (WorkflowChangeRoute(workflowId), 5),
     (

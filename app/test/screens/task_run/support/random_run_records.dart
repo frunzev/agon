@@ -77,6 +77,7 @@ List<LogLine> _randomLog(Random random, List<RunStep> steps) {
         stepName: pickOne(random, stepNames),
         text: randomLogText(random),
         isError: random.nextInt(4) == 0,
+        toolActivity: null,
       ),
   ];
 }

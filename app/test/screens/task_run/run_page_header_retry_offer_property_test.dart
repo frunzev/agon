@@ -14,6 +14,7 @@ import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
+import '../../support/run_window_harness.dart';
 import 'support/run_page_retry_harness.dart';
 
 const int _longestMoveSequence = 6;
@@ -73,7 +74,9 @@ void main() {
     final Random random = seededRandom(78101);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildGalleryDependencies();
+      final AppDependencies dependencies = removeApprovals(
+        buildGalleryDependencies(),
+      );
       final TaskRepository tasks = dependencies.taskRepository;
       final RunId shownRunId = await _stopRandomRun(random, tasks);
       final TaskId taskId = tasks.findRun(shownRunId).taskId;
@@ -109,7 +112,9 @@ void main() {
     final Random random = seededRandom(78102);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildGalleryDependencies();
+      final AppDependencies dependencies = removeApprovals(
+        buildGalleryDependencies(),
+      );
       final TaskRepository tasks = dependencies.taskRepository;
       final RunId shownRunId = pickOne(random, _doneRunIds);
       final TaskId taskId = tasks.findRun(shownRunId).taskId;
@@ -131,7 +136,7 @@ void main() {
 
         expect(tester.takeException(), isNull);
         expect(findAppButton(retryButtonLabel), findsNothing);
-        expect(findAppButton(_askTheAgentLabel), findsOneWidget);
+        expect(findAppButton(_askTheAgentLabel), findsNothing);
       }
       expect(tasks.findRun(shownRunId).status, RunStatus.done);
     }
@@ -142,7 +147,9 @@ void main() {
     final Random random = seededRandom(78103);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildGalleryDependencies();
+      final AppDependencies dependencies = removeApprovals(
+        buildGalleryDependencies(),
+      );
       final TaskRepository tasks = dependencies.taskRepository;
       final RunId stoppedRunId = await _stopRandomRun(random, tasks);
       final TaskId taskId = tasks.findRun(stoppedRunId).taskId;
@@ -158,7 +165,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(findAppButton(retryButtonLabel), findsNothing);
       expect(findAppButton(cancelRunButtonLabel), findsOneWidget);
-      expect(findAppButton(_chatWithAgentLabel), findsOneWidget);
+      expect(findAppButton(_chatWithAgentLabel), findsNothing);
     }
   });
 
@@ -167,7 +174,9 @@ void main() {
     final Random random = seededRandom(78104);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildGalleryDependencies();
+      final AppDependencies dependencies = removeApprovals(
+        buildGalleryDependencies(),
+      );
       final TaskRepository tasks = dependencies.taskRepository;
       final RunId shownRunId = await _stopRandomRun(random, tasks);
       final TaskId taskId = tasks.findRun(shownRunId).taskId;
@@ -201,7 +210,9 @@ void main() {
     final Random random = seededRandom(78105);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildGalleryDependencies();
+      final AppDependencies dependencies = removeApprovals(
+        buildGalleryDependencies(),
+      );
       final TaskRepository tasks = dependencies.taskRepository;
       final RunId shownRunId = await _stopRandomRun(random, tasks);
       final RunStatus shownStatus = tasks.findRun(shownRunId).status;
@@ -239,7 +250,9 @@ void main() {
     final Random random = seededRandom(78106);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildGalleryDependencies();
+      final AppDependencies dependencies = removeApprovals(
+        buildGalleryDependencies(),
+      );
       final TaskRepository tasks = dependencies.taskRepository;
       final RunId shownRunId = await _stopRandomRun(random, tasks);
       final TaskId shownTaskId = tasks.findRun(shownRunId).taskId;

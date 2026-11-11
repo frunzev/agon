@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
 import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
+import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -80,7 +81,11 @@ AppDependencies replaceShownRunRepositories(
     clock: base.clock,
     taskRepository: tasks,
     jobRepository: base.jobRepository,
-    chatRepository: base.chatRepository,
+    chatRepository: FakeChatRepository(
+      conversations: const <Conversation>[],
+      taskRepository: tasks,
+      clock: base.clock,
+    ),
     approvalRepository: FakeApprovalRepository(
       approvals: approvals,
       clock: base.clock,

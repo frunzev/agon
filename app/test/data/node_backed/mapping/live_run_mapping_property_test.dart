@@ -19,6 +19,7 @@ LogLine _newLogLine(Random random, int index) {
     stepName: line.stepName,
     text: '${line.text}$newRecordMark$index',
     isError: line.isError,
+    toolActivity: line.toolActivity,
   );
 }
 
@@ -29,18 +30,21 @@ LogLine _logLineVariant(Random random, LogLine line) {
       stepName: line.stepName,
       text: '${line.text}$newRecordMark',
       isError: line.isError,
+      toolActivity: line.toolActivity,
     ),
     1 => LogLine(
       at: line.at.add(oneMicrosecond),
       stepName: line.stepName,
       text: line.text,
       isError: line.isError,
+      toolActivity: line.toolActivity,
     ),
     _ => LogLine(
       at: line.at,
       stepName: '${line.stepName}$newRecordMark',
       text: line.text,
       isError: line.isError,
+      toolActivity: line.toolActivity,
     ),
   };
 }

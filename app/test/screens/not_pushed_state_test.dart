@@ -191,7 +191,7 @@ void main() {
       expect(find.text(_browseLabel), findsOneWidget);
       expect(find.text('office-server · 15 min 30 s'), findsOneWidget);
       expect(find.text('Delete'), findsOneWidget);
-      expect(find.text('Ask the agent'), findsOneWidget);
+      expect(find.text('Ask the agent'), findsNothing);
       expect(find.textContaining('Retry'), findsNothing);
     });
   }

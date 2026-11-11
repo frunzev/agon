@@ -86,7 +86,7 @@ void main() {
       final ApprovalsScene scene = await _openRow(tester, random, request);
 
       expectNoProblem(tester);
-      expect(scene.navigation.currentRoute, ChatRoute(request.runId!));
+      expect(scene.navigation.currentRoute, TaskRunRoute(request.runId!));
     }
   });
 

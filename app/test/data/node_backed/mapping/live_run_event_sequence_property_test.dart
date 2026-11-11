@@ -155,6 +155,7 @@ void main() {
         stepName: existing.stepName,
         text: existing.text,
         isError: !existing.isError,
+        toolActivity: existing.toolActivity,
       );
 
       final Run applied = applyLiveRunView(

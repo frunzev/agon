@@ -18,6 +18,8 @@ class RemovableTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final String removeHint = 'Remove $label';
+
     return Container(
       padding: const EdgeInsets.only(left: AppSpacing.space2),
       decoration: BoxDecoration(
@@ -34,24 +36,28 @@ class RemovableTag extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.space1),
-          Semantics(
-            container: true,
-            button: true,
-            label: 'Remove $label',
-            onTap: _remove,
-            excludeSemantics: true,
-            child: InkWell(
+          Tooltip(
+            message: removeHint,
+            excludeFromSemantics: true,
+            child: Semantics(
+              container: true,
+              button: true,
+              label: removeHint,
               onTap: _remove,
-              mouseCursor: WidgetStateMouseCursor.clickable,
-              hoverColor: AppColors.line,
-              borderRadius: BorderRadius.circular(AppRadii.control),
-              child: const SizedBox.square(
-                dimension: AppSpacing.space5,
-                child: Center(
-                  child: AppIcon(
-                    AppIconKind.close,
-                    size: AppIconSize.small,
-                    color: AppColors.inkMuted,
+              excludeSemantics: true,
+              child: InkWell(
+                onTap: _remove,
+                mouseCursor: WidgetStateMouseCursor.clickable,
+                hoverColor: AppColors.line,
+                borderRadius: BorderRadius.circular(AppRadii.control),
+                child: const SizedBox.square(
+                  dimension: AppSpacing.space5,
+                  child: Center(
+                    child: AppIcon(
+                      AppIconKind.close,
+                      size: AppIconSize.small,
+                      color: AppColors.inkMuted,
+                    ),
                   ),
                 ),
               ),

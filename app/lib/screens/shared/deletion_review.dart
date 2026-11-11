@@ -2,9 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/presentation/problem_text.dart';
+import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/shared/delete_confirmation_dialog.dart';
 import 'package:agent_orchestration/screens/shared/deletion_prompts.dart';
 import 'package:agent_orchestration/screens/shared/deletion_refusal_dialog.dart';
+import 'package:agent_orchestration/screens/task_form/submit_refusal.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_dialog.dart';
@@ -22,17 +24,8 @@ Future<void> reviewDeletion({
     context,
     rootNavigator: true,
   );
-  final DeleteChoice? choice = await showAppDialog<DeleteChoice>(
-    context: context,
-    builder: (BuildContext _) => DeleteConfirmationDialog(
-      title: prompt.title,
-      explanation: prompt.explanation,
-      facts: prompt.facts,
-      keepLabel: prompt.keepLabel,
-      deleteLabel: prompt.deleteLabel,
-    ),
-  );
-  if (choice != DeleteChoice.delete) {
+  final bool isConfirmed = await _confirmDeletion(context, prompt);
+  if (!isConfirmed) {
     return;
   }
 
@@ -59,6 +52,51 @@ Future<void> reviewDeletion({
       explanation: explanation,
     );
   }
+}
+
+Future<void> reviewDeletionFromList({
+  required BuildContext context,
+  required DeletionPrompt prompt,
+  required RecordDeletion deleteRecord,
+}) async {
+  final NavigatorState dialogNavigator = Navigator.of(
+    context,
+    rootNavigator: true,
+  );
+  final bool isConfirmed = await _confirmDeletion(context, prompt);
+  if (!isConfirmed) {
+    return;
+  }
+
+  final SubmitRefusal? refusal = await catchRefusal(
+    actionLabel: prompt.deleteLabel,
+    action: deleteRecord,
+  );
+  if (refusal == null) {
+    return;
+  }
+  await _showRefusal(
+    dialogNavigator: dialogNavigator,
+    prompt: prompt,
+    explanation: refusal.explanation,
+  );
+}
+
+Future<bool> _confirmDeletion(
+  BuildContext context,
+  DeletionPrompt prompt,
+) async {
+  final DeleteChoice? choice = await showAppDialog<DeleteChoice>(
+    context: context,
+    builder: (BuildContext _) => DeleteConfirmationDialog(
+      title: prompt.title,
+      explanation: prompt.explanation,
+      facts: prompt.facts,
+      keepLabel: prompt.keepLabel,
+      deleteLabel: prompt.deleteLabel,
+    ),
+  );
+  return choice == DeleteChoice.delete;
 }
 
 Future<void> _showRefusal({

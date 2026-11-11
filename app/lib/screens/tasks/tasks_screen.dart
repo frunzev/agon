@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/clock.dart';
@@ -14,12 +16,17 @@ import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/doer_text.dart';
 import 'package:agent_orchestration/presentation/project_names.dart';
+import 'package:agent_orchestration/screens/shared/action_refusal.dart';
+import 'package:agent_orchestration/screens/shared/deletion_prompts.dart';
+import 'package:agent_orchestration/screens/shared/item_actions.dart';
 import 'package:agent_orchestration/screens/tasks/task_row.dart';
+import 'package:agent_orchestration/screens/workflows/workflow_quick_start.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
+import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
@@ -94,7 +101,9 @@ class TasksScreen extends StatelessWidget {
         ),
         ResponsiveList(
           columns: buildStandardColumns(_columnLabels),
-          rows: <ListRowData>[for (final Task task in tasks) _buildRow(task)],
+          rows: <ListRowData>[
+            for (final Task task in tasks) _buildRow(context, task),
+          ],
         ),
       ],
     );
@@ -108,9 +117,10 @@ class TasksScreen extends StatelessWidget {
     );
   }
 
-  ListRowData _buildRow(Task task) {
+  ListRowData _buildRow(BuildContext context, Task task) {
     final List<Run> runs = taskRepository.listRuns(task.id);
     final Run? latestRun = runs.isEmpty ? null : runs.first;
+    final AppRoute taskPage = _findTaskPage(task, latestRun);
 
     return buildTaskRow(
       task: task,
@@ -123,8 +133,58 @@ class TasksScreen extends StatelessWidget {
       keptBranches: _findKeptBranches(latestRun),
       deviceNames: DeviceNames(deviceRepository.listDevices()),
       now: clock.now(),
-      onTap: () => _openTask(task, latestRun),
+      onTap: () => navigation.openRoute(taskPage),
+      menuActions: _listTaskActions(context, task, taskPage),
     );
+  }
+
+  List<ItemAction> _listTaskActions(
+    BuildContext context,
+    Task task,
+    AppRoute taskPage,
+  ) {
+    final ItemAction deletion = buildDeletionAction(
+      context: context,
+      prompt: describeTaskDeletion(task),
+      deleteRecord: () => taskRepository.deleteTask(task.id),
+    );
+    if (taskPage is! EditTaskRoute) {
+      return <ItemAction>[
+        buildRouteAction(
+          label: openItemLabel,
+          navigation: navigation,
+          route: taskPage,
+        ),
+        deletion,
+      ];
+    }
+
+    return <ItemAction>[
+      buildRouteAction(
+        label: editItemLabel,
+        navigation: navigation,
+        route: taskPage,
+      ),
+      ItemAction(
+        label: startNowLabel,
+        onSelected: () => unawaited(_startTask(context, task)),
+      ),
+      deletion,
+    ];
+  }
+
+  Future<ActionOutcome> _startTask(BuildContext context, Task task) {
+    return runShowingRefusal(
+      context: context,
+      title: task.title,
+      actionLabel: startNowLabel,
+      action: () => _startAndShowRun(task),
+    );
+  }
+
+  Future<void> _startAndShowRun(Task task) async {
+    final Run run = await taskRepository.startTask(task.id);
+    navigation.openRoute(TaskRunRoute(run.id));
   }
 
   List<KeptBranch> _findKeptBranches(Run? latestRun) {
@@ -137,11 +197,10 @@ class TasksScreen extends StatelessWidget {
     );
   }
 
-  void _openTask(Task task, Run? latestRun) {
+  AppRoute _findTaskPage(Task task, Run? latestRun) {
     if (latestRun == null || task.status == TaskStatus.toDo) {
-      navigation.openRoute(EditTaskRoute(task.id));
-    } else {
-      navigation.openRoute(TaskRunRoute(latestRun.id));
+      return EditTaskRoute(task.id);
     }
+    return TaskRunRoute(latestRun.id);
   }
 }

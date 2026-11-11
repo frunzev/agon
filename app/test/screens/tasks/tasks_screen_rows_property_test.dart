@@ -13,6 +13,7 @@ import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/doer_text.dart';
 import 'package:agent_orchestration/screens/shared/status_labels.dart';
 import 'package:agent_orchestration/screens/tasks/task_row.dart';
+import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
@@ -72,6 +73,7 @@ void main() {
             deviceNames: _deviceNames,
             now: galleryNow,
             onTap: () {},
+            menuActions: const <ItemAction>[],
           );
           final Text shownStart = rows[index].meta[1] as Text;
           final Text expectedStart = expected.meta[1] as Text;

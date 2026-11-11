@@ -22,6 +22,7 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
+import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
@@ -32,6 +33,7 @@ import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
 
 const List<String> _columnLabels = <String>['Request', 'From', 'Asked', ''];
+const String _reviewLabel = 'Review';
 const String questionsSectionTitle = 'Questions for you';
 const String approvalsSectionTitle = 'Waiting for your approval';
 
@@ -161,6 +163,10 @@ class ApprovalsScreen extends StatelessWidget {
     final WorkflowChange? change = action is SignWorkflowAction
         ? workflowRepository.findPendingChange(action.workflowId)
         : null;
+    final ItemAction review = ItemAction(
+      label: _reviewLabel,
+      onSelected: () => _openRequest(context, request),
+    );
 
     return ListRowData(
       key: ValueKey<ApprovalId>(request.id),
@@ -182,8 +188,9 @@ class ApprovalsScreen extends StatelessWidget {
         ]),
         Text(describeTimeSince(request.requestedAt, clock.now())),
       ],
-      end: const RowAction(label: 'Review'),
-      onTap: () => _openRequest(context, request),
+      end: const RowAction(label: _reviewLabel),
+      onTap: review.onSelected,
+      menuActions: <ItemAction>[review],
     );
   }
 

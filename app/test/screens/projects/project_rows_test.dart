@@ -15,6 +15,7 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/rules/scope_rules.dart';
 import 'package:agent_orchestration/screens/projects.dart';
+import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 
 import '../../support/random_inputs.dart';
@@ -97,6 +98,7 @@ void main() {
         work: ProjectWork(tasks: const [], runs: const []),
         now: galleryNow,
         onTap: () => taps += 1,
+        menuActions: const <ItemAction>[],
       );
 
       expect(row.key, ValueKey<ProjectId>(project.id));

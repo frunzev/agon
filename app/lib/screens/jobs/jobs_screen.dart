@@ -12,12 +12,15 @@ import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/doer_text.dart';
 import 'package:agent_orchestration/presentation/project_names.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
+import 'package:agent_orchestration/screens/shared/deletion_prompts.dart';
+import 'package:agent_orchestration/screens/shared/item_actions.dart';
 import 'package:agent_orchestration/screens/shared/status_labels.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
+import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
@@ -89,7 +92,9 @@ class JobsScreen extends StatelessWidget {
         ),
         ResponsiveList(
           columns: buildStandardColumns(_columnLabels),
-          rows: <ListRowData>[for (final Task job in jobs) _buildRow(job)],
+          rows: <ListRowData>[
+            for (final Task job in jobs) _buildRow(context, job),
+          ],
         ),
       ],
     );
@@ -103,7 +108,7 @@ class JobsScreen extends StatelessWidget {
     );
   }
 
-  ListRowData _buildRow(Task job) {
+  ListRowData _buildRow(BuildContext context, Task job) {
     final Schedule? schedule = job.schedule;
     if (schedule == null) {
       throw StateError('Job ${job.title} has no schedule');
@@ -118,6 +123,7 @@ class JobsScreen extends StatelessWidget {
       job.doer,
       workflowRepository.listWorkflows(),
     );
+    final EditJobRoute jobPage = EditJobRoute(job.id);
 
     return ListRowData(
       key: ValueKey<TaskId>(job.id),
@@ -130,7 +136,19 @@ class JobsScreen extends StatelessWidget {
         Text(describeUpcomingTime(findNextRunAfter(schedule, now), now)),
       ],
       end: buildJobLastRunLabel(job.status),
-      onTap: () => navigation.openRoute(EditJobRoute(job.id)),
+      onTap: () => navigation.openRoute(jobPage),
+      menuActions: <ItemAction>[
+        buildRouteAction(
+          label: editItemLabel,
+          navigation: navigation,
+          route: jobPage,
+        ),
+        buildDeletionAction(
+          context: context,
+          prompt: describeJobDeletion(job),
+          deleteRecord: () => jobRepository.deleteJob(job.id),
+        ),
+      ],
     );
   }
 }

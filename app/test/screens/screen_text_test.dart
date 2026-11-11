@@ -23,6 +23,7 @@ import 'package:agent_orchestration/screens/chat/chat_context_panel.dart';
 import 'package:agent_orchestration/screens/chat/chat_message_views.dart';
 import 'package:agent_orchestration/screens/tasks/task_row.dart';
 import 'package:agent_orchestration/widgets/fact_list.dart';
+import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 
@@ -87,6 +88,7 @@ void main() {
         deviceNames: _deviceNames,
         now: galleryNow,
         onTap: () {},
+        menuActions: const <ItemAction>[],
       );
 
       expect(row.key, ValueKey<TaskId>(task.id));

@@ -10,6 +10,7 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/presentation/count_text.dart';
 import 'package:agent_orchestration/screens/projects.dart';
+import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
@@ -137,6 +138,7 @@ void main() {
         work: ProjectWork(tasks: const <Task>[], runs: const <Run>[]),
         now: galleryNow,
         onTap: () {},
+        menuActions: const <ItemAction>[],
       );
       final ListRowMain main = row.main as ListRowMain;
 
@@ -170,6 +172,7 @@ void main() {
         work: projectWork,
         now: now,
         onTap: () {},
+        menuActions: const <ItemAction>[],
       );
       final StatusLabel expected = buildProjectActivityLabel(
         runningTaskCount: projectWork.runningTaskCount,

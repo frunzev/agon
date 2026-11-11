@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
@@ -6,6 +6,8 @@ import 'package:agent_orchestration/widgets/app_button.dart';
 const String zoomOutLabel = '−';
 const String zoomInLabel = '+';
 const String fitLabel = 'Fit';
+const String _zoomOutHint = 'Zoom out';
+const String _zoomInHint = 'Zoom in';
 
 class CanvasZoomButtons extends StatelessWidget {
   const CanvasZoomButtons({
@@ -25,19 +27,42 @@ class CanvasZoomButtons extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: AppSpacing.space1,
       children: <Widget>[
-        Semantics(
-          label: 'Zoom out',
-          child: AppButton.secondary(
-            label: zoomOutLabel,
-            onPressed: onZoomOut,
-          ),
+        _HintedSymbolButton(
+          symbol: zoomOutLabel,
+          hint: _zoomOutHint,
+          onPressed: onZoomOut,
         ),
-        Semantics(
-          label: 'Zoom in',
-          child: AppButton.secondary(label: zoomInLabel, onPressed: onZoomIn),
+        _HintedSymbolButton(
+          symbol: zoomInLabel,
+          hint: _zoomInHint,
+          onPressed: onZoomIn,
         ),
         AppButton.secondary(label: fitLabel, onPressed: onFit),
       ],
+    );
+  }
+}
+
+class _HintedSymbolButton extends StatelessWidget {
+  const _HintedSymbolButton({
+    required this.symbol,
+    required this.hint,
+    required this.onPressed,
+  });
+
+  final String symbol;
+  final String hint;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: hint,
+      excludeFromSemantics: true,
+      child: Semantics(
+        label: hint,
+        child: AppButton.secondary(label: symbol, onPressed: onPressed),
+      ),
     );
   }
 }

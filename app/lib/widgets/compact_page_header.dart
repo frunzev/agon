@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
@@ -45,23 +45,11 @@ class CompactPageHeader extends StatelessWidget {
         Flexible(
           child: Semantics(
             header: true,
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.pageTitle,
-            ),
+            child: _OneLineText(title, style: AppTextStyles.pageTitle),
           ),
         ),
         const SizedBox(width: AppSpacing.space3),
-        Flexible(
-          child: Text(
-            summary,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.bodyMuted,
-          ),
-        ),
+        Flexible(child: _OneLineText(summary, style: AppTextStyles.bodyMuted)),
       ],
     );
 
@@ -71,6 +59,27 @@ class CompactPageHeader extends StatelessWidget {
         const SizedBox(width: AppSpacing.space4),
         Wrap(spacing: AppSpacing.space2, children: actions),
       ],
+    );
+  }
+}
+
+class _OneLineText extends StatelessWidget {
+  const _OneLineText(this.text, {required this.style});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: text,
+      excludeFromSemantics: true,
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      ),
     );
   }
 }

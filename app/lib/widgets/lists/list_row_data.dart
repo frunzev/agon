@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/widgets/lists/item_action.dart';
 
 enum RowEmphasis { normal, current }
 
@@ -12,6 +13,7 @@ final class ListRowData {
     this.meta = const <Widget>[],
     this.end,
     this.onTap,
+    this.menuActions = const <ItemAction>[],
     this.emphasis = RowEmphasis.normal,
   });
 
@@ -20,6 +22,7 @@ final class ListRowData {
   final List<Widget> meta;
   final Widget? end;
   final VoidCallback? onTap;
+  final List<ItemAction> menuActions;
   final RowEmphasis emphasis;
 }
 

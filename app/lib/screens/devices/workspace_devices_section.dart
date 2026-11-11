@@ -20,11 +20,13 @@ import 'package:agent_orchestration/presentation/runner_text.dart';
 import 'package:agent_orchestration/screens/devices/add_workspace_device_dialog.dart';
 import 'package:agent_orchestration/screens/runners.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
+import 'package:agent_orchestration/screens/shared/item_actions.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/inline_link.dart';
+import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
@@ -150,6 +152,14 @@ class WorkspaceDevicesSection extends StatelessWidget {
     final String deviceLine = runner == null
         ? kindLine
         : '$kindLine · ${describeRunnerOffers(runner.offers)}';
+    final bool isThisDevice = device.id == thisDeviceId;
+    final RunnerDetailRoute runnerPage = RunnerDetailRoute(device.id);
+    final ItemAction removal = ItemAction(
+      label: _removeDeviceLabel,
+      onSelected: () => unawaited(
+        _removeDevice(context, device: device, workspaceId: workspaceId),
+      ),
+    );
 
     return ListRowData(
       key: ValueKey<DeviceId>(device.id),
@@ -163,21 +173,22 @@ class WorkspaceDevicesSection extends StatelessWidget {
         ),
         ..._buildRunnerMeta(device, thisDeviceId, runner),
       ],
-      end: device.id == thisDeviceId
+      end: isThisDevice
           ? null
           : AppButton.secondary(
-              label: _removeDeviceLabel,
-              onPressed: () => unawaited(
-                _removeDevice(
-                  context,
-                  device: device,
-                  workspaceId: workspaceId,
-                ),
-              ),
+              label: removal.label,
+              onPressed: removal.onSelected,
             ),
-      onTap: runner == null
-          ? null
-          : () => navigation.openRoute(RunnerDetailRoute(device.id)),
+      onTap: runner == null ? null : () => navigation.openRoute(runnerPage),
+      menuActions: <ItemAction>[
+        if (runner != null)
+          buildRouteAction(
+            label: openItemLabel,
+            navigation: navigation,
+            route: runnerPage,
+          ),
+        if (!isThisDevice) removal,
+      ],
     );
   }
 

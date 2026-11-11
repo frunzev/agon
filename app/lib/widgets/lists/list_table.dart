@@ -4,6 +4,7 @@ import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
+import 'package:agent_orchestration/widgets/lists/item_actions_menu.dart';
 import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/word_safe_box.dart';
@@ -104,10 +105,9 @@ class ListTable extends StatelessWidget {
 
     final List<Widget> placedCells = <Widget>[
       for (int index = 0; index < cells.length; index += 1)
-        TableRowInkWell(
-          onTap: row.onTap,
-          mouseCursor: WidgetStateMouseCursor.clickable,
-          child: Align(
+        _buildCell(
+          row,
+          Align(
             alignment: columns[index].cellAlignment,
             child: Padding(
               padding: rowPadding,
@@ -116,16 +116,23 @@ class ListTable extends StatelessWidget {
           ),
         ),
     ];
-    final Widget spacer = TableRowInkWell(
-      onTap: row.onTap,
-      mouseCursor: WidgetStateMouseCursor.clickable,
-      child: const SizedBox.shrink(),
-    );
+    final Widget spacer = _buildCell(row, const SizedBox.shrink());
 
     return TableRow(
       key: row.key,
       decoration: buildRowDecoration(row.emphasis),
       children: _surroundWithSpacers(placedCells, spacer),
+    );
+  }
+
+  Widget _buildCell(ListRowData row, Widget content) {
+    return ItemActionsMenuRegion(
+      actions: row.menuActions,
+      child: TableRowInkWell(
+        onTap: row.onTap,
+        mouseCursor: WidgetStateMouseCursor.clickable,
+        child: content,
+      ),
     );
   }
 

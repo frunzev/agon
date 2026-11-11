@@ -14,6 +14,8 @@ import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/presentation/scope_text.dart';
 import 'package:agent_orchestration/screens/rules.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
+import 'package:agent_orchestration/screens/shared/deletion_prompts.dart';
+import 'package:agent_orchestration/screens/shared/item_actions.dart';
 import 'package:agent_orchestration/screens/shared/scope_catalog_lookup.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -24,6 +26,7 @@ import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
 import 'package:agent_orchestration/widgets/forms/switch_field.dart';
 import 'package:agent_orchestration/widgets/label_chip.dart';
+import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
@@ -131,6 +134,8 @@ class RulesScreen extends StatelessWidget {
     Rule rule,
     ScopeCatalog catalog,
   ) {
+    final RuleDetailRoute rulePage = RuleDetailRoute(rule.id);
+
     return ListRowData(
       key: ValueKey<RuleId>(rule.id),
       main: Column(
@@ -149,7 +154,24 @@ class RulesScreen extends StatelessWidget {
         onChanged: (bool isEnabled) =>
             unawaited(_switchRule(context, rule: rule, isEnabled: isEnabled)),
       ),
-      onTap: () => navigation.openRoute(RuleDetailRoute(rule.id)),
+      onTap: () => navigation.openRoute(rulePage),
+      menuActions: <ItemAction>[
+        buildRouteAction(
+          label: openItemLabel,
+          navigation: navigation,
+          route: rulePage,
+        ),
+        buildRouteAction(
+          label: editItemLabel,
+          navigation: navigation,
+          route: EditRuleRoute(rule.id),
+        ),
+        buildDeletionAction(
+          context: context,
+          prompt: describeRuleDeletion(rule),
+          deleteRecord: () => ruleRepository.deleteRule(rule.id),
+        ),
+      ],
     );
   }
 

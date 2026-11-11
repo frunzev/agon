@@ -9,6 +9,7 @@ import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/presentation/runner_target_text.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/screens/shared/status_labels.dart';
+import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
@@ -57,6 +58,7 @@ ListRowData buildTaskRow({
   required DeviceNames deviceNames,
   required DateTime now,
   required VoidCallback onTap,
+  required List<ItemAction> menuActions,
 }) {
   final String started = latestRun == null
       ? _notStartedYet
@@ -91,5 +93,6 @@ ListRowData buildTaskRow({
       keptBranches: keptBranches,
     ),
     onTap: onTap,
+    menuActions: menuActions,
   );
 }

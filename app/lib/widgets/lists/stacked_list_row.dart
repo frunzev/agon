@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/widgets/lists/item_actions_menu.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 
 class StackedListRow extends StatelessWidget {
@@ -11,7 +12,7 @@ class StackedListRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    final Widget card = InkWell(
       onTap: row.onTap,
       mouseCursor: WidgetStateMouseCursor.clickable,
       child: Container(
@@ -40,6 +41,8 @@ class StackedListRow extends StatelessWidget {
         ),
       ),
     );
+
+    return ItemActionsMenuRegion(actions: row.menuActions, child: card);
   }
 
   Widget _buildMainAndEnd(BuildContext context, BoxConstraints constraints) {

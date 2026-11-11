@@ -8,6 +8,8 @@ import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/screens/projects.dart';
+import 'package:agent_orchestration/screens/shared/deletion_prompts.dart';
+import 'package:agent_orchestration/screens/shared/item_actions.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
@@ -15,6 +17,7 @@ import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
+import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
@@ -92,7 +95,8 @@ class ProjectsScreen extends StatelessWidget {
         ResponsiveList(
           columns: buildStandardColumns(_columnLabels),
           rows: <ListRowData>[
-            for (final Project project in projects) _buildRow(project),
+            for (final Project project in projects)
+              _buildRow(context, project),
           ],
         ),
       ],
@@ -130,7 +134,9 @@ class ProjectsScreen extends StatelessWidget {
     );
   }
 
-  ListRowData _buildRow(Project project) {
+  ListRowData _buildRow(BuildContext context, Project project) {
+    final ProjectRoute projectPage = ProjectRoute(project.id);
+
     return buildProjectRow(
       project: project,
       work: collectProjectWork(
@@ -139,7 +145,19 @@ class ProjectsScreen extends StatelessWidget {
         listRuns: taskRepository.listRuns,
       ),
       now: clock.now(),
-      onTap: () => navigation.openRoute(ProjectRoute(project.id)),
+      onTap: () => navigation.openRoute(projectPage),
+      menuActions: <ItemAction>[
+        buildRouteAction(
+          label: openItemLabel,
+          navigation: navigation,
+          route: projectPage,
+        ),
+        buildDeletionAction(
+          context: context,
+          prompt: describeProjectDeletion(project),
+          deleteRecord: () => projectRepository.deleteProject(project.id),
+        ),
+      ],
     );
   }
 }

@@ -23,6 +23,7 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_dialog.dart';
+import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
@@ -128,6 +129,12 @@ class AllDevicesSection extends StatelessWidget {
       device.workspaces,
       catalog,
     );
+    final bool isThisDevice = device.id == thisDeviceId;
+    final ItemAction revocation = ItemAction(
+      label: _revokeLabel,
+      onSelected: () =>
+          unawaited(_reviewRevoke(context, device, workspaceNames)),
+    );
 
     return ListRowData(
       key: ValueKey<DeviceId>(device.id),
@@ -158,13 +165,13 @@ class AllDevicesSection extends StatelessWidget {
           ),
         ),
       ],
-      end: device.id == thisDeviceId
+      end: isThisDevice
           ? null
           : AppButton.secondary(
-              label: _revokeLabel,
-              onPressed: () =>
-                  unawaited(_reviewRevoke(context, device, workspaceNames)),
+              label: revocation.label,
+              onPressed: revocation.onSelected,
             ),
+      menuActions: <ItemAction>[if (!isThisDevice) revocation],
     );
   }
 

@@ -21,6 +21,10 @@ ThemeData buildAppTheme() {
   const BorderRadius controlRadius = BorderRadius.all(
     Radius.circular(AppRadii.control),
   );
+  const RoundedRectangleBorder raisedPanelShape = RoundedRectangleBorder(
+    borderRadius: controlRadius,
+    side: BorderSide(color: AppColors.lineStrong),
+  );
 
   final InputDecorationThemeData inputDecorationTheme =
       InputDecorationThemeData(
@@ -70,6 +74,25 @@ ThemeData buildAppTheme() {
     inputDecorationTheme: inputDecorationTheme,
     textSelectionTheme: const TextSelectionThemeData(
       cursorColor: AppColors.action,
+    ),
+    popupMenuTheme: const PopupMenuThemeData(
+      color: AppColors.raised,
+      surfaceTintColor: AppColors.transparent,
+      elevation: 0,
+      shape: raisedPanelShape,
+      menuPadding: EdgeInsets.all(AppSpacing.space1),
+      labelTextStyle: WidgetStatePropertyAll<TextStyle>(AppTextStyles.small),
+    ),
+    tooltipTheme: const TooltipThemeData(
+      decoration: ShapeDecoration(
+        color: AppColors.raised,
+        shape: raisedPanelShape,
+      ),
+      textStyle: AppTextStyles.small,
+      padding: EdgeInsets.symmetric(
+        horizontal: AppSpacing.space2,
+        vertical: AppSpacing.space1,
+      ),
     ),
   );
 }

@@ -1,8 +1,9 @@
+mod frame_sequences;
 mod link_support;
 
+use frame_sequences::{FrameSequence, arbitrary_frame_sequence};
 use link_support::{
-    FrameSequence, SecretKeyBytes, arbitrary_frame_sequence, build_runtime,
-    local_configuration, localhost_address_of,
+    SecretKeyBytes, build_runtime, local_configuration, localhost_address_of,
 };
 use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use orchestration_p2p::peer_error::PeerError;

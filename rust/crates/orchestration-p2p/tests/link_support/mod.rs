@@ -4,13 +4,8 @@ use orchestration_p2p::peer_address::PeerAddress;
 use orchestration_p2p::peer_configuration::{
     PeerConfiguration, RelayChoice, SECRET_KEY_LENGTH,
 };
-use proptest::prelude::*;
 use tokio::runtime::{Builder, Runtime};
 
-const PAYLOAD_SIZE_LIMIT: usize = 4096;
-const FRAME_COUNT_LIMIT: usize = 24;
-
-pub type FrameSequence = Vec<Vec<u8>>;
 pub type SecretKeyBytes = [u8; SECRET_KEY_LENGTH];
 
 pub fn local_configuration(secret_key: SecretKeyBytes) -> PeerConfiguration {
@@ -22,11 +17,6 @@ pub fn local_configuration(secret_key: SecretKeyBytes) -> PeerConfiguration {
 
 pub fn build_runtime() -> Result<Runtime, std::io::Error> {
     Builder::new_multi_thread().enable_all().build()
-}
-
-pub fn arbitrary_frame_sequence() -> impl Strategy<Value = FrameSequence> {
-    let payload = prop::collection::vec(any::<u8>(), 0..PAYLOAD_SIZE_LIMIT);
-    prop::collection::vec(payload, 0..FRAME_COUNT_LIMIT)
 }
 
 pub fn localhost_address_of(peer_address: PeerAddress) -> PeerAddress {

@@ -1,9 +1,10 @@
+mod frame_sequences;
 mod link_support;
 
 use iroh::SecretKey;
+use frame_sequences::{FrameSequence, arbitrary_frame_sequence};
 use link_support::{
-    FrameSequence, SecretKeyBytes, arbitrary_frame_sequence, build_runtime,
-    local_configuration, localhost_address_of,
+    SecretKeyBytes, build_runtime, local_configuration, localhost_address_of,
 };
 use orchestration_core::device::RunnerLink;
 use orchestration_p2p::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;

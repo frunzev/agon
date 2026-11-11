@@ -1,9 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
+
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:agent_orchestration/widgets/lists/item_action.dart';
-import 'package:flutter/material.dart';
 
 const double _menuMinimumWidth = AppSpacing.space8 * 3;
 const EdgeInsets _entryPadding = EdgeInsets.symmetric(

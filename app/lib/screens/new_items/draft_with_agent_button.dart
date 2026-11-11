@@ -1,6 +1,7 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
-import 'package:flutter/widgets.dart';
 
 const String draftWithAgentLabel = 'Draft with an agent';
 

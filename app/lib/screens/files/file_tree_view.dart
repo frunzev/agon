@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
@@ -12,7 +14,6 @@ import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
-import 'package:flutter/material.dart';
 
 const String _rootFolder = '';
 const double _expandedTurns = 0.25;

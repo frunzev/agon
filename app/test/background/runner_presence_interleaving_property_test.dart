@@ -1,8 +1,9 @@
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/background/runner_presence.dart';
 import 'package:agent_orchestration/data/models/device.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import '../support/recording_runner_presence.dart';

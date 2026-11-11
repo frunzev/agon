@@ -1,6 +1,7 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
-import 'package:flutter/foundation.dart';
 
 abstract interface class ProjectRepository implements Listenable {
   List<Project> listProjects(WorkspaceId workspaceId);

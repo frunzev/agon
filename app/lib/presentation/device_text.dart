@@ -1,10 +1,11 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
-import 'package:flutter/foundation.dart';
 
 const Duration _presentWithin = Duration(minutes: 1);
 const String _thisDeviceLabel = 'This device';

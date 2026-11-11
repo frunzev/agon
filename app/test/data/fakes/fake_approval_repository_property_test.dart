@@ -1,9 +1,10 @@
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/list_copy_properties.dart';
 import '../../support/random_inputs.dart';

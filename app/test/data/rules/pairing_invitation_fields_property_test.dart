@@ -1,8 +1,9 @@
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/rules/pairing_invitation.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'pairing_invitation_test.dart' show randomInvitation;

@@ -1,7 +1,8 @@
-import 'package:agent_orchestration/theme/app_colors.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:flutter/widgets.dart';
 import 'package:markdown/markdown.dart' as markdown;
+
+import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_typography.dart';
 
 const String _softLineBreak = '\n';
 const String _space = ' ';

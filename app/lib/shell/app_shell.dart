@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -8,7 +10,6 @@ import 'package:agent_orchestration/shell/route_pages.dart';
 import 'package:agent_orchestration/shell/side_rail.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/windows/run_window_opener.dart';
-import 'package:flutter/material.dart';
 
 const String accountLoadingText = 'Loading your account…';
 

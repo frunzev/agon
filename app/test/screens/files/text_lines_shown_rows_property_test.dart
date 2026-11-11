@@ -1,9 +1,10 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/screens/files/code_view.dart';
-import 'package:agent_orchestration/screens/files/text_lines.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:agent_orchestration/screens/files/code_view.dart';
+import 'package:agent_orchestration/screens/files/text_lines.dart';
 
 import '../../support/random_inputs.dart';
 import 'shown_code_lines.dart';

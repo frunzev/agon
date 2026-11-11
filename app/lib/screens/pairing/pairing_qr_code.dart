@@ -1,9 +1,10 @@
+import 'package:flutter/widgets.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/rules/pairing_invitation.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:flutter/widgets.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 const double _qrCodeExtent = 192;
 

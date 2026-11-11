@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/models/task.dart';
@@ -8,7 +10,6 @@ import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/rules/schedule_rules.dart';
 import 'package:agent_orchestration/data/rules/schedule_time_zone.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart' show randomJobSchedule;

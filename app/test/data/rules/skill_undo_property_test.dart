@@ -1,9 +1,10 @@
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/skill_change.dart';
 import 'package:agent_orchestration/data/rules/skill_undo.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../fakes/support/skill_inputs.dart';

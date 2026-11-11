@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -8,7 +10,6 @@ import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/runner_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
-import 'package:flutter/foundation.dart';
 
 const String _runnerKind = 'runner';
 const String _notARunnerProblem = 'this device cannot run tasks';

@@ -1,10 +1,11 @@
+import 'package:flutter/material.dart';
+
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
-import 'package:flutter/material.dart';
 
 const double _pressedFillDarkening = 0.1;
 const Color _darkeningColor = Color(0xFF000000);

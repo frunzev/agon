@@ -1,9 +1,10 @@
 import 'dart:ffi';
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/bridge/native/native_library_opening.dart';
 import 'package:agent_orchestration/bridge/native/node_entry_point.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/hostile_texts.dart';

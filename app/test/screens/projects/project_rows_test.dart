@@ -1,5 +1,8 @@
 import 'dart:math';
 
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/gallery/gallery_library.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
@@ -14,8 +17,6 @@ import 'package:agent_orchestration/data/rules/scope_rules.dart';
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 

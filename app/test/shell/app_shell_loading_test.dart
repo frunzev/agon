@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
@@ -7,7 +9,6 @@ import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_shell.dart';
 import 'package:agent_orchestration/shell/side_rail.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../bridge/support/node_json_primitives.dart';
 import '../bridge/support/random_catalog_json.dart';

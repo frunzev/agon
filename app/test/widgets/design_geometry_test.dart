@@ -1,5 +1,8 @@
 import 'dart:math';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
@@ -12,8 +15,6 @@ import 'package:agent_orchestration/widgets/log_block.dart';
 import 'package:agent_orchestration/widgets/route_line.dart';
 import 'package:agent_orchestration/widgets/route_line_painter.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import '../support/shown_text_metrics.dart';

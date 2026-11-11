@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:agent_orchestration/data/folder_picker.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/device.dart';
@@ -10,7 +12,6 @@ import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/rules/local_folder_address.dart';
 import 'package:agent_orchestration/screens/projects/agent_access_choices.dart';
 import 'package:agent_orchestration/screens/projects/project_repositories_editor.dart';
-import 'package:flutter/foundation.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/random_repository_addresses.dart';

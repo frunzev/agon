@@ -1,10 +1,11 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/rules/device_roles.dart';
 import 'package:agent_orchestration/data/rules/naming.dart';
 import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
 import 'package:agent_orchestration/screens/setup/server_hosting.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 const String _sampleDeviceName = 'air-laptop';
 

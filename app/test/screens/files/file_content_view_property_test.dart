@@ -1,5 +1,8 @@
 import 'dart:math';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/gallery/gallery_file_texts.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/screens/files/code_view.dart';
@@ -10,8 +13,6 @@ import 'package:agent_orchestration/screens/files/file_text.dart';
 import 'package:agent_orchestration/screens/files/markdown_view.dart';
 import 'package:agent_orchestration/screens/files/repository_file_paths.dart';
 import 'package:agent_orchestration/screens/files/unavailable_preview.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';

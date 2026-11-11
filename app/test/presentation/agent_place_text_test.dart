@@ -1,6 +1,7 @@
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/presentation/agent_place_text.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('test_describe_agent_place_title_property_every_place_is_distinct', () {

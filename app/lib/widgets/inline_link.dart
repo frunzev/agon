@@ -1,5 +1,6 @@
-import 'package:agent_orchestration/widgets/clickable.dart';
 import 'package:flutter/widgets.dart';
+
+import 'package:agent_orchestration/widgets/clickable.dart';
 
 const TextStyle _linkStyle = TextStyle(decoration: TextDecoration.underline);
 

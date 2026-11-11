@@ -1,7 +1,8 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/bridge/commands/account_commands.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:agent_orchestration/bridge/commands/account_commands.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/random_wire_numbers.dart';

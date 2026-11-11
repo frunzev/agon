@@ -1,9 +1,10 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/widgets/dot_grid_background.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/widgets/dot_grid_background.dart';
 
 import '../support/random_inputs.dart';
 

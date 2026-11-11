@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/bridge/codecs/workflow_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
@@ -10,7 +12,6 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/models/workflow_draft.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/simulated_workflow_node.dart';

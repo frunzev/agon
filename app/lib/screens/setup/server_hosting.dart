@@ -1,6 +1,7 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
-import 'package:flutter/foundation.dart';
 
 const String firstWorkspaceName = 'personal';
 

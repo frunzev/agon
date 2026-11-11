@@ -1,7 +1,8 @@
+import 'package:flutter/material.dart';
+
 import 'package:agent_orchestration/theme/dense_text_scaler.dart';
 import 'package:agent_orchestration/theme/field_padding.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
-import 'package:flutter/material.dart';
 
 Widget applyLayoutDensity(BuildContext context, Widget? child) {
   if (child == null) {

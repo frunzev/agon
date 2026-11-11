@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/bridge/codecs/account_values.dart';
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart';
 import 'package:agent_orchestration/bridge/codecs/change_values.dart';
@@ -16,7 +18,6 @@ import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/bridge/node/node_lifecycle.dart';
 import 'package:agent_orchestration/bridge/node/node_start_configuration.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import 'support/all_command_shapes.dart';

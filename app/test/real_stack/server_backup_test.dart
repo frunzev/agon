@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/pairing_values.dart' as node;
 import 'package:agent_orchestration/bridge/commands/account_commands.dart'
@@ -8,7 +10,6 @@ import 'package:agent_orchestration/bridge/commands/pairing_commands.dart'
     as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/widgets/forms/switch_field.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../bridge/support/local_orchestration_server.dart';
 import '../support/server_group_repositories.dart';

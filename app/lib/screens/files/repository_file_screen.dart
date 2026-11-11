@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/data/repository/file_repository.dart';
@@ -23,8 +26,6 @@ import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/widgets/split_layout.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 const String copyPathLabel = 'Copy path';
 

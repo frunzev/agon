@@ -1,5 +1,8 @@
 import 'dart:math';
 
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -9,8 +12,6 @@ import 'package:agent_orchestration/shell/bottom_tabs.dart';
 import 'package:agent_orchestration/shell/side_rail.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/random_inputs.dart';

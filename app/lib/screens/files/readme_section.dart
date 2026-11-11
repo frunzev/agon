@@ -1,10 +1,11 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/screens/files/file_content_view.dart';
 import 'package:agent_orchestration/screens/files/file_sizes.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
-import 'package:flutter/widgets.dart';
 
 const String _readmeName = 'readme.md';
 

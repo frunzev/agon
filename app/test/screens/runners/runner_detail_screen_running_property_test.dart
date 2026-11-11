@@ -1,5 +1,8 @@
 import 'dart:math';
 
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
@@ -7,8 +10,6 @@ import 'package:agent_orchestration/presentation/doer_text.dart';
 import 'package:agent_orchestration/screens/runners/running_steps.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';

@@ -1,8 +1,9 @@
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/bridge/codecs/item_draft_values.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/item_draft_command_shapes.dart';

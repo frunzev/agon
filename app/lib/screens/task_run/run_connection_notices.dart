@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -7,7 +9,6 @@ import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/screens/shared/runner_link_route.dart';
 import 'package:agent_orchestration/widgets/notice_banner.dart';
-import 'package:flutter/widgets.dart';
 
 bool _showsRunnerLink({
   required Run run,

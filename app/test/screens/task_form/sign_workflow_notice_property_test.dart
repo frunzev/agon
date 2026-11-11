@@ -1,5 +1,8 @@
 import 'dart:math';
 
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/gallery/gallery_library.dart';
@@ -13,8 +16,6 @@ import 'package:agent_orchestration/screens/task_form/sign_workflow_notice.dart'
 import 'package:agent_orchestration/screens/task_form/task_form_options.dart';
 import 'package:agent_orchestration/screens/task_form/workflow_to_sign.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../presentation/support/plain_shown_text.dart';

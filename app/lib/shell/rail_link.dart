@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
@@ -5,7 +7,6 @@ import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/count_badge.dart';
 import 'package:agent_orchestration/widgets/selection.dart';
-import 'package:flutter/material.dart';
 
 class RailLink extends StatelessWidget {
   const RailLink({

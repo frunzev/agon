@@ -1,8 +1,9 @@
+import 'package:flutter/rendering.dart';
+
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/icons/icon_path_parser.dart';
 import 'package:agent_orchestration/icons/icon_shape.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:flutter/rendering.dart';
 
 final class AppIconPainter extends CustomPainter {
   const AppIconPainter({required this.kind, required this.color});

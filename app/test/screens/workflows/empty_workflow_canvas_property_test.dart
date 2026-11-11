@@ -1,9 +1,10 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/screens/new_items/draft_with_agent_button.dart';
-import 'package:agent_orchestration/screens/workflows/empty_workflow_canvas.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:agent_orchestration/screens/new_items/draft_with_agent_button.dart';
+import 'package:agent_orchestration/screens/workflows/empty_workflow_canvas.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';

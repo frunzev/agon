@@ -1,8 +1,9 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/models/run.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:agent_orchestration/data/models/run.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/run_steps_section_scenes.dart';

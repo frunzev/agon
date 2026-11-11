@@ -1,10 +1,11 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/data/models/workflow_draft.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:flutter/foundation.dart';
 
 part 'setup_routes.dart';
 

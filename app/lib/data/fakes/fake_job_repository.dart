@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/fakes/fake_task_lookups.dart';
@@ -6,7 +8,6 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/job_repository.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/rules/task_titles.dart';
-import 'package:flutter/foundation.dart';
 
 const String _jobKind = 'job';
 const String _createdJobPrefix = 'created-job-';

@@ -1,7 +1,8 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:agent_orchestration/data/node_backed.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/finished_local_change.dart';

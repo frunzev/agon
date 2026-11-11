@@ -1,6 +1,7 @@
+import 'package:flutter/rendering.dart';
+
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:flutter/rendering.dart';
 
 const double _endDotRadius = 2.8;
 const double _endDotInset = AppSpacing.space1;

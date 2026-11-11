@@ -1,9 +1,10 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:flutter/foundation.dart';
 
 @immutable
 sealed class TaskDoer {

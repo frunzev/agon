@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/models/workflow_draft.dart';
 import 'package:agent_orchestration/data/node_backed/background_node_work.dart';
@@ -20,7 +22,6 @@ import 'package:agent_orchestration/widgets/compact_page_header.dart';
 import 'package:agent_orchestration/widgets/notice_banner.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
-import 'package:flutter/widgets.dart';
 
 const String draftFailedTitle = 'The draft did not finish';
 const String stopFailedTitle = 'The drafting did not stop';

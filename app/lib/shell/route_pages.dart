@@ -1,10 +1,11 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/deleted_record_guard.dart';
 import 'package:agent_orchestration/shell/rising_page.dart';
 import 'package:agent_orchestration/windows/run_window_opener.dart';
-import 'package:flutter/widgets.dart';
 
 List<Page<Object?>> buildRoutePages({
   required List<AppRoute> routes,

@@ -1,6 +1,7 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/workspace_choice_store.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 const String _chosenWorkspaceKey = 'chosen_workspace_id';
 

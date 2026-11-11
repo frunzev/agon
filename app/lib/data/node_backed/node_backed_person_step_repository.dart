@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/person_step_values.dart'
     as node;
@@ -10,7 +12,6 @@ import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/person_step_repository.dart';
 import 'package:agent_orchestration/data/rules/person_answers.dart';
-import 'package:flutter/foundation.dart';
 
 final class NodeBackedPersonStepRepository extends ChangeNotifier
     implements PersonStepRepository, NodeSynchronized {

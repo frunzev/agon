@@ -1,8 +1,9 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/agent_place_text.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/notice_banner.dart';
-import 'package:flutter/widgets.dart';
 
 class RunnerProblemBanner extends StatelessWidget {
   const RunnerProblemBanner({

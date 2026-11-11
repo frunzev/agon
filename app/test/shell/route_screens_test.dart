@@ -1,5 +1,8 @@
 import 'dart:math';
 
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_files.dart';
@@ -21,8 +24,6 @@ import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/route_screens.dart';
 import 'package:agent_orchestration/shell/section_route_screens.dart';
 import 'package:agent_orchestration/shell/task_route_screens.dart';
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import '../support/sample_records.dart';

@@ -1,3 +1,5 @@
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/bridge/codecs/approval_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
@@ -13,7 +15,6 @@ import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/memory_workspace_choice_store.dart';
 import 'support/host_account_harness.dart';

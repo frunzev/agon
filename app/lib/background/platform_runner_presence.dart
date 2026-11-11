@@ -1,10 +1,11 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
+
 import 'package:agent_orchestration/background/channel_presence.dart';
 import 'package:agent_orchestration/background/runner_presence.dart';
 import 'package:agent_orchestration/background/xdg_autostart_login_item.dart';
 import 'package:agent_orchestration/storage/shared_preferences_start_at_login_choice_store.dart';
-import 'package:flutter/services.dart';
 
 const MethodChannel _runnerPresenceChannel = MethodChannel(
   runnerPresenceChannelName,

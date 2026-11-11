@@ -1,10 +1,11 @@
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart' as node;
 import 'package:agent_orchestration/bridge/node/runner_settings.dart' as node;
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../../bridge/support/hostile_texts.dart';
 import '../../../bridge/support/node_wire_names.dart';

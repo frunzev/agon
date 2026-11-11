@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/background/runner_presence.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/widgets/forms/switch_field.dart';
@@ -8,7 +10,6 @@ import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
-import 'package:flutter/widgets.dart';
 
 typedef _StartAtLoginChange = Future<void> Function();
 

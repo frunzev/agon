@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
+
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/models/project.dart';
@@ -26,7 +28,6 @@ import 'package:agent_orchestration/widgets/forms/tag_input_field.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
-import 'package:flutter/material.dart';
 
 const String _approveLabel = 'Approve';
 const String _rejectLabel = 'Reject';

@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
@@ -17,7 +19,6 @@ import 'package:agent_orchestration/widgets/forms/select_entry.dart';
 import 'package:agent_orchestration/widgets/forms/select_field.dart';
 import 'package:agent_orchestration/widgets/forms/tag_input_field.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
-import 'package:flutter/material.dart';
 
 const String fillInWithAgentLabel = 'Fill in with agent';
 const int _taskMinimumLines = 4;

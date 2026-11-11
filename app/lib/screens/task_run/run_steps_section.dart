@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
@@ -16,7 +18,6 @@ import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/lists/stacked_list_row.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
-import 'package:flutter/widgets.dart';
 
 const String _separator = ' · ';
 const BoxDecoration _stepListTopBorder = BoxDecoration(

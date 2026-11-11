@@ -1,6 +1,7 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:flutter/foundation.dart';
 
 typedef RouteAdmission = bool Function(AppRoute route);
 

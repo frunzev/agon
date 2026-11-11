@@ -1,6 +1,7 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
-import 'package:flutter/widgets.dart';
 
 class MutedNote extends StatelessWidget {
   const MutedNote(this.text, {super.key});

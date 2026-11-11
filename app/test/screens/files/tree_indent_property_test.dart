@@ -1,8 +1,9 @@
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/screens/files/tree_indent.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';

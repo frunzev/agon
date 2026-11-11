@@ -1,5 +1,6 @@
-import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:flutter/widgets.dart';
+
+import 'package:agent_orchestration/theme/app_spacing.dart';
 
 const double _cursorWidthShare = 0.5;
 const double _cursorHeightShare = 1.1;

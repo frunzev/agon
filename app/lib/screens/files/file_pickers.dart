@@ -1,10 +1,11 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 import 'package:agent_orchestration/widgets/forms/select_entry.dart';
 import 'package:agent_orchestration/widgets/forms/select_field.dart';
-import 'package:flutter/widgets.dart';
 
 const String repositoryPickerLabel = 'Repository';
 const String branchPickerLabel = 'Branch';

@@ -1,10 +1,11 @@
+import 'package:flutter/material.dart';
+
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 import 'package:agent_orchestration/widgets/selection.dart';
-import 'package:flutter/material.dart';
 
 class TabStrip extends StatelessWidget {
   const TabStrip({

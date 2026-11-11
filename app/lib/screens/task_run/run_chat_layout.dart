@@ -1,10 +1,11 @@
 import 'dart:math';
 
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/theme/page_metrics.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
-import 'package:flutter/widgets.dart';
 
 const double _topAreaHeightShare = 0.4;
 const double _stepsPanelWidthShare = 0.4;

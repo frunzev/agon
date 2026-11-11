@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/repository/job_repository.dart';
@@ -26,7 +28,6 @@ import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
-import 'package:flutter/widgets.dart';
 
 const List<String> _columnLabels = <String>[
   'Skill',

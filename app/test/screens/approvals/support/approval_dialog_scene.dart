@@ -1,7 +1,8 @@
-import 'package:agent_orchestration/data/models/approval.dart';
-import 'package:agent_orchestration/widgets/app_dialog.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:agent_orchestration/data/models/approval.dart';
+import 'package:agent_orchestration/widgets/app_dialog.dart';
 
 import 'random_approval_requests.dart';
 

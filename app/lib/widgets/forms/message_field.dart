@@ -1,6 +1,7 @@
-import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
+import 'package:agent_orchestration/theme/layout_density.dart';
 
 const int messageFieldMaximumLines = 8;
 

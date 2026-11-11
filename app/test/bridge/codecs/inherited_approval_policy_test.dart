@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/bridge/codecs/approval_values.dart';
 import 'package:agent_orchestration/bridge/codecs/item_draft_values.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
@@ -9,7 +11,6 @@ import 'package:agent_orchestration/bridge/codecs/workspace_values.dart';
 import 'package:agent_orchestration/bridge/commands/device_commands.dart';
 import 'package:agent_orchestration/bridge/commands/project_commands.dart';
 import 'package:agent_orchestration/bridge/commands/task_commands.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/item_draft_command_shapes.dart';

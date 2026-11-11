@@ -1,7 +1,8 @@
+import 'package:flutter/material.dart';
+
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
-import 'package:flutter/material.dart';
 
 ButtonStyle buildQuietLinkStyle(BuildContext context) {
   final TextStyle labelStyle = DefaultTextStyle.of(context).style

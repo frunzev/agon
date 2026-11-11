@@ -1,10 +1,11 @@
 import 'dart:math';
 
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/models/tool_activity.dart';
 import 'package:agent_orchestration/screens/chat/file_change_view.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/long_tool_texts.dart';

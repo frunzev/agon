@@ -1,3 +1,6 @@
+import 'package:flutter/widgets.dart';
+import 'package:markdown/markdown.dart' as markdown;
+
 import 'package:agent_orchestration/screens/files/markdown_spans.dart';
 import 'package:agent_orchestration/screens/files/markdown_tables.dart';
 import 'package:agent_orchestration/screens/files/text_lines.dart';
@@ -6,8 +9,6 @@ import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
-import 'package:flutter/widgets.dart';
-import 'package:markdown/markdown.dart' as markdown;
 
 const String _bulletMarker = '•';
 const String _uncheckedMarker = '☐';

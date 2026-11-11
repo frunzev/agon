@@ -1,6 +1,7 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
-import 'package:flutter/widgets.dart';
 
 class PanelHeading extends StatelessWidget {
   const PanelHeading({required this.title, required this.onDone, super.key});

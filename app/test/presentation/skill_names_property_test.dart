@@ -1,11 +1,12 @@
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/skill_change.dart';
 import 'package:agent_orchestration/presentation/skill_names.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../bridge/support/node_json_primitives.dart';
 import '../support/random_inputs.dart';

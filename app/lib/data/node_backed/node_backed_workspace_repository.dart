@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
@@ -27,7 +29,6 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/naming.dart';
 import 'package:agent_orchestration/data/workspace_choice_store.dart';
-import 'package:flutter/foundation.dart';
 
 const String _workspaceKind = 'workspace';
 const Set<node.ChangeArea> _workspaceAreas = <node.ChangeArea>{

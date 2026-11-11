@@ -1,10 +1,11 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 import 'package:agent_orchestration/screens/workflow_builder/canvas_drags.dart';
-import 'package:flutter/gestures.dart';
-import 'package:flutter/widgets.dart';
 
 typedef AgentMoved = void Function(
   WorkflowAgentId agentId,

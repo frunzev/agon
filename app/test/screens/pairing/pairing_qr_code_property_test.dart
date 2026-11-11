@@ -1,12 +1,13 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/models/pairing.dart';
-import 'package:agent_orchestration/data/rules/pairing_invitation.dart';
-import 'package:agent_orchestration/screens/pairing/pairing_qr_code.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+
+import 'package:agent_orchestration/data/models/pairing.dart';
+import 'package:agent_orchestration/data/rules/pairing_invitation.dart';
+import 'package:agent_orchestration/screens/pairing/pairing_qr_code.dart';
 
 import '../../data/rules/pairing_invitation_test.dart' show randomInvitation;
 import '../../support/random_inputs.dart';

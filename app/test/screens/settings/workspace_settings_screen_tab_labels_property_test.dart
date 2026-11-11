@@ -1,8 +1,9 @@
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/presentation/approval_policy_text.dart';
 import 'package:agent_orchestration/screens/settings.dart';
 import 'package:agent_orchestration/widgets/tab_strip.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/settings_screen_harness.dart';

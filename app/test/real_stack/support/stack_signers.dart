@@ -1,3 +1,5 @@
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/pairing_values.dart' as node;
 import 'package:agent_orchestration/bridge/commands/device_commands.dart'
@@ -5,7 +7,6 @@ import 'package:agent_orchestration/bridge/commands/device_commands.dart'
 import 'package:agent_orchestration/bridge/commands/pairing_commands.dart'
     as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import 'real_stack.dart';
 import 'runner_device.dart';

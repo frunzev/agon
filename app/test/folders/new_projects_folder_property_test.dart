@@ -1,8 +1,9 @@
 import 'dart:io';
 import 'dart:math';
 
-import 'package:agent_orchestration/folders/new_projects_folder.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:agent_orchestration/folders/new_projects_folder.dart';
 
 import '../support/random_inputs.dart';
 

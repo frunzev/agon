@@ -1,5 +1,6 @@
-import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:flutter/widgets.dart';
+
+import 'package:agent_orchestration/theme/app_spacing.dart';
 
 final class ListColumn {
   ListColumn.flexible({required this.label, required double flex})

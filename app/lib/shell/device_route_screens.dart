@@ -1,5 +1,8 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
@@ -12,8 +15,6 @@ import 'package:agent_orchestration/screens/settings.dart';
 import 'package:agent_orchestration/screens/setup.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
 
 Widget buildSettingsScreen({
   required AppDependencies dependencies,

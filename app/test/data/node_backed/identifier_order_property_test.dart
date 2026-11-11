@@ -1,7 +1,8 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/node_backed/identifier_order.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:agent_orchestration/data/node_backed/identifier_order.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/identifier_ordered_records.dart';

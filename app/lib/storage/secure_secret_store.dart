@@ -1,5 +1,6 @@
-import 'package:agent_orchestration/data/secret_store.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import 'package:agent_orchestration/data/secret_store.dart';
 
 final class SecureSecretStore implements SecretStore {
   const SecureSecretStore({required FlutterSecureStorage storage})

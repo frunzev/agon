@@ -1,3 +1,5 @@
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_item_drafts.dart';
 import 'package:agent_orchestration/data/gallery/gallery_library.dart';
@@ -11,7 +13,6 @@ import 'package:agent_orchestration/data/rules/naming.dart';
 import 'package:agent_orchestration/data/rules/rule_titles.dart';
 import 'package:agent_orchestration/data/rules/scope_rules.dart';
 import 'package:agent_orchestration/data/rules/skill_names.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import 'support/gallery_records.dart';
 

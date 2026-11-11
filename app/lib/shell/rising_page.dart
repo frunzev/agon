@@ -1,6 +1,7 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:flutter/widgets.dart';
 
 const Curve _riseCurve = Curves.easeOut;
 const double _riseDistance = AppSpacing.space2;

@@ -1,7 +1,8 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/screens/files/tree_indent.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
-import 'package:flutter/widgets.dart';
 
 const String emptyBranchText = 'No files on this branch yet.';
 const String emptyFolderText = 'Empty folder';

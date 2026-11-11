@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/presentation/step_round_text.dart';
 import 'package:agent_orchestration/screens/shared/status_labels.dart';
@@ -6,7 +8,6 @@ import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/clickable.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
-import 'package:flutter/widgets.dart';
 
 const int _resultMaximumLines = 6;
 

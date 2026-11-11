@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
@@ -8,7 +10,6 @@ import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/screens/shared/scope_catalog_lookup.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/node_json_primitives.dart';
 import '../../support/fake_task_work_links.dart';

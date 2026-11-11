@@ -1,10 +1,11 @@
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
 import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/startup/forgotten_device_problem.dart';
 import 'package:agent_orchestration/startup/hosting_problem.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../bridge/support/hostile_texts.dart';
 import '../support/random_inputs.dart';

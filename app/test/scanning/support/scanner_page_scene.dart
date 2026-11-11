@@ -1,9 +1,10 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/scanning/camera_qr_code_scanner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+
+import 'package:agent_orchestration/scanning/camera_qr_code_scanner.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';

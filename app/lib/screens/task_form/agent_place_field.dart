@@ -1,9 +1,10 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/presentation/agent_place_text.dart';
 import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 import 'package:agent_orchestration/widgets/forms/select_entry.dart';
 import 'package:agent_orchestration/widgets/forms/select_field.dart';
-import 'package:flutter/widgets.dart';
 
 const List<AgentPlace> _shownPlaceOrder = <AgentPlace>[
   AgentPlace.localProcess,

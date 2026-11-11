@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
@@ -9,7 +11,6 @@ import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/blinking_cursor.dart';
 import 'package:agent_orchestration/widgets/log_block.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
-import 'package:flutter/widgets.dart';
 
 const double _userMessageWidthShare = 0.85;
 const String _editedPrefix = 'Edited ';

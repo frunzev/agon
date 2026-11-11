@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/models/workflow_draft.dart';
@@ -9,7 +11,6 @@ import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
-import 'package:flutter/widgets.dart';
 
 const String _listSeparator = ', ';
 const String _lastSeparator = ' and ';

@@ -1,15 +1,16 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'package:agent_orchestration/background/login_item.dart';
 import 'package:agent_orchestration/background/platform_runner_presence.dart';
 import 'package:agent_orchestration/background/runner_presence.dart';
 import 'package:agent_orchestration/background/xdg_autostart_login_item.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/rules/device_roles.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/random_inputs.dart';
 

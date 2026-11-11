@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
@@ -7,7 +9,6 @@ import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/presentation/runner_text.dart'
     hide describeRunnerSummary;
 import 'package:agent_orchestration/screens/devices/runner_notices.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';

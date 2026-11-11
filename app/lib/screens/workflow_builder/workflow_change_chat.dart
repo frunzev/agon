@@ -1,8 +1,9 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
-import 'package:flutter/foundation.dart';
 
 const String draftedWorkflowGreeting =
     'I drafted this from your description. Check each agent before you '

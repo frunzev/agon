@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
@@ -5,7 +7,6 @@ import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:agent_orchestration/widgets/forms/choice_tile_frame.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
-import 'package:flutter/material.dart';
 
 final class CheckChoiceOption<T> {
   const CheckChoiceOption({

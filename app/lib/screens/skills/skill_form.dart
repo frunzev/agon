@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
+
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
@@ -12,7 +14,6 @@ import 'package:agent_orchestration/theme/field_padding.dart';
 import 'package:agent_orchestration/widgets/forms/choice_list_field.dart';
 import 'package:agent_orchestration/widgets/forms/form_action.dart';
 import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
-import 'package:flutter/material.dart';
 
 const int _instructionsMinimumLines = 6;
 const int _instructionsMaximumLines = 16;

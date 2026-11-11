@@ -1,12 +1,13 @@
 import 'dart:math';
 
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/windows/app_window_list.dart';
 import 'package:agent_orchestration/windows/app_window_page.dart';
 import 'package:agent_orchestration/windows/open_app_window.dart';
 import 'package:agent_orchestration/windows/several_windows_support.dart';
 import 'package:agent_orchestration/windows/window_menu.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import '../support/recording_native_windows.dart';

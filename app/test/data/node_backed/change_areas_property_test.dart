@@ -1,8 +1,9 @@
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/random_account_json.dart';
 import '../../bridge/support/random_typed_values.dart';

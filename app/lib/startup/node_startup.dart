@@ -1,8 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:agent_orchestration/startup/node_app_start.dart';
 import 'package:agent_orchestration/startup/startup_stage.dart';
-import 'package:flutter/foundation.dart';
 
 typedef AppStart = Future<StartedApp> Function();
 

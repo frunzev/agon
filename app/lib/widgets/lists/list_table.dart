@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
@@ -6,7 +8,6 @@ import 'package:agent_orchestration/widgets/lists/item_actions_menu.dart';
 import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/word_safe_box.dart';
-import 'package:flutter/material.dart';
 
 const double _rowStartInset = AppSpacing.space3 + AppBorders.selected;
 const double _rowEndInset = AppSpacing.space3;

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
@@ -24,7 +26,6 @@ import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/folders/folder_picker_choice.dart';
 import 'package:agent_orchestration/scanning/camera_qr_code_scanner.dart';
-import 'package:flutter/foundation.dart';
 
 const int _featurePipelineIndex = 2;
 const Duration _galleryDraftStepDelay = Duration(milliseconds: 700);

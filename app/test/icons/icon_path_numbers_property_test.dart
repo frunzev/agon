@@ -1,8 +1,9 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:agent_orchestration/icons/icon_path_parser.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:agent_orchestration/icons/icon_path_parser.dart';
 
 import '../support/random_inputs.dart';
 import 'support/random_icon_paths.dart';

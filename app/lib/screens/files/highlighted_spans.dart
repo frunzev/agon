@@ -1,7 +1,8 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/screens/files/syntax_highlighting.dart';
 import 'package:agent_orchestration/screens/files/syntax_languages.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
-import 'package:flutter/widgets.dart';
 
 const TextStyle _keywordStyle = TextStyle(color: AppColors.action);
 const TextStyle _stringStyle = TextStyle(color: AppColors.attention);

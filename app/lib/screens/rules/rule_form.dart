@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
+
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
@@ -10,7 +12,6 @@ import 'package:agent_orchestration/screens/task_form/submit_refusal.dart';
 import 'package:agent_orchestration/theme/field_padding.dart';
 import 'package:agent_orchestration/widgets/forms/form_action.dart';
 import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
-import 'package:flutter/material.dart';
 
 const int _detailsMinimumLines = 3;
 const int _detailsMaximumLines = 8;

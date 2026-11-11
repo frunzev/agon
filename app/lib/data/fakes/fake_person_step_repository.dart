@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
@@ -8,7 +10,6 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/rules/person_answers.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
-import 'package:flutter/foundation.dart';
 
 const String _openStepKind = 'open person step';
 

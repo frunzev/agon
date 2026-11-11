@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/product_name.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -6,7 +8,6 @@ import 'package:agent_orchestration/theme/app_theme.dart';
 import 'package:agent_orchestration/theme/apply_layout_density.dart';
 import 'package:agent_orchestration/windows/native_windows.dart';
 import 'package:agent_orchestration/windows/run_window_screen.dart';
-import 'package:flutter/material.dart';
 
 class RunWindowApp extends StatelessWidget {
   const RunWindowApp({

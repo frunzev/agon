@@ -1,7 +1,8 @@
+import 'package:flutter/services.dart';
+
 import 'package:agent_orchestration/background/login_item.dart';
 import 'package:agent_orchestration/background/tray_presence.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
-import 'package:flutter/services.dart';
 
 const String runnerPresenceChannelName = 'agent_orchestration/runner_presence';
 const String registerLoginItemMethod = 'registerLoginItem';

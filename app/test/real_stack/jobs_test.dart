@@ -1,3 +1,6 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/bridge/codecs/schedule_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/task_views.dart' as node;
@@ -7,8 +10,6 @@ import 'package:agent_orchestration/bridge/commands/task_commands.dart'
     as node;
 import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 import 'package:agent_orchestration/widgets/forms/select_field.dart';
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/form_finders.dart';
 import 'support/real_stack.dart';

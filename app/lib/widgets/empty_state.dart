@@ -1,6 +1,7 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
-import 'package:flutter/widgets.dart';
 
 final TextStyle _titleStyle = AppTextStyles.heading.copyWith(
   height: AppLineHeights.body,

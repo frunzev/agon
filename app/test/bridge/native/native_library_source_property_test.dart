@@ -1,8 +1,9 @@
 import 'dart:io';
 import 'dart:math';
 
-import 'package:agent_orchestration/bridge/native/native_library_source.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:agent_orchestration/bridge/native/native_library_source.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/hostile_texts.dart';

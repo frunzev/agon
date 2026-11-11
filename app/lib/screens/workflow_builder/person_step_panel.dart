@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
@@ -5,7 +7,6 @@ import 'package:agent_orchestration/theme/field_padding.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
-import 'package:flutter/material.dart';
 
 const String personStepPanelTitle = 'Person step';
 const String questionLabel = 'Question';

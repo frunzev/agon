@@ -1,11 +1,12 @@
 import 'dart:math';
 
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 import 'package:agent_orchestration/widgets/label_chip.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
-import 'package:flutter/widgets.dart';
 
 final class Fact {
   const Fact({required this.term, required this.description})

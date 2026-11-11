@@ -1,8 +1,9 @@
+import 'package:flutter/material.dart';
+
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/lists/item_actions_menu.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
-import 'package:flutter/material.dart';
 
 class StackedListRow extends StatelessWidget {
   const StackedListRow({required this.row, super.key});

@@ -1,9 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/data/repository/file_repository.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
-import 'package:flutter/foundation.dart';
 
 final class FileTreeController extends ChangeNotifier {
   FileTreeController({required this.fileRepository, required this.location});

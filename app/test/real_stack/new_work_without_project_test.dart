@@ -1,6 +1,7 @@
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/screens/projects/first_project_name.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import 'support/real_stack.dart';
 import 'support/stack_navigation.dart';

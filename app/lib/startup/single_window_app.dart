@@ -1,9 +1,10 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/app.dart';
 import 'package:agent_orchestration/shell/problem_messenger.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
 import 'package:agent_orchestration/startup/node_startup.dart';
 import 'package:agent_orchestration/startup/node_startup_gate.dart';
-import 'package:flutter/widgets.dart';
 
 Widget buildSingleWindowGate({
   required NodeStartup startup,

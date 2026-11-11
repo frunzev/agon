@@ -1,7 +1,8 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/screens/setup/pairing_code_entry_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:agent_orchestration/screens/setup/pairing_code_entry_screen.dart';
 
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';

@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
@@ -12,7 +14,6 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
-import 'package:flutter/widgets.dart';
 
 const String _pageTitle = 'Devices';
 const String _missingAllDevicesProblem = 'All your devices is not on screen';

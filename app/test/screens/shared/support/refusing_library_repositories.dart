@@ -1,9 +1,10 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/rule_repository.dart';
 import 'package:agent_orchestration/data/repository/skill_repository.dart';
-import 'package:flutter/foundation.dart';
 
 final class DeleteRefusingRuleRepository implements RuleRepository {
   DeleteRefusingRuleRepository({required this.stored, required this.refusal});

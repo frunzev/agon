@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/shell/app_shell.dart';
 import 'package:agent_orchestration/shell/problem_messenger.dart';
 import 'package:agent_orchestration/startup/app_startup_choice.dart';
@@ -8,8 +11,6 @@ import 'package:agent_orchestration/startup/node_app_start.dart';
 import 'package:agent_orchestration/startup/node_startup.dart';
 import 'package:agent_orchestration/startup/single_window_app.dart';
 import 'package:agent_orchestration/startup/startup_pages.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/random_inputs.dart';

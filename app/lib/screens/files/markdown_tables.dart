@@ -1,9 +1,10 @@
+import 'package:flutter/widgets.dart';
+import 'package:markdown/markdown.dart' as markdown;
+
 import 'package:agent_orchestration/screens/files/markdown_spans.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
-import 'package:flutter/widgets.dart';
-import 'package:markdown/markdown.dart' as markdown;
 
 const String _headerCellTag = 'th';
 const EdgeInsets _tableCellPadding = EdgeInsets.symmetric(

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
+
 import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
@@ -7,7 +9,6 @@ import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/forms/message_field.dart';
-import 'package:flutter/material.dart';
 
 typedef MessageSending = Future<ActionOutcome> Function(String text);
 

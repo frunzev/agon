@@ -1,5 +1,9 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/bridge/codecs/live_run_values.dart'
     as node;
 import 'package:agent_orchestration/data/app_dependencies.dart';
@@ -19,9 +23,6 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../data/node_backed/mapping/support/live_run_event_sequences.dart';
 import '../../data/node_backed/mapping/support/live_run_views.dart';

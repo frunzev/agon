@@ -1,6 +1,9 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:path_provider/path_provider.dart';
+
 import 'package:agent_orchestration/bridge/native/native_library_source.dart';
 import 'package:agent_orchestration/bridge/native/native_node_transport.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
@@ -13,8 +16,6 @@ import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/startup/app_build_mode.dart';
 import 'package:agent_orchestration/startup/identity_store_choice.dart';
 import 'package:agent_orchestration/storage.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:path_provider/path_provider.dart';
 
 const String _nodeDataFolderName = 'node';
 

@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/screens/chat/chat_message_views.dart';
 import 'package:agent_orchestration/screens/chat/tool_call_view.dart';
@@ -5,7 +7,6 @@ import 'package:agent_orchestration/screens/task_run/step_conversation_entries.d
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
 import 'package:agent_orchestration/widgets/log_block.dart';
-import 'package:flutter/widgets.dart';
 
 class ConversationView extends StatelessWidget {
   const ConversationView({

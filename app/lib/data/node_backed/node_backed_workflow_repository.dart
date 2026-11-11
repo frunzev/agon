@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/workflow_values.dart'
     as node;
@@ -19,7 +21,6 @@ import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/node_backed/workspace_listing.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
-import 'package:flutter/foundation.dart';
 
 const Set<node.ChangeArea> _workflowAreas = <node.ChangeArea>{
   node.ChangeArea.workflows,

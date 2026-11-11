@@ -1,9 +1,10 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/screens/files/path_breadcrumb.dart';
-import 'package:agent_orchestration/screens/files/repository_file_paths.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:agent_orchestration/screens/files/path_breadcrumb.dart';
+import 'package:agent_orchestration/screens/files/repository_file_paths.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';

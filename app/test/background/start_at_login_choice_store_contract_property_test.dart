@@ -1,9 +1,10 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/background/start_at_login_choice_store.dart';
-import 'package:agent_orchestration/storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:agent_orchestration/background/start_at_login_choice_store.dart';
+import 'package:agent_orchestration/storage.dart';
 
 import '../support/memory_start_at_login_choice_store.dart';
 import '../support/random_inputs.dart';

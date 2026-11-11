@@ -1,7 +1,8 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/background/xdg_autostart.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:agent_orchestration/background/xdg_autostart.dart';
 
 import '../support/random_inputs.dart';
 import 'support/autostart_expectations.dart';

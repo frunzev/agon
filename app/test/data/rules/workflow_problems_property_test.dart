@@ -1,10 +1,11 @@
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/connection_rules.dart';
 import 'package:agent_orchestration/data/rules/naming.dart';
 import 'package:agent_orchestration/data/rules/workflow_problems.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';

@@ -1,6 +1,7 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:flutter/widgets.dart';
 
 const double _tileSize = AppSpacing.space5;
 const double _dotRadius = (AppBorders.thin + AppBorders.selected) / 2;

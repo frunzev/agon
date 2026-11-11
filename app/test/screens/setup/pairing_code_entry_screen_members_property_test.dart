@@ -1,10 +1,11 @@
 import 'dart:math';
 
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/screens/pairing/fingerprint_words.dart';
 import 'package:agent_orchestration/screens/setup/pairing_code_entry_screen.dart';
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';

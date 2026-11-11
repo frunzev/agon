@@ -1,7 +1,8 @@
 import 'dart:typed_data';
 
-import 'package:agent_orchestration/screens/files/file_frames.dart';
 import 'package:flutter/widgets.dart';
+
+import 'package:agent_orchestration/screens/files/file_frames.dart';
 
 const double _largestImageWidth = 256;
 const String _unreadableImageText = "Can't preview this image";

@@ -1,8 +1,9 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/screens/task_form/workflow_to_sign.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/notice_banner.dart';
-import 'package:flutter/widgets.dart';
 
 const String _signedOnlyExplanation =
     'Runners only run versions signed with one of your keys, so this task '

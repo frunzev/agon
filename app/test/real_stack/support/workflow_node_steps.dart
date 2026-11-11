@@ -1,3 +1,5 @@
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/bridge/codecs/drafting_task_views.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/workflow_values.dart'
@@ -13,7 +15,6 @@ import 'package:agent_orchestration/bridge/commands/workflow_commands.dart'
     as node;
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import 'real_stack.dart';
 import 'runner_device.dart';

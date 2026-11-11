@@ -1,8 +1,9 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/widgets/clickable.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:agent_orchestration/widgets/clickable.dart';
 
 import '../support/hovered_cursor.dart';
 import '../support/random_inputs.dart';

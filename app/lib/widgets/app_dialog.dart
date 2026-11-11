@@ -1,9 +1,10 @@
+import 'package:flutter/material.dart';
+
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
-import 'package:flutter/material.dart';
 
 const String _dismissLabel = 'Close';
 

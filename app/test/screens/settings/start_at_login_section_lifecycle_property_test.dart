@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:agent_orchestration/background/runner_presence.dart';
-import 'package:agent_orchestration/screens/settings.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:agent_orchestration/background/runner_presence.dart';
+import 'package:agent_orchestration/screens/settings.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';

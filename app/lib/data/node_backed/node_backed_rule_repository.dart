@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/library_values.dart' as node;
 import 'package:agent_orchestration/bridge/commands/library_commands.dart'
@@ -14,7 +16,6 @@ import 'package:agent_orchestration/data/repository/rule_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/rule_titles.dart';
 import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
-import 'package:flutter/foundation.dart';
 
 const String _ruleKind = 'rule';
 const Set<node.ChangeArea> _ruleAreas = <node.ChangeArea>{

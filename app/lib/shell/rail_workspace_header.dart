@@ -1,9 +1,10 @@
+import 'package:flutter/material.dart';
+
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
-import 'package:flutter/material.dart';
 
 class RailWorkspaceHeader extends StatelessWidget {
   const RailWorkspaceHeader({

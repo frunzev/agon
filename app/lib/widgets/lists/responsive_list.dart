@@ -1,10 +1,11 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_table.dart';
 import 'package:agent_orchestration/widgets/lists/stacked_list_row.dart';
-import 'package:flutter/widgets.dart';
 
 class ResponsiveList extends StatelessWidget {
   const ResponsiveList({required this.columns, required this.rows, super.key})

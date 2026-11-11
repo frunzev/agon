@@ -1,7 +1,8 @@
-import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/screens/workflow_builder.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
+
+import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/screens/workflow_builder.dart';
 
 class ReadOnlyWorkflowDiagram extends StatefulWidget {
   const ReadOnlyWorkflowDiagram({

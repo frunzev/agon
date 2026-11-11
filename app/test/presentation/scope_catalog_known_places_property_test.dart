@@ -1,8 +1,9 @@
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../screens/new_items/draft_record_fields.dart';
 import '../support/random_inputs.dart';

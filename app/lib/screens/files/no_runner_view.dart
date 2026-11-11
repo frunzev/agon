@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/screens/files/file_frames.dart';
@@ -7,7 +9,6 @@ import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
-import 'package:flutter/widgets.dart';
 
 const String tryAgainLabel = 'Try again';
 const String seeRunnersLabel = 'See runners';

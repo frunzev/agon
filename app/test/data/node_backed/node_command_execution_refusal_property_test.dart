@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/bridge/commands/account_commands.dart'
     as node;
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
@@ -7,7 +9,6 @@ import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/scripted_node_transport.dart';
 import '../../support/random_app_server_refusals.dart';

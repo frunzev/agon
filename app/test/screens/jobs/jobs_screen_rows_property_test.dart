@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/schedule.dart';
@@ -9,7 +11,6 @@ import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/list_harness.dart';
 import '../../support/random_inputs.dart';

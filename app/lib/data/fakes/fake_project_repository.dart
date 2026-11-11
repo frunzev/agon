@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/fakes/fake_task_work.dart';
 import 'package:agent_orchestration/data/fakes/workspace_membership.dart';
@@ -11,7 +13,6 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/rules/naming.dart';
 import 'package:agent_orchestration/data/rules/repository_address.dart';
 import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
-import 'package:flutter/foundation.dart';
 
 const String _projectKind = 'project';
 const String _createdProjectPrefix = 'created-project-';

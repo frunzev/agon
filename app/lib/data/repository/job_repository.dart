@@ -1,6 +1,7 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:flutter/foundation.dart';
 
 abstract interface class JobRepository implements Listenable {
   List<Task> listJobs();

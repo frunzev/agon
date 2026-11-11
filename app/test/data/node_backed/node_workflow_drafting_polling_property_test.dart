@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:agent_orchestration/bridge/codecs/workflow_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
@@ -7,7 +9,6 @@ import 'package:agent_orchestration/bridge/commands/drafting_commands.dart'
     as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow_draft.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/drafting_rig.dart';

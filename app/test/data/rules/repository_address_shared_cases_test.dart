@@ -2,8 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:agent_orchestration/data/rules/repository_address.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:agent_orchestration/data/rules/repository_address.dart';
 
 import '../../support/random_inputs.dart';
 

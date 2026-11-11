@@ -1,8 +1,9 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/naming.dart';
 import 'package:agent_orchestration/data/rules/workflow_problems.dart';
 import 'package:agent_orchestration/widgets/forms/select_entry.dart';
-import 'package:flutter/foundation.dart';
 
 const String _chooseAgentLabel = 'Choose an agent';
 

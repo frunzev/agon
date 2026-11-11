@@ -5,6 +5,7 @@ import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/repository/skill_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
+import 'package:agent_orchestration/screens/new_items/draft_with_agent_button.dart';
 import 'package:agent_orchestration/screens/shared/scope_catalog_lookup.dart';
 import 'package:agent_orchestration/screens/skills/skill_form.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -37,6 +38,7 @@ SkillDraft _describeSkillDraft(Skill skill) {
 class SkillFormScreen extends StatelessWidget {
   const SkillFormScreen({
     required this.existingSkill,
+    required this.draftingRoute,
     required this.skillRepository,
     required this.workspaceRepository,
     required this.projectRepository,
@@ -45,6 +47,7 @@ class SkillFormScreen extends StatelessWidget {
   });
 
   final Skill? existingSkill;
+  final ItemDraftingRoute? draftingRoute;
   final SkillRepository skillRepository;
   final WorkspaceRepository workspaceRepository;
   final ProjectRepository projectRepository;
@@ -53,6 +56,7 @@ class SkillFormScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Skill? skill = existingSkill;
+    final ItemDraftingRoute? offeredDrafting = draftingRoute;
     final List<Skill> otherSkills = <Skill>[
       for (final Skill listed in skillRepository.listSkills())
         if (listed.id != skill?.id) listed,
@@ -66,6 +70,12 @@ class SkillFormScreen extends StatelessWidget {
             label: skill == null ? 'Skills' : skill.name,
             onPressed: navigation.closeForm,
           ),
+          actions: <Widget>[
+            if (offeredDrafting != null)
+              DraftWithAgentButton(
+                onPressed: () => navigation.openRoute(offeredDrafting),
+              ),
+          ],
         ),
         SkillForm(
           initialSkill: skill == null

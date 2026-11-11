@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/models/task.dart';
+import 'package:agent_orchestration/screens/new_items/draft_with_agent_button.dart';
 import 'package:agent_orchestration/screens/new_items/new_item_screen.dart';
 import 'package:agent_orchestration/screens/tasks/task_form_screen.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
@@ -156,38 +157,41 @@ void main() {
     expect(find.byType(WorkflowChangeScreen), findsOneWidget);
   });
 
-  testWidgets('use in a task opens the chat, its form keeps the workflow', (
-    WidgetTester tester,
-  ) async {
-    final AppNavigation navigation = await pumpApp(
-      tester,
-      size: desktopSize,
-      route: _workflowsRoute,
-      dependencies: buildGalleryDependencies(),
-    );
-    navigation.openRoute(
-      const WorkflowDetailRoute(GalleryWorkflowIds.release),
-    );
-    await pumpFrames(tester);
+  testWidgets(
+    'use in a task opens the form, its drafting keeps the workflow',
+    (WidgetTester tester) async {
+      final AppNavigation navigation = await pumpApp(
+        tester,
+        size: desktopSize,
+        route: _workflowsRoute,
+        dependencies: buildGalleryDependencies(),
+      );
+      navigation.openRoute(
+        const WorkflowDetailRoute(GalleryWorkflowIds.release),
+      );
+      await pumpFrames(tester);
 
-    await tester.tap(find.text('Use in a task'));
-    await pumpFrames(tester);
+      await tester.tap(find.text('Use in a task'));
+      await pumpFrames(tester);
 
-    final NewItemScreen chat = tester.widget(find.byType(NewItemScreen));
-    expect(chat.kind, DraftKind.task);
-    expect(chat.startedFrom, contains('release'));
-    navigation.replaceRoute(
-      NewItemFormRoute(
-        DraftKind.task,
-        presetWorkflowId: GalleryWorkflowIds.release,
-      ),
-    );
-    await pumpFrames(tester);
+      expect(find.byType(NewItemScreen), findsNothing);
+      final TaskFormScreen form = tester.widget(find.byType(TaskFormScreen));
+      expect(form.initialDoer, const WorkflowDoer(GalleryWorkflowIds.release));
+      expect(findFieldText('Who does it', 'release'), findsOneWidget);
+      await tapVisible(tester, find.text(draftWithAgentLabel));
+      await pumpFrames(tester);
 
-    final TaskFormScreen form = tester.widget(find.byType(TaskFormScreen));
-    expect(form.initialDoer, const WorkflowDoer(GalleryWorkflowIds.release));
-    expect(findFieldText('Who does it', 'release'), findsOneWidget);
-  });
+      final NewItemScreen drafting = tester.widget(find.byType(NewItemScreen));
+      expect(drafting.kind, DraftKind.task);
+      expect(drafting.startedFrom, contains('release'));
+      expect(
+        navigation.currentRoute,
+        ItemDraftingRoute(
+          const NewWorkflowTaskRoute(GalleryWorkflowIds.release),
+        ),
+      );
+    },
+  );
 
   testWidgets('signing a change takes one tap and clears it', (
     WidgetTester tester,
@@ -244,6 +248,7 @@ void main() {
       const WorkflowDetailRoute(GalleryWorkflowIds.release),
       const WorkflowChangeRoute(GalleryWorkflowIds.trainRanker),
       const NewWorkflowRoute(),
+      const WorkflowRequestRoute(),
       const WorkflowBuilderRoute(
         GalleryWorkflowIds.featurePipeline,
         opening: BuilderOpening.afterDrafting,

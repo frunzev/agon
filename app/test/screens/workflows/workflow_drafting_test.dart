@@ -7,6 +7,7 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/models/workflow_draft.dart';
+import 'package:agent_orchestration/screens/new_items/draft_with_agent_button.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -45,6 +46,8 @@ Future<AppNavigation> _openNewWorkflow(
     dependencies: dependencies,
   );
   await tester.tap(find.text(_newWorkflowTitle));
+  await pumpFrames(tester);
+  await tapVisible(tester, find.text(draftWithAgentLabel));
   await pumpFrames(tester);
   return navigation;
 }
@@ -156,7 +159,7 @@ void main() {
 
       final AppRoute route = navigation.currentRoute;
       if (isBlank) {
-        expect(route, const NewWorkflowRoute());
+        expect(route, const WorkflowRequestRoute());
         expect(
           find.text('Describe what the workflow should do'),
           findsOneWidget,
@@ -190,7 +193,7 @@ void main() {
     await pumpFrames(tester);
     await tester.pump(_draftStep * 8);
 
-    expect(navigation.currentRoute, const NewWorkflowRoute());
+    expect(navigation.currentRoute, const WorkflowRequestRoute());
     expect(find.text(_description), findsOneWidget);
     expect(_countWorkflows(dependencies), workflowsBefore);
   });

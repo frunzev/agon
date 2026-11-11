@@ -12,6 +12,7 @@ import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/screens/new_items/new_item_texts.dart';
 import 'package:agent_orchestration/screens/workflows/workflow_drafting_screen.dart';
+import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
@@ -188,12 +189,16 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final _DraftingScene scene = await _openRandomDrafting(tester, random);
       final ItemDraftRequest running = scene.drafts.latestRequest;
+      final List<AppRoute> routesBefore = scene.page.navigation.routes;
 
       await tapPageText(tester, scene.page.texts.sectionLabel);
       await _leaveByAnyOtherRoute(tester);
 
       expect(scene.drafts.stoppedRequests, <ItemDraftRequest>[running]);
-      expect(scene.page.navigation.routes, hasLength(1));
+      expect(
+        scene.page.navigation.routes,
+        routesBefore.sublist(0, routesBefore.length - 1),
+      );
       expect(tester.takeException(), isNull, reason: 'round $i');
     }
   });

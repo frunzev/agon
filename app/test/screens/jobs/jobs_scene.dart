@@ -176,6 +176,7 @@ JobFormScreen buildJobForm({
 }) {
   return JobFormScreen(
     existingJob: existingJob,
+    draftingRoute: null,
     options: buildTaskFormOptionsFor(
       dependencies: dependencies,
       chosenTarget: existingJob?.runsOn ?? const AnyFreeRunner(),

@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/screens/skills/skills_screen.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -17,13 +16,10 @@ import 'skill_form_probe.dart';
 
 const SectionRoute _skillsRoute = SectionRoute(AppSection.skills);
 
-List<AppRoute> _randomNewSkillRoutes(Random random) {
-  final AppRoute form = NewItemFormRoute(DraftKind.skill);
-  if (random.nextBool()) {
-    return <AppRoute>[_skillsRoute, form];
-  }
-  return <AppRoute>[_skillsRoute, const NewSkillRoute(), form];
-}
+const List<AppRoute> _newSkillRoutes = <AppRoute>[
+  _skillsRoute,
+  NewSkillRoute(),
+];
 
 Future<void> _leaveForm(WidgetTester tester, Random random) async {
   if (random.nextBool()) {
@@ -45,7 +41,7 @@ void main() {
       final FormLeavingScene scene = await openFormInApp(
         tester,
         random: random,
-        routes: _randomNewSkillRoutes(random),
+        routes: _newSkillRoutes,
       );
       final String backLabel = readBackLinkLabel(tester);
 
@@ -95,7 +91,7 @@ void main() {
       final FormLeavingScene scene = await openFormInApp(
         tester,
         random: random,
-        routes: _randomNewSkillRoutes(random),
+        routes: _newSkillRoutes,
       );
       final List<Skill> skillsBefore = scene.dependencies.skillRepository
           .listSkills();

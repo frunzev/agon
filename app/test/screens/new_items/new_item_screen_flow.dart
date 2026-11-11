@@ -15,7 +15,6 @@ import 'package:agent_orchestration/screens/new_items/new_item_screen.dart';
 import 'package:agent_orchestration/screens/new_items/new_item_sources.dart';
 import 'package:agent_orchestration/screens/new_items/new_item_texts.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/form_finders.dart';
@@ -116,15 +115,6 @@ Size randomScreenSize(Random random) {
   return Size(width, height);
 }
 
-AppNavigation openNewItemNavigation(DraftKind kind) {
-  final AppRoute newItemRoute = newItemRoutes[kind]!;
-  final AppNavigation navigation = AppNavigation(
-    initialRoute: SectionRoute(newItemRoute.section),
-  );
-  navigation.openRoute(newItemRoute);
-  return navigation;
-}
-
 Future<void> pumpNewItemPage(
   WidgetTester tester, {
   required Widget page,
@@ -148,7 +138,7 @@ Future<RecordedNewItemPage> openRecordedNewItemPage(
   required Size size,
 }) async {
   final RecordingDraftReview review = RecordingDraftReview();
-  final AppNavigation navigation = openNewItemNavigation(kind);
+  final AppNavigation navigation = openDraftingNavigation(kind);
   final NewItemScreen screen = NewItemScreen(
     kind: kind,
     startedFrom: startedFrom,
@@ -158,7 +148,7 @@ Future<RecordedNewItemPage> openRecordedNewItemPage(
       deviceRepository: dependencies.deviceRepository,
     ),
     review: review,
-    formRoute: NewItemFormRoute(kind),
+    formRoute: newItemRoutes[kind]!,
     navigation: navigation,
   );
   await pumpNewItemPage(tester, page: screen, size: size);

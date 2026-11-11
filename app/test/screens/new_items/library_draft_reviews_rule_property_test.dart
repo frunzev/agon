@@ -45,6 +45,9 @@ DraftedRule _randomRule(Random random, int round) {
 AppNavigation _navigationOnNewRule() {
   final AppNavigation navigation = newRulesNavigation();
   navigation.openRoute(const NewRuleRoute(presetProjectId: null));
+  navigation.openRoute(
+    ItemDraftingRoute(const NewRuleRoute(presetProjectId: null)),
+  );
   return navigation;
 }
 
@@ -249,6 +252,7 @@ void main() {
       ]);
       final DraftedItem item = randomDraftedItem(random, otherKind, i);
       final int countBefore = dependencies.ruleRepository.listRules().length;
+      final List<AppRoute> routesBefore = navigation.routes;
 
       expect(
         () => review.buildForm(item, ignoringCallbacks()),
@@ -256,7 +260,7 @@ void main() {
       );
       await expectLater(review.approve(item), throwsArgumentError);
       expect(dependencies.ruleRepository.listRules(), hasLength(countBefore));
-      expect(navigation.routes, hasLength(2));
+      expect(navigation.routes, routesBefore);
     }
   });
 }

@@ -14,12 +14,43 @@ import '../../support/scripted_item_draft_repository.dart';
 
 const String newItemWish = 'Clean up the merged feature branches';
 
-final Map<DraftKind, AppRoute> newItemRoutes = <DraftKind, AppRoute>{
-  DraftKind.task: const NewTaskRoute(),
-  DraftKind.job: const NewJobRoute(),
-  DraftKind.skill: const NewSkillRoute(),
-  DraftKind.rule: const NewRuleRoute(presetProjectId: null),
-};
+final Map<DraftKind, DraftableFormRoute> newItemRoutes =
+    <DraftKind, DraftableFormRoute>{
+      DraftKind.task: const NewTaskRoute(),
+      DraftKind.job: const NewJobRoute(),
+      DraftKind.skill: const NewSkillRoute(),
+      DraftKind.rule: const NewRuleRoute(presetProjectId: null),
+    };
+
+ItemDraftingRoute findDraftingRoute(DraftKind kind) {
+  return ItemDraftingRoute(newItemRoutes[kind]!);
+}
+
+AppNavigation openDraftingNavigation(DraftKind kind) {
+  final DraftableFormRoute formRoute = newItemRoutes[kind]!;
+  final AppNavigation navigation = AppNavigation(
+    initialRoute: SectionRoute(formRoute.section),
+  );
+  navigation.openRoute(formRoute);
+  navigation.openRoute(ItemDraftingRoute(formRoute));
+  return navigation;
+}
+
+Future<AppNavigation> openItemDrafting(
+  WidgetTester tester, {
+  required DraftKind kind,
+  required AppDependencies dependencies,
+}) async {
+  final DraftableFormRoute formRoute = newItemRoutes[kind]!;
+  final AppNavigation navigation = await openNewItem(
+    tester,
+    route: formRoute,
+    dependencies: dependencies,
+  );
+  navigation.openRoute(ItemDraftingRoute(formRoute));
+  await pumpFrames(tester);
+  return navigation;
+}
 
 AppDependencies buildNewItemDependencies(ScriptedItemDraftRepository drafts) {
   return replaceRepositories(

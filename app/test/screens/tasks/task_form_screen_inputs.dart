@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
@@ -13,7 +12,7 @@ Task? randomExistingTask(Random random) {
 
 AppRoute formRouteFor(Task? existingTask) {
   if (existingTask == null) {
-    return NewItemFormRoute(DraftKind.task);
+    return const NewTaskRoute();
   }
   return EditTaskRoute(existingTask.id);
 }

@@ -76,9 +76,9 @@ void main() {
         problem: null,
       ),
     );
-    final AppNavigation navigation = await openNewItem(
+    final AppNavigation navigation = await openItemDrafting(
       tester,
-      route: const NewTaskRoute(),
+      kind: DraftKind.task,
       dependencies: dependencies,
     );
 
@@ -87,8 +87,9 @@ void main() {
     await tester.tap(find.text(fillInFormLabel));
     await pumpFrames(tester);
 
-    expect(navigation.currentRoute, NewItemFormRoute(DraftKind.task));
+    expect(navigation.currentRoute, const NewTaskRoute());
     expect(find.byType(TaskFormScreen), findsOneWidget);
+    expect(find.byType(NewItemScreen), findsNothing);
   });
 
   testWidgets('New project on the Projects page opens the project form', (
@@ -115,17 +116,23 @@ void main() {
     _expectManualProjectForm();
   });
 
-  testWidgets('a new task without projects opens the project form', (
+  testWidgets('a new task without projects opens the task form', (
     WidgetTester tester,
   ) async {
+    final AppDependencies dependencies = _buildDependenciesWithoutProjects();
     final AppNavigation navigation = await openNewItem(
       tester,
       route: const NewTaskRoute(),
-      dependencies: _buildDependenciesWithoutProjects(),
+      dependencies: dependencies,
     );
 
     expect(navigation.currentRoute, const NewTaskRoute());
-    _expectManualProjectForm();
+    expect(find.byType(TaskFormScreen), findsOneWidget);
+    expect(find.byType(NewProjectScreen), findsNothing);
+    final List<Project> projects = dependencies.projectRepository.listProjects(
+      dependencies.workspaceRepository.currentWorkspace().id,
+    );
+    expect(projects, hasLength(1));
   });
 
   testWidgets(
@@ -134,9 +141,9 @@ void main() {
       final Random random = seededRandom(8402);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final DraftKind kind = pickOne(random, DraftKind.values);
-        await openNewItem(
+        await openItemDrafting(
           tester,
-          route: newItemRoutes[kind]!,
+          kind: kind,
           dependencies: buildNewItemDependencies(
             ScriptedItemDraftRepository(),
           ),
@@ -164,9 +171,9 @@ void main() {
           .length;
       final int rulesBefore = dependencies.ruleRepository.listRules().length;
       final int jobsBefore = dependencies.jobRepository.listJobs().length;
-      final AppNavigation navigation = await openNewItem(
+      final AppNavigation navigation = await openItemDrafting(
         tester,
-        route: newItemRoutes[kind]!,
+        kind: kind,
         dependencies: dependencies,
       );
       await startNewItemDraft(tester, describeNewItem(kind).draftLabel);

@@ -77,6 +77,7 @@ Future<DraftingFlowScene> openDraftingFlow(
     initialRoute: flowWorkflowsRoute,
   );
   navigation.openRoute(const NewWorkflowRoute());
+  navigation.openRoute(const WorkflowRequestRoute());
   navigation.openRoute(WorkflowDraftingRoute(draft));
   final double width = randomWidth(
     random,

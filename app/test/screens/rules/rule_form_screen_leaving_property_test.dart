@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/screens/rules.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -18,17 +17,10 @@ import 'rule_form_probe.dart';
 const SectionRoute _rulesRoute = SectionRoute(AppSection.rules);
 const String _addRuleLabel = 'Add rule';
 
-List<AppRoute> _randomNewRuleRoutes(Random random) {
-  final AppRoute form = NewItemFormRoute(DraftKind.rule);
-  if (random.nextBool()) {
-    return <AppRoute>[_rulesRoute, form];
-  }
-  return <AppRoute>[
-    _rulesRoute,
-    const NewRuleRoute(presetProjectId: null),
-    form,
-  ];
-}
+const List<AppRoute> _newRuleRoutes = <AppRoute>[
+  _rulesRoute,
+  NewRuleRoute(presetProjectId: null),
+];
 
 Future<void> _leaveForm(WidgetTester tester, Random random) async {
   if (random.nextBool()) {
@@ -48,7 +40,7 @@ void main() {
       final FormLeavingScene scene = await openFormInApp(
         tester,
         random: random,
-        routes: _randomNewRuleRoutes(random),
+        routes: _newRuleRoutes,
       );
       final String backLabel = readBackLinkLabel(tester);
 
@@ -100,7 +92,7 @@ void main() {
       final FormLeavingScene scene = await openFormInApp(
         tester,
         random: random,
-        routes: _randomNewRuleRoutes(random),
+        routes: _newRuleRoutes,
       );
       final int ruleCount = scene.dependencies.ruleRepository
           .listRules()
@@ -129,7 +121,7 @@ void main() {
       final FormLeavingScene scene = await openFormInApp(
         tester,
         random: random,
-        routes: _randomNewRuleRoutes(random),
+        routes: _newRuleRoutes,
       );
       await enterFieldText(tester, label: ruleTitleLabel, text: 'Held $i');
 
@@ -188,7 +180,7 @@ void main() {
       final FormLeavingScene scene = await openFormInApp(
         tester,
         random: random,
-        routes: _randomNewRuleRoutes(random),
+        routes: _newRuleRoutes,
       );
       await enterFieldText(tester, label: ruleTitleLabel, text: 'Shown $i');
 

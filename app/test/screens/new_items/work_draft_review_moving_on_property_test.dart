@@ -16,6 +16,7 @@ import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import '../support/held_save_repositories.dart';
 import 'draft_review_moving_on.dart';
+import 'new_item_harness.dart';
 import 'work_draft_support.dart';
 
 typedef _WorkReviewScene = ({
@@ -38,7 +39,7 @@ _WorkReviewScene _openWorkReview(DraftKind kind) {
       saveHold: saveHold,
     ),
   );
-  final AppNavigation navigation = openWorkNavigation(kind);
+  final AppNavigation navigation = openDraftingNavigation(kind);
   return (
     review: buildRecordingWorkReview(
       kind: kind,
@@ -135,8 +136,7 @@ void main() {
     final Random random = seededRandom(5312704);
 
     for (int i = 0; i < propertyIterations ~/ 10; i += 1) {
-      final DraftKind kind = pickOne(random, workDraftKinds);
-      final _WorkReviewScene scene = _openWorkReview(kind);
+      final _WorkReviewScene scene = _openWorkReview(DraftKind.job);
 
       await scene.review.approve(randomScheduledWork(random));
 
@@ -177,10 +177,12 @@ void main() {
         randomScheduledWork(random),
       );
       scene.navigation.closeRoute();
+      final List<AppRoute> routesAfterLeaving = scene.navigation.routes;
       hold.complete();
 
       await expectLater(approving, completes);
-      expect(scene.navigation.routes, hasLength(1));
+      expect(scene.navigation.routes, isNotEmpty);
+      expect(scene.navigation.routes, routesAfterLeaving);
     }
   });
 }

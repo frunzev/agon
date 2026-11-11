@@ -1,11 +1,9 @@
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/data/models/workflow_draft.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/shell/draft_kind_sections.dart';
 
 part 'setup_routes.dart';
 
@@ -35,7 +33,11 @@ sealed class NewPageRoute extends AppRoute {
   const NewPageRoute(super.section);
 }
 
-final class NewTaskRoute extends NewPageRoute {
+sealed class DraftableFormRoute extends NewPageRoute {
+  const DraftableFormRoute(super.section);
+}
+
+final class NewTaskRoute extends DraftableFormRoute {
   const NewTaskRoute() : super(AppSection.tasks);
 }
 
@@ -65,7 +67,7 @@ final class ChatRoute extends RunPageRoute {
   const ChatRoute(super.runId);
 }
 
-final class NewJobRoute extends NewPageRoute {
+final class NewJobRoute extends DraftableFormRoute {
   const NewJobRoute() : super(AppSection.jobs);
 }
 
@@ -155,8 +157,8 @@ final class NewWorkflowRoute extends NewPageRoute {
   const NewWorkflowRoute() : super(AppSection.workflows);
 }
 
-final class ManualWorkflowRoute extends AppRoute {
-  const ManualWorkflowRoute() : super(AppSection.workflows);
+final class WorkflowRequestRoute extends AppRoute {
+  const WorkflowRequestRoute() : super(AppSection.workflows);
 }
 
 final class WorkflowDraftingRoute extends AppRoute {
@@ -190,7 +192,7 @@ final class WorkflowBuilderRoute extends AppRoute {
   String get identity => '${workflowId.value} ${opening.name}';
 }
 
-final class NewWorkflowTaskRoute extends NewPageRoute {
+final class NewWorkflowTaskRoute extends DraftableFormRoute {
   const NewWorkflowTaskRoute(this.workflowId) : super(AppSection.tasks);
 
   final WorkflowId workflowId;
@@ -199,7 +201,7 @@ final class NewWorkflowTaskRoute extends NewPageRoute {
   String get identity => workflowId.value;
 }
 
-final class NewSkillRoute extends NewPageRoute {
+final class NewSkillRoute extends DraftableFormRoute {
   const NewSkillRoute() : super(AppSection.skills);
 }
 
@@ -239,7 +241,7 @@ final class EditRuleRoute extends AppRoute {
   String get identity => ruleId.value;
 }
 
-final class NewRuleRoute extends NewPageRoute {
+final class NewRuleRoute extends DraftableFormRoute {
   const NewRuleRoute({required this.presetProjectId})
     : super(AppSection.rules);
 
@@ -249,18 +251,18 @@ final class NewRuleRoute extends NewPageRoute {
   String get identity => presetProjectId?.value ?? section.name;
 }
 
-final class NewItemFormRoute extends AppRoute {
-  NewItemFormRoute(this.kind, {this.presetProjectId, this.presetWorkflowId})
-    : super(findDraftKindSection(kind));
+final class ItemDraftingRoute extends AppRoute {
+  ItemDraftingRoute(this.formRoute) : super(formRoute.section);
 
-  final DraftKind kind;
-  final ProjectId? presetProjectId;
-  final WorkflowId? presetWorkflowId;
+  final DraftableFormRoute formRoute;
 
   @override
-  String get identity {
-    return '${kind.name} ${presetProjectId?.value} ${presetWorkflowId?.value}';
+  bool operator ==(Object other) {
+    return other is ItemDraftingRoute && other.formRoute == formRoute;
   }
+
+  @override
+  int get hashCode => Object.hash(ItemDraftingRoute, formRoute);
 }
 
 final class RunnerDetailRoute extends AppRoute {

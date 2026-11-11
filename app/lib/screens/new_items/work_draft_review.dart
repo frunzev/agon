@@ -17,7 +17,6 @@ import 'package:agent_orchestration/screens/task_form/task_form_values.dart';
 import 'package:agent_orchestration/screens/tasks/created_task_start.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/shell/app_section.dart';
 
 typedef TaskFormOptionsBuilder = TaskFormOptions Function(
   RunnerTarget chosenTarget,
@@ -44,19 +43,11 @@ final class WorkDraftReview implements DraftReview {
   Widget buildForm(DraftedItem item, DraftFormCallbacks callbacks) {
     final DraftedWork work = _requireWork(item);
     final TaskFormOptions options = buildOptions(work.runsOn);
-    final RepeatChoice unscheduledRepeat = _isJob
-        ? RepeatChoice.weekly
-        : RepeatChoice.none;
 
     return TaskForm(
-      initialValues: TaskFormValues.fromDraftedWork(
-        work: work,
-        options: options,
-        unscheduledRepeat: unscheduledRepeat,
-      ),
+      initialValues: _describeInitialValues(work, options),
       options: options,
-      repeatChoices: _isJob ? jobRepeatChoices : RepeatChoice.values,
-      repeatHint: _isJob ? null : taskRepeatHint,
+      repeatChoices: _isJob ? jobRepeatChoices : noRepeatChoices,
       onRouteOpened: navigation.openRoute,
       onChanged: (TaskFormValues values) =>
           _reportReadableWork(values, callbacks),
@@ -72,20 +63,39 @@ final class WorkDraftReview implements DraftReview {
   Future<void> approve(DraftedItem item) async {
     final AppRoute savedForm = navigation.currentRoute;
     final DraftedWork work = _requireWork(item);
-    final Schedule? schedule = work.schedule;
-    if (schedule != null) {
-      await jobRepository.createJob(
-        JobDraft(task: work.toTaskDraft(), schedule: schedule),
-      );
-      _openJobs(savedForm);
-      return;
-    }
     if (_isJob) {
-      throw PeopleFacingRefusal('The job ${work.title} has no schedule');
+      await _createJob(work);
+      navigation.closeSavedForm(savedForm: savedForm);
+      return;
     }
 
     final Task task = await taskRepository.createTask(work.toTaskDraft());
     await _startAndOpenRun(taskId: task.id, savedForm: savedForm);
+  }
+
+  TaskFormValues _describeInitialValues(
+    DraftedWork work,
+    TaskFormOptions options,
+  ) {
+    final TaskFormValues draftedValues = TaskFormValues.fromDraftedWork(
+      work: work,
+      options: options,
+      unscheduledRepeat: RepeatChoice.weekly,
+    );
+    if (_isJob) {
+      return draftedValues;
+    }
+    return draftedValues.copyWith(repeat: RepeatChoice.none);
+  }
+
+  Future<Task> _createJob(DraftedWork work) {
+    final Schedule? schedule = work.schedule;
+    if (schedule == null) {
+      throw PeopleFacingRefusal('The job ${work.title} has no schedule');
+    }
+    return jobRepository.createJob(
+      JobDraft(task: work.toTaskDraft(), schedule: schedule),
+    );
   }
 
   Future<void> _startAndOpenRun({
@@ -123,17 +133,6 @@ final class WorkDraftReview implements DraftReview {
     if (isTimeReadable) {
       callbacks.onChanged(values.toDraftedWork());
     }
-  }
-
-  void _openJobs(AppRoute savedForm) {
-    if (_isJob) {
-      navigation.closeSavedForm(savedForm: savedForm);
-      return;
-    }
-    navigation.openSectionAfterSavedForm(
-      savedForm: savedForm,
-      sectionRoute: const SectionRoute(AppSection.jobs),
-    );
   }
 
   DraftedWork _requireWork(DraftedItem item) {

@@ -33,9 +33,9 @@ Future<AppNavigation> _failDraftOn(
   required String problem,
 }) async {
   final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-  final AppNavigation navigation = await openNewItem(
+  final AppNavigation navigation = await openItemDrafting(
     tester,
-    route: newItemRoutes[DraftKind.task]!,
+    kind: DraftKind.task,
     dependencies: replaceRepositories(
       buildNewItemDependencies(drafts),
       runnerRepository: buildMemberRunnerRepository(

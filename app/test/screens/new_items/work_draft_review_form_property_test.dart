@@ -30,6 +30,7 @@ import 'package:agent_orchestration/widgets/forms/form_action.dart';
 import '../../support/random_inputs.dart';
 import 'random_drafts.dart';
 import 'work_draft_form_scene.dart';
+import 'new_item_harness.dart';
 import 'work_draft_support.dart';
 
 const String _deletedProjectLabel = 'Deleted project';
@@ -39,7 +40,7 @@ TaskForm _buildUnpumpedForm(DraftKind kind, DraftedWork work) {
   final WorkDraftReview review = buildRecordingWorkReview(
     kind: kind,
     dependencies: dependencies,
-    navigation: openWorkNavigation(kind),
+    navigation: openDraftingNavigation(kind),
     chosenTargets: <RunnerTarget>[],
   );
   final Widget form = review.buildForm(
@@ -75,10 +76,16 @@ String _formatClock(ScheduleTime time) {
 }
 
 void _expectShownSchedule(WidgetTester tester, Schedule? schedule) {
+  if (schedule == null) {
+    expect(find.byType(ScheduleFields), findsNothing);
+    expect(findFieldInput(workTimeLabel), findsNothing);
+    return;
+  }
+
   final ScheduleFields fields = tester.widget(find.byType(ScheduleFields));
   expect(fields.repeat, _describeRepeat(schedule));
   switch (schedule) {
-    case null || HourlySchedule():
+    case HourlySchedule():
       expect(findFieldInput(workTimeLabel), findsNothing);
     case DailySchedule(:final ScheduleTime at):
       expect(readWorkFieldText(tester, workTimeLabel), _formatClock(at));
@@ -126,7 +133,7 @@ void _expectShownWorkFields(WidgetTester tester, WorkFormScene scene) {
 }
 
 void main() {
-  test('test_is_job_property_job_forms_offer_only_repeating_choices', () {
+  test('test_is_job_property_only_job_forms_offer_repeating_choices', () {
     final Random random = seededRandom(10401);
     for (int i = 0; i < propertyIterations ~/ 4; i += 1) {
       final DraftKind kind = pickOne(random, workDraftKinds);
@@ -137,13 +144,11 @@ void main() {
       );
 
       final bool isJob = kind == DraftKind.job;
-      expect(form.repeatChoices.contains(RepeatChoice.none), !isJob);
-      expect(form.repeatHint, isJob ? isNull : taskRepeatHint);
+      expect(form.repeatChoices.contains(RepeatChoice.none), isFalse);
       expect(form.repeatChoices.toSet(), <RepeatChoice>{
-        RepeatChoice.hourly,
-        RepeatChoice.daily,
-        RepeatChoice.weekly,
-        if (!isJob) RepeatChoice.none,
+        if (isJob) RepeatChoice.hourly,
+        if (isJob) RepeatChoice.daily,
+        if (isJob) RepeatChoice.weekly,
       });
     }
   });
@@ -161,13 +166,14 @@ void main() {
       final TaskFormValues values = form.initialValues;
       final bool isJob = kind == DraftKind.job;
       expect(values.repeat, isJob ? RepeatChoice.weekly : RepeatChoice.none);
-      expect(form.repeatChoices, contains(values.repeat));
+      expect(form.repeatChoices.contains(values.repeat), isJob);
+      expect(values.toSchedule() == null, !isJob);
       expect(values.weekday, Weekday.monday);
       expect(values.timeText, defaultScheduleTimeText);
     }
   });
 
-  test('test_is_job_property_scheduled_drafts_keep_their_repeat', () {
+  test('test_is_job_property_only_job_drafts_keep_their_repeat', () {
     final Random random = seededRandom(10403);
     for (int i = 0; i < propertyIterations ~/ 4; i += 1) {
       final DraftKind kind = pickOne(random, workDraftKinds);
@@ -175,8 +181,13 @@ void main() {
 
       final TaskForm form = _buildUnpumpedForm(kind, work);
 
-      expect(form.initialValues.repeat, _describeRepeat(work.schedule));
-      expect(form.repeatChoices, contains(form.initialValues.repeat));
+      final bool isJob = kind == DraftKind.job;
+      final RepeatChoice expectedRepeat = isJob
+          ? _describeRepeat(work.schedule)
+          : RepeatChoice.none;
+      expect(form.initialValues.repeat, expectedRepeat);
+      expect(form.repeatChoices.contains(expectedRepeat), isJob);
+      expect(form.initialValues.toSchedule() == null, !isJob);
     }
   });
 

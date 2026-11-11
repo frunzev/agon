@@ -104,7 +104,7 @@ void main() {
       expect(scene.workflows.stoppedDrafts, <WorkflowDraft>[
         scene.draft,
       ], reason: '$first then $second');
-      expect(scene.navigation.routes.length, lessThan(3));
+      expect(scene.navigation.routes.length, lessThan(4));
     }
   });
 
@@ -122,6 +122,7 @@ void main() {
       expect(scene.navigation.routes, const <AppRoute>[
         flowWorkflowsRoute,
         NewWorkflowRoute(),
+        WorkflowRequestRoute(),
       ]);
       expect(scene.workflows.stoppedDrafts, <WorkflowDraft>[scene.draft]);
     }
@@ -208,6 +209,7 @@ void main() {
       expect(scene.navigation.routes, const <AppRoute>[
         flowWorkflowsRoute,
         NewWorkflowRoute(),
+        WorkflowRequestRoute(),
       ]);
     }
   });

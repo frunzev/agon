@@ -31,6 +31,7 @@ AppNavigation buildNewWorkflowNavigation() {
     initialRoute: newWorkflowFormSectionRoute,
   );
   navigation.openRoute(const NewWorkflowRoute());
+  navigation.openRoute(const WorkflowRequestRoute());
   return navigation;
 }
 

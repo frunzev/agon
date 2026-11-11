@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/repository/skill_repository.dart';
 import 'package:agent_orchestration/screens/skills/skill_form_screen.dart';
@@ -95,7 +94,7 @@ AppNavigation openSkillFormRoutes(Skill? existingSkill) {
   );
   if (existingSkill == null) {
     navigation.openRoute(const NewSkillRoute());
-    navigation.openRoute(NewItemFormRoute(DraftKind.skill));
+    navigation.openRoute(const NewSkillRoute());
     return navigation;
   }
   navigation.openRoute(SkillDetailRoute(existingSkill.id));
@@ -127,6 +126,7 @@ Future<SkillFormScreenPage> pumpSkillFormScreen(
     random: random,
     page: SkillFormScreen(
       existingSkill: existingSkill,
+      draftingRoute: null,
       skillRepository: skillRepository,
       workspaceRepository: dependencies.workspaceRepository,
       projectRepository: dependencies.projectRepository,

@@ -3,9 +3,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/screens/task_form/task_form_values.dart';
 import 'package:agent_orchestration/screens/tasks/tasks_screen.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -16,19 +14,7 @@ import '../support/form_leaving_scene.dart';
 import 'task_form_screen_scene.dart';
 
 const SectionRoute _tasksRoute = SectionRoute(AppSection.tasks);
-const List<RepeatChoice> _repeats = <RepeatChoice>[
-  RepeatChoice.hourly,
-  RepeatChoice.daily,
-  RepeatChoice.weekly,
-];
-
-List<AppRoute> _randomNewTaskRoutes(Random random) {
-  final AppRoute form = NewItemFormRoute(DraftKind.task);
-  if (random.nextBool()) {
-    return <AppRoute>[_tasksRoute, form];
-  }
-  return <AppRoute>[_tasksRoute, const NewTaskRoute(), form];
-}
+const List<AppRoute> _newTaskRoutes = <AppRoute>[_tasksRoute, NewTaskRoute()];
 
 void main() {
   testWidgets('test_task_form_screen_build_property_a_new_task_form_leaves_'
@@ -39,7 +25,7 @@ void main() {
       final FormLeavingScene scene = await openFormInApp(
         tester,
         random: random,
-        routes: _randomNewTaskRoutes(random),
+        routes: _newTaskRoutes,
       );
       final String backLabel = readBackLinkLabel(tester);
       await typeTaskTitle(tester, 'Typed ${randomText(random)}');
@@ -85,12 +71,9 @@ void main() {
       final FormLeavingScene scene = await openFormInApp(
         tester,
         random: random,
-        routes: _randomNewTaskRoutes(random),
+        routes: _newTaskRoutes,
       );
       await typeTaskTitle(tester, 'Held task $i');
-      if (random.nextBool()) {
-        await chooseTaskRepeat(tester, pickOne(random, _repeats));
-      }
 
       final List<AppRoute> wentTo = await saveWhileMovingOn(
         tester,
@@ -105,30 +88,24 @@ void main() {
     }
   });
 
-  testWidgets('test_save_for_later_property_a_shown_form_closes_to_tasks_or_'
-      'jobs', (WidgetTester tester) async {
+  testWidgets('test_save_for_later_property_a_shown_form_closes_to_tasks', (
+    WidgetTester tester,
+  ) async {
     final Random random = seededRandom(5310804);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final FormLeavingScene scene = await openFormInApp(
         tester,
         random: random,
-        routes: _randomNewTaskRoutes(random),
+        routes: _newTaskRoutes,
       );
-      await typeTaskTitle(tester, 'Shown task $i');
-      final bool repeats = random.nextBool();
-      if (repeats) {
-        await chooseTaskRepeat(tester, pickOne(random, _repeats));
-      }
+      await typeTaskTitle(tester, 'Shown task $i ${randomText(random)}');
 
       await pressShownButton(tester, saveForLaterLabel);
       await pumpFrames(tester);
 
-      final SectionRoute expected = repeats
-          ? const SectionRoute(AppSection.jobs)
-          : _tasksRoute;
       expect(tester.takeException(), isNull);
-      expect(scene.navigation.routes, <AppRoute>[expected]);
+      expect(scene.navigation.routes, const <AppRoute>[_tasksRoute]);
     }
   });
 
@@ -140,7 +117,7 @@ void main() {
       final FormLeavingScene scene = await openFormInApp(
         tester,
         random: random,
-        routes: _randomNewTaskRoutes(random),
+        routes: _newTaskRoutes,
       );
       await typeTaskTitle(tester, 'Started task $i');
 
@@ -165,7 +142,7 @@ void main() {
       final FormLeavingScene scene = await openFormInApp(
         tester,
         random: random,
-        routes: _randomNewTaskRoutes(random),
+        routes: _newTaskRoutes,
       );
       await typeTaskTitle(tester, 'Run task $i');
 

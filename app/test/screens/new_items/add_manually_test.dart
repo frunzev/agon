@@ -32,28 +32,37 @@ final Map<DraftKind, Type> _manualFormScreens = <DraftKind, Type>{
   DraftKind.rule: RuleFormScreen,
 };
 
-Map<AppRoute, String> _listNewPageDraftLabels() {
+Map<AppRoute, String> _listDraftingPageLabels() {
   final Map<AppRoute, String> draftLabels = <AppRoute, String>{
-    const NewWorkflowRoute(): draftWorkflowLabel,
+    const WorkflowRequestRoute(): draftWorkflowLabel,
   };
-  for (final MapEntry<DraftKind, AppRoute> entry in newItemRoutes.entries) {
-    draftLabels[entry.value] = describeNewItem(entry.key).draftLabel;
+  for (final DraftKind kind in DraftKind.values) {
+    draftLabels[findDraftingRoute(kind)] = describeNewItem(kind).draftLabel;
   }
   return draftLabels;
 }
 
-Future<AppNavigation> _openNewPage(
+AppRoute _findFormBelow(AppRoute draftingRoute) {
+  if (draftingRoute is ItemDraftingRoute) {
+    return draftingRoute.formRoute;
+  }
+  return const NewWorkflowRoute();
+}
+
+Future<AppNavigation> _openDraftingPage(
   WidgetTester tester,
-  AppRoute newItemRoute, {
+  AppRoute draftingRoute, {
   required Size size,
 }) async {
   final AppNavigation navigation = await pumpApp(
     tester,
     size: size,
-    route: SectionRoute(newItemRoute.section),
+    route: SectionRoute(draftingRoute.section),
     dependencies: buildNewItemDependencies(ScriptedItemDraftRepository()),
   );
-  navigation.openRoute(newItemRoute);
+  navigation.openRoute(_findFormBelow(draftingRoute));
+  await pumpFrames(tester);
+  navigation.openRoute(draftingRoute);
   await pumpFrames(tester);
   return navigation;
 }
@@ -92,22 +101,21 @@ List<String> _readFieldTexts(WidgetTester tester) {
 
 void main() {
   for (final DraftKind kind in _manualFormScreens.keys) {
-    testWidgets('add manually opens the empty ${kind.name} form', (
+    testWidgets('add manually returns to the empty ${kind.name} form', (
       WidgetTester tester,
     ) async {
-      final AppNavigation navigation = await _openNewPage(
+      final AppNavigation navigation = await _openDraftingPage(
         tester,
-        newItemRoutes[kind]!,
+        findDraftingRoute(kind),
         size: desktopSize,
       );
       await tester.enterText(find.byType(TextField).first, newItemWish);
 
       await _tapAddManually(tester);
 
-      final AppRoute formRoute = navigation.currentRoute;
-      expect(formRoute, isA<NewItemFormRoute>());
-      expect((formRoute as NewItemFormRoute).kind, kind);
+      expect(navigation.currentRoute, newItemRoutes[kind]);
       expect(find.byType(_manualFormScreens[kind]!), findsOneWidget);
+      expect(find.text(newItemWish), findsNothing);
       final List<String> fieldTexts = _readFieldTexts(tester);
       expect(fieldTexts, isNotEmpty);
       expect(fieldTexts.every(_isBlankOrSchedulePreset), isTrue);
@@ -117,9 +125,9 @@ void main() {
       WidgetTester tester,
     ) async {
       final AppRoute newItemRoute = newItemRoutes[kind]!;
-      final AppNavigation navigation = await _openNewPage(
+      final AppNavigation navigation = await _openDraftingPage(
         tester,
-        newItemRoute,
+        findDraftingRoute(kind),
         size: desktopSize,
       );
       await _tapAddManually(tester);
@@ -139,9 +147,9 @@ void main() {
   testWidgets('a rule added manually lands on Rules, not the New page', (
     WidgetTester tester,
   ) async {
-    final AppNavigation navigation = await _openNewPage(
+    final AppNavigation navigation = await _openDraftingPage(
       tester,
-      newItemRoutes[DraftKind.rule]!,
+      findDraftingRoute(DraftKind.rule),
       size: desktopSize,
     );
     await _tapAddManually(tester);
@@ -160,7 +168,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(9131);
-    final Map<AppRoute, String> newPageDraftLabels = _listNewPageDraftLabels();
+    final Map<AppRoute, String> newPageDraftLabels = _listDraftingPageLabels();
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final MapEntry<AppRoute, String> newPage = pickOne(
@@ -172,7 +180,7 @@ void main() {
         least: phoneWidth,
         most: widestWidth,
       );
-      await _openNewPage(
+      await _openDraftingPage(
         tester,
         newPage.key,
         size: Size(width, desktopHeight),

@@ -19,6 +19,7 @@ import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import '../support/planned_refusal.dart';
 import '../tasks/start_refusing_task_repository.dart';
+import 'new_item_harness.dart';
 import 'work_draft_support.dart';
 
 typedef _StartScene = ({
@@ -36,7 +37,7 @@ _StartScene _setUpStart() {
     buildGalleryDependencies(),
     taskRepository: tasks,
   );
-  final AppNavigation navigation = openWorkNavigation(DraftKind.task);
+  final AppNavigation navigation = openDraftingNavigation(DraftKind.task);
   return (
     tasks: tasks,
     navigation: navigation,

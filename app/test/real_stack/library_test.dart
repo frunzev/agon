@@ -6,11 +6,9 @@ import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/commands/library_commands.dart'
     as node;
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/widgets/forms/switch_field.dart';
 
 import '../support/form_finders.dart';
-import 'support/item_form_steps.dart';
 import 'support/real_stack.dart';
 import 'support/stack_catalog.dart';
 import 'support/stack_navigation.dart';
@@ -71,7 +69,6 @@ Future<void> _addRuleThroughForm(WidgetTester tester) async {
     expected: findPageTitle(_newRuleTitle),
   );
   await waitUntilGone(tester, findPageTitle(_rulesTitle));
-  await replaceChatWithForm(tester, kind: DraftKind.rule);
   await enterFieldText(tester, label: 'Rule', text: _ruleTitle);
   await enterFieldText(tester, label: 'Details', text: _ruleDetails);
   await addFieldTag(tester, label: 'Workspaces', tag: homeWorkspaceName);
@@ -88,7 +85,6 @@ Future<void> _addSkillThroughForm(WidgetTester tester) async {
     expected: findPageTitle(_newSkillTitle),
   );
   await waitUntilGone(tester, findPageTitle(_skillsTitle));
-  await replaceChatWithForm(tester, kind: DraftKind.skill);
   await enterFieldText(tester, label: 'Name', text: _skillName);
   await enterFieldText(tester, label: 'What it does', text: _skillSummary);
   await enterFieldText(

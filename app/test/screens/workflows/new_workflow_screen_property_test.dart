@@ -48,8 +48,11 @@ void main() {
 
       await tapNewWorkflowLabel(tester, 'Cancel');
 
-      expect(shown.routes, const <AppRoute>[newWorkflowFormSectionRoute]);
-      expect(other.routes.length, 2);
+      expect(shown.routes, const <AppRoute>[
+        newWorkflowFormSectionRoute,
+        NewWorkflowRoute(),
+      ]);
+      expect(other.routes.length, 3);
     }
   });
 

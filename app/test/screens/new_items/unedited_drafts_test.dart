@@ -15,6 +15,7 @@ import '../../support/scripted_item_draft_repository.dart';
 import 'draft_record_fields.dart';
 import 'new_item_harness.dart';
 import 'random_drafts.dart';
+import 'work_draft_support.dart';
 
 List<Object?> _describeDraftedItem(DraftedItem item) {
   switch (item) {
@@ -36,6 +37,19 @@ List<Object?> _describeDraftedItem(DraftedItem item) {
         scope: rule.scope,
       );
   }
+}
+
+DraftedItem _randomShownDraft(Random random, DraftKind kind, int round) {
+  final DraftedItem item = randomDraftedItem(random, kind, round);
+  if (kind != DraftKind.task || item is! DraftedWork) {
+    return item;
+  }
+  return rebuildWork(
+    item,
+    title: item.title,
+    projectId: item.projectId,
+    schedule: null,
+  );
 }
 
 Task _findNewestWork(AppDependencies dependencies, DraftedWork work) {
@@ -80,15 +94,11 @@ void main() {
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final DraftKind kind = DraftKind.values[i % DraftKind.values.length];
-        final DraftedItem item = randomDraftedItem(random, kind, i);
+        final DraftedItem item = _randomShownDraft(random, kind, i);
         final ScriptedItemDraftRepository drafts =
             ScriptedItemDraftRepository();
         final AppDependencies dependencies = buildNewItemDependencies(drafts);
-        await openNewItem(
-          tester,
-          route: newItemRoutes[kind]!,
-          dependencies: dependencies,
-        );
+        await openItemDrafting(tester, kind: kind, dependencies: dependencies);
         await startNewItemDraft(tester, describeNewItem(kind).draftLabel);
         await finishNewItemDraft(
           tester,

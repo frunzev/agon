@@ -182,6 +182,7 @@ void main() {
       final AppDependencies dependencies = buildGalleryDependencies();
       final AppNavigation navigation = newSkillsNavigation();
       navigation.openRoute(const NewSkillRoute());
+      navigation.openRoute(ItemDraftingRoute(const NewSkillRoute()));
       final SkillDraft skill = scopeEverywhere(_randomSkill(random, i).skill);
       final int countBefore = dependencies.skillRepository.listSkills().length;
 
@@ -209,6 +210,7 @@ void main() {
       final AppDependencies dependencies = buildGalleryDependencies();
       final AppNavigation navigation = newSkillsNavigation();
       navigation.openRoute(const NewSkillRoute());
+      navigation.openRoute(ItemDraftingRoute(const NewSkillRoute()));
 
       await _buildReview(
         dependencies,
@@ -239,6 +241,7 @@ void main() {
       refusal.problem = randomExplainedRefusal(random).problem;
       final AppNavigation navigation = newSkillsNavigation();
       navigation.openRoute(const NewSkillRoute());
+      navigation.openRoute(ItemDraftingRoute(const NewSkillRoute()));
       final List<AppRoute> routesBefore = navigation.routes;
       final SkillDraftReview review = SkillDraftReview(
         skillRepository: RefusingSkillRepository(

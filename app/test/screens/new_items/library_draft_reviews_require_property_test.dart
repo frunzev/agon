@@ -43,6 +43,9 @@ RuleDraftReview _buildRuleReview(
 AppNavigation _navigationOnNewRule() {
   final AppNavigation navigation = newRulesNavigation();
   navigation.openRoute(const NewRuleRoute(presetProjectId: null));
+  navigation.openRoute(
+    ItemDraftingRoute(const NewRuleRoute(presetProjectId: null)),
+  );
   return navigation;
 }
 

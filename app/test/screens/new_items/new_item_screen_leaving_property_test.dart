@@ -131,10 +131,12 @@ void main() {
         );
       }
 
+      final List<AppRoute> routesBefore = page.navigation.routes;
+
       await tapPageText(tester, stopDraftingLabel);
 
       _expectBackWhereDraftingStarted(tester, isChange);
-      expect(page.navigation.routes, hasLength(2));
+      expect(page.navigation.routes, routesBefore);
     }
   });
 
@@ -149,12 +151,15 @@ void main() {
         random: random,
         dependencies: buildNewItemDependencies(drafts),
       );
-      final AppRoute below = page.navigation.routes.first;
+      final List<AppRoute> routesBelow = page.navigation.routes.sublist(
+        0,
+        page.navigation.routes.length - 1,
+      );
 
       await tapPageText(tester, page.texts.sectionLabel);
 
       expect(drafts.stoppedRequests, <ItemDraftRequest>[drafts.latestRequest]);
-      expect(page.navigation.routes, <AppRoute>[below]);
+      expect(page.navigation.routes, routesBelow);
     }
   });
 
@@ -169,13 +174,16 @@ void main() {
         random: random,
         dependencies: buildNewItemDependencies(drafts),
       );
-      final AppRoute below = page.navigation.routes.first;
+      final List<AppRoute> routesBelow = page.navigation.routes.sublist(
+        0,
+        page.navigation.routes.length - 1,
+      );
       await failDraft(tester, drafts: drafts, problem: StateError('x'));
 
       await tapPageText(tester, page.texts.sectionLabel);
 
       expect(drafts.stoppedRequests, isEmpty);
-      expect(page.navigation.routes, <AppRoute>[below]);
+      expect(page.navigation.routes, routesBelow);
     }
   });
 

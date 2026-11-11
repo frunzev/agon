@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -30,7 +29,7 @@ List<AppRoute> listPagesWithoutRecords(Random random) {
     const NewSkillRoute(),
     const NewProjectRoute(),
     const NewWorkflowRoute(),
-    const ManualWorkflowRoute(),
+    const WorkflowRequestRoute(),
     WorkflowDraftingRoute(WorkflowDraft(description: randomText(random))),
     const WorkspaceSwitcherRoute(),
     const PairingCodeRoute(),
@@ -38,7 +37,14 @@ List<AppRoute> listPagesWithoutRecords(Random random) {
     const SetupRoleRoute(),
     PairingCodeEntryRoute(pickOne(random, DeviceRole.values)),
     const NewRuleRoute(presetProjectId: null),
-    NewItemFormRoute(pickOne(random, DraftKind.values)),
+    ItemDraftingRoute(
+      pickOne(random, <DraftableFormRoute>[
+        const NewTaskRoute(),
+        const NewJobRoute(),
+        const NewSkillRoute(),
+        const NewRuleRoute(presetProjectId: null),
+      ]),
+    ),
   ];
 }
 
@@ -162,11 +168,11 @@ SampledRoute sampleRecordRoute(Random random, AppDependencies dependencies) {
       5,
     ),
     (NewWorkflowTaskRoute(workflowId), 5),
-    (NewItemFormRoute(DraftKind.task, presetWorkflowId: workflowId), 5),
+    (ItemDraftingRoute(NewWorkflowTaskRoute(workflowId)), 5),
     (ProjectRoute(projectId), 6),
     (filesRoute, 6),
     (NewRuleRoute(presetProjectId: projectId), 6),
-    (NewItemFormRoute(DraftKind.rule, presetProjectId: projectId), 6),
+    (ItemDraftingRoute(NewRuleRoute(presetProjectId: projectId)), 6),
     (RunnerDetailRoute(runnerId), 7),
   ];
   final (AppRoute route, int recordIndex) = pickOne(random, choices);

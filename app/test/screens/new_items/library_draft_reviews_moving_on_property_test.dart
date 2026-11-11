@@ -32,11 +32,12 @@ typedef _RuleReviewScene = ({
   AppNavigation navigation,
 });
 
-AppNavigation _openNewPage(AppRoute newPage) {
+AppNavigation _openNewPage(DraftableFormRoute newPage) {
   final AppNavigation navigation = AppNavigation(
     initialRoute: SectionRoute(newPage.section),
   );
   navigation.openRoute(newPage);
+  navigation.openRoute(ItemDraftingRoute(newPage));
   return navigation;
 }
 
@@ -156,6 +157,7 @@ void main() {
       await expectLater(approving, completes);
       expect(scene.navigation.routes, const <AppRoute>[
         SectionRoute(AppSection.skills),
+        NewSkillRoute(),
       ]);
     }
   });
@@ -216,6 +218,7 @@ void main() {
       await expectLater(approving, completes);
       expect(scene.navigation.routes, const <AppRoute>[
         SectionRoute(AppSection.rules),
+        NewRuleRoute(presetProjectId: null),
       ]);
     }
   });

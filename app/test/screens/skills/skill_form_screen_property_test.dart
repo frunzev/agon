@@ -48,8 +48,13 @@ void main() {
           : null;
       final AppNavigation navigation = openSkillFormRoutes(existingSkill);
 
+      final ItemDraftingRoute? draftingRoute = existingSkill == null
+          ? ItemDraftingRoute(const NewSkillRoute())
+          : null;
+
       final SkillFormScreen screen = SkillFormScreen(
         existingSkill: existingSkill,
+        draftingRoute: draftingRoute,
         skillRepository: dependencies.skillRepository,
         workspaceRepository: dependencies.workspaceRepository,
         projectRepository: dependencies.projectRepository,
@@ -57,6 +62,7 @@ void main() {
       );
 
       expect(screen.existingSkill, same(existingSkill));
+      expect(screen.draftingRoute, draftingRoute);
       expect(screen.skillRepository, same(dependencies.skillRepository));
       expect(
         screen.workspaceRepository,
@@ -207,7 +213,7 @@ void main() {
         'A skill named ${listed.name} already exists',
       );
       expect(page.skillRepository.saveCount, 0);
-      expect(page.navigation.currentRoute, isA<NewItemFormRoute>());
+      expect(page.navigation.currentRoute, const NewSkillRoute());
     }
   });
 }

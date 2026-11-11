@@ -11,9 +11,9 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
+import 'package:agent_orchestration/screens/new_items/draft_with_agent_button.dart';
 import 'package:agent_orchestration/screens/task_run/task_run_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 
@@ -31,7 +31,7 @@ Future<AppNavigation> openNewTaskForm(
     route: const SectionRoute(AppSection.tasks),
     dependencies: dependencies,
   );
-  navigation.openRoute(NewItemFormRoute(DraftKind.task));
+  navigation.openRoute(const NewTaskRoute());
   await pumpFrames(tester);
   return navigation;
 }
@@ -70,8 +70,9 @@ void expectGalleryTaskForm() {
   expect(find.text('Same as the project'), findsOneWidget);
   expect(find.text('Auto'), findsOneWidget);
   expect(find.text('Ask me'), findsOneWidget);
-  expect(find.text("Don't repeat"), findsOneWidget);
-  expect(find.text('A task that repeats becomes a job.'), findsOneWidget);
+  expect(find.text("Don't repeat"), findsNothing);
+  expect(find.text('Repeat'), findsNothing);
+  expect(find.text(draftWithAgentLabel), findsOneWidget);
   expect(find.text('Save for later'), findsOneWidget);
   expect(find.text('Start now'), findsOneWidget);
 }
@@ -117,7 +118,7 @@ void main() {
     );
   });
 
-  testWidgets('starting a repeating task saves the job and runs it now', (
+  testWidgets('starting a new task never makes a job', (
     WidgetTester tester,
   ) async {
     final AppDependencies dependencies = buildGalleryDependencies();
@@ -126,19 +127,19 @@ void main() {
       phoneSize,
       dependencies,
     );
+    final List<Task> jobsBefore = dependencies.jobRepository.listJobs();
     await fillGalleryTask(tester);
-    await _chooseEveryHour(tester);
 
     await tester.ensureVisible(find.text('Start now'));
     await tester.tap(find.text('Start now'));
     await pumpFrames(tester);
 
-    final Task job = dependencies.jobRepository.listJobs().first;
-    expect(job.title, 'Clean up old feature branches');
-    expect(job.schedule, isNotNull);
-    expect(dependencies.taskRepository.listRuns(job.id), hasLength(1));
+    final Task task = dependencies.taskRepository.listTasks().first;
+    expect(task.title, 'Clean up old feature branches');
+    expect(task.schedule, isNull);
+    expect(dependencies.jobRepository.listJobs(), jobsBefore);
+    expect(dependencies.taskRepository.listRuns(task.id), hasLength(1));
     expect(navigation.currentRoute, isA<TaskRunRoute>());
-    expect(find.byType(TaskRunScreen), findsOneWidget);
   });
 
   testWidgets('saving for later adds the task to the top of the list', (
@@ -176,7 +177,7 @@ void main() {
     );
   });
 
-  testWidgets('test_task_form_property_repeating_edit_makes_that_task_a_job', (
+  testWidgets('test_task_form_property_an_edited_task_stays_a_task', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(10051);
@@ -200,7 +201,7 @@ void main() {
       );
       navigation.openRoute(EditTaskRoute(task.id));
       await pumpFrames(tester);
-      await _chooseEveryHour(tester);
+      expect(find.text("Don't repeat"), findsNothing);
 
       final String action = startsNow ? 'Start now' : 'Save for later';
       await tester.ensureVisible(find.text(action));
@@ -208,11 +209,11 @@ void main() {
       await pumpFrames(tester);
 
       final List<Task> jobs = dependencies.jobRepository.listJobs();
-      expect(jobs.length, jobCount + 1);
-      expect(dependencies.jobRepository.findJob(task.id).schedule, isNotNull);
+      expect(jobs.length, jobCount);
+      expect(dependencies.taskRepository.findTask(task.id).schedule, isNull);
       expect(
         dependencies.taskRepository.listTasks().map((Task kept) => kept.id),
-        isNot(contains(task.id)),
+        contains(task.id),
       );
       final int runsAfter = dependencies.taskRepository
           .listRuns(task.id)
@@ -221,7 +222,7 @@ void main() {
       if (startsNow) {
         expect(navigation.currentRoute, isA<TaskRunRoute>());
       } else {
-        expect(navigation.currentRoute, const SectionRoute(AppSection.jobs));
+        expect(navigation.currentRoute, const SectionRoute(AppSection.tasks));
       }
     }
   });
@@ -232,12 +233,4 @@ List<Task> _listTasksWithoutActiveRun(TaskRepository repository) {
     for (final Task task in repository.listTasks())
       if (!repository.listRuns(task.id).any(isRunActive)) task,
   ];
-}
-
-Future<void> _chooseEveryHour(WidgetTester tester) async {
-  await tester.ensureVisible(find.text("Don't repeat"));
-  await tester.tap(find.text("Don't repeat"));
-  await pumpFrames(tester);
-  await tester.tap(find.text('Every hour').last);
-  await pumpFrames(tester);
 }

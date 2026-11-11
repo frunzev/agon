@@ -19,6 +19,7 @@ import '../../support/random_inputs.dart';
 import 'draft_record_fields.dart';
 import 'random_drafts.dart';
 import 'work_draft_form_scene.dart';
+import 'new_item_harness.dart';
 import 'work_draft_support.dart';
 
 const List<String> _blankTitles = <String>['', ' ', '\t', '\n', '\u3000'];
@@ -41,7 +42,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final DraftKind kind = pickOne(random, DraftKind.values);
       final AppDependencies dependencies = buildGalleryDependencies();
-      final AppNavigation navigation = openWorkNavigation(kind);
+      final AppNavigation navigation = openDraftingNavigation(kind);
 
       final WorkDraftReview review = buildRecordingWorkReview(
         kind: kind,
@@ -75,7 +76,7 @@ void main() {
         final WorkDraftReview review = buildRecordingWorkReview(
           kind: kind,
           dependencies: buildGalleryDependencies(),
-          navigation: openWorkNavigation(kind),
+          navigation: openDraftingNavigation(kind),
           chosenTargets: chosenTargets,
         );
 
@@ -108,7 +109,7 @@ void main() {
   );
 
   test(
-    'test_work_draft_review_approve_property_scheduled_work_is_one_job',
+    'test_work_draft_review_approve_property_only_job_drafts_become_jobs',
     () async {
       final Random random = seededRandom(10304);
       for (int i = 0; i < propertyIterations ~/ 4; i += 1) {
@@ -122,15 +123,22 @@ void main() {
           scene.dependencies,
           scene.idsBefore,
         );
-        expect(
-          describeSavedWorkFields(created),
-          describeDraftedWorkFields(work),
+        final List<Task> jobs = scene.dependencies.jobRepository.listJobs();
+        final List<Run> runs = scene.dependencies.taskRepository.listRuns(
+          created.id,
         );
-        expect(
-          scene.dependencies.taskRepository.listRuns(created.id),
-          isEmpty,
-        );
-        expect(scene.dependencies.jobRepository.listJobs(), contains(created));
+        if (kind == DraftKind.job) {
+          expect(
+            describeSavedWorkFields(created),
+            describeDraftedWorkFields(work),
+          );
+          expect(runs, isEmpty);
+          expect(jobs, contains(created));
+        } else {
+          expect(created.schedule, isNull);
+          expect(runs, isNotEmpty);
+          expect(jobs, isNot(contains(created)));
+        }
       }
     },
   );

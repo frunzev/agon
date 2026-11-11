@@ -10,7 +10,6 @@ import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/screens/new_items/new_item_texts.dart';
-import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/new_item_route_screens.dart';
 import 'package:agent_orchestration/widgets/forms/select_entry.dart';
 import 'package:agent_orchestration/widgets/forms/select_field.dart';
@@ -53,9 +52,9 @@ DraftedWork _withoutChosenRunner(DraftedWork work) {
 Future<_ReviewScene> _openReview(
   WidgetTester tester, {
   required Random random,
+  required DraftKind kind,
   required int round,
 }) async {
-  final DraftKind kind = pickOne(random, workDraftKinds);
   final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
   final Runner runner = buildOnlineRunnerOn(DeviceId('runner-$round'));
   final RunnerMembership membership = buildWorkspaceMembersFor(<Runner>[
@@ -72,11 +71,10 @@ Future<_ReviewScene> _openReview(
       thisRunnerProblem: null,
     ),
   );
-  final Widget screen = buildNewItemScreen(
-    formRoute: NewItemFormRoute(kind),
-    startedFrom: null,
+  final Widget screen = buildItemDraftingScreen(
+    route: findDraftingRoute(kind),
     dependencies: dependencies,
-    navigation: openWorkNavigation(kind),
+    navigation: openDraftingNavigation(kind),
   );
   await pumpNewItemPage(tester, page: screen, size: randomScreenSize(random));
   await tester.enterText(find.byType(TextField).first, 'Wish $round');
@@ -133,6 +131,7 @@ void main() {
       final _ReviewScene scene = await _openReview(
         tester,
         random: random,
+        kind: DraftKind.job,
         round: i,
       );
       await tester.enterText(
@@ -156,6 +155,7 @@ void main() {
       final _ReviewScene scene = await _openReview(
         tester,
         random: random,
+        kind: pickOne(random, workDraftKinds),
         round: i,
       );
       await _pickRunner(tester, scene.runner);
@@ -172,12 +172,17 @@ void main() {
   ) async {
     final Random random = seededRandom(53203);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final bool typesTime = random.nextBool();
+      final DraftKind kind = typesTime
+          ? DraftKind.job
+          : pickOne(random, workDraftKinds);
       final _ReviewScene scene = await _openReview(
         tester,
         random: random,
+        kind: kind,
         round: i,
       );
-      if (random.nextBool()) {
+      if (typesTime) {
         await tester.enterText(findFieldInput(workTimeLabel), 'later');
       }
       await _pickRunner(tester, scene.runner);

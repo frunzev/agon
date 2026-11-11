@@ -102,6 +102,7 @@ void main() {
         path: 'README.md',
       ),
       const NewWorkflowRoute(),
+      const WorkflowRequestRoute(),
       const WorkflowDraftingRoute(WorkflowDraft(description: 'Ship it')),
       const WorkflowDetailRoute(GalleryWorkflowIds.release),
       const WorkflowBuilderRoute(
@@ -109,6 +110,16 @@ void main() {
         opening: BuilderOpening.forEditing,
       ),
       const NewWorkflowTaskRoute(GalleryWorkflowIds.release),
+      ItemDraftingRoute(const NewTaskRoute()),
+      ItemDraftingRoute(const NewJobRoute()),
+      ItemDraftingRoute(const NewSkillRoute()),
+      ItemDraftingRoute(const NewRuleRoute(presetProjectId: null)),
+      ItemDraftingRoute(
+        const NewRuleRoute(presetProjectId: GalleryProjectIds.docs),
+      ),
+      ItemDraftingRoute(
+        const NewWorkflowTaskRoute(GalleryWorkflowIds.release),
+      ),
     ];
 
     for (final AppRoute route in routes) {
@@ -130,13 +141,18 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<Task> tasks = dependencies.taskRepository.listTasks();
       final Task? task = random.nextBool() ? pickOne(random, tasks) : null;
+      final ItemDraftingRoute? draftingRoute = task == null
+          ? ItemDraftingRoute(const NewTaskRoute())
+          : null;
       final Widget screen = buildTaskFormScreen(
         existingTask: task,
+        draftingRoute: draftingRoute,
         dependencies: dependencies,
         navigation: navigation,
       );
 
       expect((screen as TaskFormScreen).existingTask, same(task));
+      expect(screen.draftingRoute, draftingRoute);
     }
   });
 
@@ -146,13 +162,18 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<Task> jobs = dependencies.jobRepository.listJobs();
       final Task? job = random.nextBool() ? pickOne(random, jobs) : null;
+      final ItemDraftingRoute? draftingRoute = job == null
+          ? ItemDraftingRoute(const NewJobRoute())
+          : null;
       final Widget screen = buildJobFormScreen(
         existingJob: job,
+        draftingRoute: draftingRoute,
         dependencies: dependencies,
         navigation: navigation,
       );
 
       expect((screen as JobFormScreen).existingJob, same(job));
+      expect(screen.draftingRoute, draftingRoute);
     }
   });
 

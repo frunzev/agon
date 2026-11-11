@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/job_repository.dart';
+import 'package:agent_orchestration/screens/new_items/draft_with_agent_button.dart';
 import 'package:agent_orchestration/screens/shared/deletion_prompts.dart';
 import 'package:agent_orchestration/screens/shared/deletion_review.dart';
 import 'package:agent_orchestration/screens/task_form/task_form.dart';
@@ -21,6 +22,7 @@ import 'package:agent_orchestration/widgets/page_header.dart';
 class JobFormScreen extends StatelessWidget {
   const JobFormScreen({
     required this.existingJob,
+    required this.draftingRoute,
     required this.options,
     required this.jobRepository,
     required this.navigation,
@@ -28,6 +30,7 @@ class JobFormScreen extends StatelessWidget {
   });
 
   final Task? existingJob;
+  final ItemDraftingRoute? draftingRoute;
   final TaskFormOptions options;
   final JobRepository jobRepository;
   final AppNavigation navigation;
@@ -35,6 +38,7 @@ class JobFormScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Task? job = existingJob;
+    final ItemDraftingRoute? offeredDrafting = draftingRoute;
     final TaskFormValues initialValues = job == null
         ? TaskFormValues.blank(
             projectId: options.firstProjectId,
@@ -49,6 +53,10 @@ class JobFormScreen extends StatelessWidget {
           title: job == null ? 'New job' : 'Edit job',
           backLink: BackLink(label: 'Jobs', onPressed: navigation.closeForm),
           actions: <Widget>[
+            if (offeredDrafting != null)
+              DraftWithAgentButton(
+                onPressed: () => navigation.openRoute(offeredDrafting),
+              ),
             if (job != null)
               AppButton.secondary(
                 label: 'Delete',

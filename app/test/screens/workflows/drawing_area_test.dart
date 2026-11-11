@@ -67,7 +67,7 @@ void main() {
       route: workflowsSectionRoute,
       dependencies: buildGalleryDependencies(),
     );
-    navigation.openRoute(const ManualWorkflowRoute());
+    navigation.openRoute(const NewWorkflowRoute());
     await pumpFrames(tester);
 
     final Rect nameField = tester.getRect(_findNameField());

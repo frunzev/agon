@@ -11,6 +11,7 @@ import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/screens/new_items/item_request_view.dart';
 import 'package:agent_orchestration/screens/new_items/new_item_texts.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:agent_orchestration/shell/new_item_route_screens.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
@@ -116,7 +117,7 @@ void main() {
     }
   });
 
-  testWidgets('test_open_form_property_no_runner_notice_swaps_in_the_form', (
+  testWidgets('test_return_to_form_property_no_runner_notice_returns', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(11103);
@@ -126,18 +127,22 @@ void main() {
         random: random,
         runners: _offlineRunners(random),
       );
-      final AppRoute below = scene.page.navigation.routes.first;
+      final List<AppRoute> routesBefore = scene.page.navigation.routes;
 
       await tapPageText(tester, fillInFormLabel);
 
-      expect(scene.page.navigation.routes, <AppRoute>[
-        below,
-        NewItemFormRoute(scene.page.kind),
-      ]);
+      expect(
+        scene.page.navigation.routes,
+        routesBefore.sublist(0, routesBefore.length - 1),
+      );
+      expect(
+        scene.page.navigation.currentRoute,
+        newItemRoutes[scene.page.kind],
+      );
     }
   });
 
-  testWidgets('test_open_form_property_failed_draft_swaps_in_the_form', (
+  testWidgets('test_return_to_form_property_failed_draft_returns', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(11104);
@@ -148,19 +153,20 @@ void main() {
         random: random,
         dependencies: buildNewItemDependencies(drafts),
       );
-      final AppRoute below = page.navigation.routes.first;
+      final List<AppRoute> routesBefore = page.navigation.routes;
       await failDraft(tester, drafts: drafts, problem: StateError('x'));
 
       await tapPageText(tester, fillInFormLabel);
 
-      expect(page.navigation.routes, <AppRoute>[
-        below,
-        NewItemFormRoute(page.kind),
-      ]);
+      expect(
+        page.navigation.routes,
+        routesBefore.sublist(0, routesBefore.length - 1),
+      );
+      expect(page.navigation.currentRoute, newItemRoutes[page.kind]);
     }
   });
 
-  testWidgets('test_open_form_property_sends_no_request_and_no_stop', (
+  testWidgets('test_return_to_form_property_sends_no_request_and_no_stop', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(11105);
@@ -187,7 +193,7 @@ void main() {
     }
   });
 
-  testWidgets('test_open_form_above_request_property_keeps_the_new_page', (
+  testWidgets('test_return_to_form_property_add_manually_keeps_the_form', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(11106);
@@ -202,14 +208,13 @@ void main() {
       await tapPageText(tester, addManuallyLabel);
 
       expect(
-        scene.page.navigation.routes.sublist(0, routesBefore.length),
-        routesBefore,
+        scene.page.navigation.routes,
+        routesBefore.sublist(0, routesBefore.length - 1),
       );
-      expect(scene.page.navigation.routes, hasLength(routesBefore.length + 1));
     }
   });
 
-  testWidgets('test_open_form_above_request_property_form_has_screen_kind', (
+  testWidgets('test_return_to_form_property_form_has_the_screen_kind', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(11107);
@@ -225,8 +230,8 @@ void main() {
       await tapPageText(tester, addManuallyLabel);
 
       final AppRoute opened = page.navigation.currentRoute;
-      expect(opened, NewItemFormRoute(kind));
-      expect(opened.section, newItemRoutes[kind]!.section);
+      expect(opened, newItemRoutes[kind]);
+      expect(findDraftKind(opened as DraftableFormRoute), kind);
       expect(find.byType(ItemRequestView), findsOneWidget);
     }
   });

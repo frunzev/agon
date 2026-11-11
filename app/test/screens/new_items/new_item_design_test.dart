@@ -79,7 +79,7 @@ void main() {
     for (final DraftKind kind in DraftKind.values) {
       await _openRoute(
         tester,
-        route: newItemRoutes[kind]!,
+        route: findDraftingRoute(kind),
         size: size,
         dependencies: buildNewItemDependencies(ScriptedItemDraftRepository()),
       );
@@ -100,7 +100,7 @@ void main() {
     final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
     await _openRoute(
       tester,
-      route: const NewTaskRoute(),
+      route: findDraftingRoute(DraftKind.task),
       size: size,
       dependencies: buildNewItemDependencies(drafts),
     );
@@ -128,7 +128,7 @@ void main() {
 
     await _openRoute(
       tester,
-      route: const NewWorkflowRoute(),
+      route: const WorkflowRequestRoute(),
       size: size,
       dependencies: buildGalleryDependencies(),
     );

@@ -27,7 +27,6 @@ const SectionRoute manualWorkflowsRoute = SectionRoute(AppSection.workflows);
 const List<AppRoute> manualRoutes = <AppRoute>[
   manualWorkflowsRoute,
   NewWorkflowRoute(),
-  ManualWorkflowRoute(),
 ];
 const String filledTask = 'Build the release and fix any errors.';
 const int loopRounds = 3;
@@ -76,7 +75,6 @@ Future<ManualScene> openManualScene(
     initialRoute: manualWorkflowsRoute,
   );
   navigation.openRoute(const NewWorkflowRoute());
-  navigation.openRoute(const ManualWorkflowRoute());
   final double width = randomWidth(
     random,
     least: narrowestWidth,

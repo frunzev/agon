@@ -60,11 +60,7 @@ Future<void> _showGalleryDraft(
   required ScriptedItemDraftRepository drafts,
   required AppDependencies dependencies,
 }) async {
-  await openNewItem(
-    tester,
-    route: newItemRoutes[kind]!,
-    dependencies: dependencies,
-  );
+  await openItemDrafting(tester, kind: kind, dependencies: dependencies);
   await startNewItemDraft(tester, describeNewItem(kind).draftLabel);
   await finishNewItemDraft(tester, drafts, findGalleryItemDraft(kind));
 }

@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -58,7 +57,7 @@ void main() {
     await pumpApp(
       tester,
       size: desktopSize,
-      route: NewItemFormRoute(DraftKind.skill),
+      route: const NewSkillRoute(),
       dependencies: buildGalleryDependencies(),
     );
 
@@ -79,7 +78,7 @@ void main() {
     await _openForm(
       tester,
       dependencies: dependencies,
-      route: NewItemFormRoute(DraftKind.skill),
+      route: const NewSkillRoute(),
     );
 
     await _fillNewSkill(tester, 'untouched');
@@ -99,7 +98,7 @@ void main() {
       await _openForm(
         tester,
         dependencies: dependencies,
-        route: NewItemFormRoute(DraftKind.skill),
+        route: const NewSkillRoute(),
       );
 
       await _fillNewSkill(tester, 'chosen-${improvement.name.toLowerCase()}');

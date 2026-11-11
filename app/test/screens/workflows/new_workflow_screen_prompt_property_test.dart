@@ -88,7 +88,10 @@ void main() {
         await tapNewWorkflowLabel(tester, 'Cancel');
       }
 
-      expect(navigation.routes, const <AppRoute>[newWorkflowFormSectionRoute]);
+      expect(navigation.routes, const <AppRoute>[
+        newWorkflowFormSectionRoute,
+        NewWorkflowRoute(),
+      ]);
     }
   });
 
@@ -130,7 +133,7 @@ void main() {
   });
 
   testWidgets('test_new_workflow_screen_build_prompt_property_add_manually_'
-      'opens_the_builder_once', (WidgetTester tester) async {
+      'returns_to_the_builder', (WidgetTester tester) async {
     final Random random = seededRandom(1220812);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -150,7 +153,6 @@ void main() {
       expect(navigation.routes, const <AppRoute>[
         newWorkflowFormSectionRoute,
         NewWorkflowRoute(),
-        ManualWorkflowRoute(),
       ]);
     }
   });
@@ -207,7 +209,7 @@ void main() {
         (shown as WorkflowDraftingRoute).draft.description,
         trimUnicodeWhiteSpace(typed),
       );
-      expect(navigation.routes.length, 3);
+      expect(navigation.routes.length, 4);
     }
   });
 
@@ -228,7 +230,7 @@ void main() {
       await tester.pump(betweenNewWorkflowTaps);
       await tapNewWorkflowLabel(tester, draftWorkflowLabel);
 
-      expect(navigation.routes.length, 3);
+      expect(navigation.routes.length, 4);
       expect(navigation.currentRoute, isA<WorkflowDraftingRoute>());
     }
   });

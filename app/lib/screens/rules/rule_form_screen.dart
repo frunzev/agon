@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/repository/rule_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
+import 'package:agent_orchestration/screens/new_items/draft_with_agent_button.dart';
 import 'package:agent_orchestration/screens/rules/rule_form.dart';
 import 'package:agent_orchestration/screens/shared/scope_catalog_lookup.dart';
 import 'package:agent_orchestration/screens/shared/scope_selection.dart';
@@ -35,6 +36,7 @@ class RuleFormScreen extends StatelessWidget {
   const RuleFormScreen({
     required this.existingRule,
     required this.presetProjectId,
+    required this.draftingRoute,
     required this.ruleRepository,
     required this.workspaceRepository,
     required this.projectRepository,
@@ -44,6 +46,7 @@ class RuleFormScreen extends StatelessWidget {
 
   final Rule? existingRule;
   final ProjectId? presetProjectId;
+  final ItemDraftingRoute? draftingRoute;
   final RuleRepository ruleRepository;
   final WorkspaceRepository workspaceRepository;
   final ProjectRepository projectRepository;
@@ -69,6 +72,7 @@ class RuleFormScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Rule? rule = existingRule;
+    final ItemDraftingRoute? offeredDrafting = draftingRoute;
 
     return AppPage(
       children: <Widget>[
@@ -78,6 +82,12 @@ class RuleFormScreen extends StatelessWidget {
             label: rule == null ? 'Rules' : rule.title,
             onPressed: navigation.closeForm,
           ),
+          actions: <Widget>[
+            if (offeredDrafting != null)
+              DraftWithAgentButton(
+                onPressed: () => navigation.openRoute(offeredDrafting),
+              ),
+          ],
         ),
         RuleForm(
           initialRule: _describeInitialRule(),

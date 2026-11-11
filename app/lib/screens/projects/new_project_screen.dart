@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
+import 'package:agent_orchestration/screens/projects/project_creation.dart';
 import 'package:agent_orchestration/screens/projects/project_form.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -13,13 +14,6 @@ import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/forms/form_action.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
-
-final DraftedProject _blankProject = DraftedProject(
-  name: '',
-  repositories: const <RepositoryDraft>[],
-  agentAccess: AgentAccess.pushAfterApproval,
-  approvalPolicy: null,
-);
 
 class NewProjectScreen extends StatelessWidget {
   const NewProjectScreen({
@@ -49,7 +43,7 @@ class NewProjectScreen extends StatelessWidget {
           ),
         ),
         ProjectForm(
-          initialProject: _blankProject,
+          initialProject: blankDraftedProject,
           deviceRepository: deviceRepository,
           folderPicker: folderPicker,
           actions: <FormAction<DraftedProject>>[
@@ -70,8 +64,10 @@ class NewProjectScreen extends StatelessWidget {
 
   Future<void> _createProject(DraftedProject drafted) async {
     final AppRoute savedForm = navigation.currentRoute;
-    final Project project = await projectRepository.createProject(
-      drafted.toProjectDraft(workspaceRepository.currentWorkspace().id),
+    final Project project = await createProjectInCurrentWorkspace(
+      drafted: drafted,
+      projectRepository: projectRepository,
+      workspaceRepository: workspaceRepository,
     );
     navigation.replaceSavedForm(
       savedForm: savedForm,

@@ -96,7 +96,7 @@ class _NewItemScreenState extends State<NewItemScreen> {
         .any((Runner runner) => runner.online && runner.acceptingNewRuns);
     final Widget? notice = hasRunnerTakingNewRuns
         ? null
-        : NoRunnerNotice(onFillForm: _openForm);
+        : NoRunnerNotice(onFillForm: _returnToForm);
 
     return ItemRequestView(
       texts: _texts,
@@ -105,7 +105,7 @@ class _NewItemScreenState extends State<NewItemScreen> {
       onWishChanged: (String _) => setState(() => _wishProblem = null),
       notice: notice,
       onDraft: _startFirstDraft,
-      onAddManually: _openFormAboveRequest,
+      onAddManually: _returnToForm,
       onBack: widget.navigation.closeRoute,
     );
   }
@@ -127,7 +127,7 @@ class _NewItemScreenState extends State<NewItemScreen> {
         navigation: widget.navigation,
       ),
       onStop: () => unawaited(_stopDrafting(afterStopping: _leaveDrafting)),
-      onFillForm: _openForm,
+      onFillForm: _returnToForm,
       onReturn: _leaveDrafting,
       onLeave: () => unawaited(_leavePageWhileDrafting()),
     );
@@ -155,12 +155,8 @@ class _NewItemScreenState extends State<NewItemScreen> {
     _draft = ItemDraft(item: editedItem, problems: _draft!.problems);
   }
 
-  void _openForm() {
-    widget.navigation.replaceRoute(widget.formRoute);
-  }
-
-  void _openFormAboveRequest() {
-    widget.navigation.openRoute(widget.formRoute);
+  void _returnToForm() {
+    widget.navigation.returnTo(widget.formRoute);
   }
 
   ItemDraftRequest _describeRequest(ItemDraftChange? change) {

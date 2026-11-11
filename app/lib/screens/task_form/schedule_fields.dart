@@ -14,7 +14,6 @@ class ScheduleFields extends StatelessWidget {
   const ScheduleFields({
     required this.repeat,
     required this.repeatChoices,
-    required this.repeatHint,
     required this.weekday,
     required this.timeController,
     required this.timeProblem,
@@ -26,7 +25,6 @@ class ScheduleFields extends StatelessWidget {
 
   final RepeatChoice repeat;
   final List<RepeatChoice> repeatChoices;
-  final String? repeatHint;
   final Weekday weekday;
   final TextEditingController timeController;
   final String? timeProblem;
@@ -41,7 +39,6 @@ class ScheduleFields extends StatelessWidget {
       children: spaceVertically(<Widget>[
         FormFieldBlock(
           label: 'Repeat',
-          hint: repeatHint,
           children: <Widget>[
             SelectField<RepeatChoice>(
               value: repeat,

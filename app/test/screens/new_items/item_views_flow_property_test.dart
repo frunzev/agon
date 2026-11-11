@@ -43,15 +43,16 @@ Future<AppNavigation> _openNewItemInRandomWindow(
   DraftKind kind,
   ScriptedItemDraftRepository drafts,
 ) async {
-  final AppRoute route = newItemRoutes[kind]!;
+  final DraftableFormRoute formRoute = newItemRoutes[kind]!;
   await tester.pumpWidget(const SizedBox.shrink());
   final AppNavigation navigation = await pumpApp(
     tester,
     size: randomPageWindowSize(random),
-    route: SectionRoute(route.section),
+    route: SectionRoute(formRoute.section),
     dependencies: buildNewItemDependencies(drafts),
   );
-  navigation.openRoute(route);
+  navigation.openRoute(formRoute);
+  navigation.openRoute(ItemDraftingRoute(formRoute));
   await pumpFrames(tester);
   return navigation;
 }

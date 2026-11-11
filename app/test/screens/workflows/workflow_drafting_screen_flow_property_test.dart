@@ -96,6 +96,7 @@ void main() {
       expect(scene.navigation.routes, const <AppRoute>[
         flowWorkflowsRoute,
         NewWorkflowRoute(),
+        WorkflowRequestRoute(),
       ]);
       expect(scene.workflows.stoppedDrafts, isEmpty);
     }

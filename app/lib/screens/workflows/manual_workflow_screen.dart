@@ -125,7 +125,7 @@ class _ManualWorkflowScreenState extends State<ManualWorkflowScreen> {
 
   Widget _buildCanvas(DeviceNames deviceNames) {
     if (_workflow.agents.isEmpty) {
-      return const EmptyWorkflowCanvas();
+      return EmptyWorkflowCanvas(onDraftingOpened: _openDrafting);
     }
 
     return EditableWorkflowDiagram(
@@ -163,6 +163,10 @@ class _ManualWorkflowScreenState extends State<ManualWorkflowScreen> {
         onDone: () => _select(null),
       ),
     );
+  }
+
+  void _openDrafting() {
+    widget.navigation.openRoute(const WorkflowRequestRoute());
   }
 
   void _select(BuilderSelection? selection) {

@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/screens/tasks/task_form_screen.dart';
@@ -103,19 +102,19 @@ Widget buildManualWorkflowScreen({
 }
 
 Widget buildWorkflowTaskFormScreen({
-  required WorkflowId workflowId,
+  required NewWorkflowTaskRoute route,
   required AppDependencies dependencies,
   required AppNavigation navigation,
 }) {
   return TaskFormScreen(
     existingTask: null,
-    initialDoer: WorkflowDoer(workflowId),
+    draftingRoute: ItemDraftingRoute(route),
+    initialDoer: WorkflowDoer(route.workflowId),
     options: buildTaskFormOptionsFor(
       dependencies: dependencies,
       chosenTarget: const AnyFreeRunner(),
     ),
     taskRepository: dependencies.taskRepository,
-    jobRepository: dependencies.jobRepository,
     navigation: navigation,
   );
 }

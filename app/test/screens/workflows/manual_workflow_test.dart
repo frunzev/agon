@@ -51,7 +51,7 @@ Workflow? _findWorkflowNamed(AppDependencies dependencies, String name) {
 }
 
 void main() {
-  testWidgets('add manually opens the empty workflow builder', (
+  testWidgets('new workflow opens the empty workflow builder', (
     WidgetTester tester,
   ) async {
     final AppNavigation navigation = await openManualWorkflow(
@@ -59,7 +59,8 @@ void main() {
       buildGalleryDependencies(),
     );
 
-    expect(navigation.currentRoute, const ManualWorkflowRoute());
+    expect(navigation.currentRoute, const NewWorkflowRoute());
+    expect(find.byType(ItemRequestView), findsNothing);
     expect(findFieldInput(workflowNameLabel), findsOneWidget);
     final TextField nameField = tester.widget(
       findFieldInput(workflowNameLabel),
@@ -71,7 +72,7 @@ void main() {
     expect(find.text('Add agent'), findsOneWidget);
   });
 
-  testWidgets('cancel and back return to New workflow', (
+  testWidgets('cancel and back return to Workflows', (
     WidgetTester tester,
   ) async {
     final AppNavigation navigation = await openManualWorkflow(
@@ -81,13 +82,13 @@ void main() {
 
     await tester.tap(find.widgetWithText(AppButton, 'Cancel'));
     await pumpFrames(tester);
-    expect(navigation.currentRoute, const NewWorkflowRoute());
+    expect(navigation.routes, const <AppRoute>[workflowsSectionRoute]);
 
-    await tester.tap(find.widgetWithText(AppButton, addManuallyLabel));
+    navigation.openRoute(const NewWorkflowRoute());
     await pumpFrames(tester);
     await tester.tap(find.byType(BackLinkButton));
     await pumpFrames(tester);
-    expect(navigation.currentRoute, const NewWorkflowRoute());
+    expect(navigation.routes, const <AppRoute>[workflowsSectionRoute]);
   });
 
   testWidgets('sign and save refuses without a name or an agent', (
@@ -106,7 +107,7 @@ void main() {
 
     expect(find.text(_missingNameProblem), findsOneWidget);
     expect(find.text(_missingAgentProblem), findsOneWidget);
-    expect(navigation.currentRoute, const ManualWorkflowRoute());
+    expect(navigation.currentRoute, const NewWorkflowRoute());
     expect(
       dependencies.workflowRepository.listWorkflows().length,
       countBefore,

@@ -194,7 +194,7 @@ void main() {
     }
   });
 
-  testWidgets('test_open_form_above_request_property_add_manually_stacks', (
+  testWidgets('test_return_to_form_property_add_manually_leaves_the_page', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(11007);
@@ -212,13 +212,12 @@ void main() {
 
       await tapPageText(tester, addManuallyLabel);
 
-      expect(page.navigation.routes, <AppRoute>[
-        ...routesBefore,
-        NewItemFormRoute(page.kind),
-      ]);
+      expect(
+        page.navigation.routes,
+        routesBefore.sublist(0, routesBefore.length - 1),
+      );
+      expect(page.navigation.currentRoute, newItemRoutes[page.kind]);
       expect(drafts.requests, isEmpty);
-      final TextField field = tester.widget(find.byType(TextField).first);
-      expect(field.controller!.text, words);
     }
   });
 
@@ -234,11 +233,14 @@ void main() {
         drafts: drafts,
         startedFrom: null,
       );
-      final AppRoute below = page.navigation.routes.first;
+      final List<AppRoute> routesBefore = page.navigation.routes;
 
       await tapPageText(tester, page.texts.sectionLabel);
 
-      expect(page.navigation.routes, <AppRoute>[below]);
+      expect(
+        page.navigation.routes,
+        routesBefore.sublist(0, routesBefore.length - 1),
+      );
       expect(drafts.requests, isEmpty);
     }
   });

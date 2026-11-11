@@ -1,9 +1,6 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
-import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/screens/workflows/new_workflow_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -18,22 +15,12 @@ import 'package:agent_orchestration/shell/workflow_route_screens.dart';
 import 'package:agent_orchestration/windows/run_window_opener.dart';
 
 bool _startsNewWork(AppRoute route) {
-  if (route is NewItemFormRoute) {
-    return route.kind == DraftKind.task || route.kind == DraftKind.job;
+  if (route is ItemDraftingRoute) {
+    return _startsNewWork(route.formRoute);
   }
   return route is NewTaskRoute ||
       route is NewJobRoute ||
       route is NewWorkflowTaskRoute;
-}
-
-bool _hasProjectsInCurrentWorkspace(AppDependencies dependencies) {
-  final WorkspaceId workspaceId = dependencies.workspaceRepository
-      .currentWorkspace()
-      .id;
-  final List<Project> projects = dependencies.projectRepository.listProjects(
-    workspaceId,
-  );
-  return projects.isNotEmpty;
 }
 
 Widget buildRouteScreen({
@@ -42,13 +29,34 @@ Widget buildRouteScreen({
   required AppNavigation navigation,
   required RunWindowOpener? runWindowOpener,
 }) {
-  if (_startsNewWork(route) && !_hasProjectsInCurrentWorkspace(dependencies)) {
-    return buildNewProjectScreen(
+  if (!_startsNewWork(route)) {
+    return _buildScreenForRoute(
+      route: route,
       dependencies: dependencies,
       navigation: navigation,
+      runWindowOpener: runWindowOpener,
     );
   }
 
+  return buildFirstProjectGate(
+    section: route.section,
+    dependencies: dependencies,
+    navigation: navigation,
+    buildWork: (BuildContext _) => _buildScreenForRoute(
+      route: route,
+      dependencies: dependencies,
+      navigation: navigation,
+      runWindowOpener: runWindowOpener,
+    ),
+  );
+}
+
+Widget _buildScreenForRoute({
+  required AppRoute route,
+  required AppDependencies dependencies,
+  required AppNavigation navigation,
+  required RunWindowOpener? runWindowOpener,
+}) {
   switch (route) {
     case SectionRoute(:final AppSection section):
       return buildSectionScreen(
@@ -57,15 +65,16 @@ Widget buildRouteScreen({
         navigation: navigation,
       );
     case NewTaskRoute():
-      return buildNewItemScreen(
-        formRoute: NewItemFormRoute(DraftKind.task),
-        startedFrom: null,
+      return buildTaskFormScreen(
+        existingTask: null,
+        draftingRoute: ItemDraftingRoute(route),
         dependencies: dependencies,
         navigation: navigation,
       );
     case EditTaskRoute():
       return buildTaskFormScreen(
         existingTask: dependencies.taskRepository.findTask(route.taskId),
+        draftingRoute: null,
         dependencies: dependencies,
         navigation: navigation,
       );
@@ -87,15 +96,16 @@ Widget buildRouteScreen({
         ),
       );
     case NewJobRoute():
-      return buildNewItemScreen(
-        formRoute: NewItemFormRoute(DraftKind.job),
-        startedFrom: null,
+      return buildJobFormScreen(
+        existingJob: null,
+        draftingRoute: ItemDraftingRoute(route),
         dependencies: dependencies,
         navigation: navigation,
       );
     case EditJobRoute():
       return buildJobFormScreen(
         existingJob: dependencies.jobRepository.findJob(route.jobId),
+        draftingRoute: null,
         dependencies: dependencies,
         navigation: navigation,
       );
@@ -134,12 +144,12 @@ Widget buildRouteScreen({
         navigation: navigation,
       );
     case NewWorkflowRoute():
-      return NewWorkflowScreen(navigation: navigation);
-    case ManualWorkflowRoute():
       return buildManualWorkflowScreen(
         dependencies: dependencies,
         navigation: navigation,
       );
+    case WorkflowRequestRoute():
+      return NewWorkflowScreen(navigation: navigation);
     case WorkflowDraftingRoute():
       return buildWorkflowDraftingScreen(
         route: route,
@@ -159,15 +169,15 @@ Widget buildRouteScreen({
         navigation: navigation,
       );
     case NewWorkflowTaskRoute():
-      return buildNewWorkflowTaskScreen(
+      return buildWorkflowTaskFormScreen(
         route: route,
         dependencies: dependencies,
         navigation: navigation,
       );
     case NewSkillRoute():
-      return buildNewItemScreen(
-        formRoute: NewItemFormRoute(DraftKind.skill),
-        startedFrom: null,
+      return buildSkillFormScreen(
+        existingSkill: null,
+        draftingRoute: ItemDraftingRoute(route),
         dependencies: dependencies,
         navigation: navigation,
       );
@@ -180,17 +190,20 @@ Widget buildRouteScreen({
     case EditSkillRoute():
       return buildSkillFormScreen(
         existingSkill: dependencies.skillRepository.findSkill(route.skillId),
+        draftingRoute: null,
         dependencies: dependencies,
         navigation: navigation,
       );
     case NewRuleRoute():
-      return buildNewRuleScreen(
-        route: route,
+      return buildRuleFormScreen(
+        existingRule: null,
+        presetProjectId: route.presetProjectId,
+        draftingRoute: ItemDraftingRoute(route),
         dependencies: dependencies,
         navigation: navigation,
       );
-    case NewItemFormRoute():
-      return buildNewItemForm(
+    case ItemDraftingRoute():
+      return buildItemDraftingScreen(
         route: route,
         dependencies: dependencies,
         navigation: navigation,
@@ -205,6 +218,7 @@ Widget buildRouteScreen({
       return buildRuleFormScreen(
         existingRule: dependencies.ruleRepository.findRule(route.ruleId),
         presetProjectId: null,
+        draftingRoute: null,
         dependencies: dependencies,
         navigation: navigation,
       );

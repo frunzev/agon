@@ -21,6 +21,7 @@ import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
 import 'draft_record_fields.dart';
+import 'new_item_harness.dart';
 import 'work_draft_support.dart';
 
 const int _designJobHour = 9;
@@ -83,19 +84,24 @@ DraftedWork describeShownWork({
     skills: work.skills,
     usesAutomaticSkills: work.usesAutomaticSkills,
     approvalPolicy: work.approvalPolicy,
-    schedule: work.schedule ?? _describeUnscheduledRepeat(kind),
+    schedule: _describeShownSchedule(work: work, kind: kind),
   );
 }
 
-Schedule? _describeUnscheduledRepeat(DraftKind kind) {
+Schedule? _describeShownSchedule({
+  required DraftedWork work,
+  required DraftKind kind,
+}) {
   if (kind != DraftKind.job) {
     return null;
   }
-  return WeeklySchedule(
-    on: Weekday.monday,
-    at: ScheduleTime(hour: _designJobHour, minute: 0),
-  );
+  return work.schedule ?? _designJobSchedule;
 }
+
+final WeeklySchedule _designJobSchedule = WeeklySchedule(
+  on: Weekday.monday,
+  at: ScheduleTime(hour: _designJobHour, minute: 0),
+);
 
 Future<WorkFormScene> pumpWorkForm(
   WidgetTester tester, {
@@ -107,7 +113,7 @@ Future<WorkFormScene> pumpWorkForm(
   final WorkDraftReview review = buildRecordingWorkReview(
     kind: kind,
     dependencies: dependencies,
-    navigation: openWorkNavigation(kind),
+    navigation: openDraftingNavigation(kind),
     chosenTargets: <RunnerTarget>[],
   );
   final FormCallbackRecorder recorder = FormCallbackRecorder();

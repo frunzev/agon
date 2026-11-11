@@ -34,29 +34,32 @@ TaskFormOptions buildTaskFormOptionsFor({
 
 Widget buildTaskFormScreen({
   required Task? existingTask,
+  required ItemDraftingRoute? draftingRoute,
   required AppDependencies dependencies,
   required AppNavigation navigation,
 }) {
   return TaskFormScreen(
     existingTask: existingTask,
+    draftingRoute: draftingRoute,
     initialDoer: defaultTaskDoer,
     options: buildTaskFormOptionsFor(
       dependencies: dependencies,
       chosenTarget: existingTask?.runsOn ?? const AnyFreeRunner(),
     ),
     taskRepository: dependencies.taskRepository,
-    jobRepository: dependencies.jobRepository,
     navigation: navigation,
   );
 }
 
 Widget buildJobFormScreen({
   required Task? existingJob,
+  required ItemDraftingRoute? draftingRoute,
   required AppDependencies dependencies,
   required AppNavigation navigation,
 }) {
   return JobFormScreen(
     existingJob: existingJob,
+    draftingRoute: draftingRoute,
     options: buildTaskFormOptionsFor(
       dependencies: dependencies,
       chosenTarget: existingJob?.runsOn ?? const AnyFreeRunner(),

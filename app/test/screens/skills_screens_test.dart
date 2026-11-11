@@ -9,7 +9,6 @@ import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 
@@ -74,8 +73,6 @@ void main() {
     await tester.tap(find.text('New skill'));
     await pumpFrames(tester);
     expect(navigation.currentRoute, const NewSkillRoute());
-    navigation.replaceRoute(NewItemFormRoute(DraftKind.skill));
-    await pumpFrames(tester);
 
     await enterFieldText(tester, label: 'Name', text: 'release-notes');
     await enterFieldText(
@@ -114,7 +111,7 @@ void main() {
     await pumpApp(
       tester,
       size: desktopSize,
-      route: NewItemFormRoute(DraftKind.skill),
+      route: const NewSkillRoute(),
       dependencies: dependencies,
     );
     final List<String> badNames = <String>[
@@ -143,7 +140,7 @@ void main() {
     await pumpApp(
       tester,
       size: desktopSize,
-      route: NewItemFormRoute(DraftKind.skill),
+      route: const NewSkillRoute(),
       dependencies: buildGalleryDependencies(),
     );
 
@@ -167,12 +164,12 @@ void main() {
       dependencies: dependencies,
     );
 
-    navigation.openRoute(NewItemFormRoute(DraftKind.skill));
+    navigation.openRoute(const NewSkillRoute());
     await pumpFrames(tester);
     await tapVisible(tester, find.text('Cancel'));
     await pumpFrames(tester);
     navigation.openSection(const SectionRoute(AppSection.rules));
-    navigation.openRoute(NewItemFormRoute(DraftKind.rule));
+    navigation.openRoute(const NewRuleRoute(presetProjectId: null));
     await pumpFrames(tester);
     await tapVisible(tester, find.text('Cancel'));
     await pumpFrames(tester);

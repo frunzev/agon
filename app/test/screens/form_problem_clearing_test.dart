@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/device.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
@@ -43,13 +42,13 @@ final List<_CheckedForm> _checkedForms = <_CheckedForm>[
     },
   ),
   _CheckedForm(
-    route: NewItemFormRoute(DraftKind.task),
+    route: const NewTaskRoute(),
     openingTaps: const <Finder>[],
     saveButton: find.text('Save for later'),
     wrongTextsByField: <String, List<String>>{_taskQuestion: _blankTexts},
   ),
   _CheckedForm(
-    route: NewItemFormRoute(DraftKind.job),
+    route: const NewJobRoute(),
     openingTaps: const <Finder>[],
     saveButton: find.text('Create job'),
     wrongTextsByField: <String, List<String>>{
@@ -58,7 +57,7 @@ final List<_CheckedForm> _checkedForms = <_CheckedForm>[
     },
   ),
   _CheckedForm(
-    route: NewItemFormRoute(DraftKind.skill),
+    route: const NewSkillRoute(),
     openingTaps: const <Finder>[],
     saveButton: find.text('Save skill'),
     wrongTextsByField: <String, List<String>>{
@@ -68,13 +67,13 @@ final List<_CheckedForm> _checkedForms = <_CheckedForm>[
     },
   ),
   _CheckedForm(
-    route: NewItemFormRoute(DraftKind.rule),
+    route: const NewRuleRoute(presetProjectId: null),
     openingTaps: const <Finder>[],
     saveButton: find.text('Add rule'),
     wrongTextsByField: <String, List<String>>{'Rule': _blankTexts},
   ),
   _CheckedForm(
-    route: const ManualWorkflowRoute(),
+    route: const NewWorkflowRoute(),
     openingTaps: const <Finder>[],
     saveButton: find.text('Sign and save'),
     wrongTextsByField: <String, List<String>>{
@@ -82,13 +81,13 @@ final List<_CheckedForm> _checkedForms = <_CheckedForm>[
     },
   ),
   _CheckedForm(
-    route: const NewWorkflowRoute(),
+    route: const WorkflowRequestRoute(),
     openingTaps: const <Finder>[],
     saveButton: find.text(draftWorkflowLabel),
     wrongTextsByField: <String, List<String>>{workflowQuestion: _blankTexts},
   ),
   _CheckedForm(
-    route: const NewTaskRoute(),
+    route: ItemDraftingRoute(const NewTaskRoute()),
     openingTaps: const <Finder>[],
     saveButton: find.text('Draft task'),
     wrongTextsByField: <String, List<String>>{_taskQuestion: _blankTexts},

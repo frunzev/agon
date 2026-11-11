@@ -18,7 +18,6 @@ import 'package:agent_orchestration/data/rules/local_folder_address.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/screens/task_form/folder_runner_notice.dart';
 import 'package:agent_orchestration/screens/task_form/task_form_options.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../support/app_harness.dart';
@@ -119,7 +118,7 @@ void main() {
       await pumpApp(
         tester,
         size: desktopSize,
-        route: NewItemFormRoute(DraftKind.task),
+        route: const NewTaskRoute(),
         dependencies: dependencies,
       );
 

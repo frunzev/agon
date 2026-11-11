@@ -9,7 +9,6 @@ import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/forms/switch_field.dart';
@@ -118,8 +117,6 @@ void main() {
     await tester.tap(find.text('New rule'));
     await pumpFrames(tester);
     expect(navigation.currentRoute, const NewRuleRoute(presetProjectId: null));
-    navigation.replaceRoute(NewItemFormRoute(DraftKind.rule));
-    await pumpFrames(tester);
 
     await tapVisible(tester, find.text('Add rule'));
     await pumpFrames(tester);
@@ -152,10 +149,7 @@ void main() {
       dependencies: dependencies,
     );
     navigation.openRoute(
-      NewItemFormRoute(
-        DraftKind.rule,
-        presetProjectId: GalleryProjectIds.docs,
-      ),
+      const NewRuleRoute(presetProjectId: GalleryProjectIds.docs),
     );
     await pumpFrames(tester);
 

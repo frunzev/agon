@@ -90,15 +90,6 @@ DraftedWork randomHostileWork(Random random, DraftKind kind) {
   );
 }
 
-AppNavigation openWorkNavigation(DraftKind kind) {
-  final AppRoute newItemRoute = newItemRoutes[kind]!;
-  final AppNavigation navigation = AppNavigation(
-    initialRoute: SectionRoute(newItemRoute.section),
-  );
-  navigation.openRoute(newItemRoute);
-  return navigation;
-}
-
 WorkDraftReview buildRecordingWorkReview({
   required DraftKind kind,
   required AppDependencies dependencies,
@@ -150,7 +141,7 @@ typedef ApprovalScene = ({
 
 ApprovalScene setUpWorkApproval(DraftKind kind) {
   final AppDependencies dependencies = buildGalleryDependencies();
-  final AppNavigation navigation = openWorkNavigation(kind);
+  final AppNavigation navigation = openDraftingNavigation(kind);
   return (
     dependencies: dependencies,
     navigation: navigation,

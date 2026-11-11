@@ -111,7 +111,7 @@ class _NewWorkflowScreenState extends State<NewWorkflowScreen> {
             AppButton.secondary(
               label: addManuallyLabel,
               onPressed: () =>
-                  widget.navigation.openRoute(const ManualWorkflowRoute()),
+                  widget.navigation.returnTo(const NewWorkflowRoute()),
             ),
           ],
         ),

@@ -66,7 +66,7 @@ const List<RepeatChoice> jobRepeatChoices = <RepeatChoice>[
   RepeatChoice.daily,
   RepeatChoice.weekly,
 ];
-const String taskRepeatHint = 'A task that repeats becomes a job.';
+const List<RepeatChoice> noRepeatChoices = <RepeatChoice>[];
 
 final class TaskFormValues {
   TaskFormValues({

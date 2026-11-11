@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -24,22 +23,31 @@ AppRoute randomPageBelowForm(Random random) {
   ]);
 }
 
-AppRoute _randomNewPage(Random random) {
-  return pickOne(random, <AppRoute>[
+DraftableFormRoute _randomDraftableForm(Random random) {
+  return pickOne(random, <DraftableFormRoute>[
     const NewTaskRoute(),
     const NewJobRoute(),
     const NewSkillRoute(),
-    const NewWorkflowRoute(),
+    NewWorkflowTaskRoute(
+      WorkflowId('workflow-${random.nextInt(_identifierSpan)}'),
+    ),
     NewRuleRoute(
       presetProjectId: ProjectId('project-${random.nextInt(_identifierSpan)}'),
     ),
   ]);
 }
 
+AppRoute _randomNewPage(Random random) {
+  return pickOne(random, <AppRoute>[
+    _randomDraftableForm(random),
+    const NewWorkflowRoute(),
+  ]);
+}
+
 AppRoute _randomForm(Random random) {
   final int number = random.nextInt(_identifierSpan);
   return pickOne(random, <AppRoute>[
-    NewItemFormRoute(pickOne(random, DraftKind.values)),
+    ItemDraftingRoute(_randomDraftableForm(random)),
     EditSkillRoute(SkillId('skill-$number')),
     EditRuleRoute(RuleId('rule-$number')),
     EditTaskRoute(TaskId('task-$number')),

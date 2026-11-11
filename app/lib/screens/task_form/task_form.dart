@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/presentation/approval_policy_text.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
@@ -36,7 +37,6 @@ class TaskForm extends StatefulWidget {
     required this.actions,
     required this.onRouteOpened,
     super.key,
-    this.repeatHint,
     this.onChanged,
   });
 
@@ -45,7 +45,6 @@ class TaskForm extends StatefulWidget {
   final List<RepeatChoice> repeatChoices;
   final List<FormAction<TaskFormValues>> actions;
   final ValueChanged<AppRoute> onRouteOpened;
-  final String? repeatHint;
   final ValueChanged<TaskFormValues>? onChanged;
 
   @override
@@ -134,6 +133,7 @@ class _TaskFormState extends State<TaskForm> {
     final String? doerProblem = widget.options.describeDoerProblem(
       values.doer,
     );
+    final bool offersRepeat = widget.repeatChoices.isNotEmpty;
 
     return FormColumn(
       children: <Widget>[
@@ -225,19 +225,19 @@ class _TaskFormState extends State<TaskForm> {
               ),
         ),
         _buildApprovalField(),
-        ScheduleFields(
-          repeat: values.repeat,
-          repeatChoices: widget.repeatChoices,
-          repeatHint: widget.repeatHint,
-          weekday: values.weekday,
-          timeController: _timeController,
-          timeProblem: _timeProblem,
-          onTimeChanged: _changeTime,
-          onRepeatChanged: (RepeatChoice repeat) =>
-              _updateValues(_readValues().copyWith(repeat: repeat)),
-          onWeekdayChanged: (weekday) =>
-              _updateValues(_readValues().copyWith(weekday: weekday)),
-        ),
+        if (offersRepeat)
+          ScheduleFields(
+            repeat: values.repeat,
+            repeatChoices: widget.repeatChoices,
+            weekday: values.weekday,
+            timeController: _timeController,
+            timeProblem: _timeProblem,
+            onTimeChanged: _changeTime,
+            onRepeatChanged: (RepeatChoice repeat) =>
+                _updateValues(_readValues().copyWith(repeat: repeat)),
+            onWeekdayChanged: (Weekday weekday) =>
+                _updateValues(_readValues().copyWith(weekday: weekday)),
+          ),
         if (refusal != null) SubmitRefusalBanner(refusal: refusal),
         FormActionButtons<TaskFormValues>(
           actions: widget.actions,

@@ -5,10 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/screens/task_form/task_form_options.dart';
-import 'package:agent_orchestration/screens/task_form/task_form_values.dart';
 import 'package:agent_orchestration/screens/tasks/task_form_screen.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -19,11 +17,6 @@ import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
 import 'task_form_screen_scene.dart';
 
-const List<RepeatChoice> _repeats = <RepeatChoice>[
-  RepeatChoice.hourly,
-  RepeatChoice.daily,
-  RepeatChoice.weekly,
-];
 const String _runningRefusal = 'the task is running; cancel its run first';
 
 List<Task> _listIdleGalleryTasks() {
@@ -132,7 +125,7 @@ void main() {
         final TaskFormScene scene = await openTaskFormScene(
           tester,
           random: random,
-          formRoute: NewItemFormRoute(DraftKind.task),
+          formRoute: const NewTaskRoute(),
         );
         final String title = 'Later $i ${randomWordPhrase(random)}';
         await typeTaskTitle(tester, title);
@@ -149,7 +142,7 @@ void main() {
   );
 
   testWidgets(
-    'test_task_form_screen_save_for_later_property_repeat_saves_job',
+    'test_task_form_screen_save_for_later_property_never_saves_a_job',
     (WidgetTester tester) async {
       final Random random = seededRandom(116505);
 
@@ -157,26 +150,22 @@ void main() {
         final TaskFormScene scene = await openTaskFormScene(
           tester,
           random: random,
-          formRoute: NewItemFormRoute(DraftKind.task),
+          formRoute: const NewTaskRoute(),
         );
         final int tasksBefore = scene.tasks.listTasks().length;
-        final int jobsBefore = scene.dependencies.jobRepository
-            .listJobs()
-            .length;
-        final String title = 'Nightly later $i';
+        final List<Task> jobsBefore = scene.dependencies.jobRepository
+            .listJobs();
+        final String title = 'Nightly later $i ${randomWordPhrase(random)}';
         await typeTaskTitle(tester, title);
-        await chooseTaskRepeat(tester, pickOne(random, _repeats));
 
         await pressFormButton(tester, saveForLaterLabel);
 
-        final List<Task> jobs = scene.dependencies.jobRepository.listJobs();
-        expect(jobs, hasLength(jobsBefore + 1));
-        expect(jobs.any((Task job) => job.title == title), isTrue);
-        expect(scene.tasks.listTasks(), hasLength(tasksBefore));
+        expect(scene.dependencies.jobRepository.listJobs(), jobsBefore);
+        expect(scene.tasks.listTasks(), hasLength(tasksBefore + 1));
         expect(scene.tasks.startAttempts, isEmpty);
         expect(
           scene.navigation.currentRoute,
-          const SectionRoute(AppSection.jobs),
+          const SectionRoute(AppSection.tasks),
         );
       }
     },
@@ -200,11 +189,13 @@ void main() {
         await pumpFrames(tester);
 
         expect(tester.takeException(), isNull);
-        expect(find.widgetWithText(AppButton, saveForLaterLabel), findsNothing);
         expect(
-          scene.navigation.routes,
-          const <AppRoute>[SectionRoute(AppSection.tasks)],
+          find.widgetWithText(AppButton, saveForLaterLabel),
+          findsNothing,
         );
+        expect(scene.navigation.routes, const <AppRoute>[
+          SectionRoute(AppSection.tasks),
+        ]);
         expect(_isStored(scene, task.id), isFalse);
       }
     },
@@ -219,7 +210,7 @@ void main() {
       final TaskFormScene scene = await openTaskFormScene(
         tester,
         random: random,
-        formRoute: NewItemFormRoute(DraftKind.task),
+        formRoute: const NewTaskRoute(),
       );
       final String title = '  Values $i ${randomWordPhrase(random)}  ';
       await typeTaskTitle(tester, title);

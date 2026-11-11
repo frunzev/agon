@@ -16,6 +16,7 @@ import 'package:agent_orchestration/data/rules/scope_rules.dart';
 import 'package:agent_orchestration/screens/rules/rule_form_screen.dart';
 import 'package:agent_orchestration/screens/shared/scope_selection.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
+import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/random_scope_catalogs.dart';
@@ -116,9 +117,14 @@ void main() {
         initialRoute: rulesSectionRoute,
       );
 
+      final ItemDraftingRoute? draftingRoute = existingRule == null
+          ? ItemDraftingRoute(NewRuleRoute(presetProjectId: presetProjectId))
+          : null;
+
       final RuleFormScreen screen = RuleFormScreen(
         existingRule: existingRule,
         presetProjectId: presetProjectId,
+        draftingRoute: draftingRoute,
         ruleRepository: gallery.ruleRepository,
         workspaceRepository: gallery.workspaceRepository,
         projectRepository: projectRepository,
@@ -127,6 +133,7 @@ void main() {
 
       expect(screen.existingRule, same(existingRule));
       expect(screen.presetProjectId, presetProjectId);
+      expect(screen.draftingRoute, draftingRoute);
       expect(screen.ruleRepository, same(gallery.ruleRepository));
       expect(screen.workspaceRepository, same(gallery.workspaceRepository));
       expect(screen.projectRepository, same(projectRepository));

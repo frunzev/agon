@@ -9,6 +9,7 @@ import 'package:agent_orchestration/bridge/commands/task_commands.dart'
     as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
+import 'package:agent_orchestration/screens/new_items/draft_with_agent_button.dart';
 import 'package:agent_orchestration/screens/new_items/new_item_texts.dart';
 import 'package:agent_orchestration/screens/workflow_builder/workflow_change_chat.dart';
 
@@ -60,9 +61,14 @@ Future<void> _openNewTaskChat(WidgetTester tester, RealStack stack) async {
   await tapAndWait(
     tester,
     find.text(_newTaskTitle).first,
-    expected: find.text('What should be done?'),
+    expected: find.text(draftWithAgentLabel),
   );
   await waitUntilGone(tester, findPageTitle(_tasksTitle));
+  await tapAndWait(
+    tester,
+    find.text(draftWithAgentLabel),
+    expected: find.text(newItemHint),
+  );
 }
 
 void _expectNothingLeftOnServer(RealStack stack, RunnerDevice runner) {
@@ -151,6 +157,11 @@ void main() {
       await tapAndWait(
         tester,
         find.text('New workflow').first,
+        expected: find.text(draftWithAgentLabel),
+      );
+      await tapAndWait(
+        tester,
+        find.text(draftWithAgentLabel),
         expected: find.text(_workflowQuestion),
       );
       expect(find.text('Name'), findsNothing);

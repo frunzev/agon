@@ -13,10 +13,8 @@ import 'package:agent_orchestration/bridge/commands/project_commands.dart'
 import 'package:agent_orchestration/bridge/commands/run_commands.dart' as node;
 import 'package:agent_orchestration/bridge/commands/task_commands.dart'
     as node;
-import 'package:agent_orchestration/data/models/item_draft.dart';
 
 import '../../support/form_finders.dart';
-import 'item_form_steps.dart';
 import 'real_stack.dart';
 import 'runner_device.dart';
 import 'stack_navigation.dart';
@@ -84,7 +82,6 @@ Future<void> openNewTaskForm(WidgetTester tester) async {
     expected: findPageTitle('New task'),
   );
   await waitUntilGone(tester, findPageTitle('Tasks'));
-  await replaceChatWithForm(tester, kind: DraftKind.task);
 }
 
 Future<void> fillTaskForm(

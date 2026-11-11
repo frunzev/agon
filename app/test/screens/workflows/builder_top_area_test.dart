@@ -50,7 +50,7 @@ Future<void> _openManualBuilder(WidgetTester tester, Size size) async {
     route: workflowsSectionRoute,
     dependencies: buildGalleryDependencies(),
   );
-  navigation.openRoute(const ManualWorkflowRoute());
+  navigation.openRoute(const NewWorkflowRoute());
   await pumpFrames(tester);
 }
 

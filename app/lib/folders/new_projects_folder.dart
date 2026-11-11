@@ -19,6 +19,15 @@ Future<String> makeNewProjectsFolder(Map<String, String> environment) async {
   return folder.path;
 }
 
+bool isNameTakenInFolder({required String parent, required String name}) {
+  final String path = '$parent${Platform.pathSeparator}$name';
+  final FileSystemEntityType entryType = FileSystemEntity.typeSync(
+    path,
+    followLinks: false,
+  );
+  return entryType != FileSystemEntityType.notFound;
+}
+
 String _removeTrailingSeparators(String path) {
   String trimmed = path.trim();
   while (trimmed.length > 1 && trimmed.endsWith(Platform.pathSeparator)) {

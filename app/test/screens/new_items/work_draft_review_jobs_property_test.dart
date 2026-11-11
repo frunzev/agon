@@ -13,6 +13,7 @@ import 'package:agent_orchestration/shell/app_section.dart';
 import '../../support/random_inputs.dart';
 import 'random_drafts.dart';
 import 'work_draft_form_scene.dart';
+import 'new_item_harness.dart';
 import 'work_draft_support.dart';
 
 const List<DraftKind> _libraryKinds = <DraftKind>[
@@ -33,24 +34,23 @@ void main() {
     }
   });
 
-  test('test_open_jobs_property_a_scheduled_task_opens_the_jobs', () async {
+  test('test_approve_property_a_scheduled_task_draft_opens_its_run', () async {
     final Random random = seededRandom(10309);
     for (int i = 0; i < propertyIterations ~/ 4; i += 1) {
       final ApprovalScene scene = setUpWorkApproval(DraftKind.task);
 
       await scene.review.approve(randomScheduledWork(random));
 
-      expect(scene.navigation.routes, <AppRoute>[
-        const SectionRoute(AppSection.jobs),
-      ]);
+      expect(scene.navigation.routes, hasLength(2));
+      expect(scene.navigation.routes.first, scene.routesBefore.first);
+      expect(scene.navigation.currentRoute, isA<TaskRunRoute>());
     }
   });
 
-  test('test_open_jobs_property_scheduled_work_never_opens_a_run', () async {
+  test('test_open_jobs_property_a_job_draft_never_opens_a_run', () async {
     final Random random = seededRandom(10310);
     for (int i = 0; i < propertyIterations ~/ 4; i += 1) {
-      final DraftKind kind = pickOne(random, workDraftKinds);
-      final ApprovalScene scene = setUpWorkApproval(kind);
+      final ApprovalScene scene = setUpWorkApproval(DraftKind.job);
 
       await scene.review.approve(randomScheduledWork(random));
 
@@ -92,7 +92,7 @@ void main() {
       final WorkDraftReview review = buildRecordingWorkReview(
         kind: kind,
         dependencies: buildGalleryDependencies(),
-        navigation: openWorkNavigation(kind),
+        navigation: openDraftingNavigation(kind),
         chosenTargets: chosenTargets,
       );
 

@@ -20,15 +20,16 @@ const String _projectProblem =
     'one of: acme-app, billing.';
 
 void main() {
-  for (final MapEntry<DraftKind, AppRoute> entry in newItemRoutes.entries) {
+  for (final MapEntry<DraftKind, DraftableFormRoute> entry
+      in newItemRoutes.entries) {
     final NewItemTexts texts = describeNewItem(entry.key);
 
     testWidgets('new ${texts.kindName} opens one chat input', (
       WidgetTester tester,
     ) async {
-      await openNewItem(
+      await openItemDrafting(
         tester,
-        route: entry.value,
+        kind: entry.key,
         dependencies: buildNewItemDependencies(ScriptedItemDraftRepository()),
       );
 
@@ -44,9 +45,9 @@ void main() {
     WidgetTester tester,
   ) async {
     final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-    await openNewItem(
+    await openItemDrafting(
       tester,
-      route: const NewTaskRoute(),
+      kind: DraftKind.task,
       dependencies: buildNewItemDependencies(drafts),
     );
 
@@ -61,9 +62,9 @@ void main() {
     WidgetTester tester,
   ) async {
     final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-    await openNewItem(
+    await openItemDrafting(
       tester,
-      route: const NewTaskRoute(),
+      kind: DraftKind.task,
       dependencies: buildNewItemDependencies(drafts),
     );
 
@@ -104,9 +105,9 @@ void main() {
     WidgetTester tester,
   ) async {
     final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-    await openNewItem(
+    await openItemDrafting(
       tester,
-      route: const NewTaskRoute(),
+      kind: DraftKind.task,
       dependencies: buildNewItemDependencies(drafts),
     );
     await startNewItemDraft(tester, 'Draft task');
@@ -128,9 +129,9 @@ void main() {
     WidgetTester tester,
   ) async {
     final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-    await openNewItem(
+    await openItemDrafting(
       tester,
-      route: const NewJobRoute(),
+      kind: DraftKind.job,
       dependencies: buildNewItemDependencies(drafts),
     );
     await startNewItemDraft(tester, 'Draft job');
@@ -161,9 +162,9 @@ void main() {
     WidgetTester tester,
   ) async {
     final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-    await openNewItem(
+    await openItemDrafting(
       tester,
-      route: const NewSkillRoute(),
+      kind: DraftKind.skill,
       dependencies: buildNewItemDependencies(drafts),
     );
     await startNewItemDraft(tester, 'Draft skill');
@@ -180,9 +181,9 @@ void main() {
     WidgetTester tester,
   ) async {
     final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-    final AppNavigation navigation = await openNewItem(
+    final AppNavigation navigation = await openItemDrafting(
       tester,
-      route: const NewRuleRoute(presetProjectId: null),
+      kind: DraftKind.rule,
       dependencies: buildNewItemDependencies(drafts),
     );
     await startNewItemDraft(tester, 'Draft rule');
@@ -191,6 +192,6 @@ void main() {
     await pumpFrames(tester);
 
     expect(drafts.stoppedRequests, hasLength(1));
-    expect(navigation.currentRoute, isNot(isA<NewRuleRoute>()));
+    expect(navigation.currentRoute, const NewRuleRoute(presetProjectId: null));
   });
 }

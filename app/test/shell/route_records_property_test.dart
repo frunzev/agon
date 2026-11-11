@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
@@ -150,9 +149,9 @@ void main() {
           : pickOne(random, workflows).id;
       final List<AppRoute> presetPages = <AppRoute>[
         NewRuleRoute(presetProjectId: projectId),
-        NewItemFormRoute(DraftKind.rule, presetProjectId: projectId),
-        NewItemFormRoute(DraftKind.task, presetWorkflowId: workflowId),
+        ItemDraftingRoute(NewRuleRoute(presetProjectId: projectId)),
         NewWorkflowTaskRoute(workflowId),
+        ItemDraftingRoute(NewWorkflowTaskRoute(workflowId)),
       ];
 
       final AppRoute route = pickOne(random, presetPages);

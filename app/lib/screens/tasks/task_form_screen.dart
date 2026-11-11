@@ -4,11 +4,10 @@ import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/repository/job_repository.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/screens/new_items/draft_with_agent_button.dart';
 import 'package:agent_orchestration/screens/shared/deletion_prompts.dart';
 import 'package:agent_orchestration/screens/shared/deletion_review.dart';
 import 'package:agent_orchestration/screens/task_form/task_form.dart';
@@ -26,19 +25,19 @@ import 'package:agent_orchestration/widgets/page_header.dart';
 class TaskFormScreen extends StatefulWidget {
   const TaskFormScreen({
     required this.existingTask,
+    required this.draftingRoute,
     required this.initialDoer,
     required this.options,
     required this.taskRepository,
-    required this.jobRepository,
     required this.navigation,
     super.key,
   });
 
   final Task? existingTask;
+  final ItemDraftingRoute? draftingRoute;
   final TaskDoer initialDoer;
   final TaskFormOptions options;
   final TaskRepository taskRepository;
-  final JobRepository jobRepository;
   final AppNavigation navigation;
 
   @override
@@ -51,6 +50,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
   @override
   Widget build(BuildContext context) {
     final Task? task = widget.existingTask;
+    final ItemDraftingRoute? offeredDrafting = widget.draftingRoute;
     final TaskFormValues initialValues = task == null
         ? TaskFormValues.blank(
             projectId: widget.options.firstProjectId,
@@ -68,6 +68,10 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
             onPressed: widget.navigation.closeForm,
           ),
           actions: <Widget>[
+            if (offeredDrafting != null)
+              DraftWithAgentButton(
+                onPressed: () => widget.navigation.openRoute(offeredDrafting),
+              ),
             if (task != null)
               AppButton.secondary(
                 label: 'Delete',
@@ -78,8 +82,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
         TaskForm(
           initialValues: initialValues,
           options: widget.options,
-          repeatChoices: RepeatChoice.values,
-          repeatHint: taskRepeatHint,
+          repeatChoices: noRepeatChoices,
           onRouteOpened: widget.navigation.openRoute,
           actions: <FormAction<TaskFormValues>>[
             SubmitFormAction<TaskFormValues>(
@@ -112,26 +115,13 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
 
   Future<void> _saveForLater(TaskFormValues values) async {
     final AppRoute savedForm = widget.navigation.currentRoute;
-    final Schedule? schedule = values.toSchedule();
-    if (schedule != null) {
-      await _storeJob(values, schedule);
-      widget.navigation.openSectionAfterSavedForm(
-        savedForm: savedForm,
-        sectionRoute: const SectionRoute(AppSection.jobs),
-      );
-      return;
-    }
-
     await _storeTask(values);
     widget.navigation.closeSavedForm(savedForm: savedForm);
   }
 
   Future<void> _startNow(TaskFormValues values) async {
     final AppRoute savedForm = widget.navigation.currentRoute;
-    final Schedule? schedule = values.toSchedule();
-    final Task task = schedule == null
-        ? await _storeTask(values)
-        : await _storeJob(values, schedule);
+    final Task task = await _storeTask(values);
 
     final Run run = await _startStoredTask(task.id);
     widget.navigation.replaceSavedForm(
@@ -160,19 +150,5 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
       return created;
     }
     return widget.taskRepository.updateTask(task.id, values.toTaskDraft());
-  }
-
-  Future<Task> _storeJob(TaskFormValues values, Schedule schedule) async {
-    final JobDraft draft = JobDraft(
-      task: values.toTaskDraft(),
-      schedule: schedule,
-    );
-    final Task? task = _storedTask;
-    if (task == null) {
-      final Task created = await widget.jobRepository.createJob(draft);
-      _storedTask = created;
-      return created;
-    }
-    return widget.jobRepository.updateJob(task.id, draft);
   }
 }

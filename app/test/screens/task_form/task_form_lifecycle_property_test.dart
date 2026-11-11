@@ -11,6 +11,7 @@ import 'package:agent_orchestration/screens/task_form/task_form_values.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/forms/form_action.dart';
 import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
+import 'package:agent_orchestration/widgets/forms/select_field.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/form_finders.dart';
@@ -32,7 +33,6 @@ void _ignoreChange() {}
 TaskForm _buildBareForm({
   required Random random,
   required TaskFormOptions options,
-  String? repeatHint,
   Key? key,
 }) {
   return TaskForm(
@@ -42,7 +42,6 @@ TaskForm _buildBareForm({
     repeatChoices: RepeatChoice.values,
     actions: const <FormAction<TaskFormValues>>[],
     onRouteOpened: _ignoreRoute,
-    repeatHint: repeatHint,
   );
 }
 
@@ -74,7 +73,6 @@ void main() {
         for (final RepeatChoice repeat in RepeatChoice.values)
           if (random.nextBool()) repeat,
       ];
-      final String hint = randomHostileText(random);
       const List<FormAction<TaskFormValues>> actions =
           <FormAction<TaskFormValues>>[];
 
@@ -84,7 +82,6 @@ void main() {
         repeatChoices: repeats,
         actions: actions,
         onRouteOpened: _ignoreRoute,
-        repeatHint: hint,
         onChanged: _ignoreValues,
       );
 
@@ -93,7 +90,6 @@ void main() {
       expect(form.repeatChoices, same(repeats));
       expect(form.actions, same(actions));
       expect(form.onRouteOpened, _ignoreRoute);
-      expect(form.repeatHint, hint);
       expect(form.onChanged, _ignoreValues);
     }
   });
@@ -107,40 +103,48 @@ void main() {
       );
 
       expect(form.key, isNull);
-      expect(form.repeatHint, isNull);
       expect(form.onChanged, isNull);
     }
   });
 
-  testWidgets('test_task_form_constructor_property_shows_the_repeat_hint', (
+  testWidgets('test_task_form_build_property_repeat_part_needs_choices', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(1131803);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final String? hint = random.nextBool()
-          ? 'Hint ${randomText(random)}'
-          : null;
+      final TaskFormOptions options = buildRandomTaskFormOptions(random);
+      final List<RepeatChoice> repeatChoices = random.nextBool()
+          ? noRepeatChoices
+          : jobRepeatChoices;
+      final RepeatChoice repeat = repeatChoices.isEmpty
+          ? RepeatChoice.none
+          : pickOne(random, repeatChoices);
+      final TaskFormValues initialValues = randomTaskFormValues(
+        random,
+        options,
+      ).copyWith(repeat: repeat);
 
       await pumpScrollingPage(
         tester,
         random: random,
-        page: _buildBareForm(
-          random: random,
-          options: buildRandomTaskFormOptions(random),
-          repeatHint: hint,
+        page: TaskForm(
+          initialValues: initialValues,
+          options: options,
+          repeatChoices: repeatChoices,
+          actions: const <FormAction<TaskFormValues>>[],
+          onRouteOpened: _ignoreRoute,
         ),
       );
 
-      final FormFieldBlock repeat = tester.widget(
-        find.byWidgetPredicate(
-          (Widget widget) =>
-              widget is FormFieldBlock && widget.label == _repeatLabel,
-        ),
+      final Finder repeatBlock = find.byWidgetPredicate(
+        (Widget widget) =>
+            widget is FormFieldBlock && widget.label == _repeatLabel,
       );
-      expect(repeat.hint, hint);
-      if (hint != null) {
-        expect(find.text(hint), findsOneWidget);
-      }
+      final Matcher shown = repeatChoices.isEmpty
+          ? findsNothing
+          : findsOneWidget;
+      expect(repeatBlock, shown);
+      expect(find.byType(SelectField<RepeatChoice>), shown);
     }
   });
 

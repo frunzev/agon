@@ -6,6 +6,7 @@ import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/screens/new_items/draft_with_agent_button.dart';
 import 'package:agent_orchestration/screens/workflow_builder/workflow_change_chat.dart';
 
 import '../support/form_finders.dart';
@@ -25,6 +26,7 @@ const String _stoppedDescription = 'Plan the next feature. Wait for stop';
 const String _draftingStartedRecord = 'drafting-started';
 const String _drafterStatus = 'Claude Code is drafting on $runnerDeviceName';
 const String _newWorkflowTitle = 'New workflow';
+const String _workflowQuestionLabel = 'What should this workflow do?';
 const String _draftingSummary = 'Drafting from your description';
 const String _draftingTaskTitle = 'Draft new workflow';
 
@@ -37,13 +39,18 @@ Future<void> _startDraftFromWords(
   await tapAndWait(
     tester,
     find.text(_newWorkflowTitle).first,
-    expected: findPageTitle(_newWorkflowTitle),
+    expected: find.text(draftWithAgentLabel),
   );
   await waitUntilGone(tester, findPageTitle(workflowsTitle));
+  await tapAndWait(
+    tester,
+    find.text(draftWithAgentLabel),
+    expected: find.text(_workflowQuestionLabel),
+  );
 
   await enterFieldText(
     tester,
-    label: 'What should this workflow do?',
+    label: _workflowQuestionLabel,
     text: describeNamedDraft(description, workflowName),
   );
   await tapAndWait(
@@ -169,6 +176,11 @@ void main() {
       );
       expect(findWorkflowViewNamed(views, _stoppedName), isNull);
 
+      await tapAndWait(
+        tester,
+        find.text('Cancel'),
+        expected: find.text(draftWithAgentLabel),
+      );
       await tapAndWait(
         tester,
         find.text('Cancel'),

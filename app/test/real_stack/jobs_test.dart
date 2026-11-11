@@ -8,12 +8,10 @@ import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/commands/task_commands.dart'
     as node;
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 import 'package:agent_orchestration/widgets/forms/select_field.dart';
 
 import '../support/form_finders.dart';
-import 'support/item_form_steps.dart';
 import 'support/real_stack.dart';
 import 'support/stack_catalog.dart';
 import 'support/stack_navigation.dart';
@@ -119,7 +117,6 @@ Future<void> _createDailyJob(WidgetTester tester) async {
     expected: findPageTitle(_newJobTitle),
   );
   await waitUntilGone(tester, findPageTitle(_jobsTitle));
-  await replaceChatWithForm(tester, kind: DraftKind.job);
   await enterFieldText(tester, label: _titleLabel, text: _jobTitle);
   await _chooseFieldOption(tester, label: 'Project', option: _docsProjectName);
   await _chooseFieldOption(tester, label: 'Repeat', option: 'Every day');

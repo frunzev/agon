@@ -22,7 +22,7 @@ const String _promptLabel = 'What should this workflow do?';
 const String _blankDescriptionProblem = 'Describe what the workflow should do';
 const Duration _galleryDraftStep = Duration(milliseconds: 700);
 
-Future<AppNavigation> _openNewWorkflow(
+Future<AppNavigation> _openWorkflowRequest(
   WidgetTester tester,
   AppDependencies dependencies,
 ) async {
@@ -34,6 +34,7 @@ Future<AppNavigation> _openNewWorkflow(
     dependencies: dependencies,
   );
   navigation.openRoute(const NewWorkflowRoute());
+  navigation.openRoute(const WorkflowRequestRoute());
   await pumpFrames(tester);
   return navigation;
 }
@@ -52,7 +53,7 @@ void main() {
           const <Project>[],
         ),
       );
-      final AppNavigation navigation = await _openNewWorkflow(
+      final AppNavigation navigation = await _openWorkflowRequest(
         tester,
         dependencies,
       );
@@ -76,7 +77,7 @@ void main() {
     final Random random = seededRandom(10042);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final String blank = pickOne(random, <String>['', ' ', '\n\t ']);
-      final AppNavigation navigation = await _openNewWorkflow(
+      final AppNavigation navigation = await _openWorkflowRequest(
         tester,
         buildGalleryDependencies(),
       );
@@ -91,7 +92,7 @@ void main() {
 
       await tapVisible(tester, find.text(backToDescriptionLabel));
       await pumpFrames(tester);
-      expect(navigation.currentRoute, const NewWorkflowRoute());
+      expect(navigation.currentRoute, const WorkflowRequestRoute());
     }
   });
 }

@@ -191,7 +191,7 @@ void main() {
         await tester.pump();
       }
 
-      expect(scene.navigation.routes, manualRoutes.sublist(0, 2));
+      expect(scene.navigation.routes, manualRoutes.sublist(0, 1));
     }
   });
 

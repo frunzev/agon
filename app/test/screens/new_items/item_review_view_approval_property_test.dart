@@ -48,15 +48,16 @@ Future<AppNavigation> _openReview(
   required AppDependencies dependencies,
   required ScriptedItemDraftRepository drafts,
 }) async {
-  final AppRoute route = newItemRoutes[kind]!;
+  final DraftableFormRoute formRoute = newItemRoutes[kind]!;
   await tester.pumpWidget(const SizedBox.shrink());
   final AppNavigation navigation = await pumpApp(
     tester,
     size: randomPageWindowSize(random),
-    route: SectionRoute(route.section),
+    route: SectionRoute(formRoute.section),
     dependencies: dependencies,
   );
-  navigation.openRoute(route);
+  navigation.openRoute(formRoute);
+  navigation.openRoute(ItemDraftingRoute(formRoute));
   await pumpFrames(tester);
   await startNewItemDraft(tester, describeNewItem(kind).draftLabel);
   await finishNewItemDraft(tester, drafts, findGalleryItemDraft(kind));

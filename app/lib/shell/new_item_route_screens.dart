@@ -11,9 +11,7 @@ import 'package:agent_orchestration/screens/new_items/new_item_sources.dart';
 import 'package:agent_orchestration/screens/new_items/work_draft_review.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/shell/library_route_screens.dart';
 import 'package:agent_orchestration/shell/task_route_screens.dart';
-import 'package:agent_orchestration/shell/workflow_route_screens.dart';
 
 String describeStartingProject(String projectName) {
   return 'the project $projectName';
@@ -21,6 +19,35 @@ String describeStartingProject(String projectName) {
 
 String describeStartingWorkflow(String workflowName) {
   return 'the workflow $workflowName, which should do the work';
+}
+
+DraftKind findDraftKind(DraftableFormRoute formRoute) {
+  return switch (formRoute) {
+    NewTaskRoute() || NewWorkflowTaskRoute() => DraftKind.task,
+    NewJobRoute() => DraftKind.job,
+    NewSkillRoute() => DraftKind.skill,
+    NewRuleRoute() => DraftKind.rule,
+  };
+}
+
+String? _describeStartingPoint({
+  required DraftableFormRoute formRoute,
+  required AppDependencies dependencies,
+}) {
+  switch (formRoute) {
+    case NewRuleRoute(presetProjectId: final ProjectId projectId):
+      final String projectName = dependencies.projectRepository
+          .findProject(projectId)
+          .name;
+      return describeStartingProject(projectName);
+    case NewWorkflowTaskRoute(:final WorkflowId workflowId):
+      final String workflowName = dependencies.workflowRepository
+          .findWorkflow(workflowId)
+          .name;
+      return describeStartingWorkflow(workflowName);
+    case NewTaskRoute() || NewJobRoute() || NewSkillRoute() || NewRuleRoute():
+      return null;
+  }
 }
 
 DraftReview _buildDraftReview({
@@ -54,110 +81,31 @@ DraftReview _buildDraftReview({
   };
 }
 
-Widget buildNewItemScreen({
-  required NewItemFormRoute formRoute,
-  required String? startedFrom,
+Widget buildItemDraftingScreen({
+  required ItemDraftingRoute route,
   required AppDependencies dependencies,
   required AppNavigation navigation,
 }) {
+  final DraftableFormRoute formRoute = route.formRoute;
+  final DraftKind kind = findDraftKind(formRoute);
+
   return NewItemScreen(
-    kind: formRoute.kind,
-    startedFrom: startedFrom,
+    kind: kind,
+    startedFrom: _describeStartingPoint(
+      formRoute: formRoute,
+      dependencies: dependencies,
+    ),
     sources: NewItemSources(
       itemDraftRepository: dependencies.itemDraftRepository,
       runnerRepository: dependencies.runnerRepository,
       deviceRepository: dependencies.deviceRepository,
     ),
     review: _buildDraftReview(
-      kind: formRoute.kind,
+      kind: kind,
       dependencies: dependencies,
       navigation: navigation,
     ),
     formRoute: formRoute,
     navigation: navigation,
   );
-}
-
-Widget buildNewRuleScreen({
-  required NewRuleRoute route,
-  required AppDependencies dependencies,
-  required AppNavigation navigation,
-}) {
-  final ProjectId? presetProjectId = route.presetProjectId;
-  final String? startedFrom = presetProjectId == null
-      ? null
-      : describeStartingProject(
-          dependencies.projectRepository.findProject(presetProjectId).name,
-        );
-
-  return buildNewItemScreen(
-    formRoute: NewItemFormRoute(
-      DraftKind.rule,
-      presetProjectId: presetProjectId,
-    ),
-    startedFrom: startedFrom,
-    dependencies: dependencies,
-    navigation: navigation,
-  );
-}
-
-Widget buildNewWorkflowTaskScreen({
-  required NewWorkflowTaskRoute route,
-  required AppDependencies dependencies,
-  required AppNavigation navigation,
-}) {
-  final String workflowName = dependencies.workflowRepository
-      .findWorkflow(route.workflowId)
-      .name;
-
-  return buildNewItemScreen(
-    formRoute: NewItemFormRoute(
-      DraftKind.task,
-      presetWorkflowId: route.workflowId,
-    ),
-    startedFrom: describeStartingWorkflow(workflowName),
-    dependencies: dependencies,
-    navigation: navigation,
-  );
-}
-
-Widget buildNewItemForm({
-  required NewItemFormRoute route,
-  required AppDependencies dependencies,
-  required AppNavigation navigation,
-}) {
-  final WorkflowId? presetWorkflowId = route.presetWorkflowId;
-  switch (route.kind) {
-    case DraftKind.task when presetWorkflowId != null:
-      return buildWorkflowTaskFormScreen(
-        workflowId: presetWorkflowId,
-        dependencies: dependencies,
-        navigation: navigation,
-      );
-    case DraftKind.task:
-      return buildTaskFormScreen(
-        existingTask: null,
-        dependencies: dependencies,
-        navigation: navigation,
-      );
-    case DraftKind.job:
-      return buildJobFormScreen(
-        existingJob: null,
-        dependencies: dependencies,
-        navigation: navigation,
-      );
-    case DraftKind.skill:
-      return buildSkillFormScreen(
-        existingSkill: null,
-        dependencies: dependencies,
-        navigation: navigation,
-      );
-    case DraftKind.rule:
-      return buildRuleFormScreen(
-        existingRule: null,
-        presetProjectId: route.presetProjectId,
-        dependencies: dependencies,
-        navigation: navigation,
-      );
-  }
 }

@@ -112,6 +112,7 @@ Future<RuleFormScreenPage> pumpRuleFormScreen(
     page: RuleFormScreen(
       existingRule: existingRule,
       presetProjectId: presetProjectId,
+      draftingRoute: null,
       ruleRepository: dependencies.ruleRepository,
       workspaceRepository: dependencies.workspaceRepository,
       projectRepository: dependencies.projectRepository,

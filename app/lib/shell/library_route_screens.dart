@@ -45,11 +45,13 @@ Widget buildSkillDetailScreen({
 
 Widget buildSkillFormScreen({
   required Skill? existingSkill,
+  required ItemDraftingRoute? draftingRoute,
   required AppDependencies dependencies,
   required AppNavigation navigation,
 }) {
   return SkillFormScreen(
     existingSkill: existingSkill,
+    draftingRoute: draftingRoute,
     skillRepository: dependencies.skillRepository,
     workspaceRepository: dependencies.workspaceRepository,
     projectRepository: dependencies.projectRepository,
@@ -86,12 +88,14 @@ Widget buildRuleDetailScreen({
 Widget buildRuleFormScreen({
   required Rule? existingRule,
   required ProjectId? presetProjectId,
+  required ItemDraftingRoute? draftingRoute,
   required AppDependencies dependencies,
   required AppNavigation navigation,
 }) {
   return RuleFormScreen(
     existingRule: existingRule,
     presetProjectId: presetProjectId,
+    draftingRoute: draftingRoute,
     ruleRepository: dependencies.ruleRepository,
     workspaceRepository: dependencies.workspaceRepository,
     projectRepository: dependencies.projectRepository,

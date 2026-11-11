@@ -6,7 +6,6 @@ import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/screens/new_items/new_item_texts.dart';
 import 'package:agent_orchestration/screens/workflows/workflow_drafting_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
@@ -22,9 +21,9 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final DraftKind kind = pickOne(random, DraftKind.values);
       final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-      final AppNavigation navigation = await openNewItem(
+      final AppNavigation navigation = await openItemDrafting(
         tester,
-        route: newItemRoutes[kind]!,
+        kind: kind,
         dependencies: buildNewItemDependencies(drafts),
       );
       await startNewItemDraft(tester, 'Draft ${kind.name}');
@@ -36,9 +35,7 @@ void main() {
       await tester.tap(find.text(fillInFormLabel));
       await pumpFrames(tester);
 
-      final AppRoute current = navigation.currentRoute;
-      expect(current, isA<NewItemFormRoute>(), reason: '$kind');
-      expect((current as NewItemFormRoute).kind, kind);
+      expect(navigation.currentRoute, newItemRoutes[kind], reason: '$kind');
     }
   });
 }

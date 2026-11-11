@@ -100,7 +100,7 @@ void main() {
     (WidgetTester tester) async {
       final Random random = seededRandom(10502);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final DraftKind kind = pickOne(random, workDraftKinds);
+        const DraftKind kind = DraftKind.job;
         final WorkFormScene scene = await pumpWorkForm(
           tester,
           random: random,
@@ -130,7 +130,7 @@ void main() {
   ) async {
     final Random random = seededRandom(10503);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final DraftKind kind = pickOne(random, workDraftKinds);
+      const DraftKind kind = DraftKind.job;
       final String typedTime = _randomReadableTime(random);
       final WorkFormScene scene = await pumpWorkForm(
         tester,

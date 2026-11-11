@@ -14,7 +14,6 @@ import 'package:agent_orchestration/screens/new_items/item_request_view.dart';
 import 'package:agent_orchestration/screens/new_items/item_review_view.dart';
 import 'package:agent_orchestration/screens/new_items/new_item_texts.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/new_item_route_screens.dart';
 
 import '../../bridge/support/hostile_texts.dart';
@@ -34,12 +33,11 @@ Future<_WiredScene> _openWiredDraft(WidgetTester tester, Random random) async {
   final DraftKind kind = pickOne(random, DraftKind.values);
   final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
   final AppDependencies dependencies = buildNewItemDependencies(drafts);
-  final AppNavigation navigation = openNewItemNavigation(kind);
+  final AppNavigation navigation = openDraftingNavigation(kind);
   await pumpNewItemPage(
     tester,
-    page: buildNewItemScreen(
-      formRoute: NewItemFormRoute(kind),
-      startedFrom: randomOptionalHostileText(random),
+    page: buildItemDraftingScreen(
+      route: findDraftingRoute(kind),
       dependencies: dependencies,
       navigation: navigation,
     ),

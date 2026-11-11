@@ -7,7 +7,6 @@ import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/screens/jobs/job_form_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 
@@ -79,7 +78,7 @@ void main() {
         route: _jobsRoute,
         dependencies: buildGalleryDependencies(),
       );
-      navigation.openRoute(NewItemFormRoute(DraftKind.job));
+      navigation.openRoute(const NewJobRoute());
       await pumpFrames(tester);
       await fillGalleryJob(tester);
 
@@ -107,7 +106,7 @@ void main() {
       route: _jobsRoute,
       dependencies: dependencies,
     );
-    navigation.openRoute(NewItemFormRoute(DraftKind.job));
+    navigation.openRoute(const NewJobRoute());
     await pumpFrames(tester);
     await tester.enterText(find.byType(TextField).first, 'Rotate secrets');
 
@@ -130,7 +129,7 @@ void main() {
       route: _jobsRoute,
       dependencies: dependencies,
     );
-    navigation.openRoute(NewItemFormRoute(DraftKind.job));
+    navigation.openRoute(const NewJobRoute());
     await pumpFrames(tester);
     await tester.enterText(find.byType(TextField).first, 'Rotate secrets');
     await tester.enterText(find.byType(TextField).last, '9 am');

@@ -54,7 +54,6 @@ _ScheduleScene _randomScene(Random random) {
   final ScheduleFields fields = ScheduleFields(
     repeat: repeat,
     repeatChoices: repeatChoices,
-    repeatHint: random.nextBool() ? 'Hint ${randomText(random)}' : null,
     weekday: pickOne(random, Weekday.values),
     timeController: TextEditingController(text: randomText(random)),
     timeProblem: random.nextBool() ? 'Problem ${randomText(random)}' : null,
@@ -91,7 +90,6 @@ void main() {
       final ScheduleFields copy = ScheduleFields(
         repeat: fields.repeat,
         repeatChoices: fields.repeatChoices,
-        repeatHint: fields.repeatHint,
         weekday: fields.weekday,
         timeController: fields.timeController,
         timeProblem: fields.timeProblem,
@@ -102,7 +100,6 @@ void main() {
 
       expect(copy.repeat, fields.repeat);
       expect(copy.repeatChoices, same(fields.repeatChoices));
-      expect(copy.repeatHint, fields.repeatHint);
       expect(copy.weekday, fields.weekday);
       expect(copy.timeController, same(fields.timeController));
       expect(copy.timeProblem, fields.timeProblem);
@@ -197,7 +194,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
       final _ScheduleScene scene = await _pumpRandomScene(tester, random);
       final FormFieldBlock repeat = tester.widget(_findBlock(_repeatLabel));
-      expect(repeat.hint, scene.fields.repeatHint);
+      expect(repeat.hint, isNull);
       if (!scene.fields.repeat.needsTime) {
         continue;
       }

@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/screens/jobs/jobs_screen.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -20,13 +19,7 @@ const String _saveJobLabel = 'Save job';
 const String _cancelLabel = 'Cancel';
 const String _titleLabel = 'What should be done?';
 
-List<AppRoute> _randomNewJobRoutes(Random random) {
-  final AppRoute form = NewItemFormRoute(DraftKind.job);
-  if (random.nextBool()) {
-    return <AppRoute>[_jobsRoute, form];
-  }
-  return <AppRoute>[_jobsRoute, const NewJobRoute(), form];
-}
+const List<AppRoute> _newJobRoutes = <AppRoute>[_jobsRoute, NewJobRoute()];
 
 List<Task> _listOneAgentJobs() {
   final List<Task> jobs = buildGalleryDependencies().jobRepository.listJobs();
@@ -58,7 +51,7 @@ void main() {
       final FormLeavingScene scene = await openFormInApp(
         tester,
         random: random,
-        routes: _randomNewJobRoutes(random),
+        routes: _newJobRoutes,
       );
       final String backLabel = readBackLinkLabel(tester);
 
@@ -101,7 +94,7 @@ void main() {
       final FormLeavingScene scene = await openFormInApp(
         tester,
         random: random,
-        routes: _randomNewJobRoutes(random),
+        routes: _newJobRoutes,
       );
       final int jobCount = scene.dependencies.jobRepository.listJobs().length;
       await _typeJobTitle(tester, 'Typed ${randomText(random)}');
@@ -121,7 +114,7 @@ void main() {
       final FormLeavingScene scene = await openFormInApp(
         tester,
         random: random,
-        routes: _randomNewJobRoutes(random),
+        routes: _newJobRoutes,
       );
       await _typeJobTitle(tester, 'Held job $i');
 
@@ -174,7 +167,7 @@ void main() {
       final FormLeavingScene scene = await openFormInApp(
         tester,
         random: random,
-        routes: _randomNewJobRoutes(random),
+        routes: _newJobRoutes,
       );
       await _typeJobTitle(tester, 'Shown job $i');
 

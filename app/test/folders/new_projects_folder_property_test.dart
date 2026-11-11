@@ -26,6 +26,16 @@ String _withoutTrailingSeparators(String path) {
   return trimmed;
 }
 
+String _randomFolderName(Random random) {
+  return 'folder-${random.nextInt(1000000)}';
+}
+
+Future<Directory> _makeParentFolder() async {
+  final Directory parent = await Directory.systemTemp.createTemp('parent');
+  addTearDown(() => parent.delete(recursive: true));
+  return parent;
+}
+
 void main() {
   test('test_describe_new_projects_folder_property_agon_inside_home', () {
     final Random random = seededRandom(9931);
@@ -137,6 +147,82 @@ void main() {
           makeNewProjectsFolder(environment),
           throwsA(isA<StateError>()),
         );
+      }
+    },
+  );
+
+  test('test_is_name_taken_in_folder_property_unused_name_is_free', () async {
+    final Random random = seededRandom(9937);
+    final Directory parent = await _makeParentFolder();
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final String name = _randomFolderName(random);
+
+      final bool isTaken = isNameTakenInFolder(
+        parent: parent.path,
+        name: name,
+      );
+
+      expect(isTaken, isFalse, reason: name);
+    }
+  });
+
+  test('test_is_name_taken_in_folder_property_made_folder_is_taken', () async {
+    final Random random = seededRandom(9938);
+    final Directory parent = await _makeParentFolder();
+    for (int i = 0; i < _homeFolders.length; i += 1) {
+      final String name = _randomFolderName(random);
+      await Directory('${parent.path}${Platform.pathSeparator}$name').create();
+
+      final bool isTaken = isNameTakenInFolder(
+        parent: parent.path,
+        name: name,
+      );
+
+      expect(isTaken, isTrue, reason: name);
+    }
+  });
+
+  test(
+    'test_is_name_taken_in_folder_property_file_or_link_is_taken',
+    () async {
+      final Random random = seededRandom(9939);
+      final Directory parent = await _makeParentFolder();
+      for (int i = 0; i < _homeFolders.length; i += 1) {
+        final String name = _randomFolderName(random);
+        final String path = '${parent.path}${Platform.pathSeparator}$name';
+        if (random.nextBool()) {
+          await File(path).writeAsString(name);
+        } else {
+          await Link(path).create('${parent.path}-missing-$name');
+        }
+
+        final bool isTaken = isNameTakenInFolder(
+          parent: parent.path,
+          name: name,
+        );
+
+        expect(isTaken, isTrue, reason: name);
+      }
+    },
+  );
+
+  test(
+    'test_is_name_taken_in_folder_property_other_folder_is_ignored',
+    () async {
+      final Random random = seededRandom(9940);
+      final Directory parent = await _makeParentFolder();
+      final Directory sibling = await _makeParentFolder();
+      for (int i = 0; i < _homeFolders.length; i += 1) {
+        final String name = _randomFolderName(random);
+        await Directory('${sibling.path}${Platform.pathSeparator}$name')
+            .create();
+
+        final bool isTaken = isNameTakenInFolder(
+          parent: parent.path,
+          name: name,
+        );
+
+        expect(isTaken, isFalse, reason: name);
       }
     },
   );

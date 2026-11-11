@@ -4,12 +4,19 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 
 import '../support/random_inputs.dart';
+
+const List<DraftableFormRoute> _draftableForms = <DraftableFormRoute>[
+  NewTaskRoute(),
+  NewJobRoute(),
+  NewSkillRoute(),
+  NewRuleRoute(presetProjectId: null),
+  NewWorkflowTaskRoute(GalleryWorkflowIds.featurePipeline),
+];
 
 const List<AppRoute> _newPages = <AppRoute>[
   NewTaskRoute(),
@@ -58,7 +65,7 @@ AppNavigation _openFormAbove({
   if (newPage != null) {
     navigation.openRoute(newPage);
   }
-  navigation.openRoute(NewItemFormRoute(pickOne(random, DraftKind.values)));
+  navigation.openRoute(ItemDraftingRoute(pickOne(random, _draftableForms)));
   return navigation;
 }
 

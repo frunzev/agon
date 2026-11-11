@@ -17,6 +17,7 @@ import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import '../support/planned_refusal.dart';
 import '../tasks/start_refusing_task_repository.dart';
+import 'new_item_harness.dart';
 import 'work_draft_support.dart';
 
 typedef _OpenRunScene = ({
@@ -33,7 +34,7 @@ _OpenRunScene _setUp() {
     buildGalleryDependencies(),
     taskRepository: tasks,
   );
-  final AppNavigation navigation = openWorkNavigation(DraftKind.task);
+  final AppNavigation navigation = openDraftingNavigation(DraftKind.task);
   return (
     tasks: tasks,
     navigation: navigation,
@@ -61,12 +62,13 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final _OpenRunScene scene = _setUp();
-      final int depthBefore = scene.navigation.routes.length;
+      final AppRoute listBelow = scene.navigation.routes.first;
 
       await scene.review.approve(randomUnscheduledWork(random));
 
       final TaskId createdId = scene.tasks.createdTasks.single.id;
-      expect(scene.navigation.routes.length, depthBefore);
+      expect(scene.navigation.routes, hasLength(2));
+      expect(scene.navigation.routes.first, listBelow);
       final AppRoute shown = scene.navigation.currentRoute;
       expect(shown, isA<TaskRunRoute>());
       final Run run = scene.tasks.findRun((shown as TaskRunRoute).runId);

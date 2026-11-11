@@ -49,14 +49,20 @@ void main() {
         chosenTarget: const AnyFreeRunner(),
       );
 
+      final ItemDraftingRoute? draftingRoute = job == null
+          ? ItemDraftingRoute(const NewJobRoute())
+          : null;
+
       final JobFormScreen screen = JobFormScreen(
         existingJob: job,
+        draftingRoute: draftingRoute,
         options: options,
         jobRepository: dependencies.jobRepository,
         navigation: navigation,
       );
 
       expect(screen.existingJob, same(job));
+      expect(screen.draftingRoute, draftingRoute);
       expect(screen.options, same(options));
       expect(screen.jobRepository, same(dependencies.jobRepository));
       expect(screen.navigation, same(navigation));

@@ -79,7 +79,10 @@ void main() {
     final Random random = seededRandom(10902);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final _ReviewScene scene = await _openReview(tester, random);
-      final AppRoute below = scene.page.navigation.routes.first;
+      final List<AppRoute> routesBelow = scene.page.navigation.routes.sublist(
+        0,
+        scene.page.navigation.routes.length - 1,
+      );
 
       if (random.nextBool()) {
         await tapPageText(tester, scene.page.texts.sectionLabel);
@@ -88,7 +91,7 @@ void main() {
         await pumpFrames(tester);
       }
 
-      expect(scene.page.navigation.routes, <AppRoute>[below]);
+      expect(scene.page.navigation.routes, routesBelow);
       expect(scene.page.review.approvedItems, isEmpty);
       expect(scene.drafts.requests, hasLength(1));
     }

@@ -7,7 +7,6 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/screens/task_form/task_form_options.dart';
@@ -25,6 +24,13 @@ import '../support/planned_refusal.dart';
 import 'task_form_screen_inputs.dart';
 import 'task_form_screen_scene.dart';
 
+ItemDraftingRoute? _findOfferedDrafting(Task? existingTask) {
+  if (existingTask == null) {
+    return ItemDraftingRoute(const NewTaskRoute());
+  }
+  return null;
+}
+
 TaskFormScreen _buildScreen(
   AppDependencies dependencies, {
   required Task? existingTask,
@@ -34,13 +40,13 @@ TaskFormScreen _buildScreen(
   return TaskFormScreen(
     key: key,
     existingTask: existingTask,
+    draftingRoute: _findOfferedDrafting(existingTask),
     initialDoer: initialDoer,
     options: buildTaskFormOptionsFor(
       dependencies: dependencies,
       chosenTarget: const AnyFreeRunner(),
     ),
     taskRepository: dependencies.taskRepository,
-    jobRepository: dependencies.jobRepository,
     navigation: AppNavigation(initialRoute: const NewTaskRoute()),
   );
 }
@@ -51,7 +57,7 @@ Future<void> _leaveAndReopenNewForm(
 ) async {
   scene.navigation.closeRoute();
   await pumpFrames(tester);
-  scene.navigation.openRoute(NewItemFormRoute(DraftKind.task));
+  scene.navigation.openRoute(const NewTaskRoute());
   await pumpFrames(tester);
 }
 
@@ -77,10 +83,7 @@ void main() {
         identical(screen.taskRepository, dependencies.taskRepository),
         isTrue,
       );
-      expect(
-        identical(screen.jobRepository, dependencies.jobRepository),
-        isTrue,
-      );
+      expect(screen.draftingRoute, _findOfferedDrafting(existingTask));
     }
   });
 
@@ -133,7 +136,7 @@ void main() {
         final TaskFormScene scene = await openTaskFormScene(
           tester,
           random: random,
-          formRoute: NewItemFormRoute(DraftKind.task),
+          formRoute: const NewTaskRoute(),
         );
         scene.tasks.startProblem = randomExplainedRefusal(random).problem;
         await typeTaskTitle(tester, 'First $i');
@@ -185,7 +188,7 @@ void main() {
         final TaskFormScene scene = await openTaskFormScene(
           tester,
           random: random,
-          formRoute: NewItemFormRoute(DraftKind.task),
+          formRoute: const NewTaskRoute(),
         );
         scene.tasks.startProblem = randomExplainedRefusal(random).problem;
         await typeTaskTitle(tester, 'Resized $i');

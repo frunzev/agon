@@ -18,10 +18,18 @@ import 'package:agent_orchestration/screens/projects/project_text.dart';
 import 'package:agent_orchestration/screens/projects/repository_rows.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/shell/draft_kind_sections.dart';
 import 'package:agent_orchestration/shell/new_item_route_screens.dart';
 
 import '../../support/random_inputs.dart';
+
+const List<DraftableFormRoute> _draftableForms = <DraftableFormRoute>[
+  NewTaskRoute(),
+  NewJobRoute(),
+  NewSkillRoute(),
+  NewRuleRoute(presetProjectId: null),
+  NewRuleRoute(presetProjectId: GalleryProjectIds.docs),
+  NewWorkflowTaskRoute(GalleryWorkflowIds.release),
+];
 
 DraftedWork _workFor(ProjectId? projectId, String title) {
   return DraftedWork(
@@ -50,19 +58,22 @@ void main() {
     }
   });
 
-  test('test_find_draft_kind_section_property_form_route_matches_kind', () {
-    for (final DraftKind kind in DraftKind.values) {
-      final NewItemFormRoute route = NewItemFormRoute(kind);
+  test('test_find_draft_kind_property_drafting_route_matches_kind', () {
+    for (final DraftableFormRoute formRoute in _draftableForms) {
+      final DraftKind kind = findDraftKind(formRoute);
+      final ItemDraftingRoute route = ItemDraftingRoute(formRoute);
 
-      expect(route.section, findDraftKindSection(kind));
-      expect(route, NewItemFormRoute(kind));
+      expect(route.section, formRoute.section);
+      expect(route, ItemDraftingRoute(formRoute));
       expect(route.section.name, startsWith(kind.name));
     }
   });
 
-  test('test_find_draft_kind_section_property_no_kind_drafts_a_project', () {
-    for (final DraftKind kind in DraftKind.values) {
-      expect(findDraftKindSection(kind), isNot(AppSection.projects));
+  test('test_find_draft_kind_property_no_kind_drafts_a_project', () {
+    for (final DraftableFormRoute formRoute in _draftableForms) {
+      final DraftKind kind = findDraftKind(formRoute);
+
+      expect(formRoute.section, isNot(AppSection.projects));
       expect(describeNewItem(kind).kindName, isNot('project'));
     }
   });

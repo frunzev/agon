@@ -37,17 +37,17 @@ void _lookUpRouteRecords({
     case WorkflowDetailRoute(:final WorkflowId workflowId) ||
         WorkflowChangeRoute(:final WorkflowId workflowId) ||
         WorkflowBuilderRoute(:final WorkflowId workflowId) ||
-        NewWorkflowTaskRoute(:final WorkflowId workflowId) ||
-        NewItemFormRoute(presetWorkflowId: final WorkflowId workflowId):
+        NewWorkflowTaskRoute(:final WorkflowId workflowId):
       dependencies.workflowRepository.findWorkflow(workflowId);
     case ProjectRoute(:final ProjectId projectId) ||
         ProjectFilesRoute(:final ProjectId projectId) ||
         RepositoryFileRoute(
           filesRoute: ProjectFilesRoute(:final ProjectId projectId),
         ) ||
-        NewRuleRoute(presetProjectId: final ProjectId projectId) ||
-        NewItemFormRoute(presetProjectId: final ProjectId projectId):
+        NewRuleRoute(presetProjectId: final ProjectId projectId):
       dependencies.projectRepository.findProject(projectId);
+    case ItemDraftingRoute(:final DraftableFormRoute formRoute):
+      _lookUpRouteRecords(route: formRoute, dependencies: dependencies);
     case RunnerDetailRoute(:final DeviceId deviceId):
       dependencies.runnerRepository.findRunner(deviceId);
       dependencies.deviceRepository.findDevice(deviceId);
@@ -58,8 +58,7 @@ void _lookUpRouteRecords({
         NewWorkflowRoute() ||
         NewSkillRoute() ||
         NewRuleRoute() ||
-        NewItemFormRoute() ||
-        ManualWorkflowRoute() ||
+        WorkflowRequestRoute() ||
         WorkflowDraftingRoute() ||
         WorkspaceSwitcherRoute() ||
         PairingCodeRoute() ||

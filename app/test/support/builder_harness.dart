@@ -5,12 +5,10 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/screens/new_items/item_request_view.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 
 import 'app_harness.dart';
 
@@ -84,8 +82,6 @@ Future<AppNavigation> openManualWorkflow(
     dependencies: dependencies,
   );
   navigation.openRoute(const NewWorkflowRoute());
-  await pumpFrames(tester);
-  await tester.tap(find.widgetWithText(AppButton, addManuallyLabel));
   await pumpFrames(tester);
   return navigation;
 }

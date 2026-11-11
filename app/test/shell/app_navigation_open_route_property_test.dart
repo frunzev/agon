@@ -22,7 +22,7 @@ AppRoute _randomRoute(Random random) {
   final List<AppRoute> choices = <AppRoute>[
     const NewTaskRoute(),
     const NewJobRoute(),
-    NewItemFormRoute(pickOne(random, DraftKind.values)),
+    ItemDraftingRoute(newItemRoutes[pickOne(random, DraftKind.values)]!),
     ProjectRoute(ProjectId('project-$number')),
     EditTaskRoute(TaskId('task-$number')),
     TaskRunRoute(RunId('run-$number')),
@@ -108,19 +108,22 @@ void main() {
   });
 
   testWidgets(
-    'test_open_route_property_double_tap_on_add_manually_opens_one',
+    'test_open_route_property_double_tap_on_add_manually_returns_once',
     (WidgetTester tester) async {
       final Random random = seededRandom(52604);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final DraftKind kind = pickOne(random, DraftKind.values);
-        final AppNavigation navigation = await openNewItem(
+        final AppNavigation navigation = await openItemDrafting(
           tester,
-          route: newItemRoutes[kind]!,
+          kind: kind,
           dependencies: buildNewItemDependencies(
             ScriptedItemDraftRepository(),
           ),
         );
-        final int depthBefore = navigation.routes.length;
+        final List<AppRoute> routesBelowDrafting = navigation.routes.sublist(
+          0,
+          navigation.routes.length - 1,
+        );
         final int tapCount = 2 + random.nextInt(3);
 
         for (int tap = 0; tap < tapCount; tap += 1) {
@@ -128,8 +131,8 @@ void main() {
         }
         await pumpFrames(tester);
 
-        expect(navigation.routes.length, depthBefore + 1, reason: '$kind');
-        expect(navigation.currentRoute, NewItemFormRoute(kind));
+        expect(navigation.routes, routesBelowDrafting, reason: '$kind');
+        expect(navigation.currentRoute, newItemRoutes[kind]);
         expect(tester.takeException(), isNull);
       }
     },

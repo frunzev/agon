@@ -5,12 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/screens/task_form/task_form_values.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
-import 'package:agent_orchestration/widgets/forms/select_field.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/form_finders.dart';
@@ -61,12 +59,4 @@ Future<void> pressFormButton(WidgetTester tester, String label) async {
   );
   button.onPressed!();
   await pumpFrames(tester);
-}
-
-Future<void> chooseTaskRepeat(WidgetTester tester, RepeatChoice repeat) async {
-  final SelectField<RepeatChoice> field = tester.widget(
-    find.byType(SelectField<RepeatChoice>),
-  );
-  field.onChanged(repeat);
-  await tester.pump();
 }

@@ -4,10 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/screens/task_form/task_form_values.dart';
 import 'package:agent_orchestration/screens/tasks/created_task_start.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
@@ -15,22 +13,10 @@ import '../../support/random_inputs.dart';
 import '../support/planned_refusal.dart';
 import 'task_form_screen_scene.dart';
 
-const List<RepeatChoice> _repeats = <RepeatChoice>[
-  RepeatChoice.hourly,
-  RepeatChoice.daily,
-  RepeatChoice.weekly,
-];
-
 Set<TaskId> _listJobIds(TaskFormScene scene) {
   return <TaskId>{
     for (final Task job in scene.dependencies.jobRepository.listJobs()) job.id,
   };
-}
-
-Task _findOnlyNewJob(TaskFormScene scene, Set<TaskId> jobIdsBefore) {
-  return scene.dependencies.jobRepository.listJobs().singleWhere(
-    (Task job) => !jobIdsBefore.contains(job.id),
-  );
 }
 
 void main() {
@@ -42,7 +28,7 @@ void main() {
       final TaskFormScene scene = await openTaskFormScene(
         tester,
         random: random,
-        formRoute: NewItemFormRoute(DraftKind.task),
+        formRoute: const NewTaskRoute(),
       );
       final ExplainedRefusal refusal = randomExplainedRefusal(random);
       scene.tasks.startProblem = refusal.problem;
@@ -89,7 +75,7 @@ void main() {
       final TaskFormScene scene = await openTaskFormScene(
         tester,
         random: random,
-        formRoute: NewItemFormRoute(DraftKind.task),
+        formRoute: const NewTaskRoute(),
       );
       await typeTaskTitle(tester, 'Run $i');
 
@@ -102,7 +88,7 @@ void main() {
     }
   });
 
-  testWidgets('test_task_form_screen_store_job_property_saving_keeps_one', (
+  testWidgets('test_task_form_screen_store_task_property_never_stores_a_job', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(54804);
@@ -110,44 +96,21 @@ void main() {
       final TaskFormScene scene = await openTaskFormScene(
         tester,
         random: random,
-        formRoute: NewItemFormRoute(DraftKind.task),
+        formRoute: const NewTaskRoute(),
       );
       final Set<TaskId> jobIdsBefore = _listJobIds(scene);
       scene.tasks.startProblem = randomExplainedRefusal(random).problem;
       await typeTaskTitle(tester, 'Nightly $i');
-      await chooseTaskRepeat(tester, pickOne(random, _repeats));
       await pressFormButton(tester, startNowLabel);
+      final String changedTitle = 'Changed $i ${randomWordPhrase(random)}';
+      await typeTaskTitle(tester, changedTitle);
 
       await pressFormButton(tester, saveForLaterLabel);
 
-      expect(_listJobIds(scene).length, jobIdsBefore.length + 1);
-      expect(scene.tasks.createdTasks, isEmpty);
-    }
-  });
-
-  testWidgets('test_task_form_screen_store_job_property_retry_saves_words', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(54805);
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TaskFormScene scene = await openTaskFormScene(
-        tester,
-        random: random,
-        formRoute: NewItemFormRoute(DraftKind.task),
-      );
-      final Set<TaskId> jobIdsBefore = _listJobIds(scene);
-      scene.tasks.startProblem = randomExplainedRefusal(random).problem;
-      await typeTaskTitle(tester, 'First $i');
-      await chooseTaskRepeat(tester, pickOne(random, _repeats));
-      await pressFormButton(tester, startNowLabel);
-      final String changedTitle = 'Changed $i';
-      await typeTaskTitle(tester, changedTitle);
-
-      await pressFormButton(tester, startNowLabel);
-
-      final Task job = _findOnlyNewJob(scene, jobIdsBefore);
-      expect(job.title, changedTitle);
-      expect(scene.tasks.startAttempts, <TaskId>[job.id, job.id]);
+      expect(_listJobIds(scene), jobIdsBefore);
+      final Task task = scene.tasks.createdTasks.single;
+      expect(task.schedule, isNull);
+      expect(scene.tasks.findTask(task.id).title, changedTitle.trim());
     }
   });
 }

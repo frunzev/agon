@@ -7,7 +7,6 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
@@ -68,8 +67,8 @@ Future<void> _press(WidgetTester tester, String label) async {
   await pumpFrames(tester);
 }
 
-NewItemFormRoute _buildWorkflowFormRoute(WorkflowId workflowId) {
-  return NewItemFormRoute(DraftKind.task, presetWorkflowId: workflowId);
+NewWorkflowTaskRoute _buildWorkflowFormRoute(WorkflowId workflowId) {
+  return NewWorkflowTaskRoute(workflowId);
 }
 
 AppRoute _pickFormRoute(
@@ -78,7 +77,7 @@ AppRoute _pickFormRoute(
 ) {
   final int chosenIndex = random.nextInt(choices.length + 1);
   if (chosenIndex == choices.length) {
-    return NewItemFormRoute(DraftKind.task);
+    return const NewTaskRoute();
   }
   return _buildWorkflowFormRoute(choices[chosenIndex].workflow.id);
 }
@@ -87,15 +86,11 @@ WorkflowInSignatureState? _findChosenWorkflow(
   AppRoute route,
   List<WorkflowInSignatureState> choices,
 ) {
-  if (route is! NewItemFormRoute) {
-    return null;
-  }
-  final WorkflowId? presetWorkflowId = route.presetWorkflowId;
-  if (presetWorkflowId == null) {
+  if (route is! NewWorkflowTaskRoute) {
     return null;
   }
   for (final WorkflowInSignatureState choice in choices) {
-    if (choice.workflow.id == presetWorkflowId) {
+    if (choice.workflow.id == route.workflowId) {
       return choice;
     }
   }
@@ -108,7 +103,7 @@ void main() {
   ) async {
     final AppNavigation navigation = await _openForm(
       tester,
-      route: NewItemFormRoute(DraftKind.task),
+      route: const NewTaskRoute(),
       dependencies: buildGalleryDependencies(),
     );
     expect(find.text(_unsignedWarning), findsNothing);

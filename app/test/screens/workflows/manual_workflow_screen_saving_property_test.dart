@@ -83,7 +83,11 @@ void main() {
         isValid ? countBefore + 1 : countBefore,
         reason: '"$name"',
       );
-      expect(scene.navigation.routes.length, isValid ? 1 : 3, reason: name);
+      expect(
+        scene.navigation.routes.length,
+        isValid ? 1 : manualRoutes.length,
+        reason: name,
+      );
     }
   });
 

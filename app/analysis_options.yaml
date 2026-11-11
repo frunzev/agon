@@ -1,4 +1,4 @@
-include: package:flutter_lints/flutter.yaml
+include: package:very_good_analysis/analysis_options.yaml
 
 formatter:
   page_width: 79
@@ -36,6 +36,7 @@ linter:
     avoid_returning_null_for_void: true
     avoid_slow_async_io: true
     avoid_type_to_string: true
+    avoid_types_on_closure_parameters: false
     avoid_unused_constructor_parameters: true
     avoid_void_async: true
     cancel_subscriptions: true
@@ -48,6 +49,7 @@ linter:
     no_adjacent_strings_in_list: true
     no_runtimeType_toString: true
     noop_primitive_operations: true
+    omit_local_variable_types: false
     only_throw_errors: true
     parameter_assignments: true
     prefer_const_constructors: true
@@ -60,6 +62,7 @@ linter:
     prefer_if_elements_to_conditional_expressions: true
     prefer_initializing_formals: false
     prefer_single_quotes: true
+    public_member_api_docs: false
     sort_constructors_first: true
     sort_unnamed_constructors_first: true
     test_types_in_equals: true
@@ -69,6 +72,7 @@ linter:
     unnecessary_lambdas: true
     unnecessary_parenthesis: true
     unnecessary_statements: true
+    unnecessary_type_name_in_constructor: false
     unreachable_from_main: true
     use_enums: true
     use_named_constants: true

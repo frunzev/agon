@@ -13,7 +13,6 @@ iroh = "1.4.1"
 iroh-dns = "1.4.1"
 orchestration-core = { version = "0.1.0", path = "../orchestration-core" }
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider"] }
-serde = { version = "1.0.229", features = ["derive"] }
 thiserror = "2.0.21"
 tokio = { version = "1.54.1", features = ["full"] }
 

@@ -12,6 +12,7 @@ analyzer:
     missing_required_param: error
     missing_return: error
     invalid_annotation_target: error
+    close_sinks: info
   exclude:
     - build/**
     - android/**

@@ -118,14 +118,42 @@ List<LogLine> listShownLines(List<StepConversationEntry> entries) {
         lines.add(entry.answer.line);
       case PersonMessageEntry():
         break;
+      case ToolNoteEntry():
+        break;
     }
   }
   return lines;
 }
 
 List<ChatMessage> listShownMessages(List<StepConversationEntry> entries) {
-  return <ChatMessage>[
-    for (final StepConversationEntry entry in entries)
-      if (entry is PersonMessageEntry) entry.message,
-  ];
+  final List<ChatMessage> messages = <ChatMessage>[];
+  for (final StepConversationEntry entry in entries) {
+    if (entry is PersonMessageEntry) {
+      messages.add(entry.message);
+    }
+    if (entry is ToolNoteEntry) {
+      messages.add(entry.message);
+    }
+  }
+  return messages;
+}
+
+bool isRepeatedInLog(Run run, ChatMessage message) {
+  for (final LogLine line in run.log) {
+    if (line.text == message.text) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool isShownInConversation(Run run, ChatMessage message) {
+  switch (message.author) {
+    case ChatAuthor.you:
+      return true;
+    case ChatAuthor.tool:
+      return !isRepeatedInLog(run, message);
+    case ChatAuthor.agent:
+      return false;
+  }
 }

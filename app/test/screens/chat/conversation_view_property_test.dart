@@ -39,6 +39,7 @@ Type _expectedViewType(StepConversationEntry entry) {
     ToolCallEntry() => ToolCallView,
     LoneToolOutputEntry() => LoneToolOutputView,
     PersonMessageEntry() => UserMessageView,
+    ToolNoteEntry() => ToolNoteView,
   };
 }
 
@@ -47,7 +48,8 @@ bool _isEntryViewType(Widget widget) {
       widget is LogLineView ||
       widget is ToolCallView ||
       widget is LoneToolOutputView ||
-      widget is UserMessageView;
+      widget is UserMessageView ||
+      widget is ToolNoteView;
 }
 
 bool _isToolView(Widget widget) {

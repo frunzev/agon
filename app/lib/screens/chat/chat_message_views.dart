@@ -60,6 +60,34 @@ class LogLineView extends StatelessWidget {
   }
 }
 
+class ToolNoteView extends StatelessWidget {
+  const ToolNoteView({required this.note, super.key});
+
+  final ChatMessage note;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = note.isError ? AppColors.danger : AppColors.inkMuted;
+    final AppIconKind icon = note.isError
+        ? AppIconKind.alert
+        : AppIconKind.check;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        AppIcon(icon, size: AppIconSize.small, color: color),
+        const SizedBox(width: AppSpacing.space2),
+        Expanded(
+          child: Text(
+            note.text,
+            style: AppTextStyles.small.copyWith(color: color),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class AgentMessageView extends StatelessWidget {
   const AgentMessageView({
     required this.text,

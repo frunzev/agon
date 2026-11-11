@@ -90,6 +90,8 @@ class ConversationView extends StatelessWidget {
           runnerName: runnerName,
           availableWidth: availableWidth,
         );
+      case ToolNoteEntry():
+        return ToolNoteView(note: entry.message);
     }
   }
 

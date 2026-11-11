@@ -85,19 +85,43 @@ List<StepConversationEntry> _describeStepLines(List<LogLine> lines) {
   return entries;
 }
 
-List<StepConversationEntry> _listPersonMessages({
+bool _isRepeatedInLog(Run run, ChatMessage message) {
+  for (final LogLine line in run.log) {
+    if (line.text == message.text) {
+      return true;
+    }
+  }
+  return false;
+}
+
+StepConversationEntry? _describeChatMessage(Run run, ChatMessage message) {
+  switch (message.author) {
+    case ChatAuthor.you:
+      return PersonMessageEntry(message: message);
+    case ChatAuthor.tool:
+      if (_isRepeatedInLog(run, message)) {
+        return null;
+      }
+      return ToolNoteEntry(message: message);
+    case ChatAuthor.agent:
+      return null;
+  }
+}
+
+List<StepConversationEntry> _listChatEntries({
   required Run run,
   required RunStep step,
   required List<ChatMessage> messages,
 }) {
   final List<StepConversationEntry> entries = <StepConversationEntry>[];
   for (final ChatMessage message in messages) {
-    if (message.author != ChatAuthor.you) {
+    final StepConversationEntry? entry = _describeChatMessage(run, message);
+    if (entry == null) {
       continue;
     }
     final RunStep messageStep = findMessageStep(run: run, sentAt: message.at);
     if (messageStep.name == step.name) {
-      entries.add(PersonMessageEntry(message: message));
+      entries.add(entry);
     }
   }
   return entries;
@@ -138,7 +162,7 @@ List<StepConversationEntry> buildStepConversation({
       if (line.stepName == step.name) line,
   ];
   final List<StepConversationEntry> logEntries = _describeStepLines(stepLines);
-  final List<StepConversationEntry> messageEntries = _listPersonMessages(
+  final List<StepConversationEntry> messageEntries = _listChatEntries(
     run: run,
     step: step,
     messages: messages,

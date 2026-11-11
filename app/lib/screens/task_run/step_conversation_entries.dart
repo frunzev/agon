@@ -65,3 +65,12 @@ final class PersonMessageEntry extends StepConversationEntry {
   @override
   DateTime get at => message.at;
 }
+
+final class ToolNoteEntry extends StepConversationEntry {
+  const ToolNoteEntry({required this.message});
+
+  final ChatMessage message;
+
+  @override
+  DateTime get at => message.at;
+}

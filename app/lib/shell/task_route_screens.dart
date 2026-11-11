@@ -11,6 +11,7 @@ import 'package:agent_orchestration/screens/task_form/task_form_options.dart';
 import 'package:agent_orchestration/screens/task_run/task_run_screen.dart';
 import 'package:agent_orchestration/screens/tasks/task_form_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
+import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/windows/run_window_opener.dart';
 
 TaskFormOptions buildTaskFormOptionsFor({

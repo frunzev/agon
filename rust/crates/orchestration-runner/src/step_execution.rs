@@ -17,6 +17,7 @@ use crate::skill_proposals::hand_over_skill_improvements;
 use crate::step_opening::{StepOpening, open_agent_conversation};
 use crate::step_outcome::{OutcomeProblem, read_reported_outcome};
 use crate::step_plan::StepPlan;
+use crate::unfinished_work_saving::keep_saving_unfinished_work;
 use crate::working_steps::Departure;
 use crate::worktree_departure::{leave_worktree, leave_worktree_with_changes};
 
@@ -71,10 +72,14 @@ async fn work_with_agent<S: RunnerServer, P: BranchPusher>(
         describe_step_start(&step.name, step.approval_policy, Utc::now());
     post_run_events(server, context.run_id, starting).await?;
 
-    let first_ending =
-        open_agent_conversation(context, step, opening, answered_messages)
-            .await?;
-    let ending = answer_user_messages(context, step, first_ending).await?;
+    let conversation =
+        converse_with_agent(context, step, opening, answered_messages);
+    let ending = tokio::select! {
+        ending = conversation => ending?,
+        never = keep_saving_unfinished_work(context, &step.name) => {
+            match never {}
+        }
+    };
     let AgentEnding::Succeeded(transcript) = ending else {
         return Ok(AgentWork::Stopped(ending));
     };
@@ -84,6 +89,18 @@ async fn work_with_agent<S: RunnerServer, P: BranchPusher>(
         transcript,
         outcome,
     }))
+}
+
+async fn converse_with_agent<S: RunnerServer, P: BranchPusher>(
+    context: &RunContext<S, P>,
+    step: &StepPlan,
+    opening: &StepOpening,
+    answered_messages: usize,
+) -> Result<AgentEnding, RunError> {
+    let first_ending =
+        open_agent_conversation(context, step, opening, answered_messages)
+            .await?;
+    answer_user_messages(context, step, first_ending).await
 }
 
 async fn finish_step<S: RunnerServer, P: BranchPusher>(
@@ -106,7 +123,10 @@ async fn finish_step<S: RunnerServer, P: BranchPusher>(
         outcome,
     } = finished_work;
     hand_over_skill_improvements(context, skills, &transcript).await;
-    let mut finishing_events = Vec::new();
+    let mut finishing_events = vec![RunEvent::UnfinishedWorkSaved {
+        step_name: step.name.clone(),
+        changes: Vec::new(),
+    }];
     if let Some(final_message) = &transcript.final_message {
         finishing_events.push(RunEvent::StepResultRecorded {
             step_name: step.name.clone(),

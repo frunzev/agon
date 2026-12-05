@@ -12,7 +12,8 @@ use axum::extract::{Request, State};
 use axum::middleware::{Next, from_fn_with_state};
 use axum::response::Response;
 use orchestration_server::{
-    Clock, Server, ServerSettings, SystemClock, build_router,
+    Clock, STANDARD_SERVER_TIMINGS, Server, ServerSettings, SystemClock,
+    build_router,
 };
 use tempfile::TempDir;
 use tokio::sync::oneshot;
@@ -115,6 +116,7 @@ impl TestServer {
             data_directory: data_directory.to_path_buf(),
             public_address: address.to_owned(),
             long_poll_timeout: LONG_POLL_TIMEOUT,
+            timings: STANDARD_SERVER_TIMINGS,
         };
         let clock: Arc<dyn Clock> = Arc::new(SystemClock);
         let server = Server::open(settings, clock).map_err(describe)?;

@@ -35,8 +35,7 @@ const ProjectRoute _acmeAppRoute = ProjectRoute(GalleryProjectIds.acmeApp);
 const TaskRunRoute _quietRunRoute = TaskRunRoute(GalleryRunIds.writeApiDocs1);
 
 bool _isShownInQuietRun(ChatMessage message) {
-  return message.author == ChatAuthor.you ||
-      message.author == ChatAuthor.tool;
+  return message.author == ChatAuthor.you || message.author == ChatAuthor.tool;
 }
 
 Project _findAcmeApp() {

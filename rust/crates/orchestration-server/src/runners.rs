@@ -18,16 +18,17 @@ use crate::request_ledger::Presence;
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
 
-const RUNNER_PRESENCE_TIMEOUT: TimeDelta = TimeDelta::seconds(60);
-
 pub async fn list_runners(
     State(server): State<SharedServer>,
     _request: SignedRequest,
 ) -> Result<Json<Vec<Runner>>, ServerError> {
     let presence = server.presence_snapshot()?;
-    let now = server.now();
-    let runners =
-        server.read(|state| Ok(present_runners(state, &presence, now)))?;
+    let watch = PresenceWatch {
+        presence: &presence,
+        now: server.now(),
+        presence_timeout: server.settings().timings.runner_presence_timeout,
+    };
+    let runners = server.read(|state| Ok(present_runners(state, &watch)))?;
     Ok(Json(runners))
 }
 
@@ -63,26 +64,33 @@ pub async fn set_accepting_runs(
     Ok(Json(runner))
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct PresenceWatch<'presence> {
+    pub presence: &'presence Presence,
+    pub now: DateTime<Utc>,
+    pub presence_timeout: TimeDelta,
+}
+
 pub fn present_runners(
     state: &StoredState,
-    presence: &Presence,
-    now: DateTime<Utc>,
+    watch: &PresenceWatch<'_>,
 ) -> Vec<Runner> {
     state
         .runners
         .values()
-        .map(|runner| apply_presence(runner, presence, now))
+        .map(|runner| apply_presence(runner, watch))
         .collect()
 }
 
-fn apply_presence(
-    runner: &Runner,
-    presence: &Presence,
-    now: DateTime<Utc>,
-) -> Runner {
-    let online = presence.get(&runner.device_id).is_some_and(|seen_at| {
-        now.signed_duration_since(*seen_at) <= RUNNER_PRESENCE_TIMEOUT
-    });
+fn apply_presence(runner: &Runner, watch: &PresenceWatch<'_>) -> Runner {
+    let online =
+        watch
+            .presence
+            .get(&runner.device_id)
+            .is_some_and(|seen_at| {
+                watch.now.signed_duration_since(*seen_at)
+                    <= watch.presence_timeout
+            });
     Runner {
         online,
         ..runner.clone()

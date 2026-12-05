@@ -1,4 +1,4 @@
-use orchestration_api::work::RunEvent;
+use orchestration_api::work::{RepositoryPatch, RunEvent};
 use orchestration_core::device::RunnerLink;
 use orchestration_core::identifiers::DeviceId;
 use orchestration_core::run::{RunFailure, StepStatus};
@@ -6,6 +6,9 @@ use orchestration_node::content_sealing::{
     open_chat_message, open_log_line, seal_run_event,
 };
 use proptest::prelude::*;
+
+const SAVED_STEP_NAME: &str = "build";
+const SAVED_REPOSITORY: &str = "github.com/acme/app";
 
 use crate::sealing_properties::sealing_samples::{
     SEALING_CASES, hostile_text_strategy, is_hex_only_sealed_text,
@@ -143,5 +146,33 @@ proptest! {
             let wire_json = serde_json::to_string(&sealed).map_err(fail)?;
             prop_assert!(!wire_json.contains(&secret), "{}", wire_json);
         }
+    }
+
+    #[test]
+    fn test_seal_run_event_property_unfinished_work_keeps_its_step(
+        patch in hostile_text_strategy(),
+    ) {
+        let (workspace_key, keyring) =
+            sample_keyring(workspace_number(9)).map_err(fail)?;
+        let event = RunEvent::UnfinishedWorkSaved {
+            step_name: SAVED_STEP_NAME.to_owned(),
+            changes: vec![RepositoryPatch {
+                address: SAVED_REPOSITORY.to_owned(),
+                patch: patch.clone(),
+            }],
+        };
+
+        let sealed = seal_run_event(&workspace_key, &event).map_err(fail)?;
+
+        let RunEvent::UnfinishedWorkSaved { step_name, changes } = sealed
+        else {
+            return Err(fail("the unfinished work event changed its kind"));
+        };
+        prop_assert_eq!(step_name, SAVED_STEP_NAME);
+        prop_assert_eq!(changes.len(), 1);
+        prop_assert_eq!(&changes[0].address, SAVED_REPOSITORY);
+        prop_assert!(is_hex_only_sealed_text(&changes[0].patch));
+        let opened = keyring.open_text(&changes[0].patch).map_err(fail)?;
+        prop_assert_eq!(opened, patch);
     }
 }

@@ -73,6 +73,7 @@ fn queue_follow_up(record: &RunRecord, follow_up_step: &RunStep) -> RunRecord {
         pinned_steps,
         follow_ups,
         started_workflow: record.started_workflow.clone(),
+        unfinished_work: record.unfinished_work.clone(),
     }
 }
 

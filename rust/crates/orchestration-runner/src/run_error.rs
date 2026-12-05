@@ -10,6 +10,7 @@ use crate::runner_server::ServerError;
 use crate::step_command::StepCommandError;
 use crate::step_outcome::OutcomeProblem;
 use crate::step_plan::AssignmentProblem;
+use crate::unfinished_work::UnfinishedWorkError;
 
 #[derive(Debug, Error)]
 pub(crate) enum RunError {
@@ -43,6 +44,8 @@ pub(crate) enum RunError {
     PlaceNotOffered,
     #[error("the agent stopped reading what the runner sends it")]
     AgentInputClosed,
+    #[error("could not continue the unfinished work: {0}")]
+    UnfinishedWork(#[from] UnfinishedWorkError),
     #[error("could not hide the files agents can't read: {0}")]
     ProtectedFilesNotHidden(std::io::Error),
 }

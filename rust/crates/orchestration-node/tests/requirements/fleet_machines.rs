@@ -1,0 +1,59 @@
+use serde_json::{Value, json};
+use tempfile::TempDir;
+
+use crate::fleet_text::describe;
+use crate::runner_process::RunnerProcess;
+
+#[derive(Debug)]
+pub struct MachineFolders {
+    pub data: TempDir,
+    pub home: TempDir,
+}
+
+impl MachineFolders {
+    pub fn create() -> Result<Self, String> {
+        Ok(Self {
+            data: TempDir::new().map_err(describe)?,
+            home: TempDir::new().map_err(describe)?,
+        })
+    }
+}
+
+#[derive(Debug)]
+pub struct FleetRunner {
+    pub device_id: String,
+    pub data: TempDir,
+    pub home: TempDir,
+    pub pairing_replies: Vec<Value>,
+    pub process: Option<RunnerProcess>,
+}
+
+impl FleetRunner {
+    pub fn kill(&mut self) {
+        self.process = None;
+    }
+
+    pub fn process_id(&self) -> Option<u32> {
+        self.process.as_ref().map(RunnerProcess::process_id)
+    }
+
+    pub fn is_alive(&self) -> bool {
+        self.process.is_some()
+    }
+}
+
+#[derive(Debug)]
+pub struct PendingJoin {
+    pub name: String,
+    pub folders: MachineFolders,
+    pub process: RunnerProcess,
+    pub session: Value,
+    pub pairing_replies: Vec<Value>,
+}
+
+impl PendingJoin {
+    pub fn read_join_state(&mut self) -> Result<Value, String> {
+        let status = self.process.run(&json!({ "command": "join_status" }))?;
+        Ok(status["state"].clone())
+    }
+}

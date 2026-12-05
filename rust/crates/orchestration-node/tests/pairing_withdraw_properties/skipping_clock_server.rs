@@ -4,7 +4,9 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use chrono::{DateTime, TimeDelta, Utc};
-use orchestration_server::{Clock, Server, ServerSettings, build_router};
+use orchestration_server::{
+    Clock, STANDARD_SERVER_TIMINGS, Server, ServerSettings, build_router,
+};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tokio::net::TcpListener;
@@ -66,6 +68,7 @@ impl SkippingClockServer {
             data_directory: data_directory.path().to_path_buf(),
             public_address: address.clone(),
             long_poll_timeout: LONG_POLL_TIMEOUT,
+            timings: STANDARD_SERVER_TIMINGS,
         };
         let clock = Arc::new(SkippingClock::default());
         let server_clock: Arc<dyn Clock> = clock.clone();

@@ -9,3 +9,7 @@ bool roleRunsTasks(DeviceRole role) {
       return true;
   }
 }
+
+bool roleShowsOnlyRunnerStatus(DeviceRole role) {
+  return role == DeviceRole.runner;
+}

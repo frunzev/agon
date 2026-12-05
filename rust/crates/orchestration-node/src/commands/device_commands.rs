@@ -17,7 +17,7 @@ use crate::content_sealing::seal_workspace_key;
 use crate::device_roles::can_run_tasks;
 use crate::node::{DeviceSession, Node};
 use crate::node_error::NodeError;
-use crate::peer_side::trusted_peer_address;
+use crate::peer_trust::trusted_peer_address;
 
 pub(super) const DEVICE_COMMAND_NAMES: [&str; 8] = [
     "list_devices",

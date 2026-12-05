@@ -1,0 +1,238 @@
+use std::collections::BTreeMap;
+
+use serde_json::json;
+
+use crate::fleet::Fleet;
+use crate::fleet_work::{
+    PlannedStep, find_step, release_agent, show_run, start_workflow_task,
+    wait_for_step_running_on, wait_for_step_status,
+};
+
+const DEFAULT_STEP_NAME: &str = "work";
+const AGENT_KEY_PREFIX: &str = "agent-key-";
+
+#[derive(Clone, Debug)]
+struct PlannedStepUse {
+    label: String,
+    finished_by: Option<String>,
+}
+
+#[derive(Clone, Debug)]
+pub struct StartedTask {
+    pub run_id: String,
+    pub steps: Vec<PlannedStep>,
+    labels: BTreeMap<String, String>,
+}
+
+impl StartedTask {
+    pub fn step_for_label(&self, label: &str) -> Option<&PlannedStep> {
+        let step_name = self.labels.get(label)?;
+        self.steps.iter().find(|step| &step.name == step_name)
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct RunnersWorld {
+    fleet: Option<Fleet>,
+    planned_steps: BTreeMap<String, Vec<PlannedStepUse>>,
+    pub tasks: BTreeMap<String, StartedTask>,
+    pub last_task_title: Option<String>,
+    pub changed_file: Option<(String, String)>,
+    pub continued_step: Option<(String, PlannedStep)>,
+    next_agent_number: u32,
+    is_observing: bool,
+}
+
+pub fn convert_label_to_step_name(label: &str) -> String {
+    label.to_lowercase().replace(' ', "-")
+}
+
+impl RunnersWorld {
+    pub fn fleet(&mut self) -> Result<&mut Fleet, String> {
+        if self.fleet.is_none() {
+            self.fleet = Some(Fleet::start()?);
+        }
+        self.fleet
+            .as_mut()
+            .ok_or_else(|| "the fleet is missing".into())
+    }
+
+    pub fn start_observing(&mut self) {
+        self.is_observing = true;
+    }
+
+    pub fn is_observing(&self) -> bool {
+        self.is_observing
+    }
+
+    pub fn pair_runner(&mut self, name: &str) -> Result<(), String> {
+        self.fleet()?.pair_runner(name)
+    }
+
+    pub fn device_id_of(&mut self, name: &str) -> Result<String, String> {
+        Ok(self.fleet()?.runner(name)?.device_id.clone())
+    }
+
+    pub fn task(&self, title: &str) -> Result<&StartedTask, String> {
+        self.tasks
+            .get(title)
+            .ok_or_else(|| format!("the task {title} was never started"))
+    }
+
+    pub fn plan_step(
+        &mut self,
+        title: &str,
+        label: &str,
+        finished_by: Option<&str>,
+    ) {
+        let planned = self.planned_steps.entry(title.to_owned()).or_default();
+        planned.push(PlannedStepUse {
+            label: label.to_owned(),
+            finished_by: finished_by.map(str::to_owned),
+        });
+    }
+
+    fn next_agent_key(&mut self) -> String {
+        self.next_agent_number += 1;
+        format!("{AGENT_KEY_PREFIX}{}", self.next_agent_number)
+    }
+
+    pub fn start_task(&mut self, title: &str) -> Result<(), String> {
+        if self.tasks.contains_key(title) {
+            return Ok(());
+        }
+        let planned =
+            self.planned_steps.get(title).cloned().unwrap_or_default();
+        let mut labels = BTreeMap::new();
+        let mut steps = Vec::new();
+        for step_use in &planned {
+            let name = convert_label_to_step_name(&step_use.label);
+            labels.insert(step_use.label.clone(), name.clone());
+            let agent_key = self.next_agent_key();
+            steps.push(PlannedStep { name, agent_key });
+        }
+        if steps.is_empty() {
+            let agent_key = self.next_agent_key();
+            let name = DEFAULT_STEP_NAME.to_owned();
+            steps.push(PlannedStep { name, agent_key });
+        }
+        let run_id = start_workflow_task(self.fleet()?, title, &steps)?;
+        let started = StartedTask {
+            run_id,
+            steps,
+            labels,
+        };
+        self.tasks.insert(title.to_owned(), started);
+        self.last_task_title = Some(title.to_owned());
+        self.finish_planned_steps(title, &planned)
+    }
+
+    fn finish_planned_steps(
+        &mut self,
+        title: &str,
+        planned: &[PlannedStepUse],
+    ) -> Result<(), String> {
+        for step_use in planned {
+            let Some(runner_name) = &step_use.finished_by else {
+                continue;
+            };
+            let step = self.step_for_label(title, &step_use.label)?;
+            self.make_runner_take(runner_name, title, &step.name)?;
+            let run_id = self.task(title)?.run_id.clone();
+            let fleet = self.fleet()?;
+            release_agent(fleet, &step.agent_key)?;
+            wait_for_step_status(fleet, &run_id, &step.name, "done")?;
+        }
+        Ok(())
+    }
+
+    pub fn step_for_label(
+        &self,
+        title: &str,
+        label: &str,
+    ) -> Result<PlannedStep, String> {
+        let task = self.task(title)?;
+        let step = task.step_for_label(label);
+        step.cloned()
+            .ok_or_else(|| format!("the task {title} has no step {label}"))
+    }
+
+    pub fn label_running_step(
+        &mut self,
+        runner_name: &str,
+        label: &str,
+    ) -> Result<(String, PlannedStep), String> {
+        let device_id = self.device_id_of(runner_name)?;
+        for (title, task) in &self.tasks {
+            let run = show_run(
+                self.fleet.as_ref().ok_or("no fleet")?,
+                &task.run_id,
+            )?;
+            for step in &task.steps {
+                let shown = find_step(&run, &step.name);
+                let is_running_there = shown.is_some_and(|shown| {
+                    shown["status"] == "running"
+                        && shown["runner"] == device_id.as_str()
+                });
+                if is_running_there {
+                    let title = title.clone();
+                    let step = step.clone();
+                    if let Some(task) = self.tasks.get_mut(&title) {
+                        task.labels
+                            .insert(label.to_owned(), step.name.clone());
+                    }
+                    return Ok((title, step));
+                }
+            }
+        }
+        Err(format!("{runner_name} runs no step"))
+    }
+
+    pub fn make_runner_take(
+        &mut self,
+        runner_name: &str,
+        title: &str,
+        step_name: &str,
+    ) -> Result<(), String> {
+        let run_id = self.task(title)?.run_id.clone();
+        let fleet = self.fleet()?;
+        let device_id = fleet.runner(runner_name)?.device_id.clone();
+        let mut paused = Vec::new();
+        for (name, runner) in &fleet.runners {
+            if name != runner_name && runner.is_alive() {
+                paused.push(runner.device_id.clone());
+            }
+        }
+        for paused_id in &paused {
+            fleet.run(
+                &json!({ "command": "pause_runner", "device_id": paused_id }),
+            )?;
+        }
+        let taking =
+            wait_for_step_running_on(fleet, &run_id, step_name, &device_id);
+        for paused_id in &paused {
+            fleet.run(
+                &json!({ "command": "resume_runner", "device_id": paused_id }),
+            )?;
+        }
+        taking
+    }
+
+    pub fn first_unfinished_step(
+        &self,
+        title: &str,
+    ) -> Result<PlannedStep, String> {
+        let task = self.task(title)?;
+        let fleet = self.fleet.as_ref().ok_or("no fleet")?;
+        let run = show_run(fleet, &task.run_id)?;
+        for step in &task.steps {
+            let shown = find_step(&run, &step.name);
+            let is_finished =
+                shown.is_some_and(|shown| shown["status"] == "done");
+            if !is_finished {
+                return Ok(step.clone());
+            }
+        }
+        Err(format!("every step of {title} has finished"))
+    }
+}

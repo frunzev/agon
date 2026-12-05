@@ -69,7 +69,17 @@ pub enum RunEvent {
         #[serde(default)]
         outcome: Option<String>,
     },
+    UnfinishedWorkSaved {
+        step_name: String,
+        changes: Vec<RepositoryPatch>,
+    },
     Finished,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RepositoryPatch {
+    pub address: String,
+    pub patch: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -128,6 +138,8 @@ pub struct RunAssignment {
     pub follow_up: Option<FollowUp>,
     #[serde(default)]
     pub protected_files: ProtectedFiles,
+    #[serde(default)]
+    pub unfinished_work: Vec<RepositoryPatch>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

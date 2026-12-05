@@ -23,6 +23,7 @@ use crate::runner_configuration::{
 use crate::runner_server::RunnerServer;
 use crate::sandbox_choice::choose_sandbox;
 use crate::step_plan::{StepPlan, plan_assigned_step};
+use crate::unfinished_work_saving::apply_unfinished_work;
 use crate::worktree_departure::leave_worktree;
 use crate::worktree_locks::WorktreeLocks;
 
@@ -34,6 +35,7 @@ pub struct AgentRunExecutor<S, P> {
     worktree_roots: WorktreeRoots,
     clone_source: CloneSource,
     cancellation_check_interval: Duration,
+    unfinished_work_save_interval: Duration,
     clone_locks: Arc<CloneLocks>,
     worktree_locks: WorktreeLocks,
 }
@@ -59,6 +61,9 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
             cancellation_check_interval: configuration
                 .intervals
                 .cancellation_check,
+            unfinished_work_save_interval: configuration
+                .intervals
+                .unfinished_work_save,
             clone_locks: Arc::new(CloneLocks::default()),
             worktree_locks: WorktreeLocks::default(),
         })
@@ -109,6 +114,8 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
             workspace,
             protected_files: assignment.protected_files.clone(),
             cancellation_check_interval: self.cancellation_check_interval,
+            unfinished_work_save_interval: self.unfinished_work_save_interval,
+            saved_unfinished_work: assignment.unfinished_work.clone(),
         };
         Ok(PreparedRun { step, context })
     }
@@ -123,6 +130,11 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
             sandbox.kind,
             &workspace.mounts,
             &assignment.protected_files,
+        )
+        .await?;
+        apply_unfinished_work(
+            &workspace.checkouts,
+            &assignment.unfinished_work,
         )
         .await?;
 

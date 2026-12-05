@@ -1,5 +1,3 @@
-use std::time::Duration;
-
 use chrono::{DateTime, Utc};
 use orchestration_api::updates::ChangeTopic;
 use orchestration_core::identifiers::{DeviceId, RunId, TaskId};
@@ -14,8 +12,6 @@ use crate::logging::{log_requeue_failure, log_scheduler_failure};
 use crate::run_starts::start_run;
 use crate::server::{Server, SharedServer};
 use crate::stored_state::StoredState;
-
-const SCHEDULER_INTERVAL: Duration = Duration::from_secs(15);
 
 #[must_use]
 pub fn find_due_jobs(state: &StoredState, now: DateTime<Utc>) -> Vec<TaskId> {
@@ -42,7 +38,8 @@ pub fn start_due_jobs(server: &Server) -> Result<Vec<RunId>, ServerError> {
 }
 
 pub async fn run_scheduler(server: SharedServer) {
-    let mut ticker = tokio::time::interval(SCHEDULER_INTERVAL);
+    let scheduler_interval = server.settings().timings.scheduler_interval;
+    let mut ticker = tokio::time::interval(scheduler_interval);
     loop {
         ticker.tick().await;
         if server.standing() == ServerStanding::Backup {

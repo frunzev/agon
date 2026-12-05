@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/device.dart';
+import 'package:agent_orchestration/data/rules/device_roles.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/bottom_tabs.dart';
 import 'package:agent_orchestration/shell/route_pages.dart';
+import 'package:agent_orchestration/shell/runner_status_routes.dart';
 import 'package:agent_orchestration/shell/side_rail.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/windows/run_window_opener.dart';
@@ -56,6 +58,22 @@ class _AppShellState extends State<AppShell> {
       return const Scaffold(body: Center(child: Text(accountLoadingText)));
     }
 
+    if (isSettingUp) {
+      final Widget setupContent = _buildContent(widget.navigation.routes);
+      return Scaffold(body: SafeArea(child: setupContent));
+    }
+
+    final Device device = dependencies.deviceRepository.currentDevice();
+    final List<AppRoute> shownRoutes = keepRunnerStatusAtRoot(
+      routes: widget.navigation.routes,
+      deviceId: device.id,
+      role: device.role,
+    );
+    final Widget content = _buildContent(shownRoutes);
+    if (roleShowsOnlyRunnerStatus(device.role)) {
+      return Scaffold(body: SafeArea(child: content));
+    }
+
     final AppSection currentSection = widget.navigation.currentRoute.section;
     final int pendingApprovalCount = dependencies.approvalRepository
         .listPendingApprovals()
@@ -64,23 +82,6 @@ class _AppShellState extends State<AppShell> {
         .listOpenPersonSteps()
         .length;
     final int pendingCount = pendingApprovalCount + openQuestionCount;
-    final Widget content = NavigatorPopHandler<Object?>(
-      onPopWithResult: _popContentPage,
-      child: Navigator(
-        key: _contentNavigatorKey,
-        pages: buildRoutePages(
-          routes: widget.navigation.routes,
-          dependencies: dependencies,
-          navigation: widget.navigation,
-          runWindowOpener: widget.runWindowOpener,
-        ),
-        onDidRemovePage: _handleRemovedPage,
-      ),
-    );
-
-    if (isSettingUp) {
-      return Scaffold(body: SafeArea(child: content));
-    }
 
     if (LayoutSize.of(context).isCompact) {
       return Scaffold(
@@ -93,7 +94,6 @@ class _AppShellState extends State<AppShell> {
       );
     }
 
-    final Device device = dependencies.deviceRepository.currentDevice();
     return Scaffold(
       body: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -110,6 +110,22 @@ class _AppShellState extends State<AppShell> {
           ),
           Expanded(child: SafeArea(left: false, child: content)),
         ],
+      ),
+    );
+  }
+
+  Widget _buildContent(List<AppRoute> routes) {
+    return NavigatorPopHandler<Object?>(
+      onPopWithResult: _popContentPage,
+      child: Navigator(
+        key: _contentNavigatorKey,
+        pages: buildRoutePages(
+          routes: routes,
+          dependencies: widget.dependencies,
+          navigation: widget.navigation,
+          runWindowOpener: widget.runWindowOpener,
+        ),
+        onDidRemovePage: _handleRemovedPage,
       ),
     );
   }

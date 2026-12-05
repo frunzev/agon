@@ -4,8 +4,8 @@ use std::sync::Arc;
 
 use orchestration_p2p::service_endpoint::ServiceEndpoint;
 use orchestration_server::{
-    EVENTS_LONG_POLL_TIMEOUT, Server, ServerError, ServerSettings,
-    SharedServer, SystemClock, build_router, serve_app_server,
+    EVENTS_LONG_POLL_TIMEOUT, STANDARD_SERVER_TIMINGS, Server, ServerError,
+    ServerSettings, SharedServer, SystemClock, build_router, serve_app_server,
 };
 use tokio::net::TcpListener;
 use tokio::task::JoinSet;
@@ -43,6 +43,7 @@ impl HostedAppServer {
             data_directory: data_directory.to_path_buf(),
             public_address: public_address.to_string(),
             long_poll_timeout: EVENTS_LONG_POLL_TIMEOUT,
+            timings: STANDARD_SERVER_TIMINGS,
         };
         let server = Server::open(settings, Arc::new(SystemClock))
             .map_err(|problem| describe_opening_problem(&problem))?;

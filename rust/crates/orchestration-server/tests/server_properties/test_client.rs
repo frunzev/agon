@@ -16,7 +16,8 @@ use orchestration_security::request_signing::{
     RequestHeaderValues, sign_request,
 };
 use orchestration_server::{
-    Clock, Server, ServerSettings, SharedServer, build_router,
+    Clock, STANDARD_SERVER_TIMINGS, Server, ServerSettings, SharedServer,
+    build_router,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -262,6 +263,7 @@ fn open_server(
         data_directory: directory.path().to_path_buf(),
         public_address: TEST_PUBLIC_ADDRESS.to_owned(),
         long_poll_timeout,
+        timings: STANDARD_SERVER_TIMINGS,
     };
     let shared_clock: Arc<dyn Clock> = Arc::clone(clock) as Arc<dyn Clock>;
     let server = Server::open(settings, shared_clock)

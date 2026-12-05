@@ -6,7 +6,7 @@ use orchestration_core::workspace::Project;
 use crate::device_roles::can_decide_approvals;
 use crate::live_link_messages::RepositoryReference;
 use crate::node_error::NodeError;
-use crate::peer_side::trusted_peer_address;
+use crate::peer_trust::find_devices_with_peer_key;
 
 pub fn check_file_reader(
     devices: &[Device],
@@ -54,25 +54,4 @@ pub(crate) fn is_trusted_client(
     !device.revoked
         && can_decide_approvals(device.role)
         && device.workspaces.contains(&workspace_id)
-}
-
-pub(crate) fn find_devices_with_peer_key<'devices>(
-    devices: &'devices [Device],
-    endpoint_key: &[u8; ENDPOINT_PUBLIC_KEY_LENGTH],
-) -> Vec<&'devices Device> {
-    let mut claimants = Vec::new();
-    for device in devices {
-        if has_peer_key(device, endpoint_key) {
-            claimants.push(device);
-        }
-    }
-    claimants
-}
-
-fn has_peer_key(
-    device: &Device,
-    endpoint_key: &[u8; ENDPOINT_PUBLIC_KEY_LENGTH],
-) -> bool {
-    trusted_peer_address(device)
-        .is_ok_and(|address| &address.endpoint_public_key == endpoint_key)
 }

@@ -24,6 +24,7 @@ use crate::worktree_request::describe_worktree_request;
 pub(crate) struct RepositoryCheckout {
     pub(crate) worktree: PathBuf,
     pub(crate) repository: Repository,
+    pub(crate) origin: WorktreeOrigin,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -70,6 +71,7 @@ pub(crate) async fn prepare_run_workspace(
         checkouts.push(RepositoryCheckout {
             worktree: planned.worktree.clone(),
             repository: repository.clone(),
+            origin: prepared_worktree.origin,
         });
     }
     steps_in_folder.enter();

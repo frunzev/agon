@@ -2,17 +2,16 @@ use std::time::Duration;
 
 use orchestration_core::device::Device;
 use orchestration_core::identifiers::{DeviceId, RunId};
-use orchestration_core::peer_address::PeerAddress;
 use orchestration_core::run::{Run, StepStatus};
 use orchestration_p2p::peer_link::PeerLink;
 use tokio::time::timeout;
 
 use super::PeerSide;
-use super::address_trust::trusted_peer_address;
 use crate::live_link_messages::{
     ClientMessage, RunnerMessage, decode_link_message, encode_link_message,
 };
 use crate::node_error::NodeError;
+use crate::peer_trust::open_checked_link;
 
 const LINK_ANSWER_LIMIT: Duration = Duration::from_secs(5);
 const ACTIVE_STEP_STATUSES: [StepStatus; 2] =
@@ -31,8 +30,7 @@ pub(crate) async fn connect_to_runner(
         .iter()
         .find(|device| &device.id == runner_id && !device.revoked)
         .ok_or(NodeError::NoActiveRunner)?;
-    let address = trusted_peer_address(runner)?;
-    let opening = open_watch(peer_side, address, run.id);
+    let opening = open_watch(peer_side, runner, run.id);
     timeout(LINK_ANSWER_LIMIT, opening)
         .await
         .map_err(|_| NodeError::LinkTimedOut)?
@@ -40,13 +38,10 @@ pub(crate) async fn connect_to_runner(
 
 async fn open_watch(
     peer_side: &PeerSide,
-    address: &PeerAddress,
+    runner: &Device,
     run_id: RunId,
 ) -> Result<PeerLink, NodeError> {
-    let mut link = peer_side.endpoint.connect(address).await?;
-    if link.sender.remote_public_key() != address.endpoint_public_key {
-        return Err(NodeError::UntrustedPeer);
-    }
+    let mut link = open_checked_link(&peer_side.endpoint, runner).await?;
     let request = encode_link_message(&ClientMessage::Watch { run_id })?;
     link.sender.send_frame(&request).await?;
 

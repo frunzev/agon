@@ -23,6 +23,7 @@ pub(crate) fn describe_failed_start(problem: &NodeError) -> HostingProblem {
         }
         NodeError::HostedServerDamaged(_)
         | NodeError::InvalidServerAddress(_)
+        | NodeError::UnencryptedServerAddress(_)
         | NodeError::DamagedRecord(_) => HostingProblemKind::RecordDamaged,
         _ => HostingProblemKind::ServerFailed,
     };

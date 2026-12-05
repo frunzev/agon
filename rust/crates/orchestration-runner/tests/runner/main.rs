@@ -48,6 +48,7 @@ mod step_plan_tests;
 mod step_prompt_tests;
 mod support;
 mod uncommitted_changes_tests;
+mod unfinished_work_tests;
 mod user_message_watch_tests;
 mod workflow_execution_tests;
 mod workflows;

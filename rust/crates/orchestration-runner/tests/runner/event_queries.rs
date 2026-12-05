@@ -1,4 +1,4 @@
-use orchestration_api::work::RunEvent;
+use orchestration_api::work::{RepositoryPatch, RunEvent};
 use orchestration_core::run::{ChatMessage, LogLine, RunFailure, StepStatus};
 
 pub fn step_statuses(events: &[RunEvent]) -> Vec<(String, StepStatus)> {
@@ -88,6 +88,18 @@ pub fn step_results(events: &[RunEvent]) -> Vec<(String, String)> {
         }
     }
     results
+}
+
+pub fn unfinished_work_saves(
+    events: &[RunEvent],
+) -> Vec<(String, Vec<RepositoryPatch>)> {
+    let mut saves = Vec::new();
+    for event in events {
+        if let RunEvent::UnfinishedWorkSaved { step_name, changes } = event {
+            saves.push((step_name.clone(), changes.clone()));
+        }
+    }
+    saves
 }
 
 pub fn has_status(events: &[RunEvent], wanted: StepStatus) -> bool {

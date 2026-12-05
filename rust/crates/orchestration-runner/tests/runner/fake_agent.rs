@@ -85,6 +85,7 @@ pub fn local_configuration(
             heartbeat: TEST_HEARTBEAT_INTERVAL,
             claim: TEST_CLAIM_INTERVAL,
             cancellation_check: TEST_CANCELLATION_CHECK_INTERVAL,
+            unfinished_work_save: TEST_CANCELLATION_CHECK_INTERVAL,
         },
     })
 }

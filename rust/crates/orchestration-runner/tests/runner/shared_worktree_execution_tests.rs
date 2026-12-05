@@ -6,7 +6,7 @@ use orchestration_core::run::StepStatus;
 use orchestration_core::task::{Task, TaskPlace};
 use orchestration_core::workspace::AgentAccess;
 
-use crate::event_queries::{branches, step_statuses};
+use crate::event_queries::{branches, step_statuses, unfinished_work_saves};
 use crate::fake_agent::prepare_agent_folders;
 use crate::fan_out_runs::{
     FanOutRun, queue_reviewers, run_fan_out, statuses_of_step,
@@ -111,5 +111,34 @@ fn parallel_steps_commit_their_finished_files_together() -> TestResult<()> {
         run_git(&origin, &["show", &lingering_file])?,
         LINGERING_FILE_TEXT
     );
+    Ok(())
+}
+
+#[test]
+fn each_parallel_step_clears_only_its_own_saved_work() -> TestResult<()> {
+    let folders = prepare_agent_folders()?;
+    let root = folders.temporary.path();
+    let origin = create_bare_origin(root, REPOSITORY_NAME, &[])?;
+    let repository = repository_at(&origin, AgentAccess::PushAfterApproval);
+    let instructions = [
+        format!("{GATHER_BOTH}\n{WRITE_OWN_FILE}"),
+        format!("{GATHER_BOTH}\n{WRITE_OWN_FILE}\n{LINGER}"),
+    ];
+    let assignments = queue_reviewers(&instructions, vec![repository])?;
+
+    let fan_out = run_fan_out(folders, assignments)?;
+
+    let events = fan_out.server.events_of(fan_out.run_id);
+    let mut cleared_names = Vec::new();
+    for (step_name, changes) in unfinished_work_saves(&events) {
+        assert!(fan_out.reviewer_names.contains(&step_name), "{step_name}");
+        if changes.is_empty() {
+            cleared_names.push(step_name);
+        }
+    }
+    cleared_names.sort();
+    let mut reviewer_names = fan_out.reviewer_names.clone();
+    reviewer_names.sort();
+    assert_eq!(cleared_names, reviewer_names);
     Ok(())
 }

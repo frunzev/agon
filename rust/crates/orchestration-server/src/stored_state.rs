@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{DeviceRegistration, SealedWorkspaceKey};
 use orchestration_api::updates::ChangeNotification;
-use orchestration_api::work::FollowUp;
+use orchestration_api::work::{FollowUp, RepositoryPatch};
 use orchestration_core::approval::ApprovalRequest;
 use orchestration_core::device::{Device, Runner};
 use orchestration_core::identifiers::{
@@ -94,4 +94,6 @@ pub struct RunRecord {
     pub follow_ups: BTreeMap<String, FollowUp>,
     #[serde(default)]
     pub started_workflow: Option<Workflow>,
+    #[serde(default)]
+    pub unfinished_work: BTreeMap<String, Vec<RepositoryPatch>>,
 }

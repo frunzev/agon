@@ -13,7 +13,8 @@ use axum::response::{IntoResponse, Response};
 use orchestration_api::routes::APPROVALS;
 use orchestration_core::identifiers::generate_uuid;
 use orchestration_server::{
-    Clock, Server, ServerSettings, SystemClock, build_router,
+    Clock, STANDARD_SERVER_TIMINGS, Server, ServerSettings, SystemClock,
+    build_router,
 };
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -69,6 +70,7 @@ impl ApprovalForgingServer {
             data_directory: data_directory.path().to_path_buf(),
             public_address: address.clone(),
             long_poll_timeout: LONG_POLL_TIMEOUT,
+            timings: STANDARD_SERVER_TIMINGS,
         };
         let clock: Arc<dyn Clock> = Arc::new(SystemClock);
         let server = Server::open(settings, clock).map_err(describe)?;

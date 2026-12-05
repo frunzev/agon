@@ -23,10 +23,7 @@ String describeApprovalRepository(String address, DeviceNames deviceNames) {
   return '$folder $place';
 }
 
-String _describeSigningTitle(
-  WorkflowId workflowId,
-  List<Workflow> workflows,
-) {
+String _describeSigningTitle(WorkflowId workflowId, List<Workflow> workflows) {
   for (final Workflow workflow in workflows) {
     if (workflow.id == workflowId) {
       return 'Sign workflow ${workflow.name}';

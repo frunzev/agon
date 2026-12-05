@@ -1,10 +1,10 @@
-use orchestration_api::work::{FollowUp, RunAssignment};
+use orchestration_api::work::{FollowUp, RepositoryPatch, RunAssignment};
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_node::content_sealing::{
     open_run_assignment, seal_rule, seal_skill, seal_task, seal_workflow,
 };
-use orchestration_security::sealing::WorkspaceKey;
+use orchestration_security::sealing::{WorkspaceKey, seal_text};
 use proptest::prelude::*;
 use proptest::sample::Index;
 
@@ -20,7 +20,8 @@ use crate::support::entity_strategies::{
 };
 use crate::support::test_device::{describe, fail};
 
-const TAMPERED_PART_COUNT: usize = 5;
+const TAMPERED_PART_COUNT: usize = 6;
+const PATCHED_REPOSITORY: &str = "local.test/acme/app";
 
 fn plain_assignment(texts: &[String]) -> RunAssignment {
     let first_text = texts.first().cloned().unwrap_or_default();
@@ -38,6 +39,10 @@ fn plain_assignment(texts: &[String]) -> RunAssignment {
             answered_user_messages: texts.len(),
         }),
         protected_files: ProtectedFiles::default(),
+        unfinished_work: vec![RepositoryPatch {
+            address: PATCHED_REPOSITORY.to_owned(),
+            patch: first_text,
+        }],
     }
 }
 
@@ -65,6 +70,15 @@ fn seal_assignment(
         let sealed_rule = seal_rule(workspace_key, rule).map_err(describe)?;
         sealed.rules.push(sealed_rule);
     }
+    sealed.unfinished_work.clear();
+    for change in &assignment.unfinished_work {
+        let sealed_patch =
+            seal_text(workspace_key, &change.patch).map_err(describe)?;
+        sealed.unfinished_work.push(RepositoryPatch {
+            address: change.address.clone(),
+            patch: sealed_patch,
+        });
+    }
     Ok(sealed)
 }
 
@@ -79,6 +93,7 @@ fn tamper_one_part(
         1 => &mut sealed.rules[0].details,
         2 => &mut sealed.skills[0].instructions,
         3 => &mut sealed.run.log[0].text,
+        4 => &mut sealed.unfinished_work[0].patch,
         _ => match &mut sealed.workflow {
             Some(workflow) => &mut workflow.agents[0].task,
             None => return,

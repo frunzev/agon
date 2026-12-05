@@ -19,12 +19,15 @@ import '../support/app_harness.dart';
 import '../support/form_finders.dart';
 import '../support/random_inputs.dart';
 
+const String _clientWireRole = 'client';
+
 NodeBackedDeviceRepository _buildUnloadedDevices(Random random) {
   final SimulatedDeviceNode simulated = SimulatedDeviceNode(
     thisDeviceId: randomDeviceIdText(random),
   );
   final WireRecord thisDevice = randomDeviceJson(random);
   thisDevice['id'] = simulated.thisDeviceId;
+  thisDevice['role'] = _clientWireRole;
   simulated.devices[simulated.thisDeviceId] = thisDevice;
   return NodeBackedDeviceRepository(
     channel: buildSimulatedChannel(simulated.answer),

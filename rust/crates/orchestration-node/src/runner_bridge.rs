@@ -15,6 +15,7 @@ mod run_watchers;
 mod runner_handle;
 mod runner_launcher;
 mod transient_retry;
+mod watched_events;
 
 pub use agent_placing::{find_settings_place, offer_sandboxes};
 pub use configuration_building::build_runner_configuration;
@@ -37,3 +38,4 @@ pub use transient_retry::{
     FIRST_RETRY_DELAY, LONGEST_RETRY_DELAY, is_transient_failure,
     next_retry_delay, retry_transient,
 };
+pub use watched_events::keep_watched_events;

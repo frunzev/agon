@@ -10,7 +10,9 @@ use tokio::runtime::Runtime;
 use uuid::Uuid;
 
 use crate::assignments::{assignment_for, task_for};
-use crate::event_queries::{failures, step_results, step_statuses};
+use crate::event_queries::{
+    failures, step_results, step_statuses, unfinished_work_saves,
+};
 use crate::executor_support::{RUN_NUMBER, execute_with_git_pusher};
 use crate::fake_agent::{
     AgentFolders, local_configuration, prepare_agent_folders, read_prompt,
@@ -178,5 +180,19 @@ proptest! {
         ];
         prop_assert!(run.events.ends_with(&expected_ending));
         prop_assert_eq!(step_results(&run.events).len(), 1);
+    }
+
+    #[test]
+    fn test_execute_property_a_finished_step_clears_its_own_saved_work(
+        (shape, chosen) in any_shape_and_step(),
+    ) {
+        let run = execute_one_step(&shape, chosen).map_err(to_case_error)?;
+
+        let saves = unfinished_work_saves(&run.events);
+        for (step_name, _changes) in &saves {
+            prop_assert_eq!(step_name, &run.step_name);
+        }
+        let clearing = (run.step_name.clone(), Vec::new());
+        prop_assert_eq!(saves.contains(&clearing), !run.is_failing);
     }
 }

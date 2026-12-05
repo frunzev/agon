@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import 'package:agent_orchestration/background/runner_presence.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -13,6 +14,7 @@ import 'package:agent_orchestration/data/repository/runner_repository.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
+import 'package:agent_orchestration/data/rules/device_roles.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/agent_place_text.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
@@ -21,6 +23,7 @@ import 'package:agent_orchestration/presentation/host_text.dart';
 import 'package:agent_orchestration/presentation/runner_text.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/screens/runners.dart';
+import 'package:agent_orchestration/screens/settings/start_at_login_section.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/shared/runner_link_route.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -53,6 +56,7 @@ class RunnerDetailScreen extends StatelessWidget {
     required this.workflowRepository,
     required this.clock,
     required this.navigation,
+    required this.runnerPresence,
     super.key,
   });
 
@@ -66,6 +70,7 @@ class RunnerDetailScreen extends StatelessWidget {
   final WorkflowRepository workflowRepository;
   final Clock clock;
   final AppNavigation navigation;
+  final RunnerPresence? runnerPresence;
 
   @override
   Widget build(BuildContext context) {
@@ -94,15 +99,19 @@ class RunnerDetailScreen extends StatelessWidget {
     final List<PlaceOffer>? thisDeviceOffers = isThisDevice
         ? runnerRepository.findThisDeviceOffers()
         : null;
+    final bool isRunnerOnlyHome =
+        isThisDevice && roleShowsOnlyRunnerStatus(thisDevice.role);
+    final RunnerPresence? startAtLoginPresence = isRunnerOnlyHome
+        ? runnerPresence
+        : null;
 
     return AppPage(
       children: <Widget>[
         PageHeader(
           title: device.name,
-          backLink: BackLink(
-            label: 'Devices',
-            onPressed: navigation.closeRoute,
-          ),
+          backLink: isRunnerOnlyHome
+              ? null
+              : BackLink(label: 'Devices', onPressed: navigation.closeRoute),
           summary: <TextSegment>[
             TextSegment(
               describeRunnerSummary(
@@ -143,6 +152,8 @@ class RunnerDetailScreen extends StatelessWidget {
               place: offer.place,
               repository: agentLoginRepository,
             ),
+        if (startAtLoginPresence != null)
+          StartAtLoginSection(runnerPresence: startAtLoginPresence),
       ],
     );
   }

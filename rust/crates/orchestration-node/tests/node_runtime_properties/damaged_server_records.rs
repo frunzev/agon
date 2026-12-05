@@ -16,6 +16,7 @@ const ADDRESS_FIELD: &str = "server_address";
 const WORKSPACE_NAME: &str = "acme";
 const ADDRESS_TEXT_PATTERN: &str = "\\PC{0,30}";
 const DAMAGED_TEXT_PATTERN: &str = "\\PC{0,40}";
+const REMOTE_HTTP_PATTERN: &str = "http://[a-z]{3,10}\\.example\\.com";
 const MOST_DAMAGED_BYTES: usize = 48;
 
 pub fn server_record_in(data_directory: &Path) -> PathBuf {
@@ -28,11 +29,14 @@ pub fn damaged_server_record_strategy() -> impl Strategy<Value = Vec<u8>> {
             ServerAddress::parse(text).is_err()
         })
         .prop_map(|text| json!({ ADDRESS_FIELD: text }).to_string());
+    let unencrypted_address = REMOTE_HTTP_PATTERN
+        .prop_map(|text| json!({ ADDRESS_FIELD: text }).to_string());
     let damaged_text = DAMAGED_TEXT_PATTERN.prop_map(String::into_bytes);
     let damaged_bytes =
         prop::collection::vec(any::<u8>(), 0..MOST_DAMAGED_BYTES);
     prop_oneof![
         unparsable_address.prop_map(String::into_bytes),
+        unencrypted_address.prop_map(String::into_bytes),
         damaged_text,
         damaged_bytes,
     ]

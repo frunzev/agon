@@ -8,7 +8,7 @@ use serde_json::Value;
 use crate::command_reply::encode_reply;
 use crate::node::Node;
 use crate::node_error::NodeError;
-use crate::peer_side::trusted_peer_address;
+use crate::peer_trust::trusted_peer_address;
 use crate::place_offers::PlaceOffer;
 use crate::runner_settings::RunnerSettings;
 use crate::views::{

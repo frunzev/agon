@@ -31,13 +31,22 @@ fn any_interval() -> impl Strategy<Value = Duration> {
 }
 
 fn any_intervals() -> impl Strategy<Value = RunnerIntervals> {
-    (any_interval(), any_interval(), any_interval()).prop_map(
-        |(heartbeat, claim, cancellation_check)| RunnerIntervals {
-            heartbeat,
-            claim,
-            cancellation_check,
-        },
+    (
+        any_interval(),
+        any_interval(),
+        any_interval(),
+        any_interval(),
     )
+        .prop_map(
+            |(heartbeat, claim, cancellation_check, unfinished_work_save)| {
+                RunnerIntervals {
+                    heartbeat,
+                    claim,
+                    cancellation_check,
+                    unfinished_work_save,
+                }
+            },
+        )
 }
 
 fn any_sandbox_kind() -> impl Strategy<Value = SandboxKind> {
@@ -96,8 +105,12 @@ fn with_zero_interval(
             claim: Duration::ZERO,
             ..intervals
         },
-        _ => RunnerIntervals {
+        2 => RunnerIntervals {
             cancellation_check: Duration::ZERO,
+            ..intervals
+        },
+        _ => RunnerIntervals {
+            unfinished_work_save: Duration::ZERO,
             ..intervals
         },
     };
@@ -126,7 +139,7 @@ proptest! {
     #[test]
     fn test_validate_configuration_property_rejects_any_zero_interval(
         configuration in any_configuration(),
-        which in 0_usize..3,
+        which in 0_usize..4,
     ) {
         let changed = with_zero_interval(&configuration, which);
 

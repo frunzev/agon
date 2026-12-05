@@ -2,7 +2,7 @@ use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, Utc};
 use orchestration_api::updates::ChangeTopic;
-use orchestration_api::work::{RunEvent, RunEventsRequest};
+use orchestration_api::work::{RepositoryPatch, RunEvent, RunEventsRequest};
 use orchestration_core::identifiers::{DeviceId, RunId};
 use orchestration_core::run::{Run, RunFailure, StepStatus};
 use orchestration_core::run_lifecycle::{apply_step_status, is_step_finished};
@@ -99,6 +99,10 @@ fn apply_run_event(
         RunEvent::ChatAppended { message } => {
             return Ok(append_chat_message(state, &record, message));
         }
+        RunEvent::UnfinishedWorkSaved { step_name, changes } => {
+            require_held_step(&record.run, step_name, runner_id)?;
+            return Ok(keep_step_work(record, step_name, changes));
+        }
         RunEvent::StepStatusChanged { step_name, status } => {
             require_held_step(&run, step_name, runner_id)?;
             apply_step_status(&run, step_name, *status, now)?
@@ -133,6 +137,21 @@ fn apply_run_event(
         run: changed_run,
         ..record
     })
+}
+
+fn keep_step_work(
+    mut record: RunRecord,
+    step_name: &str,
+    changes: &[RepositoryPatch],
+) -> RunRecord {
+    if changes.is_empty() {
+        record.unfinished_work.remove(step_name);
+    } else {
+        record
+            .unfinished_work
+            .insert(step_name.to_owned(), changes.to_vec());
+    }
+    record
 }
 
 fn require_held_step(
@@ -226,7 +245,8 @@ fn describe_event(event: &RunEvent, run_label: &str) -> Option<String> {
         | RunEvent::ChatAppended { .. }
         | RunEvent::SessionStarted { .. }
         | RunEvent::WorktreeCreated { .. }
-        | RunEvent::LinkChanged { .. } => None,
+        | RunEvent::LinkChanged { .. }
+        | RunEvent::UnfinishedWorkSaved { .. } => None,
     }
 }
 

@@ -8,6 +8,7 @@ mod approval_setting_command_tests;
 mod branching_flow_tests;
 mod catalog_change_flow_tests;
 mod catalog_command_tests;
+mod checked_link_properties;
 mod chosen_folder_command_tests;
 mod chosen_folder_properties;
 mod command_parsing_properties;

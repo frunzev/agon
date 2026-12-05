@@ -15,7 +15,7 @@ use crate::support::address_strategies::direct_address_strategy;
 use crate::support::test_device::fail;
 
 const DIRECT_FIELD_NAME: &str = "direct";
-const WEB_ADDRESS_PATTERN: &str = "https?://[a-z]{1,12}(\\.[a-z]{2,6})?";
+const WEB_ADDRESS_PATTERN: &str = "https://[a-z]{1,12}(\\.[a-z]{2,6})?";
 const FIELD_PATTERN: &str = "(expires|server|direct)=\\PC{0,40}";
 const INVALID_ADDRESS_START: &str = "the server address";
 const LIFETIME_SECONDS: i64 = 300;

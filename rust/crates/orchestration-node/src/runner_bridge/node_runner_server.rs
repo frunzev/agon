@@ -18,15 +18,15 @@ use tokio::sync::mpsc::{
 };
 
 use super::approval_waiting::wait_for_decision;
-use super::file_readers::{
-    check_file_reader, find_devices_with_peer_key, is_trusted_client,
-};
+use super::file_readers::{check_file_reader, is_trusted_client};
 use crate::content_sealing::{
     open_chat_message, open_run_assignment, seal_run_event,
 };
 use crate::live_link_messages::RepositoryReference;
 use crate::node::Node;
 use crate::node_error::NodeError;
+use crate::peer_trust::find_devices_with_peer_key;
+use crate::runner_bridge::watched_events::keep_watched_events;
 
 type RunWorkspaces = BTreeMap<RunId, WorkspaceId>;
 type LiveWatchers = Vec<UnboundedSender<LiveUpdate>>;
@@ -137,9 +137,13 @@ impl NodeRunnerServer {
             events: sealed_events,
         };
         session.client().send_run_events(run_id, &request).await?;
+        let watched_events = keep_watched_events(&events.events);
+        if watched_events.is_empty() {
+            return Ok(());
+        }
         let update = LiveUpdate {
             run_id,
-            events: events.events.clone(),
+            events: watched_events,
         };
         self.lock_live_watchers()
             .retain(|watcher| watcher.send(update.clone()).is_ok());

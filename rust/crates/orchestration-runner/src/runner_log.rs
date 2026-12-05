@@ -6,6 +6,13 @@ use tracing::warn;
 use crate::leftover_cleanup::LeftoverError;
 use crate::runner_server::ServerError;
 
+pub(crate) fn log_unfinished_work_failure(
+    run_id: RunId,
+    problem: &dyn std::error::Error,
+) {
+    warn!(run = %run_id.0, %problem, "could not save the unfinished work");
+}
+
 pub(crate) fn log_heartbeat_failure(problem: &ServerError) {
     warn!(%problem, "could not send the runner heartbeat");
 }

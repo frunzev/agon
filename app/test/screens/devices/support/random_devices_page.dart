@@ -10,6 +10,7 @@ import 'package:agent_orchestration/data/gallery/gallery_pairing.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/device.dart';
+import 'package:agent_orchestration/data/rules/device_roles.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
@@ -37,7 +38,7 @@ const String _serverAddress = 'relay.acme.dev';
 const int _longestRetrySeconds = 120;
 const int _mostChangesBehind = 50;
 
-Device buildLiveMember(Device record) {
+Device buildLiveMember(Device record, {required DeviceRole role}) {
   final Set<WorkspaceId> workspaces = <WorkspaceId>{
     devicesPageWorkspaceId,
     ...record.workspaces,
@@ -45,7 +46,7 @@ Device buildLiveMember(Device record) {
   return Device(
     id: record.id,
     name: record.name,
-    role: record.role,
+    role: role,
     kind: record.kind,
     keyKind: record.keyKind,
     signingPublicKey: record.signingPublicKey,
@@ -59,9 +60,11 @@ Device buildLiveMember(Device record) {
 }
 
 List<Device> randomPageDevices(Random random) {
-  final Device thisDevice = buildLiveMember(
-    randomDeviceRecord(random, approvedBy: null),
-  );
+  final Device record = randomDeviceRecord(random, approvedBy: null);
+  final DeviceRole clientRole = roleShowsOnlyRunnerStatus(record.role)
+      ? DeviceRole.clientAndRunner
+      : record.role;
+  final Device thisDevice = buildLiveMember(record, role: clientRole);
   return <Device>[thisDevice, ...randomDeviceRecords(random)];
 }
 

@@ -11,15 +11,19 @@ use crate::agent_sandbox::AgentSandbox;
 const STANDARD_HEARTBEAT_INTERVAL: Duration = Duration::from_secs(15);
 const STANDARD_CLAIM_INTERVAL: Duration = Duration::from_secs(5);
 const STANDARD_CANCELLATION_CHECK_INTERVAL: Duration = Duration::from_secs(2);
+const STANDARD_UNFINISHED_WORK_SAVE_INTERVAL: Duration =
+    Duration::from_secs(10);
 const HEARTBEAT_INTERVAL_NAME: &str = "heartbeat";
 const CLAIM_INTERVAL_NAME: &str = "claim";
 const CANCELLATION_CHECK_INTERVAL_NAME: &str = "cancellation check";
+const UNFINISHED_WORK_SAVE_INTERVAL_NAME: &str = "unfinished work save";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RunnerIntervals {
     pub heartbeat: Duration,
     pub claim: Duration,
     pub cancellation_check: Duration,
+    pub unfinished_work_save: Duration,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -52,6 +56,7 @@ impl RunnerIntervals {
             heartbeat: STANDARD_HEARTBEAT_INTERVAL,
             claim: STANDARD_CLAIM_INTERVAL,
             cancellation_check: STANDARD_CANCELLATION_CHECK_INTERVAL,
+            unfinished_work_save: STANDARD_UNFINISHED_WORK_SAVE_INTERVAL,
         }
     }
 }
@@ -81,6 +86,10 @@ fn validate_intervals(
         (
             CANCELLATION_CHECK_INTERVAL_NAME,
             intervals.cancellation_check,
+        ),
+        (
+            UNFINISHED_WORK_SAVE_INTERVAL_NAME,
+            intervals.unfinished_work_save,
         ),
     ];
     for (name, interval) in named_intervals {

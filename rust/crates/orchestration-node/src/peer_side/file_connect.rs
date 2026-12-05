@@ -1,16 +1,15 @@
 use std::time::Duration;
 
 use orchestration_core::device::Device;
-use orchestration_core::peer_address::PeerAddress;
 use tokio::time::timeout;
 
 use super::PeerSide;
-use super::address_trust::trusted_peer_address;
 use crate::live_link_messages::{
     ClientMessage, FileAnswer, FileRequest, RunnerMessage,
     decode_link_message, encode_link_message,
 };
 use crate::node_error::NodeError;
+use crate::peer_trust::open_checked_link;
 
 const FILE_ANSWER_LIMIT: Duration = Duration::from_secs(30);
 const CLOSED_BEFORE_ANSWER: &str = "the runner closed the link";
@@ -21,8 +20,7 @@ pub(crate) async fn ask_runner_for_files(
     runner: &Device,
     request: FileRequest,
 ) -> Result<FileAnswer, NodeError> {
-    let address = trusted_peer_address(runner)?;
-    let asking = exchange_file_request(peer_side, address, request);
+    let asking = exchange_file_request(peer_side, runner, request);
     timeout(FILE_ANSWER_LIMIT, asking)
         .await
         .map_err(|_| NodeError::LinkTimedOut)?
@@ -30,13 +28,10 @@ pub(crate) async fn ask_runner_for_files(
 
 async fn exchange_file_request(
     peer_side: &PeerSide,
-    address: &PeerAddress,
+    runner: &Device,
     request: FileRequest,
 ) -> Result<FileAnswer, NodeError> {
-    let mut link = peer_side.endpoint.connect(address).await?;
-    if link.sender.remote_public_key() != address.endpoint_public_key {
-        return Err(NodeError::UntrustedPeer);
-    }
+    let mut link = open_checked_link(&peer_side.endpoint, runner).await?;
     let frame = encode_link_message(&ClientMessage::Browse { request })?;
     link.sender.send_frame(&frame).await?;
 

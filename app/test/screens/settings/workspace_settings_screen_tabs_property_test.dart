@@ -41,7 +41,8 @@ AppDependencies _buildDependenciesOnDevice(
 
 Device _findRunnerDevice() {
   return galleryDevices.firstWhere(
-    (Device device) => roleRunsTasks(device.role),
+    (Device device) =>
+        roleRunsTasks(device.role) && !roleShowsOnlyRunnerStatus(device.role),
   );
 }
 
@@ -61,6 +62,9 @@ void main() {
   ) async {
     final Random random = seededRandom(311061);
     for (final Device device in galleryDevices) {
+      if (roleShowsOnlyRunnerStatus(device.role)) {
+        continue;
+      }
       final RecordedRunnerPresence recorded = RecordedRunnerPresence(
         isStartAtLoginChosen: random.nextBool(),
       );

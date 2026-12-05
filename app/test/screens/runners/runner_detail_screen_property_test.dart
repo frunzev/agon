@@ -61,6 +61,7 @@ RunnerDetailScreen _buildScreen(
     navigation: AppNavigation(
       initialRoute: const SectionRoute(AppSection.devices),
     ),
+    runnerPresence: null,
   );
 }
 
@@ -85,6 +86,7 @@ void main() {
         workflowRepository: dependencies.workflowRepository,
         clock: dependencies.clock,
         navigation: navigation,
+        runnerPresence: null,
       );
 
       expect(screen.runnerRepository, same(dependencies.runnerRepository));

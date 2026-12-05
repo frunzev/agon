@@ -17,11 +17,13 @@ pub mod identity_store;
 pub mod item_drafting;
 pub mod live_link_messages;
 mod local_network;
+pub mod machine_setup;
 pub mod node;
 pub mod node_configuration;
 pub mod node_error;
 pub mod node_runtime;
 mod peer_side;
+pub mod peer_trust;
 pub mod place_offers;
 #[cfg(unix)]
 pub mod reaper_safe_program;

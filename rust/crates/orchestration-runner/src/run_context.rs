@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use orchestration_api::work::RepositoryPatch;
 use orchestration_core::identifiers::RunId;
 use orchestration_core::protected_files::ProtectedFiles;
 
@@ -15,4 +16,6 @@ pub(crate) struct RunContext<S, P> {
     pub(crate) workspace: RunWorkspace,
     pub(crate) protected_files: ProtectedFiles,
     pub(crate) cancellation_check_interval: Duration,
+    pub(crate) unfinished_work_save_interval: Duration,
+    pub(crate) saved_unfinished_work: Vec<RepositoryPatch>,
 }

@@ -57,6 +57,11 @@ pub enum NodeError {
     Startup(String),
     #[error("the server address {0} is not an http, https or peer address")]
     InvalidServerAddress(String),
+    #[error(
+        "the server address {0} is not encrypted: use an https or peer \
+         address, since http is only safe on this computer"
+    )]
+    UnencryptedServerAddress(String),
     #[error("could not reach the app server: {0}")]
     ServerUnreachable(String),
     #[error("the app server answered {status}: {message}")]

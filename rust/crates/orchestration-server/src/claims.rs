@@ -1,6 +1,5 @@
 use axum::Json;
 use axum::extract::State;
-use chrono::{DateTime, Utc};
 use orchestration_api::updates::ChangeTopic;
 use orchestration_api::work::{ClaimResponse, FollowUp, RunAssignment};
 use orchestration_core::agent_place::can_take_place;
@@ -21,11 +20,10 @@ use crate::change::Change;
 use crate::device_registration::name_device;
 use crate::error::ServerError;
 use crate::memberships::is_workspace_member;
-use crate::request_ledger::Presence;
 use crate::run_starts::{
     describe_run, describe_run_detail, find_run_workflow,
 };
-use crate::runners::present_runners;
+use crate::runners::{PresenceWatch, present_runners};
 use crate::server::SharedServer;
 use crate::stored_state::{RunRecord, StoredState};
 use crate::task_places::{find_task_project, find_task_workspace};
@@ -38,20 +36,25 @@ pub async fn claim_next_run(
 ) -> Result<Json<ClaimResponse>, ServerError> {
     request.caller.require_runner()?;
     let presence = server.presence_snapshot()?;
+    let presence_timeout = server.settings().timings.runner_presence_timeout;
     let runner_id = &request.caller.device_id;
     let response = server.apply(runner_id, |state, now| {
-        give_next_step(state, &presence, runner_id, now)
+        let watch = PresenceWatch {
+            presence: &presence,
+            now,
+            presence_timeout,
+        };
+        give_next_step(state, &watch, runner_id)
     })?;
     Ok(Json(response))
 }
 
 fn give_next_step(
     state: &mut StoredState,
-    presence: &Presence,
+    watch: &PresenceWatch<'_>,
     runner_id: &DeviceId,
-    now: DateTime<Utc>,
 ) -> Result<Change<ClaimResponse>, ServerError> {
-    let runners = present_runners(state, presence, now);
+    let runners = present_runners(state, watch);
     for run_id in queued_run_ids(state) {
         let step_name =
             find_claimable_step(state, run_id, &runners, runner_id);
@@ -233,6 +236,11 @@ fn build_assignment(
         run,
         follow_up,
         protected_files: find_workspace_protected_files(state, workspace_id)?,
+        unfinished_work: record
+            .unfinished_work
+            .get(step_name)
+            .cloned()
+            .unwrap_or_default(),
     })
 }
 

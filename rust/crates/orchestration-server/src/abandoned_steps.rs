@@ -16,7 +16,6 @@ use crate::run_starts::{describe_run, find_run_workflow, sync_task_status};
 use crate::server::Server;
 use crate::stored_state::{RunRecord, StoredState};
 
-pub const ABANDONED_STEP_TIMEOUT: TimeDelta = TimeDelta::minutes(2);
 const EVENT_TEXT_SEPARATOR: &str = "; ";
 
 #[derive(Debug)]
@@ -24,6 +23,7 @@ struct RunnerWatch {
     presence: Presence,
     watching_since: DateTime<Utc>,
     now: DateTime<Utc>,
+    silence_limit: TimeDelta,
 }
 
 impl RunnerWatch {
@@ -41,7 +41,7 @@ impl RunnerWatch {
             .get(runner_id)
             .copied()
             .unwrap_or(self.watching_since);
-        let is_silent = self.now - last_seen > ABANDONED_STEP_TIMEOUT;
+        let is_silent = self.now - last_seen > self.silence_limit;
         is_revoked || is_silent
     }
 }
@@ -51,6 +51,7 @@ pub fn requeue_abandoned_steps(server: &Server) -> Result<usize, ServerError> {
         presence: server.presence_snapshot()?,
         watching_since: server.started_at(),
         now: server.now(),
+        silence_limit: server.settings().timings.abandoned_step_timeout,
     };
     let abandoned_runs =
         server.read(|state| Ok(find_abandoned_runs(state, &watch)))?;
@@ -102,16 +103,17 @@ fn is_abandoned_step(
     step: &RunStep,
     watch: &RunnerWatch,
 ) -> bool {
-    let Some(holder) = &step.runner else {
-        return false;
-    };
     if is_step_finished(step.status) {
         return false;
     }
-    if is_pinned_to(state, record, step, holder) {
-        return false;
+    if let Some(holder) = &step.runner {
+        let is_pinned = is_pinned_to(state, record, step, holder);
+        return !is_pinned && watch.has_abandoned(state, holder);
     }
-    watch.has_abandoned(state, holder)
+    let Some(pinned_runner) = record.pinned_steps.get(&step.name) else {
+        return false;
+    };
+    watch.has_abandoned(state, pinned_runner)
 }
 
 fn is_pinned_to(
@@ -150,12 +152,14 @@ fn release_abandoned_steps(
     for step in &record.run.steps {
         if step_names.contains(&step.name) {
             released_steps.push(requeue_step(step));
+            record.pinned_steps.remove(&step.name);
         } else {
             released_steps.push(step.clone());
         }
     }
     record.run.status = derive_run_status(&released_steps);
     record.run.steps = released_steps;
+    record.run.agent_session = None;
 
     let run_label = describe_run(state, &record.run);
     let task_id = record.run.task_id;

@@ -18,6 +18,7 @@ import 'package:agent_orchestration/scanning/camera_qr_code_scanner.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:agent_orchestration/startup/first_setup_route.dart';
 import 'package:agent_orchestration/startup/hosting_problem.dart';
 import 'package:agent_orchestration/startup/local_node_start.dart';
 import 'package:agent_orchestration/storage.dart';
@@ -110,7 +111,7 @@ StartedApp _startSetup({
   required RunnerPresence? runnerPresence,
 }) {
   final AppNavigation navigation = AppNavigation(
-    initialRoute: const SetupRoleRoute(),
+    initialRoute: chooseFirstSetupRoute(defaultTargetPlatform),
   );
   final AccountArrival arrival = AccountArrival(
     channel: channel,

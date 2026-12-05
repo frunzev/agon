@@ -2,9 +2,9 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use orchestration_server::{
-    CommandLineError, EVENTS_LONG_POLL_TIMEOUT, Server, ServerError,
-    ServerSettings, SystemClock, log_listening, log_setup_code,
-    log_startup_failure, parse_command_line, serve_app_server,
+    CommandLineError, EVENTS_LONG_POLL_TIMEOUT, STANDARD_SERVER_TIMINGS,
+    Server, ServerError, ServerSettings, SystemClock, log_listening,
+    log_setup_code, log_startup_failure, parse_command_line, serve_app_server,
 };
 use thiserror::Error;
 use tokio::net::TcpListener;
@@ -39,6 +39,7 @@ async fn serve() -> Result<(), StartupError> {
         data_directory: command_line.data_directory,
         public_address: command_line.public_address,
         long_poll_timeout: EVENTS_LONG_POLL_TIMEOUT,
+        timings: STANDARD_SERVER_TIMINGS,
     };
     let server = Arc::new(Server::open(settings, Arc::new(SystemClock))?);
     if let Some(setup_code) = server.newly_issued_setup_code() {

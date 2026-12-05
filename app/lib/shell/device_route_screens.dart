@@ -44,6 +44,7 @@ Widget buildRunnerDetailScreen({
     workflowRepository: dependencies.workflowRepository,
     clock: dependencies.clock,
     navigation: navigation,
+    runnerPresence: dependencies.runnerPresence,
   );
 }
 

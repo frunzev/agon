@@ -1,4 +1,4 @@
-use orchestration_api::work::{RunAssignment, RunEvent};
+use orchestration_api::work::{RepositoryPatch, RunAssignment, RunEvent};
 use orchestration_core::run::{
     ChatMessage, EarlierStepRound, LogLine, Run, RunStep,
 };
@@ -117,9 +117,43 @@ pub fn seal_run_event(
             result: seal_text(workspace_key, result)?,
             outcome: outcome.clone(),
         },
+        RunEvent::UnfinishedWorkSaved { step_name, changes } => {
+            RunEvent::UnfinishedWorkSaved {
+                step_name: step_name.clone(),
+                changes: seal_patches(workspace_key, changes)?,
+            }
+        }
         other_event => other_event.clone(),
     };
     Ok(sealed_event)
+}
+
+fn seal_patches(
+    workspace_key: &WorkspaceKey,
+    changes: &[RepositoryPatch],
+) -> Result<Vec<RepositoryPatch>, NodeError> {
+    let mut sealed_changes = Vec::new();
+    for change in changes {
+        sealed_changes.push(RepositoryPatch {
+            address: change.address.clone(),
+            patch: seal_text(workspace_key, &change.patch)?,
+        });
+    }
+    Ok(sealed_changes)
+}
+
+fn open_patches(
+    keyring: &WorkspaceKeyring,
+    changes: &[RepositoryPatch],
+) -> Result<Vec<RepositoryPatch>, NodeError> {
+    let mut opened_changes = Vec::new();
+    for change in changes {
+        opened_changes.push(RepositoryPatch {
+            address: change.address.clone(),
+            patch: keyring.open_text(&change.patch)?,
+        });
+    }
+    Ok(opened_changes)
 }
 
 pub fn open_run_assignment(
@@ -150,5 +184,6 @@ pub fn open_run_assignment(
         rules: opened_rules,
         follow_up: assignment.follow_up,
         protected_files: assignment.protected_files.clone(),
+        unfinished_work: open_patches(keyring, &assignment.unfinished_work)?,
     })
 }

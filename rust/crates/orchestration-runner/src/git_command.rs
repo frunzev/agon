@@ -13,6 +13,7 @@ pub(crate) const REMOTE_NAME: &str = "origin";
 const GIT_PROGRAM: &str = "git";
 const TERMINAL_PROMPT_VARIABLE: &str = "GIT_TERMINAL_PROMPT";
 const TERMINAL_PROMPT_DISABLED: &str = "0";
+const INDEX_FILE_VARIABLE: &str = "GIT_INDEX_FILE";
 const ARGUMENT_SEPARATOR: &str = " ";
 
 #[derive(Debug, Error)]
@@ -29,6 +30,25 @@ pub(crate) async fn run_git(
     worktree: &Path,
     arguments: &[&str],
 ) -> Result<String, GitError> {
+    let git = prepare_git(worktree, arguments)?;
+    let output = finish_git(git, arguments).await?;
+    Ok(String::from_utf8_lossy(&output).into_owned())
+}
+
+pub(crate) async fn run_git_with_index(
+    worktree: &Path,
+    index_file: &Path,
+    arguments: &[&str],
+) -> Result<Vec<u8>, GitError> {
+    let mut git = prepare_git(worktree, arguments)?;
+    git.env(INDEX_FILE_VARIABLE, index_file);
+    finish_git(git, arguments).await
+}
+
+fn prepare_git(
+    worktree: &Path,
+    arguments: &[&str],
+) -> Result<Command, GitError> {
     if !is_git_checkout(worktree) {
         let folder = worktree.display().to_string();
         return Err(GitError::NoOwnRepository(folder));
@@ -41,6 +61,13 @@ pub(crate) async fn run_git(
     if let Some(ceiling) = name_git_ceiling(worktree) {
         git.env(GIT_CEILING_VARIABLE, ceiling);
     }
+    Ok(git)
+}
+
+async fn finish_git(
+    mut git: Command,
+    arguments: &[&str],
+) -> Result<Vec<u8>, GitError> {
     let output = git.output().await.map_err(GitError::Start)?;
 
     if !output.status.success() {
@@ -50,5 +77,5 @@ pub(crate) async fn run_git(
             output: problem.trim().to_string(),
         });
     }
-    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+    Ok(output.stdout)
 }

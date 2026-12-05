@@ -1,0 +1,102 @@
+use std::io::{BufRead, BufReader, Write};
+use std::path::Path;
+use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+
+use serde_json::{Value, json};
+
+use crate::fleet_text::{describe, read_success};
+
+const HOST_PROGRAM: &str = env!("CARGO_BIN_EXE_orchestration_node_host");
+const FAKE_AGENT_FOLDER: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/fixtures/requirements_bin"
+);
+const RECORDS_VARIABLE: &str = "AGENT_RECORDS";
+const SEARCH_PATH_VARIABLE: &str = "PATH";
+const HOME_VARIABLE: &str = "HOME";
+const RUNNER_LABEL: &str = "mac";
+
+#[derive(Clone, Copy, Debug)]
+pub struct RunnerFolders<'folders> {
+    pub runner_data: &'folders Path,
+    pub home: &'folders Path,
+    pub origin_root: &'folders Path,
+    pub records: &'folders Path,
+}
+
+#[derive(Debug)]
+pub struct RunnerProcess {
+    child: Child,
+    commands: ChildStdin,
+    replies: BufReader<ChildStdout>,
+}
+
+impl RunnerProcess {
+    pub fn start(folders: RunnerFolders<'_>) -> Result<Self, String> {
+        let inherited_path =
+            std::env::var(SEARCH_PATH_VARIABLE).map_err(describe)?;
+        let search_path = format!("{FAKE_AGENT_FOLDER}:{inherited_path}");
+        let mut host = Command::new(HOST_PROGRAM);
+        host.stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .env(SEARCH_PATH_VARIABLE, search_path)
+            .env(HOME_VARIABLE, folders.home)
+            .env(RECORDS_VARIABLE, folders.records);
+        let mut child = host.spawn().map_err(describe)?;
+
+        let commands = child.stdin.take().ok_or("the host has no input")?;
+        let replies = child.stdout.take().ok_or("the host has no output")?;
+        let mut process = Self {
+            child,
+            commands,
+            replies: BufReader::new(replies),
+        };
+        let started = process.send(&describe_runner_start(folders))?;
+        read_success(&started)?;
+        Ok(process)
+    }
+
+    pub fn process_id(&self) -> u32 {
+        self.child.id()
+    }
+
+    pub fn run(&mut self, command: &Value) -> Result<Value, String> {
+        let reply = self.send(command)?;
+        read_success(&reply)
+    }
+
+    fn send(&mut self, message: &Value) -> Result<Value, String> {
+        writeln!(self.commands, "{message}").map_err(describe)?;
+        self.commands.flush().map_err(describe)?;
+        let mut reply_line = String::new();
+        let read_length =
+            self.replies.read_line(&mut reply_line).map_err(describe)?;
+        if read_length == 0 {
+            return Err("the host process ended".to_owned());
+        }
+        serde_json::from_str(&reply_line).map_err(describe)
+    }
+}
+
+impl Drop for RunnerProcess {
+    fn drop(&mut self) {
+        let _kill_outcome = self.child.kill();
+        let _exit = self.child.wait();
+    }
+}
+
+fn describe_runner_start(folders: RunnerFolders<'_>) -> Value {
+    let clone_template =
+        format!("file://{}/{{address}}", folders.origin_root.display());
+    json!({
+        "data_directory": folders.runner_data,
+        "identity_store": "file",
+        "peer_relay": "disabled",
+        "runner": {
+            "labels": [RUNNER_LABEL],
+            "slot_capacity": 1,
+            "sandbox": { "kind": "local_process" },
+            "clone_url_template": clone_template,
+        },
+    })
+}

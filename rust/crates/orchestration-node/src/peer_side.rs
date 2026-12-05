@@ -1,4 +1,3 @@
-mod address_trust;
 mod announcer;
 mod file_connect;
 mod live_connect;
@@ -15,7 +14,6 @@ use orchestration_p2p::record_board::RecordBoard;
 use serde::Serialize;
 use tokio::runtime::Runtime;
 
-pub(crate) use address_trust::trusted_peer_address;
 pub(crate) use announcer::start_announcer;
 pub(crate) use file_connect::ask_runner_for_files;
 pub(crate) use live_connect::connect_to_runner;

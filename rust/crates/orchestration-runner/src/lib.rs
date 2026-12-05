@@ -44,6 +44,8 @@ pub mod step_outcome;
 pub mod step_plan;
 pub mod step_prompt;
 pub mod uncommitted_changes;
+pub mod unfinished_work;
+mod unfinished_work_saving;
 pub mod unpushed_commits;
 pub mod user_message_watch;
 pub mod working_steps;

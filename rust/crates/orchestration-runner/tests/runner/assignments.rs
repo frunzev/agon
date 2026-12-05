@@ -87,6 +87,7 @@ pub fn assignment_for(
         protected_files: ProtectedFiles {
             patterns: Vec::new(),
         },
+        unfinished_work: Vec::new(),
     })
 }
 

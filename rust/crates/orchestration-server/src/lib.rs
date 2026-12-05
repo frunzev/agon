@@ -66,7 +66,7 @@ mod workspace_deletion;
 mod workspace_protected_files;
 mod workspaces;
 
-pub use abandoned_steps::{ABANDONED_STEP_TIMEOUT, requeue_abandoned_steps};
+pub use abandoned_steps::requeue_abandoned_steps;
 pub use app_serving::serve_app_server;
 pub use clock::{Clock, SystemClock};
 pub use command_line::{CommandLine, CommandLineError, parse_command_line};
@@ -77,7 +77,11 @@ pub use router::build_router;
 pub use scheduler::{find_due_jobs, run_scheduler, start_due_jobs};
 pub use server::{Server, SharedServer};
 pub use server_group_routes::REPLICA_WAIT;
-pub use settings::{EVENTS_LONG_POLL_TIMEOUT, ServerSettings};
+pub use settings::{
+    ABANDONED_STEP_TIMEOUT, EVENTS_LONG_POLL_TIMEOUT, RUNNER_PRESENCE_TIMEOUT,
+    SCHEDULER_INTERVAL, STANDARD_SERVER_TIMINGS, ServerSettings,
+    ServerTimings,
+};
 pub use stored_state::{
     JoinOutcome, JoinRecord, PairingRecord, RunRecord, StoredState,
     WorkflowRecord,

@@ -9,8 +9,8 @@ use proptest::prelude::*;
 
 const DIRECT_ADDRESS_LIMIT: usize = 5;
 const RELAY_PATTERN: &str = "https://[a-z]{1,12}\\.example\\.org/";
-const WEB_PATTERN: &str =
-    "https?://[a-z]{1,12}(\\.[a-z]{2,6})?(:[1-9][0-9]{1,3})?";
+const WEB_PATTERN: &str = "(https://[a-z]{1,12}(\\.[a-z]{2,6})?\
+    |http://(127\\.0\\.0\\.1|localhost))(:[1-9][0-9]{1,3})?";
 
 fn endpoint_key_strategy() -> impl Strategy<Value = [u8; 32]> {
     any::<[u8; IDENTITY_SECRET_LENGTH]>().prop_filter_map(

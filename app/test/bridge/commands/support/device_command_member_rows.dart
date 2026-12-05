@@ -89,7 +89,6 @@ CommandConstruction _constructListWorkspaces(Random random) {
   return constructWithoutFields(const ListWorkspacesCommand());
 }
 
-
 CommandConstruction _constructCreateApproval(Random random) {
   final RunId? runId = random.nextBool() ? randomRunId(random) : null;
   final ApprovalAction action = ApprovalAction.fromJson(

@@ -1,0 +1,47 @@
+Feature: Jobs
+
+  Rule: A user can set a workflow or a single agent task to repeat as a job
+
+    @server
+    Scenario Outline: A job starts its run at each scheduled time
+      Given the user created the job "Nightly check" repeating <schedule>
+      When the time reaches <next time>
+      Then a run of "Nightly check" starts
+
+      Examples:
+        | schedule                | next time                |
+        | every hour at minute 15 | 10:15 today              |
+        | every day at 02:00      | 02:00 tomorrow           |
+        | every Monday at 09:00   | 09:00 on the next Monday |
+
+    @server @runner
+    Scenario: A job can repeat a whole workflow
+      Given the user created the job "Release" with the workflow "Release"
+      When the job "Release" starts
+      Then every agent of the workflow "Release" runs in order
+
+    @server @runner
+    Scenario: A job can repeat a single agent task
+      Given the user created the job "Update deps" with one Claude Code agent
+      When the job "Update deps" starts
+      Then one Claude Code agent runs the task "Update deps"
+
+    @server
+    Scenario: A job still running skips its next time
+      Given the job "Nightly check" is still running at 02:00
+      When the next scheduled time comes
+      Then no second run of "Nightly check" starts
+      And the audit log says "the job is already running"
+
+    @ui
+    Scenario: The app shows a job's schedule in plain words and local time
+      Given the job "Nightly check" repeats every day at 02:00 local time
+      When the user opens the jobs screen
+      Then "Nightly check" shows "Every night at 02:00"
+      And it shows when it runs next in local time
+
+    @ui
+    Scenario: The user can change a job's schedule
+      Given the job "Nightly check" repeats every day at 02:00
+      When the user changes it to every Monday at 09:00
+      Then the next run of "Nightly check" is 09:00 on the next Monday

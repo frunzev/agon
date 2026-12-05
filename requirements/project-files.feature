@@ -1,0 +1,98 @@
+Feature: Project files
+
+  Rule: A user can open and read the files of a project
+
+    @runner
+    Scenario: Opening a folder lists its folders first, then its files
+      Given the project "api" has a copy on the runner "office-pc"
+      And its folder "src" holds the folder "lib" and the file "main.rs"
+      When the user opens the folder "src" of "api"
+      Then the app lists "lib" first and then "main.rs"
+
+    @runner
+    Scenario: Opening a text file shows its text
+      Given the project "api" has a copy on the runner "office-pc"
+      And its file "src/main.rs" holds "fn main() {}"
+      When the user opens the file "src/main.rs" of "api"
+      Then the app shows "fn main() {}"
+
+    @runner
+    Scenario: Each branch shows its own version of a file
+      Given the file "README.md" of "api" says "old" on the branch "main"
+      And it says "new" on the branch "fix-login"
+      When the user opens "README.md" on the branch "fix-login"
+      Then the app shows "new"
+
+    @server
+    Scenario: The app server never sees the code
+      Given the project "api" has a copy on the runner "office-pc"
+      When the user opens the file "src/main.rs" of "api"
+      Then the app server receives no content of "src/main.rs"
+
+    @runner
+    Scenario: A path outside the project is refused
+      Given the project "api" has a copy on the runner "office-pc"
+      When the user opens the file "../secrets.txt" of "api"
+      Then the request is refused
+
+    @runner
+    Scenario: A machine outside the project's workspace cannot read it
+      Given the project "api" is in the workspace "acme"
+      And the client "guest-laptop" is not in "acme"
+      When "guest-laptop" opens the file "src/main.rs" of "api"
+      Then the request is refused
+
+    @ui
+    Scenario: Files that no online runner holds name the runners that do
+      Given only the runner "office-pc" has a copy of "api"
+      And "office-pc" is offline
+      When the user opens the files of "api"
+      Then the app says the files are on "office-pc" and when it was seen
+
+  Rule: From a task a user can open its project's files in one step
+
+    @ui
+    Scenario: A task opens its project's files on the task's branch
+      Given the task "Fix login" of the project "api" works on "fix-login"
+      When the user taps "Files" on the task "Fix login"
+      Then the app shows the files of "api" on the branch "fix-login"
+
+    @runner
+    Scenario: The task's files show the agent's changes
+      Given the agent of "Fix login" changed "src/login.rs" on "fix-login"
+      When the user opens "src/login.rs" from the task "Fix login"
+      Then the app shows the changed "src/login.rs"
+
+    @ui
+    Scenario: Every task offers its project's files
+      Given the tasks "Fix login" and "Write docs" are in the project "api"
+      When the user opens either task
+      Then the task offers "Files"
+
+  Rule: A user can ask an agent to open a file beside the chat
+
+    @ui
+    Scenario: A file the agent opens shows in a side panel
+      Given the user chats with the agent of the task "Fix login"
+      When the user writes "open src/login.rs for me"
+      Then "src/login.rs" opens in a side panel of the same window
+      And the rest of the window still shows the chat
+
+    @runner
+    Scenario: The agent finds the file the user describes
+      Given the project "api" handles login in the file "src/login.rs"
+      When the user asks the agent of "Fix login" to open the login code
+      Then the agent opens "src/login.rs" in the side panel
+
+    @runner
+    Scenario: The agent opens the file as it is on the task's branch
+      Given the agent of "Fix login" changed "src/login.rs" on "fix-login"
+      When the user asks it to open "src/login.rs"
+      Then the side panel shows the changed "src/login.rs"
+
+    @runner
+    Scenario: The agent cannot open a file outside the project
+      Given the user chats with the agent of the task "Fix login"
+      When the user asks it to open "~/.ssh/id_ed25519"
+      Then no file opens
+      And the agent says the file is outside the project

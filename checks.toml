@@ -13,6 +13,8 @@ source_directories = [
     "rust/crates/orchestration-node/tests",
     "rust/crates/orchestration-p2p/src",
     "rust/crates/orchestration-p2p/tests",
+    "rust/crates/orchestration-requirements/src",
+    "rust/crates/orchestration-requirements/tests",
     "rust/crates/orchestration-runner/src",
     "rust/crates/orchestration-runner/tests",
     "rust/crates/orchestration-security/src",

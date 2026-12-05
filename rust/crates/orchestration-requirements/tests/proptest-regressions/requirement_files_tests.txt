@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc ad9b8721b595eb67baa2f5d7003bbe2e568485c0a77cc2468837c6d7fe8fa6eb # shrinks to file_name = "aaaaaaaaaaaa-missing.feature"

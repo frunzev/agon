@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 2cb3524d37c78d16f877856f4006c3c0a6885850042bb1d7b93770224b461dc2 # shrinks to sample = OutlineSample { name: "aa", tag: "@a", headers: ["a"], rows: [[""]], step_templates: [[Word("a")]], table_template: [Word("a")] }

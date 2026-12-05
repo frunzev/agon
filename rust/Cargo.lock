@@ -2859,6 +2859,7 @@ dependencies = [
  "http-body-util",
  "hyper",
  "hyper-util",
+ "iroh",
  "keyring-core",
  "mdns-sd",
  "nix",
@@ -2866,6 +2867,7 @@ dependencies = [
  "orchestration-core",
  "orchestration-hub",
  "orchestration-p2p",
+ "orchestration-requirements",
  "orchestration-runner",
  "orchestration-security",
  "orchestration-server",
@@ -2897,6 +2899,14 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.21",
  "tokio",
+]
+
+[[package]]
+name = "orchestration-requirements"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

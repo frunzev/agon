@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc d98cef8409d34a0260fcbb395438a15015bca4e62c6ce6326d2e5d180a261e16 # shrinks to kinds = [Given], continuation_words = ["And", "And", "And", "And", "And", "And"]
+cc e8f414e149930612d291e95d0dbf457ba15388a55a535d63758a9222e62807a7 # shrinks to first_width = 1, second_width = 2

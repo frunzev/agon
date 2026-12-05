@@ -64,6 +64,8 @@ zbus-secret-service-keyring-store = { version = "1.0.1", features = ["crypto-rus
 
 [dev-dependencies]
 axum = "0.8.9"
+iroh = "1.4.1"
+orchestration-requirements = { path = "../orchestration-requirements" }
 orchestration-server = { path = "../orchestration-server" }
 proptest = "1.12.0"
 tempfile = "3.27.0"

@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc d3e6b3ee165da06ead1025a0aef7993033b72e3ddd21ce22dd73771eaa786c4f # shrinks to generated_feature = Feature { name: "aa", rules: [Rule { name: "aa", scenarios: [Scenario { name: "aa", tags: [], steps: [Step { kind: Given, text: "a0", table: [] }], line: 0 }] }] }, description_lines = []

@@ -10,6 +10,7 @@ members = [
   "crates/orchestration-node",
   "crates/orchestration-ffi",
   "crates/orchestration-runner",
+  "crates/orchestration-requirements",
 ]
 
 [workspace.package]

@@ -47,6 +47,7 @@ mod replica_tests;
 mod requeue_example_tests;
 mod requeue_fixtures;
 mod requeue_tests;
+mod requirement_review_tests;
 mod rule_edit_tests;
 mod run_fixtures;
 mod run_property_tests;

@@ -42,6 +42,8 @@ const PROJECT_NAMES: [&str; 7] = [
 ];
 const PROTECTED_FILES_NAMES: [&str; 2] =
     ["set_protected_files", "reset_protected_files"];
+const REQUIREMENT_REVIEW_NAMES: [&str; 2] =
+    ["list_requirement_reviews", "set_requirement_review"];
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(NAME_CASES))]
@@ -189,6 +191,27 @@ proptest! {
     #[test]
     fn test_protected_files_command_names_property_only_snake_case_is_known(
         name in select_name(&PROTECTED_FILES_NAMES),
+    ) {
+        check_spelling(name)?;
+    }
+
+    #[test]
+    fn test_requirement_review_command_names_property_listed_once(
+        name in select_name(&REQUIREMENT_REVIEW_NAMES),
+    ) {
+        check_listed_once(name)?;
+    }
+
+    #[test]
+    fn test_requirement_review_command_names_property_reach_their_parser(
+        name in select_name(&REQUIREMENT_REVIEW_NAMES),
+    ) {
+        check_reaches_its_parser(name)?;
+    }
+
+    #[test]
+    fn test_requirement_review_command_names_property_only_snake_case(
+        name in select_name(&REQUIREMENT_REVIEW_NAMES),
     ) {
         check_spelling(name)?;
     }

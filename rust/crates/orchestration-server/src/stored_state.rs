@@ -11,6 +11,7 @@ use orchestration_core::identifiers::{
     WorkflowId, WorkspaceId,
 };
 use orchestration_core::library::{Rule, Skill};
+use orchestration_core::requirement_reviews::RequirementReview;
 use orchestration_core::run::Run;
 use orchestration_core::server_group::ServerGroup;
 use orchestration_core::task::Task;
@@ -44,6 +45,8 @@ pub struct StoredState {
     pub server_group: ServerGroup,
     #[serde(default)]
     pub revision: u64,
+    #[serde(default)]
+    pub requirement_reviews: BTreeMap<ProjectId, Vec<RequirementReview>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

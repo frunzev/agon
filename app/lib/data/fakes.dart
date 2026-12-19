@@ -4,6 +4,7 @@ export 'fakes/fake_audit_repository.dart';
 export 'fakes/fake_chat_repository.dart';
 export 'fakes/fake_device_repository.dart';
 export 'fakes/fake_file_repository.dart';
+export 'fakes/fake_requirement_review_repository.dart';
 export 'fakes/fake_item_draft_repository.dart';
 export 'fakes/fake_job_repository.dart';
 export 'fakes/fake_pairing_repository.dart';

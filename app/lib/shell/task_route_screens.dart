@@ -99,6 +99,9 @@ Widget buildChatScreen({
     chatRepository: dependencies.chatRepository,
     runnerRepository: dependencies.runnerRepository,
     deviceRepository: dependencies.deviceRepository,
+    projectRepository: dependencies.projectRepository,
+    fileRepository: dependencies.fileRepository,
+    requirementReviewRepository: dependencies.requirementReviewRepository,
     navigation: navigation,
   );
 }

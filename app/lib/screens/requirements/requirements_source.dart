@@ -1,0 +1,118 @@
+import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/project.dart';
+import 'package:agent_orchestration/data/models/repository_files.dart';
+import 'package:agent_orchestration/data/repository/file_repository.dart';
+import 'package:agent_orchestration/screens/requirements/requirement_scenarios.dart';
+
+const String requirementsFolder = 'requirements';
+const String _featureSuffix = '.feature';
+const String _metadataFileName = 'metadata.json';
+
+sealed class RequirementsLoad {
+  const RequirementsLoad();
+}
+
+final class RequirementsWithoutRunner extends RequirementsLoad {
+  const RequirementsWithoutRunner();
+}
+
+final class LoadedRequirements extends RequirementsLoad {
+  LoadedRequirements({
+    required this.repositoryAddress,
+    required this.branch,
+    required this.runnerName,
+    required List<String> features,
+    required List<RequirementScenario> scenarios,
+    required this.findings,
+  }) : features = List<String>.unmodifiable(features),
+       scenarios = List<RequirementScenario>.unmodifiable(scenarios);
+
+  final String repositoryAddress;
+  final String branch;
+  final String runnerName;
+  final List<String> features;
+  final List<RequirementScenario> scenarios;
+  final AgentFindingsByScenario findings;
+}
+
+Future<RequirementsLoad> loadRequirements({
+  required FileRepository fileRepository,
+  required ProjectId projectId,
+  required Repository repository,
+}) async {
+  final RepositoryFileSource source = await fileRepository.openRepository(
+    projectId: projectId,
+    repositoryAddress: repository.address,
+    preferredRunnerId: null,
+  );
+  if (source is! FilesFromRunner) {
+    return const RequirementsWithoutRunner();
+  }
+
+  final String branch = source.branches.contains(repository.defaultBranch)
+      ? repository.defaultBranch
+      : source.branches.first;
+  final RepositoryBranchLocation location = RepositoryBranchLocation(
+    projectId: projectId,
+    repositoryAddress: repository.address,
+    runnerId: source.runnerId,
+    branch: branch,
+  );
+  final List<RepositoryEntry> entries = await fileRepository.listFolder(
+    location: location,
+    folder: requirementsFolder,
+  );
+
+  final List<String> features = <String>[];
+  final List<RequirementScenario> scenarios = <RequirementScenario>[];
+  AgentFindingsByScenario findings = <String, Map<String, AgentFindings>>{};
+  for (final RepositoryEntry entry in entries) {
+    if (entry.kind != RepositoryEntryKind.file) {
+      continue;
+    }
+    final bool isFeature = entry.name.endsWith(_featureSuffix);
+    final bool isMetadata = entry.name == _metadataFileName;
+    if (!isFeature && !isMetadata) {
+      continue;
+    }
+    final String text = await _readText(
+      fileRepository: fileRepository,
+      location: location,
+      path: '$requirementsFolder/${entry.name}',
+    );
+    if (isMetadata) {
+      findings = parseAgentFindings(text);
+      continue;
+    }
+    features.add(entry.name);
+    scenarios.addAll(
+      parseRequirementScenarios(feature: entry.name, text: text),
+    );
+  }
+  features.sort();
+
+  return LoadedRequirements(
+    repositoryAddress: repository.address,
+    branch: branch,
+    runnerName: source.runnerName,
+    features: features,
+    scenarios: scenarios,
+    findings: findings,
+  );
+}
+
+Future<String> _readText({
+  required FileRepository fileRepository,
+  required RepositoryBranchLocation location,
+  required String path,
+}) async {
+  final RepositoryFile file = await fileRepository.readFile(
+    location: location,
+    path: path,
+  );
+  final FilePreview preview = file.preview;
+  if (preview is TextFilePreview) {
+    return preview.text;
+  }
+  throw FormatException('$path is not a text file');
+}

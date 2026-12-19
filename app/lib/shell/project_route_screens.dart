@@ -7,6 +7,7 @@ import 'package:agent_orchestration/screens/files/project_files_screen.dart';
 import 'package:agent_orchestration/screens/files/repository_file_screen.dart';
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/screens/projects/folder_choice.dart';
+import 'package:agent_orchestration/screens/requirements/project_requirements_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
@@ -80,6 +81,22 @@ Widget buildProjectFilesScreen({
     projectRepository: dependencies.projectRepository,
     fileRepository: dependencies.fileRepository,
     clock: dependencies.clock,
+    navigation: navigation,
+  );
+}
+
+Widget buildProjectRequirementsScreen({
+  required ProjectRequirementsRoute route,
+  required AppDependencies dependencies,
+  required AppNavigation navigation,
+}) {
+  return ProjectRequirementsScreen(
+    route: route,
+    projectRepository: dependencies.projectRepository,
+    fileRepository: dependencies.fileRepository,
+    requirementReviewRepository: dependencies.requirementReviewRepository,
+    taskRepository: dependencies.taskRepository,
+    chatRepository: dependencies.chatRepository,
     navigation: navigation,
   );
 }

@@ -6,6 +6,9 @@ import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/chat_repository.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
+import 'package:agent_orchestration/data/repository/file_repository.dart';
+import 'package:agent_orchestration/data/repository/project_repository.dart';
+import 'package:agent_orchestration/data/repository/requirement_review_repository.dart';
 import 'package:agent_orchestration/data/repository/runner_repository.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
@@ -14,6 +17,7 @@ import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/doer_text.dart';
 import 'package:agent_orchestration/screens/chat/chat_page_layout.dart';
 import 'package:agent_orchestration/screens/chat/chat_run_context.dart';
+import 'package:agent_orchestration/screens/requirements/requirements_board.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/shared/live_run_watch.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -29,6 +33,9 @@ class ChatScreen extends StatelessWidget {
     required this.chatRepository,
     required this.runnerRepository,
     required this.deviceRepository,
+    required this.projectRepository,
+    required this.fileRepository,
+    required this.requirementReviewRepository,
     required this.navigation,
     super.key,
   });
@@ -39,6 +46,9 @@ class ChatScreen extends StatelessWidget {
   final ChatRepository chatRepository;
   final RunnerRepository runnerRepository;
   final DeviceRepository deviceRepository;
+  final ProjectRepository projectRepository;
+  final FileRepository fileRepository;
+  final RequirementReviewRepository requirementReviewRepository;
   final AppNavigation navigation;
 
   ChatRunContext _readRunContext() {
@@ -91,6 +101,14 @@ class ChatScreen extends StatelessWidget {
       onBack: _returnToRun,
       onSend: (String text) =>
           _sendMessage(context, title: runContext.agentTitle, text: text),
+      requirements: RequirementsBoard(
+        key: ValueKey<ProjectId>(runContext.task.projectId),
+        project: projectRepository.findProject(runContext.task.projectId),
+        fileRepository: fileRepository,
+        requirementReviewRepository: requirementReviewRepository,
+        onSendToAgent: (String text) =>
+            chatRepository.sendMessage(runId, text),
+      ),
     );
   }
 

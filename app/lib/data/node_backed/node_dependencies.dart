@@ -112,6 +112,9 @@ NodeDependencies buildNodeDependencies({
     ),
     auditRepository: auditRepository,
     fileRepository: NodeBackedFileRepository(channel: channel),
+    requirementReviewRepository: NodeBackedRequirementReviewRepository(
+      channel: channel,
+    ),
     itemDraftRepository: NodeBackedItemDraftRepository(
       channel: channel,
       workspaceRepository: workspaceRepository,

@@ -13,6 +13,7 @@ import 'package:agent_orchestration/data/repository/job_repository.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/data/repository/person_step_repository.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
+import 'package:agent_orchestration/data/repository/requirement_review_repository.dart';
 import 'package:agent_orchestration/data/repository/rule_repository.dart';
 import 'package:agent_orchestration/data/repository/runner_repository.dart';
 import 'package:agent_orchestration/data/repository/skill_repository.dart';
@@ -39,6 +40,7 @@ final class AppDependencies {
     required this.pairingRepository,
     required this.auditRepository,
     required this.fileRepository,
+    required this.requirementReviewRepository,
     required this.itemDraftRepository,
     required this.qrCodeScanner,
     required this.folderPicker,
@@ -62,6 +64,7 @@ final class AppDependencies {
   final PairingRepository pairingRepository;
   final AuditRepository auditRepository;
   final FileRepository fileRepository;
+  final RequirementReviewRepository requirementReviewRepository;
   final ItemDraftRepository itemDraftRepository;
   final QrCodeScanner qrCodeScanner;
   final FolderPicker folderPicker;

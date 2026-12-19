@@ -83,6 +83,9 @@ pub fn remove_projects_with_work(
     state
         .projects
         .retain(|project_id, _| !project_ids.contains(project_id));
+    state
+        .requirement_reviews
+        .retain(|project_id, _| !project_ids.contains(project_id));
     forget_projects_in_scopes(state, project_ids);
 }
 

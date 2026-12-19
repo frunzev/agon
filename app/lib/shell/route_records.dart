@@ -42,6 +42,7 @@ void _lookUpRouteRecords({
       dependencies.workflowRepository.findWorkflow(workflowId);
     case ProjectRoute(:final ProjectId projectId) ||
         ProjectFilesRoute(:final ProjectId projectId) ||
+        ProjectRequirementsRoute(:final ProjectId projectId) ||
         RepositoryFileRoute(
           filesRoute: ProjectFilesRoute(:final ProjectId projectId),
         ) ||

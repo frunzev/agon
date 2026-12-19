@@ -28,6 +28,7 @@ mod person_answers;
 mod project_commands;
 mod protected_files_commands;
 mod repository_sources;
+mod requirement_review_commands;
 mod run_commands;
 mod runner_commands;
 mod server_backup_commands;
@@ -76,9 +77,10 @@ enum CommandArea {
     ServerBackup,
     Deletion,
     ProtectedFiles,
+    RequirementReview,
 }
 
-const COMMAND_AREAS: [(CommandArea, &[&str]); 21] = [
+const COMMAND_AREAS: [(CommandArea, &[&str]); 22] = [
     (
         CommandArea::Account,
         &account_commands::ACCOUNT_COMMAND_NAMES,
@@ -144,6 +146,10 @@ const COMMAND_AREAS: [(CommandArea, &[&str]); 21] = [
     (
         CommandArea::ProtectedFiles,
         &protected_files_commands::PROTECTED_FILES_COMMAND_NAMES,
+    ),
+    (
+        CommandArea::RequirementReview,
+        &requirement_review_commands::REQUIREMENT_REVIEW_COMMAND_NAMES,
     ),
 ];
 
@@ -259,6 +265,13 @@ async fn run_command(
         CommandArea::ProtectedFiles => {
             let parsed = parse_command(&name, command)?;
             protected_files_commands::handle_protected_files_command(
+                node, parsed,
+            )
+            .await
+        }
+        CommandArea::RequirementReview => {
+            let parsed = parse_command(&name, command)?;
+            requirement_review_commands::handle_requirement_review_command(
                 node, parsed,
             )
             .await

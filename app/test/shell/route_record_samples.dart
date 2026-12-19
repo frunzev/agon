@@ -165,6 +165,7 @@ SampledRoute sampleRecordRoute(Random random, AppDependencies dependencies) {
     (NewItemFormRoute(DraftKind.task, presetWorkflowId: workflowId), 5),
     (ProjectRoute(projectId), 6),
     (filesRoute, 6),
+    (ProjectRequirementsRoute(projectId: projectId), 6),
     (NewRuleRoute(presetProjectId: projectId), 6),
     (NewItemFormRoute(DraftKind.rule, presetProjectId: projectId), 6),
     (RunnerDetailRoute(runnerId), 7),

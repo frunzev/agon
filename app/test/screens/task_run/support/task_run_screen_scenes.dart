@@ -101,6 +101,7 @@ AppDependencies replaceShownRunRepositories(
     pairingRepository: base.pairingRepository,
     auditRepository: base.auditRepository,
     fileRepository: base.fileRepository,
+    requirementReviewRepository: base.requirementReviewRepository,
     itemDraftRepository: base.itemDraftRepository,
     qrCodeScanner: base.qrCodeScanner,
     folderPicker: base.folderPicker,

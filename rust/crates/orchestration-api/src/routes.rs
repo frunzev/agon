@@ -25,6 +25,8 @@ pub const WORKSPACE_PROTECTED_FILES: &str =
 pub const PROJECTS: &str = "/projects";
 pub const PROJECT: &str = "/projects/{project_id}";
 pub const PROJECT_REPOSITORIES: &str = "/projects/{project_id}/repositories";
+pub const PROJECT_REQUIREMENT_REVIEWS: &str =
+    "/projects/{project_id}/requirement-reviews";
 pub const WORKFLOWS: &str = "/workflows";
 pub const WORKFLOW: &str = "/workflows/{workflow_id}";
 pub const WORKFLOW_SIGNATURE: &str = "/workflows/{workflow_id}/signature";

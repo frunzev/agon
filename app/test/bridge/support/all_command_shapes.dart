@@ -9,6 +9,7 @@ import 'item_draft_command_shapes.dart';
 import 'library_edit_command_shapes.dart';
 import 'person_step_command_shapes.dart';
 import 'protected_files_command_shapes.dart';
+import 'requirement_review_command_shapes.dart';
 import 'work_command_shapes.dart';
 import 'workflow_command_shapes.dart';
 import 'workspace_setting_command_shapes.dart';
@@ -26,6 +27,7 @@ const List<CommandShape> allCommandShapes = <CommandShape>[
   ...agentLoginCommandShapes,
   ...personStepCommandShapes,
   ...protectedFilesCommandShapes,
+  ...requirementReviewCommandShapes,
   ...workspaceSettingCommandShapes,
 ];
 
@@ -53,6 +55,8 @@ const List<String> nodeCommandNames = <String>[
   'remove_device_from_workspace',
   'set_protected_files',
   'reset_protected_files',
+  'list_requirement_reviews',
+  'set_requirement_review',
   'list_projects',
   'create_project',
   'list_repositories',

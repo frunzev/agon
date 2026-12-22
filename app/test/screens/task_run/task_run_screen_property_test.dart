@@ -38,6 +38,8 @@ TaskRunScreen _buildScreen(
     personStepRepository: dependencies.personStepRepository,
     runnerRepository: dependencies.runnerRepository,
     chatRepository: dependencies.chatRepository,
+    fileRepository: dependencies.fileRepository,
+    requirementReviewRepository: dependencies.requirementReviewRepository,
     clock: dependencies.clock,
     navigation: AppNavigation(initialRoute: TaskRunRoute(runId)),
     runWindowOpener: null,

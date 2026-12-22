@@ -14,6 +14,7 @@ import '../chat/support/random_chat_conversations.dart';
 const Key _topItemKey = ValueKey<String>('top item');
 const Key _stepsKey = ValueKey<String>('steps panel');
 const Key _conversationKey = ValueKey<String>('conversation');
+const Key _requirementsKey = ValueKey<String>('requirements');
 const double _tolerance = 0.5;
 const double _shortestWindow = 300;
 const double _tallestWindow = 1300;
@@ -32,7 +33,7 @@ Size _randomWindow(Random random) {
   return Size(width, height);
 }
 
-RunChatLayout _randomLayout(Random random) {
+RunChatLayout _randomLayout(Random random, {Widget? requirements}) {
   return RunChatLayout(
     topItems: <Widget>[
       SizedBox(key: _topItemKey, height: random.nextDouble() * _tallestPart),
@@ -42,6 +43,7 @@ RunChatLayout _randomLayout(Random random) {
       height: random.nextDouble() * _tallestPart,
     ),
     conversation: const SizedBox.expand(key: _conversationKey),
+    requirements: requirements,
   );
 }
 
@@ -64,6 +66,34 @@ Rect _findTopArea(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets('test_build_body_property_requirements_leave_chat_when_large', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(82005);
+
+    for (int i = 0; i < widgetPropertyIterations * 3; i += 1) {
+      final Size size = _randomWindow(random);
+      await pumpChatWidget(
+        tester,
+        size: size,
+        child: _randomLayout(
+          random,
+          requirements: const SizedBox(key: _requirementsKey, height: 40),
+        ),
+      );
+
+      expect(tester.takeException(), isNull, reason: 'size $size');
+      expect(find.byKey(_requirementsKey), findsOneWidget);
+      expect(
+        find.byKey(_conversationKey),
+        LayoutSize.forWidth(size.width).isLarge
+            ? findsOneWidget
+            : findsNothing,
+        reason: 'size $size',
+      );
+    }
+  });
+
   testWidgets('test_build_fitted_page_property_conversation_stays_on_screen', (
     WidgetTester tester,
   ) async {

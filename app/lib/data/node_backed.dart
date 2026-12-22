@@ -8,6 +8,7 @@ export 'node_backed/node_backed_approval_repository.dart';
 export 'node_backed/node_backed_chat_repository.dart';
 export 'node_backed/node_backed_device_repository.dart';
 export 'node_backed/node_backed_file_repository.dart';
+export 'node_backed/node_backed_requirement_review_repository.dart';
 export 'node_backed/node_backed_item_draft_repository.dart';
 export 'node_backed/node_backed_job_repository.dart';
 export 'node_backed/node_backed_pairing_repository.dart';

@@ -84,6 +84,8 @@ Widget buildTaskRunScreen({
     personStepRepository: dependencies.personStepRepository,
     runnerRepository: dependencies.runnerRepository,
     chatRepository: dependencies.chatRepository,
+    fileRepository: dependencies.fileRepository,
+    requirementReviewRepository: dependencies.requirementReviewRepository,
     clock: dependencies.clock,
     navigation: navigation,
     runWindowOpener: runWindowOpener,

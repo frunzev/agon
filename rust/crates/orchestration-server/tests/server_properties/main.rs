@@ -50,6 +50,7 @@ mod replica_tests;
 mod requeue_example_tests;
 mod requeue_fixtures;
 mod requeue_tests;
+mod requirement_review_tests;
 mod review_loop_workflow;
 mod rule_edit_tests;
 mod run_fixtures;

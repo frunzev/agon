@@ -131,6 +131,12 @@ Widget _buildScreenForRoute({
         dependencies: dependencies,
         navigation: navigation,
       );
+    case ProjectRequirementsRoute():
+      return buildProjectRequirementsScreen(
+        route: route,
+        dependencies: dependencies,
+        navigation: navigation,
+      );
     case RepositoryFileRoute():
       return buildRepositoryFileScreen(
         route: route,

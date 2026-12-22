@@ -122,6 +122,16 @@ final class ProjectFilesRoute extends AppRoute {
   }
 }
 
+final class ProjectRequirementsRoute extends AppRoute {
+  const ProjectRequirementsRoute({required this.projectId})
+    : super(AppSection.projects);
+
+  final ProjectId projectId;
+
+  @override
+  String get identity => projectId.value;
+}
+
 final class RepositoryFileRoute extends AppRoute {
   const RepositoryFileRoute({
     required this.filesRoute,

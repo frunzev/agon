@@ -179,6 +179,10 @@ AppDependencies buildGalleryDependencies() {
       sources: galleryFileSources,
       files: galleryRepositoryFiles,
     ),
+    requirementReviewRepository: FakeRequirementReviewRepository(
+      currentDeviceId: GalleryDeviceIds.airLaptop,
+      clock: clock,
+    ),
     itemDraftRepository: FakeItemDraftRepository(
       drafts: buildGalleryItemDrafts(),
       drafterDeviceId: GalleryDeviceIds.officeServer,

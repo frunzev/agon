@@ -15,12 +15,14 @@ class RunChatLayout extends StatelessWidget {
     required this.topItems,
     required this.stepsPanel,
     required this.conversation,
+    this.requirements,
     super.key,
   });
 
   final List<Widget> topItems;
   final Widget stepsPanel;
   final Widget conversation;
+  final Widget? requirements;
 
   @override
   Widget build(BuildContext context) {
@@ -33,10 +35,6 @@ class RunChatLayout extends StatelessWidget {
   Widget _buildFittedPage(BuildContext context, BoxConstraints limits) {
     final bool hasStepsBeside = !LayoutSize.of(context).isCompact;
     final double topAreaMaximumHeight = limits.maxHeight * _topAreaHeightShare;
-    final double stepsPanelWidth = min(
-      AppSizes.runStepsPanelWidth,
-      limits.maxWidth * _stepsPanelWidthShare,
-    );
     final Widget topArea = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: spaceVertically(<Widget>[
@@ -54,19 +52,57 @@ class RunChatLayout extends StatelessWidget {
         ),
         const SizedBox(height: pageGap),
         Expanded(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Expanded(child: conversation),
-              if (hasStepsBeside) const SizedBox(width: AppSpacing.space6),
-              if (hasStepsBeside)
-                SizedBox(
-                  width: stepsPanelWidth,
-                  child: SingleChildScrollView(child: stepsPanel),
-                ),
-            ],
+          child: _buildBody(
+            layoutSize: LayoutSize.of(context),
+            pageWidth: limits.maxWidth,
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _buildBody({
+    required LayoutSize layoutSize,
+    required double pageWidth,
+  }) {
+    final Widget? shownRequirements = requirements;
+    if (shownRequirements != null) {
+      return _buildRequirementsBody(
+        shownRequirements,
+        hasChatBeside: layoutSize.isLarge,
+      );
+    }
+
+    final bool hasStepsBeside = !layoutSize.isCompact;
+    final double stepsPanelWidth = min(
+      AppSizes.runStepsPanelWidth,
+      pageWidth * _stepsPanelWidthShare,
+    );
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Expanded(child: conversation),
+        if (hasStepsBeside) const SizedBox(width: AppSpacing.space6),
+        if (hasStepsBeside)
+          SizedBox(
+            width: stepsPanelWidth,
+            child: SingleChildScrollView(child: stepsPanel),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildRequirementsBody(
+    Widget shownRequirements, {
+    required bool hasChatBeside,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (hasChatBeside) Expanded(child: conversation),
+        if (hasChatBeside) const SizedBox(width: AppSpacing.space6),
+        Expanded(child: SingleChildScrollView(child: shownRequirements)),
       ],
     );
   }

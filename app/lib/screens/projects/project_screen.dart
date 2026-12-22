@@ -41,6 +41,7 @@ const List<String> _columnLabels = <String>[
 ];
 const String _noTaskYet = 'None yet';
 const String _browseFilesLabel = 'Browse files';
+const String _requirementsLabel = 'Requirements';
 const String _removeRepositoryLabel = 'Remove';
 const String _deleteLabel = 'Delete';
 const SectionRoute _projectsRoute = SectionRoute(AppSection.projects);
@@ -107,6 +108,14 @@ class ProjectScreen extends StatelessWidget {
             AppButton.secondary(
               label: _deleteLabel,
               onPressed: () => unawaited(_reviewDeletion(context, project)),
+            ),
+            AppButton.secondary(
+              label: _requirementsLabel,
+              onPressed: project.repositories.isEmpty
+                  ? null
+                  : () => navigation.openRoute(
+                      ProjectRequirementsRoute(projectId: project.id),
+                    ),
             ),
             AppButton.secondary(
               label: _browseFilesLabel,

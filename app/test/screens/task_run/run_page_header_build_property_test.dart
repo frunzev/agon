@@ -5,10 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
+import 'package:agent_orchestration/screens/requirements/requirements_board.dart';
 import 'package:agent_orchestration/screens/task_run/run_page_header.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 
+import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import 'support/random_run_page_openings.dart';
 import 'support/run_page_header_pages.dart';
@@ -17,6 +19,8 @@ import 'support/run_page_retry_harness.dart';
 const String _chatLabel = 'Chat with agent';
 const String _askLabel = 'Ask the agent';
 const String _deleteLabel = 'Delete';
+const String _requirementsLabel = 'Requirements';
+const String _hideRequirementsLabel = 'Hide requirements';
 
 PageHeader _readHeader(WidgetTester tester) {
   return tester.widget(
@@ -37,16 +41,42 @@ List<String> _readActionLabels(WidgetTester tester) {
 
 List<String> _expectedActionLabels(Run run, {required bool canLeave}) {
   if (isRunActive(run)) {
-    return const <String>[cancelRunButtonLabel];
+    return const <String>[_requirementsLabel, cancelRunButtonLabel];
   }
-  final List<String> labels = <String>[if (canLeave) _deleteLabel];
+  final List<String> labels = <String>[
+    _requirementsLabel,
+    if (canLeave) _deleteLabel,
+  ];
   if (run.status != RunStatus.done) {
     labels.add(retryRunLabel);
   }
   return labels;
 }
 
+Future<void> _tapShownLabel(WidgetTester tester, String label) async {
+  await tester.ensureVisible(find.text(label));
+  await tester.tap(find.text(label));
+  await pumpFrames(tester);
+}
+
 void main() {
+  testWidgets('test_build_requirements_toggle_property_shows_and_hides_the_'
+      'board', (WidgetTester tester) async {
+    final Random random = seededRandom(1141508);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      await openRandomRunPageInMainWindow(tester, random);
+      expect(find.byType(RequirementsBoard), findsNothing);
+
+      await _tapShownLabel(tester, _requirementsLabel);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(RequirementsBoard), findsOneWidget);
+
+      await _tapShownLabel(tester, _hideRequirementsLabel);
+      expect(find.byType(RequirementsBoard), findsNothing);
+    }
+  });
+
   testWidgets('test_run_page_header_build_property_titles_the_run', (
     WidgetTester tester,
   ) async {

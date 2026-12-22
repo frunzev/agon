@@ -17,4 +17,5 @@ mod path_resolution_properties;
 mod path_segment_properties;
 mod protected_path_support;
 mod protected_pattern_properties;
+mod requirement_review_properties;
 mod workflow_loop_properties;

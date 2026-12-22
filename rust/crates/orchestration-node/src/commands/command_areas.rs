@@ -2,9 +2,9 @@ use super::{
     account_commands, agent_place_commands, approval_commands,
     deletion_commands, device_commands, file_commands, item_draft_commands,
     library_commands, library_edits, live_commands, pairing_commands,
-    project_commands, protected_files_commands, run_commands, runner_commands,
-    server_backup_commands, task_commands, workflow_agent_commands,
-    workflow_commands, workflow_drafts,
+    project_commands, protected_files_commands, requirement_review_commands,
+    run_commands, runner_commands, server_backup_commands, task_commands,
+    workflow_agent_commands, workflow_commands, workflow_drafts,
 };
 use crate::node_error::NodeError;
 
@@ -49,9 +49,10 @@ pub(super) enum CommandArea {
     AgentPlace,
     Deletion,
     ProtectedFiles,
+    RequirementReview,
 }
 
-const COMMAND_AREAS: [(CommandArea, &[&str]); 22] = [
+const COMMAND_AREAS: [(CommandArea, &[&str]); 23] = [
     (
         CommandArea::Account,
         &account_commands::ACCOUNT_COMMAND_NAMES,
@@ -121,6 +122,10 @@ const COMMAND_AREAS: [(CommandArea, &[&str]); 22] = [
     (
         CommandArea::ProtectedFiles,
         &protected_files_commands::PROTECTED_FILES_COMMAND_NAMES,
+    ),
+    (
+        CommandArea::RequirementReview,
+        &requirement_review_commands::REQUIREMENT_REVIEW_COMMAND_NAMES,
     ),
 ];
 

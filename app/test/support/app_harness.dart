@@ -112,6 +112,7 @@ AppDependencies replaceRepositories(
     deviceRepository: deviceRepository ?? base.deviceRepository,
     pairingRepository: pairingRepository ?? base.pairingRepository,
     fileRepository: fileRepository ?? base.fileRepository,
+    requirementReviewRepository: base.requirementReviewRepository,
     itemDraftRepository: itemDraftRepository ?? base.itemDraftRepository,
     qrCodeScanner: qrCodeScanner ?? base.qrCodeScanner,
     folderPicker: folderPicker ?? base.folderPicker,

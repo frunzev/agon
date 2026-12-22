@@ -6,6 +6,7 @@ use orchestration_core::local_folders::LocalFolderProblem;
 use orchestration_core::naming::NameProblem;
 use orchestration_core::protected_files::ProtectedPatternProblem;
 use orchestration_core::repository_address::AddressProblem;
+use orchestration_core::requirement_reviews::RequirementReviewProblem;
 use orchestration_core::rule_titles::RuleTitleProblem;
 use orchestration_core::run_lifecycle::RunProblem;
 use orchestration_core::schedule_rules::ScheduleProblem;
@@ -118,5 +119,11 @@ impl From<RunProblem> for ServerError {
             }
             _ => Self::Invalid(problem.to_string()),
         }
+    }
+}
+
+impl From<RequirementReviewProblem> for ServerError {
+    fn from(problem: RequirementReviewProblem) -> Self {
+        Self::Invalid(problem.to_string())
     }
 }

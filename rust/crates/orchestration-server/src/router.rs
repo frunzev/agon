@@ -10,10 +10,10 @@ use orchestration_api::routes::{
     PAIRING_APPROVER_NONCE, PAIRING_CANCEL, PAIRING_COMMITMENT, PAIRING_JOIN,
     PAIRING_JOIN_STATUS, PAIRING_JOINER_NONCE, PAIRING_REJECT,
     PAIRING_SESSION, PAIRING_SESSIONS, PERSON_STEPS, PROJECT,
-    PROJECT_REPOSITORIES, PROJECTS, RULE, RULE_ENABLED, RULES, RUN,
-    RUN_CANCEL, RUN_EVENTS, RUN_MESSAGES, RUN_RETRY, RUN_STEP_ANSWER,
-    RUNNER_ACCEPTING, RUNNER_CLAIM, RUNNER_HEARTBEAT, RUNNERS, RUNS,
-    SERVER_GROUP, SERVER_GROUP_MEMBER, SERVER_GROUP_MEMBERS,
+    PROJECT_REPOSITORIES, PROJECT_REQUIREMENT_REVIEWS, PROJECTS, RULE,
+    RULE_ENABLED, RULES, RUN, RUN_CANCEL, RUN_EVENTS, RUN_MESSAGES, RUN_RETRY,
+    RUN_STEP_ANSWER, RUNNER_ACCEPTING, RUNNER_CLAIM, RUNNER_HEARTBEAT,
+    RUNNERS, RUNS, SERVER_GROUP, SERVER_GROUP_MEMBER, SERVER_GROUP_MEMBERS,
     SERVER_GROUP_REPLICA, SKILL, SKILL_IMPROVEMENTS, SKILL_UNDO, SKILLS, TASK,
     TASK_RUNS, TASKS, WORKFLOW, WORKFLOW_DISCARD, WORKFLOW_SIGNATURE,
     WORKFLOWS, WORKSPACE, WORKSPACE_APPROVAL_POLICY, WORKSPACE_DEVICE,
@@ -26,10 +26,11 @@ use crate::server::SharedServer;
 use crate::{
     accounts, approvals, audit_log, claims, devices, events, pairing_endings,
     pairing_exchange, pairing_joins, pairing_sessions, peer_addresses,
-    person_steps, project_deletion, projects, rules, run_events, runners,
-    runs, server_group_routes, skill_deletion, skill_improvements, skills,
-    task_deletion, tasks, workflow_deletion, workflows, workspace_approvals,
-    workspace_deletion, workspace_protected_files, workspaces,
+    person_steps, project_deletion, projects, requirement_reviews, rules,
+    run_events, runners, runs, server_group_routes, skill_deletion,
+    skill_improvements, skills, task_deletion, tasks, workflow_deletion,
+    workflows, workspace_approvals, workspace_deletion,
+    workspace_protected_files, workspaces,
 };
 
 pub fn build_router(server: SharedServer) -> Router {
@@ -122,6 +123,11 @@ fn catalog_routes() -> Router<SharedServer> {
         .route(
             PROJECT_REPOSITORIES,
             post(projects::add_repository).delete(projects::remove_repository),
+        )
+        .route(
+            PROJECT_REQUIREMENT_REVIEWS,
+            get(requirement_reviews::list_requirement_reviews)
+                .put(requirement_reviews::set_requirement_review),
         )
         .route(
             WORKFLOWS,

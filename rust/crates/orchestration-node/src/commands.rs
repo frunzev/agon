@@ -31,6 +31,7 @@ mod person_answers;
 mod project_commands;
 mod protected_files_commands;
 mod repository_sources;
+mod requirement_review_commands;
 mod run_commands;
 mod runner_commands;
 mod server_backup_commands;
@@ -157,6 +158,13 @@ async fn run_command(
         CommandArea::ProtectedFiles => {
             let parsed = parse_command(&name, command)?;
             protected_files_commands::handle_protected_files_command(
+                node, parsed,
+            )
+            .await
+        }
+        CommandArea::RequirementReview => {
+            let parsed = parse_command(&name, command)?;
+            requirement_review_commands::handle_requirement_review_command(
                 node, parsed,
             )
             .await

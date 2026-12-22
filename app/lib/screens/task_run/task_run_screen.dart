@@ -11,8 +11,10 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/approval_repository.dart';
 import 'package:agent_orchestration/data/repository/chat_repository.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
+import 'package:agent_orchestration/data/repository/file_repository.dart';
 import 'package:agent_orchestration/data/repository/person_step_repository.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
+import 'package:agent_orchestration/data/repository/requirement_review_repository.dart';
 import 'package:agent_orchestration/data/repository/runner_repository.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
@@ -20,6 +22,7 @@ import 'package:agent_orchestration/data/rules/device_runners.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/doer_text.dart';
 import 'package:agent_orchestration/presentation/run_text.dart';
+import 'package:agent_orchestration/screens/requirements/requirements_board.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/shared/live_run_watch.dart';
 import 'package:agent_orchestration/screens/shared/person_step_questions.dart';
@@ -35,11 +38,14 @@ import 'package:agent_orchestration/screens/task_run/run_summary.dart';
 import 'package:agent_orchestration/screens/task_run/shown_step.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/theme/page_metrics.dart';
+import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/fact_list.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 import 'package:agent_orchestration/windows/run_window_opener.dart';
 
 const String _sendLabel = 'Send';
+const String _showRequirementsLabel = 'Requirements';
+const String _hideRequirementsLabel = 'Hide requirements';
 
 class TaskRunScreen extends StatefulWidget {
   const TaskRunScreen({
@@ -52,6 +58,8 @@ class TaskRunScreen extends StatefulWidget {
     required this.personStepRepository,
     required this.runnerRepository,
     required this.chatRepository,
+    required this.fileRepository,
+    required this.requirementReviewRepository,
     required this.clock,
     required this.navigation,
     required this.runWindowOpener,
@@ -67,6 +75,8 @@ class TaskRunScreen extends StatefulWidget {
   final PersonStepRepository personStepRepository;
   final RunnerRepository runnerRepository;
   final ChatRepository chatRepository;
+  final FileRepository fileRepository;
+  final RequirementReviewRepository requirementReviewRepository;
   final Clock clock;
   final AppNavigation navigation;
   final RunWindowOpener? runWindowOpener;
@@ -77,6 +87,7 @@ class TaskRunScreen extends StatefulWidget {
 
 class _TaskRunScreenState extends State<TaskRunScreen> {
   String? _chosenStepName;
+  bool _showsRequirements = false;
 
   @override
   Widget build(BuildContext context) {
@@ -142,6 +153,7 @@ class _TaskRunScreenState extends State<TaskRunScreen> {
           taskRepository: widget.taskRepository,
           navigation: widget.navigation,
           runWindowOpener: widget.runWindowOpener,
+          requirementsToggle: _buildRequirementsToggle(),
         ),
         ...RunBanners(
           approvalRepository: widget.approvalRepository,
@@ -185,6 +197,30 @@ class _TaskRunScreenState extends State<TaskRunScreen> {
         onSend: (String text) =>
             _sendMessage(context, runLabel: runLabel, text: text),
       ),
+      requirements: _showsRequirements
+          ? _buildRequirementsBoard(task.projectId)
+          : null,
+    );
+  }
+
+  Widget _buildRequirementsToggle() {
+    return AppButton.secondary(
+      label: _showsRequirements
+          ? _hideRequirementsLabel
+          : _showRequirementsLabel,
+      onPressed: () =>
+          setState(() => _showsRequirements = !_showsRequirements),
+    );
+  }
+
+  Widget _buildRequirementsBoard(ProjectId projectId) {
+    return RequirementsBoard(
+      key: ValueKey<ProjectId>(projectId),
+      project: widget.projectRepository.findProject(projectId),
+      fileRepository: widget.fileRepository,
+      requirementReviewRepository: widget.requirementReviewRepository,
+      onSendToAgent: (String text) =>
+          widget.chatRepository.sendMessage(widget.runId, text),
     );
   }
 

@@ -36,6 +36,7 @@ class RunPageHeader extends StatelessWidget {
     required this.taskRepository,
     required this.navigation,
     required this.runWindowOpener,
+    this.requirementsToggle,
     super.key,
   });
 
@@ -46,6 +47,7 @@ class RunPageHeader extends StatelessWidget {
   final TaskRepository taskRepository;
   final AppNavigation navigation;
   final RunWindowOpener? runWindowOpener;
+  final Widget? requirementsToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +55,11 @@ class RunPageHeader extends StatelessWidget {
       title: runLabel,
       summary: summary,
       backLink: _offerTasksLink(),
-      actions: <Widget>[?_buildNewWindowAction(), ..._buildActions(context)],
+      actions: <Widget>[
+        ?_buildNewWindowAction(),
+        ?requirementsToggle,
+        ..._buildActions(context),
+      ],
     );
   }
 

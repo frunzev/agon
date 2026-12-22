@@ -88,6 +88,7 @@ AppDependencies _shareClock(AppDependencies base, Clock clock) {
     deviceRepository: base.deviceRepository,
     pairingRepository: base.pairingRepository,
     fileRepository: base.fileRepository,
+    requirementReviewRepository: base.requirementReviewRepository,
     itemDraftRepository: base.itemDraftRepository,
     qrCodeScanner: base.qrCodeScanner,
     folderPicker: base.folderPicker,

@@ -1,3 +1,4 @@
+mod agent_starts;
 mod agent_trust_steps;
 mod bound_features;
 mod checked_link_steps;
@@ -6,12 +7,19 @@ mod communication_properties;
 mod communication_world;
 mod concurrent_task_steps;
 mod coverage_check;
+#[path = "../node/support/error_description.rs"]
+mod error_description;
 mod fleet;
 mod fleet_machines;
+mod fleet_on_demand;
 mod fleet_origin;
+mod fleet_pairing;
 mod fleet_server;
 mod fleet_text;
 mod fleet_work;
+mod fleet_workflows;
+#[path = "../node/support/json_text.rs"]
+mod json_text;
 mod key_keeping_steps;
 mod link_endpoints;
 mod link_hop;
@@ -29,6 +37,8 @@ mod machine_setup_steps;
 mod network_task_steps;
 mod paired_machines;
 mod protection_steps;
+#[path = "../node/support/reply_success.rs"]
+mod reply_success;
 mod run_reading_steps;
 mod run_token_steps;
 mod runner_communication_properties;
@@ -40,6 +50,8 @@ mod runners_properties;
 mod runners_steps;
 mod runners_world;
 mod saved_data_steps;
+mod scenario_client;
+mod scenario_variation;
 mod secret_log_steps;
 mod secure_by_default_properties;
 mod secure_by_default_steps;
@@ -48,10 +60,22 @@ mod secure_world;
 mod server_communication_properties;
 mod shifted_clock;
 mod signed_calls;
+mod stored_runs;
+#[path = "../node/support/thread_serving.rs"]
+mod thread_serving;
 mod trust_world;
 mod unfinished_work_checks;
 #[path = "../node/support/waiting.rs"]
 mod waiting;
 mod watch_trust_steps;
 mod watched_runs;
+mod workflow_agent_placing;
+mod workflow_availability_steps;
+mod workflow_creation_steps;
+mod workflow_requests;
+mod workflow_result_steps;
+mod workflow_runner_steps;
+mod workflows_properties;
+mod workflows_steps;
+mod workflows_world;
 mod zero_trust_runner_properties;

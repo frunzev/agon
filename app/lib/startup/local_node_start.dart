@@ -19,7 +19,9 @@ import 'package:agent_orchestration/storage.dart';
 
 const String _nodeDataFolderName = 'node';
 
-Future<NodeCommandChannel> startLocalNode() async {
+Future<NodeCommandChannel> startLocalNode({
+  required RunnerChoice runner,
+}) async {
   final NodeTransport transport = NativeNodeTransport(
     source: chooseBundledLibrarySource(Platform.operatingSystem),
   );
@@ -34,8 +36,8 @@ Future<NodeCommandChannel> startLocalNode() async {
     dataDirectory:
         '${supportFolder.path}${Platform.pathSeparator}$_nodeDataFolderName',
     identityStore: identityStore,
-    runner: const DetectedRunnerSettings(),
-    peerRelay: PeerRelayChoice.defaultRelay,
+    runner: runner,
+    peerRelay: const DefaultPeerRelay(),
   );
 
   try {

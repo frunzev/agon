@@ -1,22 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/bridge/codecs/approval_values.dart'
-    as node;
-import 'package:agent_orchestration/bridge/codecs/device_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/task_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/task_views.dart' as node;
-import 'package:agent_orchestration/bridge/codecs/workflow_values.dart'
-    as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/commands/task_commands.dart'
     as node;
-import 'package:agent_orchestration/bridge/node/runner_settings.dart' as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 
 import '../support/form_finders.dart';
 import 'support/real_stack.dart';
+import 'support/stack_later_tasks.dart';
 import 'support/stack_navigation.dart';
 import 'support/stack_waiting.dart';
 import 'support/task_steps.dart';
@@ -36,22 +31,12 @@ Future<node.Task> _createTaskForLater(
       .listProjects(stack.homeWorkspaceId)
       .single
       .id;
-  final node.CreateTaskCommand command = node.CreateTaskCommand(
-    task: node.TaskArguments(
-      workspaceId: stack.homeWorkspaceId,
-      projectId: projectId,
-      title: title,
-      details: '',
-      doer: const node.OneAgent(agent: node.AgentKind.claudeCode),
-      runsOn: const node.AnyFreeRunner(),
-      agentPlace: node.AgentPlace.localProcess,
-      skills: const <SkillId>[],
-      usesAutomaticSkills: true,
-      approvalPolicy: node.ApprovalPolicy.askBeforeRiskyActions,
-    ),
-    start: node.TaskStart.later,
+  return await createTaskForLater(
+    tester,
+    stack: stack,
+    projectId: projectId,
+    title: title,
   );
-  return await askNode(tester, () => stack.channel.execute(command));
 }
 
 Future<node.TaskView> _requireNodeTask(

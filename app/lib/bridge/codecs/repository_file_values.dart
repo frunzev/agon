@@ -1,6 +1,11 @@
 import 'package:agent_orchestration/bridge/codecs/identifier_codecs.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/repository_files.dart'
+    show RepositoryEntryKind;
+
+export 'package:agent_orchestration/data/models/repository_files.dart'
+    show RepositoryEntryKind;
 
 const String _kindField = 'kind';
 const String _deviceIdField = 'device_id';
@@ -113,21 +118,6 @@ final class RepositoryHolder implements JsonEncodable {
       _nameField: name,
       'last_seen': encodeMoment(lastSeen),
     };
-  }
-}
-
-enum RepositoryEntryKind implements WireNamed {
-  folder('folder'),
-  file('file'),
-  link('link');
-
-  RepositoryEntryKind(this.wireName);
-
-  @override
-  final String wireName;
-
-  static RepositoryEntryKind decode(Object? json) {
-    return decodeWireName(values, json);
   }
 }
 

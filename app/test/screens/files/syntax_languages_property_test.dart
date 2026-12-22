@@ -9,6 +9,7 @@ import 'package:agent_orchestration/screens/files/syntax_languages.dart';
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
 import 'file_property_inputs.dart';
+import 'single_line_highlighting.dart';
 
 const List<List<String>> _languageFamilies = <List<String>>[
   <String>['ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs'],

@@ -17,6 +17,7 @@ import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_workflows.dart';
 import '../../support/sample_runners.dart';
+import 'support/random_node_fields.dart';
 
 typedef _FieldCheck = void Function(Random random, Key key);
 
@@ -96,11 +97,15 @@ void _checkPanelSources(Random random, Key _) {
 }
 
 void _checkAgentNodeBox(Random random, Key key) {
-  final String kindText = randomHostileText(random);
-  final String name = randomHostileText(random);
-  final String? targetText = randomOptionalHostileText(random);
-  final StepKind stepKind = pickOne(random, StepKind.values);
-  final NodeLook look = pickOne(random, NodeLook.values);
+  final (
+    :String kindText,
+    :String name,
+    :String? targetText,
+    :StepKind stepKind,
+    :NodeLook look,
+  ) = randomNodeFields(
+    random,
+  );
   final AgentNodeBox box = AgentNodeBox(
     kindText: kindText,
     name: name,

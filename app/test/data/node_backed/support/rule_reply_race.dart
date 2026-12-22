@@ -1,28 +1,25 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
+import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
+    show encodeScope;
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
-import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../../support/random_inputs.dart';
 import '../../fakes/support/rule_inputs.dart';
 import '../../fakes/support/simulated_scoped_rules.dart';
 import '../../fakes/support/workspace_scope_inputs.dart';
+import 'announced_rule_repositories.dart';
+import 'other_workspace_picks.dart';
 import 'out_of_order_replies.dart';
 import 'simulated_catalog_node.dart';
+import 'simulated_workspace_nodes.dart';
 
 const List<String> _workspaceNames = <String>['home', 'lab', 'studio'];
 const int _largestSeededRuleCount = 6;
-const Set<String> _ruleChangeCommands = <String>{
-  'create_rule',
-  'update_rule',
-  'delete_rule',
-  'set_rule_enabled',
-};
 const node.AreaChanged _rulesChanged = node.AreaChanged(
   area: node.ChangeArea.rules,
 );
@@ -38,44 +35,26 @@ typedef RuleReplyRace = ({
 });
 
 Future<RuleReplyRace> openRuleReplyRace(Random random) async {
-  final SimulatedCatalogNode simulated = SimulatedCatalogNode(
-    hasAccount: true,
+  final SimulatedWorkspaceNode seeded = buildSimulatedWorkspaceNode(
+    _workspaceNames,
   );
-  final List<WorkspaceId> workspaceIds = <WorkspaceId>[
-    for (final String name in _workspaceNames)
-      WorkspaceId(simulated.addWorkspace(name)['id']! as String),
-  ];
   seedSimulatedRules(
     random: random,
-    simulated: simulated,
-    workspaceIds: workspaceIds,
+    simulated: seeded.node,
+    workspaceIds: seeded.workspaceIds,
     count: random.nextInt(_largestSeededRuleCount),
   );
-  final AnnouncingNodeAnswer announcements = AnnouncingNodeAnswer(
-    answer: simulated.answer,
-    changeCommands: _ruleChangeCommands,
-  );
-  final OutOfOrderReplyTransport transport = OutOfOrderReplyTransport(
-    answer: announcements.answerAndAnnounce,
+  final AnnouncedRuleRepositories held = await openHeldRuleRepositories(
+    answer: seeded.node.answer,
     random: random,
   );
-  final NodeCommandChannel channel = NodeCommandChannel(transport: transport);
-  final NodeBackedWorkspaceRepository workspaces = await openRaceWorkspaces(
-    channel,
-  );
-  final NodeBackedRuleRepository rules = NodeBackedRuleRepository(
-    channel: channel,
-    workspaceRepository: workspaces,
-  );
-  await rules.load();
-  transport.isHoldingReplies = true;
   return (
-    node: simulated,
-    transport: transport,
-    announcements: announcements,
-    workspaces: workspaces,
-    rules: rules,
-    workspaceIds: workspaceIds,
+    node: seeded.node,
+    transport: held.transport,
+    announcements: held.announcements,
+    workspaces: held.workspaces,
+    rules: held.rules,
+    workspaceIds: seeded.workspaceIds,
     pendingWork: PendingRaceWork(),
   );
 }
@@ -104,7 +83,7 @@ void editRuleElsewhere(Random random, RuleReplyRace race) {
   final RuleDraft draft = randomRaceRuleDraft(random, race);
   record['title'] = draft.title;
   record['details'] = draft.details;
-  record['scope'] = mapScopeToNode(draft.scope).toJson();
+  record['scope'] = encodeScope(draft.scope);
   record['enabled'] = random.nextBool();
   announceRuleChange(race);
 }
@@ -118,14 +97,11 @@ void deleteRuleElsewhere(Random random, RuleReplyRace race) {
 }
 
 void switchWorkspaceInRace(Random random, RuleReplyRace race) {
-  final WorkspaceId currentWorkspaceId = race.workspaces.currentWorkspace().id;
-  final List<Workspace> others = <Workspace>[
-    for (final Workspace workspace in race.workspaces.listWorkspaces())
-      if (workspace.id != currentWorkspaceId) workspace,
-  ];
-  race.pendingWork.start(
-    race.workspaces.switchWorkspace(pickOne(random, others).id),
+  final WorkspaceId otherWorkspaceId = pickAnotherWorkspaceId(
+    random,
+    race.workspaces,
   );
+  race.pendingWork.start(race.workspaces.switchWorkspace(otherWorkspaceId));
 }
 
 void announceRuleChange(RuleReplyRace race) {

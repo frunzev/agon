@@ -11,8 +11,11 @@ import '../bridge/support/hostile_texts.dart';
 import '../bridge/support/node_json_primitives.dart';
 import '../support/random_device_records.dart';
 import '../support/random_inputs.dart';
+import '../support/renamed_devices.dart';
 
 const int _shortenedIdentifierLength = 9;
+
+typedef _NamedDevices = ({List<Device> devices, DeviceNames names});
 
 Map<DeviceId, String> _namesByIdentifier(List<Device> devices) {
   return <DeviceId, String>{
@@ -27,34 +30,20 @@ DeviceId _randomProbe(Random random, List<Device> devices) {
   return DeviceId('unknown-${randomDeviceIdText(random)}');
 }
 
-Device _renamed(Device device, String name) {
-  return Device(
-    id: device.id,
-    name: name,
-    role: device.role,
-    kind: device.kind,
-    keyKind: device.keyKind,
-    signingPublicKey: device.signingPublicKey,
-    sealingPublicKey: device.sealingPublicKey,
-    workspaces: device.workspaces,
-    pairedAt: device.pairedAt,
-    approvedBy: device.approvedBy,
-    lastSeen: device.lastSeen,
-    revoked: device.revoked,
-  );
+Iterable<_NamedDevices> _generateNamedDevices(Random random) sync* {
+  for (int i = 0; i < propertyIterations; i += 1) {
+    final List<Device> devices = randomDeviceRecords(random);
+    yield (devices: devices, names: DeviceNames(devices));
+  }
 }
 
 void main() {
   test('test_device_names_constructor_property_keeps_every_device_name', () {
     final Random random = seededRandom(97241);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Device> devices = randomDeviceRecords(random);
-
-      final DeviceNames names = DeviceNames(devices);
-
-      for (final Device device in devices) {
-        expect(names.findName(device.id), device.name);
+    for (final _NamedDevices named in _generateNamedDevices(random)) {
+      for (final Device device in named.devices) {
+        expect(named.names.findName(device.id), device.name);
       }
     }
   });
@@ -109,7 +98,7 @@ void main() {
       final String sharedName = randomHostileText(random);
       final List<Device> devices = <Device>[
         for (final Device device in randomDeviceRecords(random))
-          _renamed(device, sharedName),
+          renameDevice(device, sharedName),
       ];
       final DeviceNames names = DeviceNames(devices);
 
@@ -136,12 +125,9 @@ void main() {
   test('test_describe_device_property_known_devices_keep_hostile_names', () {
     final Random random = seededRandom(97247);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Device> devices = randomDeviceRecords(random);
-      final DeviceNames names = DeviceNames(devices);
-
-      for (final Device device in devices) {
-        expect(names.describeDevice(device.id), device.name);
+    for (final _NamedDevices named in _generateNamedDevices(random)) {
+      for (final Device device in named.devices) {
+        expect(named.names.describeDevice(device.id), device.name);
       }
     }
   });
@@ -179,11 +165,10 @@ void main() {
   test('test_describe_device_property_known_devices_agree_with_find_name', () {
     final Random random = seededRandom(97250);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Device> devices = randomDeviceRecords(random);
-      final DeviceNames names = DeviceNames(devices);
+    for (final _NamedDevices named in _generateNamedDevices(random)) {
+      final DeviceNames names = named.names;
 
-      for (final Device device in devices) {
+      for (final Device device in named.devices) {
         expect(names.describeDevice(device.id), names.findName(device.id));
       }
     }

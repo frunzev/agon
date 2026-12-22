@@ -66,6 +66,17 @@ async fn send_message_once_logged(
     })
 }
 
+fn assert_finished_on_stop(
+    conversation: &Conversation,
+    expected_calls: &[&str],
+    expected_chat: &[&str],
+) {
+    assert_eq!(conversation.outcome, RunOutcome::Finished);
+    assert_eq!(conversation.calls, expected_calls);
+    assert_eq!(conversation.chat, expected_chat);
+    assert_eq!(conversation.results, [STOP_REPLY]);
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_message_interrupts_claude_code_on_its_open_input() -> TestResult<()>
 {
@@ -74,12 +85,9 @@ async fn a_message_interrupts_claude_code_on_its_open_input() -> TestResult<()>
     let conversation =
         send_message_once_logged(assignment, WORKING_REPLY).await?;
 
-    let expected_calls = vec!["long-job none", "lets-stop same-process"];
-    let expected_chat = vec![WORKING_REPLY, DELIVERED_NOTE, STOP_REPLY];
-    assert_eq!(conversation.outcome, RunOutcome::Finished);
-    assert_eq!(conversation.calls, expected_calls);
-    assert_eq!(conversation.chat, expected_chat);
-    assert_eq!(conversation.results, vec![STOP_REPLY]);
+    let expected_calls = ["long-job none", "lets-stop same-process"];
+    let expected_chat = [WORKING_REPLY, DELIVERED_NOTE, STOP_REPLY];
+    assert_finished_on_stop(&conversation, &expected_calls, &expected_chat);
     Ok(())
 }
 
@@ -90,12 +98,9 @@ async fn a_message_restarts_codex_in_its_session() -> TestResult<()> {
     let conversation =
         send_message_once_logged(assignment, WORKING_REPLY).await?;
 
-    let expected_calls = vec!["long-job none", "lets-stop thread-long-job"];
-    let expected_chat = vec![WORKING_REPLY, DELIVERED_NOTE, STOP_REPLY];
-    assert_eq!(conversation.outcome, RunOutcome::Finished);
-    assert_eq!(conversation.calls, expected_calls);
-    assert_eq!(conversation.chat, expected_chat);
-    assert_eq!(conversation.results, vec![STOP_REPLY]);
+    let expected_calls = ["long-job none", "lets-stop thread-long-job"];
+    let expected_chat = [WORKING_REPLY, DELIVERED_NOTE, STOP_REPLY];
+    assert_finished_on_stop(&conversation, &expected_calls, &expected_chat);
     Ok(())
 }
 
@@ -107,11 +112,9 @@ async fn a_message_after_claude_codes_turn_resumes_its_session()
     let conversation =
         send_message_once_logged(assignment, TURN_END_LOG).await?;
 
-    let expected_calls = vec!["fix-it none", "lets-stop session-fix-it"];
-    assert_eq!(conversation.outcome, RunOutcome::Finished);
-    assert_eq!(conversation.calls, expected_calls);
-    assert_eq!(conversation.chat, vec![QUICK_REPLY, STOP_REPLY]);
-    assert_eq!(conversation.results, vec![STOP_REPLY]);
+    let expected_calls = ["fix-it none", "lets-stop session-fix-it"];
+    let expected_chat = [QUICK_REPLY, STOP_REPLY];
+    assert_finished_on_stop(&conversation, &expected_calls, &expected_chat);
     Ok(())
 }
 
@@ -122,10 +125,8 @@ async fn a_message_after_codexs_turn_resumes_its_session() -> TestResult<()> {
     let conversation =
         send_message_once_logged(assignment, TURN_END_LOG).await?;
 
-    let expected_calls = vec!["fix-it none", "lets-stop thread-fix-it"];
-    assert_eq!(conversation.outcome, RunOutcome::Finished);
-    assert_eq!(conversation.calls, expected_calls);
-    assert_eq!(conversation.chat, vec![QUICK_REPLY, STOP_REPLY]);
-    assert_eq!(conversation.results, vec![STOP_REPLY]);
+    let expected_calls = ["fix-it none", "lets-stop thread-fix-it"];
+    let expected_chat = [QUICK_REPLY, STOP_REPLY];
+    assert_finished_on_stop(&conversation, &expected_calls, &expected_chat);
     Ok(())
 }

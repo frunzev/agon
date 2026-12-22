@@ -15,6 +15,7 @@ import '../support/random_typed_values.dart';
 import '../support/random_wire_numbers.dart';
 import '../support/random_work_json.dart';
 import '../support/wire_codec_properties.dart';
+import '../support/wire_encoded_workflows.dart';
 import '../support/wire_json_edits.dart';
 import '../support/wire_name_checks.dart';
 
@@ -42,7 +43,7 @@ const List<WireCodec> _workflowPartCodecs = <WireCodec>[
     typeName: 'agent_connection',
     seed: 53510,
     buildJson: randomAgentConnectionJson,
-    decode: AgentConnection.fromJson,
+    decode: decodeWireEncodedAgentConnection,
     requiredFields: <String>{'from', 'to'},
     optionalFields: <String>{'condition', 'round_limit'},
   ),
@@ -50,7 +51,7 @@ const List<WireCodec> _workflowPartCodecs = <WireCodec>[
     typeName: 'workflow_signature',
     seed: 53520,
     buildJson: randomWorkflowSignatureJson,
-    decode: WorkflowSignature.fromJson,
+    decode: decodeWireEncodedWorkflowSignature,
     requiredFields: <String>{'signed_by', 'signature', 'signed_document'},
     optionalFields: <String>{},
   ),
@@ -63,6 +64,7 @@ WorkflowSignature _buildSignature(Random random, List<int> signature) {
     signedBy: randomDeviceId(random),
     signature: signature,
     signedDocument: randomHostileText(random),
+    signedAt: null,
   );
 }
 
@@ -108,7 +110,7 @@ void main() {
         'round_limit': roundLimit,
       };
 
-      final AgentConnection connection = AgentConnection.fromJson(wireJson);
+      final AgentConnection connection = decodeAgentConnection(wireJson);
 
       expect(connection.condition, condition);
       expect(connection.roundLimit, roundLimit);
@@ -131,8 +133,8 @@ void main() {
         roundLimit: null,
       );
 
-      final AgentConnection decodedAgain = AgentConnection.fromJson(
-        reencodeAsJsonText(connection),
+      final AgentConnection decodedAgain = decodeAgentConnection(
+        rereadThroughWire(encodeAgentConnection(connection)),
       );
 
       expect(decodedAgain.from, from);
@@ -155,10 +157,7 @@ void main() {
           wholeRounds + random.nextDouble() + 0.5,
         );
 
-        expect(
-          () => AgentConnection.fromJson(wireJson),
-          throwsFormatException,
-        );
+        expect(() => decodeAgentConnection(wireJson), throwsFormatException);
       }
     },
   );
@@ -175,7 +174,7 @@ void main() {
         signedDocument,
       );
 
-      final WorkflowSignature signature = WorkflowSignature.fromJson(wireJson);
+      final WorkflowSignature signature = decodeWorkflowSignature(wireJson);
 
       final List<Object?> wireSignature =
           wireJson['signature']! as List<Object?>;

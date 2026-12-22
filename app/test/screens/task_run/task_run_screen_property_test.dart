@@ -15,6 +15,9 @@ import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
+import '../../support/watch_tracking_task_repository.dart';
+import '../support/work_screen_dependency_checks.dart';
+import 'support/opened_random_run_pages.dart';
 import 'support/run_page_retry_harness.dart';
 import 'support/run_steps_section_scenes.dart';
 import 'support/task_run_screen_scenes.dart';
@@ -65,25 +68,14 @@ void main() {
       );
 
       expect(screen.runId, runId);
-      expect(
-        identical(screen.taskRepository, dependencies.taskRepository),
-        isTrue,
-      );
-      expect(
-        identical(screen.workflowRepository, dependencies.workflowRepository),
-        isTrue,
-      );
-      expect(
-        identical(screen.projectRepository, dependencies.projectRepository),
-        isTrue,
-      );
-      expect(
-        identical(screen.deviceRepository, dependencies.deviceRepository),
-        isTrue,
-      );
-      expect(
-        identical(screen.approvalRepository, dependencies.approvalRepository),
-        isTrue,
+      expectKeepsWorkDependencies(
+        dependencies,
+        taskRepository: screen.taskRepository,
+        workflowRepository: screen.workflowRepository,
+        projectRepository: screen.projectRepository,
+        deviceRepository: screen.deviceRepository,
+        approvalRepository: screen.approvalRepository,
+        clock: screen.clock,
       );
       expect(
         identical(
@@ -96,7 +88,6 @@ void main() {
         identical(screen.runnerRepository, dependencies.runnerRepository),
         isTrue,
       );
-      expect(identical(screen.clock, dependencies.clock), isTrue);
       expect(screen.runWindowOpener, isNull);
     }
   });
@@ -139,13 +130,7 @@ void main() {
     final Random random = seededRandom(115604);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RunPageScene scene = randomRunPageScene(random);
-      await openRunPage(
-        tester,
-        random: random,
-        dependencies: scene.dependencies,
-        runId: scene.run.id,
-      );
+      final RunPageScene scene = await openRandomRunPage(tester, random);
 
       expect(tester.takeException(), isNull);
       expect(find.byType(TaskRunScreen), findsOneWidget);
@@ -160,19 +145,25 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final RunPageScene scene = randomRunPageScene(random);
+      final WatchTrackingTaskRepository tasks = WatchTrackingTaskRepository(
+        stored: scene.tasks,
+      );
       final AppNavigation navigation = await openRunPage(
         tester,
         random: random,
-        dependencies: scene.dependencies,
+        dependencies: replaceRepositories(
+          scene.dependencies,
+          taskRepository: tasks,
+        ),
         runId: scene.run.id,
       );
-      expect(scene.tasks.isWatchingRun(scene.run.id), isTrue);
+      expect(tasks.isWatchingRun(scene.run.id), isTrue);
 
       navigation.openSection(const SectionRoute(AppSection.tasks));
       await pumpFrames(tester);
 
       expect(find.byType(TaskRunScreen), findsNothing);
-      expect(scene.tasks.isWatchingRun(scene.run.id), isFalse);
+      expect(tasks.isWatchingRun(scene.run.id), isFalse);
     }
   });
 
@@ -182,13 +173,7 @@ void main() {
     final Random random = seededRandom(115606);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RunPageScene scene = randomRunPageScene(random);
-      await openRunPage(
-        tester,
-        random: random,
-        dependencies: scene.dependencies,
-        runId: scene.run.id,
-      );
+      await openRandomRunPage(tester, random);
 
       double previousTop = double.negativeInfinity;
       for (final ListRowData row in readStepRows(tester)) {

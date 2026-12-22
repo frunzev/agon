@@ -2,21 +2,16 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/rules/local_folder_address.dart';
-import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../../support/app_harness.dart';
-import '../../support/fake_task_work_links.dart';
 import '../../support/fixed_folder_picker.dart';
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
+import 'support/new_project_pages.dart';
 
 const String _chooseFolderLabel = 'Choose folder…';
 const String _createFolderLabel = 'Create a new folder';
@@ -28,43 +23,15 @@ const String _noRepositoryProblem = 'Add at least one repo';
 const List<String> _projectNames = <String>['billing', 'site-2', 'app'];
 const List<String> _parentFolderNames = <String>['', '/work', '/code/web'];
 
-final class _NewProjectPage {
-  const _NewProjectPage({required this.dependencies, required this.picker});
-
-  final AppDependencies dependencies;
-  final FixedFolderPicker picker;
-
-  List<Project> listCreatedProjects() {
-    return dependencies.projectRepository.listProjects(
-      GalleryWorkspaceIds.acme,
-    );
-  }
-}
-
-Future<_NewProjectPage> _pumpNewProject(WidgetTester tester) async {
-  final FixedFolderPicker picker = FixedFolderPicker(null);
-  final AppDependencies galleryBase = buildGalleryDependencies();
-  final AppDependencies dependencies = replaceRepositories(
-    galleryBase,
-    projectRepository: buildProjectRepositoryOver(
-      galleryBase,
-      const <Project>[],
-    ),
-    folderPicker: picker,
-  );
-  await tester.pumpWidget(const SizedBox.shrink());
-  await pumpApp(
-    tester,
-    size: desktopSize,
-    route: const NewProjectRoute(),
-    dependencies: dependencies,
-  );
-  return _NewProjectPage(dependencies: dependencies, picker: picker);
-}
-
 String _pickParentFolder(Random random) {
   final String parentFolderName = pickOne(random, _parentFolderNames);
   return '${Directory.systemTemp.path}$parentFolderName';
+}
+
+String _pickProjectFolder(Random random) {
+  final String parent = _pickParentFolder(random);
+  final String name = pickOne(random, _projectNames);
+  return '$parent/$name';
 }
 
 Future<void> _tapText(WidgetTester tester, String text) async {
@@ -85,17 +52,18 @@ void main() {
     final Random random = seededRandom(9411);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final String parent = _pickParentFolder(random);
-      final String name = pickOne(random, _projectNames);
-      final _NewProjectPage page = await _pumpNewProject(tester);
-      page.picker.chosenPath = '$parent/$name';
+      final String folder = _pickProjectFolder(random);
+      final NewProjectPage page = await pumpNewProjectPage(
+        tester,
+        chosenPath: folder,
+      );
 
       await _tapText(tester, _chooseFolderLabel);
       await _tapText(tester, _createProjectLabel);
 
       expect(page.picker.chooseCount, 1);
       final Project created = page.listCreatedProjects().single;
-      expect(_readOnlyRepositoryPath(created), '$parent/$name');
+      expect(_readOnlyRepositoryPath(created), folder);
     }
     debugDefaultTargetPlatformOverride = null;
   });
@@ -104,7 +72,10 @@ void main() {
     WidgetTester tester,
   ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-    final _NewProjectPage page = await _pumpNewProject(tester);
+    final NewProjectPage page = await pumpNewProjectPage(
+      tester,
+      chosenPath: null,
+    );
     await enterFieldText(tester, label: 'Name', text: 'billing');
 
     await _tapText(tester, _chooseFolderLabel);
@@ -129,8 +100,10 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final String parent = _pickParentFolder(random);
       final String name = pickOne(random, _projectNames);
-      final _NewProjectPage page = await _pumpNewProject(tester);
-      page.picker.chosenPath = parent;
+      final NewProjectPage page = await pumpNewProjectPage(
+        tester,
+        chosenPath: parent,
+      );
 
       await _tapText(tester, _createFolderLabel);
       await enterFieldText(tester, label: 'Name', text: name);
@@ -154,7 +127,10 @@ void main() {
   ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     final String parent = Directory.systemTemp.path;
-    final _NewProjectPage page = await _pumpNewProject(tester);
+    final NewProjectPage page = await pumpNewProjectPage(
+      tester,
+      chosenPath: null,
+    );
     await page.dependencies.deviceRepository.createLocalFolder(
       parent: parent,
       name: 'billing',
@@ -180,7 +156,10 @@ void main() {
     WidgetTester tester,
   ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;
-    final _NewProjectPage page = await _pumpNewProject(tester);
+    final NewProjectPage page = await pumpNewProjectPage(
+      tester,
+      chosenPath: null,
+    );
     await enterFieldText(tester, label: 'Name', text: 'billing');
 
     await _tapText(tester, _createFolderLabel);
@@ -203,7 +182,7 @@ void main() {
 
   testWidgets('phones offer no new folder', (WidgetTester tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    await _pumpNewProject(tester);
+    await pumpNewProjectPage(tester, chosenPath: null);
 
     expect(find.text(_createFolderLabel), findsNothing);
     expect(find.text(_chooseFolderLabel), findsNothing);

@@ -7,11 +7,15 @@ import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 
+import '../../support/random_app_server_refusals.dart';
 import '../../support/random_inputs.dart';
 import '../fakes/support/notification_counter.dart';
+import 'support/listing_refusals.dart';
+import 'support/loaded_runner_rigs.dart';
+import 'support/random_refusal_matchers.dart';
+import 'support/random_workspace_switches.dart';
 import 'support/runner_repository_rig.dart';
 import 'support/simulated_node_replies.dart';
 
@@ -22,24 +26,8 @@ const List<node.ChangeArea> _watchedAreas = <node.ChangeArea>[
   node.ChangeArea.devices,
   node.ChangeArea.workspaces,
 ];
-const List<int> _refusalStatuses = <int>[400, 403, 404, 409, 503];
 
 void _ignoreChange() {}
-
-Future<List<Object>> _switchCatchingEscapes(
-  Random random,
-  RunnerRig rig,
-) async {
-  final List<Object> escaped = <Object>[];
-  runZonedGuarded(
-    () => unawaited(
-      rig.workspaces.switchWorkspace(pickOne(random, rig.workspaceIds)),
-    ),
-    (Object problem, StackTrace _) => escaped.add(problem),
-  );
-  await pumpEventQueue();
-  return escaped;
-}
 
 void main() {
   test('${_typePrefix}_apply_change_property_each_watched_area_reloads_'
@@ -49,7 +37,7 @@ void main() {
     for (int i = 0; i < _iterations; i += 1) {
       final RunnerRig rig = buildRunnerRig(random);
       final node.ChangeArea area = pickOne(random, _watchedAreas);
-      rig.node.addRunnerIn(random, rig.workspaces.currentWorkspace().id);
+      addRunnerToCurrentWorkspace(random, rig);
 
       await rig.repository.applyChange(node.AreaChanged(area: area));
 
@@ -120,15 +108,15 @@ void main() {
     final Random random = seededRandom(81245);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final RunnerRig rig = buildRunnerRig(random);
-      rig.node.addRunnerIn(random, rig.workspaces.currentWorkspace().id);
-      await rig.repository.load();
+      final RunnerRig rig = await loadRunnerRigWithCurrentRunner(random);
       final List<Runner> before = rig.repository.listRunners();
       rig.node.refusal = 'the node is down ${randomText(random)}';
 
-      final List<Object> escaped = await _switchCatchingEscapes(random, rig);
-
-      expect(escaped, isEmpty);
+      await expectRandomSwitchEscapesNothing(
+        random,
+        workspaces: rig.workspaces,
+        workspaceIds: rig.workspaceIds,
+      );
       expect(identical(rig.repository.listRunners(), before), isTrue);
       closeRunnerRig(rig);
     }
@@ -167,10 +155,11 @@ void main() {
       final List<Object?> expected = <Object?>[];
 
       for (int step = 0; step < 4; step += 1) {
-        await rig.workspaces.switchWorkspace(
-          pickOne(random, rig.workspaceIds),
+        await switchToRandomWorkspace(
+          random,
+          workspaces: rig.workspaces,
+          workspaceIds: rig.workspaceIds,
         );
-        await pumpEventQueue();
         expected.add(rig.workspaces.currentWorkspace().id.value);
       }
 
@@ -184,30 +173,15 @@ void main() {
     final Random random = seededRandom(81248);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final RunnerRig rig = buildRunnerRig(random);
-      rig.node.addRunnerIn(random, rig.workspaces.currentWorkspace().id);
-      await rig.repository.load();
+      final RunnerRig rig = await loadRunnerRigWithCurrentRunner(random);
       final List<Runner> before = rig.repository.listRunners();
       final int notified = rig.notifications.count;
-      final int status = pickOne(random, _refusalStatuses);
-      final String reason = 'refused ${randomText(random)}';
-      rig.node.refusal = 'the app server answered $status: $reason';
+      final RandomRefusal refusal = randomListingRefusal(random);
+      rig.node.refusal = refusal.nodeMessage;
 
       await expectLater(
         rig.repository.load(),
-        throwsA(
-          isA<AppServerRefusal>()
-              .having(
-                (AppServerRefusal error) => error.status,
-                'status',
-                status,
-              )
-              .having(
-                (AppServerRefusal error) => error.message,
-                'message',
-                reason,
-              ),
-        ),
+        throwsA(matchesRandomRefusal(refusal)),
       );
 
       expect(identical(rig.repository.listRunners(), before), isTrue);
@@ -225,8 +199,11 @@ void main() {
       rig.repository.removeListener(rig.notifications.record);
       rig.repository.dispose();
 
-      await rig.workspaces.switchWorkspace(pickOne(random, rig.workspaceIds));
-      await pumpEventQueue();
+      await switchToRandomWorkspace(
+        random,
+        workspaces: rig.workspaces,
+        workspaceIds: rig.workspaceIds,
+      );
 
       expect(rig.node.device.receivedCommands, isEmpty);
       rig.workspaces.dispose();
@@ -243,8 +220,11 @@ void main() {
       rig.repository.removeListener(rig.notifications.record);
       rig.repository.dispose();
 
-      await rig.workspaces.switchWorkspace(pickOne(random, rig.workspaceIds));
-      await pumpEventQueue();
+      await switchToRandomWorkspace(
+        random,
+        workspaces: rig.workspaces,
+        workspaceIds: rig.workspaceIds,
+      );
 
       expect(counter.count, 1);
       rig.workspaces.dispose();

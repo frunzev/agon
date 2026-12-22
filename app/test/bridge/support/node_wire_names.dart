@@ -133,7 +133,7 @@ const List<String> nodeThisDeviceStandings = <String>[
   'none',
 ];
 
-const List<String> nodeTaskStarts = <String>['now', 'later'];
+const List<String> nodeTaskStarts = <String>['later'];
 
 const List<String> nodeContainerEngines = <String>['docker', 'podman'];
 

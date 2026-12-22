@@ -2,24 +2,19 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../bridge/support/node_json_primitives.dart';
-import '../../bridge/support/random_catalog_json.dart';
 import '../../support/random_inputs.dart';
-import '../node_backed/support/simulated_device_node.dart';
-import '../node_backed/support/simulated_node_replies.dart';
+import '../../support/random_step_sequences.dart';
+import 'support/fake_and_node_device_pairs.dart';
 
-const String _thisDeviceText = 'this-device';
 const String _unknownDevicePrefix = 'unknown-';
 const int _sequenceIterations = 40;
-const int _largestOtherDeviceCount = 5;
 const int _longestSequence = 10;
 const int _unknownTargetOdds = 6;
 const String _succeededKind = 'succeeded';
@@ -40,37 +35,6 @@ typedef _MembershipStep = ({
   DeviceId deviceId,
   WorkspaceId workspaceId,
 });
-
-typedef _Pair = ({
-  FakeDeviceRepository fake,
-  NodeBackedDeviceRepository nodeBacked,
-});
-
-Future<_Pair> _buildPair(Random random) async {
-  final SimulatedDeviceNode simulated = SimulatedDeviceNode(
-    thisDeviceId: _thisDeviceText,
-  );
-  final Map<String, Object?> thisDevice = randomDeviceJson(random);
-  thisDevice['id'] = _thisDeviceText;
-  thisDevice['revoked'] = false;
-  simulated.devices[_thisDeviceText] = thisDevice;
-  final int otherCount = random.nextInt(_largestOtherDeviceCount);
-  for (int i = 0; i < otherCount; i += 1) {
-    simulated.addDeviceFromElsewhere(random);
-  }
-
-  final NodeBackedDeviceRepository nodeBacked = NodeBackedDeviceRepository(
-    channel: buildSimulatedChannel(simulated.answer),
-  );
-  await nodeBacked.load();
-  final FakeDeviceRepository fake = FakeDeviceRepository(
-    devices: nodeBacked.listDevices(),
-    currentDeviceId: const DeviceId(_thisDeviceText),
-    peerAddressProblem: null,
-    gitlessFolderPaths: const <String>{},
-  );
-  return (fake: fake, nodeBacked: nodeBacked);
-}
 
 DeviceId _pickTarget(Random random, List<Device> devices) {
   if (random.nextInt(_unknownTargetOdds) == 0) {
@@ -158,33 +122,43 @@ List<Object?> _describeDevices(List<Device> devices) {
   return descriptions;
 }
 
+final class _AgreeingSteps {
+  _AgreeingSteps(this.actions);
+
+  final List<_MembershipAction> actions;
+  final Set<String> seenKinds = <String>{};
+
+  Future<void> takeStep(Random random, FakeAndNodeDevicePair pair) async {
+    final _MembershipStep step = _pickStep(
+      random,
+      pair.fake.listDevices(),
+      pickOne(random, actions),
+    );
+    final String fakeOutcome = await _runStep(pair.fake, step);
+    final String nodeOutcome = await _runStep(pair.nodeBacked, step);
+
+    expect(fakeOutcome, nodeOutcome, reason: '$step');
+    expect(
+      _describeDevices(pair.fake.listDevices()),
+      _describeDevices(pair.nodeBacked.listDevices()),
+    );
+    seenKinds.add(_readKind(fakeOutcome));
+  }
+}
+
 Future<Set<String>> _runAgreeingSequences(
   Random random,
   List<_MembershipAction> actions,
 ) async {
-  final Set<String> seenKinds = <String>{};
-  for (int i = 0; i < _sequenceIterations; i += 1) {
-    final _Pair pair = await _buildPair(random);
-    final int stepCount = 1 + random.nextInt(_longestSequence);
-
-    for (int stepNumber = 0; stepNumber < stepCount; stepNumber += 1) {
-      final _MembershipStep step = _pickStep(
-        random,
-        pair.fake.listDevices(),
-        pickOne(random, actions),
-      );
-      final String fakeOutcome = await _runStep(pair.fake, step);
-      final String nodeOutcome = await _runStep(pair.nodeBacked, step);
-
-      expect(fakeOutcome, nodeOutcome, reason: '$step');
-      expect(
-        _describeDevices(pair.fake.listDevices()),
-        _describeDevices(pair.nodeBacked.listDevices()),
-      );
-      seenKinds.add(_readKind(fakeOutcome));
-    }
-  }
-  return seenKinds;
+  final _AgreeingSteps steps = _AgreeingSteps(actions);
+  await takeRandomStepsOnFreshSubjects(
+    random,
+    subjectCount: _sequenceIterations,
+    longestSequence: _longestSequence,
+    buildSubject: buildFakeAndNodeDevicePairWithoutPeerProblem,
+    takeStep: steps.takeStep,
+  );
+  return steps.seenKinds;
 }
 
 void main() {

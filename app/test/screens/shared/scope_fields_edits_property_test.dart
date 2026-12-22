@@ -8,40 +8,56 @@ import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/screens/shared/scope_fields.dart';
 import 'package:agent_orchestration/screens/shared/scope_selection.dart';
-import 'package:agent_orchestration/widgets/forms/removable_tag.dart';
 import 'package:agent_orchestration/widgets/forms/tag_input_field.dart';
 
 import '../../support/random_inputs.dart';
-import '../../support/random_scope_catalogs.dart';
 import 'support/random_scope_selections.dart';
 import 'support/scope_fields_scenes.dart';
+import 'support/scope_tag_edit_rounds.dart';
 
 String _pickWorkspaceName(Random random, ScopeCatalog catalog) {
   return pickOne(random, catalog.workspaces).name;
+}
+
+void _expectWorkspaceReportedGone(FieldsScene scene, WorkspaceId removedId) {
+  expect(scene.changes.single.workspaceIds, <WorkspaceId>[
+    for (final WorkspaceId workspaceId in scene.selection.workspaceIds)
+      if (workspaceId != removedId) workspaceId,
+  ]);
+}
+
+void _expectProjectsInsideWorkspaces(
+  FieldsScene scene,
+  WorkspaceId removedId,
+) {
+  final ScopeSelection reported = scene.changes.single;
+  expect(areProjectsWithinWorkspaces(reported, scene.catalog), isTrue);
+}
+
+void _expectRemovalReportedOnce(FieldsScene scene, WorkspaceId removedId) {
+  expect(scene.changes, hasLength(1));
+  expect(scene.selection.workspaceIds, contains(removedId));
 }
 
 void main() {
   test('test_scope_fields_property_keeps_every_field', () {
     final Random random = seededRandom(112601);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-      final ScopeSelection selection = randomSelectionIn(random, catalog);
-      final List<ScopeSelection> changes = <ScopeSelection>[];
-      final Key key = ValueKey<int>(i);
+    for (final FieldsScene scene in generateFieldsScenes(random)) {
+      final Key key = UniqueKey();
 
       final ScopeFields fields = ScopeFields(
         key: key,
-        catalog: catalog,
-        selection: selection,
-        onChanged: changes.add,
+        catalog: scene.catalog,
+        selection: scene.selection,
+        onChanged: scene.changes.add,
       );
 
-      expect(fields.catalog, same(catalog));
-      expect(fields.selection, same(selection));
+      expect(fields.catalog, same(scene.catalog));
+      expect(fields.selection, same(scene.selection));
       expect(fields.key, key);
-      fields.onChanged(selection);
-      expect(changes.single, same(selection));
+      fields.onChanged(scene.selection);
+      expect(scene.changes.single, same(scene.selection));
     }
   });
 
@@ -53,13 +69,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final FieldsScene scene = await pumpRandomScopeFields(tester, random);
 
-      final List<String> workspaceTags = <String>[
-        for (final RemovableTag tag in tester.widgetList<RemovableTag>(
-          findInScopeField(scopeWorkspacesLabel, RemovableTag),
-        ))
-          tag.label,
-      ];
-      expect(workspaceTags, <String>[
+      expect(readShownWorkspaceTags(tester), <String>[
         for (final WorkspaceId workspaceId in scene.selection.workspaceIds)
           scene.catalog.nameOfWorkspace(workspaceId),
       ]);
@@ -160,82 +170,32 @@ void main() {
   testWidgets('test_scope_fields_remove_workspace_property_reports_it_gone', (
     WidgetTester tester,
   ) async {
-    final Random random = seededRandom(112607);
-
-    for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
-      final FieldsScene scene = await pumpRandomScopeFields(tester, random);
-      if (scene.selection.workspaceIds.isEmpty) {
-        continue;
-      }
-      final WorkspaceId removedId = pickOne(
-        random,
-        scene.selection.workspaceIds,
-      );
-
-      removeFieldsTag(
-        tester,
-        scopeWorkspacesLabel,
-        scene.catalog.nameOfWorkspace(removedId),
-      );
-
-      expect(scene.changes.single.workspaceIds, <WorkspaceId>[
-        for (final WorkspaceId workspaceId in scene.selection.workspaceIds)
-          if (workspaceId != removedId) workspaceId,
-      ]);
-    }
+    await checkEachChosenWorkspaceRemoval(
+      tester,
+      seededRandom(112607),
+      _expectWorkspaceReportedGone,
+    );
   });
 
   testWidgets(
     'test_scope_fields_remove_workspace_property_keeps_projects_inside',
     (WidgetTester tester) async {
-      final Random random = seededRandom(112608);
-
-      for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
-        final FieldsScene scene = await pumpRandomScopeFields(tester, random);
-        if (scene.selection.workspaceIds.isEmpty) {
-          continue;
-        }
-        final WorkspaceId removedId = pickOne(
-          random,
-          scene.selection.workspaceIds,
-        );
-
-        removeFieldsTag(
-          tester,
-          scopeWorkspacesLabel,
-          scene.catalog.nameOfWorkspace(removedId),
-        );
-
-        final ScopeSelection reported = scene.changes.single;
-        expect(areProjectsWithinWorkspaces(reported, scene.catalog), isTrue);
-      }
+      await checkEachChosenWorkspaceRemoval(
+        tester,
+        seededRandom(112608),
+        _expectProjectsInsideWorkspaces,
+      );
     },
   );
 
   testWidgets(
     'test_scope_fields_remove_workspace_property_reports_exactly_once',
     (WidgetTester tester) async {
-      final Random random = seededRandom(112609);
-
-      for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
-        final FieldsScene scene = await pumpRandomScopeFields(tester, random);
-        if (scene.selection.workspaceIds.isEmpty) {
-          continue;
-        }
-        final WorkspaceId removedId = pickOne(
-          random,
-          scene.selection.workspaceIds,
-        );
-
-        removeFieldsTag(
-          tester,
-          scopeWorkspacesLabel,
-          scene.catalog.nameOfWorkspace(removedId),
-        );
-
-        expect(scene.changes, hasLength(1));
-        expect(scene.selection.workspaceIds, contains(removedId));
-      }
+      await checkEachChosenWorkspaceRemoval(
+        tester,
+        seededRandom(112609),
+        _expectRemovalReportedOnce,
+      );
     },
   );
 }

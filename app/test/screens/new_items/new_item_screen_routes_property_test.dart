@@ -20,6 +20,7 @@ import '../../support/sample_runners.dart';
 import '../../support/scripted_item_draft_repository.dart';
 import 'new_item_harness.dart';
 import 'new_item_screen_flow.dart';
+import 'new_item_scripted_scenes.dart';
 
 typedef _RunnerScene = ({
   ScriptedItemDraftRepository drafts,
@@ -60,6 +61,25 @@ List<Runner> _offlineRunners(Random random) {
     for (final Runner runner in randomRunners(random))
       if (!runner.online) runner,
   ];
+}
+
+Future<_RunnerScene> _openWithOfflineRunners(
+  WidgetTester tester,
+  Random random,
+) {
+  return _openWithRunners(
+    tester,
+    random: random,
+    runners: _offlineRunners(random),
+  );
+}
+
+Future<void> _expectFillInFormReturnsToTheForm(
+  WidgetTester tester,
+  RecordedNewItemPage page,
+) async {
+  await expectTapClosesOnlyThePage(tester, page: page, label: fillInFormLabel);
+  expect(page.navigation.currentRoute, newItemRoutes[page.kind]);
 }
 
 void main() {
@@ -122,23 +142,8 @@ void main() {
   ) async {
     final Random random = seededRandom(11103);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _RunnerScene scene = await _openWithRunners(
-        tester,
-        random: random,
-        runners: _offlineRunners(random),
-      );
-      final List<AppRoute> routesBefore = scene.page.navigation.routes;
-
-      await tapPageText(tester, fillInFormLabel);
-
-      expect(
-        scene.page.navigation.routes,
-        routesBefore.sublist(0, routesBefore.length - 1),
-      );
-      expect(
-        scene.page.navigation.currentRoute,
-        newItemRoutes[scene.page.kind],
-      );
+      final _RunnerScene scene = await _openWithOfflineRunners(tester, random);
+      await _expectFillInFormReturnsToTheForm(tester, scene.page);
     }
   });
 
@@ -147,22 +152,12 @@ void main() {
   ) async {
     final Random random = seededRandom(11104);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-      final RecordedNewItemPage page = await openDraftingPage(
+      final ScriptedNewItemScene scene = await openFailedDraftingPage(
         tester,
-        random: random,
-        dependencies: buildNewItemDependencies(drafts),
+        random,
       );
-      final List<AppRoute> routesBefore = page.navigation.routes;
-      await failDraft(tester, drafts: drafts, problem: StateError('x'));
 
-      await tapPageText(tester, fillInFormLabel);
-
-      expect(
-        page.navigation.routes,
-        routesBefore.sublist(0, routesBefore.length - 1),
-      );
-      expect(page.navigation.currentRoute, newItemRoutes[page.kind]);
+      await _expectFillInFormReturnsToTheForm(tester, scene.page);
     }
   });
 
@@ -171,19 +166,11 @@ void main() {
   ) async {
     final Random random = seededRandom(11105);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _RunnerScene scene = await _openWithRunners(
-        tester,
-        random: random,
-        runners: _offlineRunners(random),
-      );
+      final _RunnerScene scene = await _openWithOfflineRunners(tester, random);
       final bool failsFirst = random.nextBool();
       if (failsFirst) {
         await draftWish(tester, page: scene.page, wish: 'Wish $i');
-        await failDraft(
-          tester,
-          drafts: scene.drafts,
-          problem: StateError('x'),
-        );
+        await failDraftUnexplained(tester, scene.drafts);
       }
 
       await tapPageText(tester, fillInFormLabel);
@@ -198,18 +185,11 @@ void main() {
   ) async {
     final Random random = seededRandom(11106);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _RunnerScene scene = await _openWithRunners(
+      final _RunnerScene scene = await _openWithOfflineRunners(tester, random);
+      await expectTapClosesOnlyThePage(
         tester,
-        random: random,
-        runners: _offlineRunners(random),
-      );
-      final List<AppRoute> routesBefore = scene.page.navigation.routes;
-
-      await tapPageText(tester, addManuallyLabel);
-
-      expect(
-        scene.page.navigation.routes,
-        routesBefore.sublist(0, routesBefore.length - 1),
+        page: scene.page,
+        label: addManuallyLabel,
       );
     }
   });

@@ -1,33 +1,11 @@
 import 'package:agent_orchestration/bridge/codecs/identifier_codecs.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
+import 'package:agent_orchestration/data/models/app_server_group.dart'
+    show ServerStanding, ThisDeviceStanding;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 
-enum ServerStanding implements WireNamed {
-  active('active'),
-  backup('backup');
-
-  ServerStanding(this.wireName);
-
-  @override
-  final String wireName;
-
-  static ServerStanding decode(Object? json) => decodeWireName(values, json);
-}
-
-enum ThisDeviceStanding implements WireNamed {
-  active('active'),
-  backup('backup'),
-  none('none');
-
-  ThisDeviceStanding(this.wireName);
-
-  @override
-  final String wireName;
-
-  static ThisDeviceStanding decode(Object? json) {
-    return decodeWireName(values, json);
-  }
-}
+export 'package:agent_orchestration/data/models/app_server_group.dart'
+    show ServerStanding, ThisDeviceStanding;
 
 final class BackupCopyView implements JsonEncodable {
   const BackupCopyView({

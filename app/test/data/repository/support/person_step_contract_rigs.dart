@@ -7,10 +7,9 @@ import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/person_step_repository.dart';
 
 import '../../../support/random_inputs.dart';
-import '../../fakes/support/person_step_inputs.dart';
+import '../../fakes/support/asked_person_step_nodes.dart';
 import '../../fakes/support/person_step_rigs.dart';
 import '../../fakes/support/person_step_runs.dart';
-import '../../node_backed/support/simulated_node_replies.dart';
 import '../../node_backed/support/simulated_person_step_node.dart';
 
 const int _largestStepCount = 6;
@@ -32,17 +31,12 @@ typedef PersonStepContractWorld = ({
 });
 
 Future<PersonStepContractWorld> buildPersonStepWorld(Random random) async {
-  final SimulatedPersonStepNode simulated = SimulatedPersonStepNode();
-  final int count = 1 + random.nextInt(_largestStepCount);
-  for (int i = 0; i < count; i += 1) {
-    simulated.askFromElsewhere(random);
-    simulated.openSteps.last['choices'] = randomStepChoices(random);
-  }
-  final NodeBackedPersonStepRepository nodeBacked =
-      NodeBackedPersonStepRepository(
-        channel: buildSimulatedChannel(simulated.answer),
-      );
-  await nodeBacked.load();
+  final AskedPersonStepNode asked = await loadNodeAskingSteps(
+    random,
+    askedCount: 1 + random.nextInt(_largestStepCount),
+  );
+  final SimulatedPersonStepNode simulated = asked.simulated;
+  final NodeBackedPersonStepRepository nodeBacked = asked.nodeBacked;
   final List<OpenPersonStep> everyStep = nodeBacked.listOpenPersonSteps();
 
   final FakeTaskRepository taskRepository = buildRunsAskingSteps(

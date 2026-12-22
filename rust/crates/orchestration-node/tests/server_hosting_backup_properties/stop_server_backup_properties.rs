@@ -2,23 +2,23 @@ use proptest::prelude::*;
 use serde_json::Value;
 
 use crate::server_hosting_backup_properties::backup_fixtures::{
-    STEADY_TAKEOVER_SECONDS, list_server_device_ids, pair_backup_device,
-    read_own_standing,
+    list_server_device_ids, pair_backup_device, read_own_standing,
 };
 use crate::server_hosting_backup_properties::hosted_files::{
     is_port_free, list_left_server_files, loopback_address, read_record_port,
 };
-use crate::support::hosting_steps::pick_free_port;
+use crate::server_hosting_backup_properties::refused_keeping::{
+    NO_ACCOUNT_REFUSAL, check_always_refused, start_keeping_device,
+};
 use crate::support::server_access::check_health_at;
 use crate::support::server_backups::{
     start_server_backup, stop_server_backup,
 };
-use crate::support::test_device::{TestDevice, fail};
+use crate::support::test_device::fail;
 
 const STOP_CASES: u32 = 2;
 const NOT_KEEPING_REFUSAL: &str = "this device keeps no app server";
 const ACTIVE_REFUSAL: &str = "this device is the active app server";
-const NO_ACCOUNT_REFUSAL: &str = "this device has no account yet";
 const ACTIVE_STANDING: &str = "active";
 const NO_STANDING: &str = "none";
 
@@ -45,16 +45,13 @@ proptest! {
     fn test_stop_server_backup_property_no_account_is_refused(
         attempt_count in 1_usize..3,
     ) {
-        let port = pick_free_port().map_err(fail)?;
-        let device = TestDevice::start_keeping(port, STEADY_TAKEOVER_SECONDS)
-            .map_err(fail)?;
+        let keeping = start_keeping_device()?;
 
-        for _ in 0..attempt_count {
-            let refused = stop_server_backup(&device);
-            prop_assert_eq!(refused, Err(NO_ACCOUNT_REFUSAL.to_owned()));
-        }
+        check_always_refused(attempt_count, NO_ACCOUNT_REFUSAL, || {
+            stop_server_backup(&keeping.device)
+        })?;
 
-        prop_assert!(list_left_server_files(&device).is_empty());
+        prop_assert!(list_left_server_files(&keeping.device).is_empty());
     }
 }
 

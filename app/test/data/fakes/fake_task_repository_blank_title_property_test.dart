@@ -23,6 +23,16 @@ String _randomPaddedTitle(Random random, RuleTitleWhiteSpaceTable table) {
       '${table.randomWhiteSpaceRun(random)}';
 }
 
+TaskDraft _randomBlankTitleDraft(
+  Random random,
+  RuleTitleWhiteSpaceTable table,
+) {
+  return replaceDraftTitle(
+    randomTaskDraft(random),
+    table.randomWhiteSpaceRun(random),
+  );
+}
+
 FakeTaskRepository _buildRepository(Random random) {
   return buildSeededTaskRepository(randomTaskSeed(random));
 }
@@ -62,10 +72,7 @@ void main() {
       final List<String> before = describeTaskRepository(repository);
       final NotificationCounter notifications = NotificationCounter();
       repository.addListener(notifications.record);
-      final TaskDraft draft = replaceDraftTitle(
-        randomTaskDraft(random),
-        table.randomWhiteSpaceRun(random),
-      );
+      final TaskDraft draft = _randomBlankTitleDraft(random, table);
 
       await expectLater(
         repository.createTask(draft),
@@ -130,10 +137,7 @@ void main() {
       final List<String> before = describeTaskRepository(repository);
       final NotificationCounter notifications = NotificationCounter();
       repository.addListener(notifications.record);
-      final TaskDraft draft = replaceDraftTitle(
-        randomTaskDraft(random),
-        table.randomWhiteSpaceRun(random),
-      );
+      final TaskDraft draft = _randomBlankTitleDraft(random, table);
 
       await expectLater(
         repository.updateTask(stored.id, draft),
@@ -153,10 +157,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final FakeTaskRepository repository = _buildRepository(random);
       final TaskId unknown = TaskId('unknown-${randomText(random)}');
-      final TaskDraft draft = replaceDraftTitle(
-        randomTaskDraft(random),
-        table.randomWhiteSpaceRun(random),
-      );
+      final TaskDraft draft = _randomBlankTitleDraft(random, table);
 
       await expectLater(
         repository.updateTask(unknown, draft),

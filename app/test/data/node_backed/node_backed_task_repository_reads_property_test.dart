@@ -42,6 +42,16 @@ Set<String> _listedIds(List<Task> tasks) {
   return <String>{for (final Task task in tasks) task.id.value};
 }
 
+typedef _TaskRuns = ({Task task, List<Run> runs});
+
+List<_TaskRuns> _listRunsOfEveryTask(TaskRepositoryRig rig) {
+  final List<_TaskRuns> taskRuns = <_TaskRuns>[];
+  for (final Task task in rig.tasks.listTasks()) {
+    taskRuns.add((task: task, runs: rig.tasks.listRuns(task.id)));
+  }
+  return taskRuns;
+}
+
 void main() {
   test('test_node_backed_task_repository_property_starts_empty_and_'
       'silent', () async {
@@ -201,8 +211,8 @@ void main() {
     final Random random = seededRandom(51409);
     for (int i = 0; i < _rigIterations; i += 1) {
       final TaskRepositoryRig rig = await openSeededTaskRepositoryRig(random);
-      for (final Task task in rig.tasks.listTasks()) {
-        final List<Run> runs = rig.tasks.listRuns(task.id);
+      for (final _TaskRuns taskRuns in _listRunsOfEveryTask(rig)) {
+        final List<Run> runs = taskRuns.runs;
         for (int index = 1; index < runs.length; index += 1) {
           final int newerNumber = runs[index - 1].number;
           expect(newerNumber, greaterThanOrEqualTo(runs[index].number));
@@ -216,8 +226,7 @@ void main() {
     final Random random = seededRandom(51410);
     for (int i = 0; i < _rigIterations; i += 1) {
       final TaskRepositoryRig rig = await openSeededTaskRepositoryRig(random);
-      for (final Task task in rig.tasks.listTasks()) {
-        final List<Run> runs = rig.tasks.listRuns(task.id);
+      for (final (:Task task, :List<Run> runs) in _listRunsOfEveryTask(rig)) {
         expect(<String>{
           for (final Run run in runs) run.id.value,
         }, listSimulatedRunIdsOf(rig.node, task.id));

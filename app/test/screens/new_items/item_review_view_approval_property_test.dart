@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
@@ -17,6 +16,7 @@ import '../support/planned_refusal.dart';
 import '../support/random_page_windows.dart';
 import '../support/refusing_library_action_repositories.dart';
 import 'new_item_harness.dart';
+import 'support/new_item_windows.dart';
 
 const List<DraftKind> _libraryKinds = <DraftKind>[
   DraftKind.skill,
@@ -48,17 +48,12 @@ Future<AppNavigation> _openReview(
   required AppDependencies dependencies,
   required ScriptedItemDraftRepository drafts,
 }) async {
-  final DraftableFormRoute formRoute = newItemRoutes[kind]!;
-  await tester.pumpWidget(const SizedBox.shrink());
-  final AppNavigation navigation = await pumpApp(
+  final AppNavigation navigation = await openNewItemInRandomWindow(
     tester,
-    size: randomPageWindowSize(random),
-    route: SectionRoute(formRoute.section),
+    random: random,
+    kind: kind,
     dependencies: dependencies,
   );
-  navigation.openRoute(formRoute);
-  navigation.openRoute(ItemDraftingRoute(formRoute));
-  await pumpFrames(tester);
   await startNewItemDraft(tester, describeNewItem(kind).draftLabel);
   await finishNewItemDraft(tester, drafts, findGalleryItemDraft(kind));
   return navigation;

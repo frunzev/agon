@@ -74,6 +74,18 @@ MoreScreen _buildScreen(
   );
 }
 
+Future<void> _pumpMoreScreen(
+  WidgetTester tester,
+  Random random,
+  AppDependencies dependencies,
+) async {
+  await pumpPageInRandomWindow(
+    tester,
+    random: random,
+    page: _buildScreen(dependencies, AppNavigation(initialRoute: _moreRoute)),
+  );
+}
+
 void main() {
   test('test_more_screen_constructor_property_keeps_every_field', () {
     final AppDependencies dependencies = buildGalleryDependencies();
@@ -112,14 +124,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final AppDependencies dependencies = buildGalleryDependencies();
-      await pumpPageInRandomWindow(
-        tester,
-        random: random,
-        page: _buildScreen(
-          dependencies,
-          AppNavigation(initialRoute: _moreRoute),
-        ),
-      );
+      await _pumpMoreScreen(tester, random, dependencies);
 
       expect(tester.takeException(), isNull);
       double previousTop = double.negativeInfinity;
@@ -140,14 +145,7 @@ void main() {
     final Random random = seededRandom(1021403);
     final AppDependencies dependencies = buildGalleryDependencies();
     final WorkspaceRepository repository = dependencies.workspaceRepository;
-    await pumpPageInRandomWindow(
-      tester,
-      random: random,
-      page: _buildScreen(
-        dependencies,
-        AppNavigation(initialRoute: _moreRoute),
-      ),
-    );
+    await _pumpMoreScreen(tester, random, dependencies);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final String before = _describeCurrentWorkspace(repository);
@@ -166,14 +164,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final AppDependencies dependencies = buildGalleryDependencies();
-      await pumpPageInRandomWindow(
-        tester,
-        random: random,
-        page: _buildScreen(
-          dependencies,
-          AppNavigation(initialRoute: _moreRoute),
-        ),
-      );
+      await _pumpMoreScreen(tester, random, dependencies);
 
       expect(find.text('More'), findsOneWidget);
       expect(find.byType(RowAction), findsNWidgets(_designRows.length));
@@ -191,14 +182,7 @@ void main() {
       if (random.nextBool()) {
         await _switchToNewWorkspace(repository, i);
       }
-      await pumpPageInRandomWindow(
-        tester,
-        random: random,
-        page: _buildScreen(
-          dependencies,
-          AppNavigation(initialRoute: _moreRoute),
-        ),
-      );
+      await _pumpMoreScreen(tester, random, dependencies);
 
       expect(_findShown(_describeCurrentWorkspace(repository)), findsOne);
     }
@@ -260,14 +244,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final AppDependencies dependencies = buildGalleryDependencies();
-      await pumpPageInRandomWindow(
-        tester,
-        random: random,
-        page: _buildScreen(
-          dependencies,
-          AppNavigation(initialRoute: _moreRoute),
-        ),
-      );
+      await _pumpMoreScreen(tester, random, dependencies);
 
       for (final _DesignRow row in _designRows) {
         final String subtitle = row.subtitle.isEmpty

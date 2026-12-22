@@ -81,24 +81,33 @@ String _describeRoundLine(EarlierRound round, int roundNumber) {
   );
 }
 
+typedef _PumpedBlock = ({RunStep step, bool isShown});
+
+Future<_PumpedBlock> _pumpRandomBlock(
+  WidgetTester tester,
+  Random random,
+) async {
+  final RunStep step = _randomLoopedStep(random);
+  final bool isShown = random.nextBool();
+  await _pumpBlock(tester, random: random, step: step, isShown: isShown);
+  return (step: step, isShown: isShown);
+}
+
 void main() {
   testWidgets('test_earlier_rounds_block_build_property_toggle_names_the_'
       'count', (WidgetTester tester) async {
     final Random random = seededRandom(1140801);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RunStep step = _randomLoopedStep(random);
-      final bool isShown = random.nextBool();
+      final _PumpedBlock block = await _pumpRandomBlock(tester, random);
 
-      await _pumpBlock(tester, random: random, step: step, isShown: isShown);
-
-      final int count = step.earlierRounds.length;
-      final String expected = isShown
+      final int count = block.step.earlierRounds.length;
+      final String expected = block.isShown
           ? describeHideEarlierRounds(count)
           : describeShowEarlierRounds(count);
       final RegExpMatch match = _toggleWording.firstMatch(expected)!;
       expect(find.text(expected), findsOneWidget);
-      expect(match.group(1), isShown ? 'Hide' : 'Show');
+      expect(match.group(1), block.isShown ? 'Hide' : 'Show');
       expect(int.parse(match.group(2)!), count);
       expect(expected.endsWith('rounds'), count != 1);
     }
@@ -109,17 +118,14 @@ void main() {
     final Random random = seededRandom(1140802);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RunStep step = _randomLoopedStep(random);
-      final bool isShown = random.nextBool();
-
-      await _pumpBlock(tester, random: random, step: step, isShown: isShown);
+      final _PumpedBlock block = await _pumpRandomBlock(tester, random);
 
       expect(tester.takeException(), isNull);
       final int roundLines = find
           .textContaining(RegExp('^Round [0-9]+ · '))
           .evaluate()
           .length;
-      expect(roundLines, isShown ? step.earlierRounds.length : 0);
+      expect(roundLines, block.isShown ? block.step.earlierRounds.length : 0);
     }
   });
 

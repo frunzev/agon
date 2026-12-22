@@ -9,6 +9,8 @@ import '../../support/random_inputs.dart';
 import '../support/random_run_json.dart';
 import '../support/random_typed_values.dart';
 import '../support/wire_contract_checks.dart';
+import '../support/wire_encoded_model.dart';
+import '../support/wire_encoded_runs.dart';
 import '../support/wire_json_edits.dart';
 
 const WireFields _runFailureFields = WireFields(
@@ -36,13 +38,13 @@ void main() {
       expectRequiredFieldsAreNeeded(
         json,
         _runFailureFields,
-        RunFailure.fromJson,
+        decodeWireEncodedRunFailure,
       );
       expectOptionalFieldsMayBeLeftOut(
         random,
         json,
         _runFailureFields,
-        RunFailure.fromJson,
+        decodeWireEncodedRunFailure,
       );
     }
   });
@@ -54,7 +56,7 @@ void main() {
       expectWrongKindValuesAreRejected(
         random,
         randomRunFailureJson(random),
-        RunFailure.fromJson,
+        decodeWireEncodedRunFailure,
       );
     }
   });
@@ -65,7 +67,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject json = randomRunFailureJson(random);
 
-      final RunFailure failure = RunFailure.fromJson(
+      final RunFailure failure = decodeRunFailure(
         addUnknownWireFields(random, json),
       );
 
@@ -80,7 +82,7 @@ void main() {
     final Random random = seededRandom(53117);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonObject encoded = _randomRunFailure(random).toJson();
+      final JsonObject encoded = encodeRunFailure(_randomRunFailure(random));
 
       expect(encoded.keys.toSet(), equals(_runFailureFields.everyField));
     }
@@ -92,7 +94,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final RunFailure failure = _randomRunFailure(random);
 
-      final JsonObject encoded = failure.toJson();
+      final JsonObject encoded = encodeRunFailure(failure);
 
       expect(encoded['step_name'], failure.stepName);
       expect(encoded['runner'], failure.runner?.value);
@@ -109,8 +111,11 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       expectPlainJsonThatDecodesBack(
-        _randomRunFailure(random),
-        RunFailure.fromJson,
+        WireEncodedModel<RunFailure>(
+          model: _randomRunFailure(random),
+          encodeModel: encodeRunFailure,
+        ),
+        decodeWireEncodedRunFailure,
       );
     }
   });

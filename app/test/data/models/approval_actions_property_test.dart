@@ -6,7 +6,6 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../bridge/support/list_copy_properties.dart';
-import '../../bridge/support/node_json_primitives.dart';
 import '../../bridge/support/random_typed_values.dart';
 import '../../support/random_inputs.dart';
 import 'support/domain_model_properties.dart';
@@ -178,17 +177,14 @@ void main() {
       testNamePrefix: 'test_improve_skill_action_constructor_property',
       seed: 690381,
       randomFieldValues: (Random random) => <Object?>[
-        SkillId(randomUuidText(random)),
         randomHostileText(random),
         if (random.nextBool()) null else _randomPreview(random),
       ],
       construct: (ModelFieldValues fieldValues) => ImproveSkillAction(
-        skillId: fieldValues[0]! as SkillId,
-        summary: fieldValues[1]! as String,
-        preview: fieldValues[2] as SkillChangePreview?,
+        summary: fieldValues[0]! as String,
+        preview: fieldValues[1] as SkillChangePreview?,
       ),
       readFieldValues: (ImproveSkillAction action) => <Object?>[
-        action.skillId,
         action.summary,
         action.preview,
       ],

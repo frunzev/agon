@@ -1,5 +1,5 @@
 use orchestration_core::workflow::AgentKind;
-use orchestration_hub::agent_event::{AgentEvent, ToolUse};
+use orchestration_hub::agent_event::AgentEvent;
 use orchestration_hub::workspace_mounts::CONTAINER_WORKSPACE_DIRECTORY;
 use proptest::prelude::*;
 use serde_json::{Value, json};
@@ -12,6 +12,7 @@ use crate::agent_streams::stream_support::{
     any_relative_path, any_tool_detail, strip_tool_calls, used_tool,
 };
 use crate::claude_lines::assistant_line;
+use crate::text_and_worktree_properties::tool_events::read_first_description;
 
 type ClaudeTool = (&'static str, &'static str, &'static str);
 
@@ -141,11 +142,7 @@ proptest! {
     ) {
         let agent_events = name_codex_tool(&name);
 
-        let Some(AgentEvent::UsedTool(ToolUse { description, .. })) =
-            agent_events.first()
-        else {
-            return Err(TestCaseError::fail(format!("{agent_events:?}")));
-        };
+        let description = read_first_description(&agent_events)?;
         let shown = description.strip_prefix("Used ").unwrap_or_default();
         let kept = shown.strip_suffix(SHORTENED_MARKER).unwrap_or_default();
         prop_assert!(name.starts_with(kept), "{}", description);

@@ -1,9 +1,10 @@
 use axum::http::StatusCode;
-use orchestration_core::run::{Run, RunStatus};
+use orchestration_core::run::Run;
 use orchestration_core::run_lifecycle::is_run_finished;
 use orchestration_core::task::TaskStatus;
 use proptest::prelude::*;
 
+use crate::run_status_summary::status_shown_for;
 use crate::single_active_run_properties::active_run_desk::{
     ActiveRunDesk, RunAction, WorkKind, open_desk, work_kind_strategy,
 };
@@ -21,16 +22,6 @@ fn older_run_refusal(kind: WorkKind) -> String {
         WorkKind::Job => "job",
     };
     format!("only the latest run of the {kind_name} can be retried")
-}
-
-fn status_shown_for(run_status: RunStatus) -> TaskStatus {
-    match run_status {
-        RunStatus::Queued | RunStatus::Running => TaskStatus::Running,
-        RunStatus::WaitingForApproval => TaskStatus::WaitingForApproval,
-        RunStatus::Failed => TaskStatus::Failed,
-        RunStatus::Cancelled => TaskStatus::ToDo,
-        RunStatus::Done => TaskStatus::Done,
-    }
 }
 
 fn weighted_run_action() -> impl Strategy<Value = RunAction> {

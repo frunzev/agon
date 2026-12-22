@@ -14,10 +14,7 @@ import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
 import 'file_property_inputs.dart';
-
-const Key _repositoryKey = ValueKey<String>('repository');
-const Key _branchKey = ValueKey<String>('branch');
-const double _pickerHeight = 10;
+import 'support/sized_file_pickers.dart';
 
 List<Repository> _randomRepositories(Random random) {
   final int count = 1 + random.nextInt(4);
@@ -61,6 +58,10 @@ Widget _buildRealPickers(Random random) {
     ),
     branch: random.nextBool() ? null : _randomBranchPicker(random),
   );
+}
+
+double _randomPickersWidth(Random random) {
+  return randomWidth(random, least: narrowestWidth, most: widestWidth);
 }
 
 void main() {
@@ -121,11 +122,7 @@ void main() {
     final Random random = seededRandom(100205);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final double width = randomWidth(
-        random,
-        least: narrowestWidth,
-        most: widestWidth,
-      );
+      final double width = _randomPickersWidth(random);
       final List<Repository> repositories = _randomRepositories(random);
       await pumpScrollableAtWidth(
         tester,
@@ -137,13 +134,13 @@ void main() {
             onChosen: (String address) {},
           ),
           branch: KeyedSubtree(
-            key: _branchKey,
+            key: branchPickerKey,
             child: _randomBranchPicker(random),
           ),
         ),
       );
 
-      final Rect branch = tester.getRect(find.byKey(_branchKey));
+      final Rect branch = tester.getRect(find.byKey(branchPickerKey));
       final Rect repository = tester.getRect(find.byType(RepositoryPicker));
 
       expect(branch.right, closeTo(width, 0.01));
@@ -158,25 +155,14 @@ void main() {
     final Random random = seededRandom(100206);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final double width = randomWidth(
-        random,
-        least: narrowestWidth,
-        most: widestWidth,
-      );
-      await pumpScrollableAtWidth(
+      final double width = _randomPickersWidth(random);
+      await pumpSizedFilePickers(
         tester,
         width: width,
-        child: FilePickers(
-          repository: SizedBox(
-            key: _repositoryKey,
-            width: random.nextDouble() * width / 2,
-            height: _pickerHeight,
-          ),
-          branch: const SizedBox(key: _branchKey, height: _pickerHeight),
-        ),
+        repositoryWidth: random.nextDouble() * width / 2,
       );
-      final Rect repository = tester.getRect(find.byKey(_repositoryKey));
-      final Rect branch = tester.getRect(find.byKey(_branchKey));
+      final Rect repository = tester.getRect(find.byKey(repositoryPickerKey));
+      final Rect branch = tester.getRect(find.byKey(branchPickerKey));
 
       expect(repository.left, closeTo(0, 0.01));
       expect(repository.top, closeTo(branch.top, 0.01));
@@ -190,27 +176,23 @@ void main() {
     final Random random = seededRandom(100207);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final double width = randomWidth(
-        random,
-        least: narrowestWidth,
-        most: widestWidth,
-      );
+      final double width = _randomPickersWidth(random);
       final double repositoryWidth = random.nextDouble() * width / 2;
       await pumpScrollableAtWidth(
         tester,
         width: width,
         child: FilePickers(
           repository: SizedBox(
-            key: _repositoryKey,
+            key: repositoryPickerKey,
             width: repositoryWidth,
-            height: _pickerHeight,
+            height: sizedPickerHeight,
           ),
           branch: null,
         ),
       );
 
       expect(
-        tester.getSize(find.byKey(_repositoryKey)).width,
+        tester.getSize(find.byKey(repositoryPickerKey)).width,
         closeTo(repositoryWidth, 0.01),
       );
       expect(
@@ -226,28 +208,17 @@ void main() {
     final Random random = seededRandom(100208);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final double width = randomWidth(
-        random,
-        least: narrowestWidth,
-        most: widestWidth,
-      );
-      await pumpScrollableAtWidth(
+      final double width = _randomPickersWidth(random);
+      await pumpSizedFilePickers(
         tester,
         width: width,
-        child: FilePickers(
-          repository: SizedBox(
-            key: _repositoryKey,
-            width: random.nextDouble() * width * 2,
-            height: _pickerHeight,
-          ),
-          branch: const SizedBox(key: _branchKey, height: _pickerHeight),
-        ),
+        repositoryWidth: random.nextDouble() * width * 2,
       );
-      final Rect branch = tester.getRect(find.byKey(_branchKey));
+      final Rect branch = tester.getRect(find.byKey(branchPickerKey));
 
       expect(branch.right, closeTo(width, 0.01));
       expect(
-        tester.getRect(find.byKey(_repositoryKey)).right,
+        tester.getRect(find.byKey(repositoryPickerKey)).right,
         lessThanOrEqualTo(width - AppSpacing.space3 + 0.01),
       );
     }

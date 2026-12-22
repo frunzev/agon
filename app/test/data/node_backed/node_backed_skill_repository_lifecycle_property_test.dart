@@ -7,24 +7,32 @@ import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 
+import '../../support/random_app_server_refusals.dart';
 import '../../support/random_inputs.dart';
 import '../fakes/support/notification_counter.dart';
+import 'support/listing_refusals.dart';
+import 'support/random_refusal_matchers.dart';
+import 'support/random_workspace_switches.dart';
 import 'support/runner_repository_rig.dart' show openWorkspacelessRepository;
 import 'support/simulated_node_replies.dart';
 import 'support/skill_repository_rig.dart';
 
 const String _typePrefix = 'test_node_backed_skill_repository';
 const int _iterations = 30;
-const List<int> _refusalStatuses = <int>[400, 403, 404, 409, 503];
 
 void _ignoreChange() {}
 
 void _disposeSkillsOnly(SkillRig rig) {
   rig.skills.removeListener(rig.notifications.record);
   rig.skills.dispose();
+}
+
+Future<SkillRig> _openLoadedSkillRig(Random random) async {
+  final SkillRig rig = await openSkillRig(random);
+  await rig.skills.load();
+  return rig;
 }
 
 void main() {
@@ -36,8 +44,11 @@ void main() {
       final SkillRig rig = await openSkillRig(random);
       _disposeSkillsOnly(rig);
 
-      await rig.workspaces.switchWorkspace(pickOne(random, rig.workspaceIds));
-      await pumpEventQueue();
+      await switchToRandomWorkspace(
+        random,
+        workspaces: rig.workspaces,
+        workspaceIds: rig.workspaceIds,
+      );
 
       expect(rig.node.countCommands(listSkillsCommand), 0);
       rig.workspaces.dispose();
@@ -53,8 +64,11 @@ void main() {
       rig.workspaces.addListener(counter.record);
       _disposeSkillsOnly(rig);
 
-      await rig.workspaces.switchWorkspace(pickOne(random, rig.workspaceIds));
-      await pumpEventQueue();
+      await switchToRandomWorkspace(
+        random,
+        workspaces: rig.workspaces,
+        workspaceIds: rig.workspaceIds,
+      );
 
       expect(counter.count, 1);
       rig.workspaces.dispose();
@@ -79,8 +93,7 @@ void main() {
     final Random random = seededRandom(81324);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final SkillRig rig = await openSkillRig(random);
-      await rig.skills.load();
+      final SkillRig rig = await _openLoadedSkillRig(random);
       final WorkspaceId target = pickOne(random, rig.workspaceIds);
       rig.node.catalog.addSkill(workspaceId: target.value, name: 'new-$i');
 
@@ -121,22 +134,16 @@ void main() {
     final Random random = seededRandom(81326);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final SkillRig rig = await openSkillRig(random);
-      await rig.skills.load();
+      final SkillRig rig = await _openLoadedSkillRig(random);
       final List<Skill> before = rig.skills.listSkills();
-      final List<Object> escaped = <Object>[];
 
       rig.node.refusal = 'the node is down ${randomText(random)}';
 
-      runZonedGuarded(
-        () => unawaited(
-          rig.workspaces.switchWorkspace(pickOne(random, rig.workspaceIds)),
-        ),
-        (Object problem, StackTrace _) => escaped.add(problem),
+      await expectRandomSwitchEscapesNothing(
+        random,
+        workspaces: rig.workspaces,
+        workspaceIds: rig.workspaceIds,
       );
-      await pumpEventQueue();
-
-      expect(escaped, isEmpty);
       expect(identical(rig.skills.listSkills(), before), isTrue);
       rig.node.refusal = null;
       closeSkillRig(rig);
@@ -181,10 +188,11 @@ void main() {
       final SkillRig rig = await openSkillRig(random);
 
       for (int step = 0; step < 4; step += 1) {
-        await rig.workspaces.switchWorkspace(
-          pickOne(random, rig.workspaceIds),
+        await switchToRandomWorkspace(
+          random,
+          workspaces: rig.workspaces,
+          workspaceIds: rig.workspaceIds,
         );
-        await pumpEventQueue();
 
         expect(listShownSkillIds(rig), listNodeSkillIdsHere(rig));
       }
@@ -198,29 +206,15 @@ void main() {
     final Random random = seededRandom(81329);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final SkillRig rig = await openSkillRig(random);
-      await rig.skills.load();
+      final SkillRig rig = await _openLoadedSkillRig(random);
       final List<Skill> before = rig.skills.listSkills();
       final int notified = rig.notifications.count;
-      final int status = pickOne(random, _refusalStatuses);
-      final String reason = 'refused ${randomText(random)}';
-      rig.node.refusal = 'the app server answered $status: $reason';
+      final RandomRefusal refusal = randomListingRefusal(random);
+      rig.node.refusal = refusal.nodeMessage;
 
       await expectLater(
         rig.skills.load(),
-        throwsA(
-          isA<AppServerRefusal>()
-              .having(
-                (AppServerRefusal error) => error.status,
-                'status',
-                status,
-              )
-              .having(
-                (AppServerRefusal error) => error.message,
-                'message',
-                reason,
-              ),
-        ),
+        throwsA(matchesRandomRefusal(refusal)),
       );
 
       expect(identical(rig.skills.listSkills(), before), isTrue);

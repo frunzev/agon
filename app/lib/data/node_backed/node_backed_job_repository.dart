@@ -1,14 +1,10 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
-import 'package:agent_orchestration/bridge/codecs/schedule_values.dart'
-    as node;
 import 'package:agent_orchestration/bridge/codecs/task_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/task_views.dart' as node;
-import 'package:agent_orchestration/bridge/commands/deletion_commands.dart'
-    as node;
-import 'package:agent_orchestration/bridge/commands/task_commands.dart'
-    as node;
+import 'package:agent_orchestration/bridge/commands/deletion_commands.dart';
+import 'package:agent_orchestration/bridge/commands/task_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -80,12 +76,12 @@ final class NodeBackedJobRepository extends ChangeNotifier
 
   @override
   Future<Task> createJob(JobDraft draft) async {
-    final node.CreateJobCommand command = node.CreateJobCommand(
+    final CreateJobCommand command = CreateJobCommand(
       task: mapTaskDraftToNode(
         draft: draft.task,
         workspaceId: _workspaceRepository.currentWorkspace().id,
       ),
-      schedule: _mapScheduleToNode(draft.schedule),
+      schedule: _convertScheduleToUtc(draft.schedule),
     );
     final node.Task created = await executeNodeCommand(_channel, command);
 
@@ -95,13 +91,13 @@ final class NodeBackedJobRepository extends ChangeNotifier
 
   @override
   Future<Task> updateJob(TaskId jobId, JobDraft draft) async {
-    final node.UpdateJobCommand command = node.UpdateJobCommand(
+    final UpdateJobCommand command = UpdateJobCommand(
       taskId: jobId,
       task: mapTaskDraftToNode(
         draft: draft.task,
         workspaceId: _workspaceRepository.currentWorkspace().id,
       ),
-      schedule: _mapScheduleToNode(draft.schedule),
+      schedule: _convertScheduleToUtc(draft.schedule),
     );
     final node.Task updated = await executeNodeCommand(_channel, command);
 
@@ -112,7 +108,7 @@ final class NodeBackedJobRepository extends ChangeNotifier
   @override
   Future<void> deleteJob(TaskId jobId) async {
     findJob(jobId);
-    await executeNodeCommand(_channel, node.DeleteTaskCommand(taskId: jobId));
+    await executeNodeCommand(_channel, DeleteTaskCommand(taskId: jobId));
     await load();
   }
 
@@ -137,16 +133,14 @@ final class NodeBackedJobRepository extends ChangeNotifier
     return List<Task>.unmodifiable(jobs);
   }
 
-  node.Schedule _mapScheduleToNode(Schedule localSchedule) {
-    final Schedule utcSchedule = convertScheduleToUtc(
+  Schedule _convertScheduleToUtc(Schedule localSchedule) {
+    return convertScheduleToUtc(
       localSchedule,
       utcOffset: _clock.now().timeZoneOffset,
     );
-    return mapScheduleToNode(utcSchedule);
   }
 
-  Task _mapJobFromNode(node.Task wireJob) {
-    final Task utcJob = mapTaskFromNode(wireJob);
+  Task _mapJobFromNode(Task utcJob) {
     final Schedule? utcSchedule = utcJob.schedule;
     if (utcSchedule == null) {
       throw StateError(

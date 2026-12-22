@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/library_values.dart';
+import 'package:agent_orchestration/bridge/codecs/skill_content_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart';
 import 'package:agent_orchestration/bridge/commands/library_commands.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -136,19 +137,21 @@ ModelledCommand _buildListSkills(Random random) {
 ModelledCommand _buildCreateSkill(Random random) {
   final WorkspaceId workspaceId = WorkspaceId(randomHostileText(random));
   final _SkillFields fields = _randomSkillFields(random);
-  final Scope scope = Scope.fromJson(fields.scopeJson);
+  final Scope scope = decodeScope(fields.scopeJson);
   final SkillUsage usage = SkillUsage.decode(fields.usageName);
   final SkillImprovement improvement = SkillImprovement.decode(
     fields.improvementName,
   );
   final CreateSkillCommand command = CreateSkillCommand(
     workspaceId: workspaceId,
-    skillName: fields.skillName,
-    summary: fields.summary,
-    instructions: fields.instructions,
-    scope: scope,
-    usage: usage,
-    improvement: improvement,
+    content: SkillContent(
+      skillName: fields.skillName,
+      summary: fields.summary,
+      instructions: fields.instructions,
+      scope: scope,
+      usage: usage,
+      improvement: improvement,
+    ),
   );
   return (
     command: command,
@@ -163,12 +166,12 @@ ModelledCommand _buildCreateSkill(Random random) {
     ],
     keptFields: <Object?>[
       command.workspaceId,
-      command.skillName,
-      command.summary,
-      command.instructions,
-      command.scope,
-      command.usage,
-      command.improvement,
+      command.content.skillName,
+      command.content.summary,
+      command.content.instructions,
+      command.content.scope,
+      command.content.usage,
+      command.content.improvement,
     ],
     expectedArguments: <String, Object?>{
       'workspace_id': workspaceId.value,
@@ -186,7 +189,7 @@ ModelledCommand _buildUpdateSkill(Random random) {
   final WorkspaceId workspaceId = WorkspaceId(randomHostileText(random));
   final SkillId skillId = SkillId(randomHostileText(random));
   final _SkillFields fields = _randomSkillFields(random);
-  final Scope scope = Scope.fromJson(fields.scopeJson);
+  final Scope scope = decodeScope(fields.scopeJson);
   final SkillUsage usage = SkillUsage.decode(fields.usageName);
   final SkillImprovement improvement = SkillImprovement.decode(
     fields.improvementName,
@@ -194,12 +197,14 @@ ModelledCommand _buildUpdateSkill(Random random) {
   final UpdateSkillCommand command = UpdateSkillCommand(
     workspaceId: workspaceId,
     skillId: skillId,
-    skillName: fields.skillName,
-    summary: fields.summary,
-    instructions: fields.instructions,
-    scope: scope,
-    usage: usage,
-    improvement: improvement,
+    content: SkillContent(
+      skillName: fields.skillName,
+      summary: fields.summary,
+      instructions: fields.instructions,
+      scope: scope,
+      usage: usage,
+      improvement: improvement,
+    ),
   );
   return (
     command: command,
@@ -216,12 +221,12 @@ ModelledCommand _buildUpdateSkill(Random random) {
     keptFields: <Object?>[
       command.workspaceId,
       command.skillId,
-      command.skillName,
-      command.summary,
-      command.instructions,
-      command.scope,
-      command.usage,
-      command.improvement,
+      command.content.skillName,
+      command.content.summary,
+      command.content.instructions,
+      command.content.scope,
+      command.content.usage,
+      command.content.improvement,
     ],
     expectedArguments: <String, Object?>{
       'workspace_id': workspaceId.value,

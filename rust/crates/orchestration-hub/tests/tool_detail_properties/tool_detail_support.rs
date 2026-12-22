@@ -1,14 +1,12 @@
-use std::path::Path;
-
 use orchestration_core::tool_activity::ToolCall;
 use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_event::{AgentEvent, ToolAnswer, ToolUse};
-use orchestration_hub::agent_output::AgentOutputReader;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::claude_lines::assistant_line;
 use crate::claude_tool_results::user_line;
+pub use crate::hub_files_and_terminal_properties::whole_output::read_events;
 
 pub const TASK_FOLDER: &str = "/workspace";
 pub const MAXIMUM_INPUT_CHARACTERS: usize = 16_000;
@@ -17,19 +15,6 @@ pub const MAXIMUM_OUTPUT_CHARACTERS: usize = 4_000;
 pub const UNKNOWN_TOOL_FAILURE: &str = "the tool failed";
 const SHORTENED_MARKER: char = '…';
 const LONGEST_REPEAT_COUNT: usize = 2_600;
-
-pub fn read_events(agent: AgentKind, lines: &[String]) -> Vec<AgentEvent> {
-    let task_folder = Path::new(TASK_FOLDER);
-    let mut reader = AgentOutputReader::new(agent, task_folder);
-    let mut agent_events = Vec::new();
-    for line in lines {
-        let (next_reader, line_events) = reader.read_line(line);
-        reader = next_reader;
-        agent_events.extend(line_events);
-    }
-    agent_events.extend(reader.read_end_of_output());
-    agent_events
-}
 
 pub fn read_single_claude_call(
     line: String,

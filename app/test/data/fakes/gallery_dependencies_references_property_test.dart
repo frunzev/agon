@@ -97,18 +97,11 @@ void main() {
     for (final ApprovalRequest request
         in dependencies.approvalRepository.listApprovals()) {
       dependencies.deviceRepository.findDevice(request.requestedBy);
-      final SignedDecision? decision = request.decision;
-      if (decision != null) {
-        dependencies.deviceRepository.findDevice(decision.decidedBy);
-      }
       final ApprovalAction action = request.action;
       if (action is SignWorkflowAction) {
         final WorkflowChange? change = dependencies.workflowRepository
             .findPendingChange(action.workflowId);
         expect(change, isNotNull, reason: action.workflowId.value);
-      }
-      if (action is ImproveSkillAction) {
-        dependencies.skillRepository.findSkill(action.skillId);
       }
       final RunId? runId = request.runId;
       if (runId != null) {

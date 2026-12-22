@@ -20,7 +20,7 @@ Future<double> _pumpNote(
   await pumpScrollableAtWidth(
     tester,
     width: width,
-    child: EmptyFolderNote(folder: 'folder', depth: depth, message: message),
+    child: EmptyFolderNote(depth: depth, message: message),
   );
   return width;
 }

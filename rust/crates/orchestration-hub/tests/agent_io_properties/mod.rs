@@ -8,3 +8,4 @@ mod log_text_properties;
 mod parser_differential_properties;
 mod reader_properties;
 mod speech_properties;
+pub(crate) mod unicode_blank_text;

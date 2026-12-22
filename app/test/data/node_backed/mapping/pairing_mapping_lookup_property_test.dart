@@ -56,6 +56,13 @@ node.JoiningDevice _joiningWith(
   return node.JoiningDevice.fromJson(joiningJson);
 }
 
+List<node.DeviceView> _randomDeviceViews(Random random) {
+  return <node.DeviceView>[
+    for (final Object? json in randomListOf(random, randomDeviceViewJson))
+      node.DeviceView.fromJson(json),
+  ];
+}
+
 void main() {
   test('test_map_pairing_request_from_node_property_roles_and_key_kinds_'
       'map_one_to_one', () {
@@ -72,7 +79,7 @@ void main() {
         roles.add(request.role);
         keyKinds.add(request.keyKind);
 
-        expect(mapDeviceRoleToNode(request.role), role);
+        expect(request.role, role);
         expect(request.keyKind.name, keyKind.name);
       }
     }
@@ -235,10 +242,7 @@ void main() {
   test('test_find_device_name_property_ignores_the_order_of_devices', () {
     final Random random = seededRandom(72209);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<node.DeviceView> devices = <node.DeviceView>[
-        for (final Object? json in randomListOf(random, randomDeviceViewJson))
-          node.DeviceView.fromJson(json),
-      ];
+      final List<node.DeviceView> devices = _randomDeviceViews(random);
       final List<node.DeviceView> shuffled = List<node.DeviceView>.of(devices);
       shuffled.shuffle(random);
 
@@ -255,10 +259,7 @@ void main() {
   test('test_find_device_name_property_missing_device_names_the_id', () {
     final Random random = seededRandom(72210);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<node.DeviceView> devices = <node.DeviceView>[
-        for (final Object? json in randomListOf(random, randomDeviceViewJson))
-          node.DeviceView.fromJson(json),
-      ];
+      final List<node.DeviceView> devices = _randomDeviceViews(random);
       final DeviceId missingId = DeviceId('missing-${randomText(random)}');
 
       expect(

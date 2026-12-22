@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc edc79f1ec60e6d87b322ca3e0d3320e79b3b4317925f40829b69f26ef2bd9bbe # shrinks to (tool, field, verb) = ("Edit", "file_path", "Edited"), relative_path = ".."

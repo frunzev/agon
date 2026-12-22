@@ -10,27 +10,72 @@ import '../../support/chat_composer_harness.dart';
 import '../../support/random_inputs.dart';
 import 'support/scripted_message_sends.dart';
 
+typedef _ComposerWithMessage = ({
+  ScriptedMessageSends sends,
+  String typedMessage,
+});
+
+Future<ScriptedMessageSends> _pumpScriptedComposer(
+  WidgetTester tester,
+  Random random,
+) async {
+  final ScriptedMessageSends sends = ScriptedMessageSends();
+  await pumpScriptedComposerAtRandomWidth(
+    tester,
+    random: random,
+    sends: sends,
+  );
+  return sends;
+}
+
+Future<_ComposerWithMessage> _pumpComposerWithRandomMessage(
+  WidgetTester tester,
+  Random random,
+) async {
+  final ScriptedMessageSends sends = await _pumpScriptedComposer(
+    tester,
+    random,
+  );
+  return (sends: sends, typedMessage: randomTypedChatMessage(random));
+}
+
+Future<_ComposerWithMessage> _sendRandomMessageEndingIn(
+  WidgetTester tester,
+  Random random,
+  ActionOutcome outcome,
+) async {
+  final _ComposerWithMessage composer = await _pumpComposerWithRandomMessage(
+    tester,
+    random,
+  );
+  await typeAndSendChatMessage(tester, composer.typedMessage);
+  composer.sends.pending.single.complete(outcome);
+  await tester.pump();
+  return composer;
+}
+
+void _expectSentOnceWithoutProblems(
+  WidgetTester tester,
+  _ComposerWithMessage composer,
+) {
+  expect(tester.takeException(), isNull);
+  expect(composer.sends.sentMessages, <String>[composer.typedMessage.trim()]);
+}
+
 void main() {
   testWidgets('test_clear_sent_message_property_a_refused_send_keeps_the_'
       'typed_text', (WidgetTester tester) async {
     final Random random = seededRandom(94501);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedMessageSends sends = ScriptedMessageSends();
-      await pumpScriptedComposerAtRandomWidth(
+      final _ComposerWithMessage composer = await _sendRandomMessageEndingIn(
         tester,
-        random: random,
-        sends: sends,
+        random,
+        ActionOutcome.refused,
       );
-      final String typedMessage = randomTypedChatMessage(random);
 
-      await typeAndSendChatMessage(tester, typedMessage);
-      sends.pending.single.complete(ActionOutcome.refused);
-      await tester.pump();
-
-      expect(tester.takeException(), isNull);
-      expect(sends.sentMessages, <String>[typedMessage.trim()]);
-      expect(readComposerText(tester), typedMessage);
+      _expectSentOnceWithoutProblems(tester, composer);
+      expect(readComposerText(tester), composer.typedMessage);
       expect(isComposerSendOffered(tester), isTrue);
     }
   });
@@ -40,20 +85,13 @@ void main() {
     final Random random = seededRandom(94502);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedMessageSends sends = ScriptedMessageSends();
-      await pumpScriptedComposerAtRandomWidth(
+      final _ComposerWithMessage composer = await _sendRandomMessageEndingIn(
         tester,
-        random: random,
-        sends: sends,
+        random,
+        ActionOutcome.done,
       );
-      final String typedMessage = randomTypedChatMessage(random);
 
-      await typeAndSendChatMessage(tester, typedMessage);
-      sends.pending.single.complete(ActionOutcome.done);
-      await tester.pump();
-
-      expect(tester.takeException(), isNull);
-      expect(sends.sentMessages, <String>[typedMessage.trim()]);
+      _expectSentOnceWithoutProblems(tester, composer);
       expect(readComposerText(tester), isEmpty);
       expect(readComposerInput(tester).focusNode.hasFocus, isTrue);
     }
@@ -64,13 +102,10 @@ void main() {
     final Random random = seededRandom(94505);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedMessageSends sends = ScriptedMessageSends();
-      await pumpScriptedComposerAtRandomWidth(
-        tester,
-        random: random,
-        sends: sends,
-      );
-      final String typedMessage = randomTypedChatMessage(random);
+      final _ComposerWithMessage composer =
+          await _pumpComposerWithRandomMessage(tester, random);
+      final ScriptedMessageSends sends = composer.sends;
+      final String typedMessage = composer.typedMessage;
       final String nextMessage = '${typedMessage}next ${randomText(random)}';
 
       await typeAndSendChatMessage(tester, typedMessage);
@@ -89,13 +124,10 @@ void main() {
     final Random random = seededRandom(94503);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedMessageSends sends = ScriptedMessageSends();
-      await pumpScriptedComposerAtRandomWidth(
-        tester,
-        random: random,
-        sends: sends,
-      );
-      final String typedMessage = randomTypedChatMessage(random);
+      final _ComposerWithMessage composer =
+          await _pumpComposerWithRandomMessage(tester, random);
+      final ScriptedMessageSends sends = composer.sends;
+      final String typedMessage = composer.typedMessage;
       final int extraTaps = 1 + random.nextInt(3);
 
       await typeAndSendChatMessage(tester, typedMessage);
@@ -117,13 +149,10 @@ void main() {
     final Random random = seededRandom(94504);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedMessageSends sends = ScriptedMessageSends();
-      await pumpScriptedComposerAtRandomWidth(
-        tester,
-        random: random,
-        sends: sends,
-      );
-      final String typedMessage = randomTypedChatMessage(random);
+      final _ComposerWithMessage composer =
+          await _pumpComposerWithRandomMessage(tester, random);
+      final ScriptedMessageSends sends = composer.sends;
+      final String typedMessage = composer.typedMessage;
       final List<Object> escapedProblems = <Object>[];
 
       await runZonedGuarded(() async {
@@ -152,14 +181,11 @@ void main() {
     final Random random = seededRandom(94507);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedMessageSends sends = ScriptedMessageSends();
-      await pumpScriptedComposerAtRandomWidth(
-        tester,
-        random: random,
-        sends: sends,
-      );
+      final _ComposerWithMessage composer =
+          await _pumpComposerWithRandomMessage(tester, random);
+      final ScriptedMessageSends sends = composer.sends;
 
-      await typeAndSendChatMessage(tester, randomTypedChatMessage(random));
+      await typeAndSendChatMessage(tester, composer.typedMessage);
       await tester.pumpWidget(const SizedBox.shrink());
       sends.pending.single.complete(pickOne(random, ActionOutcome.values));
       await tester.pump();
@@ -175,11 +201,9 @@ void main() {
     final Random random = seededRandom(94506);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedMessageSends sends = ScriptedMessageSends();
-      await pumpScriptedComposerAtRandomWidth(
+      final ScriptedMessageSends sends = await _pumpScriptedComposer(
         tester,
-        random: random,
-        sends: sends,
+        random,
       );
       final String blankMessage =
           '${pickOne(random, surroundingBlanks)}'

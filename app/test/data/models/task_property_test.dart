@@ -1,13 +1,11 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/bridge/codecs/task_values.dart' as node;
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../bridge/support/list_copy_properties.dart';
@@ -140,15 +138,6 @@ void main() {
         'release',
         const SpecificRunner(DeviceId('release')),
       ],
-    ),
-  );
-
-  testNodeEnumMappingProperties(
-    const NodeEnumMapping<TaskStatus, node.TaskStatus>(
-      testNamePrefix: 'test_task_status_values_property',
-      choices: TaskStatus.values,
-      nodeChoices: node.TaskStatus.values,
-      mapFromNode: mapTaskStatusFromNode,
     ),
   );
 

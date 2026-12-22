@@ -46,14 +46,12 @@ FakeWorkflowRepository _buildWorkflowRepository({
   );
 }
 
-FakeApprovalRepository _buildApprovalRepository(Clock clock) {
+FakeApprovalRepository _buildApprovalRepository() {
   return FakeApprovalRepository(
     approvals: <ApprovalRequest>[
       ...galleryApprovals,
       galleryDeniedPushApproval,
     ],
-    clock: clock,
-    currentDeviceId: GalleryDeviceIds.airLaptop,
   );
 }
 
@@ -70,9 +68,7 @@ FakeWorkspaceRepository _buildWorkspaceRepository(Clock clock) {
 
 AppDependencies buildGalleryDependencies() {
   final Clock clock = FixedClock(galleryNow);
-  final FakeApprovalRepository approvalRepository = _buildApprovalRepository(
-    clock,
-  );
+  final FakeApprovalRepository approvalRepository = _buildApprovalRepository();
   final FakeWorkspaceRepository workspaceRepository =
       _buildWorkspaceRepository(clock);
   final FakeWorkflowRepository workflowRepository = _buildWorkflowRepository(

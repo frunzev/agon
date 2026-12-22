@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/widgets.dart';
@@ -10,6 +9,7 @@ import 'package:agent_orchestration/screens/shared/person_step_card.dart';
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
+import 'support/held_answer_cards.dart';
 import 'support/person_step_card_harness.dart';
 
 void main() {
@@ -84,22 +84,21 @@ void main() {
     final Random random = seededRandom(111413);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final HeldPersonStepRepository repository = HeldPersonStepRepository();
-      final Completer<void> slowNode = Completer<void>();
-      repository.heldAnswer = slowNode;
-      final PersonStepCard card = buildRandomCard(random, repository);
-      await pumpCard(tester, width: randomCardWidth(random), card: card);
+      final HeldAnswerCard heldCard = await pumpRandomCardWithHeldAnswer(
+        tester,
+        random,
+      );
       await sendWrittenCardAnswer(tester, 'answer $i');
 
       await tester.pumpWidget(const SizedBox.shrink());
-      repository.refusal = random.nextBool()
+      heldCard.repository.refusal = random.nextBool()
           ? PeopleFacingRefusal(randomHostileText(random))
           : null;
-      slowNode.complete();
+      heldCard.slowNode.complete();
       await pumpFrames(tester);
 
       expect(tester.takeException(), isNull);
-      expect(repository.sentAnswers, hasLength(1));
+      expect(heldCard.repository.sentAnswers, hasLength(1));
     }
   });
 

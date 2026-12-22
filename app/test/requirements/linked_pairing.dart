@@ -47,7 +47,6 @@ final class LinkedPairing {
     final DateTime now = clock.now();
     final PairingSession opened = PairingSession(
       code: shownCode,
-      createdAt: now,
       expiresAt: now.add(_linkedPairingLifetime),
       rendezvousProblem: null,
     );

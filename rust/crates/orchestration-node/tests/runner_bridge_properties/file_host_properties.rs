@@ -11,6 +11,9 @@ use crate::runner_bridge_properties::file_host_fixture::{
 use crate::runner_bridge_properties::file_host_steps::{
     ask_raw, own_repository, repository_of,
 };
+use crate::runner_bridge_properties::file_requests::{
+    read_request, refusal_reason,
+};
 use crate::support::test_device::{describe, fail};
 
 const FILE_CASES: u32 = 6;
@@ -33,25 +36,6 @@ fn hostile_path_strategy() -> impl Strategy<Value = (String, &'static str)> {
         Just(("/etc/passwd".to_owned(), ABSOLUTE_PATH)),
         Just(("..".to_owned(), LEAVES_REPOSITORY)),
     ]
-}
-
-fn read_request(
-    branch: &str,
-    path: &str,
-) -> Result<FileRequest, TestCaseError> {
-    let host = file_host().map_err(fail)?;
-    Ok(FileRequest::ReadFile {
-        repository: own_repository(host).map_err(fail)?,
-        branch: branch.to_owned(),
-        path: path.to_owned(),
-    })
-}
-
-fn refusal_reason(message: RunnerMessage) -> Result<String, TestCaseError> {
-    match message {
-        RunnerMessage::Refused { reason } => Ok(reason),
-        other => Err(fail(format!("not refused: {other:?}"))),
-    }
 }
 
 proptest! {

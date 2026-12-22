@@ -17,6 +17,7 @@ import '../../support/list_harness.dart';
 import '../../support/random_inputs.dart';
 import '../support/random_page_windows.dart';
 import 'jobs_scene.dart';
+import 'jobs_screen_pages.dart';
 
 const String _emptyTitle = 'No jobs yet';
 const String _summary = 'Tasks that repeat on a schedule.';
@@ -167,21 +168,14 @@ void main() {
     final Random random = seededRandom(1021505);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildDependenciesWithJobs(
-        randomJobs(random),
-      );
-      await pumpPageInRandomWindow(
+      final JobsPage page = await pumpJobsPage(
         tester,
         random: random,
-        page: buildJobsScreen(
-          dependencies: dependencies,
-          clock: dependencies.clock,
-          navigation: AppNavigation(initialRoute: jobsRoute),
-        ),
+        jobs: randomJobs(random),
       );
 
       double previousTop = double.negativeInfinity;
-      for (final Task job in dependencies.jobRepository.listJobs()) {
+      for (final Task job in page.dependencies.jobRepository.listJobs()) {
         final double top = tester.getTopLeft(find.text(job.title)).dy;
         expect(top, greaterThan(previousTop));
         previousTop = top;
@@ -194,24 +188,17 @@ void main() {
     final Random random = seededRandom(1021507);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildDependenciesWithJobs(
-        randomJobs(random),
-      );
-      await pumpPageInRandomWindow(
+      final JobsPage page = await pumpJobsPage(
         tester,
         random: random,
-        page: buildJobsScreen(
-          dependencies: dependencies,
-          clock: dependencies.clock,
-          navigation: AppNavigation(initialRoute: jobsRoute),
-        ),
+        jobs: randomJobs(random),
       );
 
       final double windowWidth =
           tester.view.physicalSize.width / tester.view.devicePixelRatio;
       final bool isWide = !LayoutSize.forWidth(windowWidth).isCompact;
       final bool showsLabels =
-          isWide && dependencies.jobRepository.listJobs().isNotEmpty;
+          isWide && page.dependencies.jobRepository.listJobs().isNotEmpty;
       for (final String label in _columnLabels) {
         expect(find.text(label), showsLabels ? findsOneWidget : findsNothing);
       }
@@ -223,23 +210,18 @@ void main() {
     final Random random = seededRandom(1021506);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildDependenciesWithJobs(
-        randomJobs(random),
-      );
-      final AppNavigation navigation = AppNavigation(initialRoute: jobsRoute);
-      await pumpPageInRandomWindow(
+      final JobsPage page = await pumpJobsPage(
         tester,
         random: random,
-        page: buildJobsScreen(
-          dependencies: dependencies,
-          clock: dependencies.clock,
-          navigation: navigation,
-        ),
+        jobs: randomJobs(random),
       );
 
       await tapShownText(tester, _newJobLabel);
 
-      expect(navigation.routes, const <AppRoute>[jobsRoute, NewJobRoute()]);
+      expect(page.navigation.routes, const <AppRoute>[
+        jobsRoute,
+        NewJobRoute(),
+      ]);
     }
   });
 }

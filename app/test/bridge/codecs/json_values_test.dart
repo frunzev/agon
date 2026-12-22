@@ -3,12 +3,11 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
-import 'package:agent_orchestration/bridge/codecs/workspace_values.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/arbitrary_json.dart';
 import '../support/node_json_primitives.dart';
-import '../support/random_catalog_json.dart';
+import '../support/random_json_lists.dart';
 
 const int _nanosecondsPerMicrosecond = 1000;
 const int _nanosecondDigits = 9;
@@ -155,16 +154,9 @@ void main() {
     final Random random = seededRandom(4507);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Object?> workspacesJson = randomListOf(
-        random,
-        randomWorkspaceJson,
-      );
-      final List<Workspace> workspaces = decodeList(
-        workspacesJson,
-        Workspace.fromJson,
-      );
+      final DecodedWorkspaceList decoded = decodeRandomWorkspaceList(random);
 
-      expect(encodeList(workspaces), equals(workspacesJson));
+      expect(encodeList(decoded.workspaces), equals(decoded.workspacesJson));
     }
   });
 

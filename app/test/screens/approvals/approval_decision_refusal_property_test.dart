@@ -11,6 +11,7 @@ import 'package:agent_orchestration/shell/app_section.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/arriving_approval_repository.dart';
+import '../../support/gallery_approval_requests.dart';
 import '../../support/list_harness.dart';
 import '../support/refused_action_properties.dart';
 import '../support/refusing_work_repositories.dart';

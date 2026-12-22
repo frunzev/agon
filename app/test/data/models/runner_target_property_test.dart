@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/bridge/codecs/device_values.dart' as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../bridge/support/list_copy_properties.dart';
@@ -33,7 +32,7 @@ List<String> _randomFewLabels(Random random) {
 }
 
 RunnerTarget _roundTripThroughNode(RunnerTarget target) {
-  return mapRunnerTargetFromNode(mapRunnerTargetToNode(target));
+  return node.decodeRunnerTarget(node.encodeRunnerTarget(target));
 }
 
 void main() {
@@ -83,9 +82,6 @@ void main() {
   test('test_any_free_runner_constructor_property_round_trips_the_node', () {
     const RunnerTarget target = AnyFreeRunner();
 
-    final node.RunnerTarget nodeTarget = mapRunnerTargetToNode(target);
-
-    expect(nodeTarget, isA<node.AnyFreeRunner>());
     expect(_roundTripThroughNode(target), target);
   });
 

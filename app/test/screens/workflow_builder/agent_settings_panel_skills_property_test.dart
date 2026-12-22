@@ -42,6 +42,17 @@ TagInputField _readTags(WidgetTester tester) {
   return tester.widget(find.byType(TagInputField));
 }
 
+Skill? _pickSkillOutside(Random random, List<SkillId> skillIds) {
+  final List<Skill> free = <Skill>[
+    for (final Skill skill in gallerySkills)
+      if (!skillIds.contains(skill.id)) skill,
+  ];
+  if (free.isEmpty) {
+    return null;
+  }
+  return pickOne(random, free);
+}
+
 void main() {
   testWidgets('test_build_skills_field_property_tags_name_known_skills', (
     WidgetTester tester,
@@ -102,14 +113,10 @@ void main() {
     final Random random = seededRandom(1162307);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final List<SkillId> skillIds = _randomSkillIds(random);
-      final List<Skill> free = <Skill>[
-        for (final Skill skill in gallerySkills)
-          if (!skillIds.contains(skill.id)) skill,
-      ];
-      if (free.isEmpty) {
+      final Skill? added = _pickSkillOutside(random, skillIds);
+      if (added == null) {
         continue;
       }
-      final Skill added = pickOne(random, free);
       final AgentSettingsScene scene = await _pumpWithSkills(
         tester,
         random,
@@ -224,14 +231,10 @@ void main() {
     final Random random = seededRandom(1162312);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final List<SkillId> skillIds = _randomSkillIds(random);
-      final List<Skill> free = <Skill>[
-        for (final Skill skill in gallerySkills)
-          if (!skillIds.contains(skill.id)) skill,
-      ];
-      if (free.isEmpty) {
+      final Skill? toggled = _pickSkillOutside(random, skillIds);
+      if (toggled == null) {
         continue;
       }
-      final Skill toggled = pickOne(random, free);
       final AgentSettingsScene scene = await _pumpWithSkills(
         tester,
         random,

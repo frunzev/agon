@@ -18,9 +18,7 @@ const AgentLoginStatus _notLoggedIn = AgentLoginStatus(
   containerCredential: null,
 );
 
-typedef _ActionCase = ({AgentPlace place, AgentLoginStatus status});
-
-_ActionCase _randomCaseWithActions(Random random) {
+LoginSectionCase _randomCaseWithActions(Random random) {
   while (true) {
     final AgentPlace place = pickOne(random, AgentPlace.values);
     final AgentLoginStatus status = randomLoginStatus(random);
@@ -34,21 +32,30 @@ _ActionCase _randomCaseWithActions(Random random) {
   }
 }
 
-Future<RecordingAgentLoginRepository> _pumpCase(
+typedef _PumpedAction = ({
+  LoginSectionCase actionCase,
+  RecordingAgentLoginRepository repository,
+  AgentLoginAction action,
+});
+
+Future<_PumpedAction> _pumpRandomAction(
   WidgetTester tester,
   Random random,
-  _ActionCase actionCase,
 ) async {
-  final RecordingAgentLoginRepository repository = buildLoginRepository(
-    actionCase.status,
-  );
-  await pumpLoginSections(
+  final LoginSectionCase actionCase = _randomCaseWithActions(random);
+  final RecordingAgentLoginRepository repository = await pumpLoginSectionCase(
     tester,
     random,
-    places: <AgentPlace>[actionCase.place],
-    repository: repository,
+    actionCase,
   );
-  return repository;
+  final AgentLoginAction action = pickOne(
+    random,
+    chooseAgentLoginActions(
+      place: actionCase.place,
+      status: actionCase.status,
+    ),
+  );
+  return (actionCase: actionCase, repository: repository, action: action);
 }
 
 List<Object?> _describeLoginState(RecordingAgentLoginRepository repository) {
@@ -69,25 +76,15 @@ void main() {
     final Random random = seededRandom(108701);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _ActionCase actionCase = _randomCaseWithActions(random);
-      final RecordingAgentLoginRepository repository = await _pumpCase(
-        tester,
-        random,
-        actionCase,
-      );
-      final List<AgentLoginAction> actions = chooseAgentLoginActions(
-        place: actionCase.place,
-        status: actionCase.status,
-      );
-      final AgentLoginAction action = pickOne(random, actions);
+      final _PumpedAction pumped = await _pumpRandomAction(tester, random);
       final bool opensTerminal =
-          action == AgentLoginAction.logIn ||
-          action == AgentLoginAction.connect;
+          pumped.action == AgentLoginAction.logIn ||
+          pumped.action == AgentLoginAction.connect;
 
-      await tapLoginButton(tester, describeAgentLoginAction(action));
+      await tapLoginButton(tester, describeAgentLoginAction(pumped.action));
 
-      final LoginTerminal? terminal = repository.findTerminal();
-      expect(terminal?.place, opensTerminal ? actionCase.place : null);
+      final LoginTerminal? terminal = pumped.repository.findTerminal();
+      expect(terminal?.place, opensTerminal ? pumped.actionCase.place : null);
       final Matcher panelShown = opensTerminal ? findsOneWidget : findsNothing;
       expect(find.byType(LoginTerminalPanel), panelShown);
     }
@@ -98,8 +95,8 @@ void main() {
     final Random random = seededRandom(108702);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _ActionCase actionCase = _randomCaseWithActions(random);
-      await _pumpCase(tester, random, actionCase);
+      final LoginSectionCase actionCase = _randomCaseWithActions(random);
+      await pumpLoginSectionCase(tester, random, actionCase);
 
       for (final AgentLoginAction action in chooseAgentLoginActions(
         place: actionCase.place,
@@ -125,15 +122,14 @@ void main() {
     final Random random = seededRandom(108703);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AgentLoginStatus status = AgentLoginStatus(
-        claudeLogin: pickOne(random, ClaudeLogin.values),
-        containerCredential: pickOne(random, AgentCredentialKind.values),
-      );
-      final RecordingAgentLoginRepository repository = await _pumpCase(
-        tester,
+      final AgentLoginStatus status = randomStatusWithContainerCredential(
         random,
-        (place: AgentPlace.container, status: status),
       );
+      final RecordingAgentLoginRepository repository =
+          await pumpLoginSectionCase(tester, random, (
+            place: AgentPlace.container,
+            status: status,
+          ));
 
       await tapLoginButton(tester, disconnectLabel);
 
@@ -148,29 +144,17 @@ void main() {
     final Random random = seededRandom(108704);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _ActionCase actionCase = _randomCaseWithActions(random);
-      final RecordingAgentLoginRepository repository = await _pumpCase(
-        tester,
-        random,
-        actionCase,
-      );
-      final AgentLoginAction action = pickOne(
-        random,
-        chooseAgentLoginActions(
-          place: actionCase.place,
-          status: actionCase.status,
-        ),
-      );
-      if (action == AgentLoginAction.useApiKey) {
+      final _PumpedAction pumped = await _pumpRandomAction(tester, random);
+      if (pumped.action == AgentLoginAction.useApiKey) {
         continue;
       }
       final ExplainedRefusal planned = randomExplainedRefusal(random);
-      repository.refusal.problem = planned.problem;
-      final String label = describeAgentLoginAction(action);
+      pumped.repository.refusal.problem = planned.problem;
+      final String label = describeAgentLoginAction(pumped.action);
 
       await tapLoginButton(tester, label);
 
-      final String title = describeAgentLoginTitle(actionCase.place);
+      final String title = describeAgentLoginTitle(pumped.actionCase.place);
       expect(find.text(title), findsWidgets);
       expect(find.text('$label did not work'), findsOneWidget);
       expect(find.text(planned.explanation), findsOneWidget);
@@ -182,26 +166,15 @@ void main() {
     final Random random = seededRandom(108705);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _ActionCase actionCase = _randomCaseWithActions(random);
-      final RecordingAgentLoginRepository repository = await _pumpCase(
-        tester,
-        random,
-        actionCase,
-      );
-      final AgentLoginAction action = pickOne(
-        random,
-        chooseAgentLoginActions(
-          place: actionCase.place,
-          status: actionCase.status,
-        ),
-      );
-      final List<Object?> stateBefore = _describeLoginState(repository);
-      repository.refusal.problem = randomExplainedRefusal(random).problem;
+      final _PumpedAction pumped = await _pumpRandomAction(tester, random);
+      final List<Object?> stateBefore = _describeLoginState(pumped.repository);
+      pumped.repository.refusal.problem = randomExplainedRefusal(random)
+          .problem;
 
-      await tapLoginButton(tester, describeAgentLoginAction(action));
-      repository.refusal.problem = null;
+      await tapLoginButton(tester, describeAgentLoginAction(pumped.action));
+      pumped.repository.refusal.problem = null;
 
-      expect(_describeLoginState(repository), stateBefore);
+      expect(_describeLoginState(pumped.repository), stateBefore);
     }
   });
 
@@ -210,20 +183,23 @@ void main() {
     final Random random = seededRandom(108706);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RecordingAgentLoginRepository repository = await _pumpCase(
-        tester,
-        random,
-        (place: AgentPlace.localProcess, status: _notLoggedIn),
-      );
+      final RecordingAgentLoginRepository repository =
+          await pumpLoginSectionCase(tester, random, (
+            place: AgentPlace.localProcess,
+            status: _notLoggedIn,
+          ));
       await tapLoginButton(tester, logInLabel);
       final String code = 'code-${random.nextInt(100000)}';
       await enterTerminalText(tester, code);
       final Finder send = find.widgetWithText(AppButton, sendLabel);
       await tester.ensureVisible(send);
       await tester.pump();
-      final String? problem = random.nextBool() ? 'stopped $i' : null;
+      if (random.nextBool()) {
+        await repository.stored.failLogin('stopped $i');
+      } else {
+        await repository.stored.finishLogin();
+      }
 
-      repository.stored.endTerminal(problem: problem);
       await tester.tap(send, warnIfMissed: false);
       await pumpFrames(tester);
 

@@ -20,6 +20,7 @@ import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/node_wire_names.dart';
+import '../support/wire_name_sets.dart';
 
 final class _WireNameFamily {
   const _WireNameFamily(this.choices, this.nodeNames);
@@ -57,10 +58,7 @@ const List<_WireNameFamily> _families = <_WireNameFamily>[
 void main() {
   test('test_wire_name_property_every_enum_matches_node_names_exactly', () {
     for (final _WireNameFamily family in _families) {
-      final Set<String> wireNames = <String>{};
-      for (final WireNamed choice in family.choices) {
-        wireNames.add(choice.wireName);
-      }
+      final Set<String> wireNames = collectWireNames(family.choices);
 
       expect(wireNames, equals(family.nodeNames.toSet()));
       expect(wireNames.length, family.choices.length);

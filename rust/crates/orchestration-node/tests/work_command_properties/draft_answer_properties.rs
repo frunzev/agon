@@ -13,6 +13,9 @@ use crate::work_command_properties::draft_desk::{
     DRAFTED_NAME_PATTERN, cancel_draft, drafted_answer, fail_draft,
     start_draft,
 };
+use crate::work_command_properties::finished_drafts::{
+    FinishedDraft, finish_named_draft,
+};
 
 const WORKING: &str = "working";
 const DONE: &str = "done";
@@ -53,11 +56,7 @@ fn test_take_draft_answer_property_working_until_the_run_ends() {
 #[test]
 fn test_take_draft_answer_property_a_done_draft_deletes_its_task() {
     check_on_desk(&DRAFTED_NAME_PATTERN, |desk, name| {
-        let draft = start_draft(desk).map_err(fail)?;
-        desk.finish(&draft, &drafted_answer(&draft, &name))
-            .map_err(fail)?;
-
-        let status = desk.status_reply(&draft);
+        let FinishedDraft { draft, status } = finish_named_draft(desk, &name)?;
 
         prop_assert_eq!(&status["ok"]["state"], DONE);
         prop_assert_eq!(desk.count_task_runs(&draft.task_id), Ok(0));
@@ -102,11 +101,7 @@ fn test_read_draft_answer_property_a_failed_run_gives_its_reason() {
 #[test]
 fn test_read_draft_answer_property_a_done_run_saves_the_answer_unsigned() {
     check_on_desk(&DRAFTED_NAME_PATTERN, |desk, name| {
-        let draft = start_draft(desk).map_err(fail)?;
-        desk.finish(&draft, &drafted_answer(&draft, &name))
-            .map_err(fail)?;
-
-        let status = desk.status_reply(&draft);
+        let FinishedDraft { draft, status } = finish_named_draft(desk, &name)?;
 
         let shown = &status["ok"]["workflow"];
         prop_assert_eq!(&shown["workflow"]["name"], &json!(name));
@@ -119,11 +114,7 @@ fn test_read_draft_answer_property_a_done_run_saves_the_answer_unsigned() {
 #[test]
 fn test_read_draft_answer_property_a_done_run_never_reads_as_cancelled() {
     check_on_desk(&DRAFTED_NAME_PATTERN, |desk, name| {
-        let draft = start_draft(desk).map_err(fail)?;
-        desk.finish(&draft, &drafted_answer(&draft, &name))
-            .map_err(fail)?;
-
-        let status = desk.status_reply(&draft);
+        let status = finish_named_draft(desk, &name)?.status;
 
         prop_assert!(status.get("ok").is_some(), "{}", status);
         prop_assert_ne!(read_reply_problem(&status), CANCELLED_PROBLEM);

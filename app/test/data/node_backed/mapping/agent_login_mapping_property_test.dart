@@ -41,7 +41,7 @@ node.AgentLoginView _randomHostileTerminal(Random random) {
     place: pickOne(random, node.AgentPlace.values),
     command: randomHostileText(random),
     lines: randomHostileTexts(random),
-    state: pickOne(random, node.LoginState.values),
+    state: pickOne(random, node.LoginTerminalState.values),
     problem: random.nextBool() ? null : randomHostileText(random),
   );
 }
@@ -74,7 +74,7 @@ AgentCredentialKind _mapCredentialAlone(node.AgentCredentialKind kind) {
   return credential;
 }
 
-LoginTerminalState _mapLoginStateAlone(node.LoginState state) {
+LoginTerminalState _mapLoginStateAlone(node.LoginTerminalState state) {
   final node.AgentLoginView terminal = node.AgentLoginView(
     place: node.AgentPlace.localProcess,
     command: '',
@@ -100,10 +100,10 @@ Map<String, Object?> _writeStatusAsNodeJson(AgentLoginStatus status) {
 
 Map<String, Object?> _writeTerminalAsNodeJson(LoginTerminal terminal) {
   return <String, Object?>{
-    'place': mapAgentPlaceToNode(terminal.place).wireName,
+    'place': terminal.place.wireName,
     'command': terminal.command,
     'lines': terminal.lines,
-    'state': node.LoginState.values.byName(terminal.state.name).wireName,
+    'state': terminal.state.wireName,
     'problem': terminal.problem,
   };
 }
@@ -132,11 +132,11 @@ void main() {
   );
 
   testEnumMappingFromNodeProperties(
-    const EnumMappingFromNode<node.LoginState, LoginTerminalState>(
+    const EnumMappingFromNode<node.LoginTerminalState, LoginTerminalState>(
       functionName: 'map_login_state',
       seed: 71405,
       rustWireNames: _rustLoginStates,
-      decodeNode: node.LoginState.decode,
+      decodeNode: node.LoginTerminalState.decode,
       modelValues: LoginTerminalState.values,
       mapFromNode: _mapLoginStateAlone,
     ),
@@ -224,7 +224,7 @@ void main() {
       expect(terminal.command, wire.command);
       expect(terminal.lines, orderedEquals(wire.lines));
       expect(terminal.problem, wire.problem);
-      expect(terminal.place, mapAgentPlaceFromNode(wire.place));
+      expect(terminal.place, wire.place);
     }
   });
 
@@ -236,7 +236,7 @@ void main() {
         place: pickOne(random, node.AgentPlace.values),
         command: randomText(random),
         lines: wireLines,
-        state: pickOne(random, node.LoginState.values),
+        state: pickOne(random, node.LoginTerminalState.values),
         problem: null,
       );
       final List<String> linesAtMapping = List<String>.of(wireLines);

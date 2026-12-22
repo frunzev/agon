@@ -4,7 +4,8 @@ use serde_json::{Value, json};
 use crate::device_file_properties::device_folder::{
     DeviceFolder, create_device_folder,
 };
-use crate::support::test_device::{describe, read_success};
+use crate::support::runtime_commands::run_on_runtime;
+use crate::support::test_device::describe;
 use crate::support::test_server::TestServer;
 
 pub const ROLE_NAMES: [&str; 3] = ["client", "runner", "client_and_runner"];
@@ -49,10 +50,7 @@ impl RoleDevice {
     }
 
     pub fn run(&self, command: &Value) -> Result<Value, String> {
-        let reply_text = self.runtime.handle_command(&command.to_string());
-        let reply: Value =
-            serde_json::from_str(&reply_text).map_err(describe)?;
-        read_success(&reply)
+        run_on_runtime(&self.runtime, command)
     }
 
     pub fn list(&self, command_name: &str) -> Result<Vec<Value>, String> {

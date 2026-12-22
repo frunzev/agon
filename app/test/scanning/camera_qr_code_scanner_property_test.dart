@@ -8,6 +8,7 @@ import 'package:agent_orchestration/scanning/camera_qr_code_scanner.dart';
 import 'package:agent_orchestration/scanning/qr_scanner_page.dart';
 
 import '../support/random_inputs.dart';
+import 'support/random_scanner_callers.dart';
 import 'support/scanner_page_scene.dart';
 
 void main() {
@@ -30,11 +31,7 @@ void main() {
     final Random random = seededRandom(96301);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScanRecord record = await pumpScannerCaller(
-        tester,
-        size: randomScannerWindowSize(random),
-        place: pickOne(random, ScannerCallerPlace.values),
-      );
+      final ScanRecord record = await pumpRandomScannerCaller(tester, random);
       final String scannedText = randomScannedText(random);
 
       await openScannerPage(tester);
@@ -71,8 +68,7 @@ void main() {
         ),
         isTrue,
       );
-      await tester.tap(find.text(cancelLabel));
-      await settleRoutes(tester);
+      await cancelScanner(tester);
     }
   });
 
@@ -82,12 +78,7 @@ void main() {
     final Random random = seededRandom(96303);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await pumpScannerCaller(
-        tester,
-        size: randomScannerWindowSize(random),
-        place: pickOne(random, ScannerCallerPlace.values),
-      );
-      await openScannerPage(tester);
+      await openScannerFromRandomCaller(tester, random);
 
       final ModalRoute<Object?>? route = ModalRoute.of(
         tester.element(find.byType(QrScannerPage)),
@@ -95,8 +86,7 @@ void main() {
       expect(route, isA<PageRoute<String>>());
       expect(route!.opaque, isTrue);
       expect(find.text(scanButtonLabel), findsNothing);
-      await tester.tap(find.text(cancelLabel));
-      await settleRoutes(tester);
+      await cancelScanner(tester);
     }
   });
 
@@ -106,17 +96,14 @@ void main() {
     final Random random = seededRandom(96304);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScanRecord record = await pumpScannerCaller(
+      final ScanRecord record = await openScannerFromRandomCaller(
         tester,
-        size: randomScannerWindowSize(random),
-        place: pickOne(random, ScannerCallerPlace.values),
+        random,
       );
-      await openScannerPage(tester);
 
       expect(find.byType(QrScannerPage), findsOneWidget);
       expect(find.text(cameraHint), findsOneWidget);
-      await tester.tap(find.text(cancelLabel));
-      await settleRoutes(tester);
+      await cancelScanner(tester);
       expect(find.byType(QrScannerPage), findsNothing);
       expect(record.results, <String?>[null]);
     }

@@ -2,14 +2,13 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/screens/files/no_runner_text.dart';
 import 'package:agent_orchestration/screens/files/no_runner_view.dart';
-import 'package:agent_orchestration/widgets/mixed_text.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
+import '../task_run/support/run_steps_section_scenes.dart';
 import '../../support/widget_harness.dart';
 
 const String _designTitle = 'No runner with acme/api is online';
@@ -33,7 +32,6 @@ NoRunnerView _randomView(Random random, _TapCounts counts) {
     holders: <RepositoryHolder>[
       for (int index = 0; index < random.nextInt(5); index += 1)
         RepositoryHolder(
-          deviceId: DeviceId('device-$index'),
           name: randomHostileText(random) * (1 + random.nextInt(8)),
           lastSeen: now.subtract(
             Duration(minutes: random.nextInt(_largestMinuteOffset)),
@@ -45,14 +43,6 @@ NoRunnerView _randomView(Random random, _TapCounts counts) {
     onTryAgain: () => counts.tryAgain += 1,
     onSeeRunners: () => counts.seeRunners += 1,
   );
-}
-
-String _joinSegments(List<TextSegment> segments) {
-  final StringBuffer joined = StringBuffer();
-  for (final TextSegment segment in segments) {
-    joined.write(segment.text);
-  }
-  return joined.toString();
 }
 
 void main() {
@@ -71,7 +61,7 @@ void main() {
       await pumpScrollableAtWidth(tester, width: width, child: view);
 
       expect(tester.takeException(), isNull, reason: 'width $width');
-      final String explanation = _joinSegments(
+      final String explanation = joinSegments(
         describeNoRunnerExplanation(
           holders: view.holders,
           repositoryPath: view.repositoryPath,
@@ -131,11 +121,7 @@ void main() {
         width: randomWidth(random, least: narrowestWidth, most: widestWidth),
         child: NoRunnerView(
           holders: <RepositoryHolder>[
-            RepositoryHolder(
-              deviceId: const DeviceId('old'),
-              name: 'old-macbook',
-              lastSeen: now.subtract(age),
-            ),
+            RepositoryHolder(name: 'old-macbook', lastSeen: now.subtract(age)),
           ],
           repositoryPath: 'acme/api',
           now: now,

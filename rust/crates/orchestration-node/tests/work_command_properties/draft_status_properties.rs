@@ -11,8 +11,10 @@ use crate::support::drafting_desk::{DraftingDesk, drafted_workflow_with};
 use crate::support::test_device::{fail, read_text};
 use crate::work_command_properties::agent_desk::check_on_desk;
 use crate::work_command_properties::draft_desk::{
-    DRAFTED_NAME_PATTERN, PLANNING_TASK, drafted_answer, everywhere,
-    fail_draft, start_draft,
+    DRAFTED_NAME_PATTERN, PLANNING_TASK, everywhere, fail_draft, start_draft,
+};
+use crate::work_command_properties::finished_drafts::{
+    FinishedDraft, finish_named_draft,
 };
 use crate::work_command_properties::work_desk::open_work_place;
 
@@ -57,11 +59,7 @@ fn test_list_workflow_names_property_a_name_taken_here_is_refused() {
         let workspace_id = desk.prepared.workspace_id.clone();
         create_named_workflow(desk, &workspace_id, &name, &everywhere())
             .map_err(fail)?;
-        let draft = start_draft(desk).map_err(fail)?;
-        desk.finish(&draft, &drafted_answer(&draft, &name))
-            .map_err(fail)?;
-
-        let status = desk.status_reply(&draft);
+        let FinishedDraft { draft, status } = finish_named_draft(desk, &name)?;
 
         let problem = read_reply_problem(&status);
         prop_assert!(problem.starts_with(NAME_TAKEN_START), "{}", problem);
@@ -87,11 +85,7 @@ fn test_list_workflow_names_property_a_name_taken_elsewhere_is_free() {
             &only_there,
         )
         .map_err(fail)?;
-        let draft = start_draft(desk).map_err(fail)?;
-        desk.finish(&draft, &drafted_answer(&draft, &name))
-            .map_err(fail)?;
-
-        let status = desk.status_reply(&draft);
+        let FinishedDraft { draft, status } = finish_named_draft(desk, &name)?;
 
         prop_assert_eq!(&status["ok"]["state"], "done");
         let listing = find_listing(desk, &draft.workflow_id)
@@ -104,11 +98,7 @@ fn test_list_workflow_names_property_a_name_taken_elsewhere_is_free() {
 #[test]
 fn test_list_workflow_names_property_a_free_name_is_saved_once() {
     check_on_desk(&DRAFTED_NAME_PATTERN, |desk, name| {
-        let draft = start_draft(desk).map_err(fail)?;
-        desk.finish(&draft, &drafted_answer(&draft, &name))
-            .map_err(fail)?;
-
-        let status = desk.status_reply(&draft);
+        let status = finish_named_draft(desk, &name)?.status;
 
         prop_assert_eq!(&status["ok"]["state"], "done");
         let listings = desk.list_workflows().map_err(fail)?;
@@ -126,11 +116,7 @@ fn test_list_workflow_names_property_a_free_name_is_saved_once() {
 #[test]
 fn test_handle_workflow_draft_command_property_done_shows_the_listing() {
     check_on_desk(&DRAFTED_NAME_PATTERN, |desk, name| {
-        let draft = start_draft(desk).map_err(fail)?;
-        desk.finish(&draft, &drafted_answer(&draft, &name))
-            .map_err(fail)?;
-
-        let status = desk.status_reply(&draft);
+        let FinishedDraft { draft, status } = finish_named_draft(desk, &name)?;
 
         let listing = find_listing(desk, &draft.workflow_id);
         prop_assert_eq!(Some(status["ok"]["workflow"].clone()), listing);

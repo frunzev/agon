@@ -5,13 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/random_inputs.dart';
 import 'bound_features.dart';
 import 'gherkin/feature_model.dart';
-import 'gherkin/literal_variation.dart';
 import 'gherkin/requirement_files.dart';
 import 'gherkin/scenario_running.dart';
 import 'gherkin/tag_selection.dart';
 import 'machine_communication_ui_steps.dart';
 import 'machine_communication_ui_world.dart';
 import 'random_runner_literals.dart';
+import 'two_runner_scenarios.dart';
 
 const String _fingerprintScenario =
     'Both machines show the same fingerprint words when pairing';
@@ -59,14 +59,10 @@ void main() {
       _fingerprintScenario,
     );
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<String> names = randomDistinctTexts(
+      final Scenario variedScenario = varyLaptopAndOtherRunner(
         random,
-        count: 2,
-        generateText: randomRunnerName,
-      );
-      final Scenario variedScenario = varyScenarioLiterals(
         scenario,
-        <String, String>{'laptop': names.first, 'home-pc': names.last},
+        otherRunnerLiteral: 'home-pc',
       );
       final List<String> transcriptWords = randomDistinctTexts(
         random,

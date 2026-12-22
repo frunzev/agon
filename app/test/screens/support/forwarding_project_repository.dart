@@ -1,0 +1,47 @@
+import 'package:flutter/foundation.dart';
+
+import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/project.dart';
+import 'package:agent_orchestration/data/repository/project_repository.dart';
+
+abstract class ForwardingProjectRepository implements ProjectRepository {
+  ForwardingProjectRepository({required this.stored});
+
+  final ProjectRepository stored;
+
+  @override
+  void addListener(VoidCallback listener) => stored.addListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) {
+    stored.removeListener(listener);
+  }
+
+  @override
+  List<Project> listProjects(WorkspaceId workspaceId) {
+    return stored.listProjects(workspaceId);
+  }
+
+  @override
+  Project findProject(ProjectId projectId) => stored.findProject(projectId);
+
+  @override
+  Future<Project> createProject(ProjectDraft draft) {
+    return stored.createProject(draft);
+  }
+
+  @override
+  Future<Project> addRepository(ProjectId projectId, Repository repository) {
+    return stored.addRepository(projectId, repository);
+  }
+
+  @override
+  Future<Project> removeRepository(ProjectId projectId, String address) {
+    return stored.removeRepository(projectId, address);
+  }
+
+  @override
+  Future<void> deleteProject(ProjectId projectId) {
+    return stored.deleteProject(projectId);
+  }
+}

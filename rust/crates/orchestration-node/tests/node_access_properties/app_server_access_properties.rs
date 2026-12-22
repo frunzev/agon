@@ -7,6 +7,9 @@ use crate::node_access_properties::access_node::{
     ACCESS_CASES, has_no_app_server, open_node, read_app_server_address,
     remember_address,
 };
+use crate::node_access_properties::node_setup::{
+    open_node_in_new_folder, remember_every_address,
+};
 use crate::support::address_strategies::server_address_strategy;
 use crate::support::test_device::fail;
 
@@ -28,8 +31,7 @@ proptest! {
     fn test_app_server_property_names_the_remembered_address(
         address in server_address_strategy(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
+        let (_data_directory, node) = open_node_in_new_folder()?;
 
         remember_address(&node, &address)?;
 
@@ -41,8 +43,7 @@ proptest! {
     fn test_app_server_property_forgetting_the_device_clears_it(
         address in server_address_strategy(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
+        let (data_directory, node) = open_node_in_new_folder()?;
         remember_address(&node, &address)?;
 
         node.forget_device_records().map_err(fail)?;
@@ -56,8 +57,7 @@ proptest! {
     fn test_connect_to_server_property_keeps_the_given_address(
         address in server_address_strategy(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
+        let (_data_directory, node) = open_node_in_new_folder()?;
 
         let server = node.connect_to_server(&address).map_err(fail)?;
 
@@ -68,8 +68,7 @@ proptest! {
     fn test_connect_to_server_property_remembers_nothing(
         address in server_address_strategy(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
+        let (_data_directory, node) = open_node_in_new_folder()?;
 
         let _server = node.connect_to_server(&address).map_err(fail)?;
 
@@ -83,8 +82,7 @@ proptest! {
         remembered in server_address_strategy(),
         other in server_address_strategy(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
+        let (_data_directory, node) = open_node_in_new_folder()?;
         remember_address(&node, &remembered)?;
 
         let server = node.connect_to_server(&other).map_err(fail)?;
@@ -98,8 +96,7 @@ proptest! {
     fn test_remember_app_server_property_survives_reopening(
         address in server_address_strategy(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
+        let (data_directory, node) = open_node_in_new_folder()?;
         remember_address(&node, &address)?;
         drop(node);
 
@@ -113,12 +110,9 @@ proptest! {
     fn test_remember_app_server_property_the_last_one_wins(
         addresses in vec(server_address_strategy(), 1..MOST_ADDRESSES),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
+        let (_data_directory, node) = open_node_in_new_folder()?;
 
-        for address in &addresses {
-            remember_address(&node, address)?;
-        }
+        remember_every_address(&node, &addresses)?;
 
         let kept = read_app_server_address(&node).map_err(fail)?;
         prop_assert_eq!(Some(&kept), addresses.last());
@@ -128,8 +122,7 @@ proptest! {
     fn test_remember_app_server_property_the_record_parses_back(
         address in server_address_strategy(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
+        let (_data_directory, node) = open_node_in_new_folder()?;
 
         remember_address(&node, &address)?;
 

@@ -11,6 +11,7 @@ import '../support/item_menus.dart';
 import '../support/menu_target_harness.dart';
 import '../support/random_inputs.dart';
 import '../support/widget_harness.dart';
+import 'support/recorded_menu_targets.dart';
 
 void main() {
   testWidgets('test_item_actions_menu_region_build_property_right_click_lists_'
@@ -18,19 +19,17 @@ void main() {
     final Random random = seededRandom(93101);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RecordedChoices choices = <String>[];
-      final List<ItemAction> actions = buildRandomActions(
-        random,
-        choices,
-        leastCount: 1,
-      );
-      await pumpMenuTarget(
+      final TargetPlatform platform = pickOne(random, <TargetPlatform>[
+        desktopPlatform,
+        phonePlatform,
+      ]);
+      final (
+        :RecordedChoices choices,
+        :List<ItemAction> actions,
+      ) = await pumpRecordedMenuTarget(
         tester,
-        actions: actions,
-        platform: pickOne(random, <TargetPlatform>[
-          desktopPlatform,
-          phonePlatform,
-        ]),
+        random: random,
+        platform: platform,
       );
 
       await rightClickAt(tester, randomPointInMenuTarget(tester, random));
@@ -47,10 +46,9 @@ void main() {
       final Random random = seededRandom(93102);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final RecordedChoices choices = <String>[];
-        await pumpMenuTarget(
+        final RecordedMenuTarget target = await pumpRecordedMenuTarget(
           tester,
-          actions: buildRandomActions(random, choices, leastCount: 1),
+          random: random,
           platform: desktopPlatform,
         );
 
@@ -61,7 +59,7 @@ void main() {
         await pumpFrames(tester);
 
         expect(findMenuEntries(), findsNothing);
-        expect(choices, isEmpty);
+        expect(target.choices, isEmpty);
       }
     },
   );
@@ -100,15 +98,12 @@ void main() {
       final Random random = seededRandom(93104);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final RecordedChoices choices = <String>[];
-        final List<ItemAction> actions = buildRandomActions(
-          random,
-          choices,
-          leastCount: 1,
-        );
-        await pumpMenuTarget(
+        final (
+          :RecordedChoices choices,
+          :List<ItemAction> actions,
+        ) = await pumpRecordedMenuTarget(
           tester,
-          actions: actions,
+          random: random,
           platform: phonePlatform,
         );
 

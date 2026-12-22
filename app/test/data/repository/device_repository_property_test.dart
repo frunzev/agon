@@ -151,17 +151,16 @@ void main() {
           random,
           world.implementations,
         );
-        for (int index = 0; index < outcomes.length; index += 1) {
-          final Device? changed = outcomes[index].changed;
-          if (changed == null) {
-            continue;
-          }
-          final DeviceRepository repository =
-              world.implementations[index].repository;
+        for (final (
+              :String name,
+              :Device changed,
+              :DeviceRepository repository,
+            )
+            in listChangedDevices(outcomes, world)) {
           expect(
             projectDevice(repository.findDevice(changed.id)),
             projectDevice(changed),
-            reason: outcomes[index].name,
+            reason: name,
           );
         }
       }

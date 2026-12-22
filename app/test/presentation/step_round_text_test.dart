@@ -7,6 +7,7 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/step_round_text.dart';
 
+import '../support/loop_connections.dart';
 import '../support/random_branching_workflows.dart';
 import '../support/random_inputs.dart';
 
@@ -55,10 +56,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final Workflow workflow = randomBranchingWorkflow(random);
-      final List<AgentConnection> loops = <AgentConnection>[
-        for (final AgentConnection connection in workflow.connections)
-          if (connection.isLoop) connection,
-      ];
+      final List<AgentConnection> loops = listLoopConnections(workflow);
       if (loops.isEmpty) {
         continue;
       }

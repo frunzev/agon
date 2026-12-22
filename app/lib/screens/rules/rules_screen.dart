@@ -6,9 +6,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
-import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/repository/rule_repository.dart';
-import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/presentation/scope_text.dart';
@@ -16,8 +14,7 @@ import 'package:agent_orchestration/screens/rules.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/shared/deletion_prompts.dart';
 import 'package:agent_orchestration/screens/shared/item_actions.dart';
-import 'package:agent_orchestration/screens/shared/scope_catalog_lookup.dart';
-import 'package:agent_orchestration/shell/app_navigation.dart';
+import 'package:agent_orchestration/screens/shared/scoped_library_screen.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
@@ -35,33 +32,22 @@ import 'package:agent_orchestration/widgets/split_layout.dart';
 
 typedef RuleSwitch = Future<Rule> Function(RuleId ruleId);
 
-class RulesScreen extends StatelessWidget {
+class RulesScreen extends ScopedLibraryScreen {
   const RulesScreen({
     required this.ruleRepository,
-    required this.workspaceRepository,
-    required this.projectRepository,
-    required this.navigation,
+    required super.workspaceRepository,
+    required super.projectRepository,
+    required super.navigation,
     super.key,
   });
 
   final RuleRepository ruleRepository;
-  final WorkspaceRepository workspaceRepository;
-  final ProjectRepository projectRepository;
-  final AppNavigation navigation;
 
   @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Listenable.merge(<Listenable>[
-        ruleRepository,
-        workspaceRepository,
-        projectRepository,
-      ]),
-      builder: _buildPage,
-    );
-  }
+  List<Listenable> get watchedRepositories => <Listenable>[ruleRepository];
 
-  Widget _buildPage(BuildContext context, Widget? _) {
+  @override
+  Widget buildPage(BuildContext context, ScopeCatalog catalog) {
     final List<Rule> rules = ruleRepository.listRules();
 
     if (rules.isEmpty) {
@@ -79,10 +65,6 @@ class RulesScreen extends StatelessWidget {
       );
     }
 
-    final ScopeCatalog catalog = collectScopeCatalog(
-      workspaceRepository: workspaceRepository,
-      projectRepository: projectRepository,
-    );
     final Workspace workspace = workspaceRepository.currentWorkspace();
     final List<Project> projects = projectRepository.listProjects(
       workspace.id,

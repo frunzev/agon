@@ -11,6 +11,7 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/builder_connection_drags.dart';
 import '../../support/builder_harness.dart';
 import '../../support/form_finders.dart';
 
@@ -55,19 +56,13 @@ void main() {
       dependencies: dependencies,
     );
     final Workflow before = readPipeline(dependencies);
-    final AgentConnection backendToIos = AgentConnection(
-      from: findAgentNamed(before, 'backend').id,
-      to: findAgentNamed(before, 'ios').id,
-      condition: null,
-      roundLimit: null,
-    );
 
-    await dragBetween(
+    await expectDragConnectsAgents(
       tester,
-      start: tester.getRect(findDiagramNode('backend')).bottomCenter,
-      end: tester.getCenter(findDiagramNode('ios')),
+      dependencies,
+      fromName: 'backend',
+      toName: 'ios',
     );
-    expect(readPipeline(dependencies).connections, contains(backendToIos));
 
     await dragBetween(
       tester,

@@ -2,6 +2,7 @@ use orchestration_node::node_runtime::NodeRuntime;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
+use crate::runtime_replies::send_command;
 use crate::test_device::{describe, read_text};
 use crate::test_server::TestServer;
 
@@ -44,8 +45,7 @@ impl FeaturelessNode {
     }
 
     pub fn send(&self, command: &Value) -> Value {
-        let reply_text = self.runtime.handle_command(&command.to_string());
-        serde_json::from_str(&reply_text).unwrap_or(Value::Null)
+        send_command(&self.runtime, command)
     }
 
     pub fn run(&self, command: &Value) -> Result<Value, String> {

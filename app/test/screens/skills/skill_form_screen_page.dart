@@ -1,46 +1,30 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
-import 'package:agent_orchestration/data/repository/skill_repository.dart';
 import 'package:agent_orchestration/screens/skills/skill_form_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 
 import '../../support/app_harness.dart';
+import '../support/forwarding_library_repositories.dart';
 import '../support/random_page_windows.dart';
 
 const SectionRoute skillsSectionRoute = SectionRoute(AppSection.skills);
 
-final class HeldSkillRepository implements SkillRepository {
-  HeldSkillRepository({required this.stored});
+final class HeldSkillRepository extends ForwardingSkillRepository {
+  HeldSkillRepository({required super.stored});
 
-  final SkillRepository stored;
   Completer<void>? heldSave;
   Completer<void>? heldUndo;
   int saveCount = 0;
   int undoCount = 0;
-
-  @override
-  void addListener(VoidCallback listener) => stored.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) {
-    stored.removeListener(listener);
-  }
-
-  @override
-  List<Skill> listSkills() => stored.listSkills();
-
-  @override
-  Skill findSkill(SkillId skillId) => stored.findSkill(skillId);
 
   @override
   Future<Skill> createSkill(SkillDraft draft) async {
@@ -53,9 +37,6 @@ final class HeldSkillRepository implements SkillRepository {
     await _waitForRelease();
     return await stored.updateSkill(skillId, draft);
   }
-
-  @override
-  Future<void> deleteSkill(SkillId skillId) => stored.deleteSkill(skillId);
 
   @override
   Future<Skill> undoLatestAgentChange(SkillId skillId) async {
@@ -78,12 +59,10 @@ final class HeldSkillRepository implements SkillRepository {
 
 final class SkillFormScreenPage {
   const SkillFormScreenPage({
-    required this.dependencies,
     required this.navigation,
     required this.skillRepository,
   });
 
-  final AppDependencies dependencies;
   final AppNavigation navigation;
   final HeldSkillRepository skillRepository;
 }
@@ -134,7 +113,6 @@ Future<SkillFormScreenPage> pumpSkillFormScreen(
     ),
   );
   return SkillFormScreenPage(
-    dependencies: dependencies,
     navigation: navigation,
     skillRepository: skillRepository,
   );

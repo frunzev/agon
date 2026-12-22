@@ -11,8 +11,8 @@ import 'package:agent_orchestration/widgets/mixed_text.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/form_finders.dart';
+import '../../support/fresh_app_pumps.dart';
 import '../../support/random_inputs.dart';
-import '../../support/widget_harness.dart';
 
 const String _openLabel = 'Open the dialog';
 const String _cannotBeUndoneNote = "This can't be undone.";
@@ -69,15 +69,10 @@ Future<_DialogLauncher> _openRandomDialog(
   Random random,
 ) async {
   final _DialogLauncher launcher = _DialogLauncher(_randomDialog(random));
-  final double width = randomWidth(
-    random,
-    least: narrowestWidth,
-    most: widestWidth,
-  );
-  useViewSize(tester, Size(width, desktopHeight));
-  await tester.pumpWidget(const SizedBox.shrink());
-  await tester.pumpWidget(
-    wrapInApp(launcher.build(), platform: platformMeantByWidth(width)),
+  await pumpInFreshAppAtRandomWidth(
+    tester,
+    random: random,
+    child: launcher.build(),
   );
   await tapVisible(tester, find.text(_openLabel));
   await pumpFrames(tester);

@@ -38,15 +38,33 @@ List<AppRoute> _randomStackWithRecordRoot(Random random) {
   return stack.sublist(1);
 }
 
+typedef _MissingPageCase = ({
+  List<AppRoute> stack,
+  AppNavigation navigation,
+  AppRoute missing,
+});
+
+Iterable<_MissingPageCase> _generateMissingPageCases(Random random) sync* {
+  for (int i = 0; i < propertyIterations; i += 1) {
+    final List<AppRoute> stack = _randomStackWithRecordRoot(random);
+    final AppNavigation navigation = openFormStack(randomFormStack(random));
+    navigation.restoreRoutes(stack);
+    final AppRoute missing = _pickMissingPage(random, stack);
+
+    yield (stack: stack, navigation: navigation, missing: missing);
+  }
+}
+
 void main() {
   test('test_close_missing_record_page_property_drops_it_and_above', () {
     final Random random = seededRandom(5310501);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<AppRoute> stack = _randomStackWithRecordRoot(random);
-      final AppNavigation navigation = openFormStack(randomFormStack(random));
-      navigation.restoreRoutes(stack);
-      final AppRoute missing = _pickMissingPage(random, stack);
+    for (final _MissingPageCase missingCase in _generateMissingPageCases(
+      random,
+    )) {
+      final List<AppRoute> stack = missingCase.stack;
+      final AppNavigation navigation = missingCase.navigation;
+      final AppRoute missing = missingCase.missing;
 
       navigation.closeMissingRecordPage(missing);
 
@@ -63,11 +81,11 @@ void main() {
   test('test_close_missing_record_page_property_closing_twice_is_once', () {
     final Random random = seededRandom(5310502);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<AppRoute> stack = _randomStackWithRecordRoot(random);
-      final AppNavigation navigation = openFormStack(randomFormStack(random));
-      navigation.restoreRoutes(stack);
-      final AppRoute missing = _pickMissingPage(random, stack);
+    for (final _MissingPageCase missingCase in _generateMissingPageCases(
+      random,
+    )) {
+      final AppNavigation navigation = missingCase.navigation;
+      final AppRoute missing = missingCase.missing;
       navigation.closeMissingRecordPage(missing);
       final List<AppRoute> closedOnce = navigation.routes;
       final NotificationCounter counter = listenForNotifications(navigation);
@@ -82,11 +100,12 @@ void main() {
   test('test_close_missing_record_page_property_notifies_only_on_change', () {
     final Random random = seededRandom(5310503);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<AppRoute> stack = _randomStackWithRecordRoot(random);
-      final AppNavigation navigation = openFormStack(randomFormStack(random));
-      navigation.restoreRoutes(stack);
-      final AppRoute missing = _pickMissingPage(random, stack);
+    for (final _MissingPageCase missingCase in _generateMissingPageCases(
+      random,
+    )) {
+      final List<AppRoute> stack = missingCase.stack;
+      final AppNavigation navigation = missingCase.navigation;
+      final AppRoute missing = missingCase.missing;
       final NotificationCounter counter = listenForNotifications(navigation);
 
       navigation.closeMissingRecordPage(missing);

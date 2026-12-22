@@ -41,6 +41,26 @@ bool _hasForwardCycle(Workflow workflow) {
   return visited != workflow.agents.length;
 }
 
+Future<Workflow> _connectForwardThenDrawBack(
+  WidgetTester tester,
+  Random random,
+) async {
+  final List<WorkflowAgent> agents = await openManualSceneWithAgents(
+    tester,
+    random,
+  );
+  await connectManualSteps(
+    tester,
+    plainConnection(agents.first.id, agents.last.id),
+  );
+  final Workflow beforeDrawingBack = readManualWorkflow(tester);
+  await connectManualSteps(
+    tester,
+    plainConnection(agents.last.id, agents.first.id),
+  );
+  return beforeDrawingBack;
+}
+
 void main() {
   testWidgets('test_manual_workflow_screen_connect_agents_property_random_'
       'drawings_never_close_a_forward_cycle', (WidgetTester tester) async {
@@ -103,19 +123,9 @@ void main() {
     final Random random = seededRandom(1221103);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<WorkflowAgent> agents = await openManualSceneWithAgents(
+      final Workflow before = await _connectForwardThenDrawBack(
         tester,
         random,
-      );
-      await connectManualSteps(
-        tester,
-        plainConnection(agents.first.id, agents.last.id),
-      );
-      final Workflow before = readManualWorkflow(tester);
-
-      await connectManualSteps(
-        tester,
-        plainConnection(agents.last.id, agents.first.id),
       );
 
       expect(readManualDiagram(tester).selection, isA<DrawnLoop>());
@@ -173,18 +183,9 @@ void main() {
     final Random random = seededRandom(1221106);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<WorkflowAgent> agents = await openManualSceneWithAgents(
+      final Workflow before = await _connectForwardThenDrawBack(
         tester,
         random,
-      );
-      await connectManualSteps(
-        tester,
-        plainConnection(agents.first.id, agents.last.id),
-      );
-      final Workflow before = readManualWorkflow(tester);
-      await connectManualSteps(
-        tester,
-        plainConnection(agents.last.id, agents.first.id),
       );
 
       tester.widget<NewLoopPanel>(find.byType(NewLoopPanel)).onCancelled();

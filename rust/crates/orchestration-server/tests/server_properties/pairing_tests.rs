@@ -10,12 +10,13 @@ use proptest::prelude::*;
 use crate::fixtures::{create_account, identity_from_seed, registration_for};
 use crate::pairing_fixtures::{
     APPROVER_NONCE, JOINER_NONCE, approval_for, approve_path, approve_session,
-    commitment_for, join_session, read_join_status, reveal_approver_nonce,
-    send_join, start_pairing,
+    commitment_for, join_session, read_join_status, send_join, start_pairing,
+};
+use crate::started_pairing::{
+    JOINING_NAME, StartedPairing, join_and_reveal, joining_registration,
+    start_runner_pairing,
 };
 use crate::test_client::{TestServer, block_on};
-
-const JOINING_SEED: u8 = 4;
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(16))]
@@ -26,17 +27,16 @@ proptest! {
     ) {
         let test = TestServer::start();
         let statuses = block_on(async {
-            let account = create_account(&test).await;
-            let session = start_pairing(&test, &account).await;
-            let joining = identity_from_seed(JOINING_SEED);
-            let registration =
-                registration_for(&joining, "mac-mini", DeviceRole::Runner);
-            join_session(&test, &session.code, registration.clone()).await;
-            reveal_approver_nonce(
+            let StartedPairing {
+                account,
+                session,
+                registration,
+            } = start_runner_pairing(&test).await;
+            join_and_reveal(
                 &test,
                 &account,
                 &session.code,
-                &APPROVER_NONCE,
+                registration.clone(),
             )
             .await;
             let approval =
@@ -63,11 +63,11 @@ proptest! {
     ) {
         let test = TestServer::start();
         let (approve_status, join_status) = block_on(async {
-            let account = create_account(&test).await;
-            let session = start_pairing(&test, &account).await;
-            let joining = identity_from_seed(JOINING_SEED);
-            let registration =
-                registration_for(&joining, "mac-mini", DeviceRole::Runner);
+            let StartedPairing {
+                account,
+                session,
+                registration,
+            } = start_runner_pairing(&test).await;
             let accepted =
                 join_session(&test, &session.code, registration.clone()).await;
             test.clock.advance(
@@ -97,9 +97,7 @@ proptest! {
             test.clock.advance(
                 PAIRING_SESSION_LIFETIME + TimeDelta::seconds(extra_seconds),
             );
-            let joining = identity_from_seed(JOINING_SEED);
-            let registration =
-                registration_for(&joining, "mac-mini", DeviceRole::Runner);
+            let registration = joining_registration();
             send_join(&test, &session.code, registration).await.status
         });
 
@@ -116,7 +114,7 @@ proptest! {
             let account = create_account(&test).await;
             let session = start_pairing(&test, &account).await;
             let registration =
-                registration_for(&joining, "mac-mini", DeviceRole::Runner);
+                registration_for(&joining, JOINING_NAME, DeviceRole::Runner);
             let accepted =
                 join_session(&test, &session.code, registration).await;
             (accepted, account, session.code)
@@ -155,11 +153,11 @@ fn pairing_codes_are_shown_in_two_groups_of_three() {
 fn joining_device_waits_then_receives_its_account() {
     let test = TestServer::start();
     let (waiting, view, approved) = block_on(async {
-        let account = create_account(&test).await;
-        let session = start_pairing(&test, &account).await;
-        let joining = identity_from_seed(JOINING_SEED);
-        let registration =
-            registration_for(&joining, "mac-mini", DeviceRole::Runner);
+        let StartedPairing {
+            account,
+            session,
+            registration,
+        } = start_runner_pairing(&test).await;
         let typed_code = session.code.replace('-', " ").to_lowercase();
         let accepted =
             join_session(&test, &typed_code, registration.clone()).await;
@@ -182,7 +180,7 @@ fn joining_device_waits_then_receives_its_account() {
         }
     );
     let joining_device = view.joining.expect("the join is visible");
-    assert_eq!(joining_device.name, "mac-mini");
+    assert_eq!(joining_device.name, JOINING_NAME);
     assert_eq!(joining_device.joiner_nonce, Some(JOINER_NONCE.to_vec()));
     assert_eq!(joining_device.approver_nonce, None);
     let JoinStatus::Approved {
@@ -193,7 +191,7 @@ fn joining_device_waits_then_receives_its_account() {
         panic!("the join is approved, not {approved:?}");
     };
     assert_eq!(approver_nonce, APPROVER_NONCE.to_vec());
-    assert_eq!(account.device.name, "mac-mini");
+    assert_eq!(account.device.name, JOINING_NAME);
     assert_eq!(account.workspaces.len(), 1);
     assert_eq!(account.sealed_workspace_keys.len(), 1);
 }
@@ -202,11 +200,11 @@ fn joining_device_waits_then_receives_its_account() {
 fn rejected_joins_report_rejection() {
     let test = TestServer::start();
     let status = block_on(async {
-        let account = create_account(&test).await;
-        let session = start_pairing(&test, &account).await;
-        let joining = identity_from_seed(JOINING_SEED);
-        let registration =
-            registration_for(&joining, "mac-mini", DeviceRole::Runner);
+        let StartedPairing {
+            account,
+            session,
+            registration,
+        } = start_runner_pairing(&test).await;
         let accepted = join_session(&test, &session.code, registration).await;
         let reject_path = format!("/pairing/sessions/{}/reject", session.code);
         let reject_response =

@@ -7,12 +7,9 @@ import 'package:agent_orchestration/bridge/codecs/server_group_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
-import 'package:agent_orchestration/bridge/commands/account_commands.dart'
-    as node;
-import 'package:agent_orchestration/bridge/commands/deletion_commands.dart'
-    as node;
-import 'package:agent_orchestration/bridge/commands/device_commands.dart'
-    as node;
+import 'package:agent_orchestration/bridge/commands/account_commands.dart';
+import 'package:agent_orchestration/bridge/commands/deletion_commands.dart';
+import 'package:agent_orchestration/bridge/commands/device_commands.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/clock.dart';
@@ -27,7 +24,7 @@ import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
-import 'package:agent_orchestration/data/rules/naming.dart';
+import 'package:agent_orchestration/data/rules/trimmed_names.dart';
 import 'package:agent_orchestration/data/workspace_choice_store.dart';
 
 const String _workspaceKind = 'workspace';
@@ -64,7 +61,7 @@ final class NodeBackedWorkspaceRepository extends ChangeNotifier
     final int fetch = _fetches.startFetch();
     final node.StatusView status = await executeNodeCommand(
       _channel,
-      const node.StatusCommand(),
+      const StatusCommand(),
     );
     final List<Workspace> workspaces = await _loadWorkspaces(status);
     final WorkspaceId? rememberedWorkspaceId = await _choiceStore
@@ -124,14 +121,10 @@ final class NodeBackedWorkspaceRepository extends ChangeNotifier
 
   @override
   Future<Workspace> createWorkspace({required String name}) async {
-    final String trimmedName = name.trim();
-    final String? nameProblem = describeNameProblem(trimmedName);
-    if (nameProblem != null) {
-      throw PeopleFacingRefusal(nameProblem);
-    }
+    final String trimmedName = requireValidTrimmedName(name);
 
     return await _storeWorkspaceFromNode(
-      node.CreateWorkspaceCommand(workspaceName: trimmedName),
+      CreateWorkspaceCommand(workspaceName: trimmedName),
     );
   }
 
@@ -141,17 +134,14 @@ final class NodeBackedWorkspaceRepository extends ChangeNotifier
     required List<String> patterns,
   }) {
     return _storeWorkspaceFromNode(
-      node.SetProtectedFilesCommand(
-        workspaceId: workspaceId,
-        patterns: patterns,
-      ),
+      SetProtectedFilesCommand(workspaceId: workspaceId, patterns: patterns),
     );
   }
 
   @override
   Future<Workspace> resetProtectedFiles(WorkspaceId workspaceId) {
     return _storeWorkspaceFromNode(
-      node.ResetProtectedFilesCommand(workspaceId: workspaceId),
+      ResetProtectedFilesCommand(workspaceId: workspaceId),
     );
   }
 
@@ -163,9 +153,9 @@ final class NodeBackedWorkspaceRepository extends ChangeNotifier
     final Workspace known = _findWorkspace(workspaceId);
 
     return await _storeWorkspaceFromNode(
-      node.ChangeWorkspaceApprovalPolicyCommand(
+      ChangeWorkspaceApprovalPolicyCommand(
         workspaceId: known.id,
-        approvalPolicy: mapApprovalPolicyToNode(approvalPolicy),
+        approvalPolicy: approvalPolicy,
       ),
     );
   }
@@ -202,7 +192,7 @@ final class NodeBackedWorkspaceRepository extends ChangeNotifier
     final int change = _fetches.startLocalChange();
     await executeNodeCommand(
       _channel,
-      node.DeleteWorkspaceCommand(workspaceId: workspaceId),
+      DeleteWorkspaceCommand(workspaceId: workspaceId),
     );
 
     _fetches.finishLocalChange(change, reloadWhenOvertaken: load);
@@ -236,7 +226,7 @@ final class NodeBackedWorkspaceRepository extends ChangeNotifier
     final int change = _fetches.startLocalChange();
     final node.ServerHealthView health = await executeNodeCommand(
       _channel,
-      const node.RetryServerCommand(),
+      const RetryServerCommand(),
     );
     final AppServerStatus next = applyServerHealthFromNode(previous, health);
 
@@ -259,12 +249,12 @@ final class NodeBackedWorkspaceRepository extends ChangeNotifier
 
   @override
   Future<AppServerGroup> startServerBackup() {
-    return _changeServerBackup(const node.StartServerBackupCommand());
+    return _changeServerBackup(const StartServerBackupCommand());
   }
 
   @override
   Future<AppServerGroup> stopServerBackup() {
-    return _changeServerBackup(const node.StopServerBackupCommand());
+    return _changeServerBackup(const StopServerBackupCommand());
   }
 
   Future<AppServerGroup> _changeServerBackup(
@@ -290,7 +280,7 @@ final class NodeBackedWorkspaceRepository extends ChangeNotifier
 
     final List<node.WorkspaceView> views = await executeNodeCommand(
       _channel,
-      const node.ListWorkspacesCommand(),
+      const ListWorkspacesCommand(),
     );
     return List<Workspace>.unmodifiable(<Workspace>[
       for (final node.WorkspaceView view in views)

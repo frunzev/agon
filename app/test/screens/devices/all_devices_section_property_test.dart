@@ -12,6 +12,7 @@ import 'package:agent_orchestration/presentation/device_data_text.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/random_devices_checks.dart';
 import 'support/random_devices_page.dart';
 
 const String _revokeLabel = 'Revoke';
@@ -21,8 +22,6 @@ const String _partSeparator = ' · ';
 const String _sharedNote =
     'Shared by all your workspaces. Pair once, revoke once. Clients and '
     'runners keep no copy of the workspace data.';
-
-typedef _DeviceRowCheck = void Function(_DeviceRow deviceRow);
 
 final class _DeviceRow {
   const _DeviceRow({
@@ -72,34 +71,26 @@ String _describeLineByModel(Device device, DeviceId thisDeviceId) {
   return '$kindLine$_partSeparator${names.join(', ')}';
 }
 
+_DeviceRow _buildDeviceRow(AppDependencies dependencies, Device device) {
+  return _DeviceRow(
+    device: device,
+    row: findSectionRow(allDevicesSectionTitle, device.id),
+    dependencies: dependencies,
+  );
+}
+
 Future<void> _checkEveryDeviceRow(
   WidgetTester tester, {
   required int seed,
-  required _DeviceRowCheck check,
+  required ShownRowCheck<_DeviceRow> check,
 }) async {
-  final Random random = seededRandom(seed);
-
-  for (int i = 0; i < widgetPropertyIterations; i += 1) {
-    final AppDependencies dependencies = buildRandomDevicesDependencies(
-      random,
-    );
-    await pumpCompactDevicesPage(
-      tester,
-      random: random,
-      dependencies: dependencies,
-    );
-    expect(tester.takeException(), isNull);
-
-    for (final Device device in _listLiveDevices(dependencies)) {
-      check(
-        _DeviceRow(
-          device: device,
-          row: findSectionRow(allDevicesSectionTitle, device.id),
-          dependencies: dependencies,
-        ),
-      );
-    }
-  }
+  await checkEveryShownRow<_DeviceRow>(
+    tester,
+    seed: seed,
+    listShown: _listLiveDevices,
+    buildRow: _buildDeviceRow,
+    check: check,
+  );
 }
 
 void main() {

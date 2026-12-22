@@ -1,18 +1,17 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/screens/task_form/submit_refusal.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
 import '../../support/rule_title_white_space_table.dart';
 import '../new_items/draft_record_fields.dart';
+import '../support/held_form_saves.dart';
 import '../support/planned_refusal.dart';
 import 'rule_form_probe.dart';
 
@@ -44,13 +43,17 @@ List<Object?> _describeDraft(RuleDraft draft) {
   );
 }
 
-List<VoidCallback?> _readButtonCallbacks(WidgetTester tester) {
-  return <VoidCallback?>[
-    for (final AppButton button in tester.widgetList<AppButton>(
-      find.byType(AppButton),
-    ))
-      button.onPressed,
-  ];
+typedef _HeldRuleSave = ({RuleFormProbe probe, Completer<void> pending});
+
+Future<_HeldRuleSave> _pumpTitledFormHoldingSave(
+  WidgetTester tester,
+  Random random,
+  RuleTitleWhiteSpaceTable table,
+) async {
+  final RuleFormProbe probe = await _pumpTitledForm(tester, random, table);
+  final Completer<void> pending = Completer<void>();
+  probe.pendingSave = pending;
+  return (probe: probe, pending: pending);
 }
 
 void main() {
@@ -122,20 +125,20 @@ void main() {
     final Random random = seededRandom(107404);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RuleFormProbe probe = await _pumpTitledForm(tester, random, table);
-      final Completer<void> pending = Completer<void>();
-      probe.pendingSave = pending;
-      final Finder save = findRuleFormButton(ruleSubmitLabel);
+      final _HeldRuleSave held = await _pumpTitledFormHoldingSave(
+        tester,
+        random,
+        table,
+      );
       await tester.pump(settleTime);
-      await tester.ensureVisible(save);
-      await tester.pump();
 
-      await tester.tap(save);
-      await tester.tap(save);
-      pending.complete();
-      await tester.pump();
+      await doubleTapSaveWhileHeld(
+        tester,
+        saveButton: findRuleFormButton(ruleSubmitLabel),
+        heldSave: held.pending,
+      );
 
-      expect(probe.submitted, hasLength(1));
+      expect(held.probe.submitted, hasLength(1));
     }
   });
 
@@ -145,17 +148,15 @@ void main() {
     final Random random = seededRandom(107405);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RuleFormProbe probe = await _pumpTitledForm(tester, random, table);
-      final Completer<void> pending = Completer<void>();
-      probe.pendingSave = pending;
+      final _HeldRuleSave held = await _pumpTitledFormHoldingSave(
+        tester,
+        random,
+        table,
+      );
 
       await submitRuleForm(tester);
-      final List<VoidCallback?> whileSaving = _readButtonCallbacks(tester);
-      pending.complete();
-      await tester.pump();
 
-      expect(whileSaving, everyElement(isNull));
-      expect(_readButtonCallbacks(tester), everyElement(isNotNull));
+      await expectButtonsWaitForHeldSave(tester, held.pending);
     }
   });
 

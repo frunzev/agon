@@ -13,7 +13,8 @@ import 'package:agent_orchestration/screens/workflows/workflow_text.dart';
 import '../../support/random_inputs.dart';
 import '../node_backed/support/simulated_workflow_node.dart';
 import '../node_backed/support/workflow_repository_harness.dart';
-import 'support/refusals.dart';
+import 'support/twin_refusals.dart';
+import 'support/twin_step_sequences.dart';
 import 'support/workflow_inputs.dart';
 
 const int _sequenceIterations = 30;
@@ -141,36 +142,44 @@ Future<Object?> _applyStep(WorkflowRepository target, _PlannedStep step) {
   };
 }
 
-Future<void> _checkAgreement({
-  required _Operation focus,
-  required int seed,
-}) async {
-  final Random random = seededRandom(seed);
+Future<void> _runStepOnBoth(
+  Random random,
+  _Pair pair,
+  _Operation focus,
+) async {
+  final _PlannedStep step = _planStep(random, pair, focus);
 
-  for (int i = 0; i < _sequenceIterations; i += 1) {
-    final _Pair pair = await _buildPair(random);
-    final int stepCount = 1 + random.nextInt(_longestSequence);
+  await expectBothRefuseAlike<WorkflowRepository>(
+    apply: (WorkflowRepository target) async => await _applyStep(target, step),
+    fake: pair.fake,
+    nodeBacked: pair.nodeBacked,
+    isRefusal: _isWorkflowRefusal,
+    reason: '$step',
+  );
+  expect(
+    _describeListing(pair.fake),
+    orderedEquals(_describeListing(pair.nodeBacked)),
+    reason: '$step',
+  );
+}
 
-    for (int stepIndex = 0; stepIndex < stepCount; stepIndex += 1) {
-      final _PlannedStep step = _planStep(random, pair, focus);
-      final bool isFakeRefused = await isRefused(
-        () async => await _applyStep(pair.fake, step),
-        isRefusal: _isWorkflowRefusal,
-      );
-      final bool isNodeRefused = await isRefused(
-        () async => await _applyStep(pair.nodeBacked, step),
-        isRefusal: _isWorkflowRefusal,
-      );
+void _disposeNodeBacked(Random random, _Pair pair) {
+  pair.nodeBacked.dispose();
+}
 
-      expect(isFakeRefused, isNodeRefused, reason: '$step');
-      expect(
-        _describeListing(pair.fake),
-        orderedEquals(_describeListing(pair.nodeBacked)),
-        reason: '$step',
-      );
-    }
-    pair.nodeBacked.dispose();
-  }
+const TwinSequences<_Pair> _sequences = TwinSequences<_Pair>(
+  sequenceCount: _sequenceIterations,
+  longestSequence: _longestSequence,
+  buildPair: _buildPair,
+);
+
+Future<void> _checkAgreement({required _Operation focus, required int seed}) {
+  return _sequences.runThenCheck(
+    seed: seed,
+    runStep: (Random random, _Pair pair) =>
+        _runStepOnBoth(random, pair, focus),
+    checkAfterSequence: _disposeNodeBacked,
+  );
 }
 
 void main() {

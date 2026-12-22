@@ -16,6 +16,7 @@ import '../../support/list_harness.dart';
 import '../../support/random_inputs.dart';
 import '../support/random_page_windows.dart';
 import 'jobs_scene.dart';
+import 'jobs_screen_pages.dart';
 
 const String _newJobLabel = 'New job';
 
@@ -138,18 +139,7 @@ void main() {
     final Random random = seededRandom(1021604);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildDependenciesWithJobs(
-        randomJobs(random),
-      );
-      await pumpPageInRandomWindow(
-        tester,
-        random: random,
-        page: buildJobsScreen(
-          dependencies: dependencies,
-          clock: dependencies.clock,
-          navigation: AppNavigation(initialRoute: jobsRoute),
-        ),
-      );
+      await pumpJobsPage(tester, random: random, jobs: randomJobs(random));
 
       final AppButton button = tester.widget(
         find.widgetWithText(AppButton, _newJobLabel),
@@ -164,25 +154,17 @@ void main() {
     final Random random = seededRandom(1021605);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildDependenciesWithJobs(
-        randomJobs(random),
-      );
-      final int jobCount = dependencies.jobRepository.listJobs().length;
-      final AppNavigation navigation = AppNavigation(initialRoute: jobsRoute);
-      await pumpPageInRandomWindow(
+      final JobsPage page = await pumpJobsPage(
         tester,
         random: random,
-        page: buildJobsScreen(
-          dependencies: dependencies,
-          clock: dependencies.clock,
-          navigation: navigation,
-        ),
+        jobs: randomJobs(random),
       );
+      final int jobCount = page.dependencies.jobRepository.listJobs().length;
 
       await tapShownText(tester, _newJobLabel);
 
-      expect(navigation.currentRoute, isNot(isA<EditJobRoute>()));
-      expect(dependencies.jobRepository.listJobs(), hasLength(jobCount));
+      expect(page.navigation.currentRoute, isNot(isA<EditJobRoute>()));
+      expect(page.dependencies.jobRepository.listJobs(), hasLength(jobCount));
     }
   });
 }

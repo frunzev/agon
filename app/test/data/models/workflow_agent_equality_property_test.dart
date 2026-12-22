@@ -41,7 +41,7 @@ WorkflowAgent _randomCloseAgent(Random random) {
     ]),
     usesAutomaticSkills: _pickMostlyFirst(random, <bool>[true, false]),
     approvalPolicy: _pickMostlyFirst(random, inheritableApprovalPolicies),
-    position: _pickMostlyFirst(random, const <CanvasPosition>[
+    position: _pickMostlyFirst(random, <CanvasPosition>[
       CanvasPosition(horizontal: 0, vertical: 0),
       CanvasPosition(horizontal: 0, vertical: 1),
     ]),
@@ -72,14 +72,14 @@ bool _haveSameAgentFields(WorkflowAgent first, WorkflowAgent second) {
 
 void main() {
   testValueEqualityProperties(
-    const ValueEquality<WorkflowAgent>(
+    ValueEquality<WorkflowAgent>(
       typeName: 'workflow_agent',
       seed: 703711,
       randomValue: _randomCloseAgent,
       copyValue: _copyAgent,
       haveSameFields: _haveSameAgentFields,
       otherKinds: <Object>[
-        WorkflowAgentId('plan'),
+        const WorkflowAgentId('plan'),
         'plan',
         CanvasPosition(horizontal: 0, vertical: 0),
         AgentKind.codex,

@@ -159,31 +159,6 @@ Future<void> _watchingNeverThrowsOrChangesWork(
   expect(describeContractWork(world.implementations.first), before);
 }
 
-Future<void> _fakeWatchCountsBalance(
-  Random random,
-  TaskContractWorld world,
-) async {
-  final RunId runId = RunId(missingWorkKey(random));
-  final int watches = 1 + random.nextInt(_largestWatchSteps);
-  final int stops = random.nextInt(watches + 2);
-
-  for (int watch = 0; watch < watches; watch += 1) {
-    world.fake.watchRun(runId);
-    world.nodeTasks.watchRun(runId);
-  }
-  for (int stop = 0; stop < stops; stop += 1) {
-    world.fake.stopWatchingRun(runId);
-    world.nodeTasks.stopWatchingRun(runId);
-  }
-
-  expect(world.fake.isWatchingRun(runId), stops < watches);
-  for (int stop = stops; stop < watches; stop += 1) {
-    world.fake.stopWatchingRun(runId);
-    world.nodeTasks.stopWatchingRun(runId);
-  }
-  expect(world.fake.isWatchingRun(runId), isFalse);
-}
-
 Future<void> _lastStopTellsTheNode(
   Random random,
   TaskContractWorld world,
@@ -259,13 +234,6 @@ void main() {
     await forEachTaskWorld(86808, _watchingNeverThrowsOrChangesWork);
   });
 
-  test(
-    '${_typePrefix}_watch_run_property_watches_count_until_balanced',
-    () async {
-      await forEachTaskWorld(86809, _fakeWatchCountsBalance);
-    },
-  );
-
   test('${_typePrefix}_stop_watching_run_property_every_implementation_'
       'agrees_on_the_outcome', () async {
     await expectTaskAgreementOn(86810, const <TaskContractAction>[
@@ -273,11 +241,6 @@ void main() {
       TaskContractAction.watchRun,
       TaskContractAction.startTask,
     ]);
-  });
-
-  test('${_typePrefix}_stop_watching_run_property_balanced_stops_end_the_'
-      'watch', () async {
-    await forEachTaskWorld(86811, _fakeWatchCountsBalance);
   });
 
   test('${_typePrefix}_stop_watching_run_property_only_the_last_stop_tells_'

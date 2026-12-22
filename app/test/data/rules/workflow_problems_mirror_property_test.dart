@@ -10,6 +10,7 @@ import 'package:agent_orchestration/data/rules/workflow_problems.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_workflows.dart';
+import '../../support/workflow_graph_changes.dart';
 
 const String _noAgentsProblem = 'Add at least one agent';
 const WorkflowAgentId _unknownAgentId = WorkflowAgentId('unknown-agent');
@@ -34,18 +35,6 @@ List<WorkflowAgent> _insertAgent(
   final List<WorkflowAgent> changed = List<WorkflowAgent>.of(agents);
   changed.insert(random.nextInt(agents.length + 1), inserted);
   return changed;
-}
-
-Workflow _addConnection(
-  Random random,
-  Workflow workflow,
-  AgentConnection added,
-) {
-  final List<AgentConnection> connections = List<AgentConnection>.of(
-    workflow.connections,
-  );
-  connections.insert(random.nextInt(connections.length + 1), added);
-  return workflow.withGraph(agents: workflow.agents, connections: connections);
 }
 
 AgentConnection _randomSelfConnection(Random random, WorkflowAgentId agentId) {
@@ -147,7 +136,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final Workflow workflow = _randomWorkflowWithAgents(random);
       final WorkflowAgent known = pickOne(random, workflow.agents);
-      final Workflow broken = _addConnection(
+      final Workflow broken = insertConnectionAtRandom(
         random,
         workflow,
         _randomUnknownEndConnection(random, known.id),
@@ -168,7 +157,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final Workflow workflow = _randomWorkflowWithAgents(random);
       final WorkflowAgent looped = pickOne(random, workflow.agents);
-      final Workflow broken = _addConnection(
+      final Workflow broken = insertConnectionAtRandom(
         random,
         workflow,
         _randomSelfConnection(random, looped.id),
@@ -249,7 +238,7 @@ void main() {
             condition: random.nextBool() ? randomText(random) : null,
             roundLimit: random.nextBool() ? random.nextInt(20) - 5 : null,
           );
-          hostile = _addConnection(random, hostile, connection);
+          hostile = insertConnectionAtRandom(random, hostile, connection);
         }
         final bool touchesUnknownAgent = hostile.connections.any(
           (AgentConnection connection) =>

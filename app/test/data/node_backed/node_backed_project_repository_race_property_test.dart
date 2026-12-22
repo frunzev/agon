@@ -7,6 +7,7 @@ import 'package:agent_orchestration/data/models/project.dart';
 import '../../support/random_inputs.dart';
 import '../fakes/support/project_inputs.dart';
 import 'support/project_reply_race.dart';
+import 'support/random_race_steps.dart';
 
 const int _raceIterations = 40;
 const int _longestRace = 12;
@@ -86,12 +87,13 @@ Future<void> _expectRaceEndsLikeAReload(
 ) async {
   for (int i = 0; i < _raceIterations; i += 1) {
     final ProjectReplyRace race = await openProjectReplyRace(random);
-    final int stepCount = 1 + random.nextInt(_longestRace);
-
-    for (int step = 0; step < stepCount; step += 1) {
-      _takeStep(random, race, pickOne(random, steps));
-      await pumpEventQueue();
-    }
+    await takeRandomRaceSteps(
+      random,
+      race: race,
+      steps: steps,
+      longestRace: _longestRace,
+      takeStep: _takeStep,
+    );
 
     final List<String> shown = await finishProjectReplyRace(race);
     expect(

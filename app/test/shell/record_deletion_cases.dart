@@ -15,6 +15,7 @@ import 'package:agent_orchestration/shell/app_section.dart';
 
 import '../support/fake_task_work_links.dart';
 import '../support/random_inputs.dart';
+import 'support/other_device_runners.dart';
 
 const String _repositoryAddress = 'github.com/acme/app';
 
@@ -175,13 +176,7 @@ RecordDeletionCase _buildRunnerCase(
   Random random,
   AppDependencies dependencies,
 ) {
-  final DeviceId currentDeviceId = dependencies.deviceRepository
-      .currentDevice()
-      .id;
-  final List<Runner> otherRunners = <Runner>[
-    for (final Runner runner in dependencies.runnerRepository.listRunners())
-      if (runner.deviceId != currentDeviceId) runner,
-  ];
+  final List<Runner> otherRunners = listRunnersOnOtherDevices(dependencies);
   final DeviceId deviceId = pickOne(random, otherRunners).deviceId;
   final WorkspaceId workspaceId = dependencies.workspaceRepository
       .currentWorkspace()

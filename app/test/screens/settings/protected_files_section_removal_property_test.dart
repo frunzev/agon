@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/rules/default_protected_patterns.dart';
 import '../../data/rules/support/protected_pattern_inputs.dart';
 import '../../support/random_inputs.dart';
 import 'support/protected_files_section_harness.dart';
+import 'support/protected_files_section_steps.dart';
 
 const int _rustDefaultPatternCount = 50;
 
@@ -19,12 +20,10 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final List<String> patterns = randomDistinctPatterns(random);
       final int removedIndex = random.nextInt(patterns.length);
-      final FakeWorkspaceRepository repository =
-          await buildRepositoryWithPatterns(patterns);
-      await pumpProtectedFiles(
+      final FakeWorkspaceRepository repository = await pumpSectionWithPatterns(
         tester,
-        width: randomSectionWidth(random),
-        repository: repository,
+        random: random,
+        patterns: patterns,
       );
 
       await tapPatternButton(
@@ -45,12 +44,10 @@ void main() {
     final Random random = seededRandom(310929);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final List<String> patterns = randomDistinctPatterns(random);
-      final FakeWorkspaceRepository repository =
-          await buildRepositoryWithPatterns(patterns);
-      await pumpProtectedFiles(
+      final FakeWorkspaceRepository repository = await pumpSectionWithPatterns(
         tester,
-        width: randomSectionWidth(random),
-        repository: repository,
+        random: random,
+        patterns: patterns,
       );
 
       for (int left = patterns.length; left > 0; left -= 1) {
@@ -73,10 +70,10 @@ void main() {
     final Random random = seededRandom(310930);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final List<String> patterns = randomDistinctPatterns(random);
-      await pumpProtectedFiles(
+      await pumpSectionWithPatterns(
         tester,
-        width: randomSectionWidth(random),
-        repository: await buildRepositoryWithPatterns(patterns),
+        random: random,
+        patterns: patterns,
       );
       final String typed = randomValidPattern(random);
       await typeIntoPatternEntry(tester, typed);
@@ -96,12 +93,10 @@ void main() {
   ) async {
     final Random random = seededRandom(310931);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FakeWorkspaceRepository repository =
-          await buildRepositoryWithPatterns(randomStoredPatterns(random));
-      await pumpProtectedFiles(
+      final FakeWorkspaceRepository repository = await pumpSectionWithPatterns(
         tester,
-        width: randomSectionWidth(random),
-        repository: repository,
+        random: random,
+        patterns: randomStoredPatterns(random),
       );
 
       await tapPatternButton(tester, findPatternButton(resetPatternsLabel));
@@ -121,12 +116,10 @@ void main() {
   ) async {
     final Random random = seededRandom(310932);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FakeWorkspaceRepository repository =
-          await buildRepositoryWithPatterns(randomStoredPatterns(random));
-      await pumpProtectedFiles(
+      final FakeWorkspaceRepository repository = await pumpSectionWithPatterns(
         tester,
-        width: randomSectionWidth(random),
-        repository: repository,
+        random: random,
+        patterns: randomStoredPatterns(random),
       );
       final int resetCount = 1 + random.nextInt(3);
 
@@ -143,12 +136,10 @@ void main() {
   ) async {
     final Random random = seededRandom(310933);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await pumpProtectedFiles(
+      await pumpSectionWithPatterns(
         tester,
-        width: randomSectionWidth(random),
-        repository: await buildRepositoryWithPatterns(
-          randomStoredPatterns(random),
-        ),
+        random: random,
+        patterns: randomStoredPatterns(random),
       );
       final String typed = randomValidPattern(random);
       await typeIntoPatternEntry(tester, typed);

@@ -45,7 +45,6 @@ Run _withSteps(Run base, RunStatus status, List<RunStep> steps) {
     startedBy: base.startedBy,
     startedAt: base.startedAt,
     finishedAt: null,
-    loopRounds: const <LoopRounds>[],
     notes: const <RunNote>[],
   );
 }
@@ -169,6 +168,13 @@ Future<void> _openRun(
   );
 }
 
+List<Runner> _randomOfferingRunners(Random random) {
+  return <Runner>[
+    for (int index = 0; index < random.nextInt(4); index += 1)
+      _randomOfferingRunner(random),
+  ];
+}
+
 void main() {
   test(
     'test_is_waiting_for_place_property_only_unclaimed_runs_nobody_offers',
@@ -177,10 +183,7 @@ void main() {
       for (int i = 0; i < propertyIterations; i += 1) {
         final Run run = _randomRun(random);
         final AgentPlace place = pickOne(random, AgentPlace.values);
-        final List<Runner> runners = <Runner>[
-          for (int index = 0; index < random.nextInt(4); index += 1)
-            _randomOfferingRunner(random),
-        ];
+        final List<Runner> runners = _randomOfferingRunners(random);
 
         final bool isWaiting = isWaitingForPlace(
           run: run,
@@ -199,10 +202,7 @@ void main() {
       final Random random = seededRandom(20302);
       for (int i = 0; i < propertyIterations; i += 1) {
         final AgentPlace place = pickOne(random, AgentPlace.values);
-        final List<Runner> runners = <Runner>[
-          for (int index = 0; index < random.nextInt(4); index += 1)
-            _randomOfferingRunner(random),
-        ];
+        final List<Runner> runners = _randomOfferingRunners(random);
 
         final bool isOffered = isPlaceOffered(place: place, runners: runners);
 

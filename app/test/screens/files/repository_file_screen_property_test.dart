@@ -17,6 +17,20 @@ import 'files_screen_scenarios.dart';
 import 'repository_file_screen_steps.dart';
 
 const String _designCopyPathLabel = 'Copy path';
+
+typedef _UnmountedFileScreen = ({
+  FilePage page,
+  ScreenFileRepository files,
+  RepositoryFileScreen screen,
+});
+
+_UnmountedFileScreen _buildRandomUnmountedFileScreen(Random random) {
+  final FilePage page = randomFilePage(random);
+  final ScreenFileRepository files = page.$1.buildFileRepository();
+  final RepositoryFileScreen screen = buildFilePageScreenFor(page, files);
+  return (page: page, files: files, screen: screen);
+}
+
 void main() {
   test('test_copy_path_label_property_matches_the_design', () {
     expect(copyPathLabel, _designCopyPathLabel);
@@ -29,13 +43,8 @@ void main() {
     final Random random = seededRandom(740001);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final (FilesScreenScenario scenario, RepositoryFileRoute route) =
-          randomFilePage(random);
-      await pumpFilePageAt(
-        tester,
-        page: (scenario, route),
-        size: randomScreenSize(random),
-      );
+      final FilePage page = randomFilePage(random);
+      await pumpFilePageAt(tester, page: page, size: randomScreenSize(random));
 
       final PageHeader header = tester.widget(find.byType(PageHeader));
       expect(header.actions.length, 1);
@@ -50,17 +59,12 @@ void main() {
     final List<Object?> copied = recordClipboardTexts(tester);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final (FilesScreenScenario scenario, RepositoryFileRoute route) =
-          randomFilePage(random);
-      await pumpFilePageAt(
-        tester,
-        page: (scenario, route),
-        size: randomScreenSize(random),
-      );
+      final FilePage page = randomFilePage(random);
+      await pumpFilePageAt(tester, page: page, size: randomScreenSize(random));
       await tester.tap(find.text(copyPathLabel));
       await settleFilesScreen(tester);
 
-      expect(copied.last, route.path);
+      expect(copied.last, page.$2.path);
       expect(copied.length, i + 1);
     }
   });
@@ -113,12 +117,12 @@ void main() {
     final Random random = seededRandom(740005);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FilePage page = randomFilePage(random);
-      final ScreenFileRepository files = page.$1.buildFileRepository();
-      final RepositoryFileScreen screen = buildFilePageScreenFor(page, files);
+      final _UnmountedFileScreen unmounted = _buildRandomUnmountedFileScreen(
+        random,
+      );
 
-      expect(files.askedOperations, isEmpty);
-      expect(screen.navigation.currentRoute, page.$2);
+      expect(unmounted.files.askedOperations, isEmpty);
+      expect(unmounted.screen.navigation.currentRoute, unmounted.page.$2);
     }
   });
 
@@ -126,15 +130,16 @@ void main() {
     final Random random = seededRandom(740006);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FilePage page = randomFilePage(random);
-      final ScreenFileRepository files = page.$1.buildFileRepository();
-      final RepositoryFileScreen screen = buildFilePageScreenFor(page, files);
-      final State<RepositoryFileScreen> first = screen.createState();
-      final State<RepositoryFileScreen> second = screen.createState();
+      final _UnmountedFileScreen unmounted = _buildRandomUnmountedFileScreen(
+        random,
+      );
+      final State<RepositoryFileScreen> first = unmounted.screen.createState();
+      final State<RepositoryFileScreen> second = unmounted.screen
+          .createState();
 
       expect(identical(first, second), isFalse);
       expect(first.mounted, isFalse);
-      expect(files.askedOperations, isEmpty);
+      expect(unmounted.files.askedOperations, isEmpty);
     }
   });
 
@@ -169,11 +174,10 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final FilePage page = randomFilePage(random);
-      final ScreenFileRepository files = page.$1.buildFileRepository();
-      await pumpFilesScreen(
+      final ScreenFileRepository files = await pumpFilePageAt(
         tester,
+        page: page,
         size: randomScreenSize(random),
-        screen: buildFilePageScreenFor(page, files),
       );
       await closeFilesScreen(tester);
       await pumpFilesScreen(

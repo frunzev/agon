@@ -12,6 +12,84 @@ import '../../support/random_inputs.dart';
 import '../support/random_page_windows.dart';
 import 'agent_node_box_scene.dart';
 
+typedef _FilledNodeBoxCheck = Future<void> Function(
+  WidgetTester tester,
+  NodeParts parts,
+);
+
+Future<void> _checkEachFilledNodeBox(
+  WidgetTester tester,
+  Random random,
+  _FilledNodeBoxCheck check,
+) async {
+  for (int i = 0; i < widgetPropertyIterations; i += 1) {
+    final NodeParts parts = await pumpRandomNodeBox(tester, random);
+    if (parts.look == NodeLook.pending) {
+      continue;
+    }
+
+    await check(tester, parts);
+  }
+}
+
+Future<void> _expectSelectedOutlineThicker(
+  WidgetTester tester,
+  NodeParts parts,
+) async {
+  final Border border = readNodeOutline(tester).border! as Border;
+
+  final double expected = parts.look == NodeLook.selected
+      ? AppBorders.selected
+      : AppBorders.thin;
+  expect(border.top.width, expected);
+  expect(border.isUniform, isTrue);
+}
+
+Future<void> _expectRoundedLikePanels(
+  WidgetTester tester,
+  NodeParts parts,
+) async {
+  expect(
+    readNodeOutline(tester).borderRadius,
+    BorderRadius.circular(AppRadii.panel),
+  );
+  expect(
+    tester.getSize(findNodeOutlineBox()),
+    const Size(CanvasMetrics.nodeWidth, CanvasMetrics.nodeHeight),
+  );
+}
+
+Future<void> _expectFillNeverTransparent(
+  WidgetTester tester,
+  NodeParts parts,
+) async {
+  expect(readNodeOutline(tester).color!.a, 1);
+}
+
+Future<void> _expectPortsCenteredOnEdges(
+  WidgetTester tester,
+  NodeParts parts,
+) async {
+  final Rect node = tester.getRect(find.byType(AgentNodeBox));
+  final List<Offset> centers = <Offset>[
+    for (final Element port in findNodePorts().evaluate())
+      tester.getCenter(
+        find.byElementPredicate((Element element) => element == port),
+      ),
+  ];
+
+  expect(centers.length, 2);
+  for (final Offset center in centers) {
+    expect(center.dx, closeTo(node.center.dx, 0.01));
+  }
+  final List<double> heights = <double>[
+    for (final Offset center in centers) center.dy,
+  ]..sort();
+  expect(heights.first, closeTo(node.top, 0.01));
+  expect(heights.last, closeTo(node.bottom, 0.01));
+  expect(nodePortInset * 2 + CanvasMetrics.portExtent, node.width);
+}
+
 void main() {
   testWidgets('test_build_normal_outline_property_people_use_attention', (
     WidgetTester tester,
@@ -84,55 +162,31 @@ void main() {
   testWidgets('test_build_filled_outline_property_selected_is_thicker', (
     WidgetTester tester,
   ) async {
-    final Random random = seededRandom(1161910);
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NodeParts parts = await pumpRandomNodeBox(tester, random);
-      if (parts.look == NodeLook.pending) {
-        continue;
-      }
-      final Border border = readNodeOutline(tester).border! as Border;
-
-      final double expected = parts.look == NodeLook.selected
-          ? AppBorders.selected
-          : AppBorders.thin;
-      expect(border.top.width, expected);
-      expect(border.isUniform, isTrue);
-    }
+    await _checkEachFilledNodeBox(
+      tester,
+      seededRandom(1161910),
+      _expectSelectedOutlineThicker,
+    );
   });
 
   testWidgets('test_build_filled_outline_property_rounded_like_panels', (
     WidgetTester tester,
   ) async {
-    final Random random = seededRandom(1161911);
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NodeParts parts = await pumpRandomNodeBox(tester, random);
-      if (parts.look == NodeLook.pending) {
-        continue;
-      }
-
-      expect(
-        readNodeOutline(tester).borderRadius,
-        BorderRadius.circular(AppRadii.panel),
-      );
-      expect(
-        tester.getSize(findNodeOutlineBox()),
-        const Size(CanvasMetrics.nodeWidth, CanvasMetrics.nodeHeight),
-      );
-    }
+    await _checkEachFilledNodeBox(
+      tester,
+      seededRandom(1161911),
+      _expectRoundedLikePanels,
+    );
   });
 
   testWidgets('test_build_filled_outline_property_fill_never_transparent', (
     WidgetTester tester,
   ) async {
-    final Random random = seededRandom(1161912);
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NodeParts parts = await pumpRandomNodeBox(tester, random);
-      if (parts.look == NodeLook.pending) {
-        continue;
-      }
-
-      expect(readNodeOutline(tester).color!.a, 1);
-    }
+    await _checkEachFilledNodeBox(
+      tester,
+      seededRandom(1161912),
+      _expectFillNeverTransparent,
+    );
   });
 
   testWidgets('test_build_port_property_two_ports_unless_pending', (
@@ -152,29 +206,11 @@ void main() {
   testWidgets('test_build_port_property_ports_centered_on_top_and_bottom', (
     WidgetTester tester,
   ) async {
-    final Random random = seededRandom(1161914);
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NodeParts parts = await pumpRandomNodeBox(tester, random);
-      if (parts.look == NodeLook.pending) {
-        continue;
-      }
-      final Rect node = tester.getRect(find.byType(AgentNodeBox));
-      final List<Offset> centers = <Offset>[
-        for (final Element port in findNodePorts().evaluate())
-          tester.getCenter(find.byElementPredicate((Element e) => e == port)),
-      ];
-
-      expect(centers.length, 2);
-      for (final Offset center in centers) {
-        expect(center.dx, closeTo(node.center.dx, 0.01));
-      }
-      final List<double> heights = <double>[
-        for (final Offset center in centers) center.dy,
-      ]..sort();
-      expect(heights.first, closeTo(node.top, 0.01));
-      expect(heights.last, closeTo(node.bottom, 0.01));
-      expect(nodePortInset * 2 + CanvasMetrics.portExtent, node.width);
-    }
+    await _checkEachFilledNodeBox(
+      tester,
+      seededRandom(1161914),
+      _expectPortsCenteredOnEdges,
+    );
   });
 
   testWidgets('test_build_port_property_selected_ports_use_action_edge', (

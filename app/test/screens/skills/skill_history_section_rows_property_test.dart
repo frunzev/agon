@@ -16,6 +16,7 @@ import 'package:agent_orchestration/widgets/app_button.dart';
 import '../../support/random_inputs.dart';
 import 'random_skills.dart';
 import 'skill_history_harness.dart';
+import 'support/pumped_history_sections.dart';
 
 const List<RunId> _knownRunIds = <RunId>[
   GalleryRunIds.release41,
@@ -65,11 +66,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final List<SkillChange> history = randomSkillHistory(random);
-      await pumpHistorySection(
-        tester,
-        random,
-        buildHistorySection(history: history, probe: UndoProbe()),
-      );
+      await pumpUnwatchedHistorySection(tester, random, history);
 
       final List<ShownHistoryRow> rows = readShownHistoryRows(tester);
       final List<SkillChange> newestFirst = history.reversed.toList();
@@ -86,11 +83,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final List<SkillChange> history = randomSkillHistory(random);
-      await pumpHistorySection(
-        tester,
-        random,
-        buildHistorySection(history: history, probe: UndoProbe()),
-      );
+      await pumpUnwatchedHistorySection(tester, random, history);
 
       for (final ShownHistoryRow row in readShownHistoryRows(tester)) {
         expect(row.subtitle, isNotEmpty);
@@ -114,11 +107,7 @@ void main() {
           replacedInstructions: 'Before',
         ),
       ];
-      await pumpHistorySection(
-        tester,
-        random,
-        buildHistorySection(history: history, probe: UndoProbe()),
-      );
+      await pumpUnwatchedHistorySection(tester, random, history);
 
       expect(readShownHistoryRows(tester), <ShownHistoryRow>[
         (
@@ -144,11 +133,7 @@ void main() {
         for (int change = 0; change < count; change += 1)
           _buildChange(const PersonEdit(), count - change),
       ];
-      await pumpHistorySection(
-        tester,
-        random,
-        buildHistorySection(history: history, probe: UndoProbe()),
-      );
+      await pumpUnwatchedHistorySection(tester, random, history);
 
       for (final ShownHistoryRow row in readShownHistoryRows(tester)) {
         expect(row.subtitle.contains(momentSeparator), isFalse);
@@ -200,11 +185,7 @@ void main() {
             shownSkillChangeCount - change,
           ),
       ];
-      await pumpHistorySection(
-        tester,
-        random,
-        buildHistorySection(history: history, probe: UndoProbe()),
-      );
+      await pumpUnwatchedHistorySection(tester, random, history);
 
       expect(tester.takeException(), isNull);
       expect(readShownHistoryRows(tester), hasLength(shownSkillChangeCount));
@@ -244,21 +225,15 @@ void main() {
     final Random random = seededRandom(1121308);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final UndoProbe probe = UndoProbe();
-      final Completer<void> held = Completer<void>();
-      probe.heldUndo = held;
-      await pumpHistorySection(
+      final HeldUndoSection section = await pumpSectionWithHeldUndo(
         tester,
         random,
-        buildHistorySection(
-          history: _randomAgentNewestHistory(random),
-          probe: probe,
-        ),
+        history: _randomAgentNewestHistory(random),
       );
 
       await tapUndo(tester);
       final VoidCallback? whileUndoing = _readUndoAction(tester);
-      held.complete();
+      section.held.complete();
       await tester.pump();
 
       expect(whileUndoing, isNull);
@@ -272,25 +247,17 @@ void main() {
     final Random random = seededRandom(1121309);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final UndoProbe probe = UndoProbe();
-      final Completer<void> held = Completer<void>();
-      probe.heldUndo = held;
-      await pumpHistorySection(
+      final HeldUndoSection section = await leaveSectionDuringHeldUndo(
         tester,
         random,
-        buildHistorySection(
-          history: _randomAgentNewestHistory(random),
-          probe: probe,
-        ),
+        history: _randomAgentNewestHistory(random),
       );
-      await tapUndo(tester);
 
-      await tester.pumpWidget(const SizedBox.shrink());
-      held.complete();
+      section.held.complete();
       await tester.pump();
 
       expect(tester.takeException(), isNull);
-      expect(probe.undoCount, 1);
+      expect(section.probe.undoCount, 1);
     }
   });
 }

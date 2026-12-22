@@ -11,6 +11,9 @@ use proptest::collection::btree_map;
 use proptest::prelude::*;
 use proptest::sample::select;
 
+use crate::sandbox_and_screen_properties::container_environment::{
+    command_with, run_in_task_folder, wrap_with_secrets,
+};
 use crate::sandbox_and_screen_properties::hostile_mounts::container_options;
 use crate::sandbox_support::{
     any_hosts, any_inner_command, any_mounts, any_settings, wrap_in_container,
@@ -40,17 +43,6 @@ fn is_posix_name(name: &str) -> bool {
     };
     let is_name_start = first == '_' || first.is_ascii_alphabetic();
     is_name_start && characters.all(is_name_character)
-}
-
-fn command_with(
-    environment: BTreeMap<String, String>,
-) -> CommandSpecification {
-    CommandSpecification {
-        program: "codex".to_owned(),
-        arguments: vec!["exec".to_owned()],
-        environment,
-        working_directory: None,
-    }
 }
 
 fn read_effective_environment(
@@ -83,11 +75,9 @@ proptest! {
         mounts in any_mounts(),
         environment in btree_map(NAME_PATTERN, SECRET_PATTERN, 0..5),
     ) {
-        let command = command_with(environment.clone());
+        let secrets = wrap_with_secrets(&settings, &mounts, &environment)?;
 
-        let wrapped = wrap_in_container(&settings, &command, &mounts, &[])
-            .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
-
+        let wrapped = secrets.wrapped;
         for secret in environment.values() {
             let is_shown = wrapped
                 .arguments
@@ -126,13 +116,10 @@ proptest! {
         mounts in any_mounts(),
         environment in btree_map(NAME_PATTERN, SECRET_PATTERN, 0..5),
     ) {
-        let command = command_with(environment.clone());
+        let secrets = wrap_with_secrets(&settings, &mounts, &environment)?;
 
-        let wrapped = wrap_in_container(&settings, &command, &mounts, &[])
-            .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
-
-        let options = container_options(&wrapped, &command);
-        let effective = read_effective_environment(&wrapped, options);
+        let options = container_options(&secrets.wrapped, &secrets.command);
+        let effective = read_effective_environment(&secrets.wrapped, options);
         let mut expected = environment;
         expected.insert(ALLOWED_HOSTS_VARIABLE.to_owned(), String::new());
         prop_assert_eq!(effective, expected);
@@ -258,11 +245,7 @@ proptest! {
             &[],
         );
 
-        let expected = CommandSpecification {
-            working_directory: Some(mounts.task_folder.clone()),
-            ..command
-        };
-        prop_assert_eq!(wrapped, Ok(expected));
+        prop_assert_eq!(wrapped, Ok(run_in_task_folder(command, &mounts)));
     }
 
     #[test]

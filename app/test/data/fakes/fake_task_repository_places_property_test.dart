@@ -12,6 +12,7 @@ import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
 import '../../support/workflow_repositories.dart';
 import 'support/notification_counter.dart';
+import 'support/random_workspace_switches.dart';
 import 'support/task_inputs.dart';
 import 'support/workspace_work_picks.dart';
 import 'support/workspace_work_rig.dart';
@@ -59,13 +60,8 @@ void main() {
         workspaceRepository: rig.workspaces,
         projectRepository: rig.fakeProjects,
       ));
-      final int switches = 1 + random.nextInt(4);
 
-      for (int step = 0; step < switches; step += 1) {
-        await rig.workspaces.switchWorkspace(
-          pickOne(random, rig.workspaceIds),
-        );
-      }
+      final int switches = await switchWorkspaceRandomTimes(random, rig);
 
       expect(counter.count, switches);
       await closeWorkspaceWorkRig(rig);

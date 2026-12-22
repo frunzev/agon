@@ -16,6 +16,7 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 
 import '../../../support/app_harness.dart';
+import '../../../support/gallery_approval_requests.dart';
 import '../../../support/person_step_dependencies.dart';
 import 'random_approval_requests.dart';
 
@@ -84,11 +85,7 @@ AppDependencies replaceApprovals(
 ) {
   return replaceRepositories(
     base,
-    approvalRepository: FakeApprovalRepository(
-      approvals: approvals,
-      clock: base.clock,
-      currentDeviceId: GalleryDeviceIds.airLaptop,
-    ),
+    approvalRepository: FakeApprovalRepository(approvals: approvals),
   );
 }
 

@@ -1,7 +1,5 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/repository/approval_repository.dart';
@@ -34,7 +32,6 @@ final class ArrivingApprovalRepository extends ChangeNotifier
     ];
   }
 
-  @override
   ApprovalRequest findApproval(ApprovalId approvalId) {
     return findRecord(
       _approvals,
@@ -57,12 +54,7 @@ final class ArrivingApprovalRepository extends ChangeNotifier
     }
 
     final ApprovalRequest decided = requested.withDecision(
-      SignedDecision(
-        decision: decision,
-        decidedBy: GalleryDeviceIds.airLaptop,
-        decidedAt: galleryNow,
-        signature: _testSignature,
-      ),
+      SignedDecision(decision: decision, signature: _testSignature),
     );
 
     _approvals = List<ApprovalRequest>.unmodifiable(<ApprovalRequest>[

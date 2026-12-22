@@ -1,7 +1,6 @@
 import 'package:agent_orchestration/bridge/codecs/repository_file_values.dart'
     as node;
-import 'package:agent_orchestration/bridge/commands/file_commands.dart'
-    as node;
+import 'package:agent_orchestration/bridge/commands/file_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
@@ -22,7 +21,7 @@ final class NodeBackedFileRepository implements FileRepository {
   }) async {
     final node.RepositoryBranchesView view = await executeNodeCommand(
       channel,
-      node.ListRepositoryBranchesCommand(
+      ListRepositoryBranchesCommand(
         projectId: projectId,
         repositoryAddress: repositoryAddress,
         preferredRunnerId: preferredRunnerId,
@@ -38,7 +37,7 @@ final class NodeBackedFileRepository implements FileRepository {
   }) async {
     final node.RepositoryFolderView view = await executeNodeCommand(
       channel,
-      node.ListRepositoryFilesCommand(
+      ListRepositoryFilesCommand(
         projectId: location.projectId,
         repositoryAddress: location.repositoryAddress,
         runnerId: location.runnerId,
@@ -61,7 +60,7 @@ final class NodeBackedFileRepository implements FileRepository {
   }) async {
     final node.RepositoryFileView view = await executeNodeCommand(
       channel,
-      node.ReadRepositoryFileCommand(
+      ReadRepositoryFileCommand(
         projectId: location.projectId,
         repositoryAddress: location.repositoryAddress,
         runnerId: location.runnerId,

@@ -7,6 +7,8 @@ import 'package:agent_orchestration/data/rules/connection_rules.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/random_workflows.dart';
+import '../../support/workflow_graph_changes.dart';
+import 'support/random_chain_loops.dart';
 import 'support/random_connection_chains.dart';
 
 const String _goodOutcome = 'again';
@@ -18,19 +20,21 @@ void main() {
     final Random random = seededRandom(87610);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<WorkflowAgent> agents = randomChainAgents(random);
-      final OrderedAgentPair pair = pickOrderedPair(random, agents);
+      final ChainWithOrderedPair chain = randomChainWithOrderedPair(random);
 
-      final String? problem = describeChainWith(agents, <AgentConnection>[
-        buildConnection(
-          pair.earlier,
-          pair.later,
-          condition: _goodOutcome,
-          roundLimit: randomGoodRoundLimit(random),
-        ),
-      ]);
+      final String? problem = describeChainWith(
+        chain.agents,
+        <AgentConnection>[
+          buildConnection(
+            chain.earlier,
+            chain.later,
+            condition: _goodOutcome,
+            roundLimit: randomGoodRoundLimit(random),
+          ),
+        ],
+      );
 
-      final String ends = describeConnectionEnds(pair.earlier, pair.later);
+      final String ends = describeConnectionEnds(chain.earlier, chain.later);
       expect(problem, 'The loop $ends $_loopDirectionEnding');
     }
   });
@@ -39,14 +43,12 @@ void main() {
     final Random random = seededRandom(87611);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<WorkflowAgent> agents = randomChainAgents(random);
-      final OrderedAgentPair pair = pickOrderedPair(random, agents);
+      final ChainWithOrderedPair chain = randomChainWithOrderedPair(random);
       final Workflow workflow = buildConnectionWorkflow(
-        agents,
+        chain.agents,
         <AgentConnection>[
-          buildConnection(
-            pair.later,
-            pair.earlier,
+          buildBackLoop(
+            chain,
             condition: _goodOutcome,
             roundLimit: randomGoodRoundLimit(random),
           ),
@@ -55,7 +57,7 @@ void main() {
 
       final String? problem = describeConnectionsProblem(workflow);
 
-      final String ends = describeConnectionEnds(pair.later, pair.earlier);
+      final String ends = describeBackLoopEnds(chain);
       expect(problem, 'The loop $ends $_loopDirectionEnding');
     }
   });
@@ -64,27 +66,28 @@ void main() {
     final Random random = seededRandom(87612);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<WorkflowAgent> agents = randomChainAgents(random);
-      final OrderedAgentPair pair = pickOrderedPair(random, agents);
-      final AgentConnection goodLoop = buildConnection(
-        pair.later,
-        pair.earlier,
+      final ChainWithOrderedPair chain = randomChainWithOrderedPair(random);
+      final AgentConnection goodLoop = buildBackLoop(
+        chain,
         condition: _goodOutcome,
         roundLimit: randomGoodRoundLimit(random),
       );
       final AgentConnection forwardLoop = buildConnection(
-        agents.first,
-        agents.last,
+        chain.agents.first,
+        chain.agents.last,
         condition: 'skip ahead',
         roundLimit: randomGoodRoundLimit(random),
       );
 
-      final String? problem = describeChainWith(agents, <AgentConnection>[
-        goodLoop,
-        forwardLoop,
-      ]);
+      final String? problem = describeChainWith(
+        chain.agents,
+        <AgentConnection>[goodLoop, forwardLoop],
+      );
 
-      final String ends = describeConnectionEnds(agents.first, agents.last);
+      final String ends = describeConnectionEnds(
+        chain.agents.first,
+        chain.agents.last,
+      );
       expect(problem, 'The loop $ends $_loopDirectionEnding');
     }
   });
@@ -95,28 +98,27 @@ void main() {
       final Random random = seededRandom(87613);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final List<WorkflowAgent> agents = randomChainAgents(random);
-        final OrderedAgentPair pair = pickOrderedPair(random, agents);
+        final ChainWithOrderedPair chain = randomChainWithOrderedPair(random);
 
         final Workflow workflow = buildConnectionWorkflow(
-          agents,
+          chain.agents,
           <AgentConnection>[
             buildConnection(
-              pair.earlier,
-              pair.later,
+              chain.earlier,
+              chain.later,
               condition: _goodOutcome,
               roundLimit: null,
             ),
             buildConnection(
-              pair.earlier,
-              pair.later,
+              chain.earlier,
+              chain.later,
               condition: _otherOutcome,
               roundLimit: null,
             ),
           ],
         );
 
-        final String ends = describeConnectionEnds(pair.earlier, pair.later);
+        final String ends = describeConnectionEnds(chain.earlier, chain.later);
         expect(
           describeConnectionsProblem(workflow),
           'There are two connections $ends; keep one',
@@ -154,10 +156,7 @@ void main() {
         continue;
       }
       final AgentConnection copied = pickOne(random, workflow.connections);
-      final Workflow repeated = workflow.withGraph(
-        agents: workflow.agents,
-        connections: <AgentConnection>[...workflow.connections, copied],
-      );
+      final Workflow repeated = appendConnection(workflow, copied);
 
       final String from = workflow.findAgent(copied.from).name;
       final String to = workflow.findAgent(copied.to).name;

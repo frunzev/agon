@@ -11,6 +11,7 @@ import 'package:agent_orchestration/data/rules/workflow_edits.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 
+import '../../support/picked_branching_connections.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_workflows.dart';
@@ -210,24 +211,25 @@ void main() {
   test('test_key_connection_property_same_ends_share_one_key', () {
     final Random random = seededRandom(1161704);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-      if (workflow.connections.isEmpty) {
+      final PickedBranchingConnection? picked = pickRandomBranchingConnection(
+        random,
+      );
+      if (picked == null) {
         continue;
       }
-      final AgentConnection connection = pickOne(random, workflow.connections);
       final AgentConnection plain = AgentConnection(
-        from: connection.from,
-        to: connection.to,
+        from: picked.connection.from,
+        to: picked.connection.to,
         condition: null,
         roundLimit: null,
       );
 
       final Widget? selected = _buildPanel(random, (
-        workflow: workflow,
-        selection: SelectedConnection(connection),
+        workflow: picked.workflow,
+        selection: SelectedConnection(picked.connection),
       ));
       final Widget? plainSelected = _buildPanel(random, (
-        workflow: workflow,
+        workflow: picked.workflow,
         selection: SelectedConnection(plain),
       ));
 
@@ -256,19 +258,20 @@ void main() {
   test('test_key_connection_property_loop_and_connection_keys_agree', () {
     final Random random = seededRandom(1161706);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-      if (workflow.connections.isEmpty) {
+      final PickedBranchingConnection? picked = pickRandomBranchingConnection(
+        random,
+      );
+      if (picked == null) {
         continue;
       }
-      final AgentConnection connection = pickOne(random, workflow.connections);
 
       final Widget? selected = _buildPanel(random, (
-        workflow: workflow,
-        selection: SelectedConnection(connection),
+        workflow: picked.workflow,
+        selection: SelectedConnection(picked.connection),
       ));
       final Widget? drawn = _buildPanel(random, (
-        workflow: workflow,
-        selection: DrawnLoop(connection),
+        workflow: picked.workflow,
+        selection: DrawnLoop(picked.connection),
       ));
 
       expect(selected!.key, isNotNull);

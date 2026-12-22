@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/workflow_graph.dart';
 
+import '../../support/loop_connections.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_workflows.dart';
@@ -110,10 +111,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final Workflow workflow = randomBranchingWorkflow(random);
-      final List<AgentConnection> loops = <AgentConnection>[
-        for (final AgentConnection connection in workflow.connections)
-          if (connection.isLoop) connection,
-      ];
+      final List<AgentConnection> loops = listLoopConnections(workflow);
 
       final List<AgentConnection> forward = listForwardConnections(workflow);
 
@@ -152,7 +150,7 @@ void main() {
         for (int index = 0; index < crowd.agents.length; index += 1)
           crowd.agents[index].copyWith(
             name: '${pickOne(random, _hostileNames)}$index',
-            position: const CanvasPosition(horizontal: 5, vertical: 5),
+            position: CanvasPosition(horizontal: 5, vertical: 5),
           ),
       ];
       final Workflow workflow = crowd.withGraph(

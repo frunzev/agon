@@ -17,6 +17,8 @@ typedef _EmptyReplyDecoder = void Function(Object? reply);
 
 typedef _EmptyReplyCommandBuilder = _EmptyReplyDecoder Function(Random random);
 
+typedef _RandomReply = Object? Function(Random random);
+
 _EmptyReplyDecoder _buildRevokeDevice(Random random) {
   return RevokeDeviceCommand(deviceId: DeviceId(randomHostileText(random)))
       .decodeReply;
@@ -67,31 +69,20 @@ void _expectNullReplyAccepted(
   }
 }
 
-void _expectEveryOtherReplyRejected(
-  int seed,
-  _EmptyReplyCommandBuilder buildCommand,
-) {
-  final Random random = seededRandom(seed);
-
-  for (int i = 0; i < propertyIterations; i += 1) {
-    final _EmptyReplyDecoder decodeReply = buildCommand(random);
-    final Object? replyJson = rereadThroughWire(_randomNonNullReply(random));
-
-    expect(() => decodeReply(replyJson), throwsFormatException);
-  }
+Object? _randomNullLookAlike(Random random) {
+  return pickOne(random, nullLookAlikeReplies);
 }
 
-void _expectEmptyLookingRepliesRejected(
+void _expectRepliesRejected(
   int seed,
-  _EmptyReplyCommandBuilder buildCommand,
-) {
+  _EmptyReplyCommandBuilder buildCommand, {
+  required _RandomReply randomReply,
+}) {
   final Random random = seededRandom(seed);
 
   for (int i = 0; i < propertyIterations; i += 1) {
     final _EmptyReplyDecoder decodeReply = buildCommand(random);
-    final Object? replyJson = rereadThroughWire(
-      pickOne(random, nullLookAlikeReplies),
-    );
+    final Object? replyJson = rereadThroughWire(randomReply(random));
 
     expect(() => decodeReply(replyJson), throwsFormatException);
   }
@@ -103,12 +94,20 @@ void main() {
   });
 
   test('test_revoke_device_command_decode_reply_property_rejects_values', () {
-    _expectEveryOtherReplyRejected(56302, _buildRevokeDevice);
+    _expectRepliesRejected(
+      56302,
+      _buildRevokeDevice,
+      randomReply: _randomNonNullReply,
+    );
   });
 
   test('test_revoke_device_command_decode_reply_property_rejects_empty'
       '_looking_values', () {
-    _expectEmptyLookingRepliesRejected(56303, _buildRevokeDevice);
+    _expectRepliesRejected(
+      56303,
+      _buildRevokeDevice,
+      randomReply: _randomNullLookAlike,
+    );
   });
 
   test('test_add_device_to_workspace_command_decode_reply_property_accepts'
@@ -118,12 +117,20 @@ void main() {
 
   test('test_add_device_to_workspace_command_decode_reply_property_rejects'
       '_values', () {
-    _expectEveryOtherReplyRejected(56312, _buildAddDeviceToWorkspace);
+    _expectRepliesRejected(
+      56312,
+      _buildAddDeviceToWorkspace,
+      randomReply: _randomNonNullReply,
+    );
   });
 
   test('test_add_device_to_workspace_command_decode_reply_property_rejects'
       '_empty_looking_values', () {
-    _expectEmptyLookingRepliesRejected(56313, _buildAddDeviceToWorkspace);
+    _expectRepliesRejected(
+      56313,
+      _buildAddDeviceToWorkspace,
+      randomReply: _randomNullLookAlike,
+    );
   });
 
   test('test_remove_device_from_workspace_command_decode_reply_property_'
@@ -133,11 +140,19 @@ void main() {
 
   test('test_remove_device_from_workspace_command_decode_reply_property_'
       'rejects_values', () {
-    _expectEveryOtherReplyRejected(56322, _buildRemoveDeviceFromWorkspace);
+    _expectRepliesRejected(
+      56322,
+      _buildRemoveDeviceFromWorkspace,
+      randomReply: _randomNonNullReply,
+    );
   });
 
   test('test_remove_device_from_workspace_command_decode_reply_property_'
       'rejects_empty_looking_values', () {
-    _expectEmptyLookingRepliesRejected(56323, _buildRemoveDeviceFromWorkspace);
+    _expectRepliesRejected(
+      56323,
+      _buildRemoveDeviceFromWorkspace,
+      randomReply: _randomNullLookAlike,
+    );
   });
 }

@@ -11,6 +11,7 @@ import '../support/item_menus.dart';
 import '../support/menu_target_harness.dart';
 import '../support/random_inputs.dart';
 import '../support/widget_harness.dart';
+import 'support/recorded_menu_targets.dart';
 
 void main() {
   testWidgets(
@@ -20,15 +21,12 @@ void main() {
       final Random random = seededRandom(93105);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final RecordedChoices choices = <String>[];
-        final List<ItemAction> actions = buildRandomActions(
-          random,
-          choices,
-          leastCount: 1,
-        );
-        await pumpMenuTarget(
+        final (
+          :RecordedChoices choices,
+          :List<ItemAction> actions,
+        ) = await pumpRecordedMenuTarget(
           tester,
-          actions: actions,
+          random: random,
           platform: desktopPlatform,
         );
         final ItemAction chosen = pickOne(random, actions);
@@ -48,10 +46,9 @@ void main() {
       final Random random = seededRandom(93106);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final RecordedChoices choices = <String>[];
-        await pumpMenuTarget(
+        final RecordedMenuTarget target = await pumpRecordedMenuTarget(
           tester,
-          actions: buildRandomActions(random, choices, leastCount: 1),
+          random: random,
           platform: desktopPlatform,
         );
 
@@ -59,7 +56,7 @@ void main() {
         await dismissMenu(tester);
 
         expect(findMenuEntries(), findsNothing);
-        expect(choices, isEmpty);
+        expect(target.choices, isEmpty);
       }
     },
   );
@@ -71,10 +68,9 @@ void main() {
       final Random random = seededRandom(93107);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final RecordedChoices choices = <String>[];
-        await pumpMenuTarget(
+        await pumpRecordedMenuTarget(
           tester,
-          actions: buildRandomActions(random, choices, leastCount: 1),
+          random: random,
           platform: desktopPlatform,
         );
         final Offset point = randomPointInMenuTarget(tester, random);

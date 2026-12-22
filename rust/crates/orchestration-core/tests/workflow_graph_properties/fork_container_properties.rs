@@ -10,9 +10,10 @@ use crate::workflow_graph_properties::fork_reading::{
     list_fork_ids, list_lane_steps_of_fork, list_steps_in_lanes,
     read_column_of,
 };
+use crate::workflow_graph_properties::lane_pairs::list_ordered_lane_pairs;
 use crate::workflow_graph_properties::layout_reading::{
     LaidOutRow, StepIds, drafted_workflow, find_span, is_same_coordinate,
-    list_lanes, list_rows, read_column,
+    list_rows, read_column,
 };
 use crate::workflow_strategies::workflow_from_parts;
 
@@ -199,16 +200,9 @@ proptest! {
     ) {
         let laid_out = lay_out_workflow(&workflow);
 
-        for fork_id in list_fork_ids(&laid_out) {
-            let lanes = list_lanes(&laid_out, fork_id);
-            for i in 0..lanes.len() {
-                for j in (i + 1)..lanes.len() {
-                    let is_left =
-                        is_lane_left_of(&laid_out, &lanes[i], &lanes[j]);
-                    prop_assert!(is_left);
-                }
-            }
+        let fork_ids = list_fork_ids(&laid_out);
+        for (first, second) in list_ordered_lane_pairs(&laid_out, &fork_ids) {
+            prop_assert!(is_lane_left_of(&laid_out, &first, &second));
         }
     }
-
 }

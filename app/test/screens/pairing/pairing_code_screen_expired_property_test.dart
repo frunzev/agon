@@ -4,8 +4,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/gallery/gallery_pairing.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
@@ -16,22 +14,13 @@ import 'package:agent_orchestration/widgets/status_label.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
-import '../../support/widget_harness.dart';
+import 'pairing_code_dependencies.dart';
 
 const String _waitingText = 'Waiting for the new device';
 const String _expiredCodeText = 'This code expired.';
 const String _showNewCodeLabel = 'Show a new code';
 const String _freshFakeCode = '9QX-3MD';
 const int _largestMinutesPastExpiry = 600;
-
-Size _randomWindowSize(Random random) {
-  final double width = randomWidth(
-    random,
-    least: narrowestWidth,
-    most: widestWidth,
-  );
-  return Size(width, pickOne(random, <double>[phoneHeight, desktopHeight]));
-}
 
 Duration _randomTimeAfterExpiry(Random random) {
   final Duration lifetime = galleryPairingSession.expiresAt.difference(
@@ -46,24 +35,6 @@ Duration _randomTimeBeforeExpiry(Random random) {
     galleryNow,
   );
   return Duration(seconds: random.nextInt(lifetime.inSeconds));
-}
-
-AppDependencies _buildDependencies({
-  required Duration elapsed,
-  required PairingRequest? request,
-}) {
-  final AppDependencies base = buildGalleryDependencies();
-  return replaceRepositories(
-    base,
-    pairingRepository: FakePairingRepository(
-      session: galleryPairingSession,
-      request: request,
-      clock: FixedClock(galleryNow.add(elapsed)),
-      deviceRepository: base.deviceRepository as FakeDeviceRepository,
-      joinOutcome: galleryPairingOutcome,
-      startedPairingRendezvousProblem: null,
-    ),
-  );
 }
 
 Future<void> _pumpCodeScreen(
@@ -85,6 +56,20 @@ PairingRequest? _randomRequest(Random random) {
     return null;
   }
   return galleryPairingRequest;
+}
+
+Future<Size> _pumpExpiredCodeScreen(WidgetTester tester, Random random) async {
+  final Size size = randomPairingWindowSize(random);
+  await _pumpCodeScreen(
+    tester,
+    size: size,
+    dependencies: buildPairingCodeDependencies(
+      session: galleryPairingSession,
+      elapsed: _randomTimeAfterExpiry(random),
+      request: _randomRequest(random),
+    ),
+  );
+  return size;
 }
 
 int _countSpinners(WidgetTester tester) {
@@ -112,15 +97,7 @@ void main() {
     final Random random = seededRandom(94701);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Size size = _randomWindowSize(random);
-      await _pumpCodeScreen(
-        tester,
-        size: size,
-        dependencies: _buildDependencies(
-          elapsed: _randomTimeAfterExpiry(random),
-          request: _randomRequest(random),
-        ),
-      );
+      final Size size = await _pumpExpiredCodeScreen(tester, random);
 
       final String reason = 'size $size';
       expect(tester.takeException(), isNull, reason: reason);
@@ -136,14 +113,15 @@ void main() {
     final Random random = seededRandom(94702);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Size size = _randomWindowSize(random);
+      final Size size = randomPairingWindowSize(random);
       final PairingRequest? request = _randomRequest(random);
       await _pumpCodeScreen(
         tester,
         size: size,
-        dependencies: _buildDependencies(
-          elapsed: _randomTimeBeforeExpiry(random),
+        dependencies: buildPairingCodeDependencies(
+          session: galleryPairingSession,
           request: request,
+          elapsed: _randomTimeBeforeExpiry(random),
         ),
       );
 
@@ -170,15 +148,7 @@ void main() {
     final Random random = seededRandom(94703);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Size size = _randomWindowSize(random);
-      await _pumpCodeScreen(
-        tester,
-        size: size,
-        dependencies: _buildDependencies(
-          elapsed: _randomTimeAfterExpiry(random),
-          request: _randomRequest(random),
-        ),
-      );
+      final Size size = await _pumpExpiredCodeScreen(tester, random);
 
       final Finder showNewCode = find.widgetWithText(
         AppButton,

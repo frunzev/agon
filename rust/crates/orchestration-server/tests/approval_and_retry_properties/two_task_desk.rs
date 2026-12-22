@@ -6,6 +6,7 @@ use orchestration_core::run::Run;
 use crate::fixtures::{
     Account, create_account, create_project, one_agent_task, save_task,
 };
+use crate::run_requests::{cancel_run, list_task_runs, retry_run};
 use crate::test_client::{TestResponse, TestServer};
 
 #[derive(Debug)]
@@ -46,20 +47,14 @@ impl TwoTaskDesk {
     }
 
     pub async fn retry(&self, run: &Run) -> TestResponse {
-        let path = format!("/runs/{}/retry", run.id.0);
-        self.test.post_empty(&self.account.owner, &path).await
+        retry_run(&self.test, &self.account, run).await
     }
 
     pub async fn cancel(&self, run: &Run) -> TestResponse {
-        let path = format!("/runs/{}/cancel", run.id.0);
-        self.test.post_empty(&self.account.owner, &path).await
+        cancel_run(&self.test, &self.account, run).await
     }
 
     pub async fn list_runs(&self, task_id: TaskId) -> Vec<Run> {
-        let path = format!("/tasks/{}/runs", task_id.0);
-        let mut runs: Vec<Run> =
-            self.test.get(&self.account.owner, &path).await.json();
-        runs.sort_by_key(|run| run.number);
-        runs
+        list_task_runs(&self.test, &self.account, task_id).await
     }
 }

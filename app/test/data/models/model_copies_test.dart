@@ -7,7 +7,6 @@ import 'package:agent_orchestration/data/gallery/gallery_chat.dart';
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_library.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
@@ -18,6 +17,7 @@ import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 
+import '../../support/gallery_conversations.dart';
 import '../../support/random_inputs.dart';
 
 void main() {
@@ -31,12 +31,7 @@ void main() {
         ApprovalDecision.values,
       );
       final ApprovalRequest decided = request.withDecision(
-        SignedDecision(
-          decision: decision,
-          decidedBy: GalleryDeviceIds.airLaptop,
-          decidedAt: galleryNow,
-          signature: const <int>[1],
-        ),
+        SignedDecision(decision: decision, signature: const <int>[1]),
       );
 
       expect(decided.id, request.id);

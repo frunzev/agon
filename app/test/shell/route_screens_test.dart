@@ -15,31 +15,16 @@ import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow_draft.dart';
 import 'package:agent_orchestration/screens/jobs/job_form_screen.dart';
-import 'package:agent_orchestration/screens/shared/placeholder_screen.dart';
 import 'package:agent_orchestration/screens/task_form/task_form_options.dart';
 import 'package:agent_orchestration/screens/tasks/task_form_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/route_screens.dart';
-import 'package:agent_orchestration/shell/section_route_screens.dart';
 import 'package:agent_orchestration/shell/task_route_screens.dart';
 
 import '../support/random_inputs.dart';
 import '../support/sample_records.dart';
-
-const Set<AppSection> _builtSections = <AppSection>{
-  AppSection.approvals,
-  AppSection.tasks,
-  AppSection.jobs,
-  AppSection.projects,
-  AppSection.workflows,
-  AppSection.skills,
-  AppSection.rules,
-  AppSection.settings,
-  AppSection.devices,
-  AppSection.more,
-};
 
 const ProjectFilesRoute _galleryFilesRoute = ProjectFilesRoute(
   projectId: GalleryProjectIds.acmeApp,
@@ -51,18 +36,6 @@ void main() {
   final AppNavigation navigation = AppNavigation(
     initialRoute: const SectionRoute(AppSection.tasks),
   );
-
-  test('test_build_section_screen_property_unbuilt_sections_placeholder', () {
-    for (final AppSection section in AppSection.values) {
-      final Widget screen = buildSectionScreen(
-        section: section,
-        dependencies: dependencies,
-        navigation: navigation,
-      );
-
-      expect(screen is PlaceholderScreen, !_builtSections.contains(section));
-    }
-  });
 
   test('test_build_route_screen_property_every_route_has_a_screen', () {
     final List<AppRoute> routes = <AppRoute>[

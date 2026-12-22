@@ -15,12 +15,15 @@ use crate::process_and_cover_properties::cover_support::{
     cover_or_fail, covered_relative_paths, join_relative, make_task_tree,
     mounts_for, protect,
 };
+use crate::process_and_cover_properties::key_file_covers::{
+    CoveredKeyFiles, cover_key_files,
+};
+use crate::process_and_cover_properties::placeholder_leftovers::write_leftover_files;
 use crate::process_and_cover_properties::target_folders::fail_with;
 
 const COVER_CASES: u32 = 16;
 const EMPTY_FOLDER_NAME: &str = "empty-folder";
 const EMPTY_FILE_NAME: &str = "empty-file";
-const LEFTOVER_TEXT: &str = "left behind";
 
 fn any_key_file() -> impl Strategy<Value = String> {
     (any_relative_folder(), any_plain_name()).prop_map(|(folder, name)| {
@@ -101,12 +104,7 @@ proptest! {
     fn test_prepare_placeholders_property_placeholders_sit_beside_the_task(
         files in btree_set(any_key_file(), 1..5),
     ) {
-        let file_list: Vec<String> = files.into_iter().collect();
-        let tree = make_task_tree(&file_list, &[])?;
-
-        let protected = protect(&[KEY_PATTERN]);
-
-        let covered = cover_or_fail(&tree.task_folder, &protected)?;
+        let CoveredKeyFiles { tree, covered, .. } = cover_key_files(files)?;
 
         let placeholder_folder = placeholder_folder_of(&tree.task_folder)?;
         for placeholder_mount in &covered.placeholder_mounts {
@@ -148,12 +146,7 @@ proptest! {
         let tree = make_task_tree(&secrets, &[])?;
         let empty_folder =
             placeholder_folder_of(&tree.task_folder)?.join(EMPTY_FOLDER_NAME);
-        fs::create_dir_all(&empty_folder)
-            .map_err(|problem| fail_with(&problem))?;
-        for leftover in &leftovers {
-            fs::write(empty_folder.join(leftover), LEFTOVER_TEXT)
-                .map_err(|problem| fail_with(&problem))?;
-        }
+        write_leftover_files(&empty_folder, &leftovers)?;
 
         let mounts = mounts_for(&tree.task_folder);
         let protected = protect(&[SECRETS_FOLDER]);
@@ -193,14 +186,10 @@ proptest! {
     fn test_find_protected_entries_property_covers_are_sorted_and_unique(
         files in btree_set(any_key_file(), 1..8),
     ) {
-        let file_list: Vec<String> = files.into_iter().collect();
-        let tree = make_task_tree(&file_list, &[])?;
+        let key_covers = cover_key_files(files)?;
 
-        let protected = protect(&[KEY_PATTERN]);
-
-        let covered = cover_or_fail(&tree.task_folder, &protected)?;
-
-        let covered_paths: Vec<&PathBuf> = covered
+        let covered_paths: Vec<&PathBuf> = key_covers
+            .covered
             .placeholder_mounts
             .iter()
             .map(|placeholder_mount| &placeholder_mount.covered_path)
@@ -208,6 +197,6 @@ proptest! {
         for pair in covered_paths.windows(2) {
             prop_assert!(pair[0] < pair[1]);
         }
-        prop_assert_eq!(covered_paths.len(), file_list.len());
+        prop_assert_eq!(covered_paths.len(), key_covers.file_list.len());
     }
 }

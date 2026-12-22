@@ -4,11 +4,12 @@ use serde_json::Value;
 use crate::agent_login_properties::desk_model::{
     ModelLogin, any_desk_actions, play_against_the_model,
 };
+use crate::agent_login_properties::login_checks::check_next_login_runs;
 use crate::agent_login_properties::login_steps::{
     CLAUDE_LOGIN_FIELD, CONTAINER_PLACE, CREDENTIAL_KIND_FIELD, ENTER_KEY,
-    LOCAL_PLACE, LOGIN_CASES, RUNNING_STATE, any_login_code, any_place,
-    fail_container_login, finish_login, read_login, read_status_field,
-    start_login, start_login_to_prompt, start_nodes, stop_login, type_keys,
+    LOCAL_PLACE, LOGIN_CASES, any_login_code, any_place, fail_container_login,
+    finish_login, read_login, read_status_field, start_login,
+    start_login_to_prompt, start_nodes, stop_login, type_keys,
 };
 use crate::support::test_device::fail;
 
@@ -51,12 +52,7 @@ proptest! {
         start_login_to_prompt(&nodes, place)?;
         stop_login(&nodes).map_err(fail)?;
 
-        start_login(&nodes, next_place).map_err(fail)?;
-
-        let shown = read_login(&nodes).map_err(fail)?;
-        prop_assert_eq!(&shown["place"], next_place);
-        prop_assert_eq!(&shown["state"], RUNNING_STATE);
-        stop_login(&nodes).map_err(fail)?;
+        check_next_login_runs(&nodes, next_place)?;
     }
 
     #[test]

@@ -71,24 +71,6 @@ Future<void> waitUntilNodeAgrees(
   }
 }
 
-Future<Answer> waitUntilScreenShowsNodeAnswer<Answer>(
-  WidgetTester tester, {
-  required String description,
-  required Future<Answer> Function() question,
-  required bool Function(Answer answer) isShown,
-}) async {
-  final DateTime deadline = DateTime.now().add(_waitLimit);
-  Answer answer = await askNode(tester, question);
-  while (!isShown(answer)) {
-    if (DateTime.now().isAfter(deadline)) {
-      throw TestFailure('Gave up waiting for the screen to show $description');
-    }
-    await letRealWorkHappen(tester);
-    answer = await askNode(tester, question);
-  }
-  return answer;
-}
-
 Future<void> tapAndWait(
   WidgetTester tester,
   Finder target, {

@@ -71,19 +71,30 @@ Future<void> _pumpBanner(
   );
 }
 
+Future<RunFailure> _pumpRandomFailureWithoutPointer(
+  WidgetTester tester,
+  Random random,
+) async {
+  final RunFailure failure = _randomFailure(random);
+
+  await _pumpBanner(
+    tester,
+    random: random,
+    failure: failure,
+    loginPointer: null,
+  );
+  return failure;
+}
+
 void main() {
   testWidgets('test_run_failure_banner_build_property_title_names_step_'
       'and_runner', (WidgetTester tester) async {
     final Random random = seededRandom(1141001);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RunFailure failure = _randomFailure(random);
-
-      await _pumpBanner(
+      final RunFailure failure = await _pumpRandomFailureWithoutPointer(
         tester,
-        random: random,
-        failure: failure,
-        loginPointer: null,
+        random,
       );
 
       expect(tester.takeException(), isNull);
@@ -103,13 +114,9 @@ void main() {
     final Random random = seededRandom(1141002);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RunFailure failure = _randomFailure(random);
-
-      await _pumpBanner(
+      final RunFailure failure = await _pumpRandomFailureWithoutPointer(
         tester,
-        random: random,
-        failure: failure,
-        loginPointer: null,
+        random,
       );
 
       final DeviceId? runner = failure.runner;
@@ -128,13 +135,9 @@ void main() {
     final Random random = seededRandom(1141003);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RunFailure failure = _randomFailure(random);
-
-      await _pumpBanner(
+      final RunFailure failure = await _pumpRandomFailureWithoutPointer(
         tester,
-        random: random,
-        failure: failure,
-        loginPointer: null,
+        random,
       );
 
       expect(tester.takeException(), isNull);

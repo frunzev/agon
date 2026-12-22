@@ -6,6 +6,7 @@ use orchestration_node::item_drafting::{
 use proptest::prelude::*;
 
 use crate::support::drafting_samples::empty_context;
+use crate::support::unicode_white_space::UNICODE_WHITE_SPACE;
 
 const NAME_CASES: u32 = 64;
 const NAME_LABEL: &str = "Name: ";
@@ -15,12 +16,6 @@ const GIT_SUFFIX: &str = ".git";
 const OWNER_PATTERN: &str = "[A-Za-z0-9][A-Za-z0-9_-]{0,10}";
 const REPOSITORY_PATTERN: &str = "[A-Za-z0-9_-][A-Za-z0-9_.-]{0,14}";
 const NAME_PATTERN: &str = "[a-z0-9-]{1,20}|\\PC{1,20}";
-const UNICODE_WHITE_SPACE: [char; 25] = [
-    '\u{9}', '\u{A}', '\u{B}', '\u{C}', '\u{D}', '\u{20}', '\u{85}', '\u{A0}',
-    '\u{1680}', '\u{2000}', '\u{2001}', '\u{2002}', '\u{2003}', '\u{2004}',
-    '\u{2005}', '\u{2006}', '\u{2007}', '\u{2008}', '\u{2009}', '\u{200A}',
-    '\u{2028}', '\u{2029}', '\u{202F}', '\u{205F}', '\u{3000}',
-];
 const MOST_PADDING: usize = 4;
 
 fn white_space_strategy() -> impl Strategy<Value = String> {

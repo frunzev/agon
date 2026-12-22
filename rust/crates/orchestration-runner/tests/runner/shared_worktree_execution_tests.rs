@@ -1,5 +1,5 @@
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use orchestration_api::work::RunAssignment;
 use orchestration_core::run::StepStatus;
@@ -66,6 +66,20 @@ fn files_in_commit(origin: &Path, reference: &str) -> TestResult<Vec<String>> {
     Ok(names.lines().map(ToString::to_string).collect())
 }
 
+fn run_writers_with_one_lingering() -> TestResult<(PathBuf, FanOutRun)> {
+    let folders = prepare_agent_folders()?;
+    let root = folders.temporary.path();
+    let origin = create_bare_origin(root, REPOSITORY_NAME, &[])?;
+    let repository = repository_at(&origin, AgentAccess::PushAfterApproval);
+    let instructions = [
+        format!("{GATHER_BOTH}\n{WRITE_OWN_FILE}"),
+        format!("{GATHER_BOTH}\n{WRITE_OWN_FILE}\n{LINGER}"),
+    ];
+    let assignments = queue_reviewers(&instructions, vec![repository])?;
+    let fan_out = run_fan_out(folders, assignments)?;
+    Ok((origin, fan_out))
+}
+
 #[test]
 fn a_draft_keeps_its_folder_until_its_last_step_leaves() -> TestResult<()> {
     let folders = prepare_agent_folders()?;
@@ -85,17 +99,7 @@ fn a_draft_keeps_its_folder_until_its_last_step_leaves() -> TestResult<()> {
 
 #[test]
 fn parallel_steps_commit_their_finished_files_together() -> TestResult<()> {
-    let folders = prepare_agent_folders()?;
-    let root = folders.temporary.path();
-    let origin = create_bare_origin(root, REPOSITORY_NAME, &[])?;
-    let repository = repository_at(&origin, AgentAccess::PushAfterApproval);
-    let instructions = [
-        format!("{GATHER_BOTH}\n{WRITE_OWN_FILE}"),
-        format!("{GATHER_BOTH}\n{WRITE_OWN_FILE}\n{LINGER}"),
-    ];
-    let assignments = queue_reviewers(&instructions, vec![repository])?;
-
-    let fan_out = run_fan_out(folders, assignments)?;
+    let (origin, fan_out) = run_writers_with_one_lingering()?;
 
     assert_every_reviewer_done(&fan_out);
     let events = fan_out.server.events_of(fan_out.run_id);
@@ -116,17 +120,7 @@ fn parallel_steps_commit_their_finished_files_together() -> TestResult<()> {
 
 #[test]
 fn each_parallel_step_clears_only_its_own_saved_work() -> TestResult<()> {
-    let folders = prepare_agent_folders()?;
-    let root = folders.temporary.path();
-    let origin = create_bare_origin(root, REPOSITORY_NAME, &[])?;
-    let repository = repository_at(&origin, AgentAccess::PushAfterApproval);
-    let instructions = [
-        format!("{GATHER_BOTH}\n{WRITE_OWN_FILE}"),
-        format!("{GATHER_BOTH}\n{WRITE_OWN_FILE}\n{LINGER}"),
-    ];
-    let assignments = queue_reviewers(&instructions, vec![repository])?;
-
-    let fan_out = run_fan_out(folders, assignments)?;
+    let (_origin, fan_out) = run_writers_with_one_lingering()?;
 
     let events = fan_out.server.events_of(fan_out.run_id);
     let mut cleared_names = Vec::new();

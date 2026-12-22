@@ -2,18 +2,15 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/bridge/codecs/account_values.dart';
 import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/data/node_backed/node_command_execution.dart';
-import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
-import 'package:agent_orchestration/data/repository/device_without_account.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/task_form/submit_refusal.dart';
-import 'package:agent_orchestration/startup/hosting_problem.dart';
 
 import '../bridge/support/hostile_texts.dart';
+import '../support/every_refusal_kind.dart';
 import '../support/random_app_server_refusals.dart';
 import '../support/random_inputs.dart';
 
@@ -33,13 +30,10 @@ String _randomMessage(Random random) {
 
 _ExplainedProblem _randomExplainedProblem(Random random) {
   final String message = _randomMessage(random);
-  final List<Object> problems = <Object>[
-    PeopleFacingRefusal(message),
-    AppServerRefusal(status: 400 + random.nextInt(200), reason: message),
-    DeviceWithoutAccount(message),
-    HostingProblem(message, kind: null),
-    HostingProblem(message, kind: pickOne(random, HostingProblemKind.values)),
-  ];
+  final List<PeopleFacingRefusal> problems = buildEveryRefusalKind(
+    random,
+    message,
+  );
   return (problem: pickOne(random, problems), message: message);
 }
 

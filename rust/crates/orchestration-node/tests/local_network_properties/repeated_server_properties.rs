@@ -4,11 +4,13 @@ use proptest::prelude::*;
 
 use crate::local_network_properties::announcing::Announcer;
 use crate::local_network_properties::counting_peer_server::CountingPeerServer;
+use crate::local_network_properties::new_device_search::{
+    check_new_device_asks_at_most_once, start_servers,
+};
 use crate::local_network_properties::search_joining::{
-    check_asked_at_most_once, count_asks_until_asked,
     describe_with_direct_addresses, loopback_direct_addresses, search_cases,
 };
-use crate::support::test_device::{TestDevice, fail};
+use crate::support::test_device::fail;
 
 const LOOPBACK_ADDRESS_COUNT: usize = 3;
 const SERVER_COUNT: usize = 2;
@@ -60,12 +62,8 @@ proptest! {
         let server = CountingPeerServer::start().map_err(fail)?;
         let mut announcer = Announcer::start().map_err(fail)?;
         announce_in_both_orders(&mut announcer, &server, &order)?;
-        let joining = TestDevice::start().map_err(fail)?;
 
-        let counts = count_asks_until_asked(&joining, &[&server])
-            .map_err(fail)?;
-
-        check_asked_at_most_once(&counts)?;
+        check_new_device_asks_at_most_once(&[&server])?;
     }
 
     #[test]
@@ -84,34 +82,22 @@ proptest! {
                 .announce_server_address(&announced, port)
                 .map_err(fail)?;
         }
-        let joining = TestDevice::start().map_err(fail)?;
 
-        let counts = count_asks_until_asked(&joining, &[&server])
-            .map_err(fail)?;
-
-        check_asked_at_most_once(&counts)?;
+        check_new_device_asks_at_most_once(&[&server])?;
     }
 
     #[test]
     fn test_describe_server_identity_property_each_server_is_asked_once(
         order in address_order_strategy(),
     ) {
-        let mut servers = Vec::new();
-        for _ in 0..SERVER_COUNT {
-            servers.push(CountingPeerServer::start().map_err(fail)?);
-        }
+        let servers = start_servers(SERVER_COUNT)?;
         let mut announcer = Announcer::start().map_err(fail)?;
         for server in &servers {
             announce_in_both_orders(&mut announcer, server, &order)?;
         }
-        let joining = TestDevice::start().map_err(fail)?;
         let server_references: Vec<&CountingPeerServer> =
             servers.iter().collect();
 
-        let counts =
-            count_asks_until_asked(&joining, &server_references)
-                .map_err(fail)?;
-
-        check_asked_at_most_once(&counts)?;
+        check_new_device_asks_at_most_once(&server_references)?;
     }
 }

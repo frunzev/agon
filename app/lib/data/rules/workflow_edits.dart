@@ -12,7 +12,7 @@ const double _agentRowStep = 136;
 const String _numberedAgentIdPrefix = '00000000-0000-4000-8000-';
 const int _agentNumberDigitCount = 12;
 const int _hexadecimalRadix = 16;
-const CanvasPosition _firstAgentPosition = CanvasPosition(
+final CanvasPosition _firstAgentPosition = CanvasPosition(
   horizontal: 92,
   vertical: 16,
 );

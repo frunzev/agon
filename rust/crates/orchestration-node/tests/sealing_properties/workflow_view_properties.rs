@@ -1,13 +1,14 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::support::command_builders::{
-    PreparedWorkspace, two_step_workflow_command,
+use crate::sealing_properties::workflow_signing_steps::{
+    save_changed_plan_task, sign_then_change, task_change_strategy,
 };
+use crate::support::command_builders::two_step_workflow_command;
 use crate::support::test_device::fail;
 use crate::work_command_properties::work_desk::check_on_workspace;
 use crate::work_command_properties::workflow_desk::{
-    create_workflow, find_workflow_view, run_on_workflow, save_workflow,
+    create_workflow, find_workflow_view, run_on_workflow,
 };
 
 const UNCHANGED_SIDE: &str = "unchanged";
@@ -44,29 +45,11 @@ pub fn read_document_lines(view: &Value) -> Vec<String> {
     document.lines().map(str::to_owned).collect()
 }
 
-pub fn sign_then_change(
-    prepared: &PreparedWorkspace,
-    plan_task: &str,
-    changed_task: &str,
-) -> Result<(Value, Value), String> {
-    let created = create_workflow(prepared, plan_task, "build")?;
-    let workflow_id = created["workflow"]["id"].clone();
-    let signed =
-        run_on_workflow(&prepared.device, "sign_workflow", &workflow_id)?;
-    let mut changed_workflow = signed["workflow"].clone();
-    changed_workflow["agents"][0]["task"] = json!(changed_task);
-    let saved =
-        save_workflow(prepared, &prepared.workspace_id, &changed_workflow)?;
-    Ok((signed, saved))
-}
-
 #[test]
 fn test_build_workflow_view_property_changes_end_in_the_current_document() {
-    let cases = (step_task_strategy(), step_task_strategy());
-    check_on_workspace(&cases, |prepared, (plan_task, changed_task)| {
-        prop_assume!(plan_task != changed_task);
-        let (_, saved) = sign_then_change(prepared, &plan_task, &changed_task)
-            .map_err(fail)?;
+    check_on_workspace(&task_change_strategy(), |prepared, task_change| {
+        let (_, saved) =
+            sign_then_change(prepared, &task_change).map_err(fail)?;
 
         let current_side = collect_diff_lines(
             &saved["changes"],
@@ -81,12 +64,9 @@ fn test_build_workflow_view_property_changes_end_in_the_current_document() {
 
 #[test]
 fn test_build_workflow_view_property_changes_start_at_the_signed_document() {
-    let cases = (step_task_strategy(), step_task_strategy());
-    check_on_workspace(&cases, |prepared, (plan_task, changed_task)| {
-        prop_assume!(plan_task != changed_task);
+    check_on_workspace(&task_change_strategy(), |prepared, task_change| {
         let (signed, saved) =
-            sign_then_change(prepared, &plan_task, &changed_task)
-                .map_err(fail)?;
+            sign_then_change(prepared, &task_change).map_err(fail)?;
 
         let signed_side = collect_diff_lines(
             &saved["changes"],
@@ -100,12 +80,9 @@ fn test_build_workflow_view_property_changes_start_at_the_signed_document() {
 
 #[test]
 fn test_build_workflow_view_property_shows_no_sealed_text_anywhere() {
-    let cases = (step_task_strategy(), step_task_strategy());
-    check_on_workspace(&cases, |prepared, (plan_task, changed_task)| {
-        prop_assume!(plan_task != changed_task);
+    check_on_workspace(&task_change_strategy(), |prepared, task_change| {
         let (signed, saved) =
-            sign_then_change(prepared, &plan_task, &changed_task)
-                .map_err(fail)?;
+            sign_then_change(prepared, &task_change).map_err(fail)?;
         let workflow_id = &saved["workflow"]["id"];
         let listed =
             find_workflow_view(prepared, workflow_id).map_err(fail)?;
@@ -163,12 +140,10 @@ fn test_build_workflow_view_property_runner_labels_never_pose_as_sealed() {
         let signed =
             run_on_workflow(&prepared.device, "sign_workflow", &workflow_id)
                 .map_err(fail)?;
-        let mut changed_workflow = signed["workflow"].clone();
-        changed_workflow["agents"][0]["task"] = json!(format!("{plan_task}2"));
+        let changed_task = format!("{plan_task}2");
 
-        let saved =
-            save_workflow(prepared, &prepared.workspace_id, &changed_workflow)
-                .map_err(fail)?;
+        let saved = save_changed_plan_task(prepared, &signed, &changed_task)
+            .map_err(fail)?;
 
         let label_line = format!("    requires: [\"{label}\"]");
         let unchanged_lines =

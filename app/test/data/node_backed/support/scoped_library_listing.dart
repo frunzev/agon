@@ -2,19 +2,18 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 
 import '../../../bridge/support/scripted_node_transport.dart';
-import '../../../support/memory_workspace_choice_store.dart';
 import '../../../support/random_inputs.dart';
+import 'out_of_order_replies.dart';
 import 'simulated_catalog_node.dart';
 import 'simulated_node_replies.dart';
 import 'simulated_scopes.dart';
+import 'simulated_workspace_nodes.dart';
 
-const Duration _retryInterval = Duration(seconds: 30);
 const String _listSkillsCommand = 'list_skills';
 const String _creationWorkspaceField = 'workspace';
 const List<String> _workspaceNames = <String>['home', 'lab'];
@@ -51,28 +50,19 @@ String _answerLikeTheNode(SimulatedCatalogNode simulated, String inputJson) {
 }
 
 Future<ScopedLibrary> openScopedLibrary() async {
-  final SimulatedCatalogNode simulated = SimulatedCatalogNode(
-    hasAccount: true,
+  final SimulatedWorkspaceNode seeded = buildSimulatedWorkspaceNode(
+    _workspaceNames,
   );
-  final List<WorkspaceId> workspaceIds = <WorkspaceId>[
-    for (final String name in _workspaceNames)
-      WorkspaceId(simulated.addWorkspace(name)['id']! as String),
-  ];
   final NodeCommandChannel channel = buildSimulatedChannel(
-    (String inputJson) => _answerLikeTheNode(simulated, inputJson),
+    (String inputJson) => _answerLikeTheNode(seeded.node, inputJson),
   );
-  final NodeBackedWorkspaceRepository workspaces =
-      NodeBackedWorkspaceRepository(
-        channel: channel,
-        clock: FixedClock(DateTime.utc(2026, 11, 7)),
-        retryInterval: _retryInterval,
-        choiceStore: MemoryWorkspaceChoiceStore(chosenWorkspaceId: null),
-      );
-  await workspaces.load();
+  final NodeBackedWorkspaceRepository workspaces = await openRaceWorkspaces(
+    channel,
+  );
   return (
     channel: channel,
     workspaces: workspaces,
-    workspaceIds: workspaceIds,
+    workspaceIds: seeded.workspaceIds,
   );
 }
 

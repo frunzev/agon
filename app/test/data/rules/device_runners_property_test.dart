@@ -29,18 +29,26 @@ Runner? _findFirstRunnerByModel(List<Runner> runners, DeviceId deviceId) {
   return null;
 }
 
+typedef _RunnerSearch = ({
+  List<Runner> runners,
+  DeviceId asked,
+  Runner? found,
+});
+
+_RunnerSearch _searchRandomRunners(Random random) {
+  final List<Runner> runners = randomRunners(random);
+  final DeviceId asked = _randomAskedDevice(random);
+  final Runner? found = findDeviceRunner(runners: runners, deviceId: asked);
+  return (runners: runners, asked: asked, found: found);
+}
+
 void main() {
   test('test_find_device_runner_property_matches_the_first_match_model', () {
     final Random random = seededRandom(100301);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Runner> runners = randomRunners(random);
-      final DeviceId asked = _randomAskedDevice(random);
-
-      final Runner? found = findDeviceRunner(
-        runners: runners,
-        deviceId: asked,
-      );
+      final (:List<Runner> runners, :DeviceId asked, :Runner? found) =
+          _searchRandomRunners(random);
 
       final Runner? expected = _findFirstRunnerByModel(runners, asked);
       expect(identical(found, expected), isTrue);
@@ -51,13 +59,8 @@ void main() {
     final Random random = seededRandom(100302);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Runner> runners = randomRunners(random);
-      final DeviceId asked = _randomAskedDevice(random);
-
-      final Runner? found = findDeviceRunner(
-        runners: runners,
-        deviceId: asked,
-      );
+      final (:List<Runner> runners, :DeviceId asked, :Runner? found) =
+          _searchRandomRunners(random);
 
       if (found == null) {
         final Iterable<DeviceId> devices = runners.map(

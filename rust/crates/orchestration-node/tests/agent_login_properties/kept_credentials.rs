@@ -1,0 +1,44 @@
+use std::fs;
+use std::path::Path;
+
+use orchestration_node::agent_credentials::{
+    AgentCredential, AgentCredentialKind, AgentCredentials,
+};
+use proptest::test_runner::TestCaseError;
+use serde_json::Value;
+
+use crate::agent_login_properties::credential_folders::{
+    NodeFolder, create_node_folder, find_credential_file, open_credentials,
+};
+use crate::support::test_device::fail;
+
+pub struct KeptCredentialFolder {
+    pub folder: NodeFolder,
+    pub credentials: AgentCredentials,
+}
+
+pub fn keep_in_new_folder(
+    credential: AgentCredential,
+) -> Result<KeptCredentialFolder, TestCaseError> {
+    let folder = create_node_folder()?;
+    let credentials = open_credentials(&folder.path)?;
+    credentials.keep(credential).map_err(fail)?;
+    Ok(KeptCredentialFolder {
+        folder,
+        credentials,
+    })
+}
+
+pub fn keep_secret_in_new_folder(
+    kind: AgentCredentialKind,
+    secret: &str,
+) -> Result<KeptCredentialFolder, TestCaseError> {
+    let credential = AgentCredential::new(kind, secret).map_err(fail)?;
+    keep_in_new_folder(credential)
+}
+
+pub fn read_stored_credential(folder: &Path) -> Result<Value, TestCaseError> {
+    let file_text =
+        fs::read_to_string(find_credential_file(folder)).map_err(fail)?;
+    serde_json::from_str(&file_text).map_err(fail)
+}

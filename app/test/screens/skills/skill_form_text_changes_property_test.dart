@@ -8,6 +8,7 @@ import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
 import 'random_skills.dart';
 import 'skill_form_probe.dart';
+import 'support/started_skill_form_probes.dart';
 
 typedef _TextFieldCase = ({
   String functionName,
@@ -72,11 +73,11 @@ void _registerTextFieldProperties(_TextFieldCase fieldCase, int seed) {
     final Random random = seededRandom(seed);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SkillFormProbe probe = SkillFormProbe(
-        initialSkill: randomValidSkillDraft(random),
-        otherSkills: const <Skill>[],
+      await pumpSkillFormStartingFrom(
+        tester,
+        random,
+        randomValidSkillDraft(random),
       );
-      await pumpSkillFormProbe(tester, random, probe);
       await showEveryFieldProblem(tester);
       final List<String?> before = readFieldProblems(tester);
 
@@ -96,11 +97,11 @@ void _registerTextFieldProperties(_TextFieldCase fieldCase, int seed) {
     final Random random = seededRandom(seed + 1);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SkillFormProbe probe = SkillFormProbe(
-        initialSkill: randomValidSkillDraft(random),
-        otherSkills: const <Skill>[],
+      final SkillFormProbe probe = await pumpSkillFormStartingFrom(
+        tester,
+        random,
+        randomValidSkillDraft(random),
       );
-      await pumpSkillFormProbe(tester, random, probe);
       final String typed = random.nextBool()
           ? _randomTypedText(random, fieldCase)
           : randomText(random);

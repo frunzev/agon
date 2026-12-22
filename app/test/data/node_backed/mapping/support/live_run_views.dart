@@ -6,13 +6,10 @@ import 'package:agent_orchestration/bridge/codecs/live_run_values.dart'
 import 'package:agent_orchestration/bridge/codecs/run_chat_values.dart'
     as node;
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
 
-import '../../../../bridge/support/hostile_texts.dart';
-import '../../../../bridge/support/random_moments.dart';
-import '../../../../bridge/support/random_typed_values.dart';
 import '../../../../support/random_inputs.dart';
 import '../../../models/support/random_run_records.dart';
+import '../../../models/support/random_runs.dart';
 import '../../../models/support/random_tool_activities.dart';
 
 const int _largestRunNumber = 1000;
@@ -28,24 +25,13 @@ Run buildLiveRun(
   required List<LogLine> log,
   required List<ChatMessage> chat,
 }) {
-  return Run(
-    id: randomRunId(random),
-    taskId: randomTaskId(random),
+  return buildRandomRun(
+    random,
     number: random.nextInt(_largestRunNumber),
     status: pickOne(random, RunStatus.values),
     steps: steps,
     log: log,
     chat: chat,
-    failure: random.nextBool() ? null : randomRunFailure(random),
-    link: pickOne(random, RunnerLink.values),
-    linkLostAt: randomOptionalMoment(random),
-    agentSession: randomOptionalHostileText(random),
-    worktreeBranch: randomOptionalHostileText(random),
-    startedBy: randomDeviceId(random),
-    startedAt: randomPreciseMoment(random),
-    finishedAt: randomOptionalMoment(random),
-    loopRounds: randomRecordsOf(random, randomLoopRounds),
-    notes: randomRecordsOf(random, randomRunNote),
   );
 }
 

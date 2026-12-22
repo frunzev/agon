@@ -63,6 +63,16 @@ Future<TaskFormScene> _startPendingSave(
   return scene;
 }
 
+Future<Completer<void>> _leaveWhileSaving(
+  WidgetTester tester,
+  Random random,
+) async {
+  final Completer<void> answer = Completer<void>();
+  await _startPendingSave(tester, random: random, answer: answer);
+  await tester.pumpWidget(const SizedBox.shrink());
+  return answer;
+}
+
 void main() {
   test('test_task_form_constructor_property_keeps_every_field', () {
     final Random random = seededRandom(1131801);
@@ -223,10 +233,8 @@ void main() {
   ) async {
     final Random random = seededRandom(1131807);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Completer<void> answer = Completer<void>();
-      await _startPendingSave(tester, random: random, answer: answer);
+      final Completer<void> answer = await _leaveWhileSaving(tester, random);
 
-      await tester.pumpWidget(const SizedBox.shrink());
       answer.complete();
       await tester.pump();
 
@@ -239,10 +247,8 @@ void main() {
   ) async {
     final Random random = seededRandom(1131808);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Completer<void> answer = Completer<void>();
-      await _startPendingSave(tester, random: random, answer: answer);
+      final Completer<void> answer = await _leaveWhileSaving(tester, random);
 
-      await tester.pumpWidget(const SizedBox.shrink());
       answer.completeError(PeopleFacingRefusal(randomHostileText(random)));
       await tester.pump();
 

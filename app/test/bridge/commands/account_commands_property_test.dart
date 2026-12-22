@@ -13,6 +13,7 @@ import '../support/account_command_shapes.dart';
 import '../support/arbitrary_json.dart';
 import '../support/command_shape.dart';
 import '../support/hostile_texts.dart';
+import '../support/test_side_node_commands.dart';
 
 const int _largestWholeNumber = 0x7FFFFFFFFFFFFFFF;
 const int _largestJsonSafeWholeNumber = 9007199254740991;

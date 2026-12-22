@@ -14,6 +14,8 @@ import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/app_dialog.dart';
 
 import '../support/app_harness.dart';
+import '../support/approval_lookup.dart';
+import '../support/gallery_approval_requests.dart';
 import '../support/list_harness.dart';
 import '../support/random_inputs.dart';
 

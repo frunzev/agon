@@ -10,6 +10,7 @@ import 'package:agent_orchestration/presentation/scope_text.dart';
 
 import '../support/random_inputs.dart';
 import '../support/random_scope_catalogs.dart';
+import 'support/random_catalog_scopes.dart';
 import '../support/sample_scopes.dart';
 
 const String _everywhereLabel = 'Everywhere';
@@ -19,6 +20,18 @@ List<WorkspaceId> _someWorkspaceIds(Random random, ScopeCatalog catalog) {
   final List<WorkspaceId> allIds = listCatalogWorkspaceIds(catalog);
   final List<WorkspaceId> picked = pickSome(random, allIds);
   return picked.isEmpty ? <WorkspaceId>[allIds.first] : picked;
+}
+
+typedef _ShownChips = ({
+  ScopeCatalog catalog,
+  Scope scope,
+  List<String> chips,
+});
+
+_ShownChips _describeRandomScopeChips(Random random) {
+  final (:ScopeCatalog catalog, :Scope scope) = randomCatalogScope(random);
+  final List<String> chips = describeScopeChips(scope, catalog);
+  return (catalog: catalog, scope: scope, chips: chips);
 }
 
 void main() {
@@ -146,15 +159,12 @@ void main() {
     final Random random = seededRandom(94207);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-      final Scope scope = randomScopeInCatalog(random, catalog);
-
-      final List<String> chips = describeScopeChips(scope, catalog);
+      final _ShownChips shown = _describeRandomScopeChips(random);
 
       expect(
-        chips.contains(_everywhereLabel),
-        doesScopeApplyToUnlistedPlaces(random, scope),
-        reason: chips.join('|'),
+        shown.chips.contains(_everywhereLabel),
+        doesScopeApplyToUnlistedPlaces(random, shown.scope),
+        reason: shown.chips.join('|'),
       );
     }
   });
@@ -163,8 +173,7 @@ void main() {
     final Random random = seededRandom(94208);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-      final Scope scope = randomScopeInCatalog(random, catalog);
+      final (:ScopeCatalog catalog, :Scope scope) = randomCatalogScope(random);
       if (!doesScopeListNoPlace(scope)) {
         continue;
       }
@@ -184,15 +193,14 @@ void main() {
     final Random random = seededRandom(94209);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-      final Scope scope = randomScopeInCatalog(random, catalog);
+      final _ShownChips shown = _describeRandomScopeChips(random);
 
-      final List<String> chips = describeScopeChips(scope, catalog);
-
-      expect(chips, isNotEmpty);
-      expect(describeScopeChips(scope, catalog), chips);
-      for (final String chip in chips) {
-        for (final String identifier in listCatalogIdentifiers(catalog)) {
+      expect(shown.chips, isNotEmpty);
+      expect(describeScopeChips(shown.scope, shown.catalog), shown.chips);
+      for (final String chip in shown.chips) {
+        for (final String identifier in listCatalogIdentifiers(
+          shown.catalog,
+        )) {
           expect(chip, isNot(contains(identifier)));
         }
       }

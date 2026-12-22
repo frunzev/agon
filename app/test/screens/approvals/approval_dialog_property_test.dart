@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/device.dart';
@@ -18,21 +17,19 @@ import 'package:agent_orchestration/widgets/code_block.dart';
 import '../../support/random_inputs.dart';
 import '../support/refused_action_properties.dart';
 import 'support/approval_dialog_scene.dart';
+import 'support/gallery_approval_dialogs.dart';
 import 'support/random_approval_requests.dart';
 
 final DeviceNames _galleryDeviceNames = DeviceNames(galleryDevices);
 
 ApprovalDialog _buildRandomDialog(Random random, ApprovalAction action) {
   final Device requester = pickOne(random, galleryDevices);
-  return ApprovalDialog(
-    request: buildPendingApproval(
-      action: action,
-      requestedBy: requester.id,
-      requestedAt: galleryNow,
-    ),
-    runLabel: randomRunLabel(random),
+  final String? runLabel = randomRunLabel(random);
+  return buildGalleryApprovalDialog(
+    action: action,
+    requester: requester,
+    runLabel: runLabel,
     askedBy: 'Agent on ${requester.name}, ${randomWordPhrase(random)}#',
-    workflows: galleryWorkflows,
     deviceNames: _galleryDeviceNames,
   );
 }

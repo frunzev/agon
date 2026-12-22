@@ -5,11 +5,14 @@ use std::os::unix::fs::PermissionsExt;
 use proptest::prelude::*;
 use tempfile::TempDir;
 
+use crate::server_hosting_backup_properties::fresh_hosting_runtime::{
+    FreshHostingRuntime, start_fresh_hosting_runtime_or_panic,
+};
 use crate::server_hosting_backup_properties::hosted_files::{
     hosted_server_directory, is_port_free,
 };
 use crate::server_hosting_backup_properties::runtime_steps::{
-    host_on, hosted_directory_in, hosted_record_in, read_hosted_address_on,
+    hosted_directory_in, hosted_record_in, read_hosted_address_on,
     start_runtime,
 };
 use crate::support::hosting_steps::{
@@ -78,18 +81,11 @@ proptest! {
 
 #[test]
 fn test_start_hosted_server_property_the_server_secrets_are_private() {
-    let data_directory = TempDir::new();
-    let Ok(data_directory) = data_directory else {
-        panic!("the data directory is made: {data_directory:?}");
-    };
-    let Ok(port) = pick_free_port() else {
-        panic!("a free port is found");
-    };
-    let Ok(runtime) = start_runtime(data_directory.path(), port) else {
-        panic!("the node starts");
-    };
-    let hosted = host_on(&runtime);
-    assert!(hosted.is_ok(), "{hosted:?}");
+    let FreshHostingRuntime {
+        data_directory,
+        runtime,
+        ..
+    } = start_fresh_hosting_runtime_or_panic();
     assert!(read_hosted_address_on(&runtime).is_ok());
 
     let server_directory = hosted_directory_in(data_directory.path());

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/library_values.dart';
+import 'package:agent_orchestration/bridge/codecs/skill_content_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart';
 import 'package:agent_orchestration/bridge/commands/library_commands.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
@@ -10,10 +11,12 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 
 import '../../support/random_inputs.dart';
 import 'command_shape.dart';
+import 'model_reply_encoders.dart';
 import 'hostile_texts.dart';
 import 'node_json_primitives.dart';
 import 'random_catalog_json.dart';
 import 'random_typed_values.dart';
+import 'test_side_node_commands.dart';
 
 const String _placeholderProjectsFolder = '<home>/projects';
 
@@ -70,7 +73,7 @@ const List<CommandShape> catalogCommandShapes = <CommandShape>[
     argumentFields: <String>{'workspace_id'},
     buildCommand: _buildListSkills,
     buildReplyJson: _randomSkillsJson,
-    encodeReply: encodeListReply,
+    encodeReply: encodeSkillListReply,
   ),
   CommandShape(
     commandName: 'create_skill',
@@ -85,21 +88,21 @@ const List<CommandShape> catalogCommandShapes = <CommandShape>[
     },
     buildCommand: _buildCreateSkill,
     buildReplyJson: randomSkillJson,
-    encodeReply: encodeValueReply,
+    encodeReply: encodeSkillReply,
   ),
   CommandShape(
     commandName: 'list_rules',
     argumentFields: <String>{'workspace_id'},
     buildCommand: _buildListRules,
     buildReplyJson: _randomRulesJson,
-    encodeReply: encodeListReply,
+    encodeReply: encodeRuleListReply,
   ),
   CommandShape(
     commandName: 'create_rule',
     argumentFields: <String>{'workspace_id', 'title', 'details', 'scope'},
     buildCommand: _buildCreateRule,
     buildReplyJson: randomRuleJson,
-    encodeReply: encodeValueReply,
+    encodeReply: encodeRuleReply,
   ),
   CommandShape(
     commandName: 'set_rule_enabled',
@@ -183,12 +186,14 @@ NodeCommand<Object?> _buildListSkills(Random random) {
 NodeCommand<Object?> _buildCreateSkill(Random random) {
   return CreateSkillCommand(
     workspaceId: randomWorkspaceId(random),
-    skillName: randomText(random),
-    summary: randomText(random),
-    instructions: randomText(random),
-    scope: Scope.fromJson(randomScopeJson(random)),
-    usage: pickOne(random, SkillUsage.values),
-    improvement: pickOne(random, SkillImprovement.values),
+    content: SkillContent(
+      skillName: randomText(random),
+      summary: randomText(random),
+      instructions: randomText(random),
+      scope: decodeScope(randomScopeJson(random)),
+      usage: pickOne(random, SkillUsage.values),
+      improvement: pickOne(random, SkillImprovement.values),
+    ),
   );
 }
 
@@ -201,7 +206,7 @@ NodeCommand<Object?> _buildCreateRule(Random random) {
     workspaceId: randomWorkspaceId(random),
     title: randomText(random),
     details: randomText(random),
-    scope: Scope.fromJson(randomScopeJson(random)),
+    scope: decodeScope(randomScopeJson(random)),
   );
 }
 

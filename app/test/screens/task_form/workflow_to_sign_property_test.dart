@@ -22,17 +22,6 @@ final class _AlwaysChangedFinder {
   }
 }
 
-Workflow _renameWorkflow(Workflow workflow, String name) {
-  return Workflow(
-    id: workflow.id,
-    name: name,
-    availability: workflow.availability,
-    agents: workflow.agents,
-    connections: workflow.connections,
-    signature: workflow.signature,
-  );
-}
-
 List<Workflow> _listWorkflows(List<WorkflowInSignatureState> choices) {
   return <Workflow>[
     for (final WorkflowInSignatureState choice in choices) choice.workflow,
@@ -179,7 +168,7 @@ void main() {
           randomWorkflowsInSignatureStates(random);
       final List<Workflow> renamed = <Workflow>[
         for (final Workflow workflow in _listWorkflows(choices))
-          _renameWorkflow(workflow, randomHostileText(random)),
+          workflow.withName(randomHostileText(random)),
       ];
       final _AlwaysChangedFinder finder = _AlwaysChangedFinder();
 

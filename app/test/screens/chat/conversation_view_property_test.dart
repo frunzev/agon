@@ -4,33 +4,21 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/models/conversation.dart';
-import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/screens/chat/chat_message_views.dart';
 import 'package:agent_orchestration/screens/chat/conversation_view.dart';
 import 'package:agent_orchestration/screens/chat/tool_call_view.dart';
-import 'package:agent_orchestration/screens/task_run/step_conversation.dart';
 import 'package:agent_orchestration/screens/task_run/step_conversation_entries.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
 import 'package:agent_orchestration/widgets/log_block.dart';
 
 import '../../support/random_inputs.dart';
-import '../task_run/support/random_step_conversations.dart';
+import '../task_run/support/random_step_entries.dart';
 import 'support/random_chat_conversations.dart';
 
 const Size _tallWindow = Size(1400, 12000);
 const double _tolerance = 0.5;
 const String _runnerName = 'mac-studio';
-
-List<StepConversationEntry> _randomEntries(Random random) {
-  final ConversationScene scene = randomConversationScene(random);
-  final RunStep step = pickOne(random, scene.run.steps);
-  return buildStepConversation(
-    run: scene.run,
-    step: step,
-    messages: scene.messages,
-  );
-}
 
 Type _expectedViewType(StepConversationEntry entry) {
   return switch (entry) {
@@ -109,6 +97,30 @@ Future<void> _pumpView(
   );
 }
 
+typedef _ShownConversation = ({
+  List<StepConversationEntry> entries,
+  AgentActivity activity,
+});
+
+Future<_ShownConversation> _pumpRandomConversation(
+  WidgetTester tester,
+  Random random,
+) async {
+  final List<StepConversationEntry> entries = randomStepEntries(random);
+  final AgentActivity activity = pickOne(random, AgentActivity.values);
+  await _pumpView(tester, entries, activity);
+  return (entries: entries, activity: activity);
+}
+
+Future<List<StepConversationEntry>> _pumpRandomIdleConversation(
+  WidgetTester tester,
+  Random random,
+) async {
+  final List<StepConversationEntry> entries = randomStepEntries(random);
+  await _pumpView(tester, entries, AgentActivity.idle);
+  return entries;
+}
+
 void main() {
   testWidgets('test_build_entry_property_each_entry_gets_its_own_view', (
     WidgetTester tester,
@@ -116,9 +128,8 @@ void main() {
     final Random random = seededRandom(84001);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<StepConversationEntry> entries = _randomEntries(random);
-
-      await _pumpView(tester, entries, AgentActivity.idle);
+      final List<StepConversationEntry> entries =
+          await _pumpRandomIdleConversation(tester, random);
 
       final List<Element> views = _readEntryViewsTopDown(tester);
       expect(views.length, entries.length);
@@ -138,14 +149,14 @@ void main() {
     final Random random = seededRandom(84002);
 
     for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
-      final List<StepConversationEntry> entries = _randomEntries(random);
-      final AgentActivity activity = pickOne(random, AgentActivity.values);
-
-      await _pumpView(tester, entries, activity);
+      final _ShownConversation shown = await _pumpRandomConversation(
+        tester,
+        random,
+      );
 
       final bool isWorkingBeforeWords =
-          activity == AgentActivity.replying &&
-          (entries.isEmpty || entries.last is! AgentSpeechEntry);
+          shown.activity == AgentActivity.replying &&
+          (shown.entries.isEmpty || shown.entries.last is! AgentSpeechEntry);
       expect(
         find.byWidgetPredicate(_isWorkingLine),
         isWorkingBeforeWords ? findsOneWidget : findsNothing,
@@ -159,10 +170,10 @@ void main() {
     final Random random = seededRandom(84003);
 
     for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
-      final List<StepConversationEntry> entries = _randomEntries(random);
-      final AgentActivity activity = pickOne(random, AgentActivity.values);
-
-      await _pumpView(tester, entries, activity);
+      final _ShownConversation shown = await _pumpRandomConversation(
+        tester,
+        random,
+      );
 
       final List<AgentMessageView> speeches = <AgentMessageView>[
         for (final Element element in find.byType(AgentMessageView).evaluate())
@@ -170,9 +181,9 @@ void main() {
             element.widget as AgentMessageView,
       ];
       final bool newestIsSpeech =
-          entries.isNotEmpty && entries.last is AgentSpeechEntry;
+          shown.entries.isNotEmpty && shown.entries.last is AgentSpeechEntry;
       final int expectedCursors =
-          activity == AgentActivity.replying && newestIsSpeech ? 1 : 0;
+          shown.activity == AgentActivity.replying && newestIsSpeech ? 1 : 0;
       final int cursors = speeches.where(_isShownCursor).length;
       expect(cursors, expectedCursors);
     }
@@ -203,9 +214,7 @@ void main() {
     final Random random = seededRandom(84005);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<StepConversationEntry> entries = _randomEntries(random);
-
-      await _pumpView(tester, entries, AgentActivity.idle);
+      await _pumpRandomIdleConversation(tester, random);
 
       final List<Element> views = _readEntryViewsTopDown(tester);
       for (int index = 1; index < views.length; index += 1) {

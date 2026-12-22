@@ -11,9 +11,11 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 
 import '../../support/form_finders.dart';
+import '../../support/random_character_texts.dart';
 import '../../support/random_inputs.dart';
 import '../support/planned_refusal.dart';
 import 'manual_workflow_scene.dart';
+import 'support/counted_manual_scenes.dart';
 
 const int _longestName = 40;
 const Duration _betweenTwoTaps = Duration(milliseconds: 80);
@@ -39,12 +41,11 @@ String _randomName(Random random) {
   if (choice == 0) {
     return pickOne(random, _hostileNames);
   }
-  final int length = 1 + random.nextInt(_longestName + 2);
-  final StringBuffer name = StringBuffer();
-  for (int i = 0; i < length; i += 1) {
-    name.write(_nameCharacters[random.nextInt(_nameCharacters.length)]);
-  }
-  return name.toString();
+  return randomTextOfCharacters(
+    random,
+    characters: _nameCharacters,
+    longest: _longestName + 2,
+  );
 }
 
 bool _followsTheNamingRule(String name) {
@@ -96,12 +97,10 @@ void main() {
     final Random random = seededRandom(1221202);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ManualScene scene = await openManualScene(
+      final CountedManualScene counted = await openCountedManualScene(
         tester,
         random,
-        refusal: null,
       );
-      final int countBefore = scene.stored.listWorkflows().length;
       await tester.enterText(findFieldInput(workflowNameLabel), 'half-$i');
       await addRandomSteps(tester, random);
 
@@ -111,8 +110,7 @@ void main() {
       final WorkflowAgent first = readManualWorkflow(tester).agents.first;
       expect(find.textContaining(first.name), findsWidgets);
       expect(find.textContaining('for ${first.name}'), findsOneWidget);
-      expect(scene.stored.listWorkflows().length, countBefore);
-      expect(scene.navigation.routes, manualRoutes);
+      expectManualSceneSavedNothing(counted);
     }
   });
 
@@ -121,12 +119,11 @@ void main() {
     final Random random = seededRandom(1221203);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ManualScene scene = await openManualScene(
+      final CountedManualScene counted = await openCountedManualScene(
         tester,
         random,
-        refusal: null,
       );
-      final int countBefore = scene.stored.listWorkflows().length;
+      final ManualScene scene = counted.scene;
       await nameAndFillManualWorkflow(tester, random, 'twice-$i');
       final Completer<void> hold = Completer<void>();
       scene.saveHold.hold = hold;
@@ -139,7 +136,8 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(scene.stored.listWorkflows().length, countBefore + 1);
+      final int countAfter = scene.stored.listWorkflows().length;
+      expect(countAfter, counted.workflowCountBefore + 1);
       expect(scene.saveHold.saveCount, 2);
     }
   });

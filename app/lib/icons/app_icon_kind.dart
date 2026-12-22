@@ -65,7 +65,6 @@ enum AppIconKind {
   ]),
   close(<IconShape>[IconPathShape('M7 7l10 10M17 7 7 17')]),
   plus(<IconShape>[IconPathShape('M12 5v14M5 12h14')]),
-  chat(<IconShape>[IconPathShape('M4 5h16v11H10l-4 4v-4H4z')]),
   send(<IconShape>[IconPathShape('M12 19V5M6 11l6-6 6 6')]),
   spinner(<IconShape>[IconPathShape('M12 4a8 8 0 1 1-8 8')]),
   clock(<IconShape>[

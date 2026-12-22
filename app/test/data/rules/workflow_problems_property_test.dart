@@ -9,6 +9,7 @@ import 'package:agent_orchestration/data/rules/workflow_problems.dart';
 
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
+import '../../support/workflow_graph_changes.dart';
 
 const List<String> _hostileStepNames = <String>[
   '',
@@ -41,17 +42,6 @@ String _randomStepName(Random random) {
   return randomWordPhrase(random).replaceAll(' ', '-');
 }
 
-Workflow _renameRandomStep(Random random, Workflow workflow, String name) {
-  final WorkflowAgent renamed = pickOne(random, workflow.agents);
-  return workflow.withGraph(
-    agents: <WorkflowAgent>[
-      for (final WorkflowAgent agent in workflow.agents)
-        if (agent.id == renamed.id) agent.copyWith(name: name) else agent,
-    ],
-    connections: workflow.connections,
-  );
-}
-
 bool _hasRuleBreakingName(Workflow workflow) {
   return workflow.agents.any(
     (WorkflowAgent agent) => describeNameProblem(agent.name) != null,
@@ -68,7 +58,7 @@ void main() {
         continue;
       }
       final String name = _randomStepName(random);
-      final Workflow renamed = _renameRandomStep(random, workflow, name);
+      final Workflow renamed = renameRandomStep(random, workflow, name);
 
       final String? problem = describeWorkflowProblem(renamed);
 
@@ -87,7 +77,7 @@ void main() {
       if (workflow.agents.isEmpty || nameProblem == null) {
         continue;
       }
-      final Workflow renamed = _renameRandomStep(random, workflow, name);
+      final Workflow renamed = renameRandomStep(random, workflow, name);
 
       final String? problem = describeWorkflowProblem(renamed);
 
@@ -107,10 +97,7 @@ void main() {
           continue;
         }
         final AgentConnection copied = pickOne(random, workflow.connections);
-        final Workflow repeated = workflow.withGraph(
-          agents: workflow.agents,
-          connections: <AgentConnection>[...workflow.connections, copied],
-        );
+        final Workflow repeated = appendConnection(workflow, copied);
 
         final String? problem = describeWorkflowProblem(repeated);
 

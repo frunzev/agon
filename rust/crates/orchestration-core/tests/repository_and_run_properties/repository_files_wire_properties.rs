@@ -6,6 +6,7 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
+use crate::repository_and_run_properties::file_preview_strategies::file_preview_with_image_parts;
 use crate::repository_and_run_properties::repository_entry_strategies::{
     entry_kind, repository_entry,
 };
@@ -20,19 +21,8 @@ fn branch_names() -> impl Strategy<Value = Vec<String>> {
 }
 
 fn file_preview() -> impl Strategy<Value = FilePreview> {
-    prop_oneof![
-        any::<String>().prop_map(|text| FilePreview::Text { text }),
-        (any::<u32>(), any::<u32>(), any::<String>()).prop_map(
-            |(width, height, base64_content)| FilePreview::Image {
-                width,
-                height,
-                base64_content,
-            }
-        ),
-        Just(FilePreview::TooLarge),
-        Just(FilePreview::Binary),
-        Just(FilePreview::Link),
-    ]
+    let image_parts = (any::<u32>(), any::<u32>(), any::<String>());
+    file_preview_with_image_parts(image_parts)
 }
 
 fn preview_kind_name(preview: &FilePreview) -> &'static str {

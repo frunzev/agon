@@ -1,62 +1,32 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/project.dart';
-import 'package:agent_orchestration/data/repository/project_repository.dart';
-import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 
-import '../../support/app_harness.dart';
 import '../../support/form_finders.dart';
-import '../../support/list_harness.dart';
 import '../../support/random_inputs.dart';
 import 'project_repositories_editor_inputs.dart';
-import 'project_screen_inputs.dart';
+import '../support/refused_action_properties.dart';
+import 'support/repository_change_pages.dart';
 
-typedef _OpenDialog = ({Project project, ProjectRepository repository});
-
-Future<_OpenDialog> _openAddDialog(
+Future<RepositoryChangePage> _openAddDialog(
   WidgetTester tester,
   Random random, {
   required String? refusalMessage,
 }) async {
-  final Project galleryProject = pickOne(random, galleryProjects);
-  final List<Repository> repositories = randomScreenRepositories(random);
-  final AppDependencies base = buildDependenciesWithRepositories(
-    projectId: galleryProject.id,
-    repositories: repositories,
-  );
-  final ProjectRepository repository = refusalMessage == null
-      ? base.projectRepository
-      : RefusingRepositoryChanges(
-          stored: base.projectRepository,
-          message: refusalMessage,
-        );
-  await tester.pumpWidget(const SizedBox.shrink());
-  await pumpApp(
+  final RepositoryChangePage page = await pumpRepositoryChangePage(
     tester,
-    size: randomProjectPageSize(random),
-    route: ProjectRoute(galleryProject.id),
-    dependencies: replaceRepositories(base, projectRepository: repository),
+    random,
+    refusalMessage: refusalMessage,
   );
-  await _tapButton(tester, 'Add repo');
-  return (project: galleryProject, repository: repository);
-}
-
-Future<void> _tapButton(WidgetTester tester, String label) async {
-  final Finder button = find.widgetWithText(AppButton, label).last;
-  await tester.ensureVisible(button);
-  await tester.tap(button);
-  await pumpFrames(tester);
+  await tapButtonLabelled(tester, 'Add repo');
+  return page;
 }
 
 Future<void> _addTyped(WidgetTester tester, String address) async {
   await enterFieldText(tester, label: 'Address', text: address);
-  await _tapButton(tester, 'Add repo');
+  await tapButtonLabelled(tester, 'Add repo');
 }
 
 void main() {
@@ -66,7 +36,7 @@ void main() {
     final Random random = seededRandom(1052001);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _OpenDialog dialog = await _openAddDialog(
+      final RepositoryChangePage dialog = await _openAddDialog(
         tester,
         random,
         refusalMessage: 'refused $i',
@@ -74,7 +44,7 @@ void main() {
       final String address = randomCanonicalHostedAddress(random);
       await _addTyped(tester, address);
 
-      await _tapButton(tester, 'Close');
+      await tapButtonLabelled(tester, 'Close');
 
       expect(find.text('Add repo to ${dialog.project.name}'), findsOneWidget);
       expect(find.textContaining('refused $i'), findsNothing);
@@ -88,7 +58,7 @@ void main() {
     final Random random = seededRandom(1052002);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _OpenDialog dialog = await _openAddDialog(
+      final RepositoryChangePage dialog = await _openAddDialog(
         tester,
         random,
         refusalMessage: 'no $i',
@@ -110,7 +80,7 @@ void main() {
     final Random random = seededRandom(1052003);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _OpenDialog dialog = await _openAddDialog(
+      final RepositoryChangePage dialog = await _openAddDialog(
         tester,
         random,
         refusalMessage: null,

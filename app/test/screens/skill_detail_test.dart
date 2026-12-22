@@ -14,6 +14,8 @@ import 'package:agent_orchestration/shell/app_section.dart';
 import '../support/app_harness.dart';
 import '../support/form_finders.dart';
 import '../support/random_inputs.dart';
+import 'skills/taken_skill_names.dart';
+import 'support/library_item_pages.dart';
 
 const SkillDetailRoute _iosReleaseRoute = SkillDetailRoute(
   GallerySkillIds.iosRelease,
@@ -46,16 +48,13 @@ const List<String> _galleryDetailTexts = <String>[
 Future<AppNavigation> _openSkillDetail(
   WidgetTester tester,
   AppDependencies dependencies,
-) async {
-  final AppNavigation navigation = await pumpApp(
+) {
+  return openRouteOverDesktopSection(
     tester,
-    size: desktopSize,
-    route: const SectionRoute(AppSection.skills),
     dependencies: dependencies,
+    section: AppSection.skills,
+    route: _iosReleaseRoute,
   );
-  navigation.openRoute(_iosReleaseRoute);
-  await pumpFrames(tester);
-  return navigation;
 }
 
 void main() {
@@ -80,18 +79,16 @@ void main() {
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(9711);
-    final AppDependencies dependencies = buildGalleryDependencies();
-    final AppNavigation navigation = await pumpApp(
+    final GalleryDesktopSection page = await openGalleryDesktopSection(
       tester,
-      size: desktopSize,
-      route: const SectionRoute(AppSection.skills),
-      dependencies: dependencies,
+      AppSection.skills,
     );
+    final AppNavigation navigation = page.navigation;
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final Skill skill = pickOne(
         random,
-        dependencies.skillRepository.listSkills(),
+        page.dependencies.skillRepository.listSkills(),
       );
       await tapVisible(tester, find.text(skill.name));
       await pumpFrames(tester);
@@ -143,20 +140,14 @@ void main() {
     WidgetTester tester,
   ) async {
     final AppDependencies dependencies = buildGalleryDependencies();
-    final AppNavigation navigation = await pumpApp(
+    await openRouteOverDesktopSection(
       tester,
-      size: desktopSize,
-      route: const SectionRoute(AppSection.skills),
       dependencies: dependencies,
+      section: AppSection.skills,
+      route: const EditSkillRoute(GallerySkillIds.iosRelease),
     );
-    navigation.openRoute(const EditSkillRoute(GallerySkillIds.iosRelease));
-    await pumpFrames(tester);
 
-    await enterFieldText(tester, label: 'Name', text: 'code-review');
-    await tapVisible(tester, find.text('Save skill'));
-    await pumpFrames(tester);
-
-    expect(find.text('A skill named code-review already exists'), findsOne);
+    await expectSavingTakenSkillNameRefused(tester);
     expect(
       dependencies.skillRepository.findSkill(GallerySkillIds.iosRelease).name,
       'ios-release',
@@ -172,13 +163,12 @@ void main() {
       dependencies,
     );
 
-    await tapVisible(tester, find.text('Delete'));
-    await pumpFrames(tester);
-    expect(find.text(_deleteQuestion), findsOne);
-    expect(find.text(_deleteExplanation), findsOne);
-    expect(find.text("This can't be undone."), findsOne);
-    await tapVisible(tester, find.text('Keep skill'));
-    await pumpFrames(tester);
+    await keepAfterDeletionQuestion(
+      tester,
+      question: _deleteQuestion,
+      explanation: _deleteExplanation,
+      keepLabel: 'Keep skill',
+    );
 
     expect(find.text(_deleteQuestion), findsNothing);
     expect(navigation.currentRoute, _iosReleaseRoute);
@@ -194,10 +184,7 @@ void main() {
       dependencies,
     );
 
-    await tapVisible(tester, find.text('Delete'));
-    await pumpFrames(tester);
-    await tapVisible(tester, find.text('Delete skill'));
-    await pumpFrames(tester);
+    await confirmShownDeletion(tester, confirmLabel: 'Delete skill');
 
     expect(navigation.currentRoute, const SectionRoute(AppSection.skills));
     expect(dependencies.skillRepository.listSkills().length, 3);
@@ -209,19 +196,13 @@ void main() {
     WidgetTester tester,
   ) async {
     final AppDependencies dependencies = buildGalleryDependencies();
-    final AppNavigation navigation = await pumpApp(
+    final AppNavigation navigation = await openRouteOverRunnerPage(
       tester,
-      size: desktopSize,
-      route: const RunnerDetailRoute(GalleryDeviceIds.gpuBox),
       dependencies: dependencies,
+      route: _iosReleaseRoute,
     );
-    navigation.replaceRoute(_iosReleaseRoute);
-    await pumpFrames(tester);
 
-    await tapVisible(tester, find.text('Delete'));
-    await pumpFrames(tester);
-    await tapVisible(tester, find.text('Delete skill'));
-    await pumpFrames(tester);
+    await confirmShownDeletion(tester, confirmLabel: 'Delete skill');
 
     expect(tester.takeException(), isNull);
     expect(navigation.currentRoute, const SectionRoute(AppSection.skills));

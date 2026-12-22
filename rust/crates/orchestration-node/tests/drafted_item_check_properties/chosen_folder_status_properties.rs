@@ -8,10 +8,10 @@ use crate::drafted_item_check_properties::drafted_folders::{
     has_own_git, planned_files_strategy, snapshot_folder,
 };
 use crate::support::drafting_desk::{DraftingDesk, open_desk_or_panic};
+use crate::support::finished_project_draft::finish_project_draft;
 use crate::support::git_folders::create_git_folder;
 use crate::support::item_drafting_desk::{
-    StartedItemDraft, draft_item_command, drafted_project_answer,
-    finish_item_draft, item_draft_status, read_device_id, start_item_draft,
+    StartedItemDraft, draft_item_command, item_draft_status, read_device_id,
 };
 use crate::support::test_device::{fail, read_success};
 
@@ -90,9 +90,8 @@ fn ask_status_with_hostile_folder(
     let mut command =
         draft_item_command(&desk.prepared, "project", "Billing app");
     command["chosen_folders"] = json!([chosen_folder(&chosen_address)]);
-    let draft = start_item_draft(&desk, &command).map_err(fail)?;
-    let answer = drafted_project_answer(AGENT_ADDRESS).to_string();
-    finish_item_draft(&desk, &draft, &answer).map_err(fail)?;
+    let draft =
+        finish_project_draft(&desk, &command, AGENT_ADDRESS).map_err(fail)?;
 
     let plain_folder = create_plain_folder(case_root, planned_files)?;
     let plain_path = plain_folder.display().to_string();

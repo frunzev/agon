@@ -49,17 +49,6 @@ TaskFormOptions _buildOptions({
   );
 }
 
-Workflow _renameWorkflow(Workflow workflow, String name) {
-  return Workflow(
-    id: workflow.id,
-    name: name,
-    availability: workflow.availability,
-    agents: workflow.agents,
-    connections: workflow.connections,
-    signature: workflow.signature,
-  );
-}
-
 String _findDoerLabel(TaskFormOptions options, TaskDoer doer) {
   for (final SelectEntry<TaskDoer> entry in options.doers) {
     if (entry is SelectOption<TaskDoer> && entry.value == doer) {
@@ -79,6 +68,12 @@ List<String> _describeEntries(List<SelectEntry<TaskDoer>> entries) {
   ];
 }
 
+List<Workflow> _listChoiceWorkflows(List<WorkflowInSignatureState> choices) {
+  return <Workflow>[
+    for (final WorkflowInSignatureState choice in choices) choice.workflow,
+  ];
+}
+
 void main() {
   test('test_describe_workflow_choice_property_unsigned_say_not_signed', () {
     final Random random = seededRandom(1132101);
@@ -87,7 +82,7 @@ void main() {
           randomWorkflowsInSignatureStates(random);
       final List<Workflow> workflows = <Workflow>[
         for (final WorkflowInSignatureState choice in choices)
-          _renameWorkflow(choice.workflow, randomHostileText(random)),
+          choice.workflow.withName(randomHostileText(random)),
       ];
 
       final TaskFormOptions options = _buildOptions(
@@ -117,10 +112,7 @@ void main() {
 
       final TaskFormOptions options = _buildOptions(
         choices: choices,
-        workflows: <Workflow>[
-          for (final WorkflowInSignatureState choice in choices)
-            choice.workflow,
-        ],
+        workflows: _listChoiceWorkflows(choices),
       );
 
       for (final AgentKind agent in AgentKind.values) {
@@ -183,9 +175,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<WorkflowInSignatureState> choices =
           randomWorkflowsInSignatureStates(random);
-      final List<Workflow> workflows = <Workflow>[
-        for (final WorkflowInSignatureState choice in choices) choice.workflow,
-      ];
+      final List<Workflow> workflows = _listChoiceWorkflows(choices);
 
       final List<TaskDoer> doers = listOptionValues(
         _buildOptions(choices: choices, workflows: workflows).doers,

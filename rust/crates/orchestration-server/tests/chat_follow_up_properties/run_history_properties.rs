@@ -93,6 +93,19 @@ pub fn observe_history(actions: &[HistoryAction]) -> Vec<ObservedHistory> {
     })
 }
 
+pub fn check_status_follows_latest_run(
+    observed: &[ObservedHistory],
+) -> Result<(), TestCaseError> {
+    for step in observed {
+        let Some(latest) = find_latest_run(&step.runs) else {
+            continue;
+        };
+        let shown = status_shown_for(latest.status);
+        prop_assert_eq!(step.task.status, shown, "{:?}", step);
+    }
+    Ok(())
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(HISTORY_CASES))]
 
@@ -102,13 +115,7 @@ proptest! {
     ) {
         let observed = observe_history(&actions);
 
-        for step in &observed {
-            let Some(latest) = find_latest_run(&step.runs) else {
-                continue;
-            };
-            let shown = status_shown_for(latest.status);
-            prop_assert_eq!(step.task.status, shown, "{:?}", step);
-        }
+        check_status_follows_latest_run(&observed)?;
     }
 
     #[test]

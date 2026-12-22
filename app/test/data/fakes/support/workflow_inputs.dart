@@ -32,8 +32,6 @@ const List<String> brokenWorkflowNames = <String>[
 ];
 const List<String> brokenStepNames = <String>['Step One', 'build ios', 'É'];
 
-typedef WorkflowBreaker = Workflow Function(Workflow workflow);
-
 FakeWorkflowRepository buildWorkflowRepositoryIn({
   required List<Workflow> workflows,
   required List<WorkflowChange> changes,

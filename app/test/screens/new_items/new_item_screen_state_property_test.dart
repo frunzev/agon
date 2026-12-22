@@ -19,6 +19,7 @@ import '../../support/scripted_item_draft_repository.dart';
 import '../../support/widget_harness.dart';
 import 'new_item_harness.dart';
 import 'new_item_screen_flow.dart';
+import 'new_item_scripted_scenes.dart';
 
 NewItemScreen _buildScreen({
   required Key key,
@@ -93,27 +94,20 @@ void main() {
   ) async {
     final Random random = seededRandom(11302);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-      final String? startedFrom = randomOptionalHostileText(random);
-      final RecordedNewItemPage page = await openRecordedNewItemPage(
-        tester,
-        kind: pickOne(random, DraftKind.values),
-        startedFrom: startedFrom,
-        dependencies: buildNewItemDependencies(drafts),
-        size: randomScreenSize(random),
-      );
-      await draftWish(tester, page: page, wish: 'Wish $i');
+      final StartedFromNewItemScene scene =
+          await openRequestPageStartedSomewhere(tester, random);
+      await draftWish(tester, page: scene.page, wish: 'Wish $i');
       for (int round = 0; round < random.nextInt(3); round += 1) {
         await reachChangeDrafting(
           tester,
           random: random,
-          page: page,
-          drafts: drafts,
+          page: scene.page,
+          drafts: scene.drafts,
         );
       }
 
-      for (final ItemDraftRequest request in drafts.requests) {
-        expect(request.startedFrom, startedFrom);
+      for (final ItemDraftRequest request in scene.drafts.requests) {
+        expect(request.startedFrom, scene.startedFrom);
       }
     }
   });
@@ -210,23 +204,22 @@ void main() {
   ) async {
     final Random random = seededRandom(11306);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-      final RecordedNewItemPage page = await openDraftingPage(
+      final ScriptedNewItemScene scene = await openScriptedDraftingPage(
+        tester,
+        random,
+      );
+      expect(find.text(scene.page.texts.pageTitle), findsOneWidget);
+      expect(find.text(scene.page.texts.sectionLabel), findsOneWidget);
+
+      await finishWithRandomDraft(
         tester,
         random: random,
-        dependencies: buildNewItemDependencies(drafts),
-      );
-      expect(find.text(page.texts.pageTitle), findsOneWidget);
-      expect(find.text(page.texts.sectionLabel), findsOneWidget);
-
-      await reportDraftProgress(
-        tester,
-        drafts: drafts,
-        progress: DraftFinished(randomItemDraft(random, page.kind, i)),
+        scene: scene,
+        round: i,
       );
 
-      expect(find.text(page.texts.pageTitle), findsOneWidget);
-      expect(find.text(page.texts.sectionLabel), findsOneWidget);
+      expect(find.text(scene.page.texts.pageTitle), findsOneWidget);
+      expect(find.text(scene.page.texts.sectionLabel), findsOneWidget);
     }
   });
 
@@ -235,22 +228,21 @@ void main() {
   ) async {
     final Random random = seededRandom(11307);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-      final RecordedNewItemPage page = await openDraftingPage(
+      final ScriptedNewItemScene scene = await openScriptedDraftingPage(
+        tester,
+        random,
+      );
+
+      await finishWithRandomDraft(
         tester,
         random: random,
-        dependencies: buildNewItemDependencies(drafts),
+        scene: scene,
+        round: i,
       );
 
-      await reportDraftProgress(
-        tester,
-        drafts: drafts,
-        progress: DraftFinished(randomItemDraft(random, page.kind, i)),
-      );
-
-      expect(find.text(page.texts.changeExample), findsOneWidget);
+      expect(find.text(scene.page.texts.changeExample), findsOneWidget);
       for (final DraftKind other in DraftKind.values) {
-        if (other != page.kind) {
+        if (other != scene.page.kind) {
           expect(
             find.text(describeNewItem(other).changeExample),
             findsNothing,

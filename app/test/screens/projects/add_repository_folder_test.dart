@@ -73,6 +73,18 @@ Future<void> _tapText(WidgetTester tester, Finder target) async {
   await pumpFrames(tester);
 }
 
+Future<_ProjectPage> _addFolderThroughPicker(
+  WidgetTester tester,
+  String folderPath,
+) async {
+  final _ProjectPage page = await _pumpProjectPage(tester);
+  page.picker.chosenPath = folderPath;
+
+  await _tapText(tester, find.text(_addRepositoryLabel));
+  await _tapText(tester, find.text(_chooseFolderLabel));
+  return page;
+}
+
 void main() {
   testWidgets('test_add_repository_property_the_picked_folder_joins_project', (
     WidgetTester tester,
@@ -82,11 +94,10 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final String folderPath = _pickFolderPath(random);
-      final _ProjectPage page = await _pumpProjectPage(tester);
-      page.picker.chosenPath = folderPath;
-
-      await _tapText(tester, find.text(_addRepositoryLabel));
-      await _tapText(tester, find.text(_chooseFolderLabel));
+      final _ProjectPage page = await _addFolderThroughPicker(
+        tester,
+        folderPath,
+      );
 
       expect(page.picker.chooseCount, 1);
       expect(page.listRepositoryFolderPaths(), contains(folderPath));
@@ -133,10 +144,10 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final String folderPath = _pickFolderPath(random);
-      final _ProjectPage page = await _pumpProjectPage(tester);
-      page.picker.chosenPath = folderPath;
-      await _tapText(tester, find.text(_addRepositoryLabel));
-      await _tapText(tester, find.text(_chooseFolderLabel));
+      final _ProjectPage page = await _addFolderThroughPicker(
+        tester,
+        folderPath,
+      );
       final int repositoryCount = page.listRepositoryFolderPaths().length;
 
       await _tapText(tester, find.text(_addRepositoryLabel));

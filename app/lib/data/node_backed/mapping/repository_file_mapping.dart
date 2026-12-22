@@ -6,11 +6,7 @@ import 'package:agent_orchestration/bridge/codecs/repository_file_values.dart'
 import 'package:agent_orchestration/data/models/repository_files.dart';
 
 RepositoryHolder mapRepositoryHolderFromNode(node.RepositoryHolder holder) {
-  return RepositoryHolder(
-    deviceId: holder.deviceId,
-    name: holder.name,
-    lastSeen: holder.lastSeen,
-  );
+  return RepositoryHolder(name: holder.name, lastSeen: holder.lastSeen);
 }
 
 RepositoryFileSource mapRepositoryFileSourceFromNode(
@@ -33,22 +29,8 @@ RepositoryFileSource mapRepositoryFileSourceFromNode(
   }
 }
 
-RepositoryEntryKind mapRepositoryEntryKindFromNode(
-  node.RepositoryEntryKind kind,
-) {
-  return switch (kind) {
-    node.RepositoryEntryKind.folder => RepositoryEntryKind.folder,
-    node.RepositoryEntryKind.file => RepositoryEntryKind.file,
-    node.RepositoryEntryKind.link => RepositoryEntryKind.link,
-  };
-}
-
 RepositoryEntry mapRepositoryEntryFromNode(node.RepositoryEntry entry) {
-  return RepositoryEntry(
-    name: entry.name,
-    kind: mapRepositoryEntryKindFromNode(entry.kind),
-    size: entry.size,
-  );
+  return RepositoryEntry(name: entry.name, kind: entry.kind, size: entry.size);
 }
 
 FilePreview mapFilePreviewFromNode(node.FilePreview preview) {

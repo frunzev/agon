@@ -2,12 +2,13 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/screens/files/file_tree_controller.dart';
+import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/screens/files/repository_file_paths.dart';
 
 import '../../support/random_inputs.dart';
-import 'file_property_inputs.dart';
 import 'file_tree_view_inputs.dart';
+import 'parent_folder_paths.dart';
+import 'support/browsed_file_trees.dart';
 
 const String _pathSeparator = '/';
 
@@ -18,27 +19,18 @@ void main() {
     final Random random = seededRandom(100497);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FolderTree tree = randomFolderTree(random);
-      final FileTreeController controller = await pumpRevealedFileTree(
+      final BrowsedTreeLines tree = await pumpRandomlyBrowsedTreeLines(
         tester,
         random,
-        repository: ScriptedFolderRepository(folders: tree),
-        currentPath: null,
-        onOpenFile: ignoreOpenedFile,
       );
-      final Set<String> openFolders = await openRandomFolders(tester, random);
 
-      final List<VisibleTreeLine> lines = listVisibleLinesByModel(
-        tree,
-        openFolders,
-      );
-      final List<ShownTreeRow> rows = readShownTreeRows(tester);
-      expect(rows, hasLength(lines.length));
-      for (int index = 0; index < lines.length; index += 1) {
-        expect(rows[index].name, lines[index].entry.name);
-        expect(rows[index].size, lines[index].entry.size);
+      expect(tree.shownRows, hasLength(tree.modelLines.length));
+      for (int index = 0; index < tree.modelLines.length; index += 1) {
+        final RepositoryEntry entry = tree.modelLines[index].entry;
+        expect(tree.shownRows[index].name, entry.name);
+        expect(tree.shownRows[index].size, entry.size);
       }
-      controller.dispose();
+      tree.controller.dispose();
     }
   });
 
@@ -48,25 +40,19 @@ void main() {
     final Random random = seededRandom(100498);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FileTreeController controller = await pumpRevealedFileTree(
+      final BrowsedFileTree browsed = await pumpRandomlyBrowsedFileTree(
         tester,
         random,
-        repository: ScriptedFolderRepository(
-          folders: randomFolderTree(random),
-        ),
-        currentPath: null,
-        onOpenFile: ignoreOpenedFile,
       );
-      final Set<String> openFolders = await openRandomFolders(tester, random);
 
       for (final ShownTreeRow row in readShownTreeRows(tester)) {
         final String parent = parentFolderOf(row.path);
         expect(fileNameOf(row.path), row.name);
         expect(joinRepositoryPath(parent, row.name), row.path);
         final bool isRoot = parent == treeRootFolder;
-        expect(isRoot || openFolders.contains(parent), isTrue);
+        expect(isRoot || browsed.openFolders.contains(parent), isTrue);
       }
-      controller.dispose();
+      browsed.controller.dispose();
     }
   });
 
@@ -76,22 +62,16 @@ void main() {
     final Random random = seededRandom(100499);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FileTreeController controller = await pumpRevealedFileTree(
+      final BrowsedFileTree browsed = await pumpRandomlyBrowsedFileTree(
         tester,
         random,
-        repository: ScriptedFolderRepository(
-          folders: randomFolderTree(random),
-        ),
-        currentPath: null,
-        onOpenFile: ignoreOpenedFile,
       );
-      await openRandomFolders(tester, random);
 
       for (final ShownTreeRow row in readShownTreeRows(tester)) {
         final int foldersAbove = row.path.split(_pathSeparator).length - 1;
         expect(row.depth, foldersAbove, reason: row.path);
       }
-      controller.dispose();
+      browsed.controller.dispose();
     }
   });
 }

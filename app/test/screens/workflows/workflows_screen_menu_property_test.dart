@@ -52,6 +52,75 @@ Finder _findWorkflowTitle(Workflow workflow) {
   );
 }
 
+typedef _PickedWorkflow = ({WorkflowsScene scene, Workflow workflow});
+
+typedef _PickedWorkflowCheck = Future<void> Function(
+  WidgetTester tester,
+  Random random,
+  _PickedWorkflow picked,
+);
+
+Future<void> _checkEachPickedWorkflow(
+  WidgetTester tester,
+  Random random,
+  _PickedWorkflowCheck check,
+) async {
+  for (int i = 0; i < widgetPropertyIterations; i += 1) {
+    final WorkflowsScene scene = await _openWorkflows(tester, random);
+    final List<Workflow> listed = scene.workflows.listWorkflows();
+    if (listed.isEmpty) {
+      continue;
+    }
+    final Workflow workflow = pickOne(random, listed);
+
+    await check(tester, random, (scene: scene, workflow: workflow));
+  }
+}
+
+Future<void> _expectOpenAndEditReachTheWorkflow(
+  WidgetTester tester,
+  Random random,
+  _PickedWorkflow picked,
+) async {
+  final Workflow workflow = picked.workflow;
+  final SignatureState state = findExpectedState(picked.scene, workflow);
+  final List<String> labels = _expectedLabels(state);
+  final String chosen = pickOne(random, <String>[
+    for (final String label in labels)
+      if (label != deleteMenuLabel) label,
+  ]);
+
+  await rightClick(tester, _findWorkflowTitle(workflow));
+  expect(readMenuLabels(), labels);
+  await chooseMenuEntry(tester, chosen);
+
+  final AppRoute expected = chosen == _openLabel
+      ? findWorkflowRoute(workflow.id, state)
+      : WorkflowBuilderRoute(workflow.id, opening: BuilderOpening.forEditing);
+  expect(picked.scene.navigation.routes, <AppRoute>[
+    workflowsSectionRoute,
+    expected,
+  ]);
+}
+
+Future<void> _expectDeletionConfirmedFirst(
+  WidgetTester tester,
+  Random random,
+  _PickedWorkflow picked,
+) async {
+  final Workflow workflow = picked.workflow;
+
+  await expectMenuDeletionConfirmedFirst<WorkflowId>(
+    tester,
+    rowTarget: _findWorkflowTitle(workflow),
+    confirmationTitle: 'Delete ${workflow.name}?',
+    confirmLabel: _confirmDeleteLabel,
+    listIds: () => _listWorkflowIds(picked.scene),
+    deletedId: workflow.id,
+    navigation: picked.scene.navigation,
+  );
+}
+
 void main() {
   testWidgets('test_workflows_screen_list_workflow_actions_property_offers_'
       'what_the_signature_allows', (WidgetTester tester) async {
@@ -74,62 +143,21 @@ void main() {
 
   testWidgets('test_workflows_screen_list_workflow_actions_property_open_and_'
       'edit_reach_the_clicked_workflow', (WidgetTester tester) async {
-    final Random random = seededRandom(97402);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final WorkflowsScene scene = await _openWorkflows(tester, random);
-      final List<Workflow> listed = scene.workflows.listWorkflows();
-      if (listed.isEmpty) {
-        continue;
-      }
-      final Workflow workflow = pickOne(random, listed);
-      final SignatureState state = findExpectedState(scene, workflow);
-      final List<String> labels = _expectedLabels(state);
-      final String chosen = pickOne(random, <String>[
-        for (final String label in labels)
-          if (label != deleteMenuLabel) label,
-      ]);
-
-      await rightClick(tester, _findWorkflowTitle(workflow));
-      expect(readMenuLabels(), labels);
-      await chooseMenuEntry(tester, chosen);
-
-      final AppRoute expected = chosen == _openLabel
-          ? findWorkflowRoute(workflow.id, state)
-          : WorkflowBuilderRoute(
-              workflow.id,
-              opening: BuilderOpening.forEditing,
-            );
-      expect(scene.navigation.routes, <AppRoute>[
-        workflowsSectionRoute,
-        expected,
-      ]);
-    }
+    await _checkEachPickedWorkflow(
+      tester,
+      seededRandom(97402),
+      _expectOpenAndEditReachTheWorkflow,
+    );
   });
 
   testWidgets('test_workflows_screen_list_workflow_actions_property_delete_'
       'confirms_before_removing_only_that_workflow', (
     WidgetTester tester,
   ) async {
-    final Random random = seededRandom(97403);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final WorkflowsScene scene = await _openWorkflows(tester, random);
-      final List<Workflow> listed = scene.workflows.listWorkflows();
-      if (listed.isEmpty) {
-        continue;
-      }
-      final Workflow workflow = pickOne(random, listed);
-
-      await expectMenuDeletionConfirmedFirst<WorkflowId>(
-        tester,
-        rowTarget: _findWorkflowTitle(workflow),
-        confirmationTitle: 'Delete ${workflow.name}?',
-        confirmLabel: _confirmDeleteLabel,
-        listIds: () => _listWorkflowIds(scene),
-        deletedId: workflow.id,
-        navigation: scene.navigation,
-      );
-    }
+    await _checkEachPickedWorkflow(
+      tester,
+      seededRandom(97403),
+      _expectDeletionConfirmedFirst,
+    );
   });
 }

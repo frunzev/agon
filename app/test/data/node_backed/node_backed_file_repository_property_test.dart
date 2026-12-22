@@ -60,7 +60,7 @@ RepositoryBranchLocation _randomLocation(Random random) {
 
 List<Object?> _describeHolderJson(Object? holder) {
   final JsonObject fields = holder! as JsonObject;
-  return <Object?>[fields['device_id'], fields['name']];
+  return <Object?>[fields['name']];
 }
 
 List<Object?> _describeEntryJson(Object? entry) {
@@ -87,7 +87,7 @@ void _expectSourceOfReply(RepositoryFileSource source, JsonObject reply) {
       expect(
         <Object?>[
           for (final RepositoryHolder holder in source.holders)
-            <Object?>[holder.deviceId.value, holder.name],
+            <Object?>[holder.name],
         ],
         <Object?>[
           for (final Object? holder in holders) _describeHolderJson(holder),

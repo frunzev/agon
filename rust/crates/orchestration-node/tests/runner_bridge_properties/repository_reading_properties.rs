@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use orchestration_node::live_link_messages::{FileRequest, RunnerMessage};
+use orchestration_node::live_link_messages::FileRequest;
 use proptest::prelude::*;
 use serde_json::json;
 
@@ -9,7 +9,10 @@ use crate::runner_bridge_properties::file_host_fixture::{
     file_host,
 };
 use crate::runner_bridge_properties::file_host_steps::{
-    ask_raw, entry_names, list_folder, own_repository, read_file,
+    ask_raw, entry_names, list_folder, read_file,
+};
+use crate::runner_bridge_properties::file_requests::{
+    read_request, refusal_reason,
 };
 use crate::support::test_device::fail;
 
@@ -35,19 +38,7 @@ fn top_level_names() -> BTreeSet<String> {
 fn raw_refusal(request: FileRequest) -> Result<String, TestCaseError> {
     let host = file_host().map_err(fail)?;
     let answer = ask_raw(host, host.client_secret, request).map_err(fail)?;
-    match answer {
-        RunnerMessage::Refused { reason } => Ok(reason),
-        other => Err(fail(format!("not refused: {other:?}"))),
-    }
-}
-
-fn raw_read(branch: &str, path: &str) -> Result<FileRequest, TestCaseError> {
-    let host = file_host().map_err(fail)?;
-    Ok(FileRequest::ReadFile {
-        repository: own_repository(host).map_err(fail)?,
-        branch: branch.to_owned(),
-        path: path.to_owned(),
-    })
+    refusal_reason(answer)
 }
 
 proptest! {
@@ -112,7 +103,7 @@ proptest! {
     ) {
         prop_assume!(branch != MAIN_BRANCH && branch != ODD_BRANCH);
 
-        let reason = raw_refusal(raw_read(&branch, README_NAME)?)?;
+        let reason = raw_refusal(read_request(&branch, README_NAME)?)?;
 
         prop_assert!(reason.starts_with(READ_PROBLEM_START), "{}", reason);
         prop_assert!(reason.ends_with(UNKNOWN_BRANCH_END), "{}", reason);
@@ -122,7 +113,7 @@ proptest! {
     fn test_node_error_from_property_a_missing_file_keeps_the_reason(
         name in "missing-[a-z]{1,10}\\.txt",
     ) {
-        let reason = raw_refusal(raw_read(MAIN_BRANCH, &name)?)?;
+        let reason = raw_refusal(read_request(MAIN_BRANCH, &name)?)?;
 
         prop_assert!(reason.starts_with(READ_PROBLEM_START), "{}", reason);
         prop_assert!(reason.ends_with(MISSING_FILE_END), "{}", reason);
@@ -133,7 +124,7 @@ proptest! {
     fn test_node_error_from_property_a_folder_is_not_read_as_a_file(
         folder in prop::sample::select(vec!["src", "docs", "deep/a"]),
     ) {
-        let reason = raw_refusal(raw_read(MAIN_BRANCH, folder)?)?;
+        let reason = raw_refusal(read_request(MAIN_BRANCH, folder)?)?;
 
         prop_assert!(reason.starts_with(READ_PROBLEM_START), "{}", reason);
         prop_assert!(reason.ends_with(FOLDER_NOT_FILE), "{}", reason);

@@ -72,6 +72,23 @@ ListRowData _buildRandomProjectRow(
   );
 }
 
+typedef _ClickedProject = ({ProjectsPage page, Project project});
+
+Future<_ClickedProject?> _openPageAndPickClickableProject(
+  WidgetTester tester,
+  Random random,
+) async {
+  final ProjectsPage page = await openProjectsPage(tester, random);
+  final List<Project> clickable = listUniquelyTitled(
+    listCurrentProjects(page),
+    titleOf: _nameOf,
+  );
+  if (clickable.isEmpty) {
+    return null;
+  }
+  return (page: page, project: pickOne(random, clickable));
+}
+
 void main() {
   testWidgets('test_projects_screen_build_row_property_every_project_offers_'
       'open_then_delete', (WidgetTester tester) async {
@@ -96,23 +113,21 @@ void main() {
     final Random random = seededRandom(97302);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ProjectsPage page = await openProjectsPage(tester, random);
-      final List<Project> clickable = listUniquelyTitled(
-        listCurrentProjects(page),
-        titleOf: _nameOf,
+      final _ClickedProject? clicked = await _openPageAndPickClickableProject(
+        tester,
+        random,
       );
-      if (clickable.isEmpty) {
+      if (clicked == null) {
         continue;
       }
-      final Project project = pickOne(random, clickable);
 
-      await rightClick(tester, _findProjectName(project));
+      await rightClick(tester, _findProjectName(clicked.project));
       expect(readMenuLabels(), _projectLabels);
       await chooseMenuEntry(tester, 'Open');
 
-      expect(page.navigation.routes, <AppRoute>[
+      expect(clicked.page.navigation.routes, <AppRoute>[
         projectsSectionRoute,
-        ProjectRoute(project.id),
+        ProjectRoute(clicked.project.id),
       ]);
     }
   });
@@ -122,24 +137,22 @@ void main() {
     final Random random = seededRandom(97303);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ProjectsPage page = await openProjectsPage(tester, random);
-      final List<Project> clickable = listUniquelyTitled(
-        listCurrentProjects(page),
-        titleOf: _nameOf,
+      final _ClickedProject? clicked = await _openPageAndPickClickableProject(
+        tester,
+        random,
       );
-      if (clickable.isEmpty) {
+      if (clicked == null) {
         continue;
       }
-      final Project project = pickOne(random, clickable);
 
       await expectMenuDeletionConfirmedFirst<ProjectId>(
         tester,
-        rowTarget: _findProjectName(project),
-        confirmationTitle: 'Delete ${project.name}?',
+        rowTarget: _findProjectName(clicked.project),
+        confirmationTitle: 'Delete ${clicked.project.name}?',
         confirmLabel: _confirmDeleteLabel,
-        listIds: () => _listProjectIds(page),
-        deletedId: project.id,
-        navigation: page.navigation,
+        listIds: () => _listProjectIds(clicked.page),
+        deletedId: clicked.project.id,
+        navigation: clicked.page.navigation,
       );
     }
   });

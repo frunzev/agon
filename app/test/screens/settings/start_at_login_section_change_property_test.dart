@@ -2,10 +2,10 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import '../../support/recording_runner_presence.dart';
 import 'support/start_at_login_harness.dart';
+import 'support/start_at_login_sections.dart';
 
 Future<HeldLoginItem> _pumpHeldSection(
   WidgetTester tester,
@@ -22,38 +22,17 @@ Future<HeldLoginItem> _pumpHeldSection(
   return loginItem;
 }
 
-Future<void> _finishHeldChange(
-  WidgetTester tester,
-  HeldLoginItem loginItem,
-) async {
-  loginItem.releaseCalls();
-  await pumpFrames(tester);
-}
-
-Future<RecordedRunnerPresence> _pumpRecordedSection(
-  WidgetTester tester,
-  Random random, {
-  required bool isChosen,
-}) async {
-  final RecordedRunnerPresence recorded = RecordedRunnerPresence(
-    isStartAtLoginChosen: isChosen,
-  );
-  recorded.loginItem.isRegistered = isChosen;
-  await pumpStartAtLogin(
-    tester,
-    width: randomStartAtLoginWidth(random),
-    presence: recorded.presence,
-  );
-  return recorded;
-}
-
 void main() {
   testWidgets('test_choose_switch_handler_property_enabled_when_idle', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(311001);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await _pumpRecordedSection(tester, random, isChosen: random.nextBool());
+      await pumpRecordedStartAtLoginSection(
+        tester,
+        random,
+        isChosen: random.nextBool(),
+      );
 
       expect(readStartAtLoginToggle(tester).onChanged, isNotNull);
     }
@@ -76,7 +55,7 @@ void main() {
       await tapStartAtLoginToggle(tester);
       expect(readStartAtLoginToggle(tester).onChanged, isNull);
 
-      await _finishHeldChange(tester, loginItem);
+      await finishHeldStartAtLoginChange(tester, loginItem);
       expect(readStartAtLoginToggle(tester).onChanged, isNotNull);
     }
   });
@@ -101,7 +80,7 @@ void main() {
         for (int tap = 0; tap < extraTapCount; tap += 1) {
           await tapStartAtLoginToggle(tester);
         }
-        await _finishHeldChange(tester, loginItem);
+        await finishHeldStartAtLoginChange(tester, loginItem);
 
         expect(loginItem.callCount, 1);
         expect(store.isStartAtLoginChosen, wanted);
@@ -115,11 +94,12 @@ void main() {
   ) async {
     final Random random = seededRandom(311004);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RecordedRunnerPresence recorded = await _pumpRecordedSection(
-        tester,
-        random,
-        isChosen: false,
-      );
+      final RecordedRunnerPresence recorded =
+          await pumpRecordedStartAtLoginSection(
+            tester,
+            random,
+            isChosen: false,
+          );
 
       await tapStartAtLoginToggle(tester);
 
@@ -134,11 +114,12 @@ void main() {
   ) async {
     final Random random = seededRandom(311005);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RecordedRunnerPresence recorded = await _pumpRecordedSection(
-        tester,
-        random,
-        isChosen: false,
-      );
+      final RecordedRunnerPresence recorded =
+          await pumpRecordedStartAtLoginSection(
+            tester,
+            random,
+            isChosen: false,
+          );
 
       await tapStartAtLoginToggle(tester);
 
@@ -174,11 +155,12 @@ void main() {
   ) async {
     final Random random = seededRandom(311007);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RecordedRunnerPresence recorded = await _pumpRecordedSection(
-        tester,
-        random,
-        isChosen: true,
-      );
+      final RecordedRunnerPresence recorded =
+          await pumpRecordedStartAtLoginSection(
+            tester,
+            random,
+            isChosen: true,
+          );
 
       await tapStartAtLoginToggle(tester);
 
@@ -193,11 +175,12 @@ void main() {
   ) async {
     final Random random = seededRandom(311008);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RecordedRunnerPresence recorded = await _pumpRecordedSection(
-        tester,
-        random,
-        isChosen: true,
-      );
+      final RecordedRunnerPresence recorded =
+          await pumpRecordedStartAtLoginSection(
+            tester,
+            random,
+            isChosen: true,
+          );
 
       await tapStartAtLoginToggle(tester);
 

@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/rules/workflow_edits.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/notification_counter.dart';
+import 'support/picked_stored_workflows.dart';
 import 'support/workflow_inputs.dart';
 
 void main() {
@@ -15,22 +16,18 @@ void main() {
     final Random random = seededRandom(67209);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Workflow> seeded = randomSeededWorkflows(random);
-      if (seeded.isEmpty) {
+      final StoredWorkflowPick? picked = pickRandomStoredWorkflow(random);
+      if (picked == null) {
         continue;
       }
-      final FakeWorkflowRepository repository = buildSeededWorkflowRepository(
-        random,
-        seeded,
-      );
-      final List<Workflow> before = repository.listWorkflows();
-      final Workflow stored = pickOne(random, before);
+      final List<Workflow> before = picked.repository.listWorkflows();
+      final Workflow stored = picked.stored;
 
-      final Workflow saved = await repository.saveWorkflow(
+      final Workflow saved = await picked.repository.saveWorkflow(
         addBlankStep(stored),
       );
 
-      final List<Workflow> after = repository.listWorkflows();
+      final List<Workflow> after = picked.repository.listWorkflows();
       expect(after, hasLength(before.length));
       for (int index = 0; index < before.length; index += 1) {
         final Workflow expected = before[index].id == stored.id
@@ -45,15 +42,12 @@ void main() {
     final Random random = seededRandom(67210);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Workflow> seeded = randomSeededWorkflows(random);
-      if (seeded.isEmpty) {
+      final StoredWorkflowPick? picked = pickRandomStoredWorkflow(random);
+      if (picked == null) {
         continue;
       }
-      final FakeWorkflowRepository repository = buildSeededWorkflowRepository(
-        random,
-        seeded,
-      );
-      Workflow expected = pickOne(random, repository.listWorkflows());
+      final FakeWorkflowRepository repository = picked.repository;
+      Workflow expected = picked.stored;
       final int editCount = 1 + random.nextInt(4);
 
       for (int edit = 0; edit < editCount; edit += 1) {
@@ -70,14 +64,11 @@ void main() {
     final Random random = seededRandom(67211);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Workflow> seeded = randomSeededWorkflows(random);
-      if (seeded.isEmpty) {
+      final SeededWorkflows? seeded = seedRandomWorkflows(random);
+      if (seeded == null) {
         continue;
       }
-      final FakeWorkflowRepository repository = buildSeededWorkflowRepository(
-        random,
-        seeded,
-      );
+      final FakeWorkflowRepository repository = seeded.repository;
       final NotificationCounter notifications = NotificationCounter();
       repository.addListener(notifications.record);
       final int saveCount = 1 + random.nextInt(5);

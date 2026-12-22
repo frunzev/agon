@@ -12,6 +12,7 @@ import '../fakes/support/catalog_twin_steps.dart';
 import '../fakes/support/project_inputs.dart';
 import 'support/contract_step_failures.dart';
 import 'support/project_contract_rigs.dart';
+import 'support/seeded_projects_with_repositories.dart';
 
 const String _typePrefix = 'test_project_repository';
 
@@ -96,30 +97,28 @@ void main() {
       'listed_however_spelled', () async {
     final Random random = seededRandom(85712);
     for (int i = 0; i < projectSequenceIterations; i += 1) {
-      final ProjectContractWorld world =
-          await buildProjectWorldAfterRandomSteps(random);
-      final Project? project = pickSeededProject(random, world);
-      if (project == null || project.repositories.isEmpty) {
-        closeProjectContractWorld(world);
+      final ProjectWithRepositories? seeded =
+          await pickProjectWithRepositories(random);
+      if (seeded == null) {
         continue;
       }
-      final String listed = pickOne(random, listAddresses(project));
+      final String listed = pickOne(random, listAddresses(seeded.project));
       final Repository repeated = randomRepositoryAt(
         random,
         spellAddressDifferently(random, listed),
       );
 
       final List<ProjectStepOutcome> outcomes = await runOnProjectRepositories(
-        world,
+        seeded.world,
         (ProjectRepository repository) =>
-            repository.addRepository(project.id, repeated),
+            repository.addRepository(seeded.project.id, repeated),
       );
 
       for (final ProjectStepOutcome outcome in outcomes) {
         expect(outcome.failure, isA<StateError>(), reason: '$outcome');
       }
-      expectProjectListingsAgree(world);
-      closeProjectContractWorld(world);
+      expectProjectListingsAgree(seeded.world);
+      closeProjectContractWorld(seeded.world);
     }
   });
 
@@ -141,28 +140,27 @@ void main() {
       'address', () async {
     final Random random = seededRandom(85714);
     for (int i = 0; i < projectSequenceIterations; i += 1) {
-      final ProjectContractWorld world =
-          await buildProjectWorldAfterRandomSteps(random);
-      final Project? project = pickSeededProject(random, world);
-      if (project == null || project.repositories.isEmpty) {
-        closeProjectContractWorld(world);
+      final ProjectWithRepositories? seeded =
+          await pickProjectWithRepositories(random);
+      if (seeded == null) {
         continue;
       }
-      final String removed = pickOne(random, listAddresses(project));
+      final String removed = pickOne(random, listAddresses(seeded.project));
       final String spelled = spellAddressDifferently(random, removed);
 
       for (final NamedProjectRepository implementation
-          in world.implementations) {
+          in seeded.world.implementations) {
         final Project updated = await implementation.repository
-            .removeRepository(project.id, spelled);
+            .removeRepository(seeded.project.id, spelled);
         expect(
           listAddresses(updated),
-          listAddresses(project).where((String address) => address != removed),
+          listAddresses(seeded.project)
+              .where((String address) => address != removed),
           reason: implementation.name,
         );
       }
-      expectProjectListingsAgree(world);
-      closeProjectContractWorld(world);
+      expectProjectListingsAgree(seeded.world);
+      closeProjectContractWorld(seeded.world);
     }
   });
 

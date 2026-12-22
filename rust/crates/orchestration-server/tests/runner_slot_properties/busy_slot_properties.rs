@@ -9,6 +9,25 @@ use crate::test_client::{TestServer, block_on};
 
 const CASE_COUNT: u32 = 16;
 
+fn claim_and_read_busy_slots(
+    slots_total: u32,
+    slots_busy: u32,
+    run_count: usize,
+    claim_count: usize,
+) -> (u32, u32) {
+    let test = TestServer::start();
+    block_on(async {
+        let desk =
+            open_slot_desk(&test, slots_total, slots_busy, run_count).await;
+        let mut claimed_count = 0_u32;
+        for _claim in 0..claim_count {
+            claimed_count += claim_counting_work(&test, &desk).await;
+        }
+        let runner = read_slot_runner(&test, &desk).await;
+        (claimed_count, runner.slots_busy)
+    })
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(CASE_COUNT))]
 
@@ -47,18 +66,12 @@ proptest! {
         claim_count in 0_usize..8,
     ) {
         let slots_busy = slots_busy_seed.min(slots_total);
-        let test = TestServer::start();
-        let (claimed_count, final_busy) = block_on(async {
-            let desk =
-                open_slot_desk(&test, slots_total, slots_busy, run_count)
-                    .await;
-            let mut claimed_count = 0_u32;
-            for _claim in 0..claim_count {
-                claimed_count += claim_counting_work(&test, &desk).await;
-            }
-            let runner = read_slot_runner(&test, &desk).await;
-            (claimed_count, runner.slots_busy)
-        });
+        let (claimed_count, final_busy) = claim_and_read_busy_slots(
+            slots_total,
+            slots_busy,
+            run_count,
+            claim_count,
+        );
 
         let free_slots = slots_total - slots_busy;
         let run_limit = u32::try_from(run_count.min(claim_count))
@@ -73,18 +86,12 @@ proptest! {
         run_count in 1_usize..5,
         claim_count in 1_usize..5,
     ) {
-        let test = TestServer::start();
-        let (claimed_count, final_busy) = block_on(async {
-            let desk =
-                open_slot_desk(&test, slots_total, slots_total, run_count)
-                    .await;
-            let mut claimed_count = 0_u32;
-            for _claim in 0..claim_count {
-                claimed_count += claim_counting_work(&test, &desk).await;
-            }
-            let runner = read_slot_runner(&test, &desk).await;
-            (claimed_count, runner.slots_busy)
-        });
+        let (claimed_count, final_busy) = claim_and_read_busy_slots(
+            slots_total,
+            slots_total,
+            run_count,
+            claim_count,
+        );
 
         prop_assert_eq!(claimed_count, 0);
         prop_assert_eq!(final_busy, slots_total);

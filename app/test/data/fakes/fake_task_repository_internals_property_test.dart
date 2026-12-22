@@ -13,7 +13,9 @@ import '../../support/random_inputs.dart';
 import '../../support/workflow_repositories.dart';
 import '../gallery/support/node_run_rules.dart' show nodeOneAgentStepNames;
 import 'support/refusals.dart';
+import 'support/startable_drafts.dart';
 import 'support/task_inputs.dart';
+import 'support/task_rig_picks.dart';
 import 'support/task_rigs.dart';
 
 const int _longestSequence = 12;
@@ -23,20 +25,9 @@ bool _refusesWithAnyError(Object error) => true;
 
 Task _seedTaskWithDoer(Random random, TaskDoer doer) {
   final Task shape = randomSeededTask(random, 0);
-  final TaskDraft draft = shape.toDraft();
   return Task.fromDraft(
     id: shape.id,
-    draft: TaskDraft(
-      title: draft.title,
-      details: draft.details,
-      projectId: draft.projectId,
-      doer: doer,
-      runsOn: draft.runsOn,
-      agentPlace: draft.agentPlace,
-      skills: draft.skills,
-      usesAutomaticSkills: draft.usesAutomaticSkills,
-      approvalPolicy: draft.approvalPolicy,
-    ),
+    draft: replaceDraftDoer(shape.toDraft(), doer),
     schedule: shape.schedule,
     status: TaskStatus.toDo,
     createdAt: shape.createdAt,
@@ -203,13 +194,7 @@ void main() {
   test('test_next_run_number_property_grows_past_the_tasks_runs', () async {
     final Random random = seededRandom(67007);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskRig rig = buildTaskRig(randomTaskSeed(random));
-      final List<Task> startable = listStartableTasks(rig);
-      if (startable.isEmpty) {
-        continue;
-      }
-      final Task task = pickOne(random, startable);
+    for (final (:TaskRig rig, :Task task) in pickStartableTasks(random)) {
       final List<int> earlierNumbers = <int>[
         for (final Run run in rig.repository.listRuns(task.id)) run.number,
       ];

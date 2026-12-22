@@ -53,6 +53,37 @@ List<List<Object?>> _describeStoredRules(RuleRepository repository) {
   ];
 }
 
+typedef _OpenedRuleForm = ({
+  bool isEditing,
+  RuleFormScreenPage page,
+  RuleRepository rules,
+  List<List<Object?>> storedBefore,
+});
+
+Future<_OpenedRuleForm> _openRuleForm(
+  WidgetTester tester,
+  Random random,
+  RuleTitleWhiteSpaceTable table,
+) async {
+  final Rule rule = randomStoredRule(random, table);
+  final bool isEditing = random.nextBool();
+  final RuleFormScreenPage page = await pumpRuleFormScreen(
+    tester,
+    random,
+    existingRule: isEditing ? rule : null,
+    presetProjectId: null,
+    storedRules: <Rule>[rule],
+  );
+  final RuleRepository rules = page.dependencies.ruleRepository;
+
+  return (
+    isEditing: isEditing,
+    page: page,
+    rules: rules,
+    storedBefore: _describeStoredRules(rules),
+  );
+}
+
 void main() {
   final RuleTitleWhiteSpaceTable table = readRuleTitleWhiteSpaceTable();
 
@@ -89,21 +120,11 @@ void main() {
     final Random random = seededRandom(107602);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Rule rule = randomStoredRule(random, table);
-      final bool isEditing = random.nextBool();
-      final RuleFormScreenPage page = await pumpRuleFormScreen(
-        tester,
-        random,
-        existingRule: isEditing ? rule : null,
-        presetProjectId: null,
-        storedRules: <Rule>[rule],
-      );
-      final List<AppRoute> routesBelow = page.navigation.routes.sublist(
+      final _OpenedRuleForm form = await _openRuleForm(tester, random, table);
+      final List<AppRoute> routesBelow = form.page.navigation.routes.sublist(
         0,
-        page.navigation.routes.length - 1,
+        form.page.navigation.routes.length - 1,
       );
-      final RuleRepository rules = page.dependencies.ruleRepository;
-      final List<List<Object?>> storedBefore = _describeStoredRules(rules);
       await enterFieldText(
         tester,
         label: ruleTitleLabel,
@@ -112,9 +133,9 @@ void main() {
 
       await _tapButton(tester, _cancelLabel);
 
-      expect(page.navigation.routes, routesBelow);
-      expect(_describeStoredRules(rules), storedBefore);
-      expect(page.refusal.attempts, 0);
+      expect(form.page.navigation.routes, routesBelow);
+      expect(_describeStoredRules(form.rules), form.storedBefore);
+      expect(form.page.refusal.attempts, 0);
     }
   });
 
@@ -224,33 +245,23 @@ void main() {
     final Random random = seededRandom(107606);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Rule rule = randomStoredRule(random, table);
-      final bool isEditing = random.nextBool();
-      final RuleFormScreenPage page = await pumpRuleFormScreen(
-        tester,
-        random,
-        existingRule: isEditing ? rule : null,
-        presetProjectId: null,
-        storedRules: <Rule>[rule],
-      );
-      final List<AppRoute> routesBefore = page.navigation.routes;
-      final RuleRepository rules = page.dependencies.ruleRepository;
-      final List<List<Object?>> storedBefore = _describeStoredRules(rules);
+      final _OpenedRuleForm form = await _openRuleForm(tester, random, table);
+      final List<AppRoute> routesBefore = form.page.navigation.routes;
       await enterFieldText(
         tester,
         label: ruleTitleLabel,
         text: 'Rule ${randomText(random)}',
       );
       final ExplainedRefusal planned = randomExplainedRefusal(random);
-      page.refusal.problem = planned.problem;
-      final String submitLabel = isEditing ? 'Save rule' : 'Add rule';
+      form.page.refusal.problem = planned.problem;
+      final String submitLabel = form.isEditing ? 'Save rule' : 'Add rule';
 
       await _tapButton(tester, submitLabel);
 
       expect(find.text('$submitLabel did not work'), findsOneWidget);
       expect(find.text(planned.explanation), findsOneWidget);
-      expect(page.navigation.routes, routesBefore);
-      expect(_describeStoredRules(rules), storedBefore);
+      expect(form.page.navigation.routes, routesBefore);
+      expect(_describeStoredRules(form.rules), form.storedBefore);
     }
   });
 }

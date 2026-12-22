@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/bridge/codecs/library_values.dart' as node;
+import 'package:agent_orchestration/bridge/codecs/skill_content_values.dart'
+    as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/commands/library_commands.dart'
@@ -82,12 +84,14 @@ void main() {
         () => stack.channel.execute(
           node.CreateSkillCommand(
             workspaceId: stack.homeWorkspaceId,
-            skillName: _skillName,
-            summary: 'Write release notes',
-            instructions: 'List merged pull requests.',
-            scope: _everywhere,
-            usage: node.SkillUsage.automatic,
-            improvement: node.SkillImprovement.never,
+            content: const node.SkillContent(
+              skillName: _skillName,
+              summary: 'Write release notes',
+              instructions: 'List merged pull requests.',
+              scope: _everywhere,
+              usage: node.SkillUsage.automatic,
+              improvement: node.SkillImprovement.never,
+            ),
           ),
         ),
       );

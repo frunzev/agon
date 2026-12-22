@@ -13,6 +13,7 @@ import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
+import 'package:agent_orchestration/screens/workflow_builder/selectable_workflow_diagram.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -152,15 +153,11 @@ class _WorkflowBuilderScreenState extends State<WorkflowBuilderScreen> {
           ),
       ],
       builder: BuilderFrame(
-        canvas: EditableWorkflowDiagram(
+        canvas: SelectableWorkflowDiagram(
           workflow: workflow,
           selection: _selection,
           deviceNames: deviceNames,
-          onAgentSelected: (WorkflowAgentId agentId) =>
-              _select(SelectedStep(agentId)),
-          onConnectionSelected: (AgentConnection connection) =>
-              _select(SelectedConnection(connection)),
-          onSelectionCleared: () => _select(null),
+          onSelected: _select,
           onAgentMoved: (WorkflowAgentId agentId, CanvasPosition position) =>
               _saveEdit(() => _editor.moveAgent(agentId, position)),
           onAgentsConnected: _connectAgents,

@@ -16,6 +16,7 @@ import 'package:agent_orchestration/presentation/doer_text.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
+import '../../support/run_copies.dart';
 import '../../support/sample_records.dart';
 import '../task_run/support/random_shown_runs.dart';
 
@@ -37,17 +38,19 @@ TaskDoer _randomDoer(Random random) {
 }
 
 Task randomListedTask(Random random, int index) {
-  return Task(
+  return Task.fromDraft(
     id: TaskId('listed-task-$index'),
-    title: 'Task $index ${randomWordPhrase(random)}'.trim(),
-    details: randomWordPhrase(random),
-    projectId: pickOne(random, galleryProjects).id,
-    doer: _randomDoer(random),
-    runsOn: randomRunnerTarget(random),
-    agentPlace: pickOne(random, AgentPlace.values),
-    skills: const <SkillId>[],
-    usesAutomaticSkills: random.nextBool(),
-    approvalPolicy: null,
+    draft: TaskDraft(
+      title: 'Task $index ${randomWordPhrase(random)}'.trim(),
+      details: randomWordPhrase(random),
+      projectId: pickOne(random, galleryProjects).id,
+      doer: _randomDoer(random),
+      runsOn: randomRunnerTarget(random),
+      agentPlace: pickOne(random, AgentPlace.values),
+      skills: const <SkillId>[],
+      usesAutomaticSkills: random.nextBool(),
+      approvalPolicy: null,
+    ),
     schedule: null,
     status: pickOne(random, TaskStatus.values),
     createdAt: galleryNow,
@@ -66,24 +69,13 @@ Run randomListedRun(Random random, Task task, int index) {
     steps: steps,
     now: galleryNow,
   );
-  return Run(
+  return copyRunWith(
+    run,
     id: run.id,
     taskId: run.taskId,
     number: index + 1,
     status: run.status,
     steps: run.steps,
-    log: run.log,
-    chat: run.chat,
-    failure: run.failure,
-    link: run.link,
-    linkLostAt: run.linkLostAt,
-    agentSession: run.agentSession,
-    worktreeBranch: run.worktreeBranch,
-    startedBy: run.startedBy,
-    startedAt: run.startedAt,
-    finishedAt: run.finishedAt,
-    loopRounds: run.loopRounds,
-    notes: run.notes,
   );
 }
 
@@ -108,8 +100,6 @@ ApprovalRequest _randomPushDecision(Random random, Run run, int index) {
     requestedAt: galleryNow,
     decision: SignedDecision(
       decision: pickOne(random, ApprovalDecision.values),
-      decidedBy: GalleryDeviceIds.airLaptop,
-      decidedAt: galleryNow,
       signature: const <int>[0],
     ),
   );
@@ -144,11 +134,7 @@ TasksScene buildTasksScene(Random random, {required int leastTaskCount}) {
   final AppDependencies dependencies = replaceRepositories(
     base,
     taskRepository: tasks,
-    approvalRepository: FakeApprovalRepository(
-      approvals: approvals,
-      clock: base.clock,
-      currentDeviceId: GalleryDeviceIds.airLaptop,
-    ),
+    approvalRepository: FakeApprovalRepository(approvals: approvals),
   );
   return (dependencies: dependencies, tasks: tasks, allTasks: allTasks);
 }

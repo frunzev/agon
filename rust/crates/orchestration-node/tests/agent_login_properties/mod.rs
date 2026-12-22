@@ -3,6 +3,8 @@ mod credential_lock_properties;
 mod credential_secret_properties;
 mod credential_store_properties;
 mod desk_model;
+mod kept_credentials;
+mod login_checks;
 mod login_command_properties;
 mod login_desk_properties;
 mod login_follower_properties;

@@ -64,21 +64,45 @@ fn broken_at(index: usize, problem: AuditChainProblem) -> SecurityError {
     SecurityError::AuditChainBroken { index, problem }
 }
 
+#[derive(Clone, Debug)]
+struct ChainInputs {
+    secrets: (Vec<u8>, Vec<u8>),
+    events: Vec<String>,
+    started_at: DateTime<Utc>,
+}
+
+fn chain_inputs(shortest: usize) -> impl Strategy<Value = ChainInputs> {
+    let parts = (
+        distinct_secrets_strategy(),
+        events_strategy(shortest),
+        moment_strategy(),
+    );
+    parts.prop_map(|(secrets, events, started_at)| ChainInputs {
+        secrets,
+        events,
+        started_at,
+    })
+}
+
+fn build_two_author_chain(
+    inputs: &ChainInputs,
+) -> Result<(Vec<DeviceIdentity>, Vec<AuditEntry>), TestCaseError> {
+    let authors = two_authors(&inputs.secrets)?;
+    let chain = build_chain(&authors, &inputs.events, inputs.started_at)?;
+    Ok((authors, chain))
+}
+
 proptest! {
     #[test]
     fn test_append_entry_property_links_each_entry_to_previous_hash(
-        secrets in distinct_secrets_strategy(),
-        events in events_strategy(1),
-        started_at in moment_strategy(),
+        inputs in chain_inputs(1),
     ) {
-        let authors = two_authors(&secrets)?;
-
-        let chain = build_chain(&authors, &events, started_at)?;
+        let (_authors, chain) = build_two_author_chain(&inputs)?;
 
         let mut expected_previous_hash = GENESIS_HASH.to_owned();
         for (position, entry) in chain.iter().enumerate() {
             prop_assert_eq!(entry.index, position);
-            prop_assert_eq!(&entry.event, &events[position]);
+            prop_assert_eq!(&entry.event, &inputs.events[position]);
             prop_assert_eq!(&entry.previous_hash, &expected_previous_hash);
             prop_assert_ne!(&entry.hash, &entry.previous_hash);
             expected_previous_hash = entry.hash.clone();
@@ -87,31 +111,25 @@ proptest! {
 
     #[test]
     fn test_verify_chain_property_accepts_untampered_chain(
-        secrets in distinct_secrets_strategy(),
-        events in events_strategy(0),
-        started_at in moment_strategy(),
+        inputs in chain_inputs(0),
     ) {
-        let authors = two_authors(&secrets)?;
-        let chain = build_chain(&authors, &events, started_at)?;
+        let (authors, chain) = build_two_author_chain(&inputs)?;
 
         let summary = verify_chain(&chain, &signer_keys_for(&authors))?;
 
         let expected_head = chain
             .last()
             .map_or(GENESIS_HASH.to_owned(), |entry| entry.hash.clone());
-        prop_assert_eq!(summary.entry_count, events.len());
+        prop_assert_eq!(summary.entry_count, inputs.events.len());
         prop_assert_eq!(summary.head_hash, expected_head);
     }
 
     #[test]
     fn test_verify_chain_property_changed_event_fails_at_its_index(
-        secrets in distinct_secrets_strategy(),
-        events in events_strategy(1),
-        started_at in moment_strategy(),
+        inputs in chain_inputs(1),
         position in any::<usize>(),
     ) {
-        let authors = two_authors(&secrets)?;
-        let mut chain = build_chain(&authors, &events, started_at)?;
+        let (authors, mut chain) = build_two_author_chain(&inputs)?;
         let tampered_index = position % chain.len();
         chain[tampered_index].event.push('!');
 
@@ -123,14 +141,11 @@ proptest! {
 
     #[test]
     fn test_verify_chain_property_flipped_signature_fails_at_its_index(
-        secrets in distinct_secrets_strategy(),
-        events in events_strategy(1),
-        started_at in moment_strategy(),
+        inputs in chain_inputs(1),
         position in any::<usize>(),
         bit in any::<u8>(),
     ) {
-        let authors = two_authors(&secrets)?;
-        let mut chain = build_chain(&authors, &events, started_at)?;
+        let (authors, mut chain) = build_two_author_chain(&inputs)?;
         let tampered_index = position % chain.len();
         let tampered_entry = &mut chain[tampered_index];
         tampered_entry.signature =
@@ -145,13 +160,10 @@ proptest! {
 
     #[test]
     fn test_verify_chain_property_removed_entry_fails_at_its_index(
-        secrets in distinct_secrets_strategy(),
-        events in events_strategy(2),
-        started_at in moment_strategy(),
+        inputs in chain_inputs(2),
         position in any::<usize>(),
     ) {
-        let authors = two_authors(&secrets)?;
-        let mut chain = build_chain(&authors, &events, started_at)?;
+        let (authors, mut chain) = build_two_author_chain(&inputs)?;
         let removed_index = position % (chain.len() - 1);
         chain.remove(removed_index);
 
@@ -163,13 +175,10 @@ proptest! {
 
     #[test]
     fn test_verify_chain_property_rehashed_entry_breaks_next_link(
-        secrets in distinct_secrets_strategy(),
-        events in events_strategy(2),
-        started_at in moment_strategy(),
+        inputs in chain_inputs(2),
         position in any::<usize>(),
     ) {
-        let authors = two_authors(&secrets)?;
-        let mut chain = build_chain(&authors, &events, started_at)?;
+        let (authors, mut chain) = build_two_author_chain(&inputs)?;
         let rewritten_index = position % (chain.len() - 1);
         let rewritten_author = &authors[rewritten_index % authors.len()];
         let earlier_entries = &chain[..rewritten_index];
@@ -193,12 +202,9 @@ proptest! {
 
     #[test]
     fn test_verify_chain_property_unknown_signer_fails_at_its_first_entry(
-        secrets in distinct_secrets_strategy(),
-        events in events_strategy(2),
-        started_at in moment_strategy(),
+        inputs in chain_inputs(2),
     ) {
-        let authors = two_authors(&secrets)?;
-        let chain = build_chain(&authors, &events, started_at)?;
+        let (authors, chain) = build_two_author_chain(&inputs)?;
         let known_authors = &authors[..1];
 
         let verification =

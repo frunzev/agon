@@ -7,7 +7,6 @@ import 'package:agent_orchestration/bridge/codecs/live_run_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import 'live_run_views.dart';
 
@@ -63,7 +62,7 @@ PostedRunEvent _readPostedEvent(Object? entry) {
 }
 
 Run _readRun(Object? entry) {
-  return mapRunFromNode(node.Run.fromJson(entry));
+  return node.decodeRun(entry);
 }
 
 SharedLiveRunCase _readCase(Object? entry) {
@@ -119,7 +118,6 @@ ShownRecord describeWholeRun(Run run) {
     describeRunProgress(run),
     describeLog(run.log),
     describeChat(run.chat),
-    run.loopRounds.length,
     run.notes.length,
   ];
 }

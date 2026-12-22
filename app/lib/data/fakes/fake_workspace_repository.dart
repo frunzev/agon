@@ -12,8 +12,8 @@ import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/default_protected_patterns.dart';
-import 'package:agent_orchestration/data/rules/naming.dart';
 import 'package:agent_orchestration/data/rules/protected_patterns.dart';
+import 'package:agent_orchestration/data/rules/trimmed_names.dart';
 
 const String _workspaceKind = 'workspace';
 const String _createdWorkspacePrefix = 'created-workspace-';
@@ -80,11 +80,7 @@ final class FakeWorkspaceRepository extends ChangeNotifier
 
   @override
   Future<Workspace> createWorkspace({required String name}) async {
-    final String trimmedName = name.trim();
-    final String? nameProblem = describeNameProblem(trimmedName);
-    if (nameProblem != null) {
-      throw PeopleFacingRefusal(nameProblem);
-    }
+    final String trimmedName = requireValidTrimmedName(name);
 
     final Workspace workspace = Workspace(
       id: _claimCreatedWorkspaceId(),

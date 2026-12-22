@@ -1,7 +1,6 @@
 use std::future::IntoFuture;
-use std::net::TcpListener as StandardTcpListener;
 use std::sync::Arc;
-use std::thread::{self, JoinHandle};
+use std::thread::JoinHandle;
 
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
@@ -24,10 +23,10 @@ use orchestration_security::pairing::{
 use tokio::sync::oneshot;
 use uuid::Uuid;
 
-use super::test_device::describe;
+use super::error_description::describe;
+use super::thread_serving::{bind_on_loopback, spawn_serving_thread};
 
-const LOOPBACK_ADDRESS: &str = "127.0.0.1:0";
-const ADDRESS_SCHEME: &str = "http://";
+const SERVER_NAME: &str = "relay server";
 
 type RelayAnswer<Answer> = Result<Answer, (StatusCode, String)>;
 type SharedRelay = Arc<RelayState>;
@@ -49,10 +48,7 @@ pub struct RelayServer {
 
 impl RelayServer {
     pub fn start(real_server_address: &str) -> Result<Self, String> {
-        let listener =
-            StandardTcpListener::bind(LOOPBACK_ADDRESS).map_err(describe)?;
-        listener.set_nonblocking(true).map_err(describe)?;
-        let local_address = listener.local_addr().map_err(describe)?;
+        let bound = bind_on_loopback()?;
         let real_address =
             ServerAddress::parse(real_server_address).map_err(describe)?;
         let dialer = Arc::new(PeerDialer::new(RelayChoice::Disabled));
@@ -71,14 +67,15 @@ impl RelayServer {
             .route(PAIRING_JOINER_NONCE, post(relay_joiner_nonce))
             .route(PAIRING_JOIN_STATUS, get(relay_join_status))
             .with_state(Arc::new(relay));
-        let (shutdown, shutdown_signal) = oneshot::channel();
-        let thread = thread::spawn(move || {
-            serve_relay(listener, router, shutdown_signal);
-        });
+        let serving = spawn_serving_thread(
+            bound.listener,
+            |listener| axum::serve(listener, router).into_future(),
+            SERVER_NAME,
+        );
         Ok(Self {
-            address: format!("{ADDRESS_SCHEME}{local_address}"),
-            shutdown: Some(shutdown),
-            thread: Some(thread),
+            address: bound.address,
+            shutdown: Some(serving.shutdown),
+            thread: Some(serving.thread),
         })
     }
 }
@@ -175,31 +172,4 @@ async fn relay_join_status(
 
 fn refuse(problem: impl std::fmt::Display) -> (StatusCode, String) {
     (StatusCode::BAD_GATEWAY, problem.to_string())
-}
-
-fn serve_relay(
-    listener: StandardTcpListener,
-    router: Router,
-    shutdown_signal: oneshot::Receiver<()>,
-) {
-    let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-    else {
-        return;
-    };
-    runtime.block_on(async move {
-        let Ok(listener) = tokio::net::TcpListener::from_std(listener) else {
-            return;
-        };
-        let serving = axum::serve(listener, router).into_future();
-        tokio::select! {
-            served = serving => {
-                if let Err(error) = served {
-                    eprintln!("the relay server stopped: {error}");
-                }
-            }
-            Ok(()) = shutdown_signal => {}
-        }
-    });
 }

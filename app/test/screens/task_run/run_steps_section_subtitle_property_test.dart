@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
@@ -15,6 +14,7 @@ import 'package:agent_orchestration/screens/task_run/run_steps_section.dart';
 import '../../support/random_inputs.dart';
 import 'support/random_shown_runs.dart';
 import 'support/run_steps_section_scenes.dart';
+import 'support/shown_subtitle_checks.dart';
 
 final RegExp _roundText = RegExp(r' · round (\d+)(?: of (\d+))?(?: · |$)');
 const List<String> _personBeginnings = <String>[
@@ -37,153 +37,130 @@ bool _isPersonAgent(Workflow? workflow, RunStep step) {
   return workflow.findAgentIfPresent(agentId)?.stepKind == StepKind.person;
 }
 
-Future<List<String>> _pumpAndReadSubtitles(
-  WidgetTester tester,
-  Random random,
+void _expectRoundWithinTotal(SectionInputs inputs, List<String> subtitles) {
+  for (int index = 0; index < subtitles.length; index += 1) {
+    final RunStep step = inputs.run.steps[index];
+    final RegExpMatch? match = _roundText.firstMatch(subtitles[index]);
+    expect(match != null, step.earlierRounds.isNotEmpty);
+    if (match == null) {
+      continue;
+    }
+    final int round = int.parse(match.group(1)!);
+    expect(round, step.earlierRounds.length + 1);
+    final String? total = match.group(2);
+    if (total != null) {
+      expect(round, lessThanOrEqualTo(int.parse(total)));
+    }
+  }
+}
+
+void _expectOutcomeComesLast(SectionInputs inputs, List<String> subtitles) {
+  for (int index = 0; index < subtitles.length; index += 1) {
+    final String? outcome = inputs.run.steps[index].outcome;
+    final bool endsWithOutcome =
+        outcome != null && subtitles[index].endsWith(' · →\u00A0$outcome');
+    expect(endsWithOutcome, outcome != null);
+    expect(subtitles[index].contains('→'), outcome != null);
+  }
+}
+
+void _expectSkippedSaysWhereItEnded(
   SectionInputs inputs,
-) async {
-  await pumpSection(
-    tester,
-    random: random,
-    section: buildSection(inputs, key: UniqueKey()),
-  );
-  return readShownSubtitles(tester);
+  List<String> subtitles,
+) {
+  for (int index = 0; index < subtitles.length; index += 1) {
+    final RunStep step = inputs.run.steps[index];
+    if (step.status != StepStatus.skipped) {
+      continue;
+    }
+    final String expectedStart = step.startedAt == null
+        ? 'Did not start'
+        : 'Stopped after ';
+    expect(subtitles[index], startsWith(expectedStart));
+  }
+}
+
+void _expectPersonStepsNameNoRunner(
+  SectionInputs inputs,
+  List<String> subtitles,
+) {
+  for (int index = 0; index < subtitles.length; index += 1) {
+    if (!_isPersonAgent(inputs.workflow, inputs.run.steps[index])) {
+      continue;
+    }
+    final String subtitle = subtitles[index];
+    expect(_personBeginnings.any(subtitle.startsWith), isTrue);
+    expect(subtitle, isNot(contains('Waiting for a runner')));
+    expect(subtitle, isNot(contains(' so far')));
+    expect(subtitle, isNot(startsWith('Any runner')));
+  }
+}
+
+void _expectAgentStepsNeverAskYou(
+  SectionInputs inputs,
+  List<String> subtitles,
+) {
+  for (int index = 0; index < subtitles.length; index += 1) {
+    if (_isPersonAgent(inputs.workflow, inputs.run.steps[index])) {
+      continue;
+    }
+    expect(_personOnlyBeginnings.any(subtitles[index].startsWith), isFalse);
+  }
 }
 
 void main() {
   testWidgets(
     'test_run_steps_section_describe_subtitle_property_round_within_total',
     (WidgetTester tester) async {
-      final Random random = seededRandom(115401);
-
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final SectionInputs inputs = randomSectionInputs(random);
-        final List<String> subtitles = await _pumpAndReadSubtitles(
-          tester,
-          random,
-          inputs,
-        );
-
-        for (int index = 0; index < subtitles.length; index += 1) {
-          final RunStep step = inputs.run.steps[index];
-          final RegExpMatch? match = _roundText.firstMatch(subtitles[index]);
-          expect(match != null, step.earlierRounds.isNotEmpty);
-          if (match == null) {
-            continue;
-          }
-          final int round = int.parse(match.group(1)!);
-          expect(round, step.earlierRounds.length + 1);
-          final String? total = match.group(2);
-          if (total != null) {
-            expect(round, lessThanOrEqualTo(int.parse(total)));
-          }
-        }
-      }
+      await checkEachShownSubtitles(
+        tester,
+        seed: 115401,
+        check: _expectRoundWithinTotal,
+      );
     },
   );
 
   testWidgets(
     'test_run_steps_section_describe_subtitle_property_outcome_comes_last',
     (WidgetTester tester) async {
-      final Random random = seededRandom(115402);
-
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final SectionInputs inputs = randomSectionInputs(random);
-        final List<String> subtitles = await _pumpAndReadSubtitles(
-          tester,
-          random,
-          inputs,
-        );
-
-        for (int index = 0; index < subtitles.length; index += 1) {
-          final String? outcome = inputs.run.steps[index].outcome;
-          final bool endsWithOutcome =
-              outcome != null &&
-              subtitles[index].endsWith(' · →\u00A0$outcome');
-          expect(endsWithOutcome, outcome != null);
-          expect(subtitles[index].contains('→'), outcome != null);
-        }
-      }
+      await checkEachShownSubtitles(
+        tester,
+        seed: 115402,
+        check: _expectOutcomeComesLast,
+      );
     },
   );
 
   testWidgets(
     'test_run_steps_section_describe_subtitle_property_skipped_says_end',
     (WidgetTester tester) async {
-      final Random random = seededRandom(115403);
-
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final SectionInputs inputs = randomSectionInputs(random);
-        final List<String> subtitles = await _pumpAndReadSubtitles(
-          tester,
-          random,
-          inputs,
-        );
-
-        for (int index = 0; index < subtitles.length; index += 1) {
-          final RunStep step = inputs.run.steps[index];
-          if (step.status != StepStatus.skipped) {
-            continue;
-          }
-          final String expectedStart = step.startedAt == null
-              ? 'Did not start'
-              : 'Stopped after ';
-          expect(subtitles[index], startsWith(expectedStart));
-        }
-      }
+      await checkEachShownSubtitles(
+        tester,
+        seed: 115403,
+        check: _expectSkippedSaysWhereItEnded,
+      );
     },
   );
 
   testWidgets(
     'test_run_steps_section_is_person_step_property_names_no_runner',
     (WidgetTester tester) async {
-      final Random random = seededRandom(115404);
-
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final SectionInputs inputs = randomSectionInputs(random);
-        final List<String> subtitles = await _pumpAndReadSubtitles(
-          tester,
-          random,
-          inputs,
-        );
-
-        for (int index = 0; index < subtitles.length; index += 1) {
-          if (!_isPersonAgent(inputs.workflow, inputs.run.steps[index])) {
-            continue;
-          }
-          final String subtitle = subtitles[index];
-          expect(_personBeginnings.any(subtitle.startsWith), isTrue);
-          expect(subtitle, isNot(contains('Waiting for a runner')));
-          expect(subtitle, isNot(contains(' so far')));
-          expect(subtitle, isNot(startsWith('Any runner')));
-        }
-      }
+      await checkEachShownSubtitles(
+        tester,
+        seed: 115404,
+        check: _expectPersonStepsNameNoRunner,
+      );
     },
   );
 
   testWidgets(
     'test_run_steps_section_is_person_step_property_agent_steps_never_ask_you',
     (WidgetTester tester) async {
-      final Random random = seededRandom(115405);
-
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final SectionInputs inputs = randomSectionInputs(random);
-        final List<String> subtitles = await _pumpAndReadSubtitles(
-          tester,
-          random,
-          inputs,
-        );
-
-        for (int index = 0; index < subtitles.length; index += 1) {
-          if (_isPersonAgent(inputs.workflow, inputs.run.steps[index])) {
-            continue;
-          }
-          expect(
-            _personOnlyBeginnings.any(subtitles[index].startsWith),
-            isFalse,
-          );
-        }
-      }
+      await checkEachShownSubtitles(
+        tester,
+        seed: 115405,
+        check: _expectAgentStepsNeverAskYou,
+      );
     },
   );
 
@@ -202,7 +179,7 @@ void main() {
               : randomWorkflowWithAgents(random),
           shownStep: inputs.shownStep,
         );
-        final List<String> subtitles = await _pumpAndReadSubtitles(
+        final List<String> subtitles = await pumpAndReadSubtitles(
           tester,
           random,
           unknown,

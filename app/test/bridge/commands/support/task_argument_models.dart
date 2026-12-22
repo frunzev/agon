@@ -57,8 +57,8 @@ ModelledTaskArguments randomModelledTaskArguments(Random random) {
   final bool usesAutomaticSkills = random.nextBool();
   final ApprovalPolicy? approvalPolicy = randomChosenApprovalPolicy(random);
 
-  final TaskDoer doer = TaskDoer.fromJson(doerJson);
-  final RunnerTarget runsOn = RunnerTarget.fromJson(runsOnJson);
+  final TaskDoer doer = decodeTaskDoer(doerJson);
+  final RunnerTarget runsOn = decodeRunnerTarget(runsOnJson);
   final AgentPlace agentPlace = AgentPlace.decode(agentPlaceName);
   final TaskArguments arguments = TaskArguments(
     workspaceId: workspaceId,

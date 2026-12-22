@@ -112,11 +112,11 @@ Future<void> _takeStep(
     case _FlowStep.action:
       await _takeAction(tester, random, model);
     case _FlowStep.endWell:
-      repository.stored.endTerminal(problem: null);
+      await repository.stored.finishLogin();
       model.endWell();
       await pumpFrames(tester);
     case _FlowStep.endBadly:
-      repository.stored.endTerminal(problem: 'failed ${random.nextInt(99)}');
+      await repository.stored.failLogin('failed ${random.nextInt(99)}');
       model.terminal = LoginTerminalState.failed;
       await pumpFrames(tester);
     case _FlowStep.type:

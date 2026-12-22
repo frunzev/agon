@@ -12,8 +12,9 @@ import 'package:agent_orchestration/data/rules/workflow_graph.dart';
 
 import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
-import '../../support/random_workflows.dart';
+import '../../support/rearranged_workflows.dart';
 import 'support/notification_counter.dart';
+import 'support/picked_stored_workflows.dart';
 import 'support/workflow_inputs.dart';
 
 List<WorkflowId> _listIds(FakeWorkflowRepository repository) {
@@ -26,14 +27,6 @@ List<WorkflowAgentId> _listStepOrder(Workflow workflow) {
   return <WorkflowAgentId>[
     for (final WorkflowAgent agent in orderAgents(workflow)) agent.id,
   ];
-}
-
-Workflow _moveEveryStep(Random random, Workflow workflow) {
-  final List<WorkflowAgent> moved = <WorkflowAgent>[
-    for (final WorkflowAgent agent in workflow.agents)
-      agent.copyWith(position: randomCanvasPosition(random)),
-  ];
-  return workflow.withGraph(agents: moved, connections: workflow.connections);
 }
 
 void main() {
@@ -143,22 +136,18 @@ void main() {
     final Random random = seededRandom(67205);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Workflow> seeded = randomSeededWorkflows(random);
-      if (seeded.isEmpty) {
+      final StoredWorkflowPick? picked = pickRandomStoredWorkflow(random);
+      if (picked == null) {
         continue;
       }
-      final FakeWorkflowRepository repository = buildSeededWorkflowRepository(
-        random,
-        seeded,
-      );
-      final Workflow stored = pickOne(random, repository.listWorkflows());
+      final Workflow stored = picked.stored;
       final Workflow broken = breakWorkflow(random, stored);
 
       await expectLater(
-        repository.saveWorkflow(broken),
+        picked.repository.saveWorkflow(broken),
         throwsPeopleFacingRefusal,
       );
-      expect(repository.findWorkflow(stored.id), same(stored));
+      expect(picked.repository.findWorkflow(stored.id), same(stored));
     }
   });
 
@@ -166,15 +155,11 @@ void main() {
     final Random random = seededRandom(67206);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Workflow> seeded = randomSeededWorkflows(random);
-      if (seeded.isEmpty) {
+      final StoredWorkflowPick? picked = pickRandomStoredWorkflow(random);
+      if (picked == null) {
         continue;
       }
-      final FakeWorkflowRepository repository = buildSeededWorkflowRepository(
-        random,
-        seeded,
-      );
-      final Workflow stored = pickOne(random, repository.listWorkflows());
+      final Workflow stored = picked.stored;
       final Workflow edited = addBlankStep(stored);
       final Workflow forged = Workflow(
         id: edited.id,
@@ -185,10 +170,10 @@ void main() {
         signature: stored.signature == null ? buildSampleSignature() : null,
       );
 
-      final Workflow saved = await repository.saveWorkflow(forged);
+      final Workflow saved = await picked.repository.saveWorkflow(forged);
 
       expect(saved.signature, same(stored.signature));
-      final Workflow found = repository.findWorkflow(stored.id);
+      final Workflow found = picked.repository.findWorkflow(stored.id);
       expect(found.signature, same(stored.signature));
     }
   });
@@ -197,27 +182,33 @@ void main() {
     final Random random = seededRandom(67207);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Workflow> seeded = randomSeededWorkflows(random);
-      if (seeded.isEmpty) {
+      final StoredWorkflowState? picked = pickRandomStoredWorkflowState(
+        random,
+      );
+      if (picked == null) {
         continue;
       }
-      final FakeWorkflowRepository repository = buildSeededWorkflowRepository(
-        random,
-        seeded,
+
+      await picked.repository.saveWorkflow(addBlankStep(picked.stored));
+
+      final WorkflowId storedId = picked.stored.id;
+      final SignatureState before = picked.signatureState;
+      final SignatureState after = readSignatureState(
+        picked.repository,
+        storedId,
       );
-      final Workflow stored = pickOne(random, repository.listWorkflows());
-      final SignatureState before = readSignatureState(repository, stored.id);
-
-      await repository.saveWorkflow(addBlankStep(stored));
-
-      final SignatureState after = readSignatureState(repository, stored.id);
       final SignatureState expected = before == SignatureState.notSignedYet
           ? SignatureState.notSignedYet
           : SignatureState.changedNotSigned;
       expect(after, expected);
-      final WorkflowChange? change = repository.findPendingChange(stored.id);
+      final WorkflowChange? change = picked.repository.findPendingChange(
+        storedId,
+      );
       if (before == SignatureState.signed) {
-        expect(change?.signedDocument, stored.signature?.signedDocument);
+        expect(
+          change?.signedDocument,
+          picked.stored.signature?.signedDocument,
+        );
       }
     }
   });
@@ -226,22 +217,21 @@ void main() {
     final Random random = seededRandom(67208);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Workflow> seeded = randomSeededWorkflows(random);
-      if (seeded.isEmpty) {
+      final StoredWorkflowState? picked = pickRandomStoredWorkflowState(
+        random,
+      );
+      if (picked == null) {
         continue;
       }
-      final FakeWorkflowRepository repository = buildSeededWorkflowRepository(
-        random,
-        seeded,
-      );
-      final Workflow stored = pickOne(random, repository.listWorkflows());
-      final SignatureState before = readSignatureState(repository, stored.id);
+      final FakeWorkflowRepository repository = picked.repository;
+      final Workflow stored = picked.stored;
+      final SignatureState before = picked.signatureState;
       final WorkflowChange? changeBefore = repository.findPendingChange(
         stored.id,
       );
       final Workflow resaved = random.nextBool()
           ? stored
-          : _moveEveryStep(random, stored);
+          : moveEveryWorkflowStep(random, stored);
       final bool keepsStepOrder = listEquals(
         _listStepOrder(stored),
         _listStepOrder(resaved),

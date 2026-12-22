@@ -3,9 +3,9 @@ use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
 use crate::rendezvous_pairing_properties::approver_desk::{
-    APPROVED_STATE, ApproverDesk, DESK_CASES, NOT_STARTED_HERE, WAITING_STATE,
-    WORDS_NOT_READY, open_desk_or_panic, read_approver_words, read_join_state,
-    read_joiner_words, read_request,
+    APPROVED_STATE, ApproverDesk, DESK_CASES, JoinedPairing, NOT_STARTED_HERE,
+    WAITING_STATE, WORDS_NOT_READY, open_desk_or_panic, read_approver_words,
+    read_join_state, read_joiner_words, read_request,
 };
 use crate::rendezvous_pairing_properties::meddling_server::JoiningRewrite;
 use crate::support::test_device::{TestDevice, fail, read_text};
@@ -55,6 +55,20 @@ fn pair_second_device(desk: &ApproverDesk) -> Result<TestDevice, String> {
     Ok(joined.joiner)
 }
 
+fn join_and_read_code(
+    desk: &ApproverDesk,
+) -> Result<(JoinedPairing, Value), String> {
+    let joined = desk.start_and_join()?;
+    let code = joined.session["code"].clone();
+    Ok((joined, code))
+}
+
+fn open_joined_desk() -> Result<(ApproverDesk, JoinedPairing, Value), String> {
+    let desk = ApproverDesk::open()?;
+    let (joined, code) = join_and_read_code(&desk)?;
+    Ok((desk, joined, code))
+}
+
 #[test]
 fn test_find_approver_nonce_property_another_device_cannot_show_words() {
     let desk = open_desk_or_panic();
@@ -65,8 +79,7 @@ fn test_find_approver_nonce_property_another_device_cannot_show_words() {
     let mut runner = TestRunner::new(Config::with_cases(DESK_CASES));
 
     let outcome = runner.run(&any::<bool>(), |approver_reads_first| {
-        let joined = desk.start_and_join().map_err(fail)?;
-        let code = joined.session["code"].clone();
+        let (joined, code) = join_and_read_code(&desk).map_err(fail)?;
         if approver_reads_first {
             read_request(&desk.approver, &code).map_err(fail)?;
         }
@@ -119,9 +132,7 @@ proptest! {
     fn test_find_approver_nonce_property_a_restarted_device_cannot_approve(
         approver_reads_first in any::<bool>(),
     ) {
-        let mut desk = ApproverDesk::open().map_err(fail)?;
-        let joined = desk.start_and_join().map_err(fail)?;
-        let code = joined.session["code"].clone();
+        let (mut desk, joined, code) = open_joined_desk().map_err(fail)?;
         if approver_reads_first {
             read_request(&desk.approver, &code).map_err(fail)?;
         }
@@ -138,9 +149,7 @@ proptest! {
     fn test_find_approver_nonce_property_no_nonce_is_needed_before_the_joiner(
         restarts_first in any::<bool>(),
     ) {
-        let mut desk = ApproverDesk::open().map_err(fail)?;
-        let joined = desk.start_and_join().map_err(fail)?;
-        let code = joined.session["code"].clone();
+        let (mut desk, _joined, code) = open_joined_desk().map_err(fail)?;
         if restarts_first {
             desk.approver.restart().map_err(fail)?;
         }

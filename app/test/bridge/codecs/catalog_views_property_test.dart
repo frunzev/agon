@@ -115,7 +115,7 @@ void main() {
 
 DeviceView _buildDeviceView(Random random, List<String> workspaceNames) {
   return DeviceView(
-    device: Device.fromJson(randomDeviceJson(random)),
+    device: decodeDevice(randomDeviceJson(random)),
     isThisDevice: random.nextBool(),
     workspaceNames: workspaceNames,
     peerAddressVerified: random.nextBool(),

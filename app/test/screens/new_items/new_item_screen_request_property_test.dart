@@ -8,13 +8,13 @@ import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
 import 'package:agent_orchestration/screens/new_items/item_request_view.dart';
 import 'package:agent_orchestration/screens/new_items/new_item_texts.dart';
-import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
 import '../../support/scripted_item_draft_repository.dart';
 import 'new_item_harness.dart';
 import 'new_item_screen_flow.dart';
+import 'new_item_scripted_scenes.dart';
 
 const List<String> _whiteSpacePads = <String>[
   '',
@@ -32,43 +32,22 @@ String _pad(Random random, String words) {
       '${pickOne(random, _whiteSpacePads)}';
 }
 
-Future<RecordedNewItemPage> _openRequest(
-  WidgetTester tester, {
-  required Random random,
-  required ScriptedItemDraftRepository drafts,
-  required String? startedFrom,
-}) {
-  return openRecordedNewItemPage(
-    tester,
-    kind: pickOne(random, DraftKind.values),
-    startedFrom: startedFrom,
-    dependencies: buildNewItemDependencies(drafts),
-    size: randomScreenSize(random),
-  );
-}
-
 void main() {
   testWidgets('test_describe_request_property_first_requests_carry_context', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(11001);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-      final String? startedFrom = randomOptionalHostileText(random);
-      final RecordedNewItemPage page = await _openRequest(
-        tester,
-        random: random,
-        drafts: drafts,
-        startedFrom: startedFrom,
-      );
+      final StartedFromNewItemScene scene =
+          await openRequestPageStartedSomewhere(tester, random);
       final String words = 'Wish $i ${randomHostileText(random)}';
 
-      await draftWish(tester, page: page, wish: words);
+      await draftWish(tester, page: scene.page, wish: words);
 
-      final ItemDraftRequest request = drafts.requests.single;
-      expect(request.kind, page.kind);
+      final ItemDraftRequest request = scene.drafts.requests.single;
+      expect(request.kind, scene.page.kind);
       expect(request.wish, trimUnicodeWhiteSpace(words));
-      expect(request.startedFrom, startedFrom);
+      expect(request.startedFrom, scene.startedFrom);
       expect(request.change, isNull);
     }
   });
@@ -78,28 +57,22 @@ void main() {
   ) async {
     final Random random = seededRandom(11002);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-      final String? startedFrom = randomOptionalHostileText(random);
-      final RecordedNewItemPage page = await _openRequest(
-        tester,
-        random: random,
-        drafts: drafts,
-        startedFrom: startedFrom,
-      );
-      await draftWish(tester, page: page, wish: 'Wish $i');
+      final StartedFromNewItemScene scene =
+          await openRequestPageStartedSomewhere(tester, random);
+      await draftWish(tester, page: scene.page, wish: 'Wish $i');
 
       await reachChangeDrafting(
         tester,
         random: random,
-        page: page,
-        drafts: drafts,
+        page: scene.page,
+        drafts: scene.drafts,
       );
 
-      expect(drafts.requests, hasLength(2));
-      expect(drafts.latestRequest.kind, page.kind);
-      expect(drafts.latestRequest.wish, 'Wish $i');
-      expect(drafts.latestRequest.startedFrom, startedFrom);
-      expect(drafts.latestRequest.change, isNotNull);
+      expect(scene.drafts.requests, hasLength(2));
+      expect(scene.drafts.latestRequest.kind, scene.page.kind);
+      expect(scene.drafts.latestRequest.wish, 'Wish $i');
+      expect(scene.drafts.latestRequest.startedFrom, scene.startedFrom);
+      expect(scene.drafts.latestRequest.change, isNotNull);
     }
   });
 
@@ -108,18 +81,15 @@ void main() {
   ) async {
     final Random random = seededRandom(11003);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-      final RecordedNewItemPage page = await _openRequest(
+      final ScriptedNewItemScene scene = await openScriptedRequestPage(
         tester,
-        random: random,
-        drafts: drafts,
-        startedFrom: null,
+        random,
       );
       final String words = 'Ship ${randomWordPhrase(random)} $i';
 
-      await draftWish(tester, page: page, wish: _pad(random, words));
+      await draftWish(tester, page: scene.page, wish: _pad(random, words));
 
-      expect(drafts.latestRequest.wish, words);
+      expect(scene.drafts.latestRequest.wish, words);
     }
   });
 
@@ -128,18 +98,15 @@ void main() {
   ) async {
     final Random random = seededRandom(11004);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-      final RecordedNewItemPage page = await _openRequest(
+      final ScriptedNewItemScene scene = await openScriptedRequestPage(
         tester,
-        random: random,
-        drafts: drafts,
-        startedFrom: null,
+        random,
       );
       final String blank = _pad(random, pickOne(random, _whiteSpacePads));
 
-      await draftWish(tester, page: page, wish: blank);
+      await draftWish(tester, page: scene.page, wish: blank);
 
-      expect(drafts.requests, isEmpty);
+      expect(scene.drafts.requests, isEmpty);
       expect(find.text(emptyWishProblem), findsOneWidget);
       expect(find.byType(ItemRequestView), findsOneWidget);
     }
@@ -150,22 +117,19 @@ void main() {
   ) async {
     final Random random = seededRandom(11005);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-      final RecordedNewItemPage page = await _openRequest(
+      final ScriptedNewItemScene scene = await openScriptedRequestPage(
         tester,
-        random: random,
-        drafts: drafts,
-        startedFrom: null,
+        random,
       );
       final int draftCount = 1 + random.nextInt(3);
 
       for (int round = 0; round < draftCount; round += 1) {
-        await draftWish(tester, page: page, wish: 'Wish $round');
+        await draftWish(tester, page: scene.page, wish: 'Wish $round');
         await tapPageText(tester, stopDraftingLabel);
       }
 
-      expect(drafts.requests, hasLength(draftCount));
-      expect(drafts.requests.toSet(), hasLength(draftCount));
+      expect(scene.drafts.requests, hasLength(draftCount));
+      expect(scene.drafts.requests.toSet(), hasLength(draftCount));
     }
   });
 
@@ -174,14 +138,11 @@ void main() {
   ) async {
     final Random random = seededRandom(11006);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-      final RecordedNewItemPage page = await _openRequest(
+      final ScriptedNewItemScene scene = await openScriptedRequestPage(
         tester,
-        random: random,
-        drafts: drafts,
-        startedFrom: null,
+        random,
       );
-      await draftWish(tester, page: page, wish: ' ');
+      await draftWish(tester, page: scene.page, wish: ' ');
 
       await tester.enterText(
         find.byType(TextField).first,
@@ -190,7 +151,7 @@ void main() {
       await tester.pump();
 
       expect(find.text(emptyWishProblem), findsNothing);
-      expect(drafts.requests, isEmpty);
+      expect(scene.drafts.requests, isEmpty);
     }
   });
 
@@ -199,25 +160,24 @@ void main() {
   ) async {
     final Random random = seededRandom(11007);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-      final RecordedNewItemPage page = await _openRequest(
+      final ScriptedNewItemScene scene = await openScriptedRequestPage(
         tester,
-        random: random,
-        drafts: drafts,
-        startedFrom: null,
+        random,
       );
-      final List<AppRoute> routesBefore = page.navigation.routes;
       final String words = randomHostileText(random);
       await tester.enterText(find.byType(TextField).first, words);
 
-      await tapPageText(tester, addManuallyLabel);
+      await expectTapClosesOnlyThePage(
+        tester,
+        page: scene.page,
+        label: addManuallyLabel,
+      );
 
       expect(
-        page.navigation.routes,
-        routesBefore.sublist(0, routesBefore.length - 1),
+        scene.page.navigation.currentRoute,
+        newItemRoutes[scene.page.kind],
       );
-      expect(page.navigation.currentRoute, newItemRoutes[page.kind]);
-      expect(drafts.requests, isEmpty);
+      expect(scene.drafts.requests, isEmpty);
     }
   });
 
@@ -226,22 +186,17 @@ void main() {
   ) async {
     final Random random = seededRandom(11008);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-      final RecordedNewItemPage page = await _openRequest(
+      final ScriptedNewItemScene scene = await openScriptedRequestPage(
         tester,
-        random: random,
-        drafts: drafts,
-        startedFrom: null,
+        random,
       );
-      final List<AppRoute> routesBefore = page.navigation.routes;
-
-      await tapPageText(tester, page.texts.sectionLabel);
-
-      expect(
-        page.navigation.routes,
-        routesBefore.sublist(0, routesBefore.length - 1),
+      await expectTapClosesOnlyThePage(
+        tester,
+        page: scene.page,
+        label: scene.page.texts.sectionLabel,
       );
-      expect(drafts.requests, isEmpty);
+
+      expect(scene.drafts.requests, isEmpty);
     }
   });
 

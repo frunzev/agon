@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/agent_login.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/agent_login_inputs.dart';
@@ -20,8 +19,6 @@ void main() {
         final FakeAgentLoginRepository repository = FakeAgentLoginRepository(
           status: status,
         );
-        await repository.openTerminal(AgentPlace.container);
-        repository.endTerminal(problem: null);
         await repository.saveApiKey(randomValidApiKey(random));
         await repository.forgetCredential();
 
@@ -44,17 +41,12 @@ void main() {
             ?.containerCredential;
         final int changes = random.nextInt(6);
         for (int change = 0; change < changes; change += 1) {
-          final int choice = random.nextInt(3);
-          if (choice == 0) {
+          if (random.nextBool()) {
             await repository.saveApiKey(randomValidApiKey(random));
             expected = AgentCredentialKind.apiKey;
-          } else if (choice == 1) {
+          } else {
             await repository.forgetCredential();
             expected = null;
-          } else {
-            await repository.openTerminal(AgentPlace.container);
-            repository.endTerminal(problem: null);
-            expected = AgentCredentialKind.longLivedToken;
           }
         }
 
@@ -72,13 +64,15 @@ void main() {
         final CountedRepository counted = buildCountedRepository(
           randomAgentLoginStatus(random),
         );
-        await counted.repository.openTerminal(AgentPlace.container);
         final int notificationsBefore = counted.notifications.count;
 
-        counted.repository.endTerminal(problem: null);
+        if (random.nextBool()) {
+          await counted.repository.saveApiKey(randomValidApiKey(random));
+        } else {
+          await counted.repository.forgetCredential();
+        }
 
         expect(counted.notifications.count, notificationsBefore + 1);
-        expect(counted.repository.findTerminal(), isNull);
       }
     },
   );

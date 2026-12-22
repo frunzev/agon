@@ -49,7 +49,6 @@ OpenPersonStep randomCardQuestion(Random random) {
   return OpenPersonStep(
     runId: RunId(randomHostileText(random)),
     taskId: TaskId(randomHostileText(random)),
-    workspaceId: WorkspaceId(randomHostileText(random)),
     stepName: randomHostileText(random),
     question: randomHostileText(random),
     choices: <String>[

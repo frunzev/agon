@@ -5,20 +5,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
-import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 
 import '../../bridge/support/random_run_json.dart';
 import '../../support/random_inputs.dart';
+import 'support/instant_polling_repositories.dart';
 import 'support/node_backed_harness.dart';
-import 'support/simulated_node_replies.dart';
 import 'support/simulated_work_node.dart';
 
 const int _liveIterations = 15;
 const int _largestEventCount = 5;
-const int _waitLimit = 400;
-const Duration _waitStep = Duration(milliseconds: 1);
 
 typedef _Fixture = ({
   SimulatedWorkNode node,
@@ -28,35 +25,13 @@ typedef _Fixture = ({
 _Fixture _buildFixture() {
   final SimulatedWorkNode simulated = SimulatedWorkNode(thisDeviceId: 'me');
   final WorkspaceRepository workspaces = buildSingleWorkspaceRepository();
-  final NodeBackedTaskRepository repository = NodeBackedTaskRepository(
-    clock: const SystemClock(),
-    channel: buildSimulatedChannel(simulated.answer),
-    workspaceRepository: workspaces,
-    livePollInterval: Duration.zero,
-    jobRepository: NodeBackedJobRepository(
-      channel: buildSimulatedChannel(simulated.answer),
-      workspaceRepository: workspaces,
-      clock: const SystemClock(),
-    ),
-  );
+  final NodeBackedTaskRepository repository =
+      buildInstantPollingTaskRepository(
+        answer: simulated.answer,
+        workspaces: workspaces,
+        clock: const SystemClock(),
+      );
   return (node: simulated, repository: repository);
-}
-
-Future<Run> _startRun(Random random, _Fixture fixture) async {
-  final Task task = await fixture.repository.createTask(
-    randomTaskDraft(random),
-  );
-  return await fixture.repository.startTask(task.id);
-}
-
-Future<void> _waitUntil(bool Function() isReached) async {
-  for (int i = 0; i < _waitLimit; i += 1) {
-    if (isReached()) {
-      return;
-    }
-    await Future<void>.delayed(_waitStep);
-  }
-  fail('the live run did not catch up in time');
 }
 
 void main() {
@@ -64,7 +39,7 @@ void main() {
     final Random random = seededRandom(10081);
     for (int i = 0; i < _liveIterations; i += 1) {
       final _Fixture fixture = _buildFixture();
-      final Run run = await _startRun(random, fixture);
+      final Run run = await startRandomTaskRun(random, fixture.repository);
       final int lineCount = 1 + random.nextInt(_largestEventCount);
       final List<WireRecord> events = <WireRecord>[];
       for (int line = 0; line < lineCount; line += 1) {
@@ -76,11 +51,13 @@ void main() {
       fixture.node.liveEvents[run.id.value] = events;
 
       fixture.repository.watchRun(run.id);
-      await _waitUntil(
+      await waitUntilLivePollingReaches(
         () => fixture.repository.findRun(run.id).log.length == lineCount,
       );
       fixture.repository.stopWatchingRun(run.id);
-      await _waitUntil(() => fixture.node.stoppedRuns.contains(run.id.value));
+      await waitUntilLivePollingReaches(
+        () => fixture.node.stoppedRuns.contains(run.id.value),
+      );
 
       final Run watched = fixture.repository.findRun(run.id);
       expect(watched.link, RunnerLink.relay);
@@ -95,7 +72,7 @@ void main() {
     final Random random = seededRandom(10082);
     for (int i = 0; i < _liveIterations; i += 1) {
       final _Fixture fixture = _buildFixture();
-      final Run run = await _startRun(random, fixture);
+      final Run run = await startRandomTaskRun(random, fixture.repository);
       final int watcherCount = 1 + random.nextInt(_largestEventCount);
 
       for (int watcher = 0; watcher < watcherCount; watcher += 1) {
@@ -104,12 +81,14 @@ void main() {
       for (int watcher = 1; watcher < watcherCount; watcher += 1) {
         fixture.repository.stopWatchingRun(run.id);
       }
-      await Future<void>.delayed(_waitStep);
+      await Future<void>.delayed(livePollingWaitStep);
       expect(fixture.node.stoppedRuns, isEmpty);
 
       fixture.repository.stopWatchingRun(run.id);
-      await _waitUntil(() => fixture.node.stoppedRuns.isNotEmpty);
-      await Future<void>.delayed(_waitStep);
+      await waitUntilLivePollingReaches(
+        () => fixture.node.stoppedRuns.isNotEmpty,
+      );
+      await Future<void>.delayed(livePollingWaitStep);
       expect(fixture.node.stoppedRuns, <String>[run.id.value]);
       fixture.repository.dispose();
     }

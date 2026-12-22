@@ -20,15 +20,7 @@ import '../support/app_harness.dart';
 import '../support/random_inputs.dart';
 import '../support/run_window_harness.dart';
 import '../support/widget_harness.dart';
-
-final class _RecordingRunWindowOpener implements RunWindowOpener {
-  final List<(RunId, String)> openedRuns = <(RunId, String)>[];
-
-  @override
-  void openRunWindow({required RunId runId, required String title}) {
-    openedRuns.add((runId, title));
-  }
-}
+import 'task_run/support/run_page_header_pages.dart';
 
 Future<AppNavigation> _pumpRunPage(
   WidgetTester tester, {
@@ -69,7 +61,7 @@ void main() {
         tester,
         size: hasOpener ? desktopSize : phoneSize,
         runId: run.id,
-        runWindowOpener: hasOpener ? _RecordingRunWindowOpener() : null,
+        runWindowOpener: hasOpener ? RecordingRunWindowOpener() : null,
       );
 
       expect(
@@ -100,7 +92,7 @@ void main() {
     final Random random = seededRandom(7102);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final Run run = galleryRuns[random.nextInt(galleryRuns.length)];
-      final _RecordingRunWindowOpener opener = _RecordingRunWindowOpener();
+      final RecordingRunWindowOpener opener = RecordingRunWindowOpener();
       final AppNavigation navigation = await _pumpRunPage(
         tester,
         size: desktopSize,

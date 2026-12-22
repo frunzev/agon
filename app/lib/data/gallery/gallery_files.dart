@@ -29,7 +29,6 @@ final Map<String, RepositoryFileSource> galleryFileSources =
         galleryApiRepositoryAddress: FilesWithoutRunner(
           holders: <RepositoryHolder>[
             RepositoryHolder(
-              deviceId: GalleryDeviceIds.oldMacbook,
               name: 'old-macbook',
               lastSeen: galleryDaysAgo(_holderAgeInDays),
             ),

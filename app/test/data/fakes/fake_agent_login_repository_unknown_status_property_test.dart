@@ -2,17 +2,13 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/models/agent_login.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
-
 import '../../support/random_inputs.dart';
 import 'support/agent_login_inputs.dart';
-import 'support/agent_login_steps.dart';
 
 const String _typePrefix = 'test_fake_agent_login_repository';
 const int _longestSequence = 8;
 
-enum _StatusStep { saveKey, forget, finishContainer, finishLocal }
+enum _StatusStep { saveKey, forget }
 
 Future<void> _runStatusStep(
   Random random,
@@ -24,12 +20,6 @@ Future<void> _runStatusStep(
       await counted.repository.saveApiKey(randomValidApiKey(random));
     case _StatusStep.forget:
       await counted.repository.forgetCredential();
-    case _StatusStep.finishContainer:
-      await counted.repository.openTerminal(AgentPlace.container);
-      counted.repository.endTerminal(problem: null);
-    case _StatusStep.finishLocal:
-      await counted.repository.openTerminal(AgentPlace.localProcess);
-      counted.repository.endTerminal(problem: null);
   }
 }
 
@@ -65,25 +55,6 @@ void main() {
     }
   });
 
-  test('${_typePrefix}_end_terminal_property_unknown_status_stays_'
-      'unknown', () async {
-    final Random random = seededRandom(66603);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedRepository counted = buildCountedRepository(null);
-      await counted.repository.openTerminal(
-        pickOne(random, AgentPlace.values),
-      );
-      final int notificationsBefore = counted.notifications.count;
-
-      counted.repository.endTerminal(problem: null);
-
-      expect(counted.repository.findStatus(), isNull);
-      expect(counted.repository.findTerminal(), isNull);
-      expect(counted.notifications.count, notificationsBefore + 1);
-    }
-  });
-
   test('test_keep_container_credential_property_unknown_status_stays_'
       'unknown_after_any_changes', () async {
     final Random random = seededRandom(66604);
@@ -100,57 +71,6 @@ void main() {
         );
         expect(counted.repository.findStatus(), isNull);
       }
-    }
-  });
-
-  test('test_mark_claude_logged_in_property_logs_a_known_status_in', () async {
-    final Random random = seededRandom(66605);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final AgentLoginStatus status = randomKnownAgentLoginStatus(random);
-      final CountedRepository counted = buildCountedRepository(status);
-      await counted.repository.openTerminal(AgentPlace.localProcess);
-      final int notificationsBefore = counted.notifications.count;
-
-      counted.repository.endTerminal(problem: null);
-
-      final AgentLoginStatus? ended = counted.repository.findStatus();
-      expect(ended?.claudeLogin, ClaudeLogin.loggedIn);
-      expect(ended?.containerCredential, status.containerCredential);
-      expect(counted.notifications.count, notificationsBefore + 1);
-    }
-  });
-
-  test('test_mark_claude_logged_in_property_is_idempotent', () async {
-    final Random random = seededRandom(66606);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final AgentLoginStatus? status = randomAgentLoginStatus(random);
-      final CountedRepository counted = buildCountedRepository(status);
-      await _runStatusStep(random, counted, _StatusStep.finishLocal);
-      final AgentLoginStatus? onceLoggedIn = counted.repository.findStatus();
-
-      await _runStatusStep(random, counted, _StatusStep.finishLocal);
-
-      final AgentLoginStatus? twiceLoggedIn = counted.repository.findStatus();
-      expectSameLoginStatus(twiceLoggedIn, onceLoggedIn);
-    }
-  });
-
-  test('test_mark_claude_logged_in_property_keeps_unknown_status_'
-      'unknown', () async {
-    final Random random = seededRandom(66607);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedRepository counted = buildCountedRepository(null);
-      final int loginCount = 1 + random.nextInt(_longestSequence);
-
-      for (int login = 0; login < loginCount; login += 1) {
-        await _runStatusStep(random, counted, _StatusStep.finishLocal);
-      }
-
-      expect(counted.repository.findStatus(), isNull);
-      expect(counted.repository.findTerminal(), isNull);
     }
   });
 }

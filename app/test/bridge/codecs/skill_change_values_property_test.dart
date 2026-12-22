@@ -7,6 +7,7 @@ import 'package:agent_orchestration/bridge/codecs/skill_change_values.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/hostile_texts.dart';
+import '../support/library_wire_encoders.dart';
 import '../support/node_json_primitives.dart';
 import '../support/node_wire_names.dart';
 import '../support/random_catalog_json.dart';
@@ -15,6 +16,8 @@ import '../support/random_typed_values.dart';
 import '../support/tagged_wire_union_properties.dart';
 import '../support/wire_codec_properties.dart';
 import '../support/wire_contract_checks.dart';
+import '../support/wire_encoded_library.dart';
+import '../support/wire_encoded_model.dart';
 import '../support/wire_json_edits.dart';
 
 const String _kindField = 'kind';
@@ -25,7 +28,7 @@ const List<WireCodec> _skillChangeCodecs = <WireCodec>[
     typeName: 'person_edit',
     seed: 53100,
     buildJson: _buildPersonEditJson,
-    decode: SkillChangeOrigin.fromJson,
+    decode: decodeWireEncodedSkillChangeOrigin,
     requiredFields: <String>{_kindField},
     optionalFields: <String>{},
   ),
@@ -33,7 +36,7 @@ const List<WireCodec> _skillChangeCodecs = <WireCodec>[
     typeName: 'approved_agent_run',
     seed: 53110,
     buildJson: _buildApprovedAgentRunJson,
-    decode: SkillChangeOrigin.fromJson,
+    decode: decodeWireEncodedSkillChangeOrigin,
     requiredFields: <String>{_kindField, _runIdField},
     optionalFields: <String>{},
   ),
@@ -41,7 +44,7 @@ const List<WireCodec> _skillChangeCodecs = <WireCodec>[
     typeName: 'automatic_agent_run',
     seed: 53120,
     buildJson: _buildAutomaticAgentRunJson,
-    decode: SkillChangeOrigin.fromJson,
+    decode: decodeWireEncodedSkillChangeOrigin,
     requiredFields: <String>{_kindField, _runIdField},
     optionalFields: <String>{},
   ),
@@ -49,44 +52,49 @@ const List<WireCodec> _skillChangeCodecs = <WireCodec>[
     typeName: 'skill_change',
     seed: 53130,
     buildJson: randomSkillChangeJson,
-    decode: SkillChange.fromJson,
+    decode: decodeWireEncodedSkillChange,
     requiredFields: <String>{'origin', 'saved_at', 'replaced_instructions'},
     optionalFields: <String>{},
   ),
 ];
 
 JsonObject _buildPersonEditJson(Random random) {
-  return <String, Object?>{_kindField: PersonEdit.kind};
+  return <String, Object?>{_kindField: 'person_edit'};
 }
 
 JsonObject _buildApprovedAgentRunJson(Random random) {
   return <String, Object?>{
-    _kindField: ApprovedAgentRun.kind,
+    _kindField: 'approved_agent_run',
     _runIdField: randomUuidText(random),
   };
 }
 
 JsonObject _buildAutomaticAgentRunJson(Random random) {
   return <String, Object?>{
-    _kindField: AutomaticAgentRun.kind,
+    _kindField: 'automatic_agent_run',
     _runIdField: randomUuidText(random),
   };
 }
 
-String _readOriginKind(JsonEncodable origin) {
+String _readModelOriginKind(SkillChangeOrigin origin) {
   return switch (origin) {
     PersonEdit() => 'person_edit',
     ApprovedAgentRun() => 'approved_agent_run',
     AutomaticAgentRun() => 'automatic_agent_run',
-    _ => throw StateError('not a skill change origin: $origin'),
   };
+}
+
+String _readOriginKind(JsonEncodable encodedOrigin) {
+  final WireEncodedModel<SkillChangeOrigin> wireOrigin =
+      encodedOrigin as WireEncodedModel<SkillChangeOrigin>;
+  return _readModelOriginKind(wireOrigin.model);
 }
 
 SkillChangeOrigin _buildOrigin(Random random) {
   return pickOne(random, <SkillChangeOrigin>[
     const PersonEdit(),
-    ApprovedAgentRun(runId: randomRunId(random)),
-    AutomaticAgentRun(runId: randomRunId(random)),
+    ApprovedAgentRun(randomRunId(random)),
+    AutomaticAgentRun(randomRunId(random)),
   ]);
 }
 
@@ -103,7 +111,7 @@ void main() {
       tagField: _kindField,
       nodeTags: nodeSkillChangeOrigins,
       buildJson: randomSkillChangeOriginJson,
-      decode: SkillChangeOrigin.fromJson,
+      decode: decodeWireEncodedSkillChangeOrigin,
       readVariantTag: _readOriginKind,
     ),
   );
@@ -114,16 +122,17 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject strayRunJson = <String, Object?>{
-        _kindField: PersonEdit.kind,
+        _kindField: 'person_edit',
         _runIdField: randomUuidText(random),
       };
 
-      final SkillChangeOrigin origin = SkillChangeOrigin.fromJson(
-        strayRunJson,
-      );
+      final SkillChangeOrigin origin = decodeSkillChangeOrigin(strayRunJson);
 
       expect(origin, isA<PersonEdit>());
-      expect(origin.toJson(), equals(_buildPersonEditJson(random)));
+      expect(
+        encodeSkillChangeOrigin(origin),
+        equals(_buildPersonEditJson(random)),
+      );
     }
   });
 
@@ -134,13 +143,17 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final SkillChangeOrigin original = _buildOrigin(random);
 
-      final SkillChangeOrigin decoded = SkillChangeOrigin.fromJson(
-        reencodeAsJsonText(original),
+      final SkillChangeOrigin decoded = decodeSkillChangeOrigin(
+        rereadThroughWire(encodeSkillChangeOrigin(original)),
       );
 
-      expect(_readOriginKind(decoded), _readOriginKind(original));
-      final JsonObject originalJson = decodeObject(original.toJson());
-      final JsonObject decodedJson = decodeObject(decoded.toJson());
+      expect(_readModelOriginKind(decoded), _readModelOriginKind(original));
+      final JsonObject originalJson = decodeObject(
+        encodeSkillChangeOrigin(original),
+      );
+      final JsonObject decodedJson = decodeObject(
+        encodeSkillChangeOrigin(decoded),
+      );
       expect(decodedJson[_runIdField], originalJson[_runIdField]);
     }
   });
@@ -156,7 +169,7 @@ void main() {
         replacedInstructions: randomHostileText(random),
       );
 
-      expectUtcMomentText(change.toJson()['saved_at'], savedAt);
+      expectUtcMomentText(encodeSkillChange(change)['saved_at'], savedAt);
     }
   });
 
@@ -173,7 +186,7 @@ void main() {
         'replaced_instructions': instructions,
       };
 
-      final SkillChange change = SkillChange.fromJson(wireJson);
+      final SkillChange change = decodeSkillChange(wireJson);
 
       expect(change.replacedInstructions, instructions);
       expect(change.savedAt, equals(savedAt));

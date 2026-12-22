@@ -9,7 +9,6 @@ const Duration _pairingAge = Duration(seconds: 8);
 
 final PairingSession galleryPairingSession = PairingSession(
   code: _pairingCode,
-  createdAt: galleryNow.subtract(_pairingAge),
   expiresAt: galleryNow.subtract(_pairingAge).add(_pairingLifetime),
   rendezvousProblem: null,
 );

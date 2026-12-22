@@ -6,6 +6,7 @@ use orchestration_hub::sandbox::{
 use proptest::prelude::*;
 use proptest::sample::select;
 
+use crate::container_cases::{any_container_case, wrap_case_or_fail};
 use crate::sandbox_and_screen_properties::hostile_mounts::container_options;
 use crate::sandbox_and_screen_properties::sandbox_mount_properties::agent_command;
 use crate::sandbox_support::{
@@ -28,14 +29,11 @@ fn allowed_hosts_value(arguments: &[String]) -> Option<String> {
 proptest! {
     #[test]
     fn test_engine_program_property_each_engine_runs_its_own_program(
-        (settings, program) in any_settings(),
-        command in any_inner_command(),
-        mounts in any_mounts(),
+        case in any_container_case(),
     ) {
-        let wrapped = wrap_in_container(&settings, &command, &mounts, &[])
-            .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
+        let wrapped = wrap_case_or_fail(&case, &[])?;
 
-        prop_assert_eq!(wrapped.program, program);
+        prop_assert_eq!(wrapped.program, case.program);
     }
 
     #[test]
@@ -101,19 +99,17 @@ proptest! {
 
     #[test]
     fn test_ensure_valid_image_property_image_comes_right_after_options(
-        (settings, _program) in any_settings(),
-        command in any_inner_command(),
-        mounts in any_mounts(),
+        case in any_container_case(),
     ) {
-        let wrapped = wrap_in_container(&settings, &command, &mounts, &[])
-            .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
+        let wrapped = wrap_case_or_fail(&case, &[])?;
 
-        let options = container_options(&wrapped, &command);
+        let options = container_options(&wrapped, &case.command);
         let image_position = options.len();
-        prop_assert_eq!(&wrapped.arguments[image_position], &settings.image);
+        let image = &wrapped.arguments[image_position];
+        prop_assert_eq!(image, &case.settings.image);
         prop_assert_eq!(
             &wrapped.arguments[image_position + 1],
-            &command.program,
+            &case.command.program,
         );
     }
 
@@ -135,15 +131,12 @@ proptest! {
 
     #[test]
     fn test_ensure_valid_hosts_property_hosts_round_trip_through_the_variable(
-        (settings, _program) in any_settings(),
-        command in any_inner_command(),
-        mounts in any_mounts(),
+        case in any_container_case(),
         hosts in any_hosts(),
     ) {
-        let wrapped = wrap_in_container(&settings, &command, &mounts, &hosts)
-            .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
+        let wrapped = wrap_case_or_fail(&case, &hosts)?;
 
-        let options = container_options(&wrapped, &command);
+        let options = container_options(&wrapped, &case.command);
         let value = allowed_hosts_value(options).unwrap_or_default();
         let read_back: Vec<String> = if value.is_empty() {
             Vec::new()

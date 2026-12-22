@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_pairing.dart';
 import 'package:agent_orchestration/data/models/device.dart';
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -15,6 +14,7 @@ import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../support/app_harness.dart';
 import '../support/form_finders.dart';
+import '../support/joining_only_pairing.dart';
 import '../support/random_inputs.dart';
 
 const List<String> _wordChoices = <String>[
@@ -34,6 +34,7 @@ final TargetPlatformVariant _onMac = TargetPlatformVariant.only(
 );
 
 final class _WaitingPairingRepository extends ChangeNotifier
+    with JoiningOnlyPairing
     implements PairingRepository {
   _WaitingPairingRepository({required this.words});
 
@@ -58,26 +59,6 @@ final class _WaitingPairingRepository extends ChangeNotifier
     notifyListeners();
     return outcome;
   }
-
-  @override
-  PairingSession? findActiveSession() => null;
-
-  @override
-  PairingRequest? findPendingRequest() => null;
-
-  @override
-  Future<PairingSession> startPairing() => throw UnimplementedError();
-
-  @override
-  Future<Device> approvePairing(List<WorkspaceId> workspaces) {
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<void> rejectPairing() => throw UnimplementedError();
-
-  @override
-  Future<void> cancelPairing() => throw UnimplementedError();
 
   @override
   Future<PairingOutcome> createHostedAccount({

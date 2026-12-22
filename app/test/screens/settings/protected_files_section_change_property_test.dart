@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/rules/protected_patterns.dart';
 import '../../data/rules/support/protected_pattern_inputs.dart';
 import '../../support/random_inputs.dart';
 import 'support/protected_files_section_harness.dart';
+import 'support/protected_files_section_steps.dart';
 import 'support/typed_pattern_inputs.dart';
 
 Future<void> _expectTypedPatternFollowsRules(
@@ -45,12 +46,11 @@ void main() {
       for (int i = 0; i < widgetPropertyIterations * 3; i += 1) {
         final List<String> patterns = randomStoredPatterns(random);
         final FakeWorkspaceRepository repository =
-            await buildRepositoryWithPatterns(patterns);
-        await pumpProtectedFiles(
-          tester,
-          width: randomSectionWidth(random),
-          repository: repository,
-        );
+            await pumpSectionWithPatterns(
+              tester,
+              random: random,
+              patterns: patterns,
+            );
         final String typed = randomTypedPattern(random, patterns);
 
         await typeAndAddPattern(tester, typed);
@@ -73,12 +73,11 @@ void main() {
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final List<String> patterns = randomDistinctPatterns(random);
         final FakeWorkspaceRepository repository =
-            await buildRepositoryWithPatterns(patterns);
-        await pumpProtectedFiles(
-          tester,
-          width: randomSectionWidth(random),
-          repository: repository,
-        );
+            await pumpSectionWithPatterns(
+              tester,
+              random: random,
+              patterns: patterns,
+            );
         final String listed = pickOne(random, patterns);
         final String repeat = randomRepeatOf(random, listed);
 
@@ -99,14 +98,11 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final List<String> patterns = randomStoredPatterns(random);
       final HeldProtectedFilesRepository repository =
-          HeldProtectedFilesRepository(
-            inner: await buildRepositoryWithPatterns(patterns),
+          await pumpHeldSectionWithPatterns(
+            tester,
+            random: random,
+            patterns: patterns,
           );
-      await pumpProtectedFiles(
-        tester,
-        width: randomSectionWidth(random),
-        repository: repository,
-      );
 
       await typeAndAddPattern(tester, pickOne(random, blankTypedTexts));
 
@@ -126,12 +122,10 @@ void main() {
         for (int position = 0; position < storedCount; position += 1)
           'bulk-$position',
       ];
-      final FakeWorkspaceRepository repository =
-          await buildRepositoryWithPatterns(patterns);
-      await pumpProtectedFiles(
+      final FakeWorkspaceRepository repository = await pumpSectionWithPatterns(
         tester,
-        width: randomSectionWidth(random),
-        repository: repository,
+        random: random,
+        patterns: patterns,
       );
 
       await typeAndAddPattern(tester, 'extra-$i');
@@ -153,12 +147,11 @@ void main() {
       for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
         final List<String> patterns = randomStoredPatterns(random);
         final FakeWorkspaceRepository repository =
-            await buildRepositoryWithPatterns(patterns);
-        await pumpProtectedFiles(
-          tester,
-          width: randomSectionWidth(random),
-          repository: repository,
-        );
+            await pumpSectionWithPatterns(
+              tester,
+              random: random,
+              patterns: patterns,
+            );
         final String typed = randomTypedPattern(random, patterns);
 
         await typeIntoPatternEntry(tester, typed);
@@ -183,14 +176,11 @@ void main() {
       final List<String> patterns = randomStoredPatterns(random);
       final String added = 'added-$i/${randomPatternName(random)}';
       final HeldProtectedFilesRepository repository =
-          HeldProtectedFilesRepository(
-            inner: await buildRepositoryWithPatterns(patterns),
+          await pumpHeldSectionWithPatterns(
+            tester,
+            random: random,
+            patterns: patterns,
           );
-      await pumpProtectedFiles(
-        tester,
-        width: randomSectionWidth(random),
-        repository: repository,
-      );
 
       await typeIntoPatternEntry(tester, added);
       await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -211,16 +201,11 @@ void main() {
     final Random random = seededRandom(310927);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final HeldProtectedFilesRepository repository =
-          HeldProtectedFilesRepository(
-            inner: await buildRepositoryWithPatterns(
-              randomStoredPatterns(random),
-            ),
+          await pumpHeldSectionWithPatterns(
+            tester,
+            random: random,
+            patterns: randomStoredPatterns(random),
           );
-      await pumpProtectedFiles(
-        tester,
-        width: randomSectionWidth(random),
-        repository: repository,
-      );
 
       await typeIntoPatternEntry(tester, pickOne(random, blankTypedTexts));
       await tester.testTextInput.receiveAction(TextInputAction.done);

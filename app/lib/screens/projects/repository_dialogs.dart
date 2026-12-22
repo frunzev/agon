@@ -7,12 +7,12 @@ import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/screens/projects.dart';
+import 'package:agent_orchestration/screens/projects/agent_access_field.dart';
 import 'package:agent_orchestration/screens/projects/folder_choice.dart';
 import 'package:agent_orchestration/screens/projects/repository_entry.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_dialog.dart';
-import 'package:agent_orchestration/widgets/forms/choice_list_field.dart';
 import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 
 const String _computerAddressHint =
@@ -100,16 +100,9 @@ class _AddRepositoryDialogState extends State<AddRepositoryDialog> {
               ),
           ],
         ),
-        FormFieldBlock(
-          label: 'What agents can do',
-          children: <Widget>[
-            ChoiceListField<AgentAccess>(
-              options: buildAgentAccessChoices(),
-              selected: _access,
-              onChanged: (AgentAccess access) =>
-                  setState(() => _access = access),
-            ),
-          ],
+        AgentAccessField(
+          selected: _access,
+          onChanged: (AgentAccess access) => setState(() => _access = access),
         ),
       ],
       actions: <Widget>[

@@ -7,6 +7,7 @@ mod device_role_properties;
 #[cfg(unix)]
 mod file_mode_properties;
 mod file_replacement_properties;
+mod hosted_folder;
 mod join_and_group_record_properties;
 #[cfg(unix)]
 mod linked_removal_properties;

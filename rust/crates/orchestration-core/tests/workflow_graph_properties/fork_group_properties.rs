@@ -8,6 +8,9 @@ use crate::workflow_graph_properties::fork_reading::{
     list_lane_rows, measure_centre_distance, measure_leaf_lane_width,
     read_column_of,
 };
+use crate::workflow_graph_properties::lane_pairs::{
+    are_leaf_lanes_on_one_centre, list_ordered_lane_pairs,
+};
 use crate::workflow_graph_properties::layout_reading::{
     ONE_COLUMN, StepIds, drafted_workflow, find_row_index, hostile_workflow,
     is_same_coordinate, list_branch_heads, list_lanes, list_rows, read_column,
@@ -50,19 +53,8 @@ proptest! {
     ) {
         let laid_out = lay_out_workflow(&workflow);
 
-        for fork_id in list_fork_ids(&laid_out) {
-            for lane in list_lanes(&laid_out, fork_id) {
-                if !is_leaf_lane(&laid_out, &lane) {
-                    continue;
-                }
-                let lane_rows = list_lane_rows(&laid_out, &lane);
-                for neighbours in lane_rows.windows(2) {
-                    let first = neighbours[0].centre;
-                    let second = neighbours[1].centre;
-                    prop_assert!(is_same_coordinate(first, second));
-                }
-            }
-        }
+        let fork_ids = list_fork_ids(&laid_out);
+        prop_assert!(are_leaf_lanes_on_one_centre(&laid_out, &fork_ids));
     }
 
     #[test]
@@ -127,15 +119,9 @@ proptest! {
     ) {
         let laid_out = lay_out_workflow(&workflow);
 
-        for fork_id in list_fork_ids(&laid_out) {
-            let lanes = list_lanes(&laid_out, fork_id);
-            for i in 0..lanes.len() {
-                for j in (i + 1)..lanes.len() {
-                    let are_apart =
-                        are_lanes_apart(&laid_out, &lanes[i], &lanes[j]);
-                    prop_assert!(are_apart);
-                }
-            }
+        let fork_ids = list_fork_ids(&laid_out);
+        for (first, second) in list_ordered_lane_pairs(&laid_out, &fork_ids) {
+            prop_assert!(are_lanes_apart(&laid_out, &first, &second));
         }
     }
 

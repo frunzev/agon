@@ -41,24 +41,54 @@ WorkflowId _unknownWorkflowId(Random random) {
   return WorkflowId('missing-${randomHostileText(random)}');
 }
 
+typedef _WantedWorkflowCheck = void Function(
+  List<Workflow> workflows,
+  Workflow wanted,
+);
+
+void _checkEachWantedWorkflow({
+  required int seed,
+  required _WantedWorkflowCheck check,
+}) {
+  final Random random = seededRandom(seed);
+
+  for (int i = 0; i < propertyIterations; i += 1) {
+    final List<Workflow> workflows = _randomWorkflows(random);
+    if (workflows.isEmpty) {
+      continue;
+    }
+    final Workflow wanted = pickOne(random, workflows);
+    check(workflows, wanted);
+  }
+}
+
+void _expectTheMatchingWorkflowFound(
+  List<Workflow> workflows,
+  Workflow wanted,
+) {
+  final Workflow? found = findWorkflowForDoer(
+    WorkflowDoer(wanted.id),
+    workflows,
+  );
+
+  expect(identical(found, wanted), isTrue);
+}
+
+void _expectWorkflowNameKeptAfterPrefix(
+  List<Workflow> workflows,
+  Workflow wanted,
+) {
+  final String label = describeDoer(WorkflowDoer(wanted.id), workflows);
+
+  expect(label, 'workflow ${wanted.name}');
+}
+
 void main() {
   test('test_find_workflow_for_doer_property_returns_the_matching_one', () {
-    final Random random = seededRandom(97291);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Workflow> workflows = _randomWorkflows(random);
-      if (workflows.isEmpty) {
-        continue;
-      }
-      final Workflow wanted = pickOne(random, workflows);
-
-      final Workflow? found = findWorkflowForDoer(
-        WorkflowDoer(wanted.id),
-        workflows,
-      );
-
-      expect(identical(found, wanted), isTrue);
-    }
+    _checkEachWantedWorkflow(
+      seed: 97291,
+      check: _expectTheMatchingWorkflowFound,
+    );
   });
 
   test('test_find_workflow_for_doer_property_one_agent_needs_no_list', () {
@@ -116,19 +146,10 @@ void main() {
   });
 
   test('test_describe_doer_property_workflow_name_kept_after_prefix', () {
-    final Random random = seededRandom(97294);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Workflow> workflows = _randomWorkflows(random);
-      if (workflows.isEmpty) {
-        continue;
-      }
-      final Workflow wanted = pickOne(random, workflows);
-
-      final String label = describeDoer(WorkflowDoer(wanted.id), workflows);
-
-      expect(label, 'workflow ${wanted.name}');
-    }
+    _checkEachWantedWorkflow(
+      seed: 97294,
+      check: _expectWorkflowNameKeptAfterPrefix,
+    );
   });
 
   test('test_describe_doer_property_unknown_workflow_fails_cleanly', () {

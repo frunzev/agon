@@ -3,7 +3,7 @@ use std::path::Path;
 use std::thread;
 
 use portable_pty::{
-    Child, CommandBuilder, ExitStatus, PtySize, native_pty_system,
+    Child, CommandBuilder, ExitStatus, PtySize, SlavePty, native_pty_system,
 };
 use thiserror::Error;
 use tokio::sync::mpsc::{
@@ -58,13 +58,7 @@ pub fn start_process(
         .master
         .try_clone_reader()
         .map_err(|problem| SupervisorError::ReadOutput(problem.to_string()))?;
-    let child = terminal
-        .slave
-        .spawn_command(build_terminal_command(command)?)
-        .map_err(|problem| SupervisorError::StartProcess {
-            program: command.program.clone(),
-            reason: problem.to_string(),
-        })?;
+    let child = spawn_terminal_command(&*terminal.slave, command)?;
 
     let (sender, output_lines) = unbounded_channel();
     thread::spawn(move || forward_output_lines(reader, &sender));
@@ -100,7 +94,19 @@ impl RunningProcess {
     }
 }
 
-pub(crate) fn build_terminal_command(
+pub(crate) fn spawn_terminal_command(
+    terminal_side: &dyn SlavePty,
+    command: &CommandSpecification,
+) -> Result<Box<dyn Child + Send + Sync>, SupervisorError> {
+    terminal_side
+        .spawn_command(build_terminal_command(command)?)
+        .map_err(|problem| SupervisorError::StartProcess {
+            program: command.program.clone(),
+            reason: problem.to_string(),
+        })
+}
+
+fn build_terminal_command(
     command: &CommandSpecification,
 ) -> Result<CommandBuilder, SupervisorError> {
     let mut builder = CommandBuilder::new(&command.program);

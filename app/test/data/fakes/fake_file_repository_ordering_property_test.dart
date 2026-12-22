@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/random_file_test_listings.dart';
 import 'support/repository_file_inputs.dart';
 
 const List<String> _caseVariants = <String>['src', 'Src', 'SRC', 'sRc'];
@@ -60,13 +61,8 @@ void main() {
     final Random random = seededRandom(64710);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<FakeRepositoryFile> files = randomRepositoryFiles(
-        random,
-        address: fileTestAddress,
-      );
-      final List<RepositoryEntry> root = await listFileTestFolder(
-        buildFileRepository(files),
-        '',
+      final List<RepositoryEntry> root = await listFileTestRoot(
+        randomFileTestFiles(random),
       );
 
       final List<RepositoryEntryKind> kinds = <RepositoryEntryKind>[
@@ -83,10 +79,7 @@ void main() {
     final Random random = seededRandom(64711);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<FakeRepositoryFile> files = randomRepositoryFiles(
-        random,
-        address: fileTestAddress,
-      );
+      final List<FakeRepositoryFile> files = randomFileTestFiles(random);
       final List<FakeRepositoryFile> shuffled = List<FakeRepositoryFile>.of(
         files,
       );

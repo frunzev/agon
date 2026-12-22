@@ -23,7 +23,9 @@ import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 
+import '../../support/gallery_conversations.dart';
 import '../../support/random_inputs.dart';
+import '../../support/run_step_status_change.dart';
 import '../../support/sample_records.dart';
 
 void main() {
@@ -185,8 +187,6 @@ void main() {
       final ApprovalRequest decided = request.withDecision(
         SignedDecision(
           decision: pickOne(random, ApprovalDecision.values),
-          decidedBy: request.requestedBy,
-          decidedAt: galleryNow,
           signature: const <int>[],
         ),
       );

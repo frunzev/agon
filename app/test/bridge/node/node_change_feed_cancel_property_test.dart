@@ -9,6 +9,7 @@ import '../../support/random_inputs.dart';
 import '../support/random_account_json.dart';
 import '../support/scripted_node_transport.dart';
 import 'support/feed_poll_transport.dart';
+import 'support/watched_random_feeds.dart';
 
 const int _firstSeed = 6275000;
 const int _sequenceIterations = 30;
@@ -105,14 +106,10 @@ void main() {
       final Random random = seededRandom(_firstSeed + 1);
 
       for (int i = 0; i < _sequenceIterations; i += 1) {
-        final RandomFeedPolls polls = RandomFeedPolls(
-          random: random,
-          kinds: FeedPollKind.values,
-          latestSequence: _feedStartSequence,
-        );
-        final FeedPollTransport transport = FeedPollTransport(
-          answer: polls.answer,
-        );
+        final FeedPollTransport transport = buildRandomFeedTransport(
+          random,
+          FeedPollKind.values,
+        ).transport;
         final _CallbacksAfterCancel callbacks = _CallbacksAfterCancel();
         final StreamSubscription<ChangeNotification> subscription =
             buildZeroRetryFeed(

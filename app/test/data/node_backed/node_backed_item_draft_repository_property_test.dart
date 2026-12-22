@@ -9,7 +9,6 @@ import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../bridge/support/item_draft_command_shapes.dart';
@@ -103,7 +102,7 @@ void main() {
         await _buildRepository(simulated).draftItem(request).toList();
 
         final JsonObject sent = simulated.commandsNamed('draft_item').single;
-        expect(sent['kind'], mapDraftKindToNode(request.kind).wireName);
+        expect(sent['kind'], request.kind.wireName);
         expect(sent['request'], request.wish);
         expect(sent['started_from'], request.startedFrom);
         expect(sent['change'], isNull);
@@ -154,8 +153,8 @@ void main() {
     () async {
       final Random random = seededRandom(77105);
       for (int i = 0; i < propertyIterations; i += 1) {
-        final DraftedItem previous = mapDraftedItemFromNode(
-          node.ItemDraft.fromJson(randomItemDraftJson(random)),
+        final DraftedItem previous = node.decodeDraftedItem(
+          randomItemDraftJson(random),
         );
         final List<DraftKind> otherKinds = <DraftKind>[
           for (final DraftKind kind in DraftKind.values)

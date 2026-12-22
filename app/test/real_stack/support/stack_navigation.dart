@@ -59,11 +59,3 @@ Future<void> openRailSection(
 Future<void> openDevices(WidgetTester tester) async {
   await openRailSection(tester, label: 'Devices', pageTitle: 'Devices');
 }
-
-Future<void> tapButton(WidgetTester tester, String label) async {
-  final Finder button = find.text(label);
-  await tester.ensureVisible(button);
-  await tester.pump();
-  await tester.tap(button);
-  await tester.pump();
-}

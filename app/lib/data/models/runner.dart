@@ -1,10 +1,33 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/wire_named.dart';
 
-enum RunnerLink { direct, relay, localNetwork, unreachable }
+enum RunnerLink implements WireNamed {
+  direct('direct'),
+  relay('relay'),
+  localNetwork('local_network'),
+  unreachable('unreachable');
 
-enum AgentPlace { container, localProcess }
+  RunnerLink(this.wireName);
+
+  @override
+  final String wireName;
+
+  static RunnerLink decode(Object? json) => decodeWireName(values, json);
+}
+
+enum AgentPlace implements WireNamed {
+  container('container'),
+  localProcess('local_process');
+
+  AgentPlace(this.wireName);
+
+  @override
+  final String wireName;
+
+  static AgentPlace decode(Object? json) => decodeWireName(values, json);
+}
 
 const AgentPlace defaultAgentPlace = AgentPlace.localProcess;
 

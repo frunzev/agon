@@ -14,6 +14,7 @@ import '../support/node_json_primitives.dart';
 import '../support/node_wire_names.dart';
 import '../support/random_catalog_json.dart';
 import '../support/random_typed_values.dart';
+import 'support/repeated_labels.dart';
 
 const int _largestNodeSlotCount = 4294967295;
 
@@ -163,12 +164,7 @@ void main() {
     final Random random = seededRandom(50403);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final String repeatedLabel = randomHostileText(random);
-      final List<String> labels = <String>[
-        repeatedLabel,
-        ...randomHostileTexts(random),
-        repeatedLabel,
-      ];
+      final List<String> labels = randomLabelsWithRepeatedEnds(random);
       final List<AgentPlace> offers = _randomOffers(random);
 
       final Runner runner = _copyRunnerWithLists(
@@ -195,7 +191,7 @@ void main() {
       );
       json.remove(missingField);
 
-      expect(() => Runner.fromJson(json), throwsFormatException);
+      expect(() => decodeRunner(json), throwsFormatException);
     }
   });
 
@@ -211,7 +207,7 @@ void main() {
       offers.insert(position, pickOne(random, _placesTheAppDoesNotOffer));
       json['offers'] = offers;
 
-      expect(() => Runner.fromJson(json), throwsFormatException);
+      expect(() => decodeRunner(json), throwsFormatException);
     }
   });
 
@@ -221,9 +217,9 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final Runner runner = _randomRunner(random);
 
-      final String jsonText = jsonEncode(runner.toJson());
+      final String jsonText = jsonEncode(encodeRunner(runner));
 
-      _expectSameRunner(Runner.fromJson(jsonDecode(jsonText)), runner);
+      _expectSameRunner(decodeRunner(jsonDecode(jsonText)), runner);
     }
   });
 
@@ -237,7 +233,7 @@ void main() {
         offerNames.add(offer.wireName);
       }
 
-      final JsonObject json = runner.toJson();
+      final JsonObject json = encodeRunner(runner);
 
       expect(json.keys.toSet(), equals(_nodeRunnerFields));
       expect(json['device_id'], runner.deviceId.value);
@@ -251,9 +247,9 @@ void main() {
     final Random random = seededRandom(50408);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonObject firstJson = _randomRunner(random).toJson();
+      final JsonObject firstJson = encodeRunner(_randomRunner(random));
 
-      final JsonObject secondJson = Runner.fromJson(firstJson).toJson();
+      final JsonObject secondJson = encodeRunner(decodeRunner(firstJson));
 
       expect(secondJson, equals(firstJson));
     }

@@ -11,8 +11,12 @@ use crate::support::drafting_desk::DraftingDesk;
 use crate::support::test_device::{describe, fail, read_text};
 use crate::work_command_properties::agent_desk::{
     AGENT_KINDS, PLAN_AGENT_ID, REQUEST_PATTERN, STEP_TASK_PATTERN,
-    change_command, check_on_desk, create_two_step_workflow,
-    draft_command_for, fill_command, queue_and_claim, read_embedded_workflow,
+    check_on_desk, create_two_step_workflow, draft_command_for,
+    queue_and_claim, read_embedded_workflow,
+};
+use crate::work_command_properties::claimed_workflow_task::{
+    ClaimedWorkflowTask, claim_change_of_new_workflow,
+    claim_change_of_workflow, claim_plan_fill_of_new_workflow,
 };
 
 const WORKFLOW_NAME_PATTERN: &str = "[a-z]{4,8}-[a-z]{4,8}";
@@ -35,6 +39,17 @@ fn find_listed_workflow(
         })
         .ok_or("the workflow is listed")?;
     Ok(listing["workflow"].clone())
+}
+
+fn read_embedded_and_listed(
+    desk: &DraftingDesk,
+    claimed: &ClaimedWorkflowTask,
+    end_mark: &str,
+) -> Result<(Value, Value), String> {
+    let embedded =
+        read_embedded_workflow(&claimed.assignment.task.details, end_mark)?;
+    let listed = find_listed_workflow(desk, &claimed.workflow["id"])?;
+    Ok((embedded, listed))
 }
 
 fn render_scope(scope: &WorkspaceScope) -> Result<String, String> {
@@ -115,13 +130,10 @@ fn test_workflow_render_drafting_prompt_property_names_taken_names_and_rule() {
 fn test_render_change_prompt_property_quotes_the_request_before_the_rules() {
     let cases = (REQUEST_PATTERN, select(AGENT_KINDS.to_vec()));
     check_on_desk(&cases, |desk, (request, agent)| {
-        let workflow = create_two_step_workflow(desk, "Plan it", "Build it")
+        let claimed = claim_change_of_new_workflow(desk, &request, agent)
             .map_err(fail)?;
-        let command = change_command(desk, &workflow["id"], &request, agent);
 
-        let (_, assignment) = queue_and_claim(desk, &command).map_err(fail)?;
-
-        let details = &assignment.task.details;
+        let details = &claimed.assignment.task.details;
         prop_assert!(details.starts_with("Change this workflow.\n"));
         let quoted = format!("Requested change:\n{request}\n\n");
         let quoted_at = details.find(&quoted);
@@ -138,16 +150,14 @@ fn test_render_change_prompt_property_embeds_the_opened_workflow() {
     check_on_desk(&cases, |desk, (plan_task, build_task)| {
         let workflow = create_two_step_workflow(desk, &plan_task, &build_task)
             .map_err(fail)?;
-        let command =
-            change_command(desk, &workflow["id"], "Add a review", "codex");
 
-        let (_, assignment) = queue_and_claim(desk, &command).map_err(fail)?;
-
-        let embedded =
-            read_embedded_workflow(&assignment.task.details, CHANGE_END_MARK)
+        let claimed =
+            claim_change_of_workflow(desk, workflow, "Add a review", "codex")
                 .map_err(fail)?;
-        let listed =
-            find_listed_workflow(desk, &workflow["id"]).map_err(fail)?;
+
+        let (embedded, listed) =
+            read_embedded_and_listed(desk, &claimed, CHANGE_END_MARK)
+                .map_err(fail)?;
         prop_assert_eq!(&embedded, &listed);
         prop_assert_eq!(&embedded["agents"][0]["task"], &json!(plan_task));
         prop_assert_eq!(&embedded["agents"][1]["task"], &json!(build_task));
@@ -162,16 +172,14 @@ fn test_render_change_prompt_property_a_signed_workflow_is_embedded_opened() {
             .map_err(fail)?;
         let workflow_id = read_text(&workflow, "/id").map_err(fail)?;
         desk.sign(&workflow_id).map_err(fail)?;
-        let command =
-            change_command(desk, &workflow["id"], "Rename a step", "codex");
 
-        let (_, assignment) = queue_and_claim(desk, &command).map_err(fail)?;
-
-        let embedded =
-            read_embedded_workflow(&assignment.task.details, CHANGE_END_MARK)
+        let claimed =
+            claim_change_of_workflow(desk, workflow, "Rename a step", "codex")
                 .map_err(fail)?;
-        let listed =
-            find_listed_workflow(desk, &workflow["id"]).map_err(fail)?;
+
+        let (embedded, listed) =
+            read_embedded_and_listed(desk, &claimed, CHANGE_END_MARK)
+                .map_err(fail)?;
         prop_assert_eq!(&embedded["agents"], &listed["agents"]);
         prop_assert_eq!(&embedded["agents"][0]["task"], &json!(plan_task));
         Ok(())
@@ -181,13 +189,11 @@ fn test_render_change_prompt_property_a_signed_workflow_is_embedded_opened() {
 #[test]
 fn test_render_fill_prompt_property_names_the_agent_to_fill() {
     check_on_desk(&STEP_TASK_PATTERN, |desk, plan_task| {
-        let workflow = create_two_step_workflow(desk, &plan_task, "Build")
-            .map_err(fail)?;
-        let command = fill_command(desk, &workflow["id"], PLAN_AGENT_ID);
+        let claimed =
+            claim_plan_fill_of_new_workflow(desk, &plan_task, "Build")
+                .map_err(fail)?;
 
-        let (_, assignment) = queue_and_claim(desk, &command).map_err(fail)?;
-
-        let details = &assignment.task.details;
+        let details = &claimed.assignment.task.details;
         let opening = format!(
             "Fill in every setting of the agent plan (id {PLAN_AGENT_ID}) in \
              this workflow:"
@@ -201,17 +207,13 @@ fn test_render_fill_prompt_property_names_the_agent_to_fill() {
 fn test_render_fill_prompt_property_embeds_the_opened_workflow() {
     let cases = (STEP_TASK_PATTERN, STEP_TASK_PATTERN);
     check_on_desk(&cases, |desk, (plan_task, build_task)| {
-        let workflow = create_two_step_workflow(desk, &plan_task, &build_task)
-            .map_err(fail)?;
-        let command = fill_command(desk, &workflow["id"], PLAN_AGENT_ID);
-
-        let (_, assignment) = queue_and_claim(desk, &command).map_err(fail)?;
-
-        let embedded =
-            read_embedded_workflow(&assignment.task.details, FILL_END_MARK)
+        let claimed =
+            claim_plan_fill_of_new_workflow(desk, &plan_task, &build_task)
                 .map_err(fail)?;
-        let listed =
-            find_listed_workflow(desk, &workflow["id"]).map_err(fail)?;
+
+        let (embedded, listed) =
+            read_embedded_and_listed(desk, &claimed, FILL_END_MARK)
+                .map_err(fail)?;
         prop_assert_eq!(embedded, listed);
         Ok(())
     });
@@ -220,13 +222,11 @@ fn test_render_fill_prompt_property_embeds_the_opened_workflow() {
 #[test]
 fn test_render_fill_prompt_property_keeps_the_rest_before_the_rules() {
     check_on_desk(&STEP_TASK_PATTERN, |desk, build_task| {
-        let workflow = create_two_step_workflow(desk, "Plan", &build_task)
-            .map_err(fail)?;
-        let command = fill_command(desk, &workflow["id"], PLAN_AGENT_ID);
+        let claimed =
+            claim_plan_fill_of_new_workflow(desk, "Plan", &build_task)
+                .map_err(fail)?;
 
-        let (_, assignment) = queue_and_claim(desk, &command).map_err(fail)?;
-
-        let details = &assignment.task.details;
+        let details = &claimed.assignment.task.details;
         let nothing_else_at = details.find(NOTHING_ELSE);
         let rule_at = details.find(KEEP_ID_RULE);
         prop_assert!(nothing_else_at.is_some(), "{}", details);

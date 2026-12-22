@@ -11,7 +11,6 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 
@@ -136,7 +135,7 @@ Run buildSeededRun(
     ...runJson['steps']! as List<Object?>,
     _buildStepShowingRunStatus(status),
   ];
-  return mapRunFromNode(node.Run.fromJson(runJson));
+  return node.decodeRun(runJson);
 }
 
 List<Run> randomSeededRuns(Random random, List<Task> tasks) {

@@ -1,25 +1,27 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
+import 'package:agent_orchestration/data/models/step_kind.dart';
 
-enum AgentKind {
-  claudeCode('Claude Code'),
-  codex('Codex'),
-  geminiCli('Gemini CLI');
-
-  AgentKind(this.label);
-
-  final String label;
-}
-
-enum StepKind { agent, person }
+export 'package:agent_orchestration/data/models/agent_kind.dart';
+export 'package:agent_orchestration/data/models/signature_state.dart';
+export 'package:agent_orchestration/data/models/step_kind.dart';
+export 'package:agent_orchestration/data/models/workflow_change.dart';
 
 @immutable
 final class CanvasPosition {
-  const CanvasPosition({required this.horizontal, required this.vertical});
+  CanvasPosition({required this.horizontal, required this.vertical}) {
+    if (!horizontal.isFinite || !vertical.isFinite) {
+      throw ArgumentError(
+        'a canvas position needs finite coordinates, '
+        'found $horizontal and $vertical',
+      );
+    }
+  }
 
   final double horizontal;
   final double vertical;
@@ -193,8 +195,6 @@ final class WorkflowSignature {
   final DateTime? signedAt;
 }
 
-enum SignatureState { signed, notSignedYet, changedNotSigned }
-
 final class Workflow {
   Workflow({
     required this.id,
@@ -241,6 +241,28 @@ final class Workflow {
     );
   }
 
+  Workflow withAvailability(WorkspaceScope newAvailability) {
+    return Workflow(
+      id: id,
+      name: name,
+      availability: newAvailability,
+      agents: agents,
+      connections: connections,
+      signature: signature,
+    );
+  }
+
+  Workflow withSignature(WorkflowSignature? newSignature) {
+    return Workflow(
+      id: id,
+      name: name,
+      availability: availability,
+      agents: agents,
+      connections: connections,
+      signature: newSignature,
+    );
+  }
+
   Workflow withGraph({
     required List<WorkflowAgent> agents,
     required List<AgentConnection> connections,
@@ -254,31 +276,4 @@ final class Workflow {
       signature: signature,
     );
   }
-}
-
-final class WorkflowDifference {
-  const WorkflowDifference({required this.subject, required this.change});
-
-  final String subject;
-  final String change;
-}
-
-final class WorkflowChange {
-  WorkflowChange({
-    required this.workflowId,
-    required this.changedBy,
-    required this.changedAt,
-    required this.summary,
-    required List<WorkflowDifference> differences,
-    required this.signedDocument,
-    required this.changedDocument,
-  }) : differences = List<WorkflowDifference>.unmodifiable(differences);
-
-  final WorkflowId workflowId;
-  final DeviceId? changedBy;
-  final DateTime? changedAt;
-  final String summary;
-  final List<WorkflowDifference> differences;
-  final String signedDocument;
-  final String changedDocument;
 }

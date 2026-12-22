@@ -8,8 +8,8 @@ import 'package:agent_orchestration/theme/app_spacing.dart';
 import '../../support/random_inputs.dart';
 import 'markdown_github_inputs.dart';
 import 'markdown_view_inputs.dart';
+import 'support/random_markdown_tables.dart';
 
-const int _mostColumns = 8;
 const int _deepestIndentedLevel = 6;
 
 void main() {
@@ -19,12 +19,7 @@ void main() {
     final Random random = seededRandom(105807);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TableCells cells = randomTableCells(
-        random,
-        1 + random.nextInt(_mostColumns),
-      );
-
-      await pumpMarkdown(tester, random, renderMarkdownTable(cells));
+      final TableCells cells = await pumpRandomMarkdownTable(tester, random);
 
       for (int row = 0; row < cells.length; row += 1) {
         final Text cell = tester.widget(findShownMarkdownText(cells[row][0]));
@@ -55,7 +50,7 @@ void main() {
     final Random random = seededRandom(105809);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final int columns = 2 + random.nextInt(_mostColumns - 1);
+      final int columns = 2 + random.nextInt(mostMarkdownTableColumns - 1);
       final int emptyColumn = random.nextInt(columns);
       final String header = <String>[
         for (int column = 0; column < columns; column += 1) 'h$column',
@@ -180,10 +175,7 @@ void main() {
     final Random random = seededRandom(105814);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TableCells cells = randomTableCells(
-        random,
-        1 + random.nextInt(_mostColumns),
-      );
+      final TableCells cells = randomMarkdownTableCells(random);
       final String link = '[${randomPlainWord(random)}](https://example.com)';
       final String table = renderMarkdownTable(<List<String>>[
         <String>[link, ...cells.first.skip(1)],

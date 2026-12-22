@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 
@@ -7,12 +6,12 @@ import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/bridge/native/node_entry_point.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/bridge/node/node_transport.dart';
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 
 import '../../../bridge/support/scripted_node_transport.dart';
-import '../../../support/memory_workspace_choice_store.dart';
+import 'node_command_names.dart';
 import 'simulated_catalog_node.dart';
+import 'unloaded_workspace_repositories.dart';
 
 const String _homeWorkspaceName = 'home';
 
@@ -43,9 +42,7 @@ final class HeldReplyTransport implements NodeTransport {
     required String inputJson,
   }) async {
     final String reply = answer(inputJson);
-    final Map<String, Object?> command =
-        jsonDecode(inputJson) as Map<String, Object?>;
-    if (command['command'] == heldCommandName) {
+    if (readNodeCommandName(inputJson) == heldCommandName) {
       await _release.future;
     }
     return reply;
@@ -79,12 +76,7 @@ Future<HeldReplyRace> openHeldReplyRace({
   );
   final NodeCommandChannel channel = NodeCommandChannel(transport: transport);
   final NodeBackedWorkspaceRepository workspaces =
-      NodeBackedWorkspaceRepository(
-        channel: channel,
-        clock: FixedClock(DateTime.utc(2026, 10, 31)),
-        retryInterval: const Duration(seconds: 30),
-        choiceStore: MemoryWorkspaceChoiceStore(chosenWorkspaceId: null),
-      );
+      buildUnloadedWorkspaceRepository(channel);
   final CatalogRepositories repositories = (
     workspaces: workspaces,
     projects: NodeBackedProjectRepository(

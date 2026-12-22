@@ -3,13 +3,12 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/workspace.dart';
 
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
 import '../support/refused_action_properties.dart';
+import 'opened_workspace_approvals.dart';
 import 'pairing_approval_steps.dart';
-import 'pairing_flow_harness.dart';
 
 const String _approveLabel = 'Approve';
 
@@ -20,9 +19,14 @@ void main() {
     final Random random = seededRandom(104907);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Workspace> workspaces = randomWorkspaces(random);
-      await openRandomApproval(tester, random, workspaces);
-      final String added = pickOne(random, listWorkspaceNames(workspaces));
+      final OpenedApproval opened = await openApprovalOfRandomWorkspaces(
+        tester,
+        random,
+      );
+      final String added = pickOne(
+        random,
+        listWorkspaceNames(opened.workspaces),
+      );
 
       final int repeatCount = 1 + random.nextInt(3);
       for (int repeat = 0; repeat < repeatCount; repeat += 1) {
@@ -41,26 +45,23 @@ void main() {
     final Random random = seededRandom(104908);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Workspace> workspaces = randomWorkspaces(random);
-      final PairingPage page = await openRandomApproval(
+      final ChangedApproval changed = await changeChosenOfRandomWorkspaces(
         tester,
         random,
-        workspaces,
       );
-      final List<String> chosen = await changeChosenWorkspacesRandomly(
-        tester,
-        random,
-        workspaces,
-      );
-      if (chosen.isEmpty) {
+      if (changed.chosen.isEmpty) {
         continue;
       }
 
       await tapButtonLabelled(tester, _approveLabel);
 
-      expect(page.pairing.approvedWorkspaces.single, <WorkspaceId>[
-        for (final String name in chosen) findWorkspaceId(workspaces, name),
-      ]);
+      expect(
+        changed.opened.page.pairing.approvedWorkspaces.single,
+        <WorkspaceId>[
+          for (final String name in changed.chosen)
+            findWorkspaceId(changed.opened.workspaces, name),
+        ],
+      );
     }
   });
 
@@ -69,8 +70,10 @@ void main() {
     final Random random = seededRandom(104909);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Workspace> workspaces = randomWorkspaces(random);
-      await openRandomApproval(tester, random, workspaces);
+      final OpenedApproval opened = await openApprovalOfRandomWorkspaces(
+        tester,
+        random,
+      );
 
       await addFieldTag(
         tester,
@@ -78,7 +81,7 @@ void main() {
         tag: 'missing ${randomText(random)}',
       );
 
-      expect(readShownTags(tester), <String>[workspaces.first.name]);
+      expect(readShownTags(tester), <String>[opened.workspaces.first.name]);
       expect(tester.takeException(), isNull);
     }
   });
@@ -89,17 +92,20 @@ void main() {
     final Random random = seededRandom(104910);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Workspace> workspaces = randomWorkspaces(random);
-      await openRandomApproval(tester, random, workspaces);
-      for (final String name in listWorkspaceNames(workspaces)) {
-        await addFieldTag(tester, label: workspacesLabel, tag: name);
-      }
-      final String removed = pickOne(random, listWorkspaceNames(workspaces));
+      final OpenedApproval opened = await openApprovalOfRandomWorkspaces(
+        tester,
+        random,
+      );
+      await chooseEveryWorkspace(tester, opened.workspaces);
+      final String removed = pickOne(
+        random,
+        listWorkspaceNames(opened.workspaces),
+      );
 
       await removeWorkspaceTag(tester, removed);
 
       expect(readShownTags(tester), <String>[
-        for (final String name in listWorkspaceNames(workspaces))
+        for (final String name in listWorkspaceNames(opened.workspaces))
           if (name != removed) name,
       ]);
     }
@@ -110,22 +116,23 @@ void main() {
     final Random random = seededRandom(104911);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Workspace> workspaces = randomWorkspaces(random);
-      final PairingPage page = await openRandomApproval(
+      final OpenedApproval opened = await openApprovalOfRandomWorkspaces(
         tester,
         random,
-        workspaces,
       );
-      final String kept = pickOne(random, listWorkspaceNames(workspaces));
+      final String kept = pickOne(
+        random,
+        listWorkspaceNames(opened.workspaces),
+      );
       await addFieldTag(tester, label: workspacesLabel, tag: kept);
-      if (kept != workspaces.first.name) {
-        await removeWorkspaceTag(tester, workspaces.first.name);
+      if (kept != opened.workspaces.first.name) {
+        await removeWorkspaceTag(tester, opened.workspaces.first.name);
       }
 
       await tapButtonLabelled(tester, _approveLabel);
 
-      expect(page.pairing.approvedWorkspaces.single, <WorkspaceId>[
-        findWorkspaceId(workspaces, kept),
+      expect(opened.page.pairing.approvedWorkspaces.single, <WorkspaceId>[
+        findWorkspaceId(opened.workspaces, kept),
       ]);
     }
   });
@@ -135,19 +142,17 @@ void main() {
     final Random random = seededRandom(104912);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Workspace> workspaces = randomWorkspaces(random);
-      final PairingPage page = await openRandomApproval(
+      final OpenedApproval opened = await openApprovalOfRandomWorkspaces(
         tester,
         random,
-        workspaces,
       );
 
-      await removeWorkspaceTag(tester, workspaces.first.name);
+      await removeWorkspaceTag(tester, opened.workspaces.first.name);
       await tapButtonLabelled(tester, _approveLabel);
 
       expect(readShownTags(tester), isEmpty);
-      expect(page.pairing.approvedWorkspaces, isEmpty);
-      expect(page.pairing.findPendingRequest(), isNotNull);
+      expect(opened.page.pairing.approvedWorkspaces, isEmpty);
+      expect(opened.page.pairing.findPendingRequest(), isNotNull);
     }
   });
 }

@@ -10,6 +10,7 @@ import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
 import '../../data/rules/support/protected_pattern_inputs.dart';
 import '../../support/random_inputs.dart';
 import 'support/protected_files_section_harness.dart';
+import 'support/protected_files_section_steps.dart';
 
 const int _longestFillerLength = 190;
 
@@ -59,10 +60,10 @@ void main() {
       final Random random = seededRandom(310906);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final List<String> patterns = randomDistinctPatterns(random);
-        await pumpProtectedFiles(
+        await pumpSectionWithPatterns(
           tester,
-          width: randomSectionWidth(random),
-          repository: await buildRepositoryWithPatterns(patterns),
+          random: random,
+          patterns: patterns,
         );
 
         double previousTop = double.negativeInfinity;
@@ -81,10 +82,10 @@ void main() {
       final Random random = seededRandom(310907);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final List<String> patterns = randomStoredPatterns(random);
-        await pumpProtectedFiles(
+        await pumpSectionWithPatterns(
           tester,
-          width: randomSectionWidth(random),
-          repository: await buildRepositoryWithPatterns(patterns),
+          random: random,
+          patterns: patterns,
         );
 
         final Matcher expectedList = patterns.isEmpty
@@ -104,10 +105,10 @@ void main() {
       final Random random = seededRandom(310908);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final List<String> patterns = _randomPatternsWithLongOnes(random);
-        await pumpProtectedFiles(
+        await pumpSectionWithPatterns(
           tester,
-          width: randomSectionWidth(random),
-          repository: await buildRepositoryWithPatterns(patterns),
+          random: random,
+          patterns: patterns,
         );
 
         for (final String pattern in patterns) {
@@ -126,10 +127,10 @@ void main() {
       final Random random = seededRandom(310909);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final List<String> patterns = randomStoredPatterns(random);
-        await pumpProtectedFiles(
+        await pumpSectionWithPatterns(
           tester,
-          width: randomSectionWidth(random),
-          repository: await buildRepositoryWithPatterns(patterns),
+          random: random,
+          patterns: patterns,
         );
 
         final Iterable<AppButton> removeButtons = tester.widgetList<AppButton>(
@@ -149,10 +150,10 @@ void main() {
       final Random random = seededRandom(310910);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final List<String> patterns = randomDistinctPatterns(random);
-        await pumpProtectedFiles(
+        await pumpSectionWithPatterns(
           tester,
-          width: randomSectionWidth(random),
-          repository: await buildRepositoryWithPatterns(patterns),
+          random: random,
+          patterns: patterns,
         );
 
         final List<Rect> removeRects = readShownRects(

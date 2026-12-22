@@ -18,6 +18,7 @@ use orchestration_runner::run_executor::{RunExecutor, RunOutcome};
 use proptest::prelude::*;
 use tokio::runtime::Runtime;
 
+use crate::approval_strategies::{any_decision, any_policy};
 use crate::assignments::{assignment_for, claude_task};
 use crate::event_queries::{branches, chat_texts, has_status, step_statuses};
 use crate::executor_support::{
@@ -51,6 +52,11 @@ impl BranchPusher for RecordingPusher {
     }
 }
 
+struct PushedPlace {
+    branch: String,
+    repository_address: String,
+}
+
 struct PushScenario {
     folders: AgentFolders,
     origin: PathBuf,
@@ -77,6 +83,25 @@ fn prepare_push_scenario(
     })
 }
 
+fn prepare_asking_push_scenario() -> TestResult<PushScenario> {
+    let policy = ApprovalPolicy::AskBeforeRiskyActions;
+    let access = AgentAccess::PushAfterApproval;
+    prepare_push_scenario(COMMITTING_TITLE, policy, access)
+}
+
+fn read_pushed_place(
+    scenario: &PushScenario,
+    events: &[RunEvent],
+) -> TestResult<PushedPlace> {
+    let branch = branches(events).pop().ok_or("no worktree branch")?;
+    let project = scenario.assignment.project.as_ref().ok_or("no project")?;
+    let repository_address = project.repositories[0].address.clone();
+    Ok(PushedPlace {
+        branch,
+        repository_address,
+    })
+}
+
 async fn execute_with_recording_pusher(
     scenario: &PushScenario,
     server: &Arc<FakeServer>,
@@ -93,9 +118,7 @@ async fn execute_with_recording_pusher(
 
 #[tokio::test(flavor = "multi_thread")]
 async fn pushes_approved_commits_to_the_origin() -> TestResult<()> {
-    let policy = ApprovalPolicy::AskBeforeRiskyActions;
-    let access = AgentAccess::PushAfterApproval;
-    let scenario = prepare_push_scenario(COMMITTING_TITLE, policy, access)?;
+    let scenario = prepare_asking_push_scenario()?;
     let configuration = local_configuration(&scenario.folders, 1)?;
     let run_id = scenario.assignment.run.id;
     let server = server_answering(ApprovalDecision::Approved);
@@ -108,12 +131,12 @@ async fn pushes_approved_commits_to_the_origin() -> TestResult<()> {
     .await?;
 
     let events = server.events_of(run_id);
-    let branch = branches(&events).pop().ok_or("no worktree branch")?;
-    let project = scenario.assignment.project.as_ref().ok_or("no project")?;
+    let push_place = read_pushed_place(&scenario, &events)?;
+    let branch = push_place.branch;
     let expected_request = CreateApprovalRequest {
         run_id: Some(run_id),
         action: ApprovalAction::PushCommits {
-            repository: project.repositories[0].address.clone(),
+            repository: push_place.repository_address,
             branch: branch.clone(),
             commits: vec![AGENT_COMMIT.to_string()],
         },
@@ -135,9 +158,7 @@ async fn pushes_approved_commits_to_the_origin() -> TestResult<()> {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn keeps_denied_commits_local_and_says_so() -> TestResult<()> {
-    let policy = ApprovalPolicy::AskBeforeRiskyActions;
-    let access = AgentAccess::PushAfterApproval;
-    let scenario = prepare_push_scenario(COMMITTING_TITLE, policy, access)?;
+    let scenario = prepare_asking_push_scenario()?;
     let run_id = scenario.assignment.run.id;
     let server = server_answering(ApprovalDecision::Denied);
     let pusher = RecordingPusher::default();
@@ -146,11 +167,10 @@ async fn keeps_denied_commits_local_and_says_so() -> TestResult<()> {
         execute_with_recording_pusher(&scenario, &server, &pusher).await?;
 
     let events = server.events_of(run_id);
-    let branch = branches(&events).pop().ok_or("no worktree branch")?;
-    let project = scenario.assignment.project.as_ref().ok_or("no project")?;
+    let push_place = read_pushed_place(&scenario, &events)?;
     let expected_note = format!(
-        "The push to {branch} in {} was denied, so nothing was pushed.",
-        project.repositories[0].address
+        "The push to {} in {} was denied, so nothing was pushed.",
+        push_place.branch, push_place.repository_address
     );
     assert_eq!(outcome, RunOutcome::Finished);
     assert!(hold(&pusher.pushed_branches).is_empty());
@@ -163,9 +183,7 @@ async fn keeps_denied_commits_local_and_says_so() -> TestResult<()> {
 #[tokio::test(flavor = "multi_thread")]
 async fn pushes_nothing_when_cancelled_during_the_approval() -> TestResult<()>
 {
-    let policy = ApprovalPolicy::AskBeforeRiskyActions;
-    let access = AgentAccess::PushAfterApproval;
-    let scenario = prepare_push_scenario(COMMITTING_TITLE, policy, access)?;
+    let scenario = prepare_asking_push_scenario()?;
     let run_id = scenario.assignment.run.id;
     let server = Arc::new(
         FakeServer::with_queue(Vec::new())
@@ -184,20 +202,6 @@ async fn pushes_nothing_when_cancelled_during_the_approval() -> TestResult<()>
     assert_eq!(step_statuses(&events).last(), Some(&waiting));
     assert!(!events.contains(&RunEvent::Finished));
     Ok(())
-}
-
-fn any_policy() -> impl Strategy<Value = ApprovalPolicy> {
-    prop_oneof![
-        Just(ApprovalPolicy::AskBeforeRiskyActions),
-        Just(ApprovalPolicy::NeverAsk),
-    ]
-}
-
-fn any_decision() -> impl Strategy<Value = ApprovalDecision> {
-    prop_oneof![
-        Just(ApprovalDecision::Approved),
-        Just(ApprovalDecision::Denied),
-    ]
 }
 
 fn any_access() -> impl Strategy<Value = AgentAccess> {

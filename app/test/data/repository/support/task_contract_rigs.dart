@@ -9,7 +9,6 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 
@@ -21,7 +20,8 @@ import '../../node_backed/support/simulated_node_replies.dart'
     show buildSimulatedChannel;
 import '../../node_backed/support/simulated_work_node.dart';
 import '../../node_backed/support/task_repository_rig.dart';
-import 'contract_step_failures.dart';
+import 'described_contract_outcomes.dart';
+import 'named_step_outcomes.dart';
 import 'task_contract_nodes.dart';
 
 final class ContractTaskImplementation {
@@ -49,6 +49,8 @@ final class ContractTaskImplementation {
 
   String resolveKey(String key) => idsByKey[key] ?? key;
 }
+
+const String _taskStepLabel = 'task step';
 
 typedef TaskContractWorld = ({
   RustLikeWorkNode node,
@@ -181,23 +183,6 @@ String? _describeReturned(
   };
 }
 
-Future<TaskOutcome> _runOnTaskRepository(
-  ContractTaskImplementation implementation,
-  TaskStep step,
-) async {
-  final Object? returned;
-  try {
-    returned = await step(implementation);
-  } on Object catch (failure) {
-    return (name: implementation.name, failure: failure, returned: null);
-  }
-  return (
-    name: implementation.name,
-    failure: null,
-    returned: _describeReturned(implementation, returned),
-  );
-}
-
 Future<List<TaskOutcome>> runOnEveryTaskRepository(
   TaskContractWorld world,
   TaskStep step,
@@ -205,7 +190,13 @@ Future<List<TaskOutcome>> runOnEveryTaskRepository(
   final List<TaskOutcome> outcomes = <TaskOutcome>[];
   for (final ContractTaskImplementation implementation
       in world.implementations) {
-    outcomes.add(await _runOnTaskRepository(implementation, step));
+    final TaskOutcome outcome = await runDescribedContractStep<Object?>(
+      name: implementation.name,
+      step: () => step(implementation),
+      describeReturned: (Object? returned) =>
+          _describeReturned(implementation, returned),
+    );
+    outcomes.add(outcome);
   }
   return outcomes;
 }
@@ -215,16 +206,10 @@ bool isTaskStepRefused(List<TaskOutcome> outcomes) {
 }
 
 void expectTaskOutcomesAgree(List<TaskOutcome> outcomes) {
+  expectSameNamedOutcome(listNamedOutcomes(outcomes), label: _taskStepLabel);
+
   final TaskOutcome first = outcomes.first;
   for (final TaskOutcome outcome in outcomes) {
-    final Object? failure = outcome.failure;
-    final String reason = '${outcome.name}: $failure vs ${first.failure}';
-    expect(failure != null, first.failure != null, reason: reason);
-    if (failure != null) {
-      final bool isExpected =
-          isContractRefusal(failure) || failure is RecordNotFound;
-      expect(isExpected, isTrue, reason: reason);
-    }
     expect(outcome.returned, first.returned, reason: outcome.name);
   }
 }

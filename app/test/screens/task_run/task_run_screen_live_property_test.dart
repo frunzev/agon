@@ -7,15 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/bridge/codecs/live_run_values.dart'
     as node;
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
-import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/screens/shared/status_labels.dart';
 import 'package:agent_orchestration/screens/task_run/task_run_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -28,6 +25,8 @@ import '../../data/node_backed/mapping/support/live_run_event_sequences.dart';
 import '../../data/node_backed/mapping/support/live_run_views.dart';
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
+import '../../support/watch_tracking_task_repository.dart';
+import '../support/forwarding_task_repository.dart';
 import 'support/run_page_retry_harness.dart';
 import 'support/run_steps_section_scenes.dart';
 import 'support/task_run_screen_scenes.dart';
@@ -35,12 +34,11 @@ import 'support/task_run_screen_scenes.dart';
 const int _mostLiveViews = 6;
 const Duration _betweenViews = Duration(seconds: 3);
 
-final class _LiveTaskRepository extends ChangeNotifier
-    implements TaskRepository {
-  _LiveTaskRepository({required this.stored, required Run liveRun})
+final class _LiveTaskRepository extends ForwardingTaskRepository
+    with ChangeNotifier {
+  _LiveTaskRepository({required super.stored, required Run liveRun})
     : _liveRun = liveRun;
 
-  final FakeTaskRepository stored;
   Run _liveRun;
 
   Run get liveRun => _liveRun;
@@ -63,12 +61,6 @@ final class _LiveTaskRepository extends ChangeNotifier
   }
 
   @override
-  List<Task> listTasks() => stored.listTasks();
-
-  @override
-  Task findTask(TaskId taskId) => stored.findTask(taskId);
-
-  @override
   List<Run> listRuns(TaskId taskId) {
     return <Run>[
       for (final Run run in stored.listRuns(taskId))
@@ -83,37 +75,12 @@ final class _LiveTaskRepository extends ChangeNotifier
     }
     return stored.findRun(runId);
   }
-
-  @override
-  Future<Task> createTask(TaskDraft draft) => stored.createTask(draft);
-
-  @override
-  Future<Task> updateTask(TaskId taskId, TaskDraft draft) {
-    return stored.updateTask(taskId, draft);
-  }
-
-  @override
-  Future<Run> startTask(TaskId taskId) => stored.startTask(taskId);
-
-  @override
-  Future<Run> cancelRun(RunId runId) => stored.cancelRun(runId);
-
-  @override
-  Future<Run> retryRun(RunId runId) => stored.retryRun(runId);
-
-  @override
-  Future<void> deleteTask(TaskId taskId) => stored.deleteTask(taskId);
-
-  @override
-  void watchRun(RunId runId) => stored.watchRun(runId);
-
-  @override
-  void stopWatchingRun(RunId runId) => stored.stopWatchingRun(runId);
 }
 
 typedef _LiveScene = ({
   AppDependencies dependencies,
   _LiveTaskRepository tasks,
+  WatchTrackingTaskRepository watchedTasks,
 });
 
 _LiveScene _randomLiveScene(Random random) {
@@ -126,8 +93,11 @@ _LiveScene _randomLiveScene(Random random) {
     openSteps: const <OpenPersonStep>[],
     approvals: const <ApprovalRequest>[],
   );
-  final _LiveTaskRepository tasks = _LiveTaskRepository(
+  final WatchTrackingTaskRepository watchedTasks = WatchTrackingTaskRepository(
     stored: scene.tasks,
+  );
+  final _LiveTaskRepository tasks = _LiveTaskRepository(
+    stored: watchedTasks,
     liveRun: run,
   );
   return (
@@ -136,7 +106,29 @@ _LiveScene _randomLiveScene(Random random) {
       taskRepository: tasks,
     ),
     tasks: tasks,
+    watchedTasks: watchedTasks,
   );
+}
+
+Future<AppNavigation> _applyViewAfterLeavingRunPage(
+  WidgetTester tester, {
+  required Random random,
+  required _LiveScene scene,
+}) async {
+  final AppNavigation navigation = await openRunPage(
+    tester,
+    random: random,
+    dependencies: scene.dependencies,
+    runId: scene.tasks.liveRun.id,
+  );
+  navigation.openSection(const SectionRoute(AppSection.tasks));
+  await pumpFrames(tester);
+
+  scene.tasks.applyServerView(
+    _randomServerView(random, scene.tasks.liveRun, 0),
+    galleryNow.add(_betweenViews),
+  );
+  return navigation;
 }
 
 node.WatchView _randomServerView(Random random, Run run, int position) {
@@ -201,24 +193,16 @@ void main() {
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final _LiveScene scene = _randomLiveScene(random);
-        final AppNavigation navigation = await openRunPage(
+        await _applyViewAfterLeavingRunPage(
           tester,
           random: random,
-          dependencies: scene.dependencies,
-          runId: scene.tasks.liveRun.id,
-        );
-        navigation.openSection(const SectionRoute(AppSection.tasks));
-        await pumpFrames(tester);
-
-        scene.tasks.applyServerView(
-          _randomServerView(random, scene.tasks.liveRun, 0),
-          galleryNow.add(_betweenViews),
+          scene: scene,
         );
         await tester.pump();
 
         expect(find.byType(TaskRunScreen), findsNothing);
         expect(
-          scene.tasks.stored.isWatchingRun(scene.tasks.liveRun.id),
+          scene.watchedTasks.isWatchingRun(scene.tasks.liveRun.id),
           isFalse,
         );
         expect(tester.takeException(), isNull);
@@ -234,17 +218,10 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final _LiveScene scene = _randomLiveScene(random);
       final RunId runId = scene.tasks.liveRun.id;
-      final AppNavigation navigation = await openRunPage(
+      final AppNavigation navigation = await _applyViewAfterLeavingRunPage(
         tester,
         random: random,
-        dependencies: scene.dependencies,
-        runId: runId,
-      );
-      navigation.openSection(const SectionRoute(AppSection.tasks));
-      await pumpFrames(tester);
-      scene.tasks.applyServerView(
-        _randomServerView(random, scene.tasks.liveRun, 0),
-        galleryNow.add(_betweenViews),
+        scene: scene,
       );
 
       navigation.openRoute(TaskRunRoute(runId));
@@ -254,7 +231,7 @@ void main() {
         _readShownStatuses(tester),
         _describeStatuses(scene.tasks.liveRun),
       );
-      expect(scene.tasks.stored.isWatchingRun(runId), isTrue);
+      expect(scene.watchedTasks.isWatchingRun(runId), isTrue);
     }
   });
 }

@@ -9,7 +9,6 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/screens/projects/folder_choice.dart';
@@ -27,6 +26,7 @@ import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_repository_addresses.dart';
 import '../../support/widget_harness.dart';
+import '../support/forwarding_project_repository.dart';
 
 const String createProjectLabel = 'Create project';
 const String addRepoLabel = 'Add repo';
@@ -60,28 +60,11 @@ typedef NewProjectPage = ({
   AppNavigation navigation,
 });
 
-final class HeldProjectRepository implements ProjectRepository {
-  HeldProjectRepository(this.stored);
+final class HeldProjectRepository extends ForwardingProjectRepository {
+  HeldProjectRepository(ProjectRepository stored) : super(stored: stored);
 
-  final ProjectRepository stored;
   Completer<void>? heldCreation;
   int creationCount = 0;
-
-  @override
-  void addListener(VoidCallback listener) => stored.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) {
-    stored.removeListener(listener);
-  }
-
-  @override
-  List<Project> listProjects(WorkspaceId workspaceId) {
-    return stored.listProjects(workspaceId);
-  }
-
-  @override
-  Project findProject(ProjectId projectId) => stored.findProject(projectId);
 
   @override
   Future<Project> createProject(ProjectDraft draft) async {
@@ -91,21 +74,6 @@ final class HeldProjectRepository implements ProjectRepository {
       await hold.future;
     }
     return await stored.createProject(draft);
-  }
-
-  @override
-  Future<Project> addRepository(ProjectId projectId, Repository repository) {
-    return stored.addRepository(projectId, repository);
-  }
-
-  @override
-  Future<Project> removeRepository(ProjectId projectId, String address) {
-    return stored.removeRepository(projectId, address);
-  }
-
-  @override
-  Future<void> deleteProject(ProjectId projectId) {
-    return stored.deleteProject(projectId);
   }
 }
 

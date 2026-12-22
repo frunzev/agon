@@ -8,7 +8,6 @@ import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 const String _deviceKind = 'device';
@@ -19,7 +18,6 @@ PairingSession mapPairingSessionFromNode(
 }) {
   return PairingSession(
     code: screen.displayCode,
-    createdAt: screen.startedAt,
     expiresAt: screen.expiresAt,
     rendezvousProblem: rendezvousProblem,
   );
@@ -31,8 +29,8 @@ PairingRequest mapPairingRequestFromNode(
 }) {
   return PairingRequest(
     deviceName: joining.name,
-    role: mapDeviceRoleFromNode(joining.role),
-    keyKind: mapHardwareKeyKindFromNode(joining.keyKind),
+    role: joining.role,
+    keyKind: joining.keyKind,
     codeUsed: codeUsed,
     fingerprintWords: joining.fingerprintWords,
     link: null,
@@ -63,7 +61,7 @@ PairingOutcome mapPairingOutcomeFromNode(
 
   return PairingOutcome(
     deviceName: account.device.name,
-    role: mapDeviceRoleFromNode(account.device.role),
+    role: account.device.role,
     workspaceNames: workspaceNames,
     runnerLabels: runnerLabels,
     approverName: approverName,
@@ -80,7 +78,7 @@ Device findJoinedDevice(
       joining.sealingPublicKey,
     );
     if (isJoinedDevice) {
-      return mapDeviceFromNode(view.device);
+      return view.device;
     }
   }
   throw StateError('The approved device ${joining.name} is not listed');

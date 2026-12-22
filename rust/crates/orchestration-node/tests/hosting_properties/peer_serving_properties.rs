@@ -15,6 +15,9 @@ use crate::hosting_properties::hosting_desk::{
     heavy_cases, host_a_server, read_group_at, read_hosted_peer_address,
     read_own_group, shared_hosting, use_server_within,
 };
+use crate::hosting_properties::shared_peer_link::{
+    check_health_on_shared_link, read_shared_peer_route,
+};
 use crate::support::runner_access::test_runtime;
 use crate::support::test_device::{describe, fail};
 
@@ -52,10 +55,7 @@ proptest! {
     fn test_serve_over_peer_link_property_answers_fresh_links(
         link_count in 1_usize..4,
     ) {
-        let hosting = shared_hosting().map_err(fail)?;
-        let peer_address =
-            read_hosted_peer_address(&hosting.device).map_err(fail)?;
-        let route = ServerAddress::Peer(peer_address);
+        let route = read_shared_peer_route().map_err(fail)?;
 
         for _ in 0..link_count {
             let answered = check_health_over(&route);
@@ -103,19 +103,7 @@ proptest! {
     fn test_serve_connection_property_one_link_serves_many_requests(
         request_count in 2_usize..10,
     ) {
-        let hosting = shared_hosting().map_err(fail)?;
-        let peer_address =
-            read_hosted_peer_address(&hosting.device).map_err(fail)?;
-
-        let answered = use_server_within(
-            &ServerAddress::Peer(peer_address),
-            async |server| {
-                for _ in 0..request_count {
-                    server.check_health().await?;
-                }
-                Ok(())
-            },
-        );
+        let answered = check_health_on_shared_link(request_count);
 
         prop_assert_eq!(answered, Ok(()));
     }
@@ -124,12 +112,10 @@ proptest! {
     fn test_serve_connection_property_concurrent_streams_all_answer(
         request_count in 2_usize..8,
     ) {
-        let hosting = shared_hosting().map_err(fail)?;
-        let peer_address =
-            read_hosted_peer_address(&hosting.device).map_err(fail)?;
+        let route = read_shared_peer_route().map_err(fail)?;
 
         let answered = use_server_within(
-            &ServerAddress::Peer(peer_address),
+            &route,
             async |server| {
                 let mut requests = JoinSet::new();
                 for _ in 0..request_count {

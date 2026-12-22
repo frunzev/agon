@@ -5,13 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
-import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../support/random_app_server_refusals.dart';
 import '../../support/random_inputs.dart';
 import '../fakes/support/rule_inputs.dart';
 import 'support/catalog_repository_rigs.dart';
+import 'support/random_refusal_matchers.dart';
 import 'support/rule_reply_race.dart';
 import 'support/simulated_node_replies.dart';
 
@@ -42,18 +42,35 @@ Future<RuleRig> _openRigWithARuleHere(Random random) async {
   return rig;
 }
 
-Matcher _isRefusal(RandomRefusal refusal) {
-  return isA<AppServerRefusal>()
-      .having(
-        (AppServerRefusal shown) => shown.status,
-        'status',
-        refusal.status,
-      )
-      .having(
-        (AppServerRefusal shown) => shown.message,
-        'reason',
-        refusal.reason,
-      );
+typedef _PickedRule = ({RuleRig rig, Rule listed});
+
+typedef _DescribedRules = ({RuleRig rig, List<String> before});
+
+typedef _RefusingRig = ({
+  RuleRig rig,
+  List<String> before,
+  RandomRefusal refusal,
+});
+
+Future<_PickedRule> _openRigAndPickRule(Random random) async {
+  final RuleRig rig = await _openRigWithARuleHere(random);
+  final Rule listed = pickOne(random, rig.rules.listRules());
+  return (rig: rig, listed: listed);
+}
+
+Future<_DescribedRules> _openRigAndDescribe(Random random) async {
+  final RuleRig rig = await _openRigWithARuleHere(random);
+  final List<String> before = _describeShown(rig);
+  return (rig: rig, before: before);
+}
+
+Future<_RefusingRig> _openRigRefusing(Random random, String command) async {
+  final (:RuleRig rig, :List<String> before) = await _openRigAndDescribe(
+    random,
+  );
+  final RandomRefusal refusal = randomRefusal(random);
+  rig.node.refusals[command] = refusal.nodeMessage;
+  return (rig: rig, before: before, refusal: refusal);
 }
 
 Future<Rule> _switchRule(Random random, RuleRig rig, RuleId ruleId) {
@@ -128,8 +145,7 @@ void main() {
       'reload_and_notifies_once', () async {
     final Random random = seededRandom(80824);
     for (int i = 0; i < _rigIterations; i += 1) {
-      final RuleRig rig = await _openRigWithARuleHere(random);
-      final Rule listed = pickOne(random, rig.rules.listRules());
+      final (:RuleRig rig, :Rule listed) = await _openRigAndPickRule(random);
 
       final Rule switched = await rig.rules.turnRuleOn(listed.id);
 
@@ -145,8 +161,7 @@ void main() {
       'reload_and_notifies_once', () async {
     final Random random = seededRandom(80825);
     for (int i = 0; i < _rigIterations; i += 1) {
-      final RuleRig rig = await _openRigWithARuleHere(random);
-      final Rule listed = pickOne(random, rig.rules.listRules());
+      final (:RuleRig rig, :Rule listed) = await _openRigAndPickRule(random);
 
       final Rule switched = await rig.rules.turnRuleOff(listed.id);
 
@@ -179,14 +194,12 @@ void main() {
       'status_and_listing', () async {
     final Random random = seededRandom(80827);
     for (int i = 0; i < _rigIterations; i += 1) {
-      final RuleRig rig = await _openRigWithARuleHere(random);
-      final List<String> before = _describeShown(rig);
-      final RandomRefusal refusal = randomRefusal(random);
-      rig.node.refusals[_switchCommand] = refusal.nodeMessage;
+      final (:RuleRig rig, :List<String> before, :RandomRefusal refusal) =
+          await _openRigRefusing(random, _switchCommand);
 
       await expectLater(
         _switchRule(random, rig, pickOne(random, rig.rules.listRules()).id),
-        throwsA(_isRefusal(refusal)),
+        throwsA(matchesRandomRefusal(refusal)),
       );
 
       expect(_describeShown(rig), before);
@@ -199,8 +212,7 @@ void main() {
       'reload', () async {
     final Random random = seededRandom(80828);
     for (int i = 0; i < _rigIterations; i += 1) {
-      final RuleRig rig = await _openRigWithARuleHere(random);
-      final Rule listed = pickOne(random, rig.rules.listRules());
+      final (:RuleRig rig, :Rule listed) = await _openRigAndPickRule(random);
 
       await rig.rules.deleteRule(listed.id);
 
@@ -218,8 +230,9 @@ void main() {
       'changes_nothing', () async {
     final Random random = seededRandom(80829);
     for (int i = 0; i < _rigIterations; i += 1) {
-      final RuleRig rig = await _openRigWithARuleHere(random);
-      final List<String> before = _describeShown(rig);
+      final (:RuleRig rig, :List<String> before) = await _openRigAndDescribe(
+        random,
+      );
 
       await expectLater(
         rig.rules.deleteRule(randomMissingRuleId(random)),
@@ -236,14 +249,12 @@ void main() {
       'status_and_listing', () async {
     final Random random = seededRandom(80830);
     for (int i = 0; i < _rigIterations; i += 1) {
-      final RuleRig rig = await _openRigWithARuleHere(random);
-      final List<String> before = _describeShown(rig);
-      final RandomRefusal refusal = randomRefusal(random);
-      rig.node.refusals['delete_rule'] = refusal.nodeMessage;
+      final (:RuleRig rig, :List<String> before, :RandomRefusal refusal) =
+          await _openRigRefusing(random, 'delete_rule');
 
       await expectLater(
         rig.rules.deleteRule(pickOne(random, rig.rules.listRules()).id),
-        throwsA(_isRefusal(refusal)),
+        throwsA(matchesRandomRefusal(refusal)),
       );
 
       expect(_describeShown(rig), before);

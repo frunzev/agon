@@ -9,23 +9,15 @@ import '../../bridge/support/hostile_texts.dart';
 import '../../support/fixed_folder_picker.dart';
 import '../../support/random_inputs.dart';
 import 'project_repositories_editor_inputs.dart';
+import 'project_repositories_editor_subjects.dart';
 
 void main() {
   test('test_remove_repository_property_removes_only_that_address', () {
     final Random random = seededRandom(1050501);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<RepositoryDraft> drafts = <RepositoryDraft>[
-        ...randomInitialDrafts(random),
-        RepositoryDraft(
-          address: randomCanonicalHostedAddress(random),
-          defaultBranch: 'main',
-        ),
-      ];
-      final EditorUnderTest subject = buildEditorUnderTest(
-        initialRepositories: drafts,
-        folderPicker: null,
-      );
+      final (:List<RepositoryDraft> drafts, :EditorUnderTest subject) =
+          buildEditorWithHostedDraft(random);
       final String removed = pickOne(random, drafts).address;
 
       subject.editor.removeRepository(removed);
@@ -42,10 +34,7 @@ void main() {
     final Random random = seededRandom(1050502);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final EditorUnderTest subject = buildEditorUnderTest(
-        initialRepositories: randomInitialDrafts(random),
-        folderPicker: null,
-      );
+      final EditorUnderTest subject = buildRandomEditorWithoutPicker(random);
       final List<String> before = subject.listAddresses();
 
       subject.editor.removeRepository('unknown ${randomHostileText(random)}');
@@ -59,10 +48,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final String address = randomCanonicalHostedAddress(random);
-      final EditorUnderTest subject = buildEditorUnderTest(
-        initialRepositories: randomInitialDrafts(random),
-        folderPicker: null,
-      );
+      final EditorUnderTest subject = buildRandomEditorWithoutPicker(random);
       await subject.typeAndAdd(address);
 
       subject.editor.removeRepository(address);
@@ -80,17 +66,8 @@ void main() {
     final Random random = seededRandom(1050504);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<RepositoryDraft> drafts = <RepositoryDraft>[
-        ...randomInitialDrafts(random),
-        RepositoryDraft(
-          address: randomCanonicalHostedAddress(random),
-          defaultBranch: 'main',
-        ),
-      ];
-      final EditorUnderTest subject = buildEditorUnderTest(
-        initialRepositories: drafts,
-        folderPicker: null,
-      );
+      final (:List<RepositoryDraft> drafts, :EditorUnderTest subject) =
+          buildEditorWithHostedDraft(random);
 
       await subject.typeAndAdd(pickOne(random, drafts).address);
 
@@ -124,14 +101,9 @@ void main() {
     final Random random = seededRandom(1050506);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<RepositoryDraft> drafts = randomInitialDrafts(random);
-      final EditorUnderTest subject = buildEditorUnderTest(
-        initialRepositories: drafts,
-        folderPicker: null,
-      );
-      for (final RepositoryDraft draft in drafts) {
-        subject.editor.removeRepository(draft.address);
-      }
+      final (:List<RepositoryDraft> drafts, :EditorUnderTest subject) =
+          buildRandomEditorWithDrafts(random);
+      removeEveryDraft(subject, drafts);
 
       for (final RepositoryDraft draft in drafts) {
         await subject.typeAndAdd(draft.address);
@@ -169,14 +141,9 @@ void main() {
       final Random random = seededRandom(1050508);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final List<RepositoryDraft> drafts = randomInitialDrafts(random);
-        final EditorUnderTest subject = buildEditorUnderTest(
-          initialRepositories: drafts,
-          folderPicker: null,
-        );
-        for (final RepositoryDraft draft in drafts) {
-          subject.editor.removeRepository(draft.address);
-        }
+        final (:List<RepositoryDraft> drafts, :EditorUnderTest subject) =
+            buildRandomEditorWithDrafts(random);
+        removeEveryDraft(subject, drafts);
         final String address = randomCanonicalHostedAddress(random);
 
         await subject.typeAndAdd(address);
@@ -191,10 +158,7 @@ void main() {
     final Random random = seededRandom(1050509);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final EditorUnderTest subject = buildEditorUnderTest(
-        initialRepositories: randomInitialDrafts(random),
-        folderPicker: null,
-      );
+      final EditorUnderTest subject = buildRandomEditorWithoutPicker(random);
       subject.editor.showAddressProblem(randomHostileText(random));
       final int notificationsBefore = subject.notificationCount;
 

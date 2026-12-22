@@ -10,6 +10,7 @@ import 'package:agent_orchestration/screens/files/file_tree_controller.dart';
 import '../../support/random_inputs.dart';
 import 'file_property_inputs.dart';
 import 'file_tree_view_inputs.dart';
+import 'support/browsed_file_trees.dart';
 
 List<String> _listOpenEmptyFolders(FolderTree tree, Set<String> openFolders) {
   final List<String> emptyFolders = <String>[];
@@ -25,8 +26,10 @@ List<String> _listOpenEmptyFolders(FolderTree tree, Set<String> openFolders) {
 List<String> _readShownEmptyNoteFolders(WidgetTester tester) {
   final List<String> folders = <String>[];
   for (final Element element in find.byType(EmptyFolderNote).evaluate()) {
-    final EmptyFolderNote note = element.widget as EmptyFolderNote;
-    folders.add(note.folder);
+    final ValueKey<String> noteKey = element.widget.key! as ValueKey<String>;
+    final int folderLength =
+        noteKey.value.length - emptyFolderNoteKeySuffix.length;
+    folders.add(noteKey.value.substring(0, folderLength));
   }
   return folders;
 }
@@ -43,12 +46,10 @@ void main() {
                 treeRootFolder: const <RepositoryEntry>[],
               }
             : randomFolderTree(random);
-        final FileTreeController controller = await pumpRevealedFileTree(
+        final FileTreeController controller = await pumpFileTreeOfFolders(
           tester,
           random,
-          repository: ScriptedFolderRepository(folders: tree),
-          currentPath: null,
-          onOpenFile: ignoreOpenedFile,
+          tree: tree,
         );
 
         final bool isBranchEmpty = tree[treeRootFolder]!.isEmpty;
@@ -68,26 +69,20 @@ void main() {
     final Random random = seededRandom(100702);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FolderTree tree = randomFolderTree(random);
-      final FileTreeController controller = await pumpRevealedFileTree(
+      final BrowsedFileTree browsed = await pumpRandomlyBrowsedFileTree(
         tester,
         random,
-        repository: ScriptedFolderRepository(folders: tree),
-        currentPath: null,
-        onOpenFile: ignoreOpenedFile,
       );
-
-      final Set<String> openFolders = await openRandomFolders(tester, random);
 
       final List<String> expectedFolders = _listOpenEmptyFolders(
-        tree,
-        openFolders,
+        browsed.tree,
+        browsed.openFolders,
       );
-      if (tree[treeRootFolder]!.isEmpty) {
+      if (browsed.tree[treeRootFolder]!.isEmpty) {
         expectedFolders.insert(0, treeRootFolder);
       }
       expect(_readShownEmptyNoteFolders(tester), expectedFolders);
-      controller.dispose();
+      browsed.controller.dispose();
     }
   });
 
@@ -97,21 +92,19 @@ void main() {
     final Random random = seededRandom(100703);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FolderTree tree = randomFolderTree(random);
-      final FileTreeController controller = await pumpRevealedFileTree(
+      final BrowsedFileTree browsed = await pumpRandomlyBrowsedFileTree(
         tester,
         random,
-        repository: ScriptedFolderRepository(folders: tree),
-        currentPath: null,
-        onOpenFile: ignoreOpenedFile,
       );
-      final Set<String> openFolders = await openRandomFolders(tester, random);
 
       final List<ShownTreeRow> rows = readShownTreeRows(tester);
-      for (final String folder in _listOpenEmptyFolders(tree, openFolders)) {
-        final Finder note = find.byWidgetPredicate(
-          (Widget widget) =>
-              widget is EmptyFolderNote && widget.folder == folder,
+      final List<String> emptyFolders = _listOpenEmptyFolders(
+        browsed.tree,
+        browsed.openFolders,
+      );
+      for (final String folder in emptyFolders) {
+        final Finder note = find.byKey(
+          ValueKey<String>('$folder$emptyFolderNoteKeySuffix'),
         );
         final Rect noteRect = tester.getRect(note);
         final Rect folderRect = tester.getRect(
@@ -131,7 +124,7 @@ void main() {
           expect(noteRect.bottom, lessThanOrEqualTo(nextRect.top));
         }
       }
-      controller.dispose();
+      browsed.controller.dispose();
     }
   });
 }

@@ -8,6 +8,8 @@ import 'package:agent_orchestration/bridge/codecs/schedule_values.dart';
 import '../../support/random_inputs.dart';
 import '../support/random_work_json.dart';
 import '../support/wire_contract_checks.dart';
+import '../support/wire_encoded_model.dart';
+import '../support/wire_encoded_schedules.dart';
 import '../support/wire_json_edits.dart';
 import '../support/wire_name_checks.dart';
 
@@ -40,8 +42,8 @@ const WireFields _everyWeekFields = WireFields(
 
 WireFields _readScheduleFields(JsonObject json) {
   return switch (json[_everyField]) {
-    EveryHour.every => _everyHourFields,
-    EveryDay.every => _everyDayFields,
+    'hour' => _everyHourFields,
+    'day' => _everyDayFields,
     _ => _everyWeekFields,
   };
 }
@@ -85,7 +87,7 @@ void main() {
       expectRequiredFieldsAreNeeded(
         randomScheduleTimeJson(random),
         _scheduleTimeFields,
-        ScheduleTime.fromJson,
+        decodeWireEncodedScheduleTime,
       );
     }
   });
@@ -97,7 +99,7 @@ void main() {
       expectWrongKindValuesAreRejected(
         random,
         randomScheduleTimeJson(random),
-        ScheduleTime.fromJson,
+        decodeWireEncodedScheduleTime,
       );
     }
   });
@@ -108,7 +110,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject json = randomScheduleTimeJson(random);
 
-      final ScheduleTime time = ScheduleTime.fromJson(
+      final ScheduleTime time = decodeScheduleTime(
         addUnknownWireFields(random, json),
       );
 
@@ -121,7 +123,9 @@ void main() {
     final Random random = seededRandom(53306);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonObject encoded = _randomScheduleTime(random).toJson();
+      final JsonObject encoded = encodeScheduleTime(
+        _randomScheduleTime(random),
+      );
 
       expect(encoded.keys.toSet(), equals(_scheduleTimeFields.everyField));
     }
@@ -133,7 +137,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final ScheduleTime time = _randomScheduleTime(random);
 
-      final JsonObject encoded = time.toJson();
+      final JsonObject encoded = encodeScheduleTime(time);
 
       expect(encoded['hour'], time.hour);
       expect(encoded['minute'], time.minute);
@@ -145,8 +149,11 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       expectPlainJsonThatDecodesBack(
-        _randomScheduleTime(random),
-        ScheduleTime.fromJson,
+        WireEncodedModel<ScheduleTime>(
+          model: _randomScheduleTime(random),
+          encodeModel: encodeScheduleTime,
+        ),
+        decodeWireEncodedScheduleTime,
       );
     }
   });
@@ -157,21 +164,21 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject json = randomScheduleJson(random);
 
-      final Schedule schedule = Schedule.fromJson(
+      final Schedule schedule = decodeSchedule(
         addUnknownWireFields(random, json),
       );
 
       switch (schedule) {
-        case EveryHour():
+        case HourlySchedule():
           expect(json[_everyField], 'hour');
           expect(schedule.minute, json['minute']);
-        case EveryDay():
+        case DailySchedule():
           expect(json[_everyField], 'day');
-          expect(schedule.at.toJson(), equals(json['at']));
-        case EveryWeek():
+          expect(encodeScheduleTime(schedule.at), equals(json['at']));
+        case WeeklySchedule():
           expect(json[_everyField], 'week');
           expect(schedule.on.wireName, json['on']);
-          expect(schedule.at.toJson(), equals(json['at']));
+          expect(encodeScheduleTime(schedule.at), equals(json['at']));
       }
     }
   });
@@ -196,7 +203,7 @@ void main() {
           _everyField,
           nearMiss,
         );
-        expect(() => Schedule.fromJson(renamed), throwsFormatException);
+        expect(() => decodeSchedule(renamed), throwsFormatException);
       }
     }
   });
@@ -210,7 +217,7 @@ void main() {
       expectRequiredFieldsAreNeeded(
         json,
         _readScheduleFields(json),
-        Schedule.fromJson,
+        decodeWireEncodedSchedule,
       );
     }
   });
@@ -222,7 +229,7 @@ void main() {
       expectWrongKindValuesAreRejected(
         random,
         randomScheduleJson(random),
-        Schedule.fromJson,
+        decodeWireEncodedSchedule,
       );
     }
   });

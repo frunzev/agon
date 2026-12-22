@@ -1,7 +1,6 @@
 use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, Utc};
-use orchestration_api::updates::ChangeTopic;
 use orchestration_api::work::{AnswerPersonStepRequest, OpenPersonStep};
 use orchestration_core::identifiers::{DeviceId, RunId};
 use orchestration_core::run::{Run, RunStep, StepStatus};
@@ -17,10 +16,8 @@ use crate::change::Change;
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
 use crate::memberships::is_workspace_member;
-use crate::run_starts::{
-    describe_run, describe_run_detail, find_run_workflow, sync_task_status,
-};
-use crate::runs::find_run;
+use crate::run_starts::find_run_workflow;
+use crate::runs::{find_run, store_changed_run};
 use crate::server::SharedServer;
 use crate::stored_state::{RunRecord, StoredState};
 use crate::task_places::find_task_workspace;
@@ -159,18 +156,8 @@ fn record_person_answer(
         run: advanced,
         ..record.clone()
     };
-    let run = changed.run.clone();
-    state.runs.insert(run.id, changed);
-    sync_task_status(state, run.task_id);
-
-    let event_text = format!(
-        "Answered step {} in {}",
-        answer.step_name,
-        describe_run(state, &run)
-    );
-    let detail = describe_run_detail(state, &run);
-    let topic = ChangeTopic::Run { run_id: run.id };
-    Ok(Change::recorded(run, topic, event_text).with_detail(detail))
+    let event_prefix = format!("Answered step {} in", answer.step_name);
+    Ok(store_changed_run(state, changed, &event_prefix))
 }
 
 fn choose_outcome(

@@ -61,9 +61,9 @@ void main() {
         vertical: randomCanvasCoordinate(random),
       );
 
-      final String positionText = jsonEncode(position.toJson());
+      final String positionText = jsonEncode(encodeCanvasPosition(position));
 
-      expect(jsonDecode(positionText), position.toJson());
+      expect(jsonDecode(positionText), encodeCanvasPosition(position));
     }
   });
 
@@ -78,7 +78,7 @@ void main() {
         pickOne(random, _nonFiniteNumbers),
       );
 
-      expect(() => CanvasPosition.fromJson(brokenJson), throwsFormatException);
+      expect(() => decodeCanvasPosition(brokenJson), throwsFormatException);
     }
   });
 
@@ -97,7 +97,7 @@ void main() {
           '${randomCanvasCoordinate(random)}}';
 
       expect(
-        () => CanvasPosition.fromJson(jsonDecode(positionText)),
+        () => decodeCanvasPosition(jsonDecode(positionText)),
         throwsFormatException,
       );
     }

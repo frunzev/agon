@@ -6,10 +6,11 @@ use crate::device_file_properties::device_folder::{
     create_device_folder, list_file_names,
 };
 use crate::device_file_properties::sealed_store_desk::{
-    AGENT_CREDENTIAL_FILE_NAME, PeerSecretBytes, SEALED_CASE_COUNT, StoreKey,
-    apply_damage, credential_strategy, damage_strategy,
-    distinct_keys_strategy, find_files_holding, identity_strategy,
-    open_sealed_store, searchable_credential_strategy,
+    AGENT_CREDENTIAL_FILE_NAME, PeerSecretBytes, SEALED_CASE_COUNT,
+    SealedStoreCase, StoreKey, StoredSecret, apply_damage,
+    credential_strategy, damage_strategy, distinct_keys_strategy,
+    find_files_holding, identity_strategy, open_sealed_store,
+    searchable_credential_strategy, store_in_new_folder,
 };
 use crate::support::test_device::fail;
 
@@ -23,11 +24,12 @@ proptest! {
         key in any::<StoreKey>(),
         credential in credential_strategy(),
     ) {
-        let folder = create_device_folder()?;
-        let store = open_sealed_store(&folder, &key)?;
+        let sealed_case = store_in_new_folder(
+            &key,
+            &[StoredSecret::AgentCredential(&credential)],
+        )?;
 
-        store.save_agent_credential(&credential).map_err(fail)?;
-        let reopened = open_sealed_store(&folder, &key)?;
+        let reopened = open_sealed_store(&sealed_case.folder, &key)?;
         let loaded = reopened.load_agent_credential().map_err(fail)?;
 
         let loaded_bytes = loaded.map(|loaded| loaded.to_vec());
@@ -39,14 +41,15 @@ proptest! {
         key in any::<StoreKey>(),
         credential in searchable_credential_strategy(),
     ) {
-        let folder = create_device_folder()?;
-        let store = open_sealed_store(&folder, &key)?;
+        let sealed_case = store_in_new_folder(
+            &key,
+            &[StoredSecret::AgentCredential(&credential)],
+        )?;
 
-        store.save_agent_credential(&credential).map_err(fail)?;
-
-        let holding = find_files_holding(&folder.data_path, &credential)?;
+        let holding =
+            find_files_holding(&sealed_case.folder.data_path, &credential)?;
         prop_assert!(holding.is_empty(), "{:?}", holding);
-        let names = list_file_names(&folder.data_path)?;
+        let names = list_file_names(&sealed_case.folder.data_path)?;
         prop_assert_eq!(names, vec![AGENT_CREDENTIAL_FILE_NAME.to_owned()]);
     }
 
@@ -73,10 +76,13 @@ proptest! {
         identity in identity_strategy(),
         peer_secret in any::<PeerSecretBytes>(),
     ) {
-        let folder = create_device_folder()?;
-        let store = open_sealed_store(&folder, &key)?;
-        store.save_identity(&identity).map_err(fail)?;
-        store.save_peer_secret(&peer_secret).map_err(fail)?;
+        let SealedStoreCase { folder: _folder, store } = store_in_new_folder(
+            &key,
+            &[
+                StoredSecret::Identity(&identity),
+                StoredSecret::PeerSecret(&peer_secret),
+            ],
+        )?;
 
         let loaded = store.load_agent_credential().map_err(fail)?;
 
@@ -88,9 +94,10 @@ proptest! {
         (key, other_key) in distinct_keys_strategy(),
         credential in credential_strategy(),
     ) {
-        let folder = create_device_folder()?;
-        let store = open_sealed_store(&folder, &key)?;
-        store.save_agent_credential(&credential).map_err(fail)?;
+        let SealedStoreCase { folder, store } = store_in_new_folder(
+            &key,
+            &[StoredSecret::AgentCredential(&credential)],
+        )?;
 
         let other_store = open_sealed_store(&folder, &other_key)?;
         let loaded = other_store.load_agent_credential();
@@ -107,9 +114,10 @@ proptest! {
         credential in credential_strategy(),
         damage in damage_strategy(),
     ) {
-        let folder = create_device_folder()?;
-        let store = open_sealed_store(&folder, &key)?;
-        store.save_agent_credential(&credential).map_err(fail)?;
+        let SealedStoreCase { folder, store } = store_in_new_folder(
+            &key,
+            &[StoredSecret::AgentCredential(&credential)],
+        )?;
         let sealed_path = folder.data_path.join(AGENT_CREDENTIAL_FILE_NAME);
 
         apply_damage(&sealed_path, &damage)?;

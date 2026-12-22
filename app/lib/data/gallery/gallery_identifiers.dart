@@ -47,7 +47,6 @@ abstract final class GallerySkillIds {
   static const SkillId codeReview = SkillId('skill-code-review');
   static const SkillId gitCleanup = SkillId('skill-git-cleanup');
   static const SkillId writeTests = SkillId('skill-write-tests');
-  static const SkillId changelogEntries = SkillId('skill-changelog-entries');
 }
 
 abstract final class GalleryTaskIds {
@@ -81,11 +80,5 @@ abstract final class GalleryApprovalIds {
   );
   static const ApprovalId pushBillingRename = ApprovalId(
     'approval-push-billing-rename',
-  );
-  static const ApprovalId runReleaseTests = ApprovalId(
-    'approval-run-release-tests',
-  );
-  static const ApprovalId improveChangelogEntries = ApprovalId(
-    'approval-improve-changelog-entries',
   );
 }

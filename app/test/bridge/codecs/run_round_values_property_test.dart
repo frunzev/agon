@@ -4,14 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/run_round_values.dart';
-import 'package:agent_orchestration/bridge/codecs/run_values.dart';
 
+import '../../data/models/support/random_run_records.dart';
 import '../../support/random_inputs.dart';
-import '../support/hostile_texts.dart';
 import '../support/random_branching_json.dart';
-import '../support/random_moments.dart';
-import '../support/random_wire_numbers.dart';
 import '../support/wire_contract_checks.dart';
+import '../support/wire_encoded_model.dart';
+import '../support/wire_encoded_runs.dart';
 import '../support/wire_json_edits.dart';
 
 const WireFields _earlierRoundFields = WireFields(
@@ -20,35 +19,11 @@ const WireFields _earlierRoundFields = WireFields(
   defaultedListFields: <String>[],
 );
 
-const WireFields _loopRoundsFields = WireFields(
-  requiredFields: <String>['from', 'to', 'rounds'],
-  optionalFields: <String>[],
-  defaultedListFields: <String>[],
-);
-
 const WireFields _runNoteFields = WireFields(
   requiredFields: <String>['at', 'text'],
   optionalFields: <String>[],
   defaultedListFields: <String>[],
 );
-
-EarlierRound _randomLocalEarlierRound(Random random) {
-  return EarlierRound(
-    status: pickOne(random, StepStatus.values),
-    startedAt: randomOptionalMoment(random),
-    finishedAt: randomOptionalMoment(random),
-    result: randomOptionalHostileText(random),
-    outcome: randomOptionalHostileText(random),
-  );
-}
-
-LoopRounds _randomLoopRounds(Random random) {
-  return LoopRounds(
-    from: randomText(random),
-    to: randomText(random),
-    rounds: randomWholeNumber(random),
-  );
-}
 
 RunNote _randomLocalRunNote(Random random) {
   return RunNote(at: randomLocalMoment(random), text: randomText(random));
@@ -64,13 +39,13 @@ void main() {
       expectRequiredFieldsAreNeeded(
         json,
         _earlierRoundFields,
-        EarlierRound.fromJson,
+        decodeWireEncodedEarlierRound,
       );
       expectOptionalFieldsMayBeLeftOut(
         random,
         json,
         _earlierRoundFields,
-        EarlierRound.fromJson,
+        decodeWireEncodedEarlierRound,
       );
     }
   });
@@ -82,7 +57,7 @@ void main() {
       expectWrongKindValuesAreRejected(
         random,
         randomEarlierRoundJson(random),
-        EarlierRound.fromJson,
+        decodeWireEncodedEarlierRound,
       );
     }
   });
@@ -93,7 +68,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject json = randomEarlierRoundJson(random);
 
-      final EarlierRound round = EarlierRound.fromJson(
+      final EarlierRound round = decodeEarlierRound(
         addUnknownWireFields(random, json),
       );
 
@@ -109,7 +84,9 @@ void main() {
     final Random random = seededRandom(52904);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonObject encoded = _randomLocalEarlierRound(random).toJson();
+      final JsonObject encoded = encodeEarlierRound(
+        randomEarlierRound(random),
+      );
 
       expect(encoded.keys.toSet(), equals(_earlierRoundFields.everyField));
     }
@@ -119,9 +96,9 @@ void main() {
     final Random random = seededRandom(52905);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final EarlierRound round = _randomLocalEarlierRound(random);
+      final EarlierRound round = randomEarlierRound(random);
 
-      final JsonObject encoded = round.toJson();
+      final JsonObject encoded = encodeEarlierRound(round);
 
       expect(encoded['status'], round.status.wireName);
       expectOptionalUtcMomentText(encoded['started_at'], round.startedAt);
@@ -136,87 +113,11 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       expectPlainJsonThatDecodesBack(
-        _randomLocalEarlierRound(random),
-        EarlierRound.fromJson,
-      );
-    }
-  });
-
-  test('test_loop_rounds_from_json_property_missing_fields_follow_node', () {
-    final Random random = seededRandom(52907);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      expectRequiredFieldsAreNeeded(
-        randomLoopRoundsJson(random),
-        _loopRoundsFields,
-        LoopRounds.fromJson,
-      );
-    }
-  });
-
-  test('test_loop_rounds_from_json_property_wrong_kinds_raise_format', () {
-    final Random random = seededRandom(52908);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      expectWrongKindValuesAreRejected(
-        random,
-        randomLoopRoundsJson(random),
-        LoopRounds.fromJson,
-      );
-    }
-  });
-
-  test('test_loop_rounds_from_json_property_reads_each_field_by_name', () {
-    final Random random = seededRandom(52909);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonObject json = replaceWireField(
-        randomLoopRoundsJson(random),
-        'rounds',
-        randomWholeNumber(random),
-      );
-
-      final LoopRounds loop = LoopRounds.fromJson(
-        addUnknownWireFields(random, json),
-      );
-
-      expect(loop.from, json['from']);
-      expect(loop.to, json['to']);
-      expect(loop.rounds, json['rounds']);
-    }
-  });
-
-  test('test_loop_rounds_to_json_property_writes_exactly_node_fields', () {
-    final Random random = seededRandom(52910);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonObject encoded = _randomLoopRounds(random).toJson();
-
-      expect(encoded.keys.toSet(), equals(_loopRoundsFields.everyField));
-    }
-  });
-
-  test('test_loop_rounds_to_json_property_values_mirror_the_loop', () {
-    final Random random = seededRandom(52911);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final LoopRounds loop = _randomLoopRounds(random);
-
-      final JsonObject encoded = loop.toJson();
-
-      expect(encoded['from'], loop.from);
-      expect(encoded['to'], loop.to);
-      expect(encoded['rounds'], loop.rounds);
-    }
-  });
-
-  test('test_loop_rounds_to_json_property_plain_json_decodes_back', () {
-    final Random random = seededRandom(52912);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      expectPlainJsonThatDecodesBack(
-        _randomLoopRounds(random),
-        LoopRounds.fromJson,
+        WireEncodedModel<EarlierRound>(
+          model: randomEarlierRound(random),
+          encodeModel: encodeEarlierRound,
+        ),
+        decodeWireEncodedEarlierRound,
       );
     }
   });
@@ -228,7 +129,7 @@ void main() {
       expectRequiredFieldsAreNeeded(
         randomRunNoteJson(random),
         _runNoteFields,
-        RunNote.fromJson,
+        decodeWireEncodedRunNote,
       );
     }
   });
@@ -240,7 +141,7 @@ void main() {
       expectWrongKindValuesAreRejected(
         random,
         randomRunNoteJson(random),
-        RunNote.fromJson,
+        decodeWireEncodedRunNote,
       );
     }
   });
@@ -251,9 +152,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject json = randomRunNoteJson(random);
 
-      final RunNote note = RunNote.fromJson(
-        addUnknownWireFields(random, json),
-      );
+      final RunNote note = decodeRunNote(addUnknownWireFields(random, json));
 
       expectSameMoment(note.at, json['at']);
       expect(note.text, json['text']);
@@ -264,7 +163,7 @@ void main() {
     final Random random = seededRandom(52916);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonObject encoded = _randomLocalRunNote(random).toJson();
+      final JsonObject encoded = encodeRunNote(_randomLocalRunNote(random));
 
       expect(encoded.keys.toSet(), equals(_runNoteFields.everyField));
     }
@@ -276,7 +175,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final RunNote note = _randomLocalRunNote(random);
 
-      final JsonObject encoded = note.toJson();
+      final JsonObject encoded = encodeRunNote(note);
 
       expectUtcMomentText(encoded['at'], note.at);
       expect(encoded['text'], note.text);
@@ -288,8 +187,11 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       expectPlainJsonThatDecodesBack(
-        _randomLocalRunNote(random),
-        RunNote.fromJson,
+        WireEncodedModel<RunNote>(
+          model: _randomLocalRunNote(random),
+          encodeModel: encodeRunNote,
+        ),
+        decodeWireEncodedRunNote,
       );
     }
   });

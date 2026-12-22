@@ -4,9 +4,13 @@ use std::path::Path;
 use proptest::prelude::*;
 
 use crate::command_handler_properties::git_desk::{
-    GIT_CASES, GIT_FOLDER_NAME, check_chosen_folder, folder_files_strategy,
-    folder_name_strategy, guard_committed, guard_unborn, list_committed_files,
-    read_git_problem, read_repository_state, read_started_flag, write_files,
+    GIT_CASES, GIT_FOLDER_NAME, GuardedFolder, check_chosen_folder,
+    folder_files_strategy, folder_name_strategy, guard_committed,
+    guard_unborn, read_git_problem, read_repository_state, read_started_flag,
+    write_files,
+};
+use crate::command_handler_properties::guarded_starts::{
+    check_every_file_committed, guard_with_files, start_git_in_guarded,
 };
 use crate::support::git_origin::run_git;
 use crate::support::test_device::{describe, fail};
@@ -22,6 +26,12 @@ const MOST_REPEATS: usize = 3;
 fn break_git_link(folder: &Path) -> Result<(), String> {
     fs::write(folder.join(GIT_FOLDER_NAME), BROKEN_GIT_FILE_TEXT)
         .map_err(describe)
+}
+
+fn guard_with_broken_link(name: &str) -> Result<GuardedFolder, TestCaseError> {
+    let guarded = guard_committed(name)?;
+    break_git_link(&guarded.chosen).map_err(fail)?;
+    Ok(guarded)
 }
 
 fn read_git_link(folder: &Path) -> Result<String, String> {
@@ -43,8 +53,7 @@ proptest! {
     fn test_describe_git_problem_property_names_the_chosen_folder(
         name in folder_name_strategy(),
     ) {
-        let guarded = guard_committed(&name)?;
-        break_git_link(&guarded.chosen).map_err(fail)?;
+        let guarded = guard_with_broken_link(&name)?;
 
         let problem = read_git_problem(&guarded.chosen);
 
@@ -56,8 +65,7 @@ proptest! {
     fn test_describe_git_problem_property_keeps_a_trimmed_problem(
         name in folder_name_strategy(),
     ) {
-        let guarded = guard_committed(&name)?;
-        break_git_link(&guarded.chosen).map_err(fail)?;
+        let guarded = guard_with_broken_link(&name)?;
 
         let problem = read_git_problem(&guarded.chosen);
 
@@ -73,8 +81,7 @@ proptest! {
         name in folder_name_strategy(),
         repeat_count in 2..=MOST_REPEATS,
     ) {
-        let guarded = guard_committed(&name)?;
-        break_git_link(&guarded.chosen).map_err(fail)?;
+        let guarded = guard_with_broken_link(&name)?;
         let first = check_chosen_folder(&guarded.chosen);
 
         for _ in 1..repeat_count {
@@ -89,8 +96,7 @@ proptest! {
         name in folder_name_strategy(),
         files in folder_files_strategy(),
     ) {
-        let guarded = guard_unborn(&name)?;
-        write_files(&guarded.chosen, &files).map_err(fail)?;
+        let guarded = guard_with_files(guard_unborn, &name, &files)?;
         break_git_link(&guarded.chosen).map_err(fail)?;
         let guard_before = read_repository_state(&guarded.guard);
 
@@ -125,8 +131,7 @@ proptest! {
         name in folder_name_strategy(),
         files in folder_files_strategy(),
     ) {
-        let guarded = guard_committed(&name)?;
-        write_files(&guarded.chosen, &files).map_err(fail)?;
+        let guarded = guard_with_files(guard_committed, &name, &files)?;
         break_git_link(&guarded.chosen).map_err(fail)?;
         let refused = check_chosen_folder(&guarded.chosen);
         fs::remove_file(guarded.chosen.join(GIT_FOLDER_NAME)).map_err(fail)?;
@@ -135,9 +140,7 @@ proptest! {
 
         prop_assert!(refused.is_err());
         prop_assert_eq!(read_started_flag(&checked), Some(true));
-        let committed = list_committed_files(&guarded.chosen).map_err(fail)?;
-        let expected: Vec<String> = files.keys().cloned().collect();
-        prop_assert_eq!(committed, expected);
+        check_every_file_committed(&guarded.chosen, &files)?;
     }
 
     #[test]
@@ -145,8 +148,7 @@ proptest! {
         name in folder_name_strategy(),
         files in folder_files_strategy(),
     ) {
-        let guarded = guard_committed(&name)?;
-        write_files(&guarded.chosen, &files).map_err(fail)?;
+        let guarded = guard_with_files(guard_committed, &name, &files)?;
         let guard_before = read_repository_state(&guarded.guard);
 
         check_chosen_folder(&guarded.chosen).map_err(fail)?;
@@ -162,8 +164,7 @@ proptest! {
     fn test_start_git_property_reports_the_words_git_wrote(
         name in folder_name_strategy(),
     ) {
-        let guarded = guard_committed(&name)?;
-        break_git_link(&guarded.chosen).map_err(fail)?;
+        let guarded = guard_with_broken_link(&name)?;
 
         let problem = read_git_problem(&guarded.chosen);
 
@@ -175,10 +176,7 @@ proptest! {
         name in folder_name_strategy(),
         files in folder_files_strategy(),
     ) {
-        let guarded = guard_unborn(&name)?;
-        write_files(&guarded.chosen, &files).map_err(fail)?;
-
-        check_chosen_folder(&guarded.chosen).map_err(fail)?;
+        let guarded = start_git_in_guarded(guard_unborn, &name, &files)?;
 
         let top_level =
             run_git(&guarded.chosen, &["rev-parse", "--show-toplevel"])
@@ -213,10 +211,7 @@ proptest! {
         name in folder_name_strategy(),
         files in folder_files_strategy(),
     ) {
-        let guarded = guard_committed(&name)?;
-        write_files(&guarded.chosen, &files).map_err(fail)?;
-
-        check_chosen_folder(&guarded.chosen).map_err(fail)?;
+        let guarded = start_git_in_guarded(guard_committed, &name, &files)?;
 
         let folder = &guarded.chosen;
         let saved_name =
@@ -232,10 +227,7 @@ proptest! {
         name in folder_name_strategy(),
         files in folder_files_strategy(),
     ) {
-        let guarded = guard_committed(&name)?;
-        write_files(&guarded.chosen, &files).map_err(fail)?;
-
-        check_chosen_folder(&guarded.chosen).map_err(fail)?;
+        let guarded = start_git_in_guarded(guard_committed, &name, &files)?;
 
         let folder = &guarded.chosen;
         let author_name =

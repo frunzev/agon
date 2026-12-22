@@ -11,6 +11,7 @@ import 'package:agent_orchestration/widgets/app_button.dart';
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import '../support/refused_action_properties.dart';
+import 'support/random_devices_checks.dart';
 import 'support/random_devices_page.dart';
 
 const String _addDeviceLabel = 'Add a device';
@@ -108,13 +109,9 @@ void main() {
     final Random random = seededRandom(74003);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildRandomDevicesDependencies(
-        random,
-      );
-      await pumpCompactDevicesPage(
+      final AppDependencies dependencies = await pumpRandomCompactDevicesPage(
         tester,
-        random: random,
-        dependencies: dependencies,
+        random,
       );
       final DeviceId thisDeviceId = dependencies.deviceRepository
           .currentDevice()

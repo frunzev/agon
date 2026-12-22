@@ -1,29 +1,13 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
-import 'package:agent_orchestration/bridge/codecs/workflow_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart';
 
 import '../../support/random_work_json.dart';
+import '../../support/wire_encoded_workflows.dart';
 import 'codec_rows.dart';
 
 const List<ConstructorRow> workflowConstructorRows = <ConstructorRow>[
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'canvas_position',
-      buildJson: randomCanvasPositionJson,
-      decode: CanvasPosition.fromJson,
-    ),
-    rebuild: _rebuildCanvasPosition,
-  ),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'agent_connection',
-      buildJson: randomAgentConnectionJson,
-      decode: AgentConnection.fromJson,
-    ),
-    rebuild: _rebuildAgentConnection,
-  ),
   ConstructorRow(
     encodable: EncodableRow(
       typeName: 'diff_line',
@@ -60,19 +44,29 @@ const List<ConstructorRow> workflowConstructorRows = <ConstructorRow>[
 
 const List<EncodableRow> workflowEncodableRows = <EncodableRow>[
   EncodableRow(
+    typeName: 'canvas_position',
+    buildJson: randomCanvasPositionJson,
+    decode: decodeWireEncodedCanvasPosition,
+  ),
+  EncodableRow(
+    typeName: 'agent_connection',
+    buildJson: randomAgentConnectionJson,
+    decode: decodeWireEncodedAgentConnection,
+  ),
+  EncodableRow(
     typeName: 'workflow_agent',
     buildJson: randomWorkflowAgentJson,
-    decode: WorkflowAgent.fromJson,
+    decode: decodeWireEncodedWorkflowAgent,
   ),
   EncodableRow(
     typeName: 'workflow_signature',
     buildJson: randomWorkflowSignatureJson,
-    decode: WorkflowSignature.fromJson,
+    decode: decodeWireEncodedWorkflowSignature,
   ),
   EncodableRow(
     typeName: 'workflow',
     buildJson: randomWorkflowJson,
-    decode: Workflow.fromJson,
+    decode: decodeWireEncodedWorkflow,
   ),
   EncodableRow(
     typeName: 'workflow_view',
@@ -94,24 +88,6 @@ Object? randomDraftDoneJson(Random random) {
     random: random,
     buildJson: randomDraftStatusJson,
     decode: DraftStatus.fromJson,
-  );
-}
-
-JsonEncodable _rebuildCanvasPosition(JsonEncodable value) {
-  final CanvasPosition position = value as CanvasPosition;
-  return CanvasPosition(
-    horizontal: position.horizontal,
-    vertical: position.vertical,
-  );
-}
-
-JsonEncodable _rebuildAgentConnection(JsonEncodable value) {
-  final AgentConnection connection = value as AgentConnection;
-  return AgentConnection(
-    from: connection.from,
-    to: connection.to,
-    condition: connection.condition,
-    roundLimit: connection.roundLimit,
   );
 }
 

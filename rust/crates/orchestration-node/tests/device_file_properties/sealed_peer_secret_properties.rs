@@ -9,9 +9,10 @@ use crate::device_file_properties::device_folder::{
 };
 use crate::device_file_properties::sealed_store_desk::{
     AGENT_CREDENTIAL_FILE_NAME, PEER_SECRET_FILE_NAME, PEER_SECRET_LENGTH,
-    PeerSecretBytes, SEALED_CASE_COUNT, StoreKey, credential_strategy,
-    distinct_keys_strategy, find_files_holding, identity_strategy,
-    open_sealed_store,
+    PeerSecretBytes, SEALED_CASE_COUNT, SealedStoreCase, StoreKey,
+    StoredSecret, credential_strategy, distinct_keys_strategy,
+    find_files_holding, identity_strategy, open_sealed_store,
+    store_in_new_folder,
 };
 use crate::support::test_device::fail;
 
@@ -25,11 +26,12 @@ proptest! {
         key in any::<StoreKey>(),
         peer_secret in any::<PeerSecretBytes>(),
     ) {
-        let folder = create_device_folder()?;
-        let store = open_sealed_store(&folder, &key)?;
+        let sealed_case = store_in_new_folder(
+            &key,
+            &[StoredSecret::PeerSecret(&peer_secret)],
+        )?;
 
-        store.save_peer_secret(&peer_secret).map_err(fail)?;
-        let reopened = open_sealed_store(&folder, &key)?;
+        let reopened = open_sealed_store(&sealed_case.folder, &key)?;
         let loaded = reopened.load_peer_secret().map_err(fail)?;
 
         prop_assert_eq!(loaded.map(|loaded| *loaded), Some(peer_secret));
@@ -40,14 +42,15 @@ proptest! {
         key in any::<StoreKey>(),
         peer_secret in any::<PeerSecretBytes>(),
     ) {
-        let folder = create_device_folder()?;
-        let store = open_sealed_store(&folder, &key)?;
+        let sealed_case = store_in_new_folder(
+            &key,
+            &[StoredSecret::PeerSecret(&peer_secret)],
+        )?;
 
-        store.save_peer_secret(&peer_secret).map_err(fail)?;
-
-        let holding = find_files_holding(&folder.data_path, &peer_secret)?;
+        let holding =
+            find_files_holding(&sealed_case.folder.data_path, &peer_secret)?;
         prop_assert!(holding.is_empty(), "{:?}", holding);
-        let names = list_file_names(&folder.data_path)?;
+        let names = list_file_names(&sealed_case.folder.data_path)?;
         prop_assert_eq!(names, vec![PEER_SECRET_FILE_NAME.to_owned()]);
     }
 
@@ -74,10 +77,13 @@ proptest! {
         identity in identity_strategy(),
         credential in credential_strategy(),
     ) {
-        let folder = create_device_folder()?;
-        let store = open_sealed_store(&folder, &key)?;
-        store.save_identity(&identity).map_err(fail)?;
-        store.save_agent_credential(&credential).map_err(fail)?;
+        let SealedStoreCase { folder: _folder, store } = store_in_new_folder(
+            &key,
+            &[
+                StoredSecret::Identity(&identity),
+                StoredSecret::AgentCredential(&credential),
+            ],
+        )?;
 
         let loaded = store.load_peer_secret().map_err(fail)?;
 
@@ -89,9 +95,10 @@ proptest! {
         (key, other_key) in distinct_keys_strategy(),
         peer_secret in any::<PeerSecretBytes>(),
     ) {
-        let folder = create_device_folder()?;
-        let store = open_sealed_store(&folder, &key)?;
-        store.save_peer_secret(&peer_secret).map_err(fail)?;
+        let SealedStoreCase { folder, store } = store_in_new_folder(
+            &key,
+            &[StoredSecret::PeerSecret(&peer_secret)],
+        )?;
 
         let other_store = open_sealed_store(&folder, &other_key)?;
         let loaded = other_store.load_peer_secret();
@@ -108,9 +115,10 @@ proptest! {
         credential in credential_strategy(),
     ) {
         prop_assume!(credential.len() != PEER_SECRET_LENGTH);
-        let folder = create_device_folder()?;
-        let store = open_sealed_store(&folder, &key)?;
-        store.save_agent_credential(&credential).map_err(fail)?;
+        let SealedStoreCase { folder, store } = store_in_new_folder(
+            &key,
+            &[StoredSecret::AgentCredential(&credential)],
+        )?;
         let credential_path =
             folder.data_path.join(AGENT_CREDENTIAL_FILE_NAME);
         let peer_secret_path = folder.data_path.join(PEER_SECRET_FILE_NAME);

@@ -8,7 +8,6 @@ import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 
 import '../../../bridge/support/random_work_json.dart';
@@ -51,6 +50,6 @@ WorkspaceRepository buildSingleWorkspaceRepository() {
 TaskDraft randomTaskDraft(Random random) {
   final Map<String, Object?> taskJson = randomTaskJson(random);
   taskJson['title'] = 'Task ${taskJson['title']}';
-  final node.Task wire = node.Task.fromJson(taskJson);
-  return mapTaskFromNode(wire).toDraft();
+  final node.Task wire = node.decodeTask(taskJson);
+  return wire.toDraft();
 }

@@ -1,15 +1,10 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
-import 'package:agent_orchestration/bridge/codecs/workflow_values.dart'
-    as node;
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
-import 'package:agent_orchestration/bridge/commands/deletion_commands.dart'
-    as node;
-import 'package:agent_orchestration/bridge/commands/drafting_commands.dart'
-    as node;
-import 'package:agent_orchestration/bridge/commands/workflow_commands.dart'
-    as node;
+import 'package:agent_orchestration/bridge/commands/deletion_commands.dart';
+import 'package:agent_orchestration/bridge/commands/drafting_commands.dart';
+import 'package:agent_orchestration/bridge/commands/workflow_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/fakes/fake_workflow_checks.dart';
@@ -19,6 +14,7 @@ import 'package:agent_orchestration/data/models/workflow_draft.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/node_backed/workspace_listing.dart';
+import 'package:agent_orchestration/data/repository/workflow_change_requests.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 
@@ -92,16 +88,15 @@ final class NodeBackedWorkflowRepository extends ChangeNotifier
 
   @override
   Future<Workflow> createWorkflow(Workflow unsavedWorkflow) async {
-    final node.Workflow planned = mapWorkflowToNode(unsavedWorkflow);
     final int localChange = _fetches.startLocalChange();
     final node.WorkflowView created = await executeNodeCommand(
       _channel,
-      node.CreateWorkflowCommand(
+      CreateWorkflowCommand(
         workspaceId: _workspaceRepository.currentWorkspace().id,
-        workflowName: planned.name,
-        availability: planned.availability,
-        agents: planned.agents,
-        connections: planned.connections,
+        workflowName: unsavedWorkflow.name,
+        availability: unsavedWorkflow.availability,
+        agents: unsavedWorkflow.agents,
+        connections: unsavedWorkflow.connections,
       ),
     );
     return _storeView(created, localChange);
@@ -113,9 +108,9 @@ final class NodeBackedWorkflowRepository extends ChangeNotifier
     final int localChange = _fetches.startLocalChange();
     final node.WorkflowView saved = await executeNodeCommand(
       _channel,
-      node.SaveWorkflowCommand(
+      SaveWorkflowCommand(
         workspaceId: _workspaceRepository.currentWorkspace().id,
-        workflow: mapWorkflowToNode(workflow),
+        workflow: workflow.withSignature(null),
       ),
     );
     return _storeView(saved, localChange);
@@ -127,7 +122,7 @@ final class NodeBackedWorkflowRepository extends ChangeNotifier
     final int localChange = _fetches.startLocalChange();
     final node.WorkflowView signed = await executeNodeCommand(
       _channel,
-      node.SignWorkflowCommand(workflowId: workflowId),
+      SignWorkflowCommand(workflowId: workflowId),
     );
     return _storeView(signed, localChange);
   }
@@ -139,7 +134,7 @@ final class NodeBackedWorkflowRepository extends ChangeNotifier
     final int localChange = _fetches.startLocalChange();
     final node.WorkflowView kept = await executeNodeCommand(
       _channel,
-      node.DiscardWorkflowChangeCommand(workflowId: workflowId),
+      DiscardWorkflowChangeCommand(workflowId: workflowId),
     );
     return _storeView(kept, localChange);
   }
@@ -149,7 +144,7 @@ final class NodeBackedWorkflowRepository extends ChangeNotifier
     final int localChange = _fetches.startLocalChange();
     await executeNodeCommand(
       _channel,
-      node.DeleteWorkflowCommand(workflowId: workflowId),
+      DeleteWorkflowCommand(workflowId: workflowId),
     );
 
     _fetches.finishLocalChange(localChange, reloadWhenOvertaken: load);
@@ -167,7 +162,7 @@ final class NodeBackedWorkflowRepository extends ChangeNotifier
   @override
   Stream<WorkflowDraftProgress> draftWorkflow(WorkflowDraft draft) async* {
     final String description = requireWorkflowDescription(draft.description);
-    final node.DraftWorkflowCommand command = node.DraftWorkflowCommand(
+    final DraftWorkflowCommand command = DraftWorkflowCommand(
       workspaceId: _workspaceRepository.currentWorkspace().id,
       description: description,
     );
@@ -189,19 +184,30 @@ final class NodeBackedWorkflowRepository extends ChangeNotifier
     WorkflowId workflowId,
     String request,
     AgentKind agent,
-  ) async {
-    final String trimmedRequest = requireChangeRequest(request);
-    findWorkflow(workflowId);
+  ) {
+    return changeWorkflowAfterChecks(
+      workflowId: workflowId,
+      request: request,
+      agent: agent,
+      findWorkflow: findWorkflow,
+      applyChange: _redraftWithRequest,
+    );
+  }
 
+  Future<Workflow> _redraftWithRequest(
+    Workflow workflow,
+    String trimmedRequest,
+    AgentKind agent,
+  ) async {
     final WorkspaceId workspaceId = _workspaceRepository.currentWorkspace().id;
     final int localChange = _fetches.startLocalChange();
     final node.WorkflowView changed = await _drafting.redraftWorkflow(
       workspaceId: workspaceId,
-      command: node.ChangeWorkflowCommand(
+      command: ChangeWorkflowCommand(
         workspaceId: workspaceId,
-        workflowId: workflowId,
+        workflowId: workflow.id,
         request: trimmedRequest,
-        agent: mapAgentKindToNode(agent),
+        agent: agent,
       ),
     );
     return _storeView(changed, localChange);
@@ -218,7 +224,7 @@ final class NodeBackedWorkflowRepository extends ChangeNotifier
     final int localChange = _fetches.startLocalChange();
     final node.WorkflowView filled = await _drafting.redraftWorkflow(
       workspaceId: workspaceId,
-      command: node.FillAgentSettingsCommand(
+      command: FillAgentSettingsCommand(
         workspaceId: workspaceId,
         workflowId: workflowId,
         agentId: agentId,
@@ -246,7 +252,7 @@ final class NodeBackedWorkflowRepository extends ChangeNotifier
     }
     return await executeNodeCommand(
       _channel,
-      node.ListWorkflowsCommand(workspaceId: workspaceId),
+      ListWorkflowsCommand(workspaceId: workspaceId),
     );
   }
 

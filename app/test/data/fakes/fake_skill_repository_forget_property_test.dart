@@ -112,6 +112,19 @@ bool _namesWorkspace(Skill skill, WorkspaceId workspaceId) {
       workspaces.workspaces.contains(workspaceId);
 }
 
+typedef _ForgottenSkill = ({Skill skill, Skill original});
+
+List<_ForgottenSkill> _forgetSkillsKeepingOriginals(
+  _SkillForgetting forgetting,
+) {
+  final Map<SkillId, Skill> seeded = _indexSkills(forgetting.seeded);
+  _forget(forgetting);
+  return <_ForgottenSkill>[
+    for (final Skill skill in forgetting.repository.listSkills())
+      (skill: skill, original: seeded[skill.id]!),
+  ];
+}
+
 void main() {
   test('${_typePrefix}_forget_workspace_property_matches_the_model', () {
     final Random random = seededRandom(75101);
@@ -208,12 +221,9 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final _SkillForgetting forgetting = _planSkillForgetting(random);
-      final Map<SkillId, Skill> seeded = _indexSkills(forgetting.seeded);
 
-      _forget(forgetting);
-
-      for (final Skill skill in forgetting.repository.listSkills()) {
-        final Skill original = seeded[skill.id]!;
+      for (final (:Skill skill, :Skill original)
+          in _forgetSkillsKeepingOriginals(forgetting)) {
         expect(describeSkill(skill), describeSkill(original));
         expect(skill.history, orderedEquals(original.history));
       }
@@ -225,12 +235,10 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final _SkillForgetting forgetting = _planSkillForgetting(random);
-      final Map<SkillId, Skill> seeded = _indexSkills(forgetting.seeded);
 
-      _forget(forgetting);
-
-      for (final Skill skill in forgetting.repository.listSkills()) {
-        expect(skill.scope.projects, same(seeded[skill.id]!.scope.projects));
+      for (final (:Skill skill, :Skill original)
+          in _forgetSkillsKeepingOriginals(forgetting)) {
+        expect(skill.scope.projects, same(original.scope.projects));
       }
     }
   });
@@ -241,12 +249,9 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final _SkillForgetting forgetting = _planSkillForgetting(random);
-      final Map<SkillId, Skill> seeded = _indexSkills(forgetting.seeded);
 
-      _forget(forgetting);
-
-      for (final Skill skill in forgetting.repository.listSkills()) {
-        final Skill original = seeded[skill.id]!;
+      for (final (:Skill skill, :Skill original)
+          in _forgetSkillsKeepingOriginals(forgetting)) {
         if (!_namesWorkspace(original, forgetting.deletedWorkspaceId)) {
           expect(describeScope(skill.scope), describeScope(original.scope));
         }

@@ -12,6 +12,7 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import '../../bridge/support/node_json_primitives.dart';
 import '../../bridge/support/scripted_node_transport.dart';
 import '../../support/random_inputs.dart';
+import 'support/planned_node_work.dart';
 import 'support/simulated_node_replies.dart';
 
 const int _settlingTurns = 30;
@@ -26,43 +27,6 @@ const List<String> _recordKinds = <String>[
 ];
 
 enum _Outcome { success, nodeFailure, programmingFailure }
-
-final class _PlannedWork {
-  _PlannedWork({required this.delayTurns, required this.failure});
-
-  final int delayTurns;
-  final Object? failure;
-  int runs = 0;
-  bool isFinished = false;
-
-  Future<void> runFailingAtOnce() {
-    final Object? plannedFailure = failure;
-    if (plannedFailure == null) {
-      return run();
-    }
-    runs += 1;
-    Error.throwWithStackTrace(plannedFailure, StackTrace.current);
-  }
-
-  Future<void> run() async {
-    runs += 1;
-    for (int turn = 0; turn < delayTurns; turn += 1) {
-      await Future<void>.delayed(Duration.zero);
-    }
-    isFinished = true;
-    final Object? plannedFailure = failure;
-    if (plannedFailure != null) {
-      Error.throwWithStackTrace(plannedFailure, StackTrace.current);
-    }
-  }
-
-  BackgroundNodeWork pickRun(Random random) {
-    if (random.nextBool()) {
-      return runFailingAtOnce;
-    }
-    return run;
-  }
-}
 
 final class _StatusWork {
   _StatusWork({required this.channel});
@@ -119,8 +83,8 @@ Object? _planFailure(Random random, _Outcome outcome) {
   };
 }
 
-_PlannedWork _planWork(Random random, _Outcome outcome) {
-  return _PlannedWork(
+PlannedNodeWork _planWork(Random random, _Outcome outcome) {
+  return PlannedNodeWork(
     delayTurns: random.nextInt(_largestDelayTurns),
     failure: _planFailure(random, outcome),
   );
@@ -132,7 +96,7 @@ void main() {
     () async {
       final Random random = seededRandom(72101);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final _PlannedWork work = _PlannedWork(
+        final PlannedNodeWork work = PlannedNodeWork(
           delayTurns: random.nextInt(_largestDelayTurns),
           failure: _randomMissingRecord(random),
         );
@@ -152,7 +116,7 @@ void main() {
     () async {
       final Random random = seededRandom(72102);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final _PlannedWork work = _PlannedWork(
+        final PlannedNodeWork work = PlannedNodeWork(
           delayTurns: 1 + random.nextInt(_largestDelayTurns),
           failure: null,
         );
@@ -193,11 +157,11 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final _Outcome outcome = pickOne(random, _Outcome.values);
       final Object? failure = _planFailure(random, outcome);
-      final _PlannedWork atOnce = _PlannedWork(
+      final PlannedNodeWork atOnce = PlannedNodeWork(
         delayTurns: 0,
         failure: failure,
       );
-      final _PlannedWork later = _PlannedWork(
+      final PlannedNodeWork later = PlannedNodeWork(
         delayTurns: random.nextInt(_largestDelayTurns),
         failure: failure,
       );
@@ -218,26 +182,26 @@ void main() {
     final Random random = seededRandom(72105);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final int workCount = 1 + random.nextInt(_largestWorkCount);
-      final List<_PlannedWork> works = <_PlannedWork>[
+      final List<PlannedNodeWork> works = <PlannedNodeWork>[
         for (int j = 0; j < workCount; j += 1)
           _planWork(random, pickOne(random, _Outcome.values)),
       ];
 
       final List<Object> escaped = await _collectEscapedProblems(
         <BackgroundNodeWork>[
-          for (final _PlannedWork work in works) work.pickRun(random),
+          for (final PlannedNodeWork work in works) work.pickRun(random),
         ],
       );
 
       final List<Object> programmingFailures = <Object>[];
-      for (final _PlannedWork work in works) {
+      for (final PlannedNodeWork work in works) {
         final Object? failure = work.failure;
         if (failure is ArgumentError) {
           programmingFailures.add(failure);
         }
       }
       expect(escaped, unorderedEquals(programmingFailures));
-      for (final _PlannedWork work in works) {
+      for (final PlannedNodeWork work in works) {
         expect(work.runs, 1);
       }
     }

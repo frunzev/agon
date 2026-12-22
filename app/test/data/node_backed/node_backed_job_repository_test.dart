@@ -10,12 +10,12 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/rules/schedule_time_zone.dart';
 
 import '../../bridge/support/random_work_json.dart';
 import '../../support/random_inputs.dart';
+import 'support/loaded_fixture_sequences.dart';
 import 'support/node_backed_harness.dart';
 import 'support/simulated_node_replies.dart';
 import 'support/simulated_work_node.dart';
@@ -40,13 +40,10 @@ _Fixture _buildFixture() {
 }
 
 JobDraft _randomJobDraft(Random random) {
-  final node.Schedule schedule = node.Schedule.fromJson(
+  final node.Schedule schedule = node.decodeSchedule(
     randomScheduleJson(random),
   );
-  return JobDraft(
-    task: randomTaskDraft(random),
-    schedule: mapScheduleFromNode(schedule),
-  );
+  return JobDraft(task: randomTaskDraft(random), schedule: schedule);
 }
 
 List<String> _jobIds(SimulatedWorkNode simulated) {
@@ -56,30 +53,41 @@ List<String> _jobIds(SimulatedWorkNode simulated) {
   ];
 }
 
+Future<_Fixture> _openLoadedFixture() async {
+  final _Fixture fixture = _buildFixture();
+  await fixture.repository.load();
+  return fixture;
+}
+
+Future<void> _changeJobsAtRandom(Random random, _Fixture fixture) async {
+  if (random.nextBool()) {
+    await fixture.repository.createJob(_randomJobDraft(random));
+    return;
+  }
+  fixture.node.addTaskFromElsewhere(random);
+  await fixture.repository.applyChange(
+    const node.AreaChanged(area: node.ChangeArea.tasks),
+  );
+}
+
+void _expectJobsMirrorTheNode(_Fixture fixture) {
+  final List<Task> jobs = fixture.repository.listJobs();
+  expect(jobs.map((Task job) => job.id.value), _jobIds(fixture.node));
+  for (final Task job in jobs) {
+    expect(job.schedule, isNotNull);
+  }
+}
+
 void main() {
   test('test_apply_change_property_jobs_mirror_the_node', () async {
-    final Random random = seededRandom(9911);
-    for (int i = 0; i < _sequenceIterations; i += 1) {
-      final _Fixture fixture = _buildFixture();
-      await fixture.repository.load();
-
-      for (int step = 0; step < _stepsPerSequence; step += 1) {
-        if (random.nextBool()) {
-          await fixture.repository.createJob(_randomJobDraft(random));
-        } else {
-          fixture.node.addTaskFromElsewhere(random);
-          await fixture.repository.applyChange(
-            const node.AreaChanged(area: node.ChangeArea.tasks),
-          );
-        }
-
-        final List<Task> jobs = fixture.repository.listJobs();
-        expect(jobs.map((Task job) => job.id.value), _jobIds(fixture.node));
-        for (final Task job in jobs) {
-          expect(job.schedule, isNotNull);
-        }
-      }
-    }
+    await runLoadedFixtureSequences(
+      seededRandom(9911),
+      sequenceCount: _sequenceIterations,
+      stepsPerSequence: _stepsPerSequence,
+      openFixture: _openLoadedFixture,
+      takeStep: _changeJobsAtRandom,
+      expectAfterStep: _expectJobsMirrorTheNode,
+    );
   });
 
   test('test_create_job_property_schedule_round_trips', () async {
@@ -93,8 +101,8 @@ void main() {
           .schedule!;
 
       expect(
-        mapScheduleToNode(schedule).toJson(),
-        mapScheduleToNode(draft.schedule).toJson(),
+        node.encodeSchedule(schedule),
+        node.encodeSchedule(draft.schedule),
       );
       expect(created.title, draft.task.title);
     }
@@ -115,7 +123,7 @@ void main() {
       );
       expect(
         fixture.node.tasks[created.id.value]!['schedule'],
-        mapScheduleToNode(utcSchedule).toJson(),
+        node.encodeSchedule(utcSchedule),
       );
     }
   });
@@ -137,8 +145,8 @@ void main() {
       expect(updated.id, created.id);
       expect(updated.title, changes.task.title);
       expect(
-        mapScheduleToNode(updated.schedule!).toJson(),
-        mapScheduleToNode(changes.schedule).toJson(),
+        node.encodeSchedule(updated.schedule!),
+        node.encodeSchedule(changes.schedule),
       );
       expect(fixture.repository.findJob(created.id).title, changes.task.title);
       expect(fixture.repository.listJobs().length, i + 1);

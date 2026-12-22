@@ -2,11 +2,8 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/bridge/codecs/approval_values.dart'
-    as node;
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../bridge/support/list_copy_properties.dart';
@@ -21,8 +18,6 @@ const int _largestByte = 256;
 SignedDecision _randomSignedDecision(Random random) {
   return SignedDecision(
     decision: pickOne(random, ApprovalDecision.values),
-    decidedBy: randomDeviceId(random),
-    decidedAt: randomPreciseMoment(random),
     signature: randomBytes(random),
   );
 }
@@ -86,20 +81,14 @@ void main() {
       seed: 690401,
       randomFieldValues: (Random random) => <Object?>[
         pickOne(random, ApprovalDecision.values),
-        randomDeviceId(random),
-        randomPreciseMoment(random),
         randomBytes(random),
       ],
       construct: (ModelFieldValues fieldValues) => SignedDecision(
         decision: fieldValues[0]! as ApprovalDecision,
-        decidedBy: fieldValues[1]! as DeviceId,
-        decidedAt: fieldValues[2]! as DateTime,
-        signature: fieldValues[3]! as List<int>,
+        signature: fieldValues[1]! as List<int>,
       ),
       readFieldValues: (SignedDecision decision) => <Object?>[
         decision.decision,
-        decision.decidedBy,
-        decision.decidedAt,
         decision.signature,
       ],
     ),
@@ -112,8 +101,6 @@ void main() {
       buildElement: (Random random) => random.nextInt(_largestByte),
       construct: (Random random, List<int> signature) => SignedDecision(
         decision: pickOne(random, ApprovalDecision.values),
-        decidedBy: randomDeviceId(random),
-        decidedAt: randomPreciseMoment(random),
         signature: signature,
       ),
       readList: (SignedDecision decision) => decision.signature,
@@ -176,8 +163,6 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final SignedDecision denial = SignedDecision(
         decision: ApprovalDecision.denied,
-        decidedBy: randomDeviceId(random),
-        decidedAt: randomPreciseMoment(random),
         signature: const <int>[],
       );
 
@@ -193,24 +178,4 @@ void main() {
       expect(denied.isPending, isFalse);
     }
   });
-
-  const NodeEnumMapping<ApprovalPolicy, node.ApprovalPolicy> policyMapping =
-      NodeEnumMapping<ApprovalPolicy, node.ApprovalPolicy>(
-        testNamePrefix: 'test_approval_policy_values_property',
-        choices: ApprovalPolicy.values,
-        nodeChoices: node.ApprovalPolicy.values,
-        mapFromNode: mapApprovalPolicyFromNode,
-      );
-  testNodeEnumMappingProperties(policyMapping);
-  testNodeEnumRoundTripProperty(policyMapping, mapApprovalPolicyToNode);
-
-  const NodeEnumMapping<ApprovalDecision, node.ApprovalDecision>
-  decisionMapping = NodeEnumMapping<ApprovalDecision, node.ApprovalDecision>(
-    testNamePrefix: 'test_approval_decision_values_property',
-    choices: ApprovalDecision.values,
-    nodeChoices: node.ApprovalDecision.values,
-    mapFromNode: mapApprovalDecisionFromNode,
-  );
-  testNodeEnumMappingProperties(decisionMapping);
-  testNodeEnumRoundTripProperty(decisionMapping, mapApprovalDecisionToNode);
 }

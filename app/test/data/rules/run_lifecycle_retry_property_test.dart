@@ -55,7 +55,6 @@ void main() {
       expect(reopened.log, stopped.log);
       expect(reopened.chat, stopped.chat);
       expect(reopened.notes, stopped.notes);
-      expect(reopened.loopRounds, stopped.loopRounds);
       expect(reopened.worktreeBranch, stopped.worktreeBranch);
       expect(reopened.agentSession, stopped.agentSession);
       expect(reopened.startedBy, stopped.startedBy);

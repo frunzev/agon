@@ -25,11 +25,9 @@ void main() {
       'deleted_workspace', () async {
     final Random random = seededRandom(86402);
     for (int i = 0; i < workspaceContractIterations; i += 1) {
-      final WorkspaceContractWorld world =
-          await openWorkspaceWorldAfterRandomSteps(
-            random,
-            actions: WorkspaceContractAction.values,
-          );
+      final WorkspaceContractWorld world = await openRandomWorkspaceWorld(
+        random,
+      );
       final List<String> keysBefore = listWorkspaceKeys(world);
       final String key = pickOne(random, keysBefore);
       final bool isLast = keysBefore.length == 1;
@@ -83,32 +81,29 @@ void main() {
       'back_exactly', () async {
     final Random random = seededRandom(86405);
     for (int i = 0; i < workspaceContractIterations; i += 1) {
-      final WorkspaceContractWorld world =
-          await openWorkspaceWorldAfterRandomSteps(
-            random,
-            actions: WorkspaceContractAction.values,
-          );
-      final String key = pickOne(random, listWorkspaceKeys(world));
+      final KeyedWorkspaceWorld keyed = await openRandomWorkspaceWorldWithKey(
+        random,
+      );
       final List<String> patterns = randomPatterns(random);
       final WorkspaceFields? before = readWorkspaceFields(
-        world.implementations.first,
-        key,
+        keyed.world.implementations.first,
+        keyed.key,
       );
 
       final List<WorkspaceOutcome> outcomes =
           await saveOnEveryWorkspaceRepository(
-            world,
-            key: key,
+            keyed.world,
+            key: keyed.key,
             patterns: patterns,
           );
 
       expectWorkspaceOutcomesAgree(outcomes);
       expect(isWorkspaceStepRefused(outcomes), isFalse);
       for (final ContractWorkspaceImplementation implementation
-          in world.implementations) {
+          in keyed.world.implementations) {
         final WorkspaceFields? after = readWorkspaceFields(
           implementation,
-          key,
+          keyed.key,
         );
         expect(after?.protectedFiles, patterns, reason: implementation.name);
         expect(after?.name, before?.name);
@@ -121,32 +116,32 @@ void main() {
       'change_nothing', () async {
     final Random random = seededRandom(86406);
     for (int i = 0; i < workspaceContractIterations; i += 1) {
-      final WorkspaceContractWorld world =
-          await openWorkspaceWorldAfterRandomSteps(
-            random,
-            actions: WorkspaceContractAction.values,
-          );
-      final String key = pickOne(random, listWorkspaceKeys(world));
+      final KeyedWorkspaceWorld keyed = await openRandomWorkspaceWorldWithKey(
+        random,
+      );
       final List<String> patterns = <String>[
         ...randomPatterns(random),
         pickOne(random, <String>['', ' padded', 'quote"d', r'back\slash']),
       ];
       final List<String> before = describeContractWorkspaces(
-        world.implementations.first,
+        keyed.world.implementations.first,
       );
 
       final List<WorkspaceOutcome> outcomes =
           await saveOnEveryWorkspaceRepository(
-            world,
-            key: key,
+            keyed.world,
+            key: keyed.key,
             patterns: patterns,
           );
 
       expect(describeProtectedFilesProblem(patterns), isNotNull);
       expectWorkspaceOutcomesAgree(outcomes);
       expect(isWorkspaceStepRefused(outcomes), isTrue);
-      expectWorkspaceStateAgrees(world);
-      expect(describeContractWorkspaces(world.implementations.first), before);
+      expectWorkspaceStateAgrees(keyed.world);
+      expect(
+        describeContractWorkspaces(keyed.world.implementations.first),
+        before,
+      );
     }
   });
 
@@ -161,34 +156,31 @@ void main() {
       'defaults_and_is_idempotent', () async {
     final Random random = seededRandom(86408);
     for (int i = 0; i < workspaceContractIterations; i += 1) {
-      final WorkspaceContractWorld world =
-          await openWorkspaceWorldAfterRandomSteps(
-            random,
-            actions: WorkspaceContractAction.values,
-          );
-      final String key = pickOne(random, listWorkspaceKeys(world));
+      final KeyedWorkspaceWorld keyed = await openRandomWorkspaceWorldWithKey(
+        random,
+      );
       final WorkspaceFields? before = readWorkspaceFields(
-        world.implementations.first,
-        key,
+        keyed.world.implementations.first,
+        keyed.key,
       );
 
       for (int reset = 0; reset < 2; reset += 1) {
         final List<WorkspaceOutcome> outcomes =
             await performKeyedOnEveryWorkspaceRepository(
               random,
-              world,
+              keyed.world,
               action: WorkspaceContractAction.resetProtectedFiles,
-              key: key,
+              key: keyed.key,
             );
         expectWorkspaceOutcomesAgree(outcomes);
         expect(isWorkspaceStepRefused(outcomes), isFalse);
       }
 
       for (final ContractWorkspaceImplementation implementation
-          in world.implementations) {
+          in keyed.world.implementations) {
         final WorkspaceFields? after = readWorkspaceFields(
           implementation,
-          key,
+          keyed.key,
         );
         expect(after?.protectedFiles, implementation.defaultPatterns);
         expect(after?.name, before?.name, reason: implementation.name);
@@ -216,33 +208,34 @@ void main() {
       'keeps_other_fields', () async {
     final Random random = seededRandom(86411);
     for (int i = 0; i < workspaceContractIterations; i += 1) {
-      final WorkspaceContractWorld world =
-          await openWorkspaceWorldAfterRandomSteps(
-            random,
-            actions: WorkspaceContractAction.values,
-          );
-      final String key = pickOne(random, listWorkspaceKeys(world));
+      final KeyedWorkspaceWorld keyed = await openRandomWorkspaceWorldWithKey(
+        random,
+      );
       final ApprovalPolicy policy = pickOne(random, ApprovalPolicy.values);
       final List<WorkspaceFields?> before = readFieldsOfEveryImplementation(
-        world,
-        key,
+        keyed.world,
+        keyed.key,
       );
 
       final List<WorkspaceOutcome> outcomes =
           await changePolicyOnEveryWorkspaceRepository(
-            world,
-            key: key,
+            keyed.world,
+            key: keyed.key,
             approvalPolicy: policy,
           );
 
       expectWorkspaceOutcomesAgree(outcomes);
       expect(isWorkspaceStepRefused(outcomes), isFalse);
-      for (int index = 0; index < world.implementations.length; index += 1) {
+      for (
+        int index = 0;
+        index < keyed.world.implementations.length;
+        index += 1
+      ) {
         final ContractWorkspaceImplementation implementation =
-            world.implementations[index];
+            keyed.world.implementations[index];
         final WorkspaceFields? after = readWorkspaceFields(
           implementation,
-          key,
+          keyed.key,
         );
         expect(after?.approvalPolicy, policy, reason: implementation.name);
         expect(after?.name, before[index]?.name);

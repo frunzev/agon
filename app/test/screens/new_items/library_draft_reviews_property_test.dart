@@ -20,8 +20,10 @@ import '../../support/random_inputs.dart';
 import '../support/planned_refusal.dart';
 import '../support/random_page_windows.dart';
 import '../support/refusing_library_action_repositories.dart';
+import 'draft_review_choice_taps.dart';
 import 'library_draft_review_steps.dart';
 import 'random_drafts.dart';
+import 'skill_drafting_navigation.dart';
 
 SkillDraftReview _buildReview(
   AppDependencies dependencies,
@@ -159,11 +161,12 @@ void main() {
         ),
       );
 
-      await tapShownText(tester, approves ? approveLabel : cancelReviewLabel);
-      await tester.pump();
+      await tapReviewChoiceAndExpectItRouted(
+        tester,
+        records: records,
+        approves: approves,
+      );
 
-      expect(records.cancels.count, approves ? 0 : 1);
-      expect(records.approvals, hasLength(approves ? 1 : 0));
       if (approves) {
         final DraftedSkill approved = records.approvals.single as DraftedSkill;
         expect(
@@ -180,9 +183,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final AppDependencies dependencies = buildGalleryDependencies();
-      final AppNavigation navigation = newSkillsNavigation();
-      navigation.openRoute(const NewSkillRoute());
-      navigation.openRoute(ItemDraftingRoute(const NewSkillRoute()));
+      final AppNavigation navigation = openSkillDraftingNavigation();
       final SkillDraft skill = scopeEverywhere(_randomSkill(random, i).skill);
       final int countBefore = dependencies.skillRepository.listSkills().length;
 
@@ -208,9 +209,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final AppDependencies dependencies = buildGalleryDependencies();
-      final AppNavigation navigation = newSkillsNavigation();
-      navigation.openRoute(const NewSkillRoute());
-      navigation.openRoute(ItemDraftingRoute(const NewSkillRoute()));
+      final AppNavigation navigation = openSkillDraftingNavigation();
 
       await _buildReview(
         dependencies,
@@ -239,9 +238,7 @@ void main() {
       final AppDependencies dependencies = buildGalleryDependencies();
       final PlannedRefusal refusal = PlannedRefusal();
       refusal.problem = randomExplainedRefusal(random).problem;
-      final AppNavigation navigation = newSkillsNavigation();
-      navigation.openRoute(const NewSkillRoute());
-      navigation.openRoute(ItemDraftingRoute(const NewSkillRoute()));
+      final AppNavigation navigation = openSkillDraftingNavigation();
       final List<AppRoute> routesBefore = navigation.routes;
       final SkillDraftReview review = SkillDraftReview(
         skillRepository: RefusingSkillRepository(

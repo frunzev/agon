@@ -2,13 +2,14 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/library_values.dart' as node;
+import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
+    show encodeScope;
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../../bridge/support/scripted_node_transport.dart';
 import '../../../support/memory_workspace_choice_store.dart';
@@ -25,8 +26,6 @@ import 'simulated_scopes.dart';
 const String listSkillsCommand = 'list_skills';
 const String createSkillCommand = 'create_skill';
 const String updateSkillCommand = 'update_skill';
-const String undoSkillChangeCommand = 'undo_skill_change';
-const String deleteSkillCommand = 'delete_skill';
 const int rustKeptSkillChanges = 20;
 const List<String> _workspaceNames = <String>['home', 'lab', 'studio'];
 const List<String> _copiedSkillFields = <String>[
@@ -124,9 +123,7 @@ Future<SkillRig> openSkillRig(Random random) async {
       name: 'seed-$i',
     );
     skill['scope'] = jsonDecode(
-      jsonEncode(
-        mapScopeToNode(randomListingScope(random, workspaceIds)).toJson(),
-      ),
+      jsonEncode(encodeScope(randomListingScope(random, workspaceIds))),
     );
   }
 
@@ -161,7 +158,7 @@ Future<SkillRig> openSkillRig(Random random) async {
 List<Skill> readNodeSkills(SkillRig rig) {
   return <Skill>[
     for (final Map<String, Object?> wire in rig.node.catalog.skills)
-      mapSkillFromNode(node.Skill.fromJson(jsonDecode(jsonEncode(wire)))),
+      node.decodeSkill(jsonDecode(jsonEncode(wire))),
   ];
 }
 

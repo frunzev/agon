@@ -5,27 +5,33 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/repository_file_values.dart'
     as node;
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../../bridge/support/hostile_texts.dart';
 import '../../../bridge/support/node_json_primitives.dart';
-import '../../../bridge/support/node_wire_names.dart';
 import '../../../bridge/support/random_file_json.dart';
 import '../../../bridge/support/random_moments.dart';
 import '../../../bridge/support/random_typed_values.dart';
 import '../../../bridge/support/random_wire_numbers.dart';
 import '../../../support/random_inputs.dart';
 
-node.RepositoryHolder _rebuildNodeHolder(RepositoryHolder holder) {
+node.RepositoryHolder _rebuildNodeHolder(
+  RepositoryHolder holder, {
+  required DeviceId deviceId,
+}) {
   return node.RepositoryHolder(
-    deviceId: holder.deviceId,
+    deviceId: deviceId,
     name: holder.name,
     lastSeen: holder.lastSeen,
   );
 }
 
-node.RepositoryBranchesView _rebuildNodeSource(RepositoryFileSource source) {
+node.RepositoryBranchesView _rebuildNodeSource(
+  RepositoryFileSource source, {
+  required node.RepositoryBranchesView original,
+}) {
   switch (source) {
     case FilesFromRunner():
       return node.AvailableRepositoryBranches(
@@ -37,10 +43,15 @@ node.RepositoryBranchesView _rebuildNodeSource(RepositoryFileSource source) {
         taskBranches: source.taskBranches,
       );
     case FilesWithoutRunner():
+      final List<node.RepositoryHolder> originalHolders =
+          (original as node.UnavailableRepositoryBranches).holders;
       return node.UnavailableRepositoryBranches(
         holders: <node.RepositoryHolder>[
-          for (final RepositoryHolder holder in source.holders)
-            _rebuildNodeHolder(holder),
+          for (int index = 0; index < source.holders.length; index += 1)
+            _rebuildNodeHolder(
+              source.holders[index],
+              deviceId: originalHolders[index].deviceId,
+            ),
         ],
       );
   }
@@ -65,7 +76,6 @@ void main() {
 
       final RepositoryHolder holder = mapRepositoryHolderFromNode(wireHolder);
 
-      expect(holder.deviceId, wireHolder.deviceId);
       expect(holder.name, wireHolder.name);
       expect(holder.lastSeen, wireHolder.lastSeen);
       expect(holder.lastSeen.isUtc, wireHolder.lastSeen.isUtc);
@@ -82,7 +92,11 @@ void main() {
 
       final RepositoryHolder holder = mapRepositoryHolderFromNode(wireHolder);
 
-      expect(_rebuildNodeHolder(holder).toJson(), wireHolder.toJson());
+      final node.RepositoryHolder rebuilt = _rebuildNodeHolder(
+        holder,
+        deviceId: wireHolder.deviceId,
+      );
+      expect(rebuilt.toJson(), wireHolder.toJson());
     }
   });
 
@@ -108,7 +122,6 @@ void main() {
         final RepositoryHolder expected = mapRepositoryHolderFromNode(
           wireHolders[index],
         );
-        expect(holders[index].deviceId, expected.deviceId);
         expect(holders[index].lastSeen, expected.lastSeen);
       }
     }
@@ -126,7 +139,11 @@ void main() {
         view,
       );
 
-      expect(_rebuildNodeSource(source).toJson(), view.toJson());
+      final node.RepositoryBranchesView rebuilt = _rebuildNodeSource(
+        source,
+        original: view,
+      );
+      expect(rebuilt.toJson(), view.toJson());
     }
   });
 
@@ -148,46 +165,6 @@ void main() {
           expect(source.holders.clear, throwsUnsupportedError);
       }
     }
-  });
-
-  test('test_map_repository_entry_kind_from_node_property_is_one_to_one', () {
-    final Set<RepositoryEntryKind> kinds = <RepositoryEntryKind>{
-      for (final node.RepositoryEntryKind wireKind
-          in node.RepositoryEntryKind.values)
-        mapRepositoryEntryKindFromNode(wireKind),
-    };
-
-    expect(kinds, RepositoryEntryKind.values.toSet());
-    expect(
-      node.RepositoryEntryKind.values.length,
-      RepositoryEntryKind.values.length,
-    );
-  });
-
-  test('test_map_repository_entry_kind_from_node_property_keeps_the_name', () {
-    for (final node.RepositoryEntryKind wireKind
-        in node.RepositoryEntryKind.values) {
-      final RepositoryEntryKind kind = mapRepositoryEntryKindFromNode(
-        wireKind,
-      );
-
-      expect(kind.name, wireKind.wireName);
-    }
-  });
-
-  test('test_map_repository_entry_kind_from_node_property_wire_table', () {
-    expect(nodeRepositoryEntryKinds, isNotEmpty);
-    final Set<RepositoryEntryKind> kinds = <RepositoryEntryKind>{};
-
-    for (final String wireName in nodeRepositoryEntryKinds) {
-      final RepositoryEntryKind kind = mapRepositoryEntryKindFromNode(
-        node.RepositoryEntryKind.decode(wireName),
-      );
-      kinds.add(kind);
-
-      expect(kind, RepositoryEntryKind.values.byName(wireName));
-    }
-    expect(kinds.length, nodeRepositoryEntryKinds.length);
   });
 
   test('test_map_repository_entry_from_node_property_round_trips_json', () {

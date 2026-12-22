@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/models/workflow_draft.dart';
 
@@ -173,10 +172,6 @@ Future<List<WorkflowOutcome>> stopDraftingOnEveryRepository(
     (ContractWorkflowImplementation implementation) =>
         _stopDrafting(implementation, description),
   );
-}
-
-WorkflowId resolveFirstKey(WorkflowContractWorld world, String key) {
-  return world.implementations.first.resolveKey(key);
 }
 
 Future<Workflow> _createCopy(

@@ -6,8 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/app.dart';
 import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/startup/hosting_problem.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
@@ -17,6 +15,7 @@ import 'package:agent_orchestration/startup/startup_pages.dart';
 
 import '../support/random_inputs.dart';
 import '../support/widget_harness.dart';
+import 'support/pending_app_starts.dart';
 
 const String _problemTitle = 'This device could not start';
 const int _largestRetries = 3;
@@ -27,29 +26,6 @@ const List<String> _nodeHostingProblems = <String>[
 ];
 const List<node.HostingProblemKind?> _hostingProblemKinds =
     <node.HostingProblemKind?>[...node.HostingProblemKind.values, null];
-
-final class _HostingStarts {
-  final List<Completer<StartedApp>> appStarts = <Completer<StartedApp>>[];
-  final List<Completer<StartedApp>> newDeviceStarts =
-      <Completer<StartedApp>>[];
-
-  Future<StartedApp> startApp() => _record(appStarts);
-
-  Future<StartedApp> startAppAsNewDevice() => _record(newDeviceStarts);
-
-  Future<StartedApp> _record(List<Completer<StartedApp>> starts) {
-    final Completer<StartedApp> start = Completer<StartedApp>();
-    starts.add(start);
-    return start.future;
-  }
-}
-
-StartedApp _buildStartedApp(AppRoute initialRoute) {
-  return StartedApp(
-    dependencies: buildGalleryDependencies(),
-    navigation: AppNavigation(initialRoute: initialRoute),
-  );
-}
 
 Widget _buildStartedAppWidget(StartedApp started) {
   return AgentOrchestrationApp(
@@ -99,14 +75,11 @@ Future<void> _pumpGateFailingWith(
   WidgetTester tester, {
   required int iteration,
   required Size size,
-  required _HostingStarts starts,
+  required PendingAppStarts starts,
   required HostingProblem hostingProblem,
 }) async {
   useViewSize(tester, size);
-  final NodeStartup startup = NodeStartup(
-    startApp: starts.startApp,
-    startAppAsNewDevice: starts.startAppAsNewDevice,
-  );
+  final NodeStartup startup = starts.buildStartup();
   startup.start();
   await tester.pumpWidget(
     NodeStartupGate(
@@ -119,6 +92,34 @@ Future<void> _pumpGateFailingWith(
   await tester.pump();
 }
 
+Future<PendingAppStarts> _pumpGateFailingOnDamagedRecord(
+  WidgetTester tester,
+  Random random, {
+  required int iteration,
+}) async {
+  final PendingAppStarts starts = PendingAppStarts();
+  await _pumpGateFailingWith(
+    tester,
+    iteration: iteration,
+    size: _randomWindowSize(random),
+    starts: starts,
+    hostingProblem: _randomDamagedRecordProblem(random),
+  );
+  return starts;
+}
+
+Future<void> _finishStartingTheApp(
+  WidgetTester tester,
+  Completer<StartedApp> start,
+) async {
+  start.complete(buildGalleryStartedApp(const SetupRoleRoute()));
+  await tester.pump();
+  await tester.pump();
+
+  expect(tester.takeException(), isNull);
+  expect(find.byType(AgentOrchestrationApp), findsOneWidget);
+}
+
 void main() {
   testWidgets('test_choose_set_up_again_action_property_only_a_damaged_'
       'record_offers_setting_up_again', (WidgetTester tester) async {
@@ -127,7 +128,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final Size size = _randomWindowSize(random);
       final HostingProblem problem = _randomAnyHostingProblem(random);
-      final _HostingStarts starts = _HostingStarts();
+      final PendingAppStarts starts = PendingAppStarts();
 
       await _pumpGateFailingWith(
         tester,
@@ -162,7 +163,7 @@ void main() {
         random,
         kind: node.HostingProblemKind.portUnavailable,
       );
-      final _HostingStarts starts = _HostingStarts();
+      final PendingAppStarts starts = PendingAppStarts();
       await _pumpGateFailingWith(
         tester,
         iteration: i,
@@ -188,26 +189,17 @@ void main() {
     final Random random = seededRandom(95303);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _HostingStarts starts = _HostingStarts();
-      await _pumpGateFailingWith(
+      final PendingAppStarts starts = await _pumpGateFailingOnDamagedRecord(
         tester,
+        random,
         iteration: i,
-        size: _randomWindowSize(random),
-        starts: starts,
-        hostingProblem: _randomDamagedRecordProblem(random),
       );
 
       await tester.tap(find.text(setUpDeviceAgainLabel));
       await tester.pump();
       expect(find.byType(StartupWaitingPage), findsOneWidget);
-      starts.newDeviceStarts.single.complete(
-        _buildStartedApp(const SetupRoleRoute()),
-      );
-      await tester.pump();
-      await tester.pump();
+      await _finishStartingTheApp(tester, starts.newDeviceStarts.single);
 
-      expect(tester.takeException(), isNull);
-      expect(find.byType(AgentOrchestrationApp), findsOneWidget);
       expect(starts.appStarts, hasLength(1));
       expect(starts.newDeviceStarts, hasLength(1));
     }
@@ -218,13 +210,10 @@ void main() {
     final Random random = seededRandom(95304);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _HostingStarts starts = _HostingStarts();
-      await _pumpGateFailingWith(
+      final PendingAppStarts starts = await _pumpGateFailingOnDamagedRecord(
         tester,
+        random,
         iteration: i,
-        size: _randomWindowSize(random),
-        starts: starts,
-        hostingProblem: _randomDamagedRecordProblem(random),
       );
       final HostingProblem portProblem = _randomHostingProblem(
         random,
@@ -259,7 +248,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final int retries = random.nextInt(_largestRetries);
-      final _HostingStarts starts = _HostingStarts();
+      final PendingAppStarts starts = PendingAppStarts();
       await _pumpGateFailingWith(
         tester,
         iteration: i,
@@ -278,12 +267,8 @@ void main() {
       }
       await tester.tap(find.text(retryStartupLabel));
       await tester.pump();
-      starts.appStarts.last.complete(_buildStartedApp(const SetupRoleRoute()));
-      await tester.pump();
-      await tester.pump();
+      await _finishStartingTheApp(tester, starts.appStarts.last);
 
-      expect(tester.takeException(), isNull);
-      expect(find.byType(AgentOrchestrationApp), findsOneWidget);
       expect(starts.appStarts, hasLength(retries + 2));
       expect(starts.newDeviceStarts, isEmpty);
     }

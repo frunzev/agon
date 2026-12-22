@@ -8,42 +8,10 @@ import 'package:agent_orchestration/screens/shared/live_run_watch.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
+import 'support/live_run_watch_scenes.dart';
 import 'support/watch_counting_task_repository.dart';
 
-const int _runPoolSize = 3;
-const int _repositoryPoolSize = 2;
-const int _longestUpdateSequence = 6;
 const int _mostWatches = 4;
-
-final List<RunId> _runPool = <RunId>[
-  for (int i = 0; i < _runPoolSize; i += 1) RunId('run-$i'),
-];
-
-Future<void> _pumpOnDesktop(
-  WidgetTester tester,
-  Random random,
-  Widget child,
-) async {
-  await pumpScrollableOnPlatform(
-    tester,
-    width: randomWidth(random, least: narrowestWidth, most: widestWidth),
-    platform: desktopPlatform,
-    child: child,
-  );
-}
-
-LiveRunWatch _buildWatch({
-  required RunId runId,
-  required WatchCountingTaskRepository repository,
-  Key? key,
-}) {
-  return LiveRunWatch(
-    key: key,
-    runId: runId,
-    taskRepository: repository,
-    child: Text('Run ${runId.value}'),
-  );
-}
 
 void main() {
   testWidgets('test_live_run_watch_dispose_property_leaving_stops_the_'
@@ -51,20 +19,12 @@ void main() {
     final Random random = seededRandom(111901);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RunId runId = pickOne(random, _runPool);
-      final WatchCountingTaskRepository repository =
-          WatchCountingTaskRepository();
-      await tester.pumpWidget(const SizedBox.shrink());
-      await _pumpOnDesktop(
-        tester,
-        random,
-        _buildWatch(runId: runId, repository: repository),
-      );
+      final WatchedRun watched = await pumpFirstWatch(tester, random);
 
       await tester.pumpWidget(const SizedBox.shrink());
 
-      expect(repository.countWatchers(runId), 0);
-      expect(repository.stopCalls, 1);
+      expect(watched.repository.countWatchers(watched.runId), 0);
+      expect(watched.repository.stopCalls, 1);
     }
   });
 
@@ -73,27 +33,13 @@ void main() {
     final Random random = seededRandom(111902);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<WatchCountingTaskRepository> repositories =
-          <WatchCountingTaskRepository>[
-            for (int j = 0; j < _repositoryPoolSize; j += 1)
-              WatchCountingTaskRepository(),
-          ];
-      await tester.pumpWidget(const SizedBox.shrink());
-      final int updateCount = 1 + random.nextInt(_longestUpdateSequence);
-      for (int j = 0; j < updateCount; j += 1) {
-        await _pumpOnDesktop(
-          tester,
-          random,
-          _buildWatch(
-            runId: pickOne(random, _runPool),
-            repository: pickOne(random, repositories),
-          ),
-        );
-      }
+      final WatchUpdateScene scene = await startWatchUpdates(tester, random);
+      await pumpRandomWatches(tester, random, scene);
 
       await tester.pumpWidget(const SizedBox.shrink());
 
-      for (final WatchCountingTaskRepository repository in repositories) {
+      for (final WatchCountingTaskRepository repository
+          in scene.repositories) {
         expect(repository.countAllWatchers(), 0);
         expect(repository.stopCalls, repository.watchCalls);
       }
@@ -105,19 +51,19 @@ void main() {
     final Random random = seededRandom(111903);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RunId runId = pickOne(random, _runPool);
+      final RunId runId = pickOne(random, watchedRunPool);
       final WatchCountingTaskRepository repository =
           WatchCountingTaskRepository();
       final int watchCount = 2 + random.nextInt(_mostWatches - 1);
       final int removedIndex = random.nextInt(watchCount);
       await tester.pumpWidget(const SizedBox.shrink());
-      await _pumpOnDesktop(
+      await pumpOnDesktop(
         tester,
         random,
         Column(
           children: <Widget>[
             for (int j = 0; j < watchCount; j += 1)
-              _buildWatch(
+              buildRunWatch(
                 runId: runId,
                 repository: repository,
                 key: ValueKey<int>(j),
@@ -126,14 +72,14 @@ void main() {
         ),
       );
 
-      await _pumpOnDesktop(
+      await pumpOnDesktop(
         tester,
         random,
         Column(
           children: <Widget>[
             for (int j = 0; j < watchCount; j += 1)
               if (j != removedIndex)
-                _buildWatch(
+                buildRunWatch(
                   runId: runId,
                   repository: repository,
                   key: ValueKey<int>(j),
@@ -156,14 +102,14 @@ void main() {
           WatchCountingTaskRepository();
       final WatchCountingTaskRepository secondRepository =
           WatchCountingTaskRepository();
-      final RunId firstRun = pickOne(random, _runPool);
-      final RunId secondRun = pickOne(random, _runPool);
+      final RunId firstRun = pickOne(random, watchedRunPool);
+      final RunId secondRun = pickOne(random, watchedRunPool);
 
-      final LiveRunWatch first = _buildWatch(
+      final LiveRunWatch first = buildRunWatch(
         runId: firstRun,
         repository: firstRepository,
       );
-      final LiveRunWatch second = _buildWatch(
+      final LiveRunWatch second = buildRunWatch(
         runId: secondRun,
         repository: secondRepository,
       );
@@ -180,12 +126,12 @@ void main() {
     final Random random = seededRandom(111908);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RunId runId = pickOne(random, _runPool);
+      final RunId runId = pickOne(random, watchedRunPool);
       await tester.pumpWidget(const SizedBox.shrink());
-      await _pumpOnDesktop(
+      await pumpOnDesktop(
         tester,
         random,
-        _buildWatch(runId: runId, repository: WatchCountingTaskRepository()),
+        buildRunWatch(runId: runId, repository: WatchCountingTaskRepository()),
       );
 
       final State<LiveRunWatch> state = tester.state(
@@ -202,20 +148,20 @@ void main() {
     final Random random = seededRandom(111909);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RunId runId = pickOne(random, _runPool);
+      final RunId runId = pickOne(random, watchedRunPool);
       final WatchCountingTaskRepository repository =
           WatchCountingTaskRepository();
       await tester.pumpWidget(const SizedBox.shrink());
-      await _pumpOnDesktop(
+      await pumpOnDesktop(
         tester,
         random,
-        _buildWatch(runId: runId, repository: repository, key: UniqueKey()),
+        buildRunWatch(runId: runId, repository: repository, key: UniqueKey()),
       );
 
-      await _pumpOnDesktop(
+      await pumpOnDesktop(
         tester,
         random,
-        _buildWatch(runId: runId, repository: repository, key: UniqueKey()),
+        buildRunWatch(runId: runId, repository: repository, key: UniqueKey()),
       );
 
       expect(repository.countWatchers(runId), 1);
@@ -234,7 +180,7 @@ void main() {
         tester,
         width: randomWidth(random, least: narrowestWidth, most: widestWidth),
         child: LiveRunWatch(
-          runId: pickOne(random, _runPool),
+          runId: pickOne(random, watchedRunPool),
           taskRepository: WatchCountingTaskRepository(),
           child: Text(childText),
         ),
@@ -251,11 +197,11 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final Widget child = Text('Child ${randomText(random)}');
-      await _pumpOnDesktop(
+      await pumpOnDesktop(
         tester,
         random,
         LiveRunWatch(
-          runId: pickOne(random, _runPool),
+          runId: pickOne(random, watchedRunPool),
           taskRepository: WatchCountingTaskRepository(),
           child: child,
         ),
@@ -277,12 +223,12 @@ void main() {
     final Random random = seededRandom(111906);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await _pumpOnDesktop(
+      await pumpOnDesktop(
         tester,
         random,
         Center(
           child: LiveRunWatch(
-            runId: pickOne(random, _runPool),
+            runId: pickOne(random, watchedRunPool),
             taskRepository: WatchCountingTaskRepository(),
             child: Text('Child ${randomText(random)}'),
           ),

@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use crate::fleet::Fleet;
+use crate::fleet_on_demand::FleetOnDemand;
 use crate::fleet_text::describe;
 use crate::fleet_work::{
     PlannedStep, find_step, show_run, start_workflow_task,
@@ -34,7 +35,7 @@ pub fn convert_role_word(role_word: &str) -> Result<&'static str, String> {
 
 #[derive(Debug, Default)]
 pub struct MachineRolesWorld {
-    fleet: Option<Fleet>,
+    fleet: FleetOnDemand,
     pub client_name: Option<String>,
     pub installed_machine: Option<String>,
     pub last_paired_machine: Option<String>,
@@ -50,16 +51,12 @@ pub struct MachineRolesWorld {
 
 impl MachineRolesWorld {
     pub fn fleet(&mut self) -> Result<&mut Fleet, String> {
-        if self.fleet.is_none() {
-            let started = match &self.client_name {
-                Some(client_name) => Fleet::start_with_client(client_name)?,
-                None => Fleet::start()?,
-            };
-            self.fleet = Some(started);
+        match &self.client_name {
+            Some(client_name) => self
+                .fleet
+                .get_or_start(|| Fleet::start_with_client(client_name)),
+            None => self.fleet.get_or_start(Fleet::start),
         }
-        self.fleet
-            .as_mut()
-            .ok_or_else(|| "the fleet is missing".into())
     }
 
     pub fn start_observing(&mut self) {

@@ -102,13 +102,11 @@ pub fn remove_worktrees(
     plan: &WorktreePlan,
     clone_locks: &CloneLocks,
 ) -> Result<(), WorktreeError> {
-    for repository in &plan.repositories {
-        let clone_lock = clone_locks.lock_for(&repository.cached_clone);
-        let _exclusive_clone_access = hold_lock(&clone_lock);
-        if is_git_checkout(&repository.worktree) {
-            run_git(&repository.remove_worktree_command)?;
-        }
-    }
+    run_git_for_each_repository(
+        plan,
+        clone_locks,
+        remove_checked_out_worktree,
+    )?;
 
     if plan.task_folder.exists() {
         fs::remove_dir_all(&plan.task_folder).map_err(|source| {
@@ -125,10 +123,31 @@ pub fn delete_task_branches(
     plan: &WorktreePlan,
     clone_locks: &CloneLocks,
 ) -> Result<(), WorktreeError> {
+    run_git_for_each_repository(plan, clone_locks, |repository| {
+        run_git(&repository.delete_branch_command)
+    })
+}
+
+fn run_git_for_each_repository(
+    plan: &WorktreePlan,
+    clone_locks: &CloneLocks,
+    run_repository_git: impl Fn(
+        &RepositoryWorktreePlan,
+    ) -> Result<(), WorktreeError>,
+) -> Result<(), WorktreeError> {
     for repository in &plan.repositories {
         let clone_lock = clone_locks.lock_for(&repository.cached_clone);
         let _exclusive_clone_access = hold_lock(&clone_lock);
-        run_git(&repository.delete_branch_command)?;
+        run_repository_git(repository)?;
+    }
+    Ok(())
+}
+
+fn remove_checked_out_worktree(
+    repository: &RepositoryWorktreePlan,
+) -> Result<(), WorktreeError> {
+    if is_git_checkout(&repository.worktree) {
+        return run_git(&repository.remove_worktree_command);
     }
     Ok(())
 }

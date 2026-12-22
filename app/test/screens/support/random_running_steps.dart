@@ -11,6 +11,7 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 
 import '../../support/random_inputs.dart';
+import '../../support/run_copies.dart';
 import '../../support/workflow_repositories.dart';
 
 const List<DeviceId> stepRunnerIds = <DeviceId>[
@@ -49,24 +50,13 @@ RunStep _scatterStep(Random random, RunStep step) {
 }
 
 Run _moveRunToJob(Run run, Task job) {
-  return Run(
+  return copyRunWith(
+    run,
     id: RunId('${job.id.value}-run'),
     taskId: job.id,
     number: run.number,
     status: run.status,
     steps: run.steps,
-    log: run.log,
-    chat: run.chat,
-    failure: run.failure,
-    link: run.link,
-    linkLostAt: run.linkLostAt,
-    agentSession: run.agentSession,
-    worktreeBranch: run.worktreeBranch,
-    startedBy: run.startedBy,
-    startedAt: run.startedAt,
-    finishedAt: run.finishedAt,
-    loopRounds: run.loopRounds,
-    notes: run.notes,
   );
 }
 

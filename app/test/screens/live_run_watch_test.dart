@@ -13,6 +13,7 @@ import 'package:agent_orchestration/shell/app_section.dart';
 
 import '../support/app_harness.dart';
 import '../support/random_inputs.dart';
+import '../support/watch_tracking_task_repository.dart';
 
 const RunId _watchedRunId = GalleryRunIds.release42;
 const List<AppRoute> _liveRunRoutes = <AppRoute>[
@@ -26,15 +27,20 @@ void main() {
   ) async {
     final Random random = seededRandom(10091);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildGalleryDependencies();
-      final FakeTaskRepository tasks =
-          dependencies.taskRepository as FakeTaskRepository;
+      final AppDependencies gallery = buildGalleryDependencies();
+      final WatchTrackingTaskRepository tasks = WatchTrackingTaskRepository(
+        stored: gallery.taskRepository,
+      );
       await tester.pumpWidget(const SizedBox.shrink());
       final AppNavigation navigation = await pumpApp(
         tester,
         size: desktopSize,
         route: const SectionRoute(AppSection.tasks),
-        dependencies: dependencies,
+        dependencies: replaceRepositories(
+          gallery,
+          taskRepository: tasks,
+          chatRepository: gallery.chatRepository,
+        ),
       );
       expect(tasks.isWatchingRun(_watchedRunId), isFalse);
 

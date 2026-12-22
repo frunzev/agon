@@ -1,91 +1,48 @@
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/tool_activity_values.dart';
+import 'package:agent_orchestration/data/models/run.dart';
 
-enum ChatAuthor implements WireNamed {
-  you('you'),
-  agent('agent'),
-  tool('tool');
+export 'package:agent_orchestration/data/models/run.dart'
+    show ChatAuthor, ChatMessage, LogLine;
 
-  ChatAuthor(this.wireName);
-
-  @override
-  final String wireName;
-
-  static ChatAuthor decode(Object? json) => decodeWireName(values, json);
+LogLine decodeLogLine(Object? json) {
+  final JsonObject fields = decodeObject(json);
+  return LogLine(
+    at: readField(fields, 'at', decodeMoment),
+    stepName: readField(fields, 'step_name', decodeText),
+    text: readField(fields, 'text', decodeText),
+    isError: readField(fields, 'is_error', decodeFlag),
+    toolActivity: readToolActivity(fields),
+  );
 }
 
-final class LogLine implements JsonEncodable {
-  const LogLine({
-    required this.at,
-    required this.stepName,
-    required this.text,
-    required this.isError,
-    required this.toolActivity,
-  });
-
-  factory LogLine.fromJson(Object? json) {
-    final JsonObject fields = decodeObject(json);
-    return LogLine(
-      at: readField(fields, 'at', decodeMoment),
-      stepName: readField(fields, 'step_name', decodeText),
-      text: readField(fields, 'text', decodeText),
-      isError: readField(fields, 'is_error', decodeFlag),
-      toolActivity: readToolActivity(fields),
-    );
-  }
-
-  final DateTime at;
-  final String stepName;
-  final String text;
-  final bool isError;
-  final ToolActivity? toolActivity;
-
-  @override
-  JsonObject toJson() {
-    return <String, Object?>{
-      'at': encodeMoment(at),
-      'step_name': stepName,
-      'text': text,
-      'is_error': isError,
-      ...writeToolActivity(toolActivity),
-    };
-  }
+JsonObject encodeLogLine(LogLine line) {
+  return <String, Object?>{
+    'at': encodeMoment(line.at),
+    'step_name': line.stepName,
+    'text': line.text,
+    'is_error': line.isError,
+    ...writeToolActivity(line.toolActivity),
+  };
 }
 
-final class ChatMessage implements JsonEncodable {
-  const ChatMessage({
-    required this.at,
-    required this.author,
-    required this.text,
-    required this.isError,
-    required this.waitingToSend,
-  });
+ChatMessage decodeChatMessage(Object? json) {
+  final JsonObject fields = decodeObject(json);
+  return ChatMessage(
+    at: readField(fields, 'at', decodeMoment),
+    author: readField(fields, 'author', ChatAuthor.decode),
+    text: readField(fields, 'text', decodeText),
+    isError: readField(fields, 'is_error', decodeFlag),
+    waitingToSend: readField(fields, 'waiting_to_send', decodeFlag),
+  );
+}
 
-  factory ChatMessage.fromJson(Object? json) {
-    final JsonObject fields = decodeObject(json);
-    return ChatMessage(
-      at: readField(fields, 'at', decodeMoment),
-      author: readField(fields, 'author', ChatAuthor.decode),
-      text: readField(fields, 'text', decodeText),
-      isError: readField(fields, 'is_error', decodeFlag),
-      waitingToSend: readField(fields, 'waiting_to_send', decodeFlag),
-    );
-  }
-
-  final DateTime at;
-  final ChatAuthor author;
-  final String text;
-  final bool isError;
-  final bool waitingToSend;
-
-  @override
-  JsonObject toJson() {
-    return <String, Object?>{
-      'at': encodeMoment(at),
-      'author': author.wireName,
-      'text': text,
-      'is_error': isError,
-      'waiting_to_send': waitingToSend,
-    };
-  }
+JsonObject encodeChatMessage(ChatMessage message) {
+  return <String, Object?>{
+    'at': encodeMoment(message.at),
+    'author': message.author.wireName,
+    'text': message.text,
+    'is_error': message.isError,
+    'waiting_to_send': message.waitingToSend,
+  };
 }

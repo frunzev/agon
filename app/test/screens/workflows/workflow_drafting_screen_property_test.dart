@@ -15,7 +15,7 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 
 import '../../support/random_inputs.dart';
-import '../../support/widget_harness.dart';
+import 'new_workflow_scene.dart';
 import 'workflow_drafting_scene.dart';
 
 const SectionRoute _workflowsRoute = SectionRoute(AppSection.workflows);
@@ -66,21 +66,18 @@ WorkflowDraft _randomDraft(Random random) {
   return WorkflowDraft(description: 'Draft ${randomText(random)}');
 }
 
-Future<void> _pumpScreen(
-  WidgetTester tester,
-  Random random,
-  WorkflowDraftingScreen screen,
-) async {
-  final double width = randomWidth(
-    random,
-    least: narrowestWidth,
-    most: widestWidth,
-  );
-  useViewSize(tester, Size(width, desktopHeight));
-  await tester.pumpWidget(
-    wrapInApp(screen, platform: platformMeantByWidth(width)),
-  );
-  await tester.pump();
+typedef _CountingDraftingScene = ({
+  AppDependencies dependencies,
+  _CountingDraftingRepository workflows,
+  WorkflowDraft draft,
+});
+
+_CountingDraftingScene _openCountingDraftingScene(Random random) {
+  final AppDependencies dependencies = buildGalleryDependencies();
+  final _CountingDraftingRepository workflows = _CountingDraftingRepository();
+  addTearDown(workflows.dispose);
+  final WorkflowDraft draft = _randomDraft(random);
+  return (dependencies: dependencies, workflows: workflows, draft: draft);
 }
 
 void main() {
@@ -171,32 +168,30 @@ void main() {
     final Random random = seededRandom(1220605);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildGalleryDependencies();
-      final _CountingDraftingRepository workflows =
-          _CountingDraftingRepository();
-      addTearDown(workflows.dispose);
-      final WorkflowDraft draft = _randomDraft(random);
+      final _CountingDraftingScene counting = _openCountingDraftingScene(
+        random,
+      );
       final AppNavigation navigation = AppNavigation(
         initialRoute: _workflowsRoute,
       );
       final int screenCount = 1 + random.nextInt(3);
 
       for (int screen = 0; screen < screenCount; screen += 1) {
-        await _pumpScreen(
+        await pumpNewWorkflowScreen(
           tester,
           random,
           WorkflowDraftingScreen(
             key: ValueKey<int>(screen),
-            draft: draft,
-            workflowRepository: workflows,
-            deviceRepository: dependencies.deviceRepository,
-            skillRepository: dependencies.skillRepository,
+            draft: counting.draft,
+            workflowRepository: counting.workflows,
+            deviceRepository: counting.dependencies.deviceRepository,
+            skillRepository: counting.dependencies.skillRepository,
             navigation: navigation,
           ),
         );
       }
 
-      expect(workflows.askedDrafts.length, screenCount);
+      expect(counting.workflows.askedDrafts.length, screenCount);
       await tester.pumpWidget(const SizedBox.shrink());
     }
   });
@@ -206,24 +201,22 @@ void main() {
     final Random random = seededRandom(1220606);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildGalleryDependencies();
-      final _CountingDraftingRepository workflows =
-          _CountingDraftingRepository();
-      addTearDown(workflows.dispose);
-      final WorkflowDraft draft = _randomDraft(random);
+      final _CountingDraftingScene counting = _openCountingDraftingScene(
+        random,
+      );
       final WorkflowDraftingScreen screen = _buildScreen(
-        draft: draft,
-        workflows: workflows,
-        dependencies: dependencies,
+        draft: counting.draft,
+        workflows: counting.workflows,
+        dependencies: counting.dependencies,
         navigation: AppNavigation(initialRoute: _workflowsRoute),
       );
       final int rebuildCount = 1 + random.nextInt(3);
 
       for (int rebuild = 0; rebuild < rebuildCount; rebuild += 1) {
-        await _pumpScreen(tester, random, screen);
+        await pumpNewWorkflowScreen(tester, random, screen);
       }
 
-      expect(workflows.askedDrafts, <WorkflowDraft>[draft]);
+      expect(counting.workflows.askedDrafts, <WorkflowDraft>[counting.draft]);
       await tester.pumpWidget(const SizedBox.shrink());
     }
   });

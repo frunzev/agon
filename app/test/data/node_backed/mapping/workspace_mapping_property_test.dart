@@ -12,15 +12,9 @@ import '../../../bridge/support/hostile_texts.dart';
 import '../../../bridge/support/node_json_primitives.dart';
 import '../../../bridge/support/node_wire_names.dart';
 import '../../../bridge/support/random_catalog_json.dart';
+import '../../../bridge/support/repeated_hostile_patterns.dart';
 import '../../../support/random_inputs.dart';
-
-List<String> _randomPatternsWithRepeats(Random random) {
-  final List<String> patterns = randomHostileTexts(random);
-  if (patterns.isNotEmpty && random.nextBool()) {
-    patterns.add(pickOne(random, patterns));
-  }
-  return patterns;
-}
+import '../support/random_mapped_repositories.dart';
 
 node.Workspace _randomHostileWorkspace(Random random) {
   return node.Workspace.fromJson(<String, Object?>{
@@ -28,7 +22,7 @@ node.Workspace _randomHostileWorkspace(Random random) {
     'name': randomHostileText(random),
     'app_server_address': randomHostileText(random),
     'protected_files': <String, Object?>{
-      'patterns': _randomPatternsWithRepeats(random),
+      'patterns': randomHostilePatternsWithRepeats(random),
     },
   });
 }
@@ -79,46 +73,19 @@ void main() {
       });
       final Workspace workspace = mapWorkspaceFromNode(wire);
 
-      expect(
-        mapApprovalPolicyToNode(workspace.approvalPolicy).wireName,
-        policyName,
-      );
-    }
-  });
-
-  test('test_map_agent_access_from_node_property_keeps_access_name', () {
-    for (final node.AgentAccess wire in node.AgentAccess.values) {
-      expect(mapAgentAccessFromNode(wire).name, wire.name);
+      expect(workspace.approvalPolicy.wireName, policyName);
     }
   });
 
   test('test_map_agent_access_from_node_property_repository_access', () {
     final Random random = seededRandom(74503);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final node.Repository wire = node.Repository.fromJson(
-        randomRepositoryJson(random),
-      );
-      final Repository repository = mapRepositoryFromNode(wire);
+      final (:node.Repository wire, :Repository repository) =
+          mapRandomWireRepository(random);
 
-      expect(repository.agentAccess, mapAgentAccessFromNode(wire.agentAccess));
+      expect(repository.agentAccess, wire.agentAccess);
       expect(repository.agentAccess.name, wire.agentAccess.name);
     }
-  });
-
-  test('test_map_agent_access_to_node_property_model_round_trips', () {
-    for (final AgentAccess access in AgentAccess.values) {
-      expect(mapAgentAccessFromNode(mapAgentAccessToNode(access)), access);
-    }
-  });
-
-  test('test_map_agent_access_to_node_property_covers_rust_wire_names', () {
-    final List<String> wireNames = <String>[
-      for (final AgentAccess access in AgentAccess.values)
-        mapAgentAccessToNode(access).wireName,
-    ];
-
-    expect(wireNames.toSet(), nodeAgentAccesses.toSet());
-    expect(wireNames.length, nodeAgentAccesses.length);
   });
 
   test('test_map_repository_from_node_property_keeps_hostile_texts', () {

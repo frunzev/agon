@@ -10,6 +10,7 @@ import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/task_inputs.dart';
+import 'support/unique_task_id_checks.dart';
 
 const String _typePrefix = 'test_fake_task_repository';
 
@@ -187,11 +188,7 @@ void main() {
       }
       await repository.createTask(randomSeededTask(random, 0).toDraft());
 
-      final List<Task> everything = repository.listTasksAndJobs();
-      final Set<TaskId> ids = <TaskId>{
-        for (final Task task in everything) task.id,
-      };
-      expect(ids.length, everything.length);
+      expectTaskIdsAreUnique(repository);
     }
   });
 }

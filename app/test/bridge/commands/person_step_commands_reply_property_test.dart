@@ -15,6 +15,7 @@ import '../support/hostile_texts.dart';
 import '../support/random_branching_json.dart';
 import '../support/random_run_json.dart';
 import '../support/wire_contract_checks.dart';
+import '../support/wire_encoded_model.dart';
 import '../support/wire_json_edits.dart';
 
 const int _firstSeed = 5918000;
@@ -59,7 +60,7 @@ const WireFields _runFields = WireFields(
     'worktree_branch',
     'finished_at',
   ],
-  defaultedListFields: <String>['loop_rounds', 'notes'],
+  defaultedListFields: <String>['notes'],
 );
 
 AnswerPersonStepCommand _randomAnswerCommand(Random random) {
@@ -71,7 +72,10 @@ AnswerPersonStepCommand _randomAnswerCommand(Random random) {
 }
 
 JsonEncodable _decodeAnswerReply(Object? replyJson) {
-  return _anyAnswerCommand.decodeReply(replyJson);
+  return WireEncodedModel<Run>(
+    model: _anyAnswerCommand.decodeReply(replyJson),
+    encodeModel: encodeRun,
+  );
 }
 
 JsonEncodable _decodeOneListedStep(Object? stepJson) {
@@ -200,7 +204,7 @@ void main() {
       final Run run = _randomAnswerCommand(random)
           .decodeReply(rereadThroughWire(runJson));
 
-      expect(rereadThroughWire(run.toJson()), equals(runJson));
+      expect(rereadThroughWire(encodeRun(run)), equals(runJson));
       expect(run.id.value, runJson['id']);
     }
   });

@@ -3,11 +3,10 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::pairing_desk::{
-    BareDevice, LocalAppServer, NO_PEER_ENDPOINT, PUBLISH_CASES,
-    PairingAction, cancel_pairing, fail, pairing_actions, peer_relay_choices,
-    read_reply_problem, start_pairing,
+    NO_PEER_ENDPOINT, PUBLISH_CASES, PairingAction, cancel_pairing,
+    pairing_actions, peer_relay_choices, read_reply_problem,
 };
-use crate::pairing_sequences::observe_pairing_actions;
+use crate::served_device::{ServedDevice, observe_served_device};
 
 const LARGEST_START_COUNT: usize = 3;
 
@@ -18,13 +17,8 @@ proptest! {
     fn test_start_pairing_property_a_failed_publish_is_named_in_the_reply(
         actions in pairing_actions(),
     ) {
-        let server = LocalAppServer::start().map_err(fail)?;
-        let device =
-            BareDevice::open_with_account(&server, PeerRelayChoice::Default)
-                .map_err(fail)?;
-
         let observations =
-            observe_pairing_actions(&device, &actions).map_err(fail)?;
+            observe_served_device(PeerRelayChoice::Default, &actions)?;
 
         for observation in &observations {
             if let Some(session) = &observation.started_session {
@@ -40,13 +34,8 @@ proptest! {
     fn test_announce_code_property_a_failed_publish_shows_in_the_status(
         actions in pairing_actions(),
     ) {
-        let server = LocalAppServer::start().map_err(fail)?;
-        let device =
-            BareDevice::open_with_account(&server, PeerRelayChoice::Default)
-                .map_err(fail)?;
-
         let observations =
-            observe_pairing_actions(&device, &actions).map_err(fail)?;
+            observe_served_device(PeerRelayChoice::Default, &actions)?;
 
         for observation in &observations {
             if matches!(observation.action, PairingAction::Start) {
@@ -63,12 +52,7 @@ proptest! {
         peer_relay in peer_relay_choices(),
         actions in pairing_actions(),
     ) {
-        let server = LocalAppServer::start().map_err(fail)?;
-        let device = BareDevice::open_with_account(&server, peer_relay)
-            .map_err(fail)?;
-
-        let observations =
-            observe_pairing_actions(&device, &actions).map_err(fail)?;
+        let observations = observe_served_device(peer_relay, &actions)?;
 
         for observation in &observations {
             if let Some(session) = &observation.started_session {
@@ -85,12 +69,7 @@ proptest! {
         peer_relay in peer_relay_choices(),
         actions in pairing_actions(),
     ) {
-        let server = LocalAppServer::start().map_err(fail)?;
-        let device = BareDevice::open_with_account(&server, peer_relay)
-            .map_err(fail)?;
-
-        let observations =
-            observe_pairing_actions(&device, &actions).map_err(fail)?;
+        let observations = observe_served_device(peer_relay, &actions)?;
 
         let mut is_code_showing = false;
         for observation in &observations {
@@ -124,13 +103,11 @@ proptest! {
         peer_relay in peer_relay_choices(),
         start_count in 1..=LARGEST_START_COUNT,
     ) {
-        let server = LocalAppServer::start().map_err(fail)?;
-        let device = BareDevice::open_with_account(&server, peer_relay)
-            .map_err(fail)?;
+        let served = ServedDevice::open(peer_relay)?;
 
         for _ in 0..start_count {
-            let session = start_pairing(&device).map_err(fail)?;
-            let cancelled = cancel_pairing(&device, &session);
+            let session = served.start_session()?;
+            let cancelled = cancel_pairing(&served.device, &session);
 
             prop_assert_eq!(cancelled, Ok(Value::Null));
         }

@@ -45,17 +45,19 @@ ModelFieldValues _randomTaskFields(Random random) {
 }
 
 Task _buildTask(ModelFieldValues fieldValues) {
-  return Task(
+  return Task.fromDraft(
     id: fieldValues[0]! as TaskId,
-    title: fieldValues[1]! as String,
-    details: fieldValues[2]! as String,
-    projectId: fieldValues[3]! as ProjectId,
-    doer: fieldValues[4]! as TaskDoer,
-    runsOn: fieldValues[5]! as RunnerTarget,
-    agentPlace: fieldValues[6]! as AgentPlace,
-    skills: fieldValues[_skillsField]! as List<SkillId>,
-    usesAutomaticSkills: fieldValues[8]! as bool,
-    approvalPolicy: fieldValues[9] as ApprovalPolicy?,
+    draft: TaskDraft(
+      title: fieldValues[1]! as String,
+      details: fieldValues[2]! as String,
+      projectId: fieldValues[3]! as ProjectId,
+      doer: fieldValues[4]! as TaskDoer,
+      runsOn: fieldValues[5]! as RunnerTarget,
+      agentPlace: fieldValues[6]! as AgentPlace,
+      skills: fieldValues[_skillsField]! as List<SkillId>,
+      usesAutomaticSkills: fieldValues[8]! as bool,
+      approvalPolicy: fieldValues[9] as ApprovalPolicy?,
+    ),
     schedule: fieldValues[10] as Schedule?,
     status: fieldValues[11]! as TaskStatus,
     createdAt: fieldValues[12]! as DateTime,

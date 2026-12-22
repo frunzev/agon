@@ -9,6 +9,7 @@ import 'package:agent_orchestration/screens/new_items/new_item_texts.dart';
 import '../../support/random_inputs.dart';
 import '../support/random_page_windows.dart';
 import 'change_request_composer_steps.dart';
+import 'support/composer_pages.dart';
 
 Widget _twoComposers({
   required List<String> firstSent,
@@ -96,13 +97,7 @@ void main() {
     final Random random = seededRandom(1020903);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await pumpPageInRandomWindow(
-        tester,
-        random: random,
-        page: buildComposerPage(
-          ChangeRequestComposer(example: 'Example', onSend: <String>[].add),
-        ),
-      );
+      await pumpComposerIgnoringSends(tester, random, example: 'Example');
       await tester.showKeyboard(find.byType(TextField));
       await typeChangeNote(tester, randomChangeNote(random));
 

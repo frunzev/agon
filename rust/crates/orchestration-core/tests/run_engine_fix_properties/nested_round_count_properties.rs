@@ -1,8 +1,10 @@
 use orchestration_core::run::{LoopRounds, Run};
 use orchestration_core::workflow::Workflow;
-use proptest::collection::vec;
 use proptest::prelude::*;
 
+use crate::core_rules_properties::loop_round_support::{
+    ExtraLoopShape, extra_loop_rounds,
+};
 use crate::core_rules_properties::loop_support::{
     FORWARD_OUTCOME, LOOP_OUTCOME, count_loop_rounds, step_name,
 };
@@ -12,7 +14,11 @@ use crate::run_engine_fix_properties::nested_loop_support::{
     same_target_plan,
 };
 
-const MOST_UNKNOWN_LOOPS: usize = 3;
+const UNKNOWN_LOOPS: ExtraLoopShape = ExtraLoopShape {
+    source_pattern: "unknown-[a-z]{1,4}",
+    target_pattern: "[a-z]{1,4}",
+    round_ceiling: 9,
+};
 
 #[derive(Clone, Copy, Debug)]
 struct SeededCounts {
@@ -27,20 +33,6 @@ fn seeded_plan() -> impl Strategy<Value = (NestedPlan, SeededCounts)> {
         (Just(plan), (inner, outer)).prop_map(|(plan, (inner, outer))| {
             (plan, SeededCounts { inner, outer })
         })
-    })
-}
-
-fn unknown_loop_rounds() -> impl Strategy<Value = Vec<LoopRounds>> {
-    vec(
-        ("unknown-[a-z]{1,4}", "[a-z]{1,4}", 0_u32..9),
-        0..MOST_UNKNOWN_LOOPS,
-    )
-    .prop_map(|entries| {
-        let mut loop_rounds = Vec::new();
-        for (from, to, rounds) in entries {
-            loop_rounds.push(LoopRounds { from, to, rounds });
-        }
-        loop_rounds
     })
 }
 
@@ -82,6 +74,16 @@ fn take_loop_from(
     finish_step(&advanced, workflow, &step_name(source), Some(LOOP_OUTCOME))
 }
 
+fn loop_once_from_seed(
+    plan: NestedPlan,
+    counts: SeededCounts,
+    source: u128,
+) -> (Workflow, Run) {
+    let (workflow, run) = seeded_run(plan, counts, &[]);
+    let looped = take_loop_from(plan, &workflow, &run, source);
+    (workflow, looped)
+}
+
 fn count_span(run: &Run, span: LoopSpan) -> u32 {
     let (from, to) = loop_names(span);
     count_loop_rounds(run, &from, &to)
@@ -92,9 +94,7 @@ proptest! {
     fn test_is_nested_loop_property_an_outer_round_forgets_the_inner_count(
         (plan, counts) in seeded_plan(),
     ) {
-        let (workflow, run) = seeded_run(plan, counts, &[]);
-
-        let looped = take_loop_from(plan, &workflow, &run, plan.outer.source);
+        let (_, looped) = loop_once_from_seed(plan, counts, plan.outer.source);
 
         prop_assert_eq!(count_span(&looped, plan.inner), 0);
         prop_assert_eq!(count_span(&looped, plan.outer), counts.outer + 1);
@@ -104,9 +104,7 @@ proptest! {
     fn test_is_nested_loop_property_an_inner_round_keeps_the_outer_count(
         (plan, counts) in seeded_plan(),
     ) {
-        let (workflow, run) = seeded_run(plan, counts, &[]);
-
-        let looped = take_loop_from(plan, &workflow, &run, plan.inner.source);
+        let (_, looped) = loop_once_from_seed(plan, counts, plan.inner.source);
 
         prop_assert_eq!(count_span(&looped, plan.outer), counts.outer);
         prop_assert_eq!(count_span(&looped, plan.inner), counts.inner + 1);
@@ -116,10 +114,9 @@ proptest! {
     fn test_is_nested_loop_property_the_taken_loop_keeps_counting(
         (plan, counts) in seeded_plan(),
     ) {
-        let (workflow, run) = seeded_run(plan, counts, &[]);
-
-        let looped = take_loop_from(plan, &workflow, &run, plan.outer.source);
         let outer_source = plan.outer.source;
+        let (workflow, looped) =
+            loop_once_from_seed(plan, counts, outer_source);
         let again = take_loop_from(plan, &workflow, &looped, outer_source);
 
         let expected = (counts.outer + 2).min(plan.outer.round_limit);
@@ -129,7 +126,7 @@ proptest! {
     #[test]
     fn test_forget_nested_loop_rounds_property_keeps_unknown_loops_in_order(
         (plan, counts) in seeded_plan(),
-        unknown in unknown_loop_rounds(),
+        unknown in extra_loop_rounds(UNKNOWN_LOOPS),
         is_outer_taken in any::<bool>(),
     ) {
         let (workflow, run) = seeded_run(plan, counts, &unknown);
@@ -171,9 +168,7 @@ proptest! {
     fn test_forget_nested_loop_rounds_property_drops_the_inner_entry(
         (plan, counts) in seeded_plan(),
     ) {
-        let (workflow, run) = seeded_run(plan, counts, &[]);
-
-        let looped = take_loop_from(plan, &workflow, &run, plan.outer.source);
+        let (_, looped) = loop_once_from_seed(plan, counts, plan.outer.source);
 
         let (from, to) = loop_names(plan.inner);
         let has_inner_entry = looped

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +8,7 @@ import 'package:agent_orchestration/data/node_backed.dart';
 import '../../bridge/support/scripted_node_transport.dart';
 import '../../support/random_inputs.dart';
 import '../../support/sample_folder_paths.dart';
+import 'support/recording_folder_nodes.dart';
 import 'support/simulated_node_replies.dart';
 
 const List<String> _branches = <String>['main', 'master', 'dev-2'];
@@ -26,21 +26,17 @@ void main() {
       final String address = 'local:3f2a9c:$path';
       final String branch = pickOne(random, _branches);
       final bool hasStartedGit = random.nextBool();
-      final List<Object?> sentCommands = <Object?>[];
-      final NodeBackedDeviceRepository repository = NodeBackedDeviceRepository(
-        channel: buildSimulatedChannel((String inputJson) {
-          sentCommands.add(jsonDecode(inputJson));
-          return encodeSuccessReply(<String, Object?>{
-            'address': address,
-            'default_branch': branch,
-            'has_started_git': hasStartedGit,
-          });
-        }),
+      final RecordingFolderNode folderNode = RecordingFolderNode(
+        address: address,
+        defaultBranch: branch,
+        hasStartedGit: hasStartedGit,
       );
+      final NodeBackedDeviceRepository repository = folderNode
+          .buildDeviceRepository();
 
       final CheckedFolder checked = await repository.checkLocalFolder(path);
 
-      expect(sentCommands, <Object?>[
+      expect(folderNode.sentCommands, <Object?>[
         <String, Object?>{'command': 'check_local_folder', 'path': path},
       ]);
       expect(checked.repository.address, address);

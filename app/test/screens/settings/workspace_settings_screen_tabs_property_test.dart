@@ -19,6 +19,7 @@ import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import '../../support/recording_runner_presence.dart';
 import 'support/settings_screen_harness.dart';
+import 'support/settings_screen_steps.dart';
 import 'support/start_at_login_harness.dart';
 
 const String _removeLabel = 'Remove';
@@ -155,13 +156,7 @@ void main() {
   ) async {
     final Random random = seededRandom(311065);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await pumpSettingsScreen(
-        tester,
-        size: randomWindowSize(random),
-        dependencies: buildGalleryDependencies(),
-      );
-      final SettingsTab tab = pickOne(random, SettingsTab.values);
-      await selectSettingsTab(tester, tab);
+      final SettingsTab tab = await pumpSettingsOnRandomTab(tester, random);
       final List<Type> shownOnce = _listShownSectionTypes();
 
       await selectSettingsTab(tester, tab);
@@ -202,14 +197,7 @@ void main() {
   ) async {
     final Random random = seededRandom(311067);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await pumpSettingsScreen(
-        tester,
-        size: randomWindowSize(random),
-        dependencies: buildGalleryDependencies(),
-      );
-      final SettingsTab tab = pickOne(random, SettingsTab.values);
-
-      await selectSettingsTab(tester, tab);
+      final SettingsTab tab = await pumpSettingsOnRandomTab(tester, random);
 
       expect(_listShownSectionTypes(), <Type>[sectionTypeOfTab(tab)]);
     }
@@ -220,17 +208,9 @@ void main() {
     (WidgetTester tester) async {
       final Random random = seededRandom(311068);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final AppDependencies dependencies = buildGalleryDependencies();
-        final List<Workspace> workspaces = await createRandomWorkspaces(
-          random,
-          dependencies,
-        );
-        final Workspace chosen = pickOne(random, workspaces);
-        await dependencies.workspaceRepository.switchWorkspace(chosen.id);
-        await pumpSettingsScreen(
+        final Workspace chosen = await pumpSettingsOnRandomWorkspace(
           tester,
-          size: randomWindowSize(random),
-          dependencies: dependencies,
+          random,
         );
 
         await selectSettingsTab(tester, SettingsTab.protectedFiles);

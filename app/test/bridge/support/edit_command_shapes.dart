@@ -8,6 +8,7 @@ import 'package:agent_orchestration/bridge/commands/task_commands.dart';
 
 import '../../support/random_inputs.dart';
 import 'command_shape.dart';
+import 'model_reply_encoders.dart';
 import 'node_json_primitives.dart';
 import 'random_catalog_json.dart';
 import 'random_live_json.dart';
@@ -22,14 +23,14 @@ const List<CommandShape> editCommandShapes = <CommandShape>[
     argumentFields: <String>{'task_id', 'task'},
     buildCommand: _buildUpdateTask,
     buildReplyJson: randomTaskJson,
-    encodeReply: encodeValueReply,
+    encodeReply: encodeTaskReply,
   ),
   CommandShape(
     commandName: 'update_job',
     argumentFields: <String>{'task_id', 'task', 'schedule'},
     buildCommand: _buildUpdateJob,
     buildReplyJson: randomTaskJson,
-    encodeReply: encodeValueReply,
+    encodeReply: encodeTaskReply,
   ),
   CommandShape(
     commandName: 'remove_repository',
@@ -65,7 +66,7 @@ NodeCommand<Object?> _buildUpdateJob(Random random) {
   return UpdateJobCommand(
     taskId: randomTaskId(random),
     task: randomTaskArguments(random),
-    schedule: Schedule.fromJson(randomScheduleJson(random)),
+    schedule: decodeSchedule(randomScheduleJson(random)),
   );
 }
 

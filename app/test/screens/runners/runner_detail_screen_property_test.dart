@@ -44,10 +44,15 @@ String _describeExpectedSummary(RunnerDetailPage page) {
   );
 }
 
+AppNavigation _openDevicesNavigation() {
+  return AppNavigation(initialRoute: const SectionRoute(AppSection.devices));
+}
+
 RunnerDetailScreen _buildScreen(
   AppDependencies dependencies,
-  DeviceId deviceId,
-) {
+  DeviceId deviceId, {
+  required AppNavigation navigation,
+}) {
   return RunnerDetailScreen(
     deviceId: deviceId,
     runnerRepository: dependencies.runnerRepository,
@@ -58,9 +63,7 @@ RunnerDetailScreen _buildScreen(
     jobRepository: dependencies.jobRepository,
     workflowRepository: dependencies.workflowRepository,
     clock: dependencies.clock,
-    navigation: AppNavigation(
-      initialRoute: const SectionRoute(AppSection.devices),
-    ),
+    navigation: navigation,
     runnerPresence: null,
   );
 }
@@ -71,22 +74,12 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final AppDependencies dependencies = buildGalleryDependencies();
-      final AppNavigation navigation = AppNavigation(
-        initialRoute: const SectionRoute(AppSection.devices),
-      );
+      final AppNavigation navigation = _openDevicesNavigation();
 
-      final RunnerDetailScreen screen = RunnerDetailScreen(
-        deviceId: pickOne(random, runnerPageDeviceIds),
-        runnerRepository: dependencies.runnerRepository,
-        agentLoginRepository: dependencies.agentLoginRepository,
-        deviceRepository: dependencies.deviceRepository,
-        workspaceRepository: dependencies.workspaceRepository,
-        taskRepository: dependencies.taskRepository,
-        jobRepository: dependencies.jobRepository,
-        workflowRepository: dependencies.workflowRepository,
-        clock: dependencies.clock,
+      final RunnerDetailScreen screen = _buildScreen(
+        dependencies,
+        pickOne(random, runnerPageDeviceIds),
         navigation: navigation,
-        runnerPresence: null,
       );
 
       expect(screen.runnerRepository, same(dependencies.runnerRepository));
@@ -102,7 +95,11 @@ void main() {
     final AppDependencies dependencies = buildGalleryDependencies();
 
     for (final DeviceId deviceId in runnerPageDeviceIds) {
-      final RunnerDetailScreen screen = _buildScreen(dependencies, deviceId);
+      final RunnerDetailScreen screen = _buildScreen(
+        dependencies,
+        deviceId,
+        navigation: _openDevicesNavigation(),
+      );
 
       expect(screen.deviceId, deviceId);
       expect(screen.key, isNull);
@@ -116,7 +113,11 @@ void main() {
     final List<Runner> before = runners.listRunners();
 
     for (final DeviceId deviceId in runnerPageDeviceIds) {
-      final RunnerDetailScreen screen = _buildScreen(dependencies, deviceId);
+      final RunnerDetailScreen screen = _buildScreen(
+        dependencies,
+        deviceId,
+        navigation: _openDevicesNavigation(),
+      );
 
       expect(screen.navigation.currentRoute, isA<SectionRoute>());
       expect(runners.listRunners(), before);

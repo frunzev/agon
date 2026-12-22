@@ -5,11 +5,10 @@ import 'package:agent_orchestration/bridge/codecs/approval_values.dart'
 import 'package:agent_orchestration/bridge/codecs/repository_file_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
-import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
-    as node;
 import 'package:agent_orchestration/presentation/kept_branch_text.dart';
 
 import '../support/form_finders.dart';
+import 'support/push_approval_stacks.dart';
 import 'support/real_stack.dart';
 import 'support/runner_device.dart';
 import 'support/stack_approvals.dart';
@@ -51,24 +50,9 @@ void main() {
   testWidgets(
     'test_not_pushed_property_a_denied_push_points_at_the_kept_branch',
     (WidgetTester tester) async {
-      final RealStack stack = await RealStack.openWithAccount(tester);
-      final RunnerDevice runner = await pairRunnerWithProject(
-        tester,
-        stack: stack,
-        agentAccess: node.AgentAccess.pushAfterApproval,
-      );
-      await askBeforeCommandsInHomeWorkspace(tester, stack: stack);
-      await startNewTaskNow(
-        tester,
-        title: _taskTitle,
-        details: 'Commit it and push the branch.',
-      );
-      await waitUntilRunStatus(
-        tester,
-        stack: stack,
-        title: _taskTitle,
-        status: node.RunStatus.waitingForApproval,
-      );
+      final (:RealStack stack, :RunnerDevice runner) =
+          await openStackAskingBeforePushes(tester);
+      await startPublishingTask(tester, stack: stack, title: _taskTitle);
       await _denyThePush(tester, stack);
       await waitUntilRunStatus(
         tester,

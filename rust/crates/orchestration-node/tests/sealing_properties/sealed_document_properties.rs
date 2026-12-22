@@ -46,6 +46,21 @@ fn workflow_with_person_steps(agent_tasks: &[String]) -> Workflow {
     workflow
 }
 
+fn check_document_opens_to_plain(
+    workflow: &Workflow,
+) -> Result<(), TestCaseError> {
+    let (workspace_key, keyring) =
+        sample_keyring(workspace_number(12)).map_err(fail)?;
+    let sealed = seal_workflow(&workspace_key, workflow).map_err(fail)?;
+    let sealed_document = render_workflow_document(&sealed);
+
+    let opened_document =
+        open_sealed_document(&keyring, &sealed_document).map_err(fail)?;
+
+    prop_assert_eq!(opened_document, render_workflow_document(workflow));
+    Ok(())
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(SEALING_CASES))]
 
@@ -53,16 +68,9 @@ proptest! {
     fn test_open_sealed_document_property_opens_to_the_plain_document(
         agent_tasks in hostile_texts_strategy(),
     ) {
-        let (workspace_key, keyring) =
-            sample_keyring(workspace_number(12)).map_err(fail)?;
         let workflow = workflow_with_person_steps(&agent_tasks);
-        let sealed = seal_workflow(&workspace_key, &workflow).map_err(fail)?;
-        let sealed_document = render_workflow_document(&sealed);
 
-        let opened_document =
-            open_sealed_document(&keyring, &sealed_document).map_err(fail)?;
-
-        prop_assert_eq!(opened_document, render_workflow_document(&workflow));
+        check_document_opens_to_plain(&workflow)?;
     }
 
     #[test]
@@ -70,17 +78,10 @@ proptest! {
         agent_tasks in hostile_texts_strategy(),
         runner_text in hostile_text_strategy(),
     ) {
-        let (workspace_key, keyring) =
-            sample_keyring(workspace_number(12)).map_err(fail)?;
         let workflow =
             workflow_with_hostile_runners(&agent_tasks, &runner_text);
-        let sealed = seal_workflow(&workspace_key, &workflow).map_err(fail)?;
-        let sealed_document = render_workflow_document(&sealed);
 
-        let opened_document =
-            open_sealed_document(&keyring, &sealed_document).map_err(fail)?;
-
-        prop_assert_eq!(opened_document, render_workflow_document(&workflow));
+        check_document_opens_to_plain(&workflow)?;
     }
 
     #[test]

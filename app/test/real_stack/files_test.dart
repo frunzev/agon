@@ -11,9 +11,11 @@ import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
 import 'package:agent_orchestration/screens/files/path_breadcrumb.dart';
 
 import '../support/form_finders.dart';
+import 'support/local_project_files.dart';
 import 'support/real_stack.dart';
 import 'support/runner_device.dart';
 import 'support/stack_files.dart';
+import 'support/stack_folders.dart';
 import 'support/stack_navigation.dart';
 import 'support/stack_waiting.dart';
 import 'support/task_steps.dart';
@@ -33,30 +35,10 @@ const String _iconDimensions = '2 × 3';
 const String _agentChangeName = 'CHANGES.md';
 const String _defaultBranch = 'main';
 const String _workFolderName = 'browse-work';
-const List<String> _gitTestSettings = <String>[
-  '-c',
-  'user.name=Real Stack Test',
-  '-c',
-  'user.email=real-stack@example.com',
-  '-c',
-  'commit.gpgsign=false',
-  '-c',
-  'core.hooksPath=/dev/null',
-];
-
-Future<void> _runGit(Directory directory, List<String> arguments) async {
-  final ProcessResult outcome = await Process.run('git', <String>[
-    ..._gitTestSettings,
-    ...arguments,
-  ], workingDirectory: directory.path);
-  if (outcome.exitCode != 0) {
-    throw StateError('git ${arguments.first} failed: ${outcome.stderr}');
-  }
-}
 
 Future<void> _addFilesToBrowse(Directory origin) async {
   final Directory work = Directory('${origin.parent.path}/$_workFolderName');
-  await _runGit(origin.parent, <String>[
+  await runTestGit(origin.parent, <String>[
     'clone',
     '--quiet',
     origin.path,
@@ -68,9 +50,14 @@ Future<void> _addFilesToBrowse(Directory origin) async {
   File('${work.path}/$_assetsFolder/$_iconName')
     ..createSync(recursive: true)
     ..writeAsBytesSync(base64Decode(_iconBase64));
-  await _runGit(work, <String>['add', '--all']);
-  await _runGit(work, <String>['commit', '--quiet', '-m', 'Add the app']);
-  await _runGit(work, <String>['push', '--quiet', 'origin', _defaultBranch]);
+  await runTestGit(work, <String>['add', '--all']);
+  await runTestGit(work, <String>['commit', '--quiet', '-m', 'Add the app']);
+  await runTestGit(work, <String>[
+    'push',
+    '--quiet',
+    'origin',
+    _defaultBranch,
+  ]);
 }
 
 Future<String?> _readTaskBranch(RealStack stack) async {
@@ -145,17 +132,7 @@ void main() {
       );
       final String taskBranch = await _waitForTaskBranch(tester, stack);
 
-      await openRailSection(tester, label: 'Projects', pageTitle: 'Projects');
-      await tapAndWait(
-        tester,
-        find.text(localProjectName),
-        expected: findPageTitle(localProjectName),
-      );
-      await tapAndWait(
-        tester,
-        find.text('Browse files'),
-        expected: findPageTitle('Files'),
-      );
+      await openLocalProjectFiles(tester);
       await waitUntilShown(
         tester,
         find.textContaining(runnerDeviceName, findRichText: true),

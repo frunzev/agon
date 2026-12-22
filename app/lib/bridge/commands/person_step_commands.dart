@@ -44,5 +44,5 @@ final class AnswerPersonStepCommand implements NodeCommand<Run> {
   }
 
   @override
-  Run decodeReply(Object? okValue) => Run.fromJson(okValue);
+  Run decodeReply(Object? okValue) => decodeRun(okValue);
 }

@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/connection_rules.dart';
 
+import '../../support/picked_branching_connections.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
 
@@ -49,6 +50,25 @@ int? _findLoopIndex(Workflow workflow) {
   return null;
 }
 
+typedef _WorkflowWithLoop = ({
+  Workflow workflow,
+  int loopIndex,
+  AgentConnection loop,
+});
+
+_WorkflowWithLoop? _randomWorkflowWithLoop(Random random) {
+  final Workflow workflow = randomBranchingWorkflow(random);
+  final int? loopIndex = _findLoopIndex(workflow);
+  if (loopIndex == null) {
+    return null;
+  }
+  return (
+    workflow: workflow,
+    loopIndex: loopIndex,
+    loop: workflow.connections[loopIndex],
+  );
+}
+
 void main() {
   test('test_is_well_formed_outcome_property_matches_the_backend_rule', () {
     final Random random = seededRandom(9701);
@@ -69,22 +89,23 @@ void main() {
     final Random random = seededRandom(9702);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-      if (workflow.connections.isEmpty) {
+      final PickedBranchingConnection? picked = pickRandomBranchingConnection(
+        random,
+      );
+      if (picked == null) {
         continue;
       }
-      final AgentConnection connection = pickOne(random, workflow.connections);
       final String outcome = pickOne(random, sampleOutcomes);
-      final bool isTakenElsewhere = workflow.connections.any(
+      final bool isTakenElsewhere = picked.workflow.connections.any(
         (AgentConnection other) =>
-            other.from == connection.from &&
-            !other.joinsSameSteps(connection) &&
+            other.from == picked.connection.from &&
+            !other.joinsSameSteps(picked.connection) &&
             other.condition == outcome,
       );
 
       final String? problem = describeOutcomeProblem(
-        workflow: workflow,
-        connection: connection,
+        workflow: picked.workflow,
+        connection: picked.connection,
         outcome: outcome,
       );
 
@@ -106,23 +127,21 @@ void main() {
     final Random random = seededRandom(9704);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-      final int? loopIndex = _findLoopIndex(workflow);
-      if (loopIndex == null) {
+      final _WorkflowWithLoop? picked = _randomWorkflowWithLoop(random);
+      if (picked == null) {
         continue;
       }
-      final AgentConnection loop = workflow.connections[loopIndex];
       final List<AgentConnection> brokenLoops = <AgentConnection>[
-        loop.withCondition(null),
-        loop.withRoundLimit(0),
-        loop.withRoundLimit(11 + random.nextInt(5)),
-        loop.withRoundLimit(null),
-        loop.withCondition('Not Valid '),
+        picked.loop.withCondition(null),
+        picked.loop.withRoundLimit(0),
+        picked.loop.withRoundLimit(11 + random.nextInt(5)),
+        picked.loop.withRoundLimit(null),
+        picked.loop.withCondition('Not Valid '),
       ];
       final AgentConnection broken = pickOne(random, brokenLoops);
 
       final String? problem = describeConnectionsProblem(
-        _replaceConnectionAt(workflow, loopIndex, broken),
+        _replaceConnectionAt(picked.workflow, picked.loopIndex, broken),
       );
 
       expect(problem, isNotNull);
@@ -133,24 +152,22 @@ void main() {
     final Random random = seededRandom(9705);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-      final int? loopIndex = _findLoopIndex(workflow);
-      if (loopIndex == null) {
+      final _WorkflowWithLoop? picked = _randomWorkflowWithLoop(random);
+      if (picked == null) {
         continue;
       }
-      final AgentConnection loop = workflow.connections[loopIndex];
       final List<AgentConnection> withoutLoop = <AgentConnection>[
-        for (final AgentConnection connection in workflow.connections)
-          if (connection != loop && !connection.isLoop) connection,
+        for (final AgentConnection connection in picked.workflow.connections)
+          if (connection != picked.loop && !connection.isLoop) connection,
       ];
       final AgentConnection forwardLoop = AgentConnection(
-        from: loop.to,
-        to: loop.from,
+        from: picked.loop.to,
+        to: picked.loop.from,
         condition: 'onward',
         roundLimit: 2,
       );
-      final Workflow broken = workflow.withGraph(
-        agents: workflow.agents,
+      final Workflow broken = picked.workflow.withGraph(
+        agents: picked.workflow.agents,
         connections: <AgentConnection>[
           for (final AgentConnection connection in withoutLoop)
             if (!connection.joinsSameSteps(forwardLoop)) connection,

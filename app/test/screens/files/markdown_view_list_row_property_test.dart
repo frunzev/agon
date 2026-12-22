@@ -7,6 +7,7 @@ import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
 import 'markdown_nesting_inputs.dart';
 import 'markdown_view_inputs.dart';
+import 'support/random_nested_lists.dart';
 
 void main() {
   testWidgets('test_build_list_row_property_shallow_markers_sit_beside_'
@@ -14,16 +15,14 @@ void main() {
     final Random random = seededRandom(105707);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final int depth = 1 + random.nextInt(deepestIndentedLevel);
-      final List<String> markers = randomListMarkers(random, depth);
-
-      await pumpMarkdown(
-        tester,
+      final List<String> markers = randomListMarkersUpTo(
         random,
-        nestMarkdownList(markers, isLoose: false),
+        deepestIndentedLevel,
       );
 
-      for (int level = 0; level < depth; level += 1) {
+      await pumpTightMarkdownList(tester, random, markers);
+
+      for (int level = 0; level < markers.length; level += 1) {
         final Rect item = tester.getRect(findNestedItem(level));
         final Rect marker = tester.getRect(
           findShownMarkdownText(describeShownMarker(markers[level]))
@@ -63,15 +62,11 @@ void main() {
     final Random random = seededRandom(105709);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final int depth = 1 + random.nextInt(deepestNesting);
-      final String text = nestMarkdownList(
-        randomListMarkers(random, depth),
-        isLoose: random.nextBool(),
-      );
+      final RandomNestedList nested = randomNestedList(random);
 
-      await pumpMarkdownAtNarrowestWidth(tester, text);
+      await pumpMarkdownAtNarrowestWidth(tester, nested.text);
 
-      for (int level = 0; level < depth; level += 1) {
+      for (int level = 0; level < nested.depth; level += 1) {
         final Rect item = tester.getRect(findNestedItem(level));
         expect(item.right, lessThanOrEqualTo(narrowestWidth + 0.01));
         expect(item.width, greaterThan(0));
@@ -84,16 +79,15 @@ void main() {
     final Random random = seededRandom(105710);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final int depth = deepestIndentedLevel + 1 + random.nextInt(8);
-      final List<String> markers = randomListMarkers(random, depth);
+      final List<String> markers = randomListMarkersPastTheIndentCap(random);
 
-      await pumpMarkdown(
-        tester,
-        random,
-        nestMarkdownList(markers, isLoose: false),
-      );
+      await pumpTightMarkdownList(tester, random, markers);
 
-      for (int level = deepestIndentedLevel; level < depth; level += 1) {
+      for (
+        int level = deepestIndentedLevel;
+        level < markers.length;
+        level += 1
+      ) {
         final String marker = describeShownMarker(markers[level]);
         expect(
           findShownMarkdownText('$marker item$level'),
@@ -109,16 +103,15 @@ void main() {
     final Random random = seededRandom(105711);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final int depth = deepestIndentedLevel + 1 + random.nextInt(8);
-      final List<String> markers = randomListMarkers(random, depth);
+      final List<String> markers = randomListMarkersPastTheIndentCap(random);
 
-      await pumpMarkdown(
-        tester,
-        random,
-        nestMarkdownList(markers, isLoose: true),
-      );
+      await pumpLooseMarkdownList(tester, random, markers);
 
-      for (int level = deepestIndentedLevel; level < depth; level += 1) {
+      for (
+        int level = deepestIndentedLevel;
+        level < markers.length;
+        level += 1
+      ) {
         final String marker = describeShownMarker(markers[level]);
         expect(findShownMarkdownText('$marker item$level'), findsOneWidget);
       }

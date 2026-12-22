@@ -16,26 +16,49 @@ import '../../support/random_inputs.dart';
 import '../../support/sample_scopes.dart';
 import 'project_rules_section_inputs.dart';
 
+typedef _ShownRulesSection = ({
+  AppNavigation navigation,
+  Project project,
+  List<Rule> rules,
+  List<Rule> applying,
+});
+
+Future<_ShownRulesSection> _pumpRandomApplyingRules(
+  WidgetTester tester,
+  Random random,
+) async {
+  final (AppNavigation navigation, Project project, List<Rule> rules) =
+      await pumpRandomRulesSection(tester, random);
+  final List<Rule> applying = listApplyingRules(rules, project);
+  return (
+    navigation: navigation,
+    project: project,
+    rules: rules,
+    applying: applying,
+  );
+}
+
 void main() {
   testWidgets('test_project_rules_section_build_property_one_row_per_'
       'applying_rule', (WidgetTester tester) async {
     final Random random = seededRandom(1050904);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final (_, Project project, List<Rule> rules) =
-          await pumpRandomRulesSection(tester, random);
-      final List<Rule> applying = listApplyingRules(rules, project);
+      final _ShownRulesSection shown = await _pumpRandomApplyingRules(
+        tester,
+        random,
+      );
 
       expect(tester.takeException(), isNull);
-      for (final Rule rule in rules) {
+      for (final Rule rule in shown.rules) {
         expect(
           find.text(rule.title),
-          applying.contains(rule) ? findsOneWidget : findsNothing,
+          shown.applying.contains(rule) ? findsOneWidget : findsNothing,
         );
       }
       expect(
         find.text('No rules apply to this project yet.'),
-        applying.isEmpty ? findsOneWidget : findsNothing,
+        shown.applying.isEmpty ? findsOneWidget : findsNothing,
       );
     }
   });
@@ -63,24 +86,28 @@ void main() {
     final Random random = seededRandom(1050906);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final (_, Project project, List<Rule> rules) =
-          await pumpRandomRulesSection(tester, random);
-      final List<Rule> applying = listApplyingRules(rules, project);
-      final int enabledCount = applying
+      final _ShownRulesSection shown = await _pumpRandomApplyingRules(
+        tester,
+        random,
+      );
+      final int enabledCount = shown.applying
           .where((Rule rule) => rule.enabled)
           .length;
 
-      for (final Rule rule in applying) {
+      for (final Rule rule in shown.applying) {
         final String reach = describeRuleReach(
           scope: rule.scope,
-          project: project,
+          project: shown.project,
           catalog: galleryCatalog,
         );
         expect(reach, isNot('Nowhere'));
         expect(find.textContaining(reach), findsWidgets);
       }
       expect(find.text('On'), findsNWidgets(enabledCount));
-      expect(find.text('Off'), findsNWidgets(applying.length - enabledCount));
+      expect(
+        find.text('Off'),
+        findsNWidgets(shown.applying.length - enabledCount),
+      );
     }
   });
 
@@ -89,18 +116,22 @@ void main() {
     final Random random = seededRandom(1050907);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final (AppNavigation navigation, Project project, List<Rule> rules) =
-          await pumpRandomRulesSection(tester, random);
-      final List<Rule> applying = listApplyingRules(rules, project);
-      if (applying.isEmpty) {
+      final _ShownRulesSection shown = await _pumpRandomApplyingRules(
+        tester,
+        random,
+      );
+      if (shown.applying.isEmpty) {
         continue;
       }
 
-      await tester.tap(find.text(pickOne(random, applying).title));
+      await tester.tap(find.text(pickOne(random, shown.applying).title));
       await tester.pump();
 
-      expect(navigation.currentRoute, const SectionRoute(AppSection.rules));
-      expect(navigation.routes, hasLength(1));
+      expect(
+        shown.navigation.currentRoute,
+        const SectionRoute(AppSection.rules),
+      );
+      expect(shown.navigation.routes, hasLength(1));
     }
   });
 
@@ -109,20 +140,21 @@ void main() {
     final Random random = seededRandom(1050908);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final (_, Project project, List<Rule> rules) =
-          await pumpRandomRulesSection(tester, random);
-
-      final List<Rule> applying = listApplyingRules(rules, project);
+      final _ShownRulesSection shown = await _pumpRandomApplyingRules(
+        tester,
+        random,
+      );
       final Finder lists = find.byType(ResponsiveList);
       final List<LocalKey?> keys = <LocalKey?>[
-        if (applying.isNotEmpty)
+        if (shown.applying.isNotEmpty)
           for (final ListRowData row
               in tester.widget<ResponsiveList>(lists).rows)
             row.key,
       ];
 
       expect(keys, <LocalKey>[
-        for (final Rule rule in applying) ValueKey<String>(rule.id.value),
+        for (final Rule rule in shown.applying)
+          ValueKey<String>(rule.id.value),
       ]);
     }
   });

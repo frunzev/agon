@@ -23,21 +23,21 @@ void main() {
       'repeats_a_workspace', () async {
     final Random random = seededRandom(86302);
     for (int i = 0; i < workspaceContractIterations; i += 1) {
-      final WorkspaceContractWorld world =
-          await openWorkspaceWorldAfterRandomSteps(
-            random,
-            actions: WorkspaceContractAction.values,
-          );
+      final WorkspaceContractWorld world = await openRandomWorkspaceWorld(
+        random,
+      );
 
-      for (final ContractWorkspaceImplementation implementation
-          in world.implementations) {
-        final List<Workspace> listed = implementation.repository
-            .listWorkspaces();
+      for (final ImplementationListing listing
+          in listEveryImplementationWorkspaces(world)) {
         final Set<String> identifiers = <String>{
-          for (final Workspace workspace in listed) workspace.id.value,
+          for (final Workspace workspace in listing.listed) workspace.id.value,
         };
-        expect(listed, isNotEmpty, reason: implementation.name);
-        expect(identifiers, hasLength(listed.length));
+        expect(
+          listing.listed,
+          isNotEmpty,
+          reason: listing.implementation.name,
+        );
+        expect(identifiers, hasLength(listing.listed.length));
       }
     }
   });
@@ -46,19 +46,17 @@ void main() {
       'listing', () async {
     final Random random = seededRandom(86303);
     for (int i = 0; i < workspaceContractIterations; i += 1) {
-      final WorkspaceContractWorld world =
-          await openWorkspaceWorldAfterRandomSteps(
-            random,
-            actions: WorkspaceContractAction.values,
-          );
+      final WorkspaceContractWorld world = await openRandomWorkspaceWorld(
+        random,
+      );
 
-      for (final ContractWorkspaceImplementation implementation
-          in world.implementations) {
-        final List<Workspace> listed = implementation.repository
-            .listWorkspaces();
+      for (final ImplementationListing listing
+          in listEveryImplementationWorkspaces(world)) {
+        final ContractWorkspaceImplementation implementation =
+            listing.implementation;
         final List<String> before = describeContractWorkspaces(implementation);
         final Object? failure = await findStepFailure(() async {
-          listed.clear();
+          listing.listed.clear();
         });
 
         expect(failure, isA<UnsupportedError>(), reason: implementation.name);
@@ -80,11 +78,9 @@ void main() {
       'workspace', () async {
     final Random random = seededRandom(86305);
     for (int i = 0; i < workspaceContractIterations; i += 1) {
-      final WorkspaceContractWorld world =
-          await openWorkspaceWorldAfterRandomSteps(
-            random,
-            actions: WorkspaceContractAction.values,
-          );
+      final WorkspaceContractWorld world = await openRandomWorkspaceWorld(
+        random,
+      );
 
       for (final ContractWorkspaceImplementation implementation
           in world.implementations) {
@@ -106,11 +102,9 @@ void main() {
       'first_remaining_workspace', () async {
     final Random random = seededRandom(86306);
     for (int i = 0; i < workspaceContractIterations; i += 1) {
-      final WorkspaceContractWorld world =
-          await openWorkspaceWorldAfterRandomSteps(
-            random,
-            actions: WorkspaceContractAction.values,
-          );
+      final WorkspaceContractWorld world = await openRandomWorkspaceWorld(
+        random,
+      );
       final String deleted = currentWorkspaceKey(world);
       final bool isLast = listWorkspaceKeys(world).length == 1;
 
@@ -150,25 +144,22 @@ void main() {
       'current', () async {
     final Random random = seededRandom(86308);
     for (int i = 0; i < workspaceContractIterations; i += 1) {
-      final WorkspaceContractWorld world =
-          await openWorkspaceWorldAfterRandomSteps(
-            random,
-            actions: WorkspaceContractAction.values,
-          );
-      final String key = pickOne(random, listWorkspaceKeys(world));
+      final KeyedWorkspaceWorld keyed = await openRandomWorkspaceWorldWithKey(
+        random,
+      );
 
       final List<WorkspaceOutcome> outcomes =
           await performKeyedOnEveryWorkspaceRepository(
             random,
-            world,
+            keyed.world,
             action: WorkspaceContractAction.switchWorkspace,
-            key: key,
+            key: keyed.key,
           );
 
       expectWorkspaceOutcomesAgree(outcomes);
       expect(isWorkspaceStepRefused(outcomes), isFalse);
-      expect(currentWorkspaceKey(world), key);
-      expectWorkspaceStateAgrees(world);
+      expect(currentWorkspaceKey(keyed.world), keyed.key);
+      expectWorkspaceStateAgrees(keyed.world);
     }
   });
 
@@ -176,11 +167,9 @@ void main() {
       'the_current_one', () async {
     final Random random = seededRandom(86309);
     for (int i = 0; i < workspaceContractIterations; i += 1) {
-      final WorkspaceContractWorld world =
-          await openWorkspaceWorldAfterRandomSteps(
-            random,
-            actions: WorkspaceContractAction.values,
-          );
+      final WorkspaceContractWorld world = await openRandomWorkspaceWorld(
+        random,
+      );
       final String before = currentWorkspaceKey(world);
 
       final List<WorkspaceOutcome> outcomes =
@@ -209,11 +198,9 @@ void main() {
       'with_default_patterns', () async {
     final Random random = seededRandom(86311);
     for (int i = 0; i < workspaceContractIterations; i += 1) {
-      final WorkspaceContractWorld world =
-          await openWorkspaceWorldAfterRandomSteps(
-            random,
-            actions: WorkspaceContractAction.values,
-          );
+      final WorkspaceContractWorld world = await openRandomWorkspaceWorld(
+        random,
+      );
       final String name = randomWorkspaceName(random);
       final bool isValid = describeNameProblem(name.trim()) == null;
       final int countBefore = listWorkspaceKeys(world).length;
@@ -246,11 +233,9 @@ void main() {
       'nothing', () async {
     final Random random = seededRandom(86312);
     for (int i = 0; i < workspaceContractIterations; i += 1) {
-      final WorkspaceContractWorld world =
-          await openWorkspaceWorldAfterRandomSteps(
-            random,
-            actions: WorkspaceContractAction.values,
-          );
+      final WorkspaceContractWorld world = await openRandomWorkspaceWorld(
+        random,
+      );
       final List<String> before = describeContractWorkspaces(
         world.implementations.first,
       );

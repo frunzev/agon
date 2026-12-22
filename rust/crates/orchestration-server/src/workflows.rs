@@ -46,13 +46,10 @@ pub async fn create_workflow(
     request.caller.require_client()?;
     let save_request: SaveWorkflowRequest = parse_json_body(&request.body)?;
     let caller_id = &request.caller.device_id;
-    let workflow = server.apply(caller_id, |state, now| {
-        let stamp = ChangeStamp {
-            at: now,
-            by: caller_id,
-        };
-        add_workflow(state, &save_request.workflow, stamp)
-    })?;
+    let workflow =
+        apply_stamped_change(&server, caller_id, |state, stamp| {
+            add_workflow(state, &save_request.workflow, stamp)
+        })?;
     Ok((StatusCode::CREATED, Json(workflow)))
 }
 
@@ -65,13 +62,10 @@ pub async fn update_workflow(
     let save_request: SaveWorkflowRequest = parse_json_body(&request.body)?;
     let workflow_id = WorkflowId(workflow_uuid);
     let caller_id = &request.caller.device_id;
-    let workflow = server.apply(caller_id, |state, now| {
-        let stamp = ChangeStamp {
-            at: now,
-            by: caller_id,
-        };
-        change_workflow(state, workflow_id, &save_request.workflow, stamp)
-    })?;
+    let workflow =
+        apply_stamped_change(&server, caller_id, |state, stamp| {
+            change_workflow(state, workflow_id, &save_request.workflow, stamp)
+        })?;
     Ok(Json(workflow))
 }
 
@@ -99,14 +93,28 @@ pub async fn discard_workflow_change(
     request.caller.require_client()?;
     let workflow_id = WorkflowId(workflow_uuid);
     let caller_id = &request.caller.device_id;
-    let workflow = server.apply(caller_id, |state, now| {
+    let workflow =
+        apply_stamped_change(&server, caller_id, |state, stamp| {
+            restore_signed_version(state, workflow_id, stamp)
+        })?;
+    Ok(Json(workflow))
+}
+
+fn apply_stamped_change(
+    server: &SharedServer,
+    caller_id: &DeviceId,
+    change: impl FnOnce(
+        &mut StoredState,
+        ChangeStamp<'_>,
+    ) -> Result<Change<Workflow>, ServerError>,
+) -> Result<Workflow, ServerError> {
+    server.apply(caller_id, |state, now| {
         let stamp = ChangeStamp {
             at: now,
             by: caller_id,
         };
-        restore_signed_version(state, workflow_id, stamp)
-    })?;
-    Ok(Json(workflow))
+        change(state, stamp)
+    })
 }
 
 pub fn signed_workflow(

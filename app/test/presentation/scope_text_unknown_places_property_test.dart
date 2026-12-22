@@ -33,16 +33,26 @@ void _expectNoUnknownIdentifier(String shownText) {
   expect(shownText, isNot(contains('unknown-')));
 }
 
+typedef _PrunedScope = ({ScopeCatalog catalog, Scope scope, Scope pruned});
+
+List<_PrunedScope> _randomPrunedScopes(Random random) {
+  final List<_PrunedScope> cases = <_PrunedScope>[];
+  for (int i = 0; i < propertyIterations; i += 1) {
+    final ScopeCatalog catalog = randomScopeCatalog(random);
+    final Scope scope = randomScopeWithUnknownPlaces(random, catalog);
+    final Scope pruned = pruneUnknownPlacesByHand(scope, catalog);
+    cases.add((catalog: catalog, scope: scope, pruned: pruned));
+  }
+  return cases;
+}
+
 void main() {
   test('test_describe_scope_chips_property_unknown_places_read_like_'
       'pruned_ones', () {
     final Random random = seededRandom(110411);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-      final Scope scope = randomScopeWithUnknownPlaces(random, catalog);
-      final Scope pruned = pruneUnknownPlacesByHand(scope, catalog);
-
+    for (final (:ScopeCatalog catalog, :Scope scope, :Scope pruned)
+        in _randomPrunedScopes(random)) {
       final List<String> chips = describeScopeChips(scope, catalog);
 
       expect(chips, describeScopeChips(pruned, catalog));
@@ -92,11 +102,8 @@ void main() {
       'pruned_ones', () {
     final Random random = seededRandom(110414);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-      final Scope scope = randomScopeWithUnknownPlaces(random, catalog);
-      final Scope pruned = pruneUnknownPlacesByHand(scope, catalog);
-
+    for (final (:ScopeCatalog catalog, :Scope scope, :Scope pruned)
+        in _randomPrunedScopes(random)) {
       final String line = describeScopeLine(scope, catalog);
 
       expect(line, describeScopeLine(pruned, catalog));

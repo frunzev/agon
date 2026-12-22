@@ -42,6 +42,16 @@ int? _shownCountdownSeconds(String text) {
   return minutes * Duration.secondsPerMinute + seconds;
 }
 
+typedef _DeviceSeenFrom = ({Device device, DeviceId thisDeviceId});
+
+_DeviceSeenFrom _randomDeviceSeenFrom(Random random) {
+  final Device device = randomDeviceRecord(random, approvedBy: null);
+  final DeviceId thisDeviceId = random.nextBool()
+      ? device.id
+      : const DeviceId('elsewhere');
+  return (device: device, thisDeviceId: thisDeviceId);
+}
+
 void main() {
   test('test_describe_last_seen_property_never_empty_never_just_now', () {
     final Random random = seededRandom(97261);
@@ -131,15 +141,12 @@ void main() {
     final Random random = seededRandom(97266);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Device device = randomDeviceRecord(random, approvedBy: null);
-      final DeviceId thisDeviceId = random.nextBool()
-          ? device.id
-          : const DeviceId('elsewhere');
+      final _DeviceSeenFrom seen = _randomDeviceSeenFrom(random);
 
       final String presence = describeDevicePresence(
-        device: device,
-        thisDeviceId: thisDeviceId,
-        now: device.lastSeen.add(_randomAge(random)),
+        device: seen.device,
+        thisDeviceId: seen.thisDeviceId,
+        now: seen.device.lastSeen.add(_randomAge(random)),
       );
 
       expect(presence.trim(), isNotEmpty);
@@ -151,18 +158,15 @@ void main() {
     final Random random = seededRandom(97267);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Device device = randomDeviceRecord(random, approvedBy: null);
-      final DeviceId thisDeviceId = random.nextBool()
-          ? device.id
-          : const DeviceId('elsewhere');
+      final _DeviceSeenFrom seen = _randomDeviceSeenFrom(random);
 
       final String line = describeDeviceKindLine(
-        device: device,
-        thisDeviceId: thisDeviceId,
+        device: seen.device,
+        thisDeviceId: seen.thisDeviceId,
       );
 
-      expect(line.endsWith(device.kind.label), isTrue, reason: line);
-      expect(line, isNot(contains(device.kind.name)));
+      expect(line.endsWith(seen.device.kind.label), isTrue, reason: line);
+      expect(line, isNot(contains(seen.device.kind.name)));
     }
   });
 

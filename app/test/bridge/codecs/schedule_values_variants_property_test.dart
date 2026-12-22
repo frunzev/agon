@@ -8,30 +8,37 @@ import 'package:agent_orchestration/bridge/codecs/schedule_values.dart';
 import '../../support/random_inputs.dart';
 import '../support/random_work_json.dart';
 import '../support/wire_contract_checks.dart';
+import '../support/wire_encoded_model.dart';
+import '../support/wire_encoded_schedules.dart';
 import '../support/wire_json_edits.dart';
 
 const String _everyField = 'every';
 
-EveryHour _randomEveryHour(Random random) {
-  return EveryHour(minute: random.nextInt(Duration.minutesPerHour));
+HourlySchedule _randomEveryHour(Random random) {
+  return HourlySchedule(minute: random.nextInt(Duration.minutesPerHour));
 }
 
-EveryDay _randomEveryDay(Random random) {
-  return EveryDay(at: ScheduleTime.fromJson(randomScheduleTimeJson(random)));
+DailySchedule _randomEveryDay(Random random) {
+  return DailySchedule(at: decodeScheduleTime(randomScheduleTimeJson(random)));
 }
 
-EveryWeek _randomEveryWeek(Random random) {
-  return EveryWeek(
+WeeklySchedule _randomEveryWeek(Random random) {
+  return WeeklySchedule(
     on: pickOne(random, Weekday.values),
-    at: ScheduleTime.fromJson(randomScheduleTimeJson(random)),
+    at: decodeScheduleTime(randomScheduleTimeJson(random)),
   );
 }
 
 void _expectDecodesToSameSchedule(Schedule schedule) {
-  final Schedule reread = Schedule.fromJson(reencodeAsJsonText(schedule));
+  final Schedule reread = decodeSchedule(
+    rereadThroughWire(encodeSchedule(schedule)),
+  );
 
   expect(reread.runtimeType, schedule.runtimeType);
-  expectPlainJsonThatDecodesBack(schedule, Schedule.fromJson);
+  expectPlainJsonThatDecodesBack(
+    WireEncodedModel<Schedule>(model: schedule, encodeModel: encodeSchedule),
+    decodeWireEncodedSchedule,
+  );
 }
 
 void main() {
@@ -39,10 +46,10 @@ void main() {
     final Random random = seededRandom(53401);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonObject encoded = _randomEveryHour(random).toJson();
+      final JsonObject encoded = encodeSchedule(_randomEveryHour(random));
 
       expect(encoded.keys.toSet(), equals(<String>{_everyField, 'minute'}));
-      expect(encoded[_everyField], EveryHour.every);
+      expect(encoded[_everyField], 'hour');
     }
   });
 
@@ -50,9 +57,9 @@ void main() {
     final Random random = seededRandom(53402);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final EveryHour schedule = _randomEveryHour(random);
+      final HourlySchedule schedule = _randomEveryHour(random);
 
-      expect(schedule.toJson()['minute'], schedule.minute);
+      expect(encodeSchedule(schedule)['minute'], schedule.minute);
     }
   });
 
@@ -68,10 +75,10 @@ void main() {
     final Random random = seededRandom(53404);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonObject encoded = _randomEveryDay(random).toJson();
+      final JsonObject encoded = encodeSchedule(_randomEveryDay(random));
 
       expect(encoded.keys.toSet(), equals(<String>{_everyField, 'at'}));
-      expect(encoded[_everyField], EveryDay.every);
+      expect(encoded[_everyField], 'day');
     }
   });
 
@@ -79,9 +86,12 @@ void main() {
     final Random random = seededRandom(53405);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final EveryDay schedule = _randomEveryDay(random);
+      final DailySchedule schedule = _randomEveryDay(random);
 
-      expect(schedule.toJson()['at'], equals(schedule.at.toJson()));
+      expect(
+        encodeSchedule(schedule)['at'],
+        equals(encodeScheduleTime(schedule.at)),
+      );
     }
   });
 
@@ -97,10 +107,10 @@ void main() {
     final Random random = seededRandom(53407);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonObject encoded = _randomEveryWeek(random).toJson();
+      final JsonObject encoded = encodeSchedule(_randomEveryWeek(random));
 
       expect(encoded.keys.toSet(), equals(<String>{_everyField, 'on', 'at'}));
-      expect(encoded[_everyField], EveryWeek.every);
+      expect(encoded[_everyField], 'week');
     }
   });
 
@@ -108,12 +118,12 @@ void main() {
     final Random random = seededRandom(53408);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final EveryWeek schedule = _randomEveryWeek(random);
+      final WeeklySchedule schedule = _randomEveryWeek(random);
 
-      final JsonObject encoded = schedule.toJson();
+      final JsonObject encoded = encodeSchedule(schedule);
 
       expect(encoded['on'], schedule.on.wireName);
-      expect(encoded['at'], equals(schedule.at.toJson()));
+      expect(encoded['at'], equals(encodeScheduleTime(schedule.at)));
     }
   });
 

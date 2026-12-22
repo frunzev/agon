@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
-import 'package:agent_orchestration/presentation/problem_text.dart';
+import 'package:agent_orchestration/screens/settings/change_progress.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
@@ -13,8 +13,6 @@ import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
-
-typedef _ProtectedFilesChange = Future<Workspace> Function();
 
 const String _sectionTitle = 'Protected files';
 const String _sectionNote =
@@ -38,8 +36,7 @@ class ProtectedFilesSection extends StatefulWidget {
 
 class _ProtectedFilesSectionState extends State<ProtectedFilesSection> {
   final TextEditingController _patternController = TextEditingController();
-  bool _isSaving = false;
-  String? _problem;
+  ChangeProgress _progress = ChangeProgress.idle;
 
   @override
   void dispose() {
@@ -86,7 +83,7 @@ class _ProtectedFilesSectionState extends State<ProtectedFilesSection> {
   Widget _buildEntryRow(BuildContext context) {
     final LayoutDensity layoutDensity = LayoutDensity.of(context);
     final double controlHeight = AppSizes.controlHeightFor(layoutDensity);
-    final String? problem = _problem;
+    final String? problem = _progress.problem;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -100,7 +97,7 @@ class _ProtectedFilesSectionState extends State<ProtectedFilesSection> {
               enableSuggestions: false,
               style: AppTextStyles.body.merge(AppTextStyles.monospace),
               onChanged: _clearProblem,
-              onSubmitted: _isSaving ? null : _submitTypedPattern,
+              onSubmitted: _progress.isChanging ? null : _submitTypedPattern,
               decoration: InputDecoration(
                 hintText: _patternHint,
                 error: problem == null ? null : Text(problem),
@@ -125,15 +122,15 @@ class _ProtectedFilesSectionState extends State<ProtectedFilesSection> {
   }
 
   VoidCallback? _whenIdle(VoidCallback action) {
-    if (_isSaving) {
+    if (_progress.isChanging) {
       return null;
     }
     return action;
   }
 
   void _clearProblem(String _) {
-    if (_problem != null) {
-      setState(() => _problem = null);
+    if (_progress.problem != null) {
+      setState(() => _progress = ChangeProgress.idle);
     }
   }
 
@@ -155,15 +152,22 @@ class _ProtectedFilesSectionState extends State<ProtectedFilesSection> {
         if (pattern != removedPattern) pattern,
     ];
 
-    unawaited(_applyChange(() => _savePatterns(remainingPatterns)));
+    unawaited(
+      trackChangeProgress(
+        change: () => _savePatterns(remainingPatterns),
+        showProgress: _showProgress,
+      ),
+    );
   }
 
   void _resetPatterns() {
     final Workspace workspace = widget.workspaceRepository.currentWorkspace();
 
     unawaited(
-      _applyChange(
-        () => widget.workspaceRepository.resetProtectedFiles(workspace.id),
+      trackChangeProgress(
+        change: () =>
+            widget.workspaceRepository.resetProtectedFiles(workspace.id),
+        showProgress: _showProgress,
       ),
     );
   }
@@ -178,35 +182,19 @@ class _ProtectedFilesSectionState extends State<ProtectedFilesSection> {
   }
 
   Future<void> _savePatternsThenClearEntry(List<String> patterns) async {
-    final bool isApplied = await _applyChange(() => _savePatterns(patterns));
+    final bool isApplied = await trackChangeProgress(
+      change: () => _savePatterns(patterns),
+      showProgress: _showProgress,
+    );
 
     if (isApplied && mounted) {
       _patternController.clear();
     }
   }
 
-  Future<bool> _applyChange(_ProtectedFilesChange change) async {
-    setState(() {
-      _isSaving = true;
-      _problem = null;
-    });
-
-    try {
-      await change();
-    } on Object catch (problem) {
-      final String? explanation = describeProblemForPeople(problem);
-      if (explanation == null) {
-        rethrow;
-      }
-      if (mounted) {
-        setState(() => _problem = explanation);
-      }
-      return false;
-    } finally {
-      if (mounted) {
-        setState(() => _isSaving = false);
-      }
+  void _showProgress(ChangeProgress progress) {
+    if (mounted) {
+      setState(() => _progress = progress);
     }
-    return true;
   }
 }

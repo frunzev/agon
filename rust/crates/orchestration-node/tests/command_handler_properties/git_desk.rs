@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use crate::command_handler_properties::handler_desk::shared_workspace;
+pub use crate::support::committed_files::list_committed_files;
 use crate::support::git_origin::run_git;
 use crate::support::test_device::{describe, fail};
 
@@ -130,15 +131,6 @@ pub fn read_repository_state(folder: &Path) -> RepositoryState {
 
 pub fn read_guard_file(guarded: &GuardedFolder) -> Result<String, String> {
     fs::read_to_string(guarded.guard.join(GUARD_FILE_NAME)).map_err(describe)
-}
-
-pub fn list_committed_files(folder: &Path) -> Result<Vec<String>, String> {
-    let listed = run_git(folder, &["ls-tree", "-r", "--name-only", "HEAD"])?;
-    let mut committed_files = Vec::new();
-    for file_name in listed.lines() {
-        committed_files.push(file_name.to_owned());
-    }
-    Ok(committed_files)
 }
 
 pub fn check_chosen_folder(folder: &Path) -> Result<Value, String> {

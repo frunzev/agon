@@ -1,61 +1,17 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/project.dart';
-import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/screens/projects.dart';
-import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 
-import '../../support/app_harness.dart';
 import '../../support/form_finders.dart';
-import '../../support/list_harness.dart';
 import '../../support/random_inputs.dart';
 import 'project_repositories_editor_inputs.dart';
-import 'project_screen_inputs.dart';
+import '../support/refused_action_properties.dart';
+import 'support/repository_change_pages.dart';
 
-typedef _RefusingPage = ({Project project, ProjectRepository repository});
-
-Future<_RefusingPage> _pumpRefusingPage(
-  WidgetTester tester,
-  Random random,
-  String message,
-) async {
-  final Project galleryProject = pickOne(random, galleryProjects);
-  final List<Repository> repositories = randomScreenRepositories(random);
-  final AppDependencies base = buildDependenciesWithRepositories(
-    projectId: galleryProject.id,
-    repositories: repositories,
-  );
-  final ProjectRepository refusing = RefusingRepositoryChanges(
-    stored: base.projectRepository,
-    message: message,
-  );
-  await tester.pumpWidget(const SizedBox.shrink());
-  await pumpApp(
-    tester,
-    size: randomProjectPageSize(random),
-    route: ProjectRoute(galleryProject.id),
-    dependencies: replaceRepositories(base, projectRepository: refusing),
-  );
-  return (
-    project: galleryProject.withRepositories(repositories),
-    repository: refusing,
-  );
-}
-
-Future<void> _tapButton(WidgetTester tester, String label) async {
-  final Finder button = find.widgetWithText(AppButton, label).last;
-  await tester.ensureVisible(button);
-  await tester.tap(button);
-  await pumpFrames(tester);
-}
-
-List<String> _listStoredAddresses(_RefusingPage page) {
+List<String> _listStoredAddresses(RepositoryChangePage page) {
   return <String>[
     for (final Repository repository
         in page.repository.findProject(page.project.id).repositories)
@@ -64,9 +20,9 @@ List<String> _listStoredAddresses(_RefusingPage page) {
 }
 
 Future<void> _typeAddressAndAdd(WidgetTester tester, String text) async {
-  await _tapButton(tester, 'Add repo');
+  await tapButtonLabelled(tester, 'Add repo');
   await enterFieldText(tester, label: 'Address', text: text);
-  await _tapButton(tester, 'Add repo');
+  await tapButtonLabelled(tester, 'Add repo');
 }
 
 void main() {
@@ -77,10 +33,10 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final String message = 'refused add $i';
-      final _RefusingPage page = await _pumpRefusingPage(
+      final RepositoryChangePage page = await pumpRepositoryChangePage(
         tester,
         random,
-        message,
+        refusalMessage: message,
       );
       final List<String> before = _listStoredAddresses(page);
 
@@ -98,10 +54,10 @@ void main() {
     final Random random = seededRandom(1051202);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _RefusingPage page = await _pumpRefusingPage(
+      final RepositoryChangePage page = await pumpRepositoryChangePage(
         tester,
         random,
-        'never asked',
+        refusalMessage: 'never asked',
       );
       final List<String> hosted = <String>[
         for (final String address in _listStoredAddresses(page))
@@ -127,18 +83,18 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final String message = 'refused removal $i';
-      final _RefusingPage page = await _pumpRefusingPage(
+      final RepositoryChangePage page = await pumpRepositoryChangePage(
         tester,
         random,
-        message,
+        refusalMessage: message,
       );
       final List<String> before = _listStoredAddresses(page);
       if (before.isEmpty) {
         continue;
       }
 
-      await _tapButton(tester, 'Remove');
-      await _tapButton(tester, 'Remove repo');
+      await tapButtonLabelled(tester, 'Remove');
+      await tapButtonLabelled(tester, 'Remove repo');
 
       expect(tester.takeException(), isNull);
       expect(find.textContaining(message), findsOneWidget);

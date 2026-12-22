@@ -14,7 +14,9 @@ use crate::fixtures::{
     SEALED_DETAILS, create_account, heartbeat_with, identity_from_seed,
     pair_device, save_task, send_heartbeat, workspace_task,
 };
-use crate::run_fixtures::{ClaimedRun, claim_by, post_events, run_path};
+use crate::run_fixtures::{
+    ClaimedRun, claim_by_either, post_events, run_path,
+};
 use crate::test_client::TestServer;
 
 const WORKSPACE_RUNNER_SEEDS: [u8; 2] = [140, 141];
@@ -170,21 +172,5 @@ pub async fn start_claimed_workspace_run(test: &TestServer) -> ClaimedRun {
 
     let [first, second] = <[DeviceIdentity; 2]>::try_from(runners)
         .expect("two runners are paired");
-    if let Some(run) = claim_by(test, &first).await {
-        return ClaimedRun {
-            account,
-            holder: first,
-            other: second,
-            run,
-        };
-    }
-    let run = claim_by(test, &second)
-        .await
-        .expect("one of the runners gets the run");
-    ClaimedRun {
-        account,
-        holder: second,
-        other: first,
-        run,
-    }
+    claim_by_either(test, account, first, second).await
 }

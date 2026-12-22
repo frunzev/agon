@@ -12,6 +12,10 @@ use crate::support::command_strategies::arbitrary_command_strategy;
 use crate::support::git_origin::{
     LOCAL_REPOSITORY_ADDRESS, read_branch_subject,
 };
+use crate::support::task_runs::{
+    PUSHING_ACCESS, create_local_project, refuse_an_ended_run,
+    start_created_task,
+};
 use crate::support::test_device::{
     describe, fail, is_defined_reply, read_text,
 };
@@ -45,43 +49,21 @@ fn create_signed_workflow(nodes: &TwoNodes) -> Result<String, String> {
 fn start_workflow_task(nodes: &TwoNodes) -> Result<String, String> {
     let client = &nodes.client;
     client.run(&create_rule_command(&nodes.workspace_id, RULE_DETAILS))?;
-    let project = client.run(&json!({
-        "command": "create_project",
-        "workspace_id": nodes.workspace_id,
-        "name": "acme-app",
-        "repositories": [{
-            "address": LOCAL_REPOSITORY_ADDRESS,
-            "default_branch": "main",
-            "agent_access": "push_after_approval",
-        }],
-    }))?;
-    let project_id = read_text(&project, "/id")?;
+    let project_id =
+        create_local_project(client, &nodes.workspace_id, PUSHING_ACCESS)?;
     let workflow_id = create_signed_workflow(nodes)?;
 
     let mut task =
         create_task_command(&nodes.workspace_id, &project_id, TASK_DETAILS);
     task["task"]["doer"] =
         json!({ "kind": "workflow", "workflow_id": workflow_id });
-    let created_task = client.run(&task)?;
-    let run = client.run(&json!({
-        "command": "start_task",
-        "task_id": read_text(&created_task, "/id")?,
-    }))?;
-    read_text(&run, "/id")
+    start_created_task(client, &task)
 }
 
 fn show_run(nodes: &TwoNodes, run_id: &str) -> Result<Value, String> {
     nodes
         .client
         .run(&json!({ "command": "show_run", "run_id": run_id }))
-}
-
-fn refuse_an_ended_run(shown: &Value) -> Result<(), String> {
-    let status = &shown["run"]["status"];
-    if status == "failed" || status == "cancelled" {
-        return Err(format!("the run ended early: {}", shown["run"]));
-    }
-    Ok(())
 }
 
 fn approve_the_push(nodes: &TwoNodes, run_id: &str) -> Result<(), String> {

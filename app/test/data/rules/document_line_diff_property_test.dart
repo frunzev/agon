@@ -81,56 +81,75 @@ int _countCommonFrom(
   return count;
 }
 
+typedef _ComparisonCheck = void Function(
+  String before,
+  String after,
+  List<DiffLine> lines,
+);
+
+void _checkEachRandomComparison({
+  required int seed,
+  required _ComparisonCheck check,
+}) {
+  final Random random = seededRandom(seed);
+
+  for (int i = 0; i < propertyIterations; i += 1) {
+    final String before = _randomDocument(random);
+    final String after = _randomDocument(random);
+
+    final List<DiffLine> lines = compareDocumentLines(before, after);
+
+    check(before, after, lines);
+  }
+}
+
+void _expectOldSideRebuildsBefore(
+  String before,
+  String after,
+  List<DiffLine> lines,
+) {
+  expect(_readSide(lines, DiffLineChange.added), readDocumentLines(before));
+}
+
+void _expectNewSideRebuildsAfter(
+  String before,
+  String after,
+  List<DiffLine> lines,
+) {
+  expect(_readSide(lines, DiffLineChange.removed), readDocumentLines(after));
+}
+
+void _expectMostCommonLinesKept(
+  String before,
+  String after,
+  List<DiffLine> lines,
+) {
+  final int unchangedCount = lines
+      .where((DiffLine line) => line.change == DiffLineChange.unchanged)
+      .length;
+  expect(
+    unchangedCount,
+    _countCommonLines(readDocumentLines(before), readDocumentLines(after)),
+  );
+}
+
 void main() {
   test('test_compare_document_lines_property_old_side_rebuilds_before', () {
-    final Random random = seededRandom(76001);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final String before = _randomDocument(random);
-      final String after = _randomDocument(random);
-
-      final List<DiffLine> lines = compareDocumentLines(before, after);
-
-      expect(
-        _readSide(lines, DiffLineChange.added),
-        readDocumentLines(before),
-      );
-    }
+    _checkEachRandomComparison(
+      seed: 76001,
+      check: _expectOldSideRebuildsBefore,
+    );
   });
 
   test('test_compare_document_lines_property_new_side_rebuilds_after', () {
-    final Random random = seededRandom(76002);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final String before = _randomDocument(random);
-      final String after = _randomDocument(random);
-
-      final List<DiffLine> lines = compareDocumentLines(before, after);
-
-      expect(
-        _readSide(lines, DiffLineChange.removed),
-        readDocumentLines(after),
-      );
-    }
+    _checkEachRandomComparison(
+      seed: 76002,
+      check: _expectNewSideRebuildsAfter,
+    );
   });
 
   test('test_compare_document_lines_property_keeps_most_common_lines', () {
-    final Random random = seededRandom(76003);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final String before = _randomDocument(random);
-      final String after = _randomDocument(random);
-
-      final List<DiffLine> lines = compareDocumentLines(before, after);
-
-      final int unchangedCount = lines
-          .where((DiffLine line) => line.change == DiffLineChange.unchanged)
-          .length;
-      expect(
-        unchangedCount,
-        _countCommonLines(readDocumentLines(before), readDocumentLines(after)),
-      );
-    }
+    _checkEachRandomComparison(seed: 76003, check: _expectMostCommonLinesKept);
   });
 
   test('test_compare_document_lines_property_same_text_is_all_unchanged', () {

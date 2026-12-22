@@ -11,6 +11,7 @@ import 'package:agent_orchestration/theme/app_colors.dart';
 import '../../support/random_inputs.dart';
 import 'shown_code_lines.dart'
     show ShownCodeLine, findShownCodeLines, pumpCodeView, readCodeSpans;
+import 'single_line_highlighting.dart';
 import 'syntax_highlighting_inputs.dart';
 
 const Map<String, CommentStyle> _expectedStyles = <String, CommentStyle>{

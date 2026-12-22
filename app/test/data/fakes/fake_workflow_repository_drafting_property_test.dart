@@ -34,6 +34,13 @@ Workflow _buildTakenWorkflow(int number) {
   );
 }
 
+FakeWorkflowRepository _buildRandomRepository(Random random) {
+  return buildWorkflowRepository(
+    workflows: randomSeededWorkflows(random),
+    changes: const <WorkflowChange>[],
+  );
+}
+
 Future<void> _waitForSteps(
   List<WorkflowDraftProgress> steps,
   int count,
@@ -49,10 +56,7 @@ void main() {
     final Random random = seededRandom(67401);
 
     for (int i = 0; i < _draftIterations; i += 1) {
-      final FakeWorkflowRepository repository = buildWorkflowRepository(
-        workflows: randomSeededWorkflows(random),
-        changes: const <WorkflowChange>[],
-      );
+      final FakeWorkflowRepository repository = _buildRandomRepository(random);
       final int countBefore = repository.listWorkflows().length;
       final String blank = pickOne(random, _blankDescriptions);
 
@@ -126,10 +130,7 @@ void main() {
     final Random random = seededRandom(67404);
 
     for (int i = 0; i < _draftIterations; i += 1) {
-      final FakeWorkflowRepository repository = buildWorkflowRepository(
-        workflows: randomSeededWorkflows(random),
-        changes: const <WorkflowChange>[],
-      );
+      final FakeWorkflowRepository repository = _buildRandomRepository(random);
       final WorkflowDraft draft = _randomDraft(random);
 
       await expectLater(repository.stopDrafting(draft), throwsStateError);
@@ -142,10 +143,7 @@ void main() {
     final Random random = seededRandom(67405);
 
     for (int i = 0; i < _draftIterations; i += 1) {
-      final FakeWorkflowRepository repository = buildWorkflowRepository(
-        workflows: randomSeededWorkflows(random),
-        changes: const <WorkflowChange>[],
-      );
+      final FakeWorkflowRepository repository = _buildRandomRepository(random);
       final int countBefore = repository.listWorkflows().length;
       final WorkflowDraft draft = _randomDraft(random);
       final List<WorkflowDraftProgress> steps = <WorkflowDraftProgress>[];
@@ -198,10 +196,7 @@ void main() {
     final Random random = seededRandom(67407);
 
     for (int i = 0; i < _draftIterations; i += 1) {
-      final FakeWorkflowRepository repository = buildWorkflowRepository(
-        workflows: randomSeededWorkflows(random),
-        changes: const <WorkflowChange>[],
-      );
+      final FakeWorkflowRepository repository = _buildRandomRepository(random);
 
       final List<WorkflowDraftProgress> steps = await repository
           .draftWorkflow(_randomDraft(random))
@@ -259,10 +254,7 @@ void main() {
     final Random random = seededRandom(67409);
 
     for (int i = 0; i < _draftIterations; i += 1) {
-      final FakeWorkflowRepository repository = buildWorkflowRepository(
-        workflows: randomSeededWorkflows(random),
-        changes: const <WorkflowChange>[],
-      );
+      final FakeWorkflowRepository repository = _buildRandomRepository(random);
       final int countBefore = repository.listWorkflows().length;
       final NotificationCounter notifications = NotificationCounter();
       repository.addListener(notifications.record);

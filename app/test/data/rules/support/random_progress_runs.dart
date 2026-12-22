@@ -2,13 +2,12 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
 
 import '../../../bridge/support/hostile_texts.dart';
-import '../../../bridge/support/random_moments.dart';
-import '../../../bridge/support/random_typed_values.dart';
 import '../../../support/random_inputs.dart';
 import '../../models/support/random_run_records.dart';
+import '../../models/support/random_runs.dart';
+import '../../models/support/run_step_fields.dart';
 
 const int largestProgressStepCount = 4;
 const DeviceId holdingRunner = DeviceId('holding-runner');
@@ -64,24 +63,13 @@ Run buildProgressRun(
   required RunStatus status,
   required List<RunStep> steps,
 }) {
-  return Run(
-    id: randomRunId(random),
-    taskId: randomTaskId(random),
+  return buildRandomRun(
+    random,
     number: random.nextInt(largestProgressStepCount * 100),
     status: status,
     steps: steps,
     log: randomRecordsOf(random, randomLogLine),
     chat: randomRecordsOf(random, randomChatMessage),
-    failure: random.nextBool() ? null : randomRunFailure(random),
-    link: pickOne(random, RunnerLink.values),
-    linkLostAt: randomOptionalMoment(random),
-    agentSession: randomOptionalHostileText(random),
-    worktreeBranch: randomOptionalHostileText(random),
-    startedBy: randomDeviceId(random),
-    startedAt: randomPreciseMoment(random),
-    finishedAt: randomOptionalMoment(random),
-    loopRounds: randomRecordsOf(random, randomLoopRounds),
-    notes: randomRecordsOf(random, randomRunNote),
   );
 }
 
@@ -117,15 +105,7 @@ List<RunStep> stepsNamed(Run run, String stepName) {
 
 List<Object?> describeStep(RunStep step) {
   return <Object?>[
-    step.name,
-    step.agentId,
-    step.runner,
-    step.status,
-    step.startedAt,
-    step.finishedAt,
-    step.result,
-    step.outcome,
-    step.loopSource,
+    ...describeStepWithoutRounds(step),
     step.earlierRounds.length,
   ];
 }

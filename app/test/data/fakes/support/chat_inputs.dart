@@ -12,7 +12,6 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../../bridge/support/random_run_json.dart';
 import '../../../support/random_inputs.dart';
@@ -76,7 +75,7 @@ RunId randomMissingChatRunId(Random random) {
 Run randomRunWithId(Random random, RunId runId) {
   final Map<String, Object?> runJson = randomRunJson(random);
   runJson['id'] = runId.value;
-  return mapRunFromNode(node.Run.fromJson(runJson));
+  return node.decodeRun(runJson);
 }
 
 FakeTaskRepository buildTaskRepositoryWithRuns(List<Run> runs) {

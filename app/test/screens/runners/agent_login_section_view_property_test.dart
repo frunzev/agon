@@ -48,6 +48,16 @@ List<String> _readActionLabels(WidgetTester tester, AgentPlace place) {
   ];
 }
 
+List<String> _describeActions(LoginSectionCase sectionCase) {
+  return <String>[
+    for (final AgentLoginAction action in chooseAgentLoginActions(
+      place: sectionCase.place,
+      status: sectionCase.status,
+    ))
+      describeAgentLoginAction(action),
+  ];
+}
+
 void main() {
   testWidgets('test_agent_login_section_find_own_terminal_property_shows_'
       'its_own_terminal', (WidgetTester tester) async {
@@ -79,30 +89,21 @@ void main() {
     final Random random = seededRandom(108602);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AgentPlace place = pickOne(random, AgentPlace.values);
-      final AgentLoginStatus status = randomLoginStatus(random);
-      final RecordingAgentLoginRepository repository = buildLoginRepository(
-        status,
+      final LoginSectionCase sectionCase = (
+        place: pickOne(random, AgentPlace.values),
+        status: randomLoginStatus(random),
       );
-      await pumpLoginSections(
-        tester,
-        random,
-        places: <AgentPlace>[place],
-        repository: repository,
-      );
+      final RecordingAgentLoginRepository repository =
+          await pumpLoginSectionCase(tester, random, sectionCase);
 
-      await repository.stored.openTerminal(_otherPlace(place));
+      await repository.stored.openTerminal(_otherPlace(sectionCase.place));
       await tester.pump();
 
-      final List<String> expected = <String>[
-        for (final AgentLoginAction action in chooseAgentLoginActions(
-          place: place,
-          status: status,
-        ))
-          describeAgentLoginAction(action),
-      ];
       expect(find.byType(LoginTerminalPanel), findsNothing);
-      expect(_readActionLabels(tester, place), expected);
+      expect(
+        _readActionLabels(tester, sectionCase.place),
+        _describeActions(sectionCase),
+      );
     }
   });
 
@@ -137,19 +138,11 @@ void main() {
     final Random random = seededRandom(108604);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AgentLoginStatus status = AgentLoginStatus(
-        claudeLogin: pickOne(random, ClaudeLogin.values),
-        containerCredential: pickOne(random, AgentCredentialKind.values),
-      );
-      final RecordingAgentLoginRepository repository = buildLoginRepository(
-        status,
-      );
-      await pumpLoginSections(
-        tester,
-        random,
-        places: const <AgentPlace>[AgentPlace.container],
-        repository: repository,
-      );
+      final RecordingAgentLoginRepository repository =
+          await pumpLoginSectionCase(tester, random, (
+            place: AgentPlace.container,
+            status: randomStatusWithContainerCredential(random),
+          ));
 
       await repository.stored.forgetCredential();
       await tester.pump();
@@ -164,18 +157,14 @@ void main() {
     final Random random = seededRandom(108605);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AgentPlace place = pickOne(random, AgentPlace.values);
-      final AgentLoginStatus status = randomLoginStatus(random);
-      await pumpLoginSections(
+      final LoginSectionCase shown = await pumpRandomLoginSection(
         tester,
         random,
-        places: <AgentPlace>[place],
-        repository: buildLoginRepository(status),
       );
 
       final AgentLoginDescription description = describeAgentLogin(
-        place: place,
-        status: status,
+        place: shown.place,
+        status: shown.status,
       );
       expect(tester.takeException(), isNull);
       expect(find.text(description.statusText), findsOneWidget);
@@ -268,23 +257,12 @@ void main() {
     final Random random = seededRandom(108609);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AgentPlace place = pickOne(random, AgentPlace.values);
-      final AgentLoginStatus status = randomLoginStatus(random);
-      await pumpLoginSections(
+      final LoginSectionCase shown = await pumpRandomLoginSection(
         tester,
         random,
-        places: <AgentPlace>[place],
-        repository: buildLoginRepository(status),
       );
 
-      final List<String> expected = <String>[
-        for (final AgentLoginAction action in chooseAgentLoginActions(
-          place: place,
-          status: status,
-        ))
-          describeAgentLoginAction(action),
-      ];
-      expect(_readActionLabels(tester, place), expected);
+      expect(_readActionLabels(tester, shown.place), _describeActions(shown));
       expect(find.byType(AgentLoginSection), findsOneWidget);
     }
   });

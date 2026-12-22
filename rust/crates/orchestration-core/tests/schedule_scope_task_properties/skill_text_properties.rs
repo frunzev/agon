@@ -6,6 +6,7 @@ use orchestration_core::skill_improvement::{
 use proptest::collection::vec;
 use proptest::prelude::*;
 
+use crate::numbered_skills::number_skills;
 use crate::skill_samples::{improvement, instruction_text, skill_named};
 
 const MOST_SKILLS: usize = 5;
@@ -141,12 +142,7 @@ proptest! {
         settings in vec(improvement(), 0..MOST_SKILLS),
         text in instruction_text(),
     ) {
-        let mut skills: Vec<Skill> = Vec::new();
-        for (index, setting) in settings.iter().enumerate() {
-            let number = u128::try_from(index).unwrap_or_default();
-            let name = format!("skill-{index}");
-            skills.push(skill_named(number, &name, *setting));
-        }
+        let skills = number_skills(&settings);
         let skill_references: Vec<&Skill> = skills.iter().collect();
         let message = block_lines(UNKNOWN_SKILL_NAME, &[text]).join("\n");
 

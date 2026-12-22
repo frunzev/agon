@@ -4,10 +4,8 @@ import 'package:agent_orchestration/bridge/codecs/catalog_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
-import 'package:agent_orchestration/bridge/commands/deletion_commands.dart'
-    as node;
-import 'package:agent_orchestration/bridge/commands/project_commands.dart'
-    as node;
+import 'package:agent_orchestration/bridge/commands/deletion_commands.dart';
+import 'package:agent_orchestration/bridge/commands/project_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -17,18 +15,18 @@ import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/node_backed/identifier_order.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
+import 'package:agent_orchestration/data/repository/project_lookups.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
-import 'package:agent_orchestration/data/rules/naming.dart';
+import 'package:agent_orchestration/data/rules/trimmed_names.dart';
 
-const String _projectKind = 'project';
 const Set<node.ChangeArea> _projectAreas = <node.ChangeArea>{
   node.ChangeArea.projects,
   node.ChangeArea.workspaces,
 };
 
 final class NodeBackedProjectRepository extends ChangeNotifier
+    with ProjectLookups
     implements ProjectRepository, NodeSynchronized {
   NodeBackedProjectRepository({
     required NodeCommandChannel channel,
@@ -69,41 +67,23 @@ final class NodeBackedProjectRepository extends ChangeNotifier
   }
 
   @override
-  List<Project> listProjects(WorkspaceId workspaceId) {
-    return List<Project>.unmodifiable(
-      _projects.where((Project project) => project.workspaceId == workspaceId),
-    );
-  }
-
-  @override
-  Project findProject(ProjectId projectId) {
-    return findRecord(
-      _projects,
-      matches: (Project project) => project.id == projectId,
-      kind: _projectKind,
-      identifier: projectId.value,
-    );
-  }
+  List<Project> get storedProjects => _projects;
 
   @override
   Future<Project> createProject(ProjectDraft draft) async {
-    final String name = draft.name.trim();
-    final String? nameProblem = describeNameProblem(name);
-    if (nameProblem != null) {
-      throw PeopleFacingRefusal(nameProblem);
-    }
+    final String name = requireValidTrimmedName(draft.name);
 
     final int change = _fetches.startLocalChange();
     final node.Project created = await executeNodeCommand(
       _channel,
-      node.CreateProjectCommand(
+      CreateProjectCommand(
         workspaceId: draft.workspaceId,
         projectName: name,
         repositories: <node.Repository>[
           for (final Repository repository in draft.repositories)
             mapRepositoryToNode(repository),
         ],
-        approvalPolicy: mapOptionalApprovalPolicyToNode(draft.approvalPolicy),
+        approvalPolicy: draft.approvalPolicy,
       ),
     );
     final Project project = mapProjectFromNode(created);
@@ -144,7 +124,7 @@ final class NodeBackedProjectRepository extends ChangeNotifier
     final int change = _fetches.startLocalChange();
     final node.Repository added = await executeNodeCommand(
       _channel,
-      node.CreateRepositoryCommand(
+      CreateRepositoryCommand(
         projectId: projectId,
         repository: mapRepositoryToNode(repository),
       ),
@@ -154,14 +134,7 @@ final class NodeBackedProjectRepository extends ChangeNotifier
       mapRepositoryFromNode(added),
     ]);
 
-    _fetches.finishLocalChange(change, reloadWhenOvertaken: load);
-    _projects = replaceRecord(
-      _projects,
-      matches: (Project candidate) => candidate.id == projectId,
-      replacement: updated,
-    );
-    notifyListeners();
-    return updated;
+    return _storeProject(updated, change);
   }
 
   @override
@@ -170,21 +143,14 @@ final class NodeBackedProjectRepository extends ChangeNotifier
     final int change = _fetches.startLocalChange();
     final List<node.Repository> remaining = await executeNodeCommand(
       _channel,
-      node.RemoveRepositoryCommand(projectId: projectId, address: address),
+      RemoveRepositoryCommand(projectId: projectId, address: address),
     );
     final Project updated = project.withRepositories(<Repository>[
       for (final node.Repository repository in remaining)
         mapRepositoryFromNode(repository),
     ]);
 
-    _fetches.finishLocalChange(change, reloadWhenOvertaken: load);
-    _projects = replaceRecord(
-      _projects,
-      matches: (Project candidate) => candidate.id == projectId,
-      replacement: updated,
-    );
-    notifyListeners();
-    return updated;
+    return _storeProject(updated, change);
   }
 
   @override
@@ -192,7 +158,7 @@ final class NodeBackedProjectRepository extends ChangeNotifier
     final int change = _fetches.startLocalChange();
     await executeNodeCommand(
       _channel,
-      node.DeleteProjectCommand(projectId: projectId),
+      DeleteProjectCommand(projectId: projectId),
     );
 
     _fetches.finishLocalChange(change, reloadWhenOvertaken: load);
@@ -213,10 +179,21 @@ final class NodeBackedProjectRepository extends ChangeNotifier
     startBackgroundNodeWork(load);
   }
 
+  Project _storeProject(Project updated, int change) {
+    _fetches.finishLocalChange(change, reloadWhenOvertaken: load);
+    _projects = replaceRecord(
+      _projects,
+      matches: (Project candidate) => candidate.id == updated.id,
+      replacement: updated,
+    );
+    notifyListeners();
+    return updated;
+  }
+
   Future<List<Project>> _loadWorkspaceProjects(WorkspaceId workspaceId) async {
     final List<node.ProjectView> views = await executeNodeCommand(
       _channel,
-      node.ListProjectsCommand(workspaceId: workspaceId),
+      ListProjectsCommand(workspaceId: workspaceId),
     );
     return <Project>[
       for (final node.ProjectView view in views)

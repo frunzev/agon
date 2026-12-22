@@ -35,6 +35,7 @@ const List<EncodableRow> encodableOnlyRows = <EncodableRow>[
   ...catalogEncodableRows,
   ...changeEncodableRows,
   ...deviceEncodableRows,
+  ...itemDraftEncodableRows,
   ...liveRunEncodableRows,
   ...taskEncodableRows,
   ...workflowEncodableRows,

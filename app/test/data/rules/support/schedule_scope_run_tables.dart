@@ -10,7 +10,6 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 typedef SharedCase = Map<String, Object?>;
 typedef SharedNextRunCase = ({
@@ -71,12 +70,12 @@ List<SharedCase> _readSharedCases(String fileName, String listName) {
 List<StepStatus> _readStepStatuses(Object? wireNames) {
   return <StepStatus>[
     for (final Object? wireName in wireNames! as List<Object?>)
-      mapStepStatusFromNode(node.StepStatus.decode(wireName)),
+      node.StepStatus.decode(wireName),
   ];
 }
 
 RunStatus _readRunStatus(Object? wireName) {
-  return mapRunStatusFromNode(node.RunStatus.decode(wireName));
+  return node.RunStatus.decode(wireName);
 }
 
 List<SharedNextRunCase> readSharedNextRunCases() {
@@ -86,9 +85,7 @@ List<SharedNextRunCase> readSharedNextRunCases() {
       'next_runs',
     ))
       (
-        schedule: mapScheduleFromNode(
-          node.Schedule.fromJson(entry['schedule']),
-        ),
+        schedule: node.decodeSchedule(entry['schedule']),
         after: DateTime.parse(entry['after']! as String),
         next: DateTime.parse(entry['next']! as String),
       ),
@@ -102,7 +99,7 @@ List<SharedScopeCase> readSharedScopeCases() {
       'scope_rules',
     ))
       (
-        scope: mapScopeFromNode(node.Scope.fromJson(entry['scope'])),
+        scope: node.decodeScope(entry['scope']),
         workspaceId: WorkspaceId(entry['workspace_id']! as String),
         projectId: ProjectId(entry['project_id']! as String),
         includesWorkspace: entry['includes_workspace']! as bool,

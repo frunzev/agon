@@ -9,6 +9,7 @@ import '../../bridge/support/hostile_texts.dart';
 import '../../support/fixed_folder_picker.dart';
 import '../../support/random_inputs.dart';
 import 'project_repositories_editor_inputs.dart';
+import 'project_repositories_editor_subjects.dart';
 
 const String _pasteProblem = 'Paste an address like github.com/acme/repo';
 const List<String> _notAddresses = <String>[
@@ -78,10 +79,7 @@ void main() {
         final String text = random.nextBool()
             ? pickOne(random, _notAddresses)
             : 'x${randomHostileText(random)}';
-        final EditorUnderTest subject = buildEditorUnderTest(
-          initialRepositories: randomInitialDrafts(random),
-          folderPicker: null,
-        );
+        final EditorUnderTest subject = buildRandomEditorWithoutPicker(random);
         final List<String> before = subject.listAddresses();
 
         await subject.typeAndAdd(text);
@@ -125,10 +123,7 @@ void main() {
     final Random random = seededRandom(1050305);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final EditorUnderTest subject = buildEditorUnderTest(
-        initialRepositories: randomInitialDrafts(random),
-        folderPicker: null,
-      );
+      final EditorUnderTest subject = buildRandomEditorWithoutPicker(random);
       final String? problem = randomOptionalHostileText(random);
 
       subject.editor.showAddressProblem(problem);
@@ -142,10 +137,7 @@ void main() {
     final Random random = seededRandom(1050306);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final EditorUnderTest subject = buildEditorUnderTest(
-        initialRepositories: randomInitialDrafts(random),
-        folderPicker: null,
-      );
+      final EditorUnderTest subject = buildRandomEditorWithoutPicker(random);
       final List<String?> problems = <String?>[
         for (int call = 0; call < 1 + random.nextInt(5); call += 1)
           randomOptionalHostileText(random),
@@ -162,10 +154,7 @@ void main() {
     final Random random = seededRandom(1050307);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final EditorUnderTest subject = buildEditorUnderTest(
-        initialRepositories: randomInitialDrafts(random),
-        folderPicker: null,
-      );
+      final EditorUnderTest subject = buildRandomEditorWithoutPicker(random);
       final List<String> before = subject.listAddresses();
       final String typed = randomHostileText(random);
       subject.editor.addressController.text = typed;
@@ -182,10 +171,7 @@ void main() {
     final Random random = seededRandom(1050308);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final EditorUnderTest subject = buildEditorUnderTest(
-        initialRepositories: randomInitialDrafts(random),
-        folderPicker: null,
-      );
+      final EditorUnderTest subject = buildRandomEditorWithoutPicker(random);
       await subject.typeAndAdd(pickOne(random, _notAddresses));
       expect(subject.editor.addressProblem, _pasteProblem);
 
@@ -199,10 +185,7 @@ void main() {
     final Random random = seededRandom(1050309);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final EditorUnderTest subject = buildEditorUnderTest(
-        initialRepositories: randomInitialDrafts(random),
-        folderPicker: null,
-      );
+      final EditorUnderTest subject = buildRandomEditorWithoutPicker(random);
       final String address = randomCanonicalHostedAddress(random);
       await subject.typeAndAdd(address);
       await subject.typeAndAdd(pickOne(random, <String>[address, 'nope']));

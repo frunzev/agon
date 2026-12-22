@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflows/workflow_quick_start.dart';
@@ -13,7 +12,7 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 
-import '../../data/fakes/support/task_inputs.dart';
+import '../../data/fakes/support/signature_state_task_repositories.dart';
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_signature_workflows.dart';
@@ -26,23 +25,17 @@ typedef _SignatureStateApp = ({
 });
 
 _SignatureStateApp _buildSignatureStateApp(Random random) {
-  final List<WorkflowInSignatureState> choices =
-      randomWorkflowsInSignatureStates(random);
-  final FakeWorkflowRepository flows = buildSignatureStateRepository(choices);
-  final FakeTaskRepository tasks = buildTaskRepository(
-    tasks: const <Task>[],
-    runs: const <Run>[],
-    workflows: flows,
-  );
+  final SignatureStateRepositories repositories =
+      buildRandomSignatureStateRepositories(random);
   final AppDependencies dependencies = replaceRepositories(
     buildGalleryDependencies(),
-    workflowRepository: flows,
-    taskRepository: tasks,
+    workflowRepository: repositories.flows,
+    taskRepository: repositories.tasks,
   );
   return (
     dependencies: dependencies,
-    flows: flows,
-    choice: pickOne(random, choices),
+    flows: repositories.flows,
+    choice: pickOne(random, repositories.choices),
   );
 }
 

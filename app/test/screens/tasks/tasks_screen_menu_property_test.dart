@@ -18,6 +18,8 @@ import '../../support/app_harness.dart';
 import '../../support/item_menus.dart';
 import '../../support/random_inputs.dart';
 import '../shared/support/deletion_review_harness.dart';
+import 'opened_random_tasks_pages.dart';
+import 'opened_task_menus.dart';
 import 'random_listed_tasks.dart';
 import 'tasks_screen_scene.dart';
 
@@ -27,19 +29,11 @@ const List<String> _waitingTaskLabels = <String>[
   'Delete',
 ];
 const List<String> _startedTaskLabels = <String>['Open', 'Delete'];
-const String _startNowLabel = 'Start now';
 const String _deleteLabel = 'Delete';
 const String _confirmDeleteLabel = 'Delete task';
 
-typedef _OpenedTasks = ({TasksScene scene, AppNavigation navigation});
-
-bool _isWaitingToStart(TasksScene scene, Task task) {
-  final Run? latest = findLatestRun(scene, task);
-  return latest == null || task.status == TaskStatus.toDo;
-}
-
 List<String> _expectedLabels(TasksScene scene, Task task) {
-  if (_isWaitingToStart(scene, task)) {
+  if (isTaskWaitingToStart(scene, task)) {
     return _waitingTaskLabels;
   }
   return _startedTaskLabels;
@@ -53,30 +47,6 @@ AppRoute _expectedOpening(TasksScene scene, Task task) {
   return TaskRunRoute(latest.id);
 }
 
-Finder _findTaskTitle(Task task) {
-  return find.descendant(
-    of: find.byType(TasksScreen),
-    matching: find.text(task.title),
-  );
-}
-
-Future<_OpenedTasks> _openTasks(WidgetTester tester, Random random) async {
-  final TasksScene scene = buildTasksScene(random, leastTaskCount: 1);
-  final AppNavigation navigation = await openTasksPage(
-    tester,
-    random: random,
-    dependencies: scene.dependencies,
-  );
-  return (scene: scene, navigation: navigation);
-}
-
-List<Task> _listWaitingTasks(TasksScene scene) {
-  return <Task>[
-    for (final Task task in scene.tasks.listTasks())
-      if (_isWaitingToStart(scene, task)) task,
-  ];
-}
-
 Map<TaskId, int> _countRuns(TasksScene scene) {
   return <TaskId, int>{
     for (final Task task in scene.tasks.listTasks())
@@ -88,15 +58,6 @@ List<TaskId> _listTaskIds(TasksScene scene) {
   return <TaskId>[for (final Task task in scene.tasks.listTasks()) task.id];
 }
 
-Future<void> _chooseOnTask(
-  WidgetTester tester,
-  Task task,
-  String label,
-) async {
-  await rightClick(tester, _findTaskTitle(task));
-  await chooseMenuEntry(tester, label);
-}
-
 void main() {
   testWidgets(
     'test_tasks_screen_list_task_actions_property_offers_what_each_task_'
@@ -105,7 +66,10 @@ void main() {
       final Random random = seededRandom(97101);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final _OpenedTasks opened = await _openTasks(tester, random);
+        final OpenedTasksPage opened = await openRandomTasksPage(
+          tester,
+          random,
+        );
 
         for (final Task task in opened.scene.tasks.listTasks()) {
           final ListRowData row = findListedRow(
@@ -130,7 +94,10 @@ void main() {
       final Random random = seededRandom(97102);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final _OpenedTasks opened = await _openTasks(tester, random);
+        final OpenedTasksPage opened = await openRandomTasksPage(
+          tester,
+          random,
+        );
         final List<Task> listed = opened.scene.tasks.listTasks();
         if (listed.isEmpty) {
           continue;
@@ -138,7 +105,7 @@ void main() {
         final Task task = pickOne(random, listed);
         final List<String> labels = _expectedLabels(opened.scene, task);
 
-        await rightClick(tester, _findTaskTitle(task));
+        await rightClick(tester, findTaskTitle(task));
         expect(readMenuLabels(), labels);
         await chooseMenuEntry(tester, labels.first);
 
@@ -157,7 +124,10 @@ void main() {
       final Random random = seededRandom(97103);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final _OpenedTasks opened = await _openTasks(tester, random);
+        final OpenedTasksPage opened = await openRandomTasksPage(
+          tester,
+          random,
+        );
         final List<TaskId> idsBefore = _listTaskIds(opened.scene);
         final List<AppRoute> routesBefore = opened.navigation.routes;
         final List<Task> listed = opened.scene.tasks.listTasks();
@@ -169,7 +139,7 @@ void main() {
             .listRuns(task.id)
             .any(isRunActive);
 
-        await _chooseOnTask(tester, task, _deleteLabel);
+        await chooseOnTask(tester, task, _deleteLabel);
         expect(find.text('Delete "${task.title}"?'), findsOneWidget);
         expect(find.byType(DeleteConfirmationDialog), findsOneWidget);
         expect(_listTaskIds(opened.scene), idsBefore);
@@ -191,19 +161,18 @@ void main() {
       final Random random = seededRandom(97104);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final _OpenedTasks opened = await _openTasks(tester, random);
-        final List<Task> waiting = _listWaitingTasks(opened.scene);
-        if (waiting.isEmpty) {
+        final WaitingTaskPick? picked = await startRandomWaitingTask(
+          tester,
+          random,
+        );
+        if (picked == null) {
           continue;
         }
-        final Task task = pickOne(random, waiting);
 
-        await _chooseOnTask(tester, task, _startNowLabel);
-
-        final AppRoute route = opened.navigation.currentRoute;
+        final AppRoute route = picked.opened.navigation.currentRoute;
         if (route is TaskRunRoute) {
-          final Run started = opened.scene.tasks.findRun(route.runId);
-          expect(started.taskId, task.id);
+          final Run started = picked.opened.scene.tasks.findRun(route.runId);
+          expect(started.taskId, picked.task.id);
           expect(isRunActive(started), isTrue);
         } else {
           expect(route, tasksRoute);
@@ -219,15 +188,18 @@ void main() {
       final Random random = seededRandom(97105);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final _OpenedTasks opened = await _openTasks(tester, random);
-        final List<Task> waiting = _listWaitingTasks(opened.scene);
-        if (waiting.isEmpty) {
+        final WaitingTaskPick? picked = await openTasksAndPickWaiting(
+          tester,
+          random,
+        );
+        if (picked == null) {
           continue;
         }
-        final Task task = pickOne(random, waiting);
+        final OpenedTasksPage opened = picked.opened;
+        final Task task = picked.task;
         final Map<TaskId, int> runsBefore = _countRuns(opened.scene);
 
-        await _chooseOnTask(tester, task, _startNowLabel);
+        await chooseOnTask(tester, task, startNowTaskLabel);
 
         final bool started = opened.navigation.currentRoute is TaskRunRoute;
         final Map<TaskId, int> runsAfter = _countRuns(opened.scene);
@@ -246,24 +218,24 @@ void main() {
       final Random random = seededRandom(97106);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final _OpenedTasks opened = await _openTasks(tester, random);
-        final List<Task> waiting = _listWaitingTasks(opened.scene);
-        if (waiting.isEmpty) {
+        final WaitingTaskPick? picked = await startRandomWaitingTask(
+          tester,
+          random,
+        );
+        if (picked == null) {
           continue;
         }
-        final Task task = pickOne(random, waiting);
-
-        await _chooseOnTask(tester, task, _startNowLabel);
-        if (opened.navigation.currentRoute is! TaskRunRoute) {
+        final AppNavigation navigation = picked.opened.navigation;
+        if (navigation.currentRoute is! TaskRunRoute) {
           continue;
         }
-        opened.navigation.returnTo(tasksRoute);
+        navigation.returnTo(tasksRoute);
         await pumpFrames(tester);
 
         final ListRowData row = findListedRow(
           tester,
           screen: find.byType(TasksScreen),
-          key: ValueKey<TaskId>(task.id),
+          key: ValueKey<TaskId>(picked.task.id),
         );
         expect(readActionLabels(row), _startedTaskLabels);
       }

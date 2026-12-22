@@ -24,6 +24,7 @@ void main() {
       problemMessenger.showProblem;
 
   final NodeStartup startup = chooseStartup(appDataChoice: _appDataChoice);
+  AppLifecycleListener(onExitRequested: startup.stopBeforeExit);
   startup.start();
 
   if (hasSeveralWindows) {

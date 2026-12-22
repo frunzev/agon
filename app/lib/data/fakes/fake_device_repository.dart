@@ -7,12 +7,11 @@ import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/rules/control_characters.dart';
+import 'package:agent_orchestration/data/rules/device_records.dart';
 import 'package:agent_orchestration/data/rules/local_folder_address.dart';
 import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
 
-const String _deviceKind = 'device';
 const int _forbiddenStatus = 403;
 const int _notFoundStatus = 404;
 const int _conflictStatus = 409;
@@ -53,12 +52,7 @@ final class FakeDeviceRepository extends ChangeNotifier
 
   @override
   Device findDevice(DeviceId deviceId) {
-    return findRecord(
-      _devices,
-      matches: (Device device) => device.id == deviceId,
-      kind: _deviceKind,
-      identifier: deviceId.value,
-    );
+    return findDeviceById(_devices, deviceId);
   }
 
   @override

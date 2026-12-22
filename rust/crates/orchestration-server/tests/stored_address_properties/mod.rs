@@ -1,4 +1,5 @@
 mod old_stored_addresses;
+mod restarted_project;
 mod stored_address_clone_properties;
 mod stored_project_listing_properties;
 mod stored_replica_properties;

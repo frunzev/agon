@@ -119,7 +119,7 @@ void main() {
       final CreateWorkflowCommand command = CreateWorkflowCommand(
         workspaceId: WorkspaceId(randomHostileText(random)),
         workflowName: randomHostileText(random),
-        availability: WorkspaceScope.fromJson(parts.availabilityJson),
+        availability: decodeWorkspaceScope(parts.availabilityJson),
         agents: callerAgents,
         connections: callerConnections,
       );
@@ -148,8 +148,8 @@ _WorkflowParts _randomWorkflowParts(Random random) {
     availabilityJson: randomWorkspaceScopeJson(random),
     agentJsons: agentJsons,
     connectionJsons: connectionJsons,
-    agents: decodeList(agentJsons, WorkflowAgent.fromJson),
-    connections: decodeList(connectionJsons, AgentConnection.fromJson),
+    agents: decodeList(agentJsons, decodeWorkflowAgent),
+    connections: decodeList(connectionJsons, decodeAgentConnection),
   );
 }
 
@@ -170,7 +170,7 @@ ModelledCommand _buildCreateWorkflow(Random random) {
   final WorkspaceId workspaceId = WorkspaceId(randomHostileText(random));
   final String workflowName = randomHostileText(random);
   final _WorkflowParts parts = _randomWorkflowParts(random);
-  final WorkspaceScope availability = WorkspaceScope.fromJson(
+  final WorkspaceScope availability = decodeWorkspaceScope(
     parts.availabilityJson,
   );
   final CreateWorkflowCommand command = CreateWorkflowCommand(
@@ -209,7 +209,7 @@ ModelledCommand _buildCreateWorkflow(Random random) {
 ModelledCommand _buildSaveWorkflow(Random random) {
   final WorkspaceId workspaceId = WorkspaceId(randomHostileText(random));
   final JsonObject workflowJson = randomWorkflowJson(random);
-  final Workflow workflow = Workflow.fromJson(workflowJson);
+  final Workflow workflow = decodeWorkflow(workflowJson);
   final SaveWorkflowCommand command = SaveWorkflowCommand(
     workspaceId: workspaceId,
     workflow: workflow,

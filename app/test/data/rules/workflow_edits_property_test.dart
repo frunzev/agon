@@ -11,10 +11,11 @@ import 'package:agent_orchestration/data/rules/workflow_edits.dart';
 import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
+import '../../support/workflow_agent_ids.dart';
 
 const String _numberedIdPrefix = '00000000-0000-4000-8000-';
 const int _hexadecimalRadix = 16;
-const CanvasPosition _firstAgentPosition = CanvasPosition(
+final CanvasPosition _firstAgentPosition = CanvasPosition(
   horizontal: 92,
   vertical: 16,
 );
@@ -30,21 +31,6 @@ int _readIdNumber(WorkflowAgentId agentId) {
 WorkflowAgentId _numberedId(int number) {
   final String digits = number.toRadixString(_hexadecimalRadix);
   return WorkflowAgentId('$_numberedIdPrefix${digits.padLeft(12, '0')}');
-}
-
-WorkflowAgent _withId(WorkflowAgent agent, WorkflowAgentId agentId) {
-  return WorkflowAgent(
-    id: agentId,
-    name: agent.name,
-    stepKind: agent.stepKind,
-    kind: agent.kind,
-    task: agent.task,
-    runsOn: agent.runsOn,
-    skills: agent.skills,
-    usesAutomaticSkills: agent.usesAutomaticSkills,
-    approvalPolicy: agent.approvalPolicy,
-    position: agent.position,
-  );
 }
 
 void main() {
@@ -102,7 +88,7 @@ void main() {
       final int offset = random.nextInt(3);
       final List<WorkflowAgent> numbered = <WorkflowAgent>[
         for (int index = 0; index < workflow.agents.length; index += 1)
-          _withId(
+          replaceAgentId(
             workflow.agents[index],
             _numberedId(workflow.agents.length + offset + index),
           ),
@@ -243,7 +229,10 @@ void main() {
         continue;
       }
       final WorkflowAgent stored = pickOne(random, workflow.agents);
-      final WorkflowAgent twin = _withId(buildBlankAgent(workflow), stored.id);
+      final WorkflowAgent twin = replaceAgentId(
+        buildBlankAgent(workflow),
+        stored.id,
+      );
 
       expect(() => addAgent(workflow, twin), throwsPeopleFacingRefusal);
     }
@@ -254,7 +243,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final Workflow workflow = randomBranchingWorkflow(random);
-      final WorkflowAgent fresh = _withId(
+      final WorkflowAgent fresh = replaceAgentId(
         buildBlankAgent(workflow),
         WorkflowAgentId('fresh-agent-$i'),
       );
@@ -280,7 +269,7 @@ void main() {
         ' $storedId',
         '${storedId}0',
       ];
-      final WorkflowAgent near = _withId(
+      final WorkflowAgent near = replaceAgentId(
         buildBlankAgent(workflow),
         WorkflowAgentId(pickOne(random, nearIds)),
       );

@@ -122,6 +122,17 @@ String _findShownLabel(WidgetTester tester, Runner runner) {
   return labels.single;
 }
 
+Future<void> _expectShownOfflineOnceTakenAway(
+  WidgetTester tester,
+  _ReviewScene scene, {
+  required int round,
+}) async {
+  await _takeRunnerAway(tester, scene);
+
+  expect(tester.takeException(), isNull, reason: 'round $round');
+  expect(_findShownLabel(tester, scene.runner), endsWith(_offlineSuffix));
+}
+
 void main() {
   testWidgets('test_work_draft_review_build_form_property_unreadable_time', (
     WidgetTester tester,
@@ -140,10 +151,7 @@ void main() {
       );
       await _pickRunner(tester, scene.runner);
 
-      await _takeRunnerAway(tester, scene);
-
-      expect(tester.takeException(), isNull, reason: 'round $i');
-      expect(_findShownLabel(tester, scene.runner), endsWith(_offlineSuffix));
+      await _expectShownOfflineOnceTakenAway(tester, scene, round: i);
     }
   });
 
@@ -160,10 +168,7 @@ void main() {
       );
       await _pickRunner(tester, scene.runner);
 
-      await _takeRunnerAway(tester, scene);
-
-      expect(tester.takeException(), isNull, reason: 'round $i');
-      expect(_findShownLabel(tester, scene.runner), endsWith(_offlineSuffix));
+      await _expectShownOfflineOnceTakenAway(tester, scene, round: i);
     }
   });
 

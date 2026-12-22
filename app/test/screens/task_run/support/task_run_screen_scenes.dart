@@ -8,7 +8,6 @@ import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
 import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
-import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -16,6 +15,7 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/doer_text.dart';
 
+import '../../../support/app_harness.dart';
 import '../../../support/random_inputs.dart';
 import 'random_shown_runs.dart';
 
@@ -77,38 +77,14 @@ AppDependencies replaceShownRunRepositories(
   required List<OpenPersonStep> openSteps,
   required List<ApprovalRequest> approvals,
 }) {
-  return AppDependencies(
-    clock: base.clock,
+  return replaceRepositories(
+    base,
     taskRepository: tasks,
-    jobRepository: base.jobRepository,
-    chatRepository: FakeChatRepository(
-      conversations: const <Conversation>[],
-      taskRepository: tasks,
-      clock: base.clock,
-    ),
-    approvalRepository: FakeApprovalRepository(
-      approvals: approvals,
-      clock: base.clock,
-      currentDeviceId: GalleryDeviceIds.airLaptop,
-    ),
+    approvalRepository: FakeApprovalRepository(approvals: approvals),
     personStepRepository: FakePersonStepRepository(
       openSteps: openSteps,
       taskRepository: tasks,
     ),
-    projectRepository: base.projectRepository,
-    workspaceRepository: base.workspaceRepository,
-    workflowRepository: base.workflowRepository,
-    skillRepository: base.skillRepository,
-    ruleRepository: base.ruleRepository,
-    runnerRepository: base.runnerRepository,
-    agentLoginRepository: base.agentLoginRepository,
-    deviceRepository: base.deviceRepository,
-    pairingRepository: base.pairingRepository,
-    fileRepository: base.fileRepository,
-    itemDraftRepository: base.itemDraftRepository,
-    qrCodeScanner: base.qrCodeScanner,
-    folderPicker: base.folderPicker,
-    runnerPresence: base.runnerPresence,
   );
 }
 

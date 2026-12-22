@@ -51,17 +51,27 @@ String? _findFirstAccount(List<StatusReply> repliesInAnswerOrder) {
   return null;
 }
 
+typedef _SignalledArrival = ({_WaitingArrival waiting, int signalCount});
+
+Future<_SignalledArrival> _signalRandomTimes(
+  Random random, {
+  required int leastSignals,
+}) async {
+  final _WaitingArrival waiting = _WaitingArrival();
+  final int signalCount = leastSignals + random.nextInt(_largestSignalCount);
+  waiting.signalTimes(signalCount);
+  await settleAccountChecks();
+  return (waiting: waiting, signalCount: signalCount);
+}
+
 void main() {
   test(
     'test_check_for_account_property_each_signal_sends_one_status_command',
     () async {
       final Random random = seededRandom(72601);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final _WaitingArrival waiting = _WaitingArrival();
-        final int signalCount = random.nextInt(_largestSignalCount);
-
-        waiting.signalTimes(signalCount);
-        await settleAccountChecks();
+        final (:_WaitingArrival waiting, :int signalCount) =
+            await _signalRandomTimes(random, leastSignals: 0);
 
         expect(waiting.transport.heldReplies.length, signalCount);
         for (final HeldNodeReply held in waiting.transport.heldReplies) {
@@ -104,11 +114,8 @@ void main() {
     () async {
       final Random random = seededRandom(72603);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final _WaitingArrival waiting = _WaitingArrival();
-        final int signalCount = 1 + random.nextInt(_largestSignalCount);
-
-        waiting.signalTimes(signalCount);
-        await settleAccountChecks();
+        final (:_WaitingArrival waiting, :int signalCount) =
+            await _signalRandomTimes(random, leastSignals: 1);
 
         expect(waiting.transport.listUnanswered().length, signalCount);
         expect(waiting.arrivals, isEmpty);
@@ -129,10 +136,8 @@ void main() {
     () async {
       final Random random = seededRandom(72604);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final _WaitingArrival waiting = _WaitingArrival();
-        final int signalCount = 1 + random.nextInt(_largestSignalCount);
-        waiting.signalTimes(signalCount);
-        await settleAccountChecks();
+        final (:_WaitingArrival waiting, :int signalCount) =
+            await _signalRandomTimes(random, leastSignals: 1);
         final List<HeldNodeReply> answerOrder = List<HeldNodeReply>.of(
           waiting.transport.heldReplies,
         );
@@ -188,10 +193,8 @@ void main() {
       'nothing', () async {
     final Random random = seededRandom(72606);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _WaitingArrival waiting = _WaitingArrival();
-      final int signalCount = 2 + random.nextInt(_largestSignalCount);
-      waiting.signalTimes(signalCount);
-      await settleAccountChecks();
+      final (:_WaitingArrival waiting, :int signalCount) =
+          await _signalRandomTimes(random, leastSignals: 2);
       final List<HeldNodeReply> held = waiting.transport.listUnanswered();
       final HeldNodeReply first = held.removeAt(random.nextInt(held.length));
       final StatusReply arrivedReply = buildStatusReply(

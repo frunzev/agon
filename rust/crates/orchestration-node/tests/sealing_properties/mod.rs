@@ -16,5 +16,6 @@ mod task_and_rule_sealing_properties;
 mod tool_detail_sealing_properties;
 mod workflow_sealing_properties;
 mod workflow_signature_properties;
+mod workflow_signing_steps;
 mod workflow_view_properties;
 mod workspace_keyring_properties;

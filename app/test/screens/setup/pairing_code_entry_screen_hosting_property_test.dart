@@ -29,6 +29,21 @@ Future<PairingCodeEntryProbe> _pumpHosting(
   return probe;
 }
 
+typedef _WaitingHosting = ({
+  PairingCodeEntryProbe probe,
+  Completer<void> pending,
+});
+
+Future<_WaitingHosting> _pumpHostingThatWaits(
+  WidgetTester tester,
+  Random random,
+) async {
+  final PairingCodeEntryProbe probe = await _pumpHosting(tester, random);
+  final Completer<void> pending = Completer<void>();
+  probe.pendingHosting = pending;
+  return (probe: probe, pending: pending);
+}
+
 Future<void> _tapHost(WidgetTester tester) async {
   await tapVisible(tester, findPairingButton(makeThisComputerTheServerLabel));
   await tester.pump();
@@ -60,9 +75,8 @@ void main() {
     final Random random = seededRandom(111002);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final PairingCodeEntryProbe probe = await _pumpHosting(tester, random);
-      final Completer<void> pending = Completer<void>();
-      probe.pendingHosting = pending;
+      final (:PairingCodeEntryProbe probe, :Completer<void> pending) =
+          await _pumpHostingThatWaits(tester, random);
       final Finder host = findPairingButton(makeThisComputerTheServerLabel);
       await tester.ensureVisible(host);
       await tester.pump();
@@ -114,9 +128,8 @@ void main() {
     final Random random = seededRandom(111015);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final PairingCodeEntryProbe probe = await _pumpHosting(tester, random);
-      final Completer<void> pending = Completer<void>();
-      probe.pendingHosting = pending;
+      final (:PairingCodeEntryProbe probe, :Completer<void> pending) =
+          await _pumpHostingThatWaits(tester, random);
       probe.hostingRefusal.problem = randomExplainedRefusal(random).problem;
       await _tapHost(tester);
 

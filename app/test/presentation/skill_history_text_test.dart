@@ -10,24 +10,16 @@ import 'package:agent_orchestration/presentation/skill_history_text.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 
 import '../support/random_inputs.dart';
+import '../support/random_skill_change_origins.dart';
 
 const int _shownChangeCount = 5;
-
-SkillChangeOrigin _randomOrigin(Random random) {
-  final RunId runId = RunId('run-${random.nextInt(1000)}');
-  return pickOne(random, <SkillChangeOrigin>[
-    const PersonEdit(),
-    ApprovedAgentRun(runId),
-    AutomaticAgentRun(runId),
-  ]);
-}
 
 List<SkillChange> _randomHistory(Random random) {
   final int count = random.nextInt(12);
   return <SkillChange>[
     for (int i = 0; i < count; i += 1)
       SkillChange(
-        origin: _randomOrigin(random),
+        origin: randomSkillChangeOrigin(random),
         savedAt: galleryDaysAgo(count - i),
         replacedInstructions: randomText(random),
       ),

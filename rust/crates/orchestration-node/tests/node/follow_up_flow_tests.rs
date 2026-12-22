@@ -4,8 +4,9 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use crate::support::command_builders::create_task_command;
-use crate::support::git_origin::LOCAL_REPOSITORY_ADDRESS;
-use crate::support::test_device::read_text;
+use crate::support::task_runs::{
+    READ_ONLY_ACCESS, create_local_project, start_created_task,
+};
 use crate::support::two_nodes::{TwoNodes, start_two_nodes_or_panic};
 use crate::support::waiting::wait_for;
 
@@ -17,25 +18,14 @@ const FOLLOW_UP_REPLY: &str = "answered the follow-up";
 const PLAN_SESSION_START: &str = "plan-";
 
 fn start_one_agent_task(nodes: &TwoNodes) -> Result<String, String> {
-    let project = nodes.client.run(&json!({
-        "command": "create_project",
-        "workspace_id": nodes.workspace_id,
-        "name": "acme-app",
-        "repositories": [{
-            "address": LOCAL_REPOSITORY_ADDRESS,
-            "default_branch": "main",
-            "agent_access": "read_only",
-        }],
-    }))?;
-    let project_id = read_text(&project, "/id")?;
+    let project_id = create_local_project(
+        &nodes.client,
+        &nodes.workspace_id,
+        READ_ONLY_ACCESS,
+    )?;
     let task =
         create_task_command(&nodes.workspace_id, &project_id, TASK_DETAILS);
-    let created = nodes.client.run(&task)?;
-    let run = nodes.client.run(&json!({
-        "command": "start_task",
-        "task_id": read_text(&created, "/id")?,
-    }))?;
-    read_text(&run, "/id")
+    start_created_task(&nodes.client, &task)
 }
 
 fn wait_until_done_with(

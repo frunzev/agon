@@ -29,11 +29,11 @@ const List<String> _choiceTexts = <String>[
   "An agent's better version is saved at once. You can undo it.",
 ];
 
-Future<void> _openForm(
-  WidgetTester tester, {
-  required AppDependencies dependencies,
-  required AppRoute route,
-}) async {
+Future<AppDependencies> _openGalleryForm(
+  WidgetTester tester,
+  AppRoute route,
+) async {
+  final AppDependencies dependencies = buildGalleryDependencies();
   final AppNavigation navigation = await pumpApp(
     tester,
     size: desktopSize,
@@ -41,6 +41,17 @@ Future<void> _openForm(
     dependencies: dependencies,
   );
   navigation.openRoute(route);
+  await pumpFrames(tester);
+  return dependencies;
+}
+
+Future<void> _chooseImprovementAndSave(
+  WidgetTester tester,
+  SkillImprovement improvement,
+) async {
+  await tapVisible(tester, find.text(_choiceTitles[improvement]!));
+  await pumpFrames(tester);
+  await tapVisible(tester, find.text('Save skill'));
   await pumpFrames(tester);
 }
 
@@ -74,11 +85,9 @@ void main() {
   testWidgets('a new skill saved untouched is improved automatically', (
     WidgetTester tester,
   ) async {
-    final AppDependencies dependencies = buildGalleryDependencies();
-    await _openForm(
+    final AppDependencies dependencies = await _openGalleryForm(
       tester,
-      dependencies: dependencies,
-      route: const NewSkillRoute(),
+      const NewSkillRoute(),
     );
 
     await _fillNewSkill(tester, 'untouched');
@@ -94,18 +103,13 @@ void main() {
     testWidgets('choosing ${improvement.name} saves it on a new skill', (
       WidgetTester tester,
     ) async {
-      final AppDependencies dependencies = buildGalleryDependencies();
-      await _openForm(
+      final AppDependencies dependencies = await _openGalleryForm(
         tester,
-        dependencies: dependencies,
-        route: const NewSkillRoute(),
+        const NewSkillRoute(),
       );
 
       await _fillNewSkill(tester, 'chosen-${improvement.name.toLowerCase()}');
-      await tapVisible(tester, find.text(_choiceTitles[improvement]!));
-      await pumpFrames(tester);
-      await tapVisible(tester, find.text('Save skill'));
-      await pumpFrames(tester);
+      await _chooseImprovementAndSave(tester, improvement);
 
       final Skill saved = dependencies.skillRepository.listSkills().last;
       expect(saved.improvement, improvement);
@@ -114,17 +118,12 @@ void main() {
     testWidgets('choosing ${improvement.name} saves it on an edit', (
       WidgetTester tester,
     ) async {
-      final AppDependencies dependencies = buildGalleryDependencies();
-      await _openForm(
+      final AppDependencies dependencies = await _openGalleryForm(
         tester,
-        dependencies: dependencies,
-        route: const EditSkillRoute(GallerySkillIds.iosRelease),
+        const EditSkillRoute(GallerySkillIds.iosRelease),
       );
 
-      await tapVisible(tester, find.text(_choiceTitles[improvement]!));
-      await pumpFrames(tester);
-      await tapVisible(tester, find.text('Save skill'));
-      await pumpFrames(tester);
+      await _chooseImprovementAndSave(tester, improvement);
 
       final Skill saved = dependencies.skillRepository.findSkill(
         GallerySkillIds.iosRelease,
@@ -137,11 +136,9 @@ void main() {
   testWidgets('an edit keeps the setting it was saved with', (
     WidgetTester tester,
   ) async {
-    final AppDependencies dependencies = buildGalleryDependencies();
-    await _openForm(
+    final AppDependencies dependencies = await _openGalleryForm(
       tester,
-      dependencies: dependencies,
-      route: const EditSkillRoute(GallerySkillIds.iosRelease),
+      const EditSkillRoute(GallerySkillIds.iosRelease),
     );
 
     await tapVisible(tester, find.text('Save skill'));

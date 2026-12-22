@@ -5,9 +5,12 @@ use proptest::prelude::*;
 use crate::fixtures::{Account, create_account};
 use crate::signature_check_fixtures::{
     STEP_NAME_PATTERN, create_sample_workflow, discard_change,
-    is_new_step_name, pair_signer, plan_workflow_task, read_listing,
-    rename_second_step, sign_as, sign_in_legacy_format,
-    sign_on_revoked_device, start_run,
+    is_new_step_name, plan_workflow_task, read_listing, rename_second_step,
+    sign_as, sign_in_legacy_format, sign_on_revoked_device, start_run,
+};
+use crate::signed_run_attempts::{
+    SigningDevice, sign_with_live_signer, start_run_then_discard_edit,
+    start_run_then_discard_edit_signed_on,
 };
 use crate::test_client::{TestServer, block_on};
 
@@ -129,9 +132,7 @@ proptest! {
         let test = TestServer::start();
         let (status, signed, listed) = block_on(async {
             let account = create_account(&test).await;
-            let created = create_sample_workflow(&test, &account).await;
-            let signer = pair_signer(&test, &account).await;
-            let signed = sign_as(&test, &signer.identity, &created).await;
+            let signed = sign_with_live_signer(&test, &account).await;
             rename_second_step(&test, &account, &signed, &step_name).await;
             let discarded = discard_change(&test, &account, signed.id).await;
             let listed = read_listing(&test, &account, signed.id).await;
@@ -147,17 +148,11 @@ proptest! {
         step_name in STEP_NAME_PATTERN,
     ) {
         prop_assume!(is_new_step_name(&step_name));
-        let test = TestServer::start();
-        let (run_status, discard_status) = block_on(async {
-            let account = create_account(&test).await;
-            let signed = sign_on_revoked_device(&test, &account).await;
-            let runs_path =
-                plan_workflow_task(&test, &account, signed.id).await;
-            let run_status = start_run(&test, &account, &runs_path).await;
-            rename_second_step(&test, &account, &signed, &step_name).await;
-            let discarded = discard_change(&test, &account, signed.id).await;
-            (run_status, discarded.status)
-        });
+        let (run_status, discard_status) =
+            start_run_then_discard_edit_signed_on(
+                SigningDevice::Revoked,
+                &step_name,
+            );
 
         prop_assert_eq!(run_status, StatusCode::CONFLICT);
         prop_assert_eq!(discard_status, StatusCode::CONFLICT);
@@ -170,18 +165,13 @@ proptest! {
         prop_assume!(is_new_step_name(&step_name));
         let test = TestServer::start();
         let legacy = sign_as_owner_in_legacy_format(&test);
-        let server = &legacy.server;
-        let account = &legacy.account;
-        let workflow_id = legacy.signed.id;
-        let (run_status, discard_status) = block_on(async {
-            let runs_path =
-                plan_workflow_task(server, account, workflow_id).await;
-            let run_status = start_run(server, account, &runs_path).await;
-            rename_second_step(server, account, &legacy.signed, &step_name)
-                .await;
-            let discarded = discard_change(server, account, workflow_id).await;
-            (run_status, discarded.status)
-        });
+        let (run_status, discard_status) =
+            block_on(start_run_then_discard_edit(
+                &legacy.server,
+                &legacy.account,
+                &legacy.signed,
+                &step_name,
+            ));
 
         prop_assert_eq!(run_status, StatusCode::CONFLICT);
         prop_assert_eq!(discard_status, StatusCode::CONFLICT);
@@ -192,19 +182,11 @@ proptest! {
         step_name in STEP_NAME_PATTERN,
     ) {
         prop_assume!(is_new_step_name(&step_name));
-        let test = TestServer::start();
-        let (run_status, discard_status) = block_on(async {
-            let account = create_account(&test).await;
-            let created = create_sample_workflow(&test, &account).await;
-            let signer = pair_signer(&test, &account).await;
-            let signed = sign_as(&test, &signer.identity, &created).await;
-            let runs_path =
-                plan_workflow_task(&test, &account, signed.id).await;
-            let run_status = start_run(&test, &account, &runs_path).await;
-            rename_second_step(&test, &account, &signed, &step_name).await;
-            let discarded = discard_change(&test, &account, signed.id).await;
-            (run_status, discarded.status)
-        });
+        let (run_status, discard_status) =
+            start_run_then_discard_edit_signed_on(
+                SigningDevice::Live,
+                &step_name,
+            );
 
         prop_assert_eq!(run_status, StatusCode::CREATED);
         prop_assert_eq!(discard_status, StatusCode::OK);

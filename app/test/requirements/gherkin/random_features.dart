@@ -1,6 +1,8 @@
 import 'dart:math';
 
 import '../../support/random_inputs.dart';
+import '../../support/random_repository_addresses.dart'
+    as repository_addresses;
 import 'feature_model.dart';
 
 const String lowercaseLetters = 'abcdefghijklmnopqrstuvwxyz';
@@ -27,11 +29,7 @@ String randomCharacters(
   required int most,
 }) {
   final int length = randomCount(random, least: least, most: most);
-  final StringBuffer buffer = StringBuffer();
-  for (int i = 0; i < length; i += 1) {
-    buffer.write(alphabet[random.nextInt(alphabet.length)]);
-  }
-  return buffer.toString();
+  return repository_addresses.randomCharacters(random, alphabet, length);
 }
 
 String randomWord(Random random) {

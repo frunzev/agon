@@ -16,6 +16,9 @@ import '../node_backed/support/simulated_node_replies.dart';
 import 'support/notification_counter.dart';
 import 'support/refusals.dart';
 import 'support/runner_inputs.dart';
+import 'support/runner_store_checks.dart';
+import 'support/seeded_runner_repositories.dart';
+import 'support/twin_step_sequences.dart';
 
 const int _longestSequence = 12;
 const int _sequenceIterations = 40;
@@ -75,57 +78,88 @@ Future<_Pair> _buildPair(Random random) async {
 
 const List<_RunnerChange> _bothChanges = <_RunnerChange>[_pause, _resume];
 
+const TwinSequences<_Pair> _sequences = TwinSequences<_Pair>(
+  sequenceCount: _sequenceIterations,
+  longestSequence: _longestSequence,
+  buildPair: _buildPair,
+);
+
+Future<void> _checkSetsOnlyTheAcceptingSwitch(
+  Random random,
+  SeededRunners seeded,
+  _ChangeCase changeCase,
+) async {
+  final Runner before = pickOne(random, seeded.runners);
+
+  final Runner after = await changeCase.change(
+    seeded.repository,
+    before.deviceId,
+  );
+
+  expect(after.acceptingNewRuns, changeCase.acceptingAfter);
+  expect(
+    _describeEverythingButAccepting(after),
+    _describeEverythingButAccepting(before),
+  );
+}
+
+Future<void> _checkChangeIsIdempotent(
+  Random random,
+  SeededRunners seeded,
+  _RunnerChange change,
+) async {
+  final FakeRunnerRepository repository = seeded.repository;
+  final DeviceId deviceId = pickOne(random, seeded.runners).deviceId;
+
+  final Runner once = await change(repository, deviceId);
+  final List<String> afterOnce = describeRunners(repository.listRunners());
+  final Runner twice = await change(repository, deviceId);
+
+  expect(describeRunner(twice), describeRunner(once));
+  expect(describeRunners(repository.listRunners()), afterOnce);
+}
+
+Future<void> _changeOnBoth(
+  Random random,
+  _Pair pair,
+  _RunnerChange change,
+) async {
+  final DeviceId deviceId = pickOne(random, pair.fake.listRunners()).deviceId;
+  final _RunnerChange chosen = random.nextBool()
+      ? change
+      : pickOne(random, _bothChanges);
+  final Runner fromFake = await chosen(pair.fake, deviceId);
+  final Runner fromNode = await chosen(pair.nodeBacked, deviceId);
+
+  expect(describeRunner(fromFake), describeRunner(fromNode));
+}
+
+void _expectSameRunnersThenDispose(Random random, _Pair pair) {
+  expect(
+    describeRunners(pair.fake.listRunners()),
+    describeRunners(pair.nodeBacked.listRunners()),
+  );
+  pair.nodeBacked.dispose();
+}
+
 void _defineChangeProperties(_ChangeCase changeCase) {
   final String name = changeCase.name;
   final _RunnerChange change = changeCase.change;
 
   test('test_${name}_property_sets_only_the_accepting_switch', () async {
-    final Random random = seededRandom(changeCase.firstSeed);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Runner> runners = randomDistinctRunners(random);
-      if (runners.isEmpty) {
-        continue;
-      }
-      final FakeRunnerRepository repository = buildRunnerRepository(
-        runners: runners,
-        offers: null,
-        problem: null,
-      );
-      final Runner before = pickOne(random, runners);
-
-      final Runner after = await change(repository, before.deviceId);
-
-      expect(after.acceptingNewRuns, changeCase.acceptingAfter);
-      expect(
-        _describeEverythingButAccepting(after),
-        _describeEverythingButAccepting(before),
-      );
-    }
+    await checkEachNonEmptyRunnerSeeding(
+      seed: changeCase.firstSeed,
+      check: (Random random, SeededRunners seeded) =>
+          _checkSetsOnlyTheAcceptingSwitch(random, seeded, changeCase),
+    );
   });
 
   test('test_${name}_property_is_idempotent', () async {
-    final Random random = seededRandom(changeCase.firstSeed + 1);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Runner> runners = randomDistinctRunners(random);
-      if (runners.isEmpty) {
-        continue;
-      }
-      final FakeRunnerRepository repository = buildRunnerRepository(
-        runners: runners,
-        offers: null,
-        problem: null,
-      );
-      final DeviceId deviceId = pickOne(random, runners).deviceId;
-
-      final Runner once = await change(repository, deviceId);
-      final List<String> afterOnce = describeRunners(repository.listRunners());
-      final Runner twice = await change(repository, deviceId);
-
-      expect(describeRunner(twice), describeRunner(once));
-      expect(describeRunners(repository.listRunners()), afterOnce);
-    }
+    await checkEachNonEmptyRunnerSeeding(
+      seed: changeCase.firstSeed + 1,
+      check: (Random random, SeededRunners seeded) =>
+          _checkChangeIsIdempotent(random, seeded, change),
+    );
   });
 
   test('test_${name}_property_unknown_devices_are_refused', () async {
@@ -149,32 +183,12 @@ void _defineChangeProperties(_ChangeCase changeCase) {
   test(
     'test_${name}_property_agrees_with_the_node_backed_repository',
     () async {
-      final Random random = seededRandom(changeCase.firstSeed + 3);
-
-      for (int i = 0; i < _sequenceIterations; i += 1) {
-        final _Pair pair = await _buildPair(random);
-        final int stepCount = 1 + random.nextInt(_longestSequence);
-
-        for (int step = 0; step < stepCount; step += 1) {
-          final DeviceId deviceId = pickOne(
-            random,
-            pair.fake.listRunners(),
-          ).deviceId;
-          final _RunnerChange chosen = random.nextBool()
-              ? change
-              : pickOne(random, _bothChanges);
-          final Runner fromFake = await chosen(pair.fake, deviceId);
-          final Runner fromNode = await chosen(pair.nodeBacked, deviceId);
-
-          expect(describeRunner(fromFake), describeRunner(fromNode));
-        }
-
-        expect(
-          describeRunners(pair.fake.listRunners()),
-          describeRunners(pair.nodeBacked.listRunners()),
-        );
-        pair.nodeBacked.dispose();
-      }
+      await _sequences.runThenCheck(
+        seed: changeCase.firstSeed + 3,
+        runStep: (Random random, _Pair pair) =>
+            _changeOnBoth(random, pair, change),
+        checkAfterSequence: _expectSameRunnersThenDispose,
+      );
     },
   );
 }
@@ -194,84 +208,24 @@ void main() {
   ));
 
   test('test_resume_runner_property_undoes_a_pause', () async {
-    final Random random = seededRandom(66221);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Runner> runners = randomDistinctRunners(random);
-      if (runners.isEmpty) {
-        continue;
-      }
-      final FakeRunnerRepository repository = buildRunnerRepository(
-        runners: runners,
-        offers: null,
-        problem: null,
-      );
-      final Runner before = pickOne(random, runners);
-
-      await repository.pauseRunner(before.deviceId);
-      final Runner resumed = await repository.resumeRunner(before.deviceId);
-
-      expect(
-        describeRunner(resumed),
-        describeRunner(before.asAcceptingNewRuns()),
-      );
-    }
+    await checkEachNonEmptyRunnerSeeding(
+      seed: 66221,
+      check: checkResumeUndoesAPause,
+    );
   });
 
   test('test_store_runner_property_notifies_once_per_change', () async {
-    final Random random = seededRandom(66109);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Runner> runners = randomDistinctRunners(random);
-      if (runners.isEmpty) {
-        continue;
-      }
-      final FakeRunnerRepository repository = buildRunnerRepository(
-        runners: runners,
-        offers: null,
-        problem: null,
-      );
-      final NotificationCounter counter = NotificationCounter();
-      repository.addListener(counter.record);
-
-      final int stepCount = random.nextInt(_longestSequence);
-      for (int step = 0; step < stepCount; step += 1) {
-        final Runner runner = pickOne(random, runners);
-        await pauseOrResumeRunner(random, repository, runner.deviceId);
-      }
-
-      expect(counter.count, stepCount);
-    }
+    await checkEachNonEmptyRunnerSeeding(
+      seed: 66109,
+      check: checkNotifiesOncePerChange,
+    );
   });
 
   test('test_store_runner_property_returns_what_it_stores', () async {
-    final Random random = seededRandom(66110);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Runner> runners = randomDistinctRunners(random);
-      if (runners.isEmpty) {
-        continue;
-      }
-      final FakeRunnerRepository repository = buildRunnerRepository(
-        runners: runners,
-        offers: null,
-        problem: null,
-      );
-      final DeviceId deviceId = pickOne(random, runners).deviceId;
-
-      final Runner returned = await pauseOrResumeRunner(
-        random,
-        repository,
-        deviceId,
-      );
-
-      expect(repository.findRunner(deviceId), same(returned));
-      final int sameDeviceCount = repository
-          .listRunners()
-          .where((Runner runner) => runner.deviceId == deviceId)
-          .length;
-      expect(sameDeviceCount, 1);
-    }
+    await checkEachNonEmptyRunnerSeeding(
+      seed: 66110,
+      check: checkReturnsWhatItStores,
+    );
   });
 
   test('test_store_runner_property_refusals_store_nothing', () async {

@@ -2,10 +2,12 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
+use crate::support::branch_listing::entry_names;
 use crate::support::folder_laptop::{
     FOLDER_README_TEXT, LAPTOP_NAME, LaptopWithFolder,
     start_laptop_with_folder,
 };
+use crate::support::task_runs::read_done_run;
 use crate::support::test_device::read_text;
 use crate::support::waiting::wait_for;
 
@@ -37,11 +39,7 @@ fn wait_for_finished_run(
         let shown = nodes
             .laptop
             .run(&json!({ "command": "show_run", "run_id": run_id }))?;
-        let status = &shown["run"]["status"];
-        if status == "failed" || status == "cancelled" {
-            return Err(format!("the run ended early: {}", shown["run"]));
-        }
-        Ok((status == "done").then_some(()))
+        Ok(read_done_run(shown)?.map(|_| ()))
     })
 }
 
@@ -112,15 +110,6 @@ fn read_on_main(own: &OwnCopy, path: &str) -> Value {
             text: path,
         },
     )
-}
-
-fn entry_names(reply: &Value) -> Vec<String> {
-    let entries = reply["ok"]["entries"].as_array().cloned();
-    entries
-        .unwrap_or_default()
-        .iter()
-        .filter_map(|entry| entry["name"].as_str().map(str::to_owned))
-        .collect()
 }
 
 #[test]

@@ -47,12 +47,7 @@ ApprovalRequest _push(
     requestedAt: randomUtcMoment(random),
     decision: decision == null
         ? null
-        : SignedDecision(
-            decision: decision,
-            decidedBy: pickOne(random, _runners),
-            decidedAt: randomUtcMoment(random),
-            signature: const <int>[1],
-          ),
+        : SignedDecision(decision: decision, signature: const <int>[1]),
   );
 }
 

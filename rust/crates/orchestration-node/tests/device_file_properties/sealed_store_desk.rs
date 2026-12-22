@@ -1,20 +1,25 @@
 use std::fs;
 use std::path::Path;
 
-use orchestration_node::identity_store::EncryptedFileIdentityStore;
-use orchestration_security::identity::{
-    DeviceIdentity, IDENTITY_SECRET_LENGTH,
+use orchestration_node::identity_store::{
+    EncryptedFileIdentityStore, IdentityStore,
 };
+use orchestration_security::identity::DeviceIdentity;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::Index;
 
 use crate::device_file_properties::device_folder::{
-    DeviceFolder, list_file_names, open_device_files,
+    DeviceFolder, create_device_folder, list_file_names, open_device_files,
+};
+pub use crate::identity_store_properties::store_desk::identity_strategy;
+#[cfg(unix)]
+pub use crate::support::case_folders::read_permission_bits;
+pub use crate::support::sealed_store_checks::{
+    STORE_KEY_LENGTH, StoreKey, distinct_keys_strategy,
 };
 use crate::support::test_device::fail;
 
-pub const STORE_KEY_LENGTH: usize = 32;
 pub const PEER_SECRET_LENGTH: usize = 32;
 pub const SEALED_IDENTITY_FILE_NAME: &str = "device-identity.sealed";
 pub const PEER_SECRET_FILE_NAME: &str = "peer-secret.sealed";
@@ -24,7 +29,6 @@ const SHORTEST_SEARCHABLE_SECRET: usize = 16;
 const LONGEST_CREDENTIAL: usize = 2048;
 const LONGEST_APPENDED: usize = 32;
 
-pub type StoreKey = [u8; STORE_KEY_LENGTH];
 pub type PeerSecretBytes = [u8; PEER_SECRET_LENGTH];
 
 #[derive(Clone, Debug)]
@@ -34,6 +38,40 @@ pub enum SealedDamage {
     Flip(Index, u8),
 }
 
+#[derive(Clone, Copy, Debug)]
+pub enum StoredSecret<'secret> {
+    Identity(&'secret DeviceIdentity),
+    PeerSecret(&'secret PeerSecretBytes),
+    AgentCredential(&'secret [u8]),
+}
+
+#[derive(Debug)]
+pub struct SealedStoreCase {
+    pub folder: DeviceFolder,
+    pub store: EncryptedFileIdentityStore,
+}
+
+pub fn store_in_new_folder(
+    key: &StoreKey,
+    secrets: &[StoredSecret],
+) -> Result<SealedStoreCase, TestCaseError> {
+    let folder = create_device_folder()?;
+    let store = open_sealed_store(&folder, key)?;
+    for secret in secrets {
+        let saved = match secret {
+            StoredSecret::Identity(identity) => store.save_identity(identity),
+            StoredSecret::PeerSecret(peer_secret) => {
+                store.save_peer_secret(peer_secret)
+            }
+            StoredSecret::AgentCredential(credential) => {
+                store.save_agent_credential(credential)
+            }
+        };
+        saved.map_err(fail)?;
+    }
+    Ok(SealedStoreCase { folder, store })
+}
+
 pub fn open_sealed_store(
     folder: &DeviceFolder,
     key: &StoreKey,
@@ -41,19 +79,6 @@ pub fn open_sealed_store(
     let files = open_device_files(folder)?;
     EncryptedFileIdentityStore::new(files.sealed_identity_path(), key)
         .map_err(fail)
-}
-
-pub fn identity_strategy() -> impl Strategy<Value = DeviceIdentity> {
-    vec(any::<u8>(), IDENTITY_SECRET_LENGTH)
-        .prop_filter_map("the identity is built", |secret| {
-            DeviceIdentity::from_secret_bytes(&secret).ok()
-        })
-}
-
-pub fn distinct_keys_strategy() -> impl Strategy<Value = (StoreKey, StoreKey)>
-{
-    (any::<StoreKey>(), any::<StoreKey>())
-        .prop_filter("the keys differ", |(first, second)| first != second)
 }
 
 pub fn credential_strategy() -> impl Strategy<Value = Vec<u8>> {
@@ -114,13 +139,4 @@ pub fn find_files_holding(
         }
     }
     Ok(holding_names)
-}
-
-#[cfg(unix)]
-pub fn read_permission_bits(path: &Path) -> Result<u32, TestCaseError> {
-    use std::os::unix::fs::PermissionsExt;
-
-    const PERMISSION_BITS: u32 = 0o777;
-    let metadata = fs::metadata(path).map_err(fail)?;
-    Ok(metadata.permissions().mode() & PERMISSION_BITS)
 }

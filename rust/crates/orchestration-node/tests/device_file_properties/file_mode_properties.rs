@@ -10,6 +10,7 @@ use crate::device_file_properties::device_folder::{
     DeviceFolder, HOSTED_SERVER_FILE_NAME, create_device_folder,
     link_to_outside_file, open_device_files,
 };
+use crate::device_file_properties::hosted_folder::create_hosted_record_folder;
 use crate::device_file_properties::record_strategies::account_strategy;
 use crate::device_file_properties::sealed_store_desk::{
     PEER_SECRET_FILE_NAME, PeerSecretBytes, SEALED_CASE_COUNT, StoreKey,
@@ -99,10 +100,7 @@ proptest! {
     fn test_new_file_options_property_the_owner_can_read_and_write(
         port in any::<u16>(),
     ) {
-        let folder = create_device_folder()?;
-        let files = open_device_files(&folder)?;
-
-        files.save_hosted_server(&HostedServerRecord { port }).map_err(fail)?;
+        let folder = create_hosted_record_folder(port)?;
 
         let record_path = folder.data_path.join(HOSTED_SERVER_FILE_NAME);
         let permission_bits = read_permission_bits(&record_path)?;

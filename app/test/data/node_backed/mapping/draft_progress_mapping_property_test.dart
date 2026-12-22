@@ -18,7 +18,7 @@ const int _largestRunCount = 6;
 node.Run _buildRun(Random random, {required int number}) {
   final Map<String, Object?> runJson = randomRunJson(random);
   runJson['number'] = number;
-  return node.Run.fromJson(runJson);
+  return node.decodeRun(runJson);
 }
 
 node.Run _buildRunWithoutRunners(Random random, {required int number}) {
@@ -33,7 +33,7 @@ node.Run _buildRunWithoutRunners(Random random, {required int number}) {
   }
   runJson['number'] = number;
   runJson['steps'] = steps;
-  return node.Run.fromJson(runJson);
+  return node.decodeRun(runJson);
 }
 
 List<node.Run> _buildRunsNumberedFromOne(Random random) {

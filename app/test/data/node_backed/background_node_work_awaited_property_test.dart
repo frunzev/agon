@@ -7,29 +7,9 @@ import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/planned_node_work.dart';
 
 const int _largestDelayTurns = 5;
-
-final class _DelayedWork {
-  _DelayedWork({required this.delayTurns, required this.failure});
-
-  final int delayTurns;
-  final Object? failure;
-  int runs = 0;
-  bool isFinished = false;
-
-  Future<void> run() async {
-    runs += 1;
-    for (int turn = 0; turn < delayTurns; turn += 1) {
-      await Future<void>.delayed(Duration.zero);
-    }
-    isFinished = true;
-    final Object? plannedFailure = failure;
-    if (plannedFailure != null) {
-      Error.throwWithStackTrace(plannedFailure, StackTrace.current);
-    }
-  }
-}
 
 Object _randomNodeFailure(Random random) {
   final String text = randomText(random);
@@ -49,8 +29,8 @@ Object _randomProgrammingFailure(Random random) {
   };
 }
 
-_DelayedWork _planWork(Random random, Object? failure) {
-  return _DelayedWork(
+PlannedNodeWork _planWork(Random random, Object? failure) {
+  return PlannedNodeWork(
     delayTurns: random.nextInt(_largestDelayTurns),
     failure: failure,
   );
@@ -65,7 +45,7 @@ void main() {
         final Object? failure = random.nextBool()
             ? null
             : _randomNodeFailure(random);
-        final _DelayedWork work = _planWork(random, failure);
+        final PlannedNodeWork work = _planWork(random, failure);
 
         await runLoggingNodeFailures(work.run);
 
@@ -80,7 +60,7 @@ void main() {
     () async {
       final Random random = seededRandom(80722);
       for (int i = 0; i < propertyIterations; i += 1) {
-        final _DelayedWork work = _planWork(
+        final PlannedNodeWork work = _planWork(
           random,
           _randomNodeFailure(random),
         );
@@ -97,7 +77,7 @@ void main() {
       final Random random = seededRandom(80723);
       for (int i = 0; i < propertyIterations; i += 1) {
         final Object failure = _randomProgrammingFailure(random);
-        final _DelayedWork work = _planWork(random, failure);
+        final PlannedNodeWork work = _planWork(random, failure);
 
         await expectLater(
           runLoggingNodeFailures(work.run),

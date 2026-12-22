@@ -7,6 +7,7 @@ use crate::support::folder_laptop::{
     LaptopWithFolder, start_laptop_with_folder,
 };
 use crate::support::git_origin::{read_branch_subject, run_git};
+use crate::support::task_runs::read_done_run;
 use crate::support::test_device::{describe, read_text};
 use crate::support::waiting::wait_for;
 
@@ -29,11 +30,7 @@ fn finish_the_run(
         let shown = nodes
             .laptop
             .run(&json!({ "command": "show_run", "run_id": run_id }))?;
-        let status = &shown["run"]["status"];
-        if status == "failed" || status == "cancelled" {
-            return Err(format!("the run ended early: {}", shown["run"]));
-        }
-        Ok((status == "done").then_some(shown))
+        read_done_run(shown)
     })
 }
 

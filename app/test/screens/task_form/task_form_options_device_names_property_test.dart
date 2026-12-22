@@ -2,8 +2,6 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -18,26 +16,11 @@ import 'package:agent_orchestration/widgets/forms/select_entry.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
+import '../../support/renamed_devices.dart';
 import '../../support/sample_runners.dart';
+import 'gallery_task_form_options.dart';
 
 typedef _RenamedDevices = ({DeviceNames names, Map<DeviceId, String> byId});
-
-Device _renameDevice(Device device, String name) {
-  return Device(
-    id: device.id,
-    name: name,
-    role: device.role,
-    kind: device.kind,
-    keyKind: device.keyKind,
-    signingPublicKey: device.signingPublicKey,
-    sealingPublicKey: device.sealingPublicKey,
-    workspaces: device.workspaces,
-    pairedAt: device.pairedAt,
-    approvedBy: device.approvedBy,
-    lastSeen: device.lastSeen,
-    revoked: device.revoked,
-  );
-}
 
 _RenamedDevices _renameDevices(Random random) {
   final Map<DeviceId, String> byId = <DeviceId, String>{};
@@ -45,27 +28,23 @@ _RenamedDevices _renameDevices(Random random) {
   for (final Device device in galleryDevices) {
     final String name = 'Name ${randomHostileText(random)} ${device.id.value}';
     byId[device.id] = name;
-    renamed.add(_renameDevice(device, name));
+    renamed.add(renameDevice(device, name));
   }
   return (names: DeviceNames(renamed), byId: byId);
 }
 
-TaskFormOptions _buildOptions({
-  required List<Runner> runners,
+TaskFormOptions _buildBareOptions({
+  required List<SelectOption<RunnerTarget>> runners,
   required DeviceNames deviceNames,
-  required RunnerTarget chosenTarget,
 }) {
-  final AppDependencies dependencies = buildGalleryDependencies();
-  return buildTaskFormOptions(
-    projects: dependencies.projectRepository.listProjects(
-      dependencies.workspaceRepository.currentWorkspace().id,
-    ),
-    workflows: dependencies.workflowRepository.listWorkflows(),
-    findPendingChange: dependencies.workflowRepository.findPendingChange,
+  return TaskFormOptions(
+    projects: const <SelectOption<ProjectId>>[],
+    doers: const <SelectEntry<TaskDoer>>[],
     runners: runners,
+    skills: const <Skill>[],
+    missingFolderRunners: const <ProjectId, MissingFolderRunner>{},
+    workflowsToSign: const <WorkflowId, WorkflowToSign>{},
     deviceNames: deviceNames,
-    skills: dependencies.skillRepository.listSkills(),
-    chosenTarget: chosenTarget,
   );
 }
 
@@ -88,7 +67,7 @@ void main() {
       final DeviceNames deviceNames = _renameDevices(random).names;
       final RunnerTarget chosenTarget = _randomSpecificTarget(random);
 
-      final TaskFormOptions options = _buildOptions(
+      final TaskFormOptions options = buildGalleryTaskFormOptions(
         runners: runners,
         deviceNames: deviceNames,
         chosenTarget: chosenTarget,
@@ -113,7 +92,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final DeviceNames deviceNames = _renameDevices(random).names;
 
-      final TaskFormOptions options = _buildOptions(
+      final TaskFormOptions options = buildGalleryTaskFormOptions(
         runners: randomRunners(random),
         deviceNames: deviceNames,
         chosenTarget: const AnyFreeRunner(),
@@ -128,7 +107,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final _RenamedDevices renamed = _renameDevices(random);
-      final TaskFormOptions options = _buildOptions(
+      final TaskFormOptions options = buildGalleryTaskFormOptions(
         runners: const <Runner>[],
         deviceNames: renamed.names,
         chosenTarget: const AnyFreeRunner(),
@@ -151,13 +130,8 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final DeviceNames deviceNames = _renameDevices(random).names;
 
-      final TaskFormOptions options = TaskFormOptions(
-        projects: const <SelectOption<ProjectId>>[],
-        doers: const <SelectEntry<TaskDoer>>[],
+      final TaskFormOptions options = _buildBareOptions(
         runners: const <SelectOption<RunnerTarget>>[],
-        skills: const <Skill>[],
-        missingFolderRunners: const <ProjectId, MissingFolderRunner>{},
-        workflowsToSign: const <WorkflowId, WorkflowToSign>{},
         deviceNames: deviceNames,
       );
 
@@ -178,13 +152,8 @@ void main() {
               ),
           ];
       final int lengthBefore = runners.length;
-      final TaskFormOptions options = TaskFormOptions(
-        projects: const <SelectOption<ProjectId>>[],
-        doers: const <SelectEntry<TaskDoer>>[],
+      final TaskFormOptions options = _buildBareOptions(
         runners: runners,
-        skills: const <Skill>[],
-        missingFolderRunners: const <ProjectId, MissingFolderRunner>{},
-        workflowsToSign: const <WorkflowId, WorkflowToSign>{},
         deviceNames: _renameDevices(random).names,
       );
 
@@ -208,13 +177,8 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final DeviceId unknown = DeviceId('device-${randomHostileText(random)}');
-      final TaskFormOptions options = TaskFormOptions(
-        projects: const <SelectOption<ProjectId>>[],
-        doers: const <SelectEntry<TaskDoer>>[],
+      final TaskFormOptions options = _buildBareOptions(
         runners: const <SelectOption<RunnerTarget>>[],
-        skills: const <Skill>[],
-        missingFolderRunners: const <ProjectId, MissingFolderRunner>{},
-        workflowsToSign: const <WorkflowId, WorkflowToSign>{},
         deviceNames: DeviceNames(galleryDevices),
       );
       final RunnerTarget shownTarget = SpecificRunner(unknown);

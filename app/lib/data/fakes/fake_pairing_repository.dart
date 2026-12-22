@@ -5,8 +5,10 @@ import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
+import 'package:agent_orchestration/data/repository/pairing_lookups.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
+import 'package:agent_orchestration/data/rules/chosen_workspaces.dart';
 import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
 
 const Duration _pairingLifetime = Duration(minutes: 5);
@@ -14,6 +16,7 @@ const String _freshPairingCode = '9QX-3MD';
 const List<int> _fakePublicKey = <int>[0];
 
 final class FakePairingRepository extends ChangeNotifier
+    with PairingLookups
     implements PairingRepository {
   FakePairingRepository({
     required PairingSession? session,
@@ -37,20 +40,19 @@ final class FakePairingRepository extends ChangeNotifier
   PairingRequest? _request;
 
   @override
-  PairingSession? findActiveSession() {
-    final PairingSession? session = _session;
-    if (session == null || !session.expiresAt.isAfter(_clock.now())) {
-      return null;
-    }
-    return session;
-  }
+  Clock get pairingClock => _clock;
+
+  @override
+  PairingSession? get shownSession => _session;
+
+  @override
+  PairingRequest? get shownRequest => _request;
 
   @override
   Future<PairingSession> startPairing() async {
     final DateTime now = _clock.now();
     final PairingSession session = PairingSession(
       code: _freshPairingCode,
-      createdAt: now,
       expiresAt: now.add(_pairingLifetime),
       rendezvousProblem: _startedPairingRendezvousProblem,
     );
@@ -62,18 +64,8 @@ final class FakePairingRepository extends ChangeNotifier
   }
 
   @override
-  PairingRequest? findPendingRequest() {
-    if (findActiveSession() == null) {
-      return null;
-    }
-    return _request;
-  }
-
-  @override
   Future<Device> approvePairing(List<WorkspaceId> workspaces) async {
-    if (workspaces.isEmpty) {
-      throw PeopleFacingRefusal('Choose one');
-    }
+    requireChosenWorkspace(workspaces);
 
     final PairingRequest request = _requirePendingRequest();
     final Device approver = _deviceRepository.currentDevice();

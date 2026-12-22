@@ -1,9 +1,7 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/bridge/codecs/device_values.dart' as node;
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../bridge/support/list_copy_properties.dart';
@@ -109,34 +107,6 @@ void main() {
     testNamePrefix: 'test_hardware_key_kind_label_property',
     choices: HardwareKeyKind.values,
     readLabel: (HardwareKeyKind kind) => kind.label,
-  );
-
-  const NodeEnumMapping<DeviceRole, node.DeviceRole> roleMapping =
-      NodeEnumMapping<DeviceRole, node.DeviceRole>(
-        testNamePrefix: 'test_device_role_values_property',
-        choices: DeviceRole.values,
-        nodeChoices: node.DeviceRole.values,
-        mapFromNode: mapDeviceRoleFromNode,
-      );
-  testNodeEnumMappingProperties(roleMapping);
-  testNodeEnumRoundTripProperty(roleMapping, mapDeviceRoleToNode);
-
-  testNodeEnumMappingProperties(
-    const NodeEnumMapping<DeviceKind, node.DeviceKind>(
-      testNamePrefix: 'test_device_kind_values_property',
-      choices: DeviceKind.values,
-      nodeChoices: node.DeviceKind.values,
-      mapFromNode: mapDeviceKindFromNode,
-    ),
-  );
-
-  testNodeEnumMappingProperties(
-    const NodeEnumMapping<HardwareKeyKind, node.HardwareKeyKind>(
-      testNamePrefix: 'test_hardware_key_kind_values_property',
-      choices: HardwareKeyKind.values,
-      nodeChoices: node.HardwareKeyKind.values,
-      mapFromNode: mapHardwareKeyKindFromNode,
-    ),
   );
 
   testModelConstructorProperties(

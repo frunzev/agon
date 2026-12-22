@@ -14,6 +14,7 @@ import '../../support/random_inputs.dart';
 import 'pairing_approval_steps.dart';
 import 'pairing_flow_harness.dart';
 import 'scripted_pairing_repository.dart';
+import 'support/opened_approval_pages.dart';
 
 const String _noDeviceTitle = 'No device is waiting';
 
@@ -46,12 +47,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final PairingRequest request = randomPairingRequest(random);
 
-      await openApprovalPage(
-        tester,
-        size: randomPairingWindow(random),
-        request: request,
-        workspaces: randomWorkspaces(random),
-      );
+      await openApprovalShowing(tester, random, request: request);
 
       expect(_readFactText(tester, 'Role'), request.role.label);
       expect(_readFactText(tester, 'Hardware key'), request.keyKind.label);
@@ -64,12 +60,7 @@ void main() {
     final Random random = seededRandom(104811);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await openApprovalPage(
-        tester,
-        size: randomPairingWindow(random),
-        request: randomPairingRequest(random),
-        workspaces: randomWorkspaces(random),
-      );
+      await openApprovalOfRandomRequest(tester, random);
 
       final FactRow row = tester.widget<FactRow>(find.byType(FactRow));
       expect(
@@ -85,12 +76,7 @@ void main() {
     final Random random = seededRandom(104812);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await openApprovalPage(
-        tester,
-        size: randomPairingWindow(random),
-        request: randomPairingRequest(random),
-        workspaces: randomWorkspaces(random),
-      );
+      await openApprovalOfRandomRequest(tester, random);
 
       final FactRow row = tester.widget<FactRow>(find.byType(FactRow));
       for (final Fact fact in row.facts) {
@@ -110,11 +96,10 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final PairingRequest request = randomPairingRequest(random);
-      final PairingPage page = await openApprovalPage(
+      final PairingPage page = await openApprovalShowing(
         tester,
-        size: randomPairingWindow(random),
+        random,
         request: null,
-        workspaces: randomWorkspaces(random),
       );
 
       page.pairing.arrive(request);
@@ -139,11 +124,10 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final PairingRequest first = randomPairingRequest(random);
       final PairingRequest second = randomPairingRequest(random);
-      final PairingPage page = await openApprovalPage(
+      final PairingPage page = await openApprovalShowing(
         tester,
-        size: randomPairingWindow(random),
+        random,
         request: first,
-        workspaces: randomWorkspaces(random),
       );
 
       page.pairing.arrive(second);
@@ -164,11 +148,10 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final PairingRequest request = randomPairingRequest(random);
-      final PairingPage page = await openApprovalPage(
+      final PairingPage page = await openApprovalShowing(
         tester,
-        size: randomPairingWindow(random),
+        random,
         request: request,
-        workspaces: randomWorkspaces(random),
       );
       final List<String> names = listWorkspaceNames(
         page.dependencies.workspaceRepository.listWorkspaces(),

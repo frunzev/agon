@@ -1,15 +1,17 @@
-use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_event::AgentEvent;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::agent_io_properties::log_support::UNICODE_SPACES;
+use crate::agent_io_properties::unicode_blank_text::any_unicode_blank_text;
 use crate::agent_streams::gemini_lines::{
     finished_line, message_line, speech_lines, tool_use_line,
 };
 use crate::agent_streams::stream_support::{
-    any_tool_detail, read_container_events, strip_tool_calls, used_tool,
+    any_tool_detail, strip_tool_calls, used_tool,
+};
+use crate::hub_files_and_terminal_properties::gemini_reading::{
+    read_gemini, said_speech,
 };
 
 const ASSISTANT_ROLE: &str = "assistant";
@@ -21,10 +23,6 @@ const UNREAD_GEMINI_LINES: [&str; 4] = [
     r#"{"type":"init","session_id":null}"#,
     "[1,2,3]",
 ];
-
-fn read_gemini(lines: &[String]) -> Vec<AgentEvent> {
-    read_container_events(AgentKind::GeminiCli, lines)
-}
 
 fn with_finish(mut lines: Vec<String>) -> Vec<String> {
     lines.push(finished_line());
@@ -49,15 +47,6 @@ fn split_at_characters(text: &str, cut_points: &[usize]) -> Vec<String> {
     parts
 }
 
-fn speech_of(parts: &[String]) -> Vec<AgentEvent> {
-    let speech = parts.concat();
-    let spoken = speech.trim();
-    if spoken.is_empty() {
-        return Vec::new();
-    }
-    vec![AgentEvent::Said(spoken.to_owned())]
-}
-
 fn any_speech_part() -> impl Strategy<Value = String> {
     "\\PC{0,24}"
 }
@@ -65,11 +54,6 @@ fn any_speech_part() -> impl Strategy<Value = String> {
 fn any_spoken_text() -> impl Strategy<Value = String> {
     any_speech_part()
         .prop_filter("speech has text", |text| !text.trim().is_empty())
-}
-
-fn any_blank_part() -> impl Strategy<Value = String> {
-    let space = proptest::sample::select(UNICODE_SPACES.to_vec());
-    vec(space, 0..4).prop_map(|spaces| spaces.into_iter().collect())
 }
 
 proptest! {
@@ -111,7 +95,7 @@ proptest! {
 
         let agent_events = read_gemini(&with_finish(lines));
 
-        let mut expected = speech_of(&assistant_parts);
+        let mut expected = said_speech(&assistant_parts);
         expected.push(AgentEvent::Finished);
         prop_assert_eq!(agent_events, expected);
     }
@@ -129,7 +113,7 @@ proptest! {
 
         let agent_events = read_gemini(&with_finish(lines));
 
-        let mut expected = speech_of(&parts);
+        let mut expected = said_speech(&parts);
         expected.push(AgentEvent::Finished);
         prop_assert_eq!(agent_events, expected);
     }
@@ -145,14 +129,14 @@ proptest! {
 
         let agent_events = read_gemini(&lines);
 
-        let mut expected = speech_of(&parts);
+        let mut expected = said_speech(&parts);
         expected.push(used_tool(&format!("Ran {command}")));
         prop_assert_eq!(strip_tool_calls(agent_events), expected);
     }
 
     #[test]
     fn test_finish_speech_before_property_blank_speech_gives_no_said(
-        parts in vec(any_blank_part(), 1..LARGEST_PART_COUNT),
+        parts in vec(any_unicode_blank_text(), 1..LARGEST_PART_COUNT),
     ) {
         let agent_events = read_gemini(&with_finish(speech_lines(&parts)));
 
@@ -171,7 +155,7 @@ proptest! {
 
         let agent_events = read_gemini(&lines);
 
-        let mut expected = speech_of(&parts);
+        let mut expected = said_speech(&parts);
         for _ in 0..=later_finishes {
             expected.push(AgentEvent::Finished);
         }

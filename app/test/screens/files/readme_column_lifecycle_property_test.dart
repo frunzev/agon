@@ -17,6 +17,7 @@ import 'files_screen_pumps.dart';
 import 'files_screen_repositories.dart';
 import 'project_files_screen_steps.dart';
 import 'readme_column_inputs.dart';
+import 'support/readme_column_steps.dart';
 
 const List<String> _foldersToOpen = <String>['', 'docs', 'src', 'f'];
 
@@ -28,8 +29,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final ReadmeSetup setup = randomReadmeSetup(random);
-      await pumpReadmeColumn(tester, setup.tree);
-      await revealRootFolder(tester, setup.tree);
+      await pumpReadmeColumnAndRevealRoot(tester, setup.tree);
 
       for (int step = 0; step < random.nextInt(6); step += 1) {
         unawaited(setup.tree.toggleFolder(pickOne(random, _foldersToOpen)));
@@ -47,8 +47,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final ReadmeSetup setup = randomReadmeSetup(random);
       setup.files.refusals[FileOperation.list] = PeopleFacingRefusal('x$i');
-      await pumpReadmeColumn(tester, setup.tree);
-      await revealRootFolder(tester, setup.tree);
+      await pumpReadmeColumnAndRevealRoot(tester, setup.tree);
 
       expect(setup.files.readPaths, isEmpty);
       expect(find.byType(FilesProblem), findsNothing);
@@ -62,8 +61,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final ReadmeSetup setup = randomReadmeSetup(random);
-      await pumpReadmeColumn(tester, setup.tree);
-      await revealRootFolder(tester, setup.tree);
+      await pumpReadmeColumnAndRevealRoot(tester, setup.tree);
 
       for (final String path in setup.files.readPaths) {
         expect(path, isNot(contains('/')));
@@ -79,8 +77,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final ReadmeSetup setup = randomReadmeSetup(random);
-      await pumpReadmeColumn(tester, setup.tree);
-      await revealRootFolder(tester, setup.tree);
+      await pumpReadmeColumnAndRevealRoot(tester, setup.tree);
 
       for (final RepositoryBranchLocation location
           in setup.files.askedLocations) {
@@ -101,8 +98,7 @@ void main() {
       }
       final String message = 'r${randomHostileText(random)}';
       setup.files.refusals[FileOperation.read] = PeopleFacingRefusal(message);
-      await pumpReadmeColumn(tester, setup.tree);
-      await revealRootFolder(tester, setup.tree);
+      await pumpReadmeColumnAndRevealRoot(tester, setup.tree);
 
       final FilesProblem problem = tester.widget(find.byType(FilesProblem));
       expect(problem.text, message);
@@ -117,12 +113,9 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final ReadmeSetup setup = randomReadmeSetup(random);
       setup.files.heldOperations.add(FileOperation.read);
-      await pumpReadmeColumn(tester, setup.tree);
-      await revealRootFolder(tester, setup.tree);
+      await pumpReadmeColumnAndRevealRoot(tester, setup.tree);
 
-      await tester.pumpWidget(const SizedBox.shrink());
-      setup.files.releaseHeldAnswers();
-      await settleFilesScreen(tester);
+      await releaseHeldAnswersAfterClosing(tester, setup.files);
 
       expect(tester.takeException(), isNull);
       expect(find.byType(ReadmeSection), findsNothing);
@@ -163,12 +156,13 @@ void main() {
       final ReadmeSetup second = randomReadmeSetup(random);
       first.files.heldOperations.add(FileOperation.read);
       first.files.refusals[FileOperation.read] = PeopleFacingRefusal('old');
-      await pumpReadmeColumn(tester, first.tree);
-      await revealRootFolder(tester, first.tree);
+      await pumpReadmeColumnAndRevealRoot(tester, first.tree);
 
-      await pumpReadmeColumn(tester, second.tree);
-      first.files.releaseHeldAnswers();
-      await settleFilesScreen(tester);
+      await releaseHeldAnswersAfterSwapping(
+        tester,
+        heldFiles: first.files,
+        nextTree: second.tree,
+      );
 
       expect(find.byType(FilesProblem), findsNothing);
       expect(find.byType(ReadmeSection), findsNothing);
@@ -181,8 +175,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final ReadmeSetup setup = randomReadmeSetup(random);
-      await pumpReadmeColumn(tester, setup.tree);
-      await revealRootFolder(tester, setup.tree);
+      await pumpReadmeColumnAndRevealRoot(tester, setup.tree);
 
       await pumpScrollableAtWidth(
         tester,

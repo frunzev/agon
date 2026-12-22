@@ -107,29 +107,44 @@ FolderPicker? _randomFolderPicker(Random random) {
   return FixedFolderPicker(null);
 }
 
+typedef _MakerInputs = ({
+  List<String> otherNames,
+  AppDependencies dependencies,
+  _RecordedFolderCheck folderCheck,
+});
+
+_MakerInputs _randomMakerInputs(Random random) {
+  final List<String> otherNames = _randomCandidateNames(random);
+  final AppDependencies dependencies = _buildDependencies(otherNames);
+  final _RecordedFolderCheck folderCheck = _RecordedFolderCheck(
+    _randomCandidateNames(random).toSet(),
+  );
+  return (
+    otherNames: otherNames,
+    dependencies: dependencies,
+    folderCheck: folderCheck,
+  );
+}
+
 void main() {
   test('test_make_first_project_property_phone_project_has_no_repo', () async {
     final Random random = seededRandom(52001);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<String> otherNames = _randomCandidateNames(random);
-      final AppDependencies dependencies = _buildDependencies(otherNames);
-      final _RecordedFolderCheck folderCheck = _RecordedFolderCheck(
-        _randomCandidateNames(random).toSet(),
-      );
+      final _MakerInputs inputs = _randomMakerInputs(random);
 
       final Project made = await _buildMaker(
-        dependencies,
+        inputs.dependencies,
         folderPicker: null,
-        folderCheck: folderCheck,
+        folderCheck: inputs.folderCheck,
       ).makeFirstProject();
 
       expect(made.repositories, isEmpty);
-      expect(otherNames.contains(made.name), isFalse);
-      expect(folderCheck.askedParents, isEmpty);
+      expect(inputs.otherNames.contains(made.name), isFalse);
+      expect(inputs.folderCheck.askedParents, isEmpty);
       expect(
         made.workspaceId,
-        dependencies.workspaceRepository.currentWorkspace().id,
+        inputs.dependencies.workspaceRepository.currentWorkspace().id,
       );
     }
   });
@@ -140,17 +155,13 @@ void main() {
       final Random random = seededRandom(52002);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final List<String> otherNames = _randomCandidateNames(random);
-        final AppDependencies dependencies = _buildDependencies(otherNames);
-        final _RecordedFolderCheck folderCheck = _RecordedFolderCheck(
-          _randomCandidateNames(random).toSet(),
-        );
+        final _MakerInputs inputs = _randomMakerInputs(random);
         final FixedFolderPicker folderPicker = FixedFolderPicker(null);
 
         final Project made = await _buildMaker(
-          dependencies,
+          inputs.dependencies,
           folderPicker: folderPicker,
-          folderCheck: folderCheck,
+          folderCheck: inputs.folderCheck,
         ).makeFirstProject();
 
         final LocalFolderAddress folder = parseLocalFolderAddress(
@@ -159,13 +170,16 @@ void main() {
         expect(folder.path, '$fixedNewProjectsFolder/${made.name}');
         expect(
           folder.deviceId,
-          dependencies.deviceRepository.currentDevice().id,
+          inputs.dependencies.deviceRepository.currentDevice().id,
         );
-        expect(otherNames.contains(made.name), isFalse);
-        expect(folderCheck.takenFolderNames.contains(made.name), isFalse);
+        expect(inputs.otherNames.contains(made.name), isFalse);
+        expect(
+          inputs.folderCheck.takenFolderNames.contains(made.name),
+          isFalse,
+        );
         expect(folderPicker.prepareCount, 1);
         expect(folderPicker.chooseCount, 0);
-        expect(folderCheck.askedParents.toSet(), <String>{
+        expect(inputs.folderCheck.askedParents.toSet(), <String>{
           fixedNewProjectsFolder,
         });
       }

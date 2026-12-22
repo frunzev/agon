@@ -9,6 +9,7 @@ import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
 import 'support/startable_drafts.dart';
 import 'support/task_inputs.dart';
+import 'support/task_rig_picks.dart';
 import 'support/task_rigs.dart';
 
 const int _largestRestartCount = 6;
@@ -56,9 +57,8 @@ void main() {
     final Random random = seededRandom(68402);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskRig rig = buildTaskRig(randomTaskSeed(random));
-      final Task task = await rig.repository.createTask(
-        randomStartableTaskDraft(random, rig.flows),
+      final (:TaskRig rig, :Task task) = await createRandomStartableTask(
+        random,
       );
       final int restartCount = 1 + random.nextInt(_largestRestartCount);
 
@@ -81,13 +81,7 @@ void main() {
       'runs', () async {
     final Random random = seededRandom(68403);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskRig rig = buildTaskRig(randomTaskSeed(random));
-      final List<Task> startable = listStartableTasks(rig);
-      if (startable.isEmpty) {
-        continue;
-      }
-      final Task task = pickOne(random, startable);
+    for (final (:TaskRig rig, :Task task) in pickStartableTasks(random)) {
       int highestOwnNumber = 0;
       for (final Run run in rig.repository.listRuns(task.id)) {
         highestOwnNumber = max(highestOwnNumber, run.number);

@@ -1,10 +1,7 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/bridge/codecs/repository_file_values.dart'
-    as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../bridge/support/list_copy_properties.dart';
@@ -18,7 +15,6 @@ const int _commonEntrySizeSpan = 1 << 30;
 
 RepositoryHolder _randomHolder(Random random) {
   return RepositoryHolder(
-    deviceId: randomDeviceId(random),
     name: randomHostileText(random),
     lastSeen: randomPreciseMoment(random),
   );
@@ -139,17 +135,14 @@ void main() {
       testNamePrefix: 'test_repository_holder_constructor_property',
       seed: 691551,
       randomFieldValues: (Random random) => <Object?>[
-        randomDeviceId(random),
         randomHostileText(random),
         randomPreciseMoment(random),
       ],
       construct: (ModelFieldValues fieldValues) => RepositoryHolder(
-        deviceId: fieldValues[0]! as DeviceId,
-        name: fieldValues[1]! as String,
-        lastSeen: fieldValues[2]! as DateTime,
+        name: fieldValues[0]! as String,
+        lastSeen: fieldValues[1]! as DateTime,
       ),
       readFieldValues: (RepositoryHolder holder) => <Object?>[
-        holder.deviceId,
         holder.name,
         holder.lastSeen,
       ],
@@ -200,15 +193,6 @@ void main() {
         entry.kind,
         entry.size,
       ],
-    ),
-  );
-
-  testNodeEnumMappingProperties(
-    const NodeEnumMapping<RepositoryEntryKind, node.RepositoryEntryKind>(
-      testNamePrefix: 'test_repository_entry_kind_values_property',
-      choices: RepositoryEntryKind.values,
-      nodeChoices: node.RepositoryEntryKind.values,
-      mapFromNode: mapRepositoryEntryKindFromNode,
     ),
   );
 }

@@ -53,6 +53,19 @@ Workflow _fanOut(List<WorkflowAgent> agents, List<String> outcomes) {
   return buildConnectionWorkflow(agents, connections);
 }
 
+typedef _FannedOutWorkflow = ({
+  List<WorkflowAgent> agents,
+  List<String> outcomes,
+  Workflow workflow,
+});
+
+_FannedOutWorkflow _randomFannedOutWorkflow(Random random) {
+  final List<WorkflowAgent> agents = randomChainAgents(random);
+  final List<String> outcomes = _distinctOutcomes(random, agents.length);
+  final Workflow workflow = _fanOut(agents, outcomes);
+  return (agents: agents, outcomes: outcomes, workflow: workflow);
+}
+
 void main() {
   test('test_is_well_formed_outcome_property_matches_the_model', () {
     final Random random = seededRandom(87501);
@@ -86,9 +99,8 @@ void main() {
     final Random random = seededRandom(87503);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<WorkflowAgent> agents = randomChainAgents(random);
-      final List<String> outcomes = _distinctOutcomes(random, agents.length);
-      final Workflow workflow = _fanOut(agents, outcomes);
+      final _FannedOutWorkflow fannedOut = _randomFannedOutWorkflow(random);
+      final Workflow workflow = fannedOut.workflow;
       final String malformed =
           '${_randomWellFormedOutcome(random)}${pickOne(random, _paddings)}';
 
@@ -106,14 +118,13 @@ void main() {
     final Random random = seededRandom(87504);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<WorkflowAgent> agents = randomChainAgents(random);
-      final List<String> outcomes = _distinctOutcomes(random, agents.length);
-      final Workflow workflow = _fanOut(agents, outcomes);
+      final _FannedOutWorkflow fannedOut = _randomFannedOutWorkflow(random);
+      final Workflow workflow = fannedOut.workflow;
 
       final String? problem = describeOutcomeProblem(
         workflow: workflow,
         connection: pickOne(random, workflow.connections),
-        outcome: outcomes.last,
+        outcome: fannedOut.outcomes.last,
       );
 
       expect(problem, isNull);
@@ -124,9 +135,8 @@ void main() {
     final Random random = seededRandom(87505);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<WorkflowAgent> agents = randomChainAgents(random);
-      final List<String> outcomes = _distinctOutcomes(random, agents.length);
-      final Workflow workflow = _fanOut(agents, outcomes);
+      final _FannedOutWorkflow fannedOut = _randomFannedOutWorkflow(random);
+      final Workflow workflow = fannedOut.workflow;
       final AgentConnection connection = pickOne(random, workflow.connections);
 
       final String? problem = describeOutcomeProblem(
@@ -143,9 +153,8 @@ void main() {
     final Random random = seededRandom(87506);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<WorkflowAgent> agents = randomChainAgents(random);
-      final List<String> outcomes = _distinctOutcomes(random, agents.length);
-      final Workflow workflow = _fanOut(agents, outcomes);
+      final _FannedOutWorkflow fannedOut = _randomFannedOutWorkflow(random);
+      final Workflow workflow = fannedOut.workflow;
       final List<AgentConnection> shuffled = List<AgentConnection>.of(
         workflow.connections,
       );
@@ -160,7 +169,7 @@ void main() {
         outcome: shuffled.last.condition!,
       );
 
-      final String fromName = agents.first.name;
+      final String fromName = fannedOut.agents.first.name;
       final String taken = shuffled.last.condition!;
       expect(problem, 'Another connection from $fromName already uses $taken');
     }

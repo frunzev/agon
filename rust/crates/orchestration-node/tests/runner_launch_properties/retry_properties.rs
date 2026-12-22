@@ -11,22 +11,17 @@ use proptest::prelude::*;
 use proptest::strategy::LazyJust;
 use tokio::time::Instant;
 
+use crate::support::node_error_strategies::{
+    NOT_ACTIVE_STATUS, refused_request, server_error,
+};
 use crate::support::test_device::fail;
 
-const NOT_ACTIVE_STATUS: u16 = 421;
 const MOST_FAILURES: usize = 16;
 const MOST_DELAY_MILLISECONDS: u64 = 120_000;
 const STEPS_TO_THE_CAP: usize = 6;
 const ANSWER: u32 = 7;
 
 type ScriptedAnswer = Result<u32, NodeError>;
-
-fn server_error() -> impl Strategy<Value = NodeError> {
-    (500_u16..600).prop_map(|status| NodeError::ServerRejected {
-        status,
-        message: "the server broke".to_owned(),
-    })
-}
 
 fn not_active_answer() -> NodeError {
     NodeError::ServerRejected {
@@ -49,14 +44,7 @@ fn transient_failures() -> impl Strategy<Value = Vec<NodeError>> {
 
 fn permanent_failure() -> impl Strategy<Value = NodeError> {
     prop_oneof![
-        (400_u16..500)
-            .prop_filter("not the backup answer", |status| {
-                *status != NOT_ACTIVE_STATUS
-            })
-            .prop_map(|status| NodeError::ServerRejected {
-                status,
-                message: "the request was refused".to_owned(),
-            }),
+        refused_request(),
         (100_u16..400).prop_map(|status| NodeError::ServerRejected {
             status,
             message: "an odd answer".to_owned(),

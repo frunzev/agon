@@ -8,23 +8,16 @@ import '../../support/random_inputs.dart';
 import 'support/workflow_contract_checks.dart';
 import 'support/workflow_contract_rigs.dart';
 import 'support/workflow_contract_steps.dart';
+import 'support/workflow_key_picks.dart';
 
 const String _typePrefix = 'test_workflow_repository';
 const List<String> _invalidNames = <String>['', 'Has Space', 'UPPER', 'é'];
-
-String? _pickUndraftedKey(Random random, WorkflowContractWorld world) {
-  final List<String> keys = listUndraftedKeys(world);
-  if (keys.isEmpty) {
-    return null;
-  }
-  return pickOne(random, keys);
-}
 
 Future<void> _expectRenameKeepsIdentity(
   Random random,
   WorkflowContractWorld world,
 ) async {
-  final String? key = _pickUndraftedKey(random, world);
+  final String? key = pickUndraftedKey(random, world);
   if (key == null) {
     return;
   }
@@ -37,9 +30,7 @@ Future<void> _expectRenameKeepsIdentity(
     name: name,
   );
 
-  expectWorkflowOutcomesAgree(outcomes);
-  expectWorkflowStateAgrees(world);
-  expect(isWorkflowStepRefused(outcomes), isFalse);
+  expectAcceptedEverywhere(world, outcomes);
   final Workflow after = findFirstListedWorkflow(world, key)!;
   expect(after.id, before.id);
   expect(after.name, name);
@@ -51,7 +42,7 @@ Future<void> _expectInvalidRenameRefused(
   Random random,
   WorkflowContractWorld world,
 ) async {
-  final String? key = _pickUndraftedKey(random, world);
+  final String? key = pickUndraftedKey(random, world);
   if (key == null) {
     return;
   }
@@ -75,11 +66,10 @@ Future<void> _expectSignedAfterSigning(
   Random random,
   WorkflowContractWorld world,
 ) async {
-  final List<String> keys = listWorkflowKeys(world);
-  if (keys.isEmpty) {
+  final String? key = pickListedWorkflowKey(random, world);
+  if (key == null) {
     return;
   }
-  final String key = pickOne(random, keys);
 
   final List<WorkflowOutcome> outcomes = await signOnEveryRepository(
     world,
@@ -130,7 +120,7 @@ Future<void> _expectDiscardRestoresTheSignedName(
   Random random,
   WorkflowContractWorld world,
 ) async {
-  final String? key = _pickUndraftedKey(random, world);
+  final String? key = pickUndraftedKey(random, world);
   if (key == null) {
     return;
   }

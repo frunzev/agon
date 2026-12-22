@@ -4,9 +4,9 @@ use orchestration_node::live_link_messages::{
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
-use uuid::Uuid;
 
 use crate::runner_bridge_properties::file_host_steps::own_repository;
+use crate::runner_host_properties::live_chat_messages::{chat, unique_text};
 use crate::runner_host_properties::live_link_steps::{
     LinkSide, QUIET_PERIOD, close_link, collect_for, count_frames_until_end,
     has_chat, link_side, read_chat_texts, send_client_message, send_frame,
@@ -19,16 +19,6 @@ const WATCH_CASES: u32 = 2;
 const MOST_WATCHERS: usize = 3;
 const MOST_CHATS: usize = 4;
 const MOST_GARBAGE_BYTES: usize = 48;
-
-fn unique_text(generated: &str) -> String {
-    format!("{} {generated}", Uuid::new_v4())
-}
-
-fn chat(text: &str) -> ClientMessage {
-    ClientMessage::Chat {
-        text: text.to_owned(),
-    }
-}
 
 async fn hear_on_every_watcher(
     side: &LinkSide,

@@ -1,8 +1,7 @@
-use orchestration_node::live_link_messages::ClientMessage;
 use orchestration_p2p::peer_link::PeerLink;
 use proptest::prelude::*;
-use uuid::Uuid;
 
+use crate::runner_host_properties::live_chat_messages::{chat, unique_text};
 use crate::runner_host_properties::live_link_steps::{
     LinkSide, close_link, link_side, send_client_message, wait_for_chat, watch,
 };
@@ -11,16 +10,6 @@ use crate::support::test_device::fail;
 const FEED_CASES: u32 = 2;
 const MOST_WATCHERS: usize = 4;
 const MOST_ROUNDS: usize = 3;
-
-fn unique_text(generated: &str) -> String {
-    format!("{} {generated}", Uuid::new_v4())
-}
-
-fn chat(text: &str) -> ClientMessage {
-    ClientMessage::Chat {
-        text: text.to_owned(),
-    }
-}
 
 async fn open_watchers(
     side: &LinkSide,

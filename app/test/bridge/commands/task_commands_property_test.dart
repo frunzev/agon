@@ -15,7 +15,6 @@ import 'support/task_argument_models.dart';
 const int _firstMemberSeed = 7362000;
 
 const Map<TaskStart, String> _rustTaskStartNames = <TaskStart, String>{
-  TaskStart.now: 'now',
   TaskStart.later: 'later',
 };
 
@@ -122,7 +121,7 @@ ModelledCommand _buildListJobs(Random random) {
 ModelledCommand _buildCreateJob(Random random) {
   final ModelledTaskArguments task = randomModelledTaskArguments(random);
   final JsonObject scheduleJson = randomScheduleJson(random);
-  final Schedule schedule = Schedule.fromJson(scheduleJson);
+  final Schedule schedule = decodeSchedule(scheduleJson);
   final CreateJobCommand command = CreateJobCommand(
     task: task.arguments,
     schedule: schedule,
@@ -142,7 +141,7 @@ ModelledCommand _buildUpdateJob(Random random) {
   final TaskId taskId = TaskId(randomHostileText(random));
   final ModelledTaskArguments task = randomModelledTaskArguments(random);
   final JsonObject scheduleJson = randomScheduleJson(random);
-  final Schedule schedule = Schedule.fromJson(scheduleJson);
+  final Schedule schedule = decodeSchedule(scheduleJson);
   final UpdateJobCommand command = UpdateJobCommand(
     taskId: taskId,
     task: task.arguments,

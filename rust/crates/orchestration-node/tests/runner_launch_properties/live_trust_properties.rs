@@ -9,6 +9,7 @@ use uuid::Uuid;
 use crate::runner_bridge_properties::file_host_steps::{
     own_repository, repository_of,
 };
+use crate::runner_host_properties::live_chat_messages::{chat, unique_text};
 use crate::runner_host_properties::live_link_steps::{
     LinkSide, QUIET_PERIOD, ask, close_link, collect_for, link_side,
     read_chat_texts, send_client_message, wait_for_chat, watch,
@@ -22,15 +23,10 @@ const UNTRUSTED_READER: &str =
     "the peer is not a trusted client of this project's workspace";
 const OTHER_ADDRESS_PATTERN: &str = "github\\.com/[a-z]{1,8}/[a-z]{1,8}";
 const BRANCH: &str = "main";
+const CLAIMED_RUN_COUNT: usize = 2;
 
-fn unique_text(generated: &str) -> String {
-    format!("{} {generated}", Uuid::new_v4())
-}
-
-fn chat(text: &str) -> ClientMessage {
-    ClientMessage::Chat {
-        text: text.to_owned(),
-    }
+fn claimed_run_ids(side: &LinkSide) -> [RunId; CLAIMED_RUN_COUNT] {
+    [side.lone_run, side.shared_run]
 }
 
 fn refusal(reason: &str) -> RunnerMessage {
@@ -104,14 +100,10 @@ proptest! {
 
     #[test]
     fn test_authorize_watcher_property_a_stranger_hears_the_trust_problem(
-        watches_the_lone_run in any::<bool>(),
+        claimed_run_index in 0..CLAIMED_RUN_COUNT,
     ) {
         let side = link_side().map_err(fail)?;
-        let run_id = if watches_the_lone_run {
-            side.lone_run
-        } else {
-            side.shared_run
-        };
+        let run_id = claimed_run_ids(side)[claimed_run_index];
 
         let reply = ask_now(
             side,
@@ -143,14 +135,10 @@ proptest! {
 
     #[test]
     fn test_authorize_watcher_property_the_client_watches_every_claim(
-        watches_the_lone_run in any::<bool>(),
+        claimed_run_index in 0..CLAIMED_RUN_COUNT,
     ) {
         let side = link_side().map_err(fail)?;
-        let run_id = if watches_the_lone_run {
-            side.lone_run
-        } else {
-            side.shared_run
-        };
+        let run_id = claimed_run_ids(side)[claimed_run_index];
 
         let reply = ask_now(
             side,

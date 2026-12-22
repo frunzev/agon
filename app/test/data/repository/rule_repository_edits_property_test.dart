@@ -23,50 +23,128 @@ Future<Rule> _turnOff(RuleRepository repository, RuleId ruleId) {
   return repository.turnRuleOff(ruleId);
 }
 
+typedef _WorldWithRule = ({RuleContractWorld world, RuleId ruleId});
+
+typedef _PlannedRuleEdit = ({
+  RuleContractWorld world,
+  RuleId ruleId,
+  RuleDraft draft,
+});
+
+Future<_WorldWithRule?> _buildWorldAndPickRule(Random random) async {
+  final RuleContractWorld world = await buildRuleWorldAfterRandomSteps(random);
+  final RuleId? ruleId = pickListedRuleId(random, world);
+  if (ruleId == null) {
+    closeRuleContractWorld(world);
+    return null;
+  }
+  return (world: world, ruleId: ruleId);
+}
+
+Future<_PlannedRuleEdit?> _buildWorldAndPlanRuleEdit(Random random) async {
+  final RuleContractWorld world = await buildRuleWorldAfterRandomSteps(random);
+  final RuleId? ruleId = pickListedRuleId(random, world);
+  final RuleDraft draft = randomContractRuleDraft(random, world);
+  if (ruleId == null) {
+    closeRuleContractWorld(world);
+    return null;
+  }
+  return (world: world, ruleId: ruleId, draft: draft);
+}
+
+typedef _RuleEditCheck = Future<void> Function(
+  NamedRuleRepository implementation,
+  _PlannedRuleEdit planned,
+);
+
+Future<_PlannedRuleEdit?> _checkPlannedEditOnEachRepository(
+  Random random, {
+  required _RuleEditCheck check,
+}) async {
+  final _PlannedRuleEdit? planned = await _buildWorldAndPlanRuleEdit(random);
+  if (planned == null) {
+    return null;
+  }
+  for (final NamedRuleRepository implementation
+      in planned.world.implementations) {
+    await check(implementation, planned);
+  }
+  return planned;
+}
+
+Future<void> _expectUpdateTakesTheDraft(
+  NamedRuleRepository implementation,
+  _PlannedRuleEdit planned,
+) async {
+  final RuleRepository repository = implementation.repository;
+  final Rule before = repository.findRule(planned.ruleId);
+  final Rule updated = await repository.updateRule(
+    planned.ruleId,
+    planned.draft,
+  );
+  expect(updated.id, planned.ruleId, reason: implementation.name);
+  expect(updated.enabled, before.enabled, reason: implementation.name);
+  expect(updated.addedAt, before.addedAt, reason: implementation.name);
+  expect(updated.title, planned.draft.title, reason: implementation.name);
+  expect(updated.details, planned.draft.details, reason: implementation.name);
+}
+
+Future<void> _expectRepeatedUpdateChangesNothing(
+  NamedRuleRepository implementation,
+  _PlannedRuleEdit planned,
+) async {
+  final RuleRepository repository = implementation.repository;
+  await repository.updateRule(planned.ruleId, planned.draft);
+  final List<String> once = describeRuleListing(repository);
+  await repository.updateRule(planned.ruleId, planned.draft);
+  expect(describeRuleListing(repository), once);
+}
+
 Future<void> _expectSwitchSetsOnlyThatRule(
   Random random,
   _Switch turn, {
   required bool isEnabled,
 }) async {
-  final RuleContractWorld world = await buildRuleWorldAfterRandomSteps(random);
-  final RuleId? ruleId = pickListedRuleId(random, world);
-  if (ruleId == null) {
-    closeRuleContractWorld(world);
+  final _WorldWithRule? picked = await _buildWorldAndPickRule(random);
+  if (picked == null) {
     return;
   }
 
-  for (final NamedRuleRepository implementation in world.implementations) {
-    final Rule before = implementation.repository.findRule(ruleId);
-    final Rule turned = await turn(implementation.repository, ruleId);
+  for (final NamedRuleRepository implementation
+      in picked.world.implementations) {
+    final Rule before = implementation.repository.findRule(picked.ruleId);
+    final Rule turned = await turn(implementation.repository, picked.ruleId);
     expect(turned.enabled, isEnabled, reason: implementation.name);
     expect(turned.title, before.title, reason: implementation.name);
     expect(turned.addedAt, before.addedAt, reason: implementation.name);
-    expect(implementation.repository.findRule(ruleId).enabled, isEnabled);
+    expect(
+      implementation.repository.findRule(picked.ruleId).enabled,
+      isEnabled,
+    );
   }
-  expectRuleListingsAgree(world.implementations);
-  closeRuleContractWorld(world);
+  expectRuleListingsAgree(picked.world.implementations);
+  closeRuleContractWorld(picked.world);
 }
 
 Future<void> _expectSwitchIdempotent(Random random, _Switch turn) async {
-  final RuleContractWorld world = await buildRuleWorldAfterRandomSteps(random);
-  final RuleId? ruleId = pickListedRuleId(random, world);
-  if (ruleId == null) {
-    closeRuleContractWorld(world);
+  final _WorldWithRule? picked = await _buildWorldAndPickRule(random);
+  if (picked == null) {
     return;
   }
 
-  for (final NamedRuleRepository implementation in world.implementations) {
-    await turn(implementation.repository, ruleId);
+  for (final NamedRuleRepository implementation
+      in picked.world.implementations) {
+    await turn(implementation.repository, picked.ruleId);
     final List<String> once = describeRuleListing(implementation.repository);
-    await turn(implementation.repository, ruleId);
+    await turn(implementation.repository, picked.ruleId);
     expect(
       describeRuleListing(implementation.repository),
       once,
       reason: implementation.name,
     );
   }
-  expectRuleListingsAgree(world.implementations);
-  closeRuleContractWorld(world);
+  expectRuleListingsAgree(picked.world.implementations);
+  closeRuleContractWorld(picked.world);
 }
 
 void main() {
@@ -74,30 +152,17 @@ void main() {
       'takes_the_draft', () async {
     final Random random = seededRandom(85611);
     for (int i = 0; i < ruleSequenceIterations; i += 1) {
-      final RuleContractWorld world = await buildRuleWorldAfterRandomSteps(
-        random,
-      );
-      final RuleId? ruleId = pickListedRuleId(random, world);
-      final RuleDraft draft = randomContractRuleDraft(random, world);
-      if (ruleId == null) {
-        closeRuleContractWorld(world);
+      final _PlannedRuleEdit? planned =
+          await _checkPlannedEditOnEachRepository(
+            random,
+            check: _expectUpdateTakesTheDraft,
+          );
+      if (planned == null) {
         continue;
       }
 
-      for (final NamedRuleRepository implementation in world.implementations) {
-        final Rule before = implementation.repository.findRule(ruleId);
-        final Rule updated = await implementation.repository.updateRule(
-          ruleId,
-          draft,
-        );
-        expect(updated.id, ruleId, reason: implementation.name);
-        expect(updated.enabled, before.enabled, reason: implementation.name);
-        expect(updated.addedAt, before.addedAt, reason: implementation.name);
-        expect(updated.title, draft.title, reason: implementation.name);
-        expect(updated.details, draft.details, reason: implementation.name);
-      }
-      expectRuleListingsAgree(world.implementations);
-      closeRuleContractWorld(world);
+      expectRuleListingsAgree(planned.world.implementations);
+      closeRuleContractWorld(planned.world);
     }
   });
 
@@ -119,25 +184,16 @@ void main() {
       'nothing_more', () async {
     final Random random = seededRandom(85613);
     for (int i = 0; i < ruleSequenceIterations; i += 1) {
-      final RuleContractWorld world = await buildRuleWorldAfterRandomSteps(
-        random,
-      );
-      final RuleId? ruleId = pickListedRuleId(random, world);
-      final RuleDraft draft = randomContractRuleDraft(random, world);
-      if (ruleId == null) {
-        closeRuleContractWorld(world);
+      final _PlannedRuleEdit? planned =
+          await _checkPlannedEditOnEachRepository(
+            random,
+            check: _expectRepeatedUpdateChangesNothing,
+          );
+      if (planned == null) {
         continue;
       }
 
-      for (final NamedRuleRepository implementation in world.implementations) {
-        await implementation.repository.updateRule(ruleId, draft);
-        final List<String> once = describeRuleListing(
-          implementation.repository,
-        );
-        await implementation.repository.updateRule(ruleId, draft);
-        expect(describeRuleListing(implementation.repository), once);
-      }
-      closeRuleContractWorld(world);
+      closeRuleContractWorld(planned.world);
     }
   });
 

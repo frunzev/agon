@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
@@ -14,6 +13,7 @@ import 'package:agent_orchestration/widgets/app_button.dart';
 import '../../support/app_harness.dart';
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
+import '../support/forwarding_library_repositories.dart';
 import '../support/planned_refusal.dart';
 import 'rules_screen_page.dart';
 
@@ -22,42 +22,13 @@ const String _explanation =
 const String _keepLabel = 'Keep rule';
 const String _deleteLabel = 'Delete rule';
 
-final class _DeletionRefusingRuleRepository implements RuleRepository {
+final class _DeletionRefusingRuleRepository extends ForwardingRuleRepository {
   _DeletionRefusingRuleRepository({
-    required this.stored,
+    required super.stored,
     required this.refusal,
   });
 
-  final RuleRepository stored;
   final PlannedRefusal refusal;
-
-  @override
-  void addListener(VoidCallback listener) => stored.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) {
-    stored.removeListener(listener);
-  }
-
-  @override
-  List<Rule> listRules() => stored.listRules();
-
-  @override
-  Rule findRule(RuleId ruleId) => stored.findRule(ruleId);
-
-  @override
-  Future<Rule> createRule(RuleDraft draft) => stored.createRule(draft);
-
-  @override
-  Future<Rule> updateRule(RuleId ruleId, RuleDraft draft) {
-    return stored.updateRule(ruleId, draft);
-  }
-
-  @override
-  Future<Rule> turnRuleOn(RuleId ruleId) => stored.turnRuleOn(ruleId);
-
-  @override
-  Future<Rule> turnRuleOff(RuleId ruleId) => stored.turnRuleOff(ruleId);
 
   @override
   Future<void> deleteRule(RuleId ruleId) {

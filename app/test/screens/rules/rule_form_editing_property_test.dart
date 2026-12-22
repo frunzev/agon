@@ -70,6 +70,18 @@ Future<void> _makeEdit(
   }
 }
 
+Future<RuleFormProbe> _pumpRandomRuleForm(
+  WidgetTester tester,
+  Random random,
+  RuleTitleWhiteSpaceTable table,
+) {
+  return pumpRuleFormAtRandomWidth(
+    tester,
+    random,
+    initialRule: randomInitialRuleDraft(random, table),
+  );
+}
+
 void main() {
   final RuleTitleWhiteSpaceTable table = readRuleTitleWhiteSpaceTable();
 
@@ -79,10 +91,10 @@ void main() {
     final Random random = seededRandom(107301);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RuleFormProbe probe = await pumpRuleFormAtRandomWidth(
+      final RuleFormProbe probe = await _pumpRandomRuleForm(
         tester,
         random,
-        initialRule: randomInitialRuleDraft(random, table),
+        table,
       );
       final int editCount = random.nextInt(6);
 
@@ -101,10 +113,10 @@ void main() {
     final Random random = seededRandom(107302);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RuleFormProbe probe = await pumpRuleFormAtRandomWidth(
+      final RuleFormProbe probe = await _pumpRandomRuleForm(
         tester,
         random,
-        initialRule: randomInitialRuleDraft(random, table),
+        table,
       );
       final int editCount = 1 + random.nextInt(5);
       for (int edit = 0; edit < editCount; edit += 1) {
@@ -128,10 +140,10 @@ void main() {
     final Random random = seededRandom(107303);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RuleFormProbe probe = await pumpRuleFormAtRandomWidth(
+      final RuleFormProbe probe = await _pumpRandomRuleForm(
         tester,
         random,
-        initialRule: randomInitialRuleDraft(random, table),
+        table,
       );
 
       await _makeEdit(tester, random, _RuleEdit.details, table);
@@ -192,10 +204,10 @@ void main() {
     final Random random = seededRandom(107306);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RuleFormProbe probe = await pumpRuleFormAtRandomWidth(
+      final RuleFormProbe probe = await _pumpRandomRuleForm(
         tester,
         random,
-        initialRule: randomInitialRuleDraft(random, table),
+        table,
       );
       final int editCount = 1 + random.nextInt(4);
 

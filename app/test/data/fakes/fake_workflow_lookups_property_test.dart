@@ -48,6 +48,14 @@ _Seeded _seed(Random random) {
   );
 }
 
+Future<_Seeded> _seedInRandomWorkspace(Random random) async {
+  final _Seeded seeded = _seed(random);
+  await seeded.workspaces.switchWorkspace(
+    pickOne(random, seeded.workspaceIds),
+  );
+  return seeded;
+}
+
 bool _isListed(_Seeded seeded, WorkflowId workflowId) {
   return seeded.repository.listWorkflows().any(
     (Workflow workflow) => workflow.id == workflowId,
@@ -59,10 +67,7 @@ void main() {
       'seed_anywhere', () async {
     final Random random = seededRandom(78410);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _Seeded seeded = _seed(random);
-      await seeded.workspaces.switchWorkspace(
-        pickOne(random, seeded.workspaceIds),
-      );
+      final _Seeded seeded = await _seedInRandomWorkspace(random);
       for (final Workflow workflow in seeded.workflows) {
         expect(
           seeded.repository.findWorkflowInAnyWorkspace(workflow.id),
@@ -113,10 +118,7 @@ void main() {
       'every_seeded_change', () async {
     final Random random = seededRandom(78413);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _Seeded seeded = _seed(random);
-      await seeded.workspaces.switchWorkspace(
-        pickOne(random, seeded.workspaceIds),
-      );
+      final _Seeded seeded = await _seedInRandomWorkspace(random);
       for (final WorkflowChange change in seeded.changes) {
         expect(
           seeded.repository.findPendingChangeInAnyWorkspace(change.workflowId),
@@ -149,10 +151,7 @@ void main() {
       'superset_of_the_listed_view', () async {
     final Random random = seededRandom(78415);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _Seeded seeded = _seed(random);
-      await seeded.workspaces.switchWorkspace(
-        pickOne(random, seeded.workspaceIds),
-      );
+      final _Seeded seeded = await _seedInRandomWorkspace(random);
       for (final Workflow workflow in seeded.workflows) {
         final WorkflowChange? listed = seeded.repository.findPendingChange(
           workflow.id,
@@ -171,10 +170,7 @@ void main() {
       'show_a_change', () async {
     final Random random = seededRandom(78416);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _Seeded seeded = _seed(random);
-      await seeded.workspaces.switchWorkspace(
-        pickOne(random, seeded.workspaceIds),
-      );
+      final _Seeded seeded = await _seedInRandomWorkspace(random);
       for (final WorkflowChange change in seeded.changes) {
         expect(
           seeded.repository.findPendingChange(change.workflowId),

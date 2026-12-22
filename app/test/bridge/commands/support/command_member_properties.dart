@@ -13,7 +13,7 @@ import 'command_member_row.dart';
 
 const int _seedsPerFieldlessRow = 9;
 const String _strayField = 'stray';
-final RegExp _snakeCaseName = RegExp(r'^[a-z]+(_[a-z]+)*$');
+final RegExp snakeCaseCommandName = RegExp(r'^[a-z]+(_[a-z]+)*$');
 
 void testFieldlessCommandRows(List<CommandMemberRow> rows, int firstSeed) {
   for (int i = 0; i < rows.length; i += 1) {
@@ -52,7 +52,7 @@ void testCommandConstructorProperties(CommandMemberRow row, int seed) {
     }
   });
 
-  _testConstructorRoundTrip(row, testPrefix, seed + 2);
+  testConstructorRoundTrip(row, testPrefix, seed + 2);
 }
 
 void _testFieldlessConstructorProperties(CommandMemberRow row, int seed) {
@@ -84,25 +84,29 @@ void _testFieldlessConstructorProperties(CommandMemberRow row, int seed) {
     }
   });
 
-  _testConstructorRoundTrip(row, testPrefix, seed + 2);
+  testConstructorRoundTrip(row, testPrefix, seed + 2);
 }
 
 void testCommandNameProperties(CommandMemberRow row, int seed) {
-  final String testPrefix = 'test_${row.typeName}_name_property';
+  testNameIsTheNodeCommandName(row, seed);
+  testNameIsListedOnceInSnakeCase(row, seed + 1);
+  testNameLeadsEveryWireCommand(row, seed + 2);
+}
 
-  test('${testPrefix}_is_the_node_command_name', () {
-    final Random random = seededRandom(seed);
+void testNameIsTheNodeCommandName(CommandMemberRow row, int seed) {
+  test('${_describeNameProperty(row)}_is_the_node_command_name', () {
+    final List<NodeCommand<Object?>> commands = constructCommands(row, seed);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final NodeCommand<Object?> command = row.construct(random).command;
-
+    for (final NodeCommand<Object?> command in commands) {
       expect(command.name, row.commandName);
       expect(nodeCommandNames, contains(command.name));
     }
   });
+}
 
-  test('${testPrefix}_is_listed_once_in_snake_case', () {
-    final Random random = seededRandom(seed + 1);
+void testNameIsListedOnceInSnakeCase(CommandMemberRow row, int seed) {
+  test('${_describeNameProperty(row)}_is_listed_once_in_snake_case', () {
+    final Random random = seededRandom(seed);
     final String commandName = row.construct(random).command.name;
     final List<String> sameNames = <String>[];
     for (final String nodeCommandName in nodeCommandNames) {
@@ -112,18 +116,17 @@ void testCommandNameProperties(CommandMemberRow row, int seed) {
     }
 
     expect(sameNames, hasLength(1));
-    expect(_snakeCaseName.hasMatch(commandName), isTrue);
+    expect(snakeCaseCommandName.hasMatch(commandName), isTrue);
     expect(commandName, isNot(commandNameField));
   });
+}
 
-  test('${testPrefix}_leads_every_wire_command', () {
-    final Random random = seededRandom(seed + 2);
+void testNameLeadsEveryWireCommand(CommandMemberRow row, int seed) {
+  test('${_describeNameProperty(row)}_leads_every_wire_command', () {
+    final List<NodeCommand<Object?>> commands = constructCommands(row, seed);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final NodeCommand<Object?> command = row.construct(random).command;
-      final Object? wireCommand = rereadThroughWire(
-        encodeNodeCommand(command),
-      );
+    for (final NodeCommand<Object?> command in commands) {
+      final Object? wireCommand = rereadWireCommand(command);
 
       expect(command.arguments.containsKey(commandNameField), isFalse);
       expect(wireCommand, containsPair(commandNameField, row.commandName));
@@ -135,26 +138,22 @@ void testFieldlessArgumentsProperties(CommandMemberRow row, int seed) {
   final String testPrefix = 'test_${row.typeName}_arguments_property';
 
   test('${testPrefix}_sends_no_fields', () {
-    final Random random = seededRandom(seed);
+    final List<NodeCommand<Object?>> commands = constructCommands(row, seed);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final NodeCommand<Object?> command = row.construct(random).command;
-
+    for (final NodeCommand<Object?> command in commands) {
       expect(command.arguments, isEmpty);
     }
   });
 
   test('${testPrefix}_wire_command_is_only_the_name', () {
-    final Random random = seededRandom(seed + 1);
+    final List<NodeCommand<Object?>> commands = constructCommands(
+      row,
+      seed + 1,
+    );
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final NodeCommand<Object?> command = row.construct(random).command;
-      final Object? wireCommand = rereadThroughWire(
-        encodeNodeCommand(command),
-      );
-
+    for (final NodeCommand<Object?> command in commands) {
       expect(
-        wireCommand,
+        rereadWireCommand(command),
         equals(<String, Object?>{commandNameField: row.commandName}),
       );
     }
@@ -178,21 +177,37 @@ void testFieldlessArgumentsProperties(CommandMemberRow row, int seed) {
   });
 }
 
-void _testConstructorRoundTrip(
+void testConstructorRoundTrip(
   CommandMemberRow row,
   String testPrefix,
   int seed,
 ) {
   test('${testPrefix}_survives_a_json_round_trip', () {
-    final Random random = seededRandom(seed);
+    final List<NodeCommand<Object?>> commands = constructCommands(row, seed);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final NodeCommand<Object?> command = row.construct(random).command;
+    for (final NodeCommand<Object?> command in commands) {
       final JsonObject wireCommand = encodeNodeCommand(command);
 
       expect(rereadThroughWire(wireCommand), equals(wireCommand));
     }
   });
+}
+
+List<NodeCommand<Object?>> constructCommands(CommandMemberRow row, int seed) {
+  final Random random = seededRandom(seed);
+  final List<NodeCommand<Object?>> commands = <NodeCommand<Object?>>[];
+  for (int i = 0; i < propertyIterations; i += 1) {
+    commands.add(row.construct(random).command);
+  }
+  return commands;
+}
+
+Object? rereadWireCommand(NodeCommand<Object?> command) {
+  return rereadThroughWire(encodeNodeCommand(command));
+}
+
+String _describeNameProperty(CommandMemberRow row) {
+  return 'test_${row.typeName}_name_property';
 }
 
 String _encodeWireText(NodeCommand<Object?> command) {

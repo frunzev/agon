@@ -35,16 +35,27 @@ void _expectCardWithoutRun(PersonStepCard card, OpenPersonStep openStep) {
   expect(card.incomingResults, isEmpty);
 }
 
+typedef _RandomRunCard = ({
+  Run run,
+  OpenPersonStep openStep,
+  PersonStepCard card,
+});
+
+_RandomRunCard _buildCardOnRandomRun(Random random, QuestionScene scene) {
+  final Run run = pickSceneRun(random, scene);
+  final OpenPersonStep openStep = randomQuestionOn(random, run);
+  final PersonStepCard card = _buildApprovalsCard(scene, openStep);
+  return (run: run, openStep: openStep, card: card);
+}
+
 void main() {
   test('test_build_card_in_approvals_property_names_the_run_first', () {
     final Random random = seededRandom(111201);
     final QuestionScene scene = buildGalleryQuestionScene();
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Run run = pickSceneRun(random, scene);
-      final OpenPersonStep openStep = randomQuestionOn(random, run);
-
-      final PersonStepCard card = _buildApprovalsCard(scene, openStep);
+      final (:Run run, :OpenPersonStep openStep, :PersonStepCard card) =
+          _buildCardOnRandomRun(random, scene);
 
       final String? runLabel = findRunLabel(
         runId: run.id,
@@ -143,10 +154,8 @@ void main() {
     final QuestionScene scene = buildGalleryQuestionScene();
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Run run = pickSceneRun(random, scene);
-      final OpenPersonStep openStep = randomQuestionOn(random, run);
-
-      final PersonStepCard card = _buildApprovalsCard(scene, openStep);
+      final (run: _, :OpenPersonStep openStep, :PersonStepCard card) =
+          _buildCardOnRandomRun(random, scene);
 
       expect(card.openStep, same(openStep));
       expect(card.personStepRepository, same(scene.personStepRepository));
@@ -160,10 +169,8 @@ void main() {
       final QuestionScene scene = buildGalleryQuestionScene();
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final Run run = pickSceneRun(random, scene);
-        final OpenPersonStep openStep = randomQuestionOn(random, run);
-
-        final PersonStepCard card = _buildApprovalsCard(scene, openStep);
+        final (:Run run, :OpenPersonStep openStep, :PersonStepCard card) =
+            _buildCardOnRandomRun(random, scene);
 
         expect(
           card.incomingResults,

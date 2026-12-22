@@ -41,6 +41,23 @@ Future<void> _moveOn(
   await tester.pump();
 }
 
+typedef _SkillEdit = ({Skill edited, SkillFormScreenPage page});
+
+Future<_SkillEdit> _openEditOfRandomSkill(
+  WidgetTester tester,
+  Random random,
+) async {
+  final List<Skill> skills = randomShownSkills(random);
+  final Skill edited = pickOne(random, skills);
+  final SkillFormScreenPage page = await pumpSkillFormScreen(
+    tester,
+    random,
+    existingSkill: edited,
+    storedSkills: skills,
+  );
+  return (edited: edited, page: page);
+}
+
 void main() {
   testWidgets('test_save_skill_property_a_new_skill_is_listed_and_the_form_'
       'closes', (WidgetTester tester) async {
@@ -77,14 +94,8 @@ void main() {
     final Random random = seededRandom(1121102);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Skill> skills = randomShownSkills(random);
-      final Skill edited = pickOne(random, skills);
-      final SkillFormScreenPage page = await pumpSkillFormScreen(
-        tester,
-        random,
-        existingSkill: edited,
-        storedSkills: skills,
-      );
+      final _SkillEdit opened = await _openEditOfRandomSkill(tester, random);
+      final Skill edited = opened.edited;
       final String changed = 'Changed ${randomText(random)}';
       await enterFieldText(
         tester,
@@ -94,12 +105,12 @@ void main() {
 
       await _tapSave(tester);
 
-      final Skill stored = _findStored(page, edited);
+      final Skill stored = _findStored(opened.page, edited);
       expect(stored.instructions, changed);
       expect(stored.history.last.origin, isA<PersonEdit>());
       expect(stored.history.last.replacedInstructions, edited.instructions);
       expect(stored.history.length, lessThanOrEqualTo(keptSkillChangeCount));
-      expect(page.navigation.routes, <AppRoute>[
+      expect(opened.page.navigation.routes, <AppRoute>[
         skillsSectionRoute,
         SkillDetailRoute(edited.id),
       ]);
@@ -146,18 +157,12 @@ void main() {
     final Random random = seededRandom(1121104);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Skill> skills = randomShownSkills(random);
-      final Skill edited = pickOne(random, skills);
-      final SkillFormScreenPage page = await pumpSkillFormScreen(
-        tester,
-        random,
-        existingSkill: edited,
-        storedSkills: skills,
-      );
+      final _SkillEdit opened = await _openEditOfRandomSkill(tester, random);
+      final Skill edited = opened.edited;
 
       await _tapSave(tester);
 
-      final Skill stored = _findStored(page, edited);
+      final Skill stored = _findStored(opened.page, edited);
       expect(
         describeSkillDraftFields(describeSkillAsDraft(stored)),
         describeSkillDraftFields(describeSkillAsDraft(edited)),
@@ -172,14 +177,8 @@ void main() {
     final Random random = seededRandom(1121105);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Skill> skills = randomShownSkills(random);
-      final Skill edited = pickOne(random, skills);
-      await pumpSkillFormScreen(
-        tester,
-        random,
-        existingSkill: edited,
-        storedSkills: skills,
-      );
+      final _SkillEdit opened = await _openEditOfRandomSkill(tester, random);
+      final Skill edited = opened.edited;
 
       for (final (String label, String text) in <(String, String)>[
         (skillNameLabel, edited.name),
@@ -205,20 +204,14 @@ void main() {
     final Random random = seededRandom(1121106);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Skill> skills = randomShownSkills(random);
-      final Skill edited = pickOne(random, skills);
-      final SkillFormScreenPage page = await pumpSkillFormScreen(
-        tester,
-        random,
-        existingSkill: edited,
-        storedSkills: skills,
-      );
+      final _SkillEdit opened = await _openEditOfRandomSkill(tester, random);
+      final Skill edited = opened.edited;
       final String summary = 'Other ${randomText(random)}'.trim();
       await enterFieldText(tester, label: skillSummaryLabel, text: summary);
 
       await _tapSave(tester);
 
-      final Skill stored = _findStored(page, edited);
+      final Skill stored = _findStored(opened.page, edited);
       final SkillDraft expected = SkillDraft(
         name: edited.name,
         summary: summary,

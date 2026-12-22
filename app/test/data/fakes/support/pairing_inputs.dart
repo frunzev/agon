@@ -70,7 +70,6 @@ PairingSession randomPairingSession(Random random, DateTime now) {
   final DateTime createdAt = now.subtract(age);
   return PairingSession(
     code: randomText(random),
-    createdAt: createdAt,
     expiresAt: createdAt.add(pairingLifetime),
     rendezvousProblem: random.nextBool() ? null : randomText(random),
   );
@@ -79,7 +78,6 @@ PairingSession randomPairingSession(Random random, DateTime now) {
 PairingSession liveSessionAt(DateTime now) {
   return PairingSession(
     code: _requestCode,
-    createdAt: now,
     expiresAt: now.add(pairingLifetime),
     rendezvousProblem: null,
   );

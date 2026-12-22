@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -7,19 +6,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/bridge/native/node_entry_point.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/bridge/node/node_transport.dart';
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 
 import '../../../bridge/support/scripted_node_transport.dart';
-import '../../../support/memory_workspace_choice_store.dart';
 import 'identifier_ordered_records.dart';
+import 'node_command_names.dart';
+import 'out_of_order_replies.dart';
 import 'simulated_catalog_node.dart';
 import 'simulated_scopes.dart';
 
 const Set<String> _slowListingCommands = <String>{'list_skills', 'list_rules'};
 const List<String> _workspaceNames = <String>['home', 'lab', 'studio'];
-const Duration _retryInterval = Duration(seconds: 30);
 
 typedef SlowListingRace = ({
   SimulatedCatalogNode node,
@@ -48,9 +46,7 @@ final class SlowListingTransport implements NodeTransport {
     required String inputJson,
   }) async {
     final String reply = answer(inputJson);
-    final Map<String, Object?> command =
-        jsonDecode(inputJson) as Map<String, Object?>;
-    if (!_slowListingCommands.contains(command['command'])) {
+    if (!_slowListingCommands.contains(readNodeCommandName(inputJson))) {
       await Future<void>.delayed(Duration.zero);
       return reply;
     }
@@ -95,14 +91,9 @@ Future<SlowListingRace> openSlowListingRace() async {
     answer: IdentifierOrderedCatalogNode(simulated).answer,
   );
   final NodeCommandChannel channel = NodeCommandChannel(transport: transport);
-  final NodeBackedWorkspaceRepository workspaces =
-      NodeBackedWorkspaceRepository(
-        channel: channel,
-        clock: FixedClock(DateTime.utc(2026, 11, 7)),
-        retryInterval: _retryInterval,
-        choiceStore: MemoryWorkspaceChoiceStore(chosenWorkspaceId: null),
-      );
-  await workspaces.load();
+  final NodeBackedWorkspaceRepository workspaces = await openRaceWorkspaces(
+    channel,
+  );
 
   final SlowListingRace race = (
     node: simulated,

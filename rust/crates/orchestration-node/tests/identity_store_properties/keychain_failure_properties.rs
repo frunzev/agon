@@ -3,13 +3,16 @@ use orchestration_node::identity_store::{
 };
 use proptest::prelude::*;
 
+use crate::identity_store_properties::injected_keychain_failures::{
+    check_injected_problem_is_reported, open_filled_desk_failing_next_call,
+};
 use crate::identity_store_properties::keychain_problems::{
     injected_problem_strategy, open_refusing_keychain, problem_text_strategy,
     read_keychain_message,
 };
 use crate::identity_store_properties::store_contract::{
-    fill_every_secret, forget_secret_of, full_snapshot_strategy,
-    kind_strategy, read_secret_of, read_snapshot,
+    forget_secret_of, full_snapshot_strategy, kind_strategy, read_secret_of,
+    read_snapshot,
 };
 use crate::identity_store_properties::store_desk::{
     SECRET_KINDS, STORE_CASE_COUNT, SecretKind, TEST_SERVICE_NAME,
@@ -83,19 +86,12 @@ proptest! {
         kind in kind_strategy(),
         problem in injected_problem_strategy(),
     ) {
-        let desk = open_keychain_desk(TEST_SERVICE_NAME)?;
-        fill_every_secret(&desk.store, &secrets)?;
-        desk.fail_next_call(kind, problem.to_keychain_error())?;
+        let desk =
+            open_filled_desk_failing_next_call(&secrets, kind, &problem)?;
 
         let loaded = read_secret_of(&desk.store, kind);
 
-        let message = loaded
-            .as_ref()
-            .err()
-            .and_then(read_keychain_message)
-            .map(str::to_owned);
-        let expected = problem.to_keychain_error().to_string();
-        prop_assert_eq!(message, Some(expected));
+        check_injected_problem_is_reported(&loaded, &problem)?;
     }
 
     #[test]
@@ -104,9 +100,8 @@ proptest! {
         kind in kind_strategy(),
         problem in injected_problem_strategy(),
     ) {
-        let desk = open_keychain_desk(TEST_SERVICE_NAME)?;
-        fill_every_secret(&desk.store, &secrets)?;
-        desk.fail_next_call(kind, problem.to_keychain_error())?;
+        let desk =
+            open_filled_desk_failing_next_call(&secrets, kind, &problem)?;
 
         prop_assert!(read_secret_of(&desk.store, kind).is_err());
 
@@ -138,13 +133,7 @@ proptest! {
 
         let saved = desk.store.save_agent_credential(&credential);
 
-        let message = saved
-            .as_ref()
-            .err()
-            .and_then(read_keychain_message)
-            .map(str::to_owned);
-        let expected = problem.to_keychain_error().to_string();
-        prop_assert_eq!(message, Some(expected));
+        check_injected_problem_is_reported(&saved, &problem)?;
     }
 
     #[test]
@@ -153,10 +142,11 @@ proptest! {
         identity in identity_strategy(),
         problem in injected_problem_strategy(),
     ) {
-        let desk = open_keychain_desk(TEST_SERVICE_NAME)?;
-        fill_every_secret(&desk.store, &secrets)?;
-        let injected = problem.to_keychain_error();
-        desk.fail_next_call(SecretKind::Identity, injected)?;
+        let desk = open_filled_desk_failing_next_call(
+            &secrets,
+            SecretKind::Identity,
+            &problem,
+        )?;
 
         prop_assert!(desk.store.save_identity(&identity).is_err());
 

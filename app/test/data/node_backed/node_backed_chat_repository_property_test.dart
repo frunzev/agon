@@ -8,7 +8,6 @@ import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/rules/run_conversation.dart';
 
 import '../../bridge/support/random_run_json.dart';
@@ -99,7 +98,7 @@ void main() {
         ...randomRunJson(random),
         'id': runId.value,
       };
-      final Run newest = mapRunFromNode(node.Run.fromJson(newestJson));
+      final Run newest = node.decodeRun(newestJson);
 
       fixture.chat.findConversation(runId);
       fixture.runSource.storeRun(newest);

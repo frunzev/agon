@@ -4,9 +4,10 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::pairing_desk::{
-    BareDevice, LocalAppServer, PUBLISH_CASES, PairingDevice,
-    RENDEZVOUS_PROBLEM_FIELD, fail, peer_relay_choices, start_pairing,
+    PUBLISH_CASES, PairingDevice, RENDEZVOUS_PROBLEM_FIELD, fail,
+    peer_relay_choices,
 };
+use crate::served_device::ServedDevice;
 
 const LARGEST_START_COUNT: usize = 3;
 const PAIRING_REQUEST_FIELDS: [&str; 5] = [
@@ -61,14 +62,12 @@ proptest! {
         peer_relay in peer_relay_choices(),
         start_count in 1..=LARGEST_START_COUNT,
     ) {
-        let server = LocalAppServer::start().map_err(fail)?;
-        let device = BareDevice::open_with_account(&server, peer_relay)
-            .map_err(fail)?;
+        let served = ServedDevice::open(peer_relay)?;
         let expected_fields =
             list_expected_field_names(&[RENDEZVOUS_PROBLEM_FIELD]);
 
         for _ in 0..start_count {
-            let session = start_pairing(&device).map_err(fail)?;
+            let session = served.start_session()?;
             let session_fields = list_field_names(&session);
 
             prop_assert_eq!(&session_fields, &expected_fields);
@@ -81,15 +80,13 @@ proptest! {
         peer_relay in peer_relay_choices(),
         start_count in 1..=LARGEST_START_COUNT,
     ) {
-        let server = LocalAppServer::start().map_err(fail)?;
-        let device = BareDevice::open_with_account(&server, peer_relay)
-            .map_err(fail)?;
+        let served = ServedDevice::open(peer_relay)?;
         let expected_fields = list_expected_field_names(&[]);
 
         for _ in 0..start_count {
-            let session = start_pairing(&device).map_err(fail)?;
-            let request =
-                read_pairing_request(&device, &session).map_err(fail)?;
+            let session = served.start_session()?;
+            let request = read_pairing_request(&served.device, &session)
+                .map_err(fail)?;
             let request_fields = list_field_names(&request);
 
             prop_assert_eq!(&request_fields, &expected_fields);
@@ -101,13 +98,11 @@ proptest! {
         peer_relay in peer_relay_choices(),
         start_count in 1..=LARGEST_START_COUNT,
     ) {
-        let server = LocalAppServer::start().map_err(fail)?;
-        let device = BareDevice::open_with_account(&server, peer_relay)
-            .map_err(fail)?;
+        let served = ServedDevice::open(peer_relay)?;
 
         for _ in 0..start_count {
-            let session = start_pairing(&device).map_err(fail)?;
-            let request = read_pairing_request(&device, &session);
+            let session = served.start_session()?;
+            let request = read_pairing_request(&served.device, &session);
 
             prop_assert_eq!(request, Ok(remove_rendezvous_problem(&session)));
         }

@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
@@ -18,6 +17,7 @@ import 'package:agent_orchestration/widgets/status_label.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
+import '../support/random_gallery_runners.dart';
 import 'project_repositories_editor_inputs.dart';
 
 const Map<AgentAccess, String> _designedAccessWords = <AgentAccess, String>{
@@ -132,10 +132,7 @@ void main() {
     final Random random = seededRandom(1050703);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Runner> runners = <Runner>[
-        for (final Runner runner in galleryRunners)
-          if (random.nextBool()) runner,
-      ];
+      final List<Runner> runners = pickRandomGalleryRunners(random);
       final List<Device> devices = <Device>[
         for (final Device device in galleryDevices)
           if (random.nextInt(4) > 0) device,
@@ -161,10 +158,7 @@ void main() {
     final Random random = seededRandom(1050704);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Runner> runners = <Runner>[
-        for (final Runner runner in galleryRunners)
-          if (random.nextBool()) runner,
-      ];
+      final List<Runner> runners = pickRandomGalleryRunners(random);
 
       expect(
         countWorkspaceRunners(

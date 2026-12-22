@@ -11,7 +11,6 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../bridge/support/random_work_json.dart';
@@ -189,12 +188,12 @@ void main() {
     final Random random = seededRandom(9909);
     final _Fixture fixture = _buildFixture();
     for (int i = 0; i < _sequenceIterations; i += 1) {
-      final node.Schedule schedule = node.Schedule.fromJson(
+      final node.Schedule schedule = node.decodeSchedule(
         randomScheduleJson(random),
       );
       final JobDraft draft = JobDraft(
         task: randomTaskDraft(random),
-        schedule: mapScheduleFromNode(schedule),
+        schedule: schedule,
       );
       final Task job = await fixture.jobs.createJob(draft);
 

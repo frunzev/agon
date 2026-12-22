@@ -1,6 +1,5 @@
 use std::collections::BTreeSet;
 use std::fs;
-use std::os::unix::fs::symlink;
 use std::path::PathBuf;
 
 use orchestration_core::identifiers::TaskId;
@@ -14,6 +13,9 @@ use proptest::prelude::*;
 use crate::hub_files_and_terminal_properties::held_folders::{
     any_slug, any_task_id, create_held_folders, create_task_folder,
     task_folder_name, to_case_error,
+};
+use crate::hub_files_and_terminal_properties::linked_task_folder::{
+    LinkedTaskFolder, link_task_folder_to_outside,
 };
 
 const FOLDER_CASES: u32 = 24;
@@ -207,13 +209,9 @@ proptest! {
         slug in any_slug(),
         task_id in any_task_id(),
     ) {
-        let folders = create_held_folders().map_err(to_case_error)?;
-        let outside = create_task_folder(folders.temporary.path(), "outside")
-            .map_err(to_case_error)?;
-        let worktrees_root = &folders.roots.worktrees_root;
-        fs::create_dir_all(worktrees_root).map_err(to_case_error)?;
-        let link = worktrees_root.join(task_folder_name(&slug, task_id));
-        symlink(&outside, &link).map_err(to_case_error)?;
+        let LinkedTaskFolder { folders, outside, .. } =
+            link_task_folder_to_outside(&slug, task_id)
+                .map_err(to_case_error)?;
 
         let held_work = list_held_work(&folders.roots).map_err(to_case_error)?;
 

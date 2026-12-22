@@ -7,7 +7,6 @@ import 'package:agent_orchestration/bridge/codecs/item_draft_values.dart'
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../bridge/support/item_draft_command_shapes.dart';
 import '../../support/people_facing_refusal_matchers.dart';
@@ -90,9 +89,7 @@ void main() {
       final DraftKind kind = DraftKind.values.byName(
         previousJson['kind']! as String,
       );
-      final DraftedItem previous = mapDraftedItemFromNode(
-        node.ItemDraft.fromJson(previousJson),
-      );
+      final DraftedItem previous = node.decodeDraftedItem(previousJson);
       final String note = 'Change ${randomText(random)}';
       final SimulatedItemDraftNode simulated = SimulatedItemDraftNode(
         random: random,

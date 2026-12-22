@@ -10,6 +10,7 @@ import 'package:agent_orchestration/screens/workflow_builder.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
+import 'support/canvas_viewport_points.dart';
 import 'support/random_canvas_points.dart';
 
 const Size _screenSize = Size(widestWidth, widestWidth);

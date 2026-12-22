@@ -7,6 +7,7 @@ import 'package:agent_orchestration/data/rules/connection_rules.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/random_workflows.dart';
+import 'support/random_chain_loops.dart';
 import 'support/random_connection_chains.dart';
 
 const String _goodOutcome = 'again';
@@ -18,20 +19,16 @@ void main() {
     final Random random = seededRandom(87601);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<WorkflowAgent> agents = randomChainAgents(random);
-      final OrderedAgentPair pair = pickOrderedPair(random, agents);
+      final ChainWithOrderedPair chain = randomChainWithOrderedPair(random);
       final int roundLimit = randomBadRoundLimit(random);
 
-      final String? problem = describeChainWith(agents, <AgentConnection>[
-        buildConnection(
-          pair.later,
-          pair.earlier,
-          condition: _goodOutcome,
-          roundLimit: roundLimit,
-        ),
-      ]);
+      final String? problem = describeChainWithBackLoop(
+        chain,
+        condition: _goodOutcome,
+        roundLimit: roundLimit,
+      );
 
-      final String ends = describeConnectionEnds(pair.later, pair.earlier);
+      final String ends = describeBackLoopEnds(chain);
       expect(problem, contains(ends));
       expect(problem, endsWith('not $roundLimit'));
     }
@@ -41,20 +38,16 @@ void main() {
     final Random random = seededRandom(87602);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<WorkflowAgent> agents = randomChainAgents(random);
-      final OrderedAgentPair pair = pickOrderedPair(random, agents);
+      final ChainWithOrderedPair chain = randomChainWithOrderedPair(random);
       final String badOutcome = pickOne(random, _badOutcomes);
 
-      final String? problem = describeChainWith(agents, <AgentConnection>[
-        buildConnection(
-          pair.later,
-          pair.earlier,
-          condition: badOutcome,
-          roundLimit: randomGoodRoundLimit(random),
-        ),
-      ]);
+      final String? problem = describeChainWithBackLoop(
+        chain,
+        condition: badOutcome,
+        roundLimit: randomGoodRoundLimit(random),
+      );
 
-      final String ends = describeConnectionEnds(pair.later, pair.earlier);
+      final String ends = describeBackLoopEnds(chain);
       expect(problem, startsWith('Fix the outcome "$badOutcome" $ends'));
     }
   });
@@ -81,17 +74,13 @@ void main() {
     final Random random = seededRandom(87604);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<WorkflowAgent> agents = randomChainAgents(random);
-      final OrderedAgentPair pair = pickOrderedPair(random, agents);
+      final ChainWithOrderedPair chain = randomChainWithOrderedPair(random);
 
-      final String? problem = describeChainWith(agents, <AgentConnection>[
-        buildConnection(
-          pair.later,
-          pair.earlier,
-          condition: _goodOutcome,
-          roundLimit: randomGoodRoundLimit(random),
-        ),
-      ]);
+      final String? problem = describeChainWithBackLoop(
+        chain,
+        condition: _goodOutcome,
+        roundLimit: randomGoodRoundLimit(random),
+      );
 
       expect(problem, isNull);
     }
@@ -101,19 +90,15 @@ void main() {
     final Random random = seededRandom(87605);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<WorkflowAgent> agents = randomChainAgents(random);
-      final OrderedAgentPair pair = pickOrderedPair(random, agents);
+      final ChainWithOrderedPair chain = randomChainWithOrderedPair(random);
 
-      final String? problem = describeChainWith(agents, <AgentConnection>[
-        buildConnection(
-          pair.later,
-          pair.earlier,
-          condition: null,
-          roundLimit: randomGoodRoundLimit(random),
-        ),
-      ]);
+      final String? problem = describeChainWithBackLoop(
+        chain,
+        condition: null,
+        roundLimit: randomGoodRoundLimit(random),
+      );
 
-      final String ends = describeConnectionEnds(pair.later, pair.earlier);
+      final String ends = describeBackLoopEnds(chain);
       expect(problem, 'Give the loop $ends an outcome');
     }
   });
@@ -122,20 +107,16 @@ void main() {
     final Random random = seededRandom(87606);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<WorkflowAgent> agents = randomChainAgents(random);
-      final OrderedAgentPair pair = pickOrderedPair(random, agents);
+      final ChainWithOrderedPair chain = randomChainWithOrderedPair(random);
       final int roundLimit = randomBadRoundLimit(random);
 
-      final String? problem = describeChainWith(agents, <AgentConnection>[
-        buildConnection(
-          pair.later,
-          pair.earlier,
-          condition: null,
-          roundLimit: roundLimit,
-        ),
-      ]);
+      final String? problem = describeChainWithBackLoop(
+        chain,
+        condition: null,
+        roundLimit: roundLimit,
+      );
 
-      final String ends = describeConnectionEnds(pair.later, pair.earlier);
+      final String ends = describeBackLoopEnds(chain);
       expect(
         problem,
         'The loop $ends can go back $fewestLoopRounds to $mostLoopRounds '
@@ -158,17 +139,13 @@ void main() {
     final Random random = seededRandom(87608);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<WorkflowAgent> agents = randomChainAgents(random);
-      final OrderedAgentPair pair = pickOrderedPair(random, agents);
+      final ChainWithOrderedPair chain = randomChainWithOrderedPair(random);
 
-      final String? problem = describeChainWith(agents, <AgentConnection>[
-        buildConnection(
-          pair.later,
-          pair.earlier,
-          condition: null,
-          roundLimit: null,
-        ),
-      ]);
+      final String? problem = describeChainWithBackLoop(
+        chain,
+        condition: null,
+        roundLimit: null,
+      );
 
       expect(problem, contains(_circleWord));
     }

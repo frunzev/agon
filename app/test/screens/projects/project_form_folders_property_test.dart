@@ -38,6 +38,19 @@ Future<void> _planNewFolder(
   await tapShownText(tester, createNewFolderLabel);
 }
 
+typedef _FolderPlan = ({NewProjectPage page, String name});
+
+Future<_FolderPlan> _planFolderOnComputer(
+  WidgetTester tester,
+  Random random,
+) async {
+  final NewProjectPage page = await _openOnComputer(tester, random);
+  await _planNewFolder(tester, page.picker, folderRoot);
+  final String name = _randomName(random);
+
+  return (page: page, name: name);
+}
+
 List<String> _readCreatedPaths(NewProjectPage page) {
   return <String>[
     for (final Repository repository in listCreatedProjects(
@@ -112,13 +125,17 @@ void main() {
     final Random random = seededRandom(105504);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NewProjectPage page = await _openOnComputer(tester, random);
-      await _planNewFolder(tester, page.picker, folderRoot);
-      final String name = _randomName(random);
+      final _FolderPlan plan = await _planFolderOnComputer(tester, random);
 
-      await enterSettledText(tester, label: nameLabel, text: '  $name\u3000');
+      await enterSettledText(
+        tester,
+        label: nameLabel,
+        text: '  ${plan.name}\u3000',
+      );
 
-      expect(readRepositoryRowTitles(tester), <String>['$folderRoot/$name']);
+      expect(readRepositoryRowTitles(tester), <String>[
+        '$folderRoot/${plan.name}',
+      ]);
     }
     debugDefaultTargetPlatformOverride = null;
   });
@@ -128,15 +145,13 @@ void main() {
     final Random random = seededRandom(105505);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NewProjectPage page = await _openOnComputer(tester, random);
-      await _planNewFolder(tester, page.picker, folderRoot);
-      final String name = _randomName(random);
-      await enterSettledText(tester, label: nameLabel, text: name);
+      final _FolderPlan plan = await _planFolderOnComputer(tester, random);
+      await enterSettledText(tester, label: nameLabel, text: plan.name);
       final List<String> shown = readRepositoryRowTitles(tester);
 
       await tapShownText(tester, createProjectLabel);
 
-      expect(_readCreatedPaths(page), shown);
+      expect(_readCreatedPaths(plan.page), shown);
     }
     debugDefaultTargetPlatformOverride = null;
   });

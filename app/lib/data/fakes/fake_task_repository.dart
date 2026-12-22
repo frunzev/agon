@@ -39,7 +39,6 @@ final class FakeTaskRepository extends ChangeNotifier
   final FakeWorkflowRepository _workflowRepository;
   List<Task> _tasks;
   List<Run> _runs;
-  final Map<RunId, int> _watcherCounts = <RunId, int>{};
   int _createdRecordCount = 0;
   FakeApprovalRepository? linkedApprovalRepository;
   TaskPlaces? _places;
@@ -216,21 +215,10 @@ final class FakeTaskRepository extends ChangeNotifier
   }
 
   @override
-  void watchRun(RunId runId) {
-    _watcherCounts[runId] = (_watcherCounts[runId] ?? 0) + 1;
-  }
+  void watchRun(RunId runId) {}
 
   @override
-  void stopWatchingRun(RunId runId) {
-    final int watchers = _watcherCounts[runId] ?? 0;
-    if (watchers <= 1) {
-      _watcherCounts.remove(runId);
-      return;
-    }
-    _watcherCounts[runId] = watchers - 1;
-  }
-
-  bool isWatchingRun(RunId runId) => _watcherCounts.containsKey(runId);
+  void stopWatchingRun(RunId runId) {}
 
   void storeTask(Task task) {
     final bool isKnown = _tasks.any((Task stored) => stored.id == task.id);

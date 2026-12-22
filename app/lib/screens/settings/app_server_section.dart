@@ -10,8 +10,8 @@ import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
-import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/presentation/server_group_text.dart';
+import 'package:agent_orchestration/screens/settings/change_progress.dart';
 import 'package:agent_orchestration/widgets/forms/switch_field.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
@@ -19,8 +19,6 @@ import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
-
-typedef _ServerBackupChange = Future<AppServerGroup> Function();
 
 const String _sectionTitle = 'App server';
 const String _standaloneServerText =
@@ -59,8 +57,7 @@ class AppServerSection extends StatefulWidget {
 }
 
 class _AppServerSectionState extends State<AppServerSection> {
-  bool _isChangingBackup = false;
-  String? _backupProblem;
+  ChangeProgress _backupProgress = ChangeProgress.idle;
 
   @override
   Widget build(BuildContext context) {
@@ -134,7 +131,8 @@ class _AppServerSectionState extends State<AppServerSection> {
 
   ListRowData _buildBackupToggleRow(AppServerGroup group) {
     final ThisDeviceStanding standing = group.thisDeviceStanding;
-    final String hint = _backupProblem ?? describeServerBackupHint(standing);
+    final String hint =
+        _backupProgress.problem ?? describeServerBackupHint(standing);
 
     return ListRowData(
       main: ListRowMain(
@@ -150,7 +148,7 @@ class _AppServerSectionState extends State<AppServerSection> {
   }
 
   ValueChanged<bool>? _chooseBackupSwitchHandler(ThisDeviceStanding standing) {
-    if (_isChangingBackup) {
+    if (_backupProgress.isChanging) {
       return null;
     }
 
@@ -163,36 +161,25 @@ class _AppServerSectionState extends State<AppServerSection> {
 
   void _turnServerBackupOn(bool _) {
     unawaited(
-      _changeServerBackup(widget.workspaceRepository.startServerBackup),
+      trackChangeProgress(
+        change: widget.workspaceRepository.startServerBackup,
+        showProgress: _showBackupProgress,
+      ),
     );
   }
 
   void _turnServerBackupOff(bool _) {
     unawaited(
-      _changeServerBackup(widget.workspaceRepository.stopServerBackup),
+      trackChangeProgress(
+        change: widget.workspaceRepository.stopServerBackup,
+        showProgress: _showBackupProgress,
+      ),
     );
   }
 
-  Future<void> _changeServerBackup(_ServerBackupChange change) async {
-    setState(() {
-      _isChangingBackup = true;
-      _backupProblem = null;
-    });
-
-    try {
-      await change();
-    } on Object catch (problem) {
-      final String? explanation = describeProblemForPeople(problem);
-      if (explanation == null) {
-        rethrow;
-      }
-      if (mounted) {
-        setState(() => _backupProblem = explanation);
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isChangingBackup = false);
-      }
+  void _showBackupProgress(ChangeProgress progress) {
+    if (mounted) {
+      setState(() => _backupProgress = progress);
     }
   }
 }

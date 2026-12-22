@@ -1,27 +1,43 @@
 use std::time::Instant;
 
+use orchestration_api::work::RunEvent;
 use orchestration_core::identifiers::generate_uuid;
 use orchestration_core::run::StepStatus;
 use orchestration_node::live_link_messages::RunnerMessage;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::node_runtime_properties::fake_runner::RunnerAnswer;
+use crate::node_runtime_properties::refusal_desk::{
+    REFUSAL_REASON_PATTERN, REFUSAL_START, open_refusing_desk,
+};
 use crate::node_runtime_properties::watch_desk::{
-    NO_ACTIVE_RUNNER, UNREACHABLE_LINK, open_watch_desk, read_watch_problem,
-    watch_claimed_run, watch_run,
+    NO_ACTIVE_RUNNER, UNREACHABLE_LINK, read_watch_problem, watch_claimed_run,
+    watch_run,
 };
 use crate::runner_bridge_properties::scripted_desk::{
-    LINK_LIMIT, QUIET_PAUSE, is_linked_view, open_scripted_desk, read_events,
-    session_events,
+    LINK_LIMIT, QUIET_PAUSE, ScriptedDesk, is_linked_view, open_scripted_desk,
+    read_events, session_events,
 };
 use crate::runner_bridge_properties::scripted_runner::Opening;
 use crate::support::test_device::fail;
 
 const WATCH_CASES: u32 = 1;
 const MOST_EVENTS: usize = 6;
-const REFUSAL_START: &str = "the runner refused the live link: ";
 const LOST_AT_FIELD: &str = "link_lost_at";
+
+fn send_events_then_drop_link(
+    desk: &ScriptedDesk,
+    events: &[RunEvent],
+) -> Result<(), String> {
+    let message = RunnerMessage::Events {
+        events: events.to_vec(),
+    };
+    desk.runner.send_to_every_link(&message);
+    std::thread::sleep(QUIET_PAUSE);
+    desk.runner.close_every_link();
+    desk.wait_until_lost()?;
+    Ok(())
+}
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(WATCH_CASES))]
@@ -64,13 +80,7 @@ proptest! {
         let desk = open_scripted_desk(Opening::Accept).map_err(fail)?;
         desk.watch().map_err(fail)?;
         let events = session_events("kept", event_count);
-        let message = RunnerMessage::Events {
-            events: events.clone(),
-        };
-        desk.runner.send_to_every_link(&message);
-        std::thread::sleep(QUIET_PAUSE);
-        desk.runner.close_every_link();
-        desk.wait_until_lost().map_err(fail)?;
+        send_events_then_drop_link(&desk, &events).map_err(fail)?;
 
         let collected = desk.collect_events(event_count).map_err(fail)?;
 
@@ -134,11 +144,9 @@ proptest! {
 
     #[test]
     fn test_record_unreachable_property_a_refusal_names_the_reason(
-        reason in "[a-zA-Z0-9 .,]{1,40}",
+        reason in REFUSAL_REASON_PATTERN,
     ) {
-        let refusal = RunnerMessage::Refused { reason: reason.clone() };
-        let desk =
-            open_watch_desk(RunnerAnswer::Reply(refusal)).map_err(fail)?;
+        let desk = open_refusing_desk(&reason).map_err(fail)?;
 
         let view = watch_claimed_run(&desk).map_err(fail)?;
         let again = watch_claimed_run(&desk).map_err(fail)?;
@@ -175,13 +183,7 @@ proptest! {
         let desk = open_scripted_desk(Opening::Accept).map_err(fail)?;
         desk.watch().map_err(fail)?;
         let events = session_events("unread", event_count);
-        let message = RunnerMessage::Events {
-            events: events.clone(),
-        };
-        desk.runner.send_to_every_link(&message);
-        std::thread::sleep(QUIET_PAUSE);
-        desk.runner.close_every_link();
-        desk.wait_until_lost().map_err(fail)?;
+        send_events_then_drop_link(&desk, &events).map_err(fail)?;
         desk.change_step(StepStatus::Done).map_err(fail)?;
 
         let view = watch_run(&desk.claimed.prepared.device, &desk.run_id())

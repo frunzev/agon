@@ -12,6 +12,7 @@ import 'package:agent_orchestration/screens/projects/new_project_repos_field.dar
 
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
+import 'project_form_initial_pumps.dart';
 import 'project_form_pumps.dart';
 import 'project_form_steps.dart';
 
@@ -23,16 +24,9 @@ void main() {
     final Random random = seededRandom(105307);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final DraftedProject initial = randomInitialProject(random);
-      await pumpProjectForm(
+      final DraftedProject initial = await pumpFormWithRandomInitialProject(
         tester,
         random,
-        buildProjectForm(
-          initialProject: initial,
-          folderPicker: null,
-          recorder: FormRecorder(),
-          key: null,
-        ),
       );
       final TypedRepository added = randomTypedGitHubRepository(random);
 
@@ -50,16 +44,9 @@ void main() {
     final Random random = seededRandom(105308);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final DraftedProject initial = randomInitialProject(random);
-      await pumpProjectForm(
+      final DraftedProject initial = await pumpFormWithRandomInitialProject(
         tester,
         random,
-        buildProjectForm(
-          initialProject: initial,
-          folderPicker: null,
-          recorder: FormRecorder(),
-          key: null,
-        ),
       );
       final int removed = random.nextInt(initial.repositories.length);
 

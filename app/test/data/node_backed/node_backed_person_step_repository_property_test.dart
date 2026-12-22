@@ -25,11 +25,17 @@ DateTime? _readAskedAt(WireRecord openStep) {
 void _expectSameFields(OpenPersonStep listed, WireRecord openStep) {
   expect(listed.runId.value, openStep['run_id']);
   expect(listed.taskId.value, openStep['task_id']);
-  expect(listed.workspaceId.value, openStep['workspace_id']);
   expect(listed.stepName, openStep['step_name']);
   expect(listed.question, openStep['question']);
   expect(listed.choices, orderedEquals(openStep['choices']! as List<Object?>));
   expect(listed.askedAt, _readAskedAt(openStep));
+}
+
+Future<NodeBackedPersonStepRig> _loadRigWithRandomSteps(Random random) async {
+  final NodeBackedPersonStepRig rig = NodeBackedPersonStepRig();
+  rig.askRandomSteps(random);
+  await rig.repository.load();
+  return rig;
 }
 
 void main() {
@@ -87,10 +93,9 @@ void main() {
     final Random random = seededRandom(78804);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final NodeBackedPersonStepRig rig = NodeBackedPersonStepRig();
-      rig.askRandomSteps(random);
-
-      await rig.repository.load();
+      final NodeBackedPersonStepRig rig = await _loadRigWithRandomSteps(
+        random,
+      );
 
       final List<OpenPersonStep> listed = rig.repository.listOpenPersonSteps();
       expect(listed, hasLength(rig.simulated.openSteps.length));
@@ -105,9 +110,9 @@ void main() {
     final Random random = seededRandom(78805);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final NodeBackedPersonStepRig rig = NodeBackedPersonStepRig();
-      rig.askRandomSteps(random);
-      await rig.repository.load();
+      final NodeBackedPersonStepRig rig = await _loadRigWithRandomSteps(
+        random,
+      );
       final List<OpenPersonStep> listed = rig.repository.listOpenPersonSteps();
 
       expect(listed.clear, throwsUnsupportedError);
@@ -124,9 +129,9 @@ void main() {
     final Random random = seededRandom(78806);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final NodeBackedPersonStepRig rig = NodeBackedPersonStepRig();
-      rig.askRandomSteps(random);
-      await rig.repository.load();
+      final NodeBackedPersonStepRig rig = await _loadRigWithRandomSteps(
+        random,
+      );
       final int commandsBefore = rig.commandNames.length;
       final List<OpenPersonStep> first = rig.repository.listOpenPersonSteps();
       rig.askRandomSteps(random);
@@ -162,9 +167,9 @@ void main() {
     final Random random = seededRandom(78808);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final NodeBackedPersonStepRig rig = NodeBackedPersonStepRig();
-      rig.askRandomSteps(random);
-      await rig.repository.load();
+      final NodeBackedPersonStepRig rig = await _loadRigWithRandomSteps(
+        random,
+      );
       final List<OpenPersonStep> before = rig.repository.listOpenPersonSteps();
       final int notificationsBefore = rig.notifications.count;
       rig.askRandomSteps(random);

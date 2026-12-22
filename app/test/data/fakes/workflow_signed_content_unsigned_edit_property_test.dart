@@ -51,6 +51,21 @@ Workflow _withAvailability(Workflow workflow, WorkspaceScope availability) {
   );
 }
 
+List<WorkflowChange> _recordRenamedWithBlankStep(
+  Random random, {
+  required List<WorkflowChange> changes,
+  required Workflow stored,
+  required int round,
+}) {
+  return recordUnsignedEdit(
+    changes: changes,
+    stored: stored,
+    edited: addBlankStep(stored).withName('renamed-$round'),
+    changedBy: DeviceId(randomText(random)),
+    changedAt: randomUtcMoment(random),
+  );
+}
+
 void main() {
   test('test_record_unsigned_edit_property_unsigned_returns_the_same_'
       'list', () {
@@ -64,12 +79,11 @@ void main() {
       );
       final List<WorkflowChange> changes = _randomOtherChanges(random);
 
-      final List<WorkflowChange> recorded = recordUnsignedEdit(
+      final List<WorkflowChange> recorded = _recordRenamedWithBlankStep(
+        random,
         changes: changes,
         stored: stored,
-        edited: addBlankStep(stored).withName('renamed-$i'),
-        changedBy: DeviceId(randomText(random)),
-        changedAt: randomUtcMoment(random),
+        round: i,
       );
 
       expect(recorded, same(changes));
@@ -88,12 +102,11 @@ void main() {
         randomChangeFor(random, stored.id),
       ];
 
-      final List<WorkflowChange> recorded = recordUnsignedEdit(
+      final List<WorkflowChange> recorded = _recordRenamedWithBlankStep(
+        random,
         changes: changes,
         stored: stored,
-        edited: addBlankStep(stored).withName('renamed-$i'),
-        changedBy: DeviceId(randomText(random)),
-        changedAt: randomUtcMoment(random),
+        round: i,
       );
 
       expect(recorded, same(changes));

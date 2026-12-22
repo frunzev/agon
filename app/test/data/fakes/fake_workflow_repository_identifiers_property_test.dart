@@ -9,14 +9,8 @@ import 'package:agent_orchestration/data/models/workflow_draft.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/notification_counter.dart';
+import 'support/held_workflows.dart';
 import 'support/workflow_inputs.dart';
-
-FakeWorkflowRepository _buildWith(List<Workflow> workflows) {
-  return buildWorkflowRepository(
-    workflows: workflows,
-    changes: const <WorkflowChange>[],
-  );
-}
 
 WorkflowDraft _randomDraft(Random random) {
   return WorkflowDraft(description: 'Draft ${randomText(random)}');
@@ -27,7 +21,8 @@ void main() {
     final Random random = seededRandom(68419);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeWorkflowRepository repository = _buildWith(const <Workflow>[]);
+      final FakeWorkflowRepository repository =
+          buildUnchangedWorkflowRepository(const <Workflow>[]);
       final Set<WorkflowId> seenIds = <WorkflowId>{};
       final int createCount = 1 + random.nextInt(5);
 
@@ -60,7 +55,8 @@ void main() {
         connections: seed.connections,
         signature: null,
       );
-      final FakeWorkflowRepository repository = _buildWith(<Workflow>[taken]);
+      final FakeWorkflowRepository repository =
+          buildUnchangedWorkflowRepository(<Workflow>[taken]);
 
       final Workflow created = await repository.createWorkflow(seed);
 
@@ -73,17 +69,14 @@ void main() {
     final Random random = seededRandom(68421);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow seed = randomValidWorkflow(
-        random,
-        index: i,
-        signature: null,
+      final HeldWorkflow held = holdRandomUnsignedWorkflow(random, i);
+
+      final Workflow created = await held.repository.createWorkflow(
+        held.workflow,
       );
-      final FakeWorkflowRepository repository = _buildWith(<Workflow>[seed]);
 
-      final Workflow created = await repository.createWorkflow(seed);
-
-      expect(created.id, isNot(seed.id));
-      expect(repository.listWorkflows(), hasLength(2));
+      expect(created.id, isNot(held.workflow.id));
+      expect(held.repository.listWorkflows(), hasLength(2));
     }
   });
 
@@ -92,7 +85,8 @@ void main() {
 
     for (int i = 0; i < 30; i += 1) {
       final List<Workflow> seeded = randomSeededWorkflows(random);
-      final FakeWorkflowRepository repository = _buildWith(seeded);
+      final FakeWorkflowRepository repository =
+          buildUnchangedWorkflowRepository(seeded);
 
       final List<WorkflowDraftProgress> steps = await repository
           .draftWorkflow(_randomDraft(random))
@@ -108,7 +102,8 @@ void main() {
     final Random random = seededRandom(68423);
 
     for (int i = 0; i < 30; i += 1) {
-      final FakeWorkflowRepository repository = _buildWith(const <Workflow>[]);
+      final FakeWorkflowRepository repository =
+          buildUnchangedWorkflowRepository(const <Workflow>[]);
       final NotificationCounter notifications = NotificationCounter();
       repository.addListener(notifications.record);
 
@@ -122,7 +117,8 @@ void main() {
     final Random random = seededRandom(68424);
 
     for (int i = 0; i < 30; i += 1) {
-      final FakeWorkflowRepository repository = _buildWith(const <Workflow>[]);
+      final FakeWorkflowRepository repository =
+          buildUnchangedWorkflowRepository(const <Workflow>[]);
 
       final List<WorkflowDraftProgress> steps = await repository
           .draftWorkflow(_randomDraft(random))
@@ -140,7 +136,8 @@ void main() {
     final Random random = seededRandom(68425);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeWorkflowRepository repository = _buildWith(const <Workflow>[]);
+      final FakeWorkflowRepository repository =
+          buildUnchangedWorkflowRepository(const <Workflow>[]);
       final Workflow first = await repository.createWorkflow(
         randomValidWorkflow(random, index: i, signature: null),
       );
@@ -159,7 +156,8 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<Workflow> seeded = randomSeededWorkflows(random);
-      final FakeWorkflowRepository repository = _buildWith(seeded);
+      final FakeWorkflowRepository repository =
+          buildUnchangedWorkflowRepository(seeded);
       final Set<WorkflowId> before = <WorkflowId>{
         for (final Workflow workflow in seeded) workflow.id,
       };
@@ -176,7 +174,8 @@ void main() {
     final Random random = seededRandom(68427);
 
     for (int i = 0; i < 30; i += 1) {
-      final FakeWorkflowRepository repository = _buildWith(const <Workflow>[]);
+      final FakeWorkflowRepository repository =
+          buildUnchangedWorkflowRepository(const <Workflow>[]);
 
       await repository.draftWorkflow(_randomDraft(random)).toList();
       await repository.createWorkflow(

@@ -29,6 +29,18 @@ int _countMemberships(Device device, WorkspaceId workspaceId) {
   return count;
 }
 
+typedef _WorkspaceWithdrawal = ({
+  CountedDevices counted,
+  WorkspaceId withdrawn,
+});
+
+_WorkspaceWithdrawal _withdrawRandomWorkspace(Random random) {
+  final CountedDevices counted = buildCountedDeviceRepository(random);
+  final WorkspaceId withdrawn = pickOne(random, sampleDeviceWorkspaceIds);
+  counted.repository.withdrawWorkspace(withdrawn);
+  return (counted: counted, withdrawn: withdrawn);
+}
+
 void main() {
   test('${_typePrefix}_add_device_to_workspace_property_refuses_a_'
       'workspace_this_device_holds_no_key_for', () async {
@@ -189,17 +201,15 @@ void main() {
     final Random random = seededRandom(92007);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedDevices counted = buildCountedDeviceRepository(random);
-      final WorkspaceId withdrawn = pickOne(random, sampleDeviceWorkspaceIds);
-
-      counted.repository.withdrawWorkspace(withdrawn);
+      final _WorkspaceWithdrawal withdrawal = _withdrawRandomWorkspace(random);
+      final CountedDevices counted = withdrawal.counted;
 
       final List<Device> after = counted.repository.listDevices();
       expect(describeDeviceIds(after), describeDeviceIds(counted.seeds));
       for (int index = 0; index < after.length; index += 1) {
         expect(after[index].workspaces, <WorkspaceId>[
           for (final WorkspaceId joined in counted.seeds[index].workspaces)
-            if (joined != withdrawn) joined,
+            if (joined != withdrawal.withdrawn) joined,
         ]);
         expect(after[index].revoked, counted.seeds[index].revoked);
       }
@@ -211,12 +221,10 @@ void main() {
     final Random random = seededRandom(92008);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedDevices counted = buildCountedDeviceRepository(random);
-      final WorkspaceId withdrawn = pickOne(random, sampleDeviceWorkspaceIds);
-
-      counted.repository.withdrawWorkspace(withdrawn);
+      final _WorkspaceWithdrawal withdrawal = _withdrawRandomWorkspace(random);
+      final CountedDevices counted = withdrawal.counted;
       final List<Device> once = counted.repository.listDevices();
-      counted.repository.withdrawWorkspace(withdrawn);
+      counted.repository.withdrawWorkspace(withdrawal.withdrawn);
 
       final List<Device> twice = counted.repository.listDevices();
       for (int index = 0; index < once.length; index += 1) {
@@ -231,14 +239,15 @@ void main() {
     final Random random = seededRandom(92009);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedDevices counted = buildCountedDeviceRepository(random);
-      final WorkspaceId withdrawn = pickOne(random, sampleDeviceWorkspaceIds);
+      final _WorkspaceWithdrawal withdrawal = _withdrawRandomWorkspace(random);
+      final CountedDevices counted = withdrawal.counted;
       final Device target = pickOne(random, counted.seeds);
 
-      counted.repository.withdrawWorkspace(withdrawn);
-
       await expectLater(
-        counted.repository.addDeviceToWorkspace(target.id, withdrawn),
+        counted.repository.addDeviceToWorkspace(
+          target.id,
+          withdrawal.withdrawn,
+        ),
         throwsStateError,
       );
     }

@@ -1,6 +1,7 @@
 mod answer_cut_properties;
 mod choice_sentence_properties;
 mod chosen_folder_status_properties;
+mod draft_text_trimming_properties;
 mod draft_trimming_properties;
 mod drafted_folders;
 mod drafted_item_checks;

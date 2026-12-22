@@ -74,6 +74,87 @@ RunId _randomMissingRunId(Random random) {
   return RunId('missing-run-${random.nextInt(_largestMissingNumber)}');
 }
 
+typedef _PickedRunCheck = Future<void> Function(
+  Random random,
+  _RunWorld world,
+  RunId runId,
+);
+
+Future<void> _checkEachWorldWithRuns({
+  required int seed,
+  required _PickedRunCheck check,
+}) async {
+  final Random random = seededRandom(seed);
+  for (int i = 0; i < _worldIterations; i += 1) {
+    final _RunWorld world = await _buildWorld(random);
+    if (world.runIds.isEmpty) {
+      closeTaskRepositoryRig(world.rig);
+      continue;
+    }
+    final RunId runId = pickOne(random, world.runIds);
+    await check(random, world, runId);
+    closeTaskRepositoryRig(world.rig);
+  }
+}
+
+Future<void> _checkReadingNotifiesNobody(
+  Random random,
+  _RunWorld world,
+  RunId runId,
+) async {
+  for (final _NamedRunSource named in world.sources) {
+    final int before = named.notifications.count;
+    final Run first = named.source.findRun(runId);
+    final Run second = named.source.findRun(runId);
+
+    expect(_projectRun(second), _projectRun(first));
+    expect(named.notifications.count, before, reason: named.name);
+  }
+}
+
+Future<void> _checkRefreshReturnsTheRunItThenFinds(
+  Random random,
+  _RunWorld world,
+  RunId runId,
+) async {
+  for (final _NamedRunSource named in world.sources) {
+    final Run refreshed = await named.source.refreshRun(runId);
+
+    expect(refreshed.id, runId, reason: named.name);
+    expect(
+      _projectRun(named.source.findRun(runId)),
+      _projectRun(refreshed),
+      reason: named.name,
+    );
+  }
+}
+
+Future<void> _checkRefreshPicksUpChangesMadeElsewhere(
+  Random random,
+  _RunWorld world,
+  RunId runId,
+) async {
+  world.rig.node.changeRunFromElsewhere(random, runId.value);
+  final _NamedRunSource nodeBacked = world.sources.first;
+  final int before = nodeBacked.notifications.count;
+
+  final Run refreshed = await nodeBacked.source.refreshRun(runId);
+
+  final Map<String, Object?> nodeRun = world.rig.node.runs[runId.value]!;
+  expect(refreshed.chat.length, (nodeRun['chat']! as List<Object?>).length);
+  for (final _NamedRunSource named in world.sources) {
+    final int countBefore = named == nodeBacked
+        ? before
+        : named.notifications.count;
+    await named.source.refreshRun(runId);
+    expect(
+      named.notifications.count,
+      greaterThan(countBefore),
+      reason: named.name,
+    );
+  }
+}
+
 void main() {
   test('${_typePrefix}_find_run_property_every_source_finds_each_run_'
       'alike', () async {
@@ -122,50 +203,18 @@ void main() {
   );
 
   test('${_typePrefix}_find_run_property_reading_notifies_nobody', () async {
-    final Random random = seededRandom(85103);
-    for (int i = 0; i < _worldIterations; i += 1) {
-      final _RunWorld world = await _buildWorld(random);
-      if (world.runIds.isEmpty) {
-        closeTaskRepositoryRig(world.rig);
-        continue;
-      }
-      final RunId runId = pickOne(random, world.runIds);
-
-      for (final _NamedRunSource named in world.sources) {
-        final int before = named.notifications.count;
-        final Run first = named.source.findRun(runId);
-        final Run second = named.source.findRun(runId);
-
-        expect(_projectRun(second), _projectRun(first));
-        expect(named.notifications.count, before, reason: named.name);
-      }
-      closeTaskRepositoryRig(world.rig);
-    }
+    await _checkEachWorldWithRuns(
+      seed: 85103,
+      check: _checkReadingNotifiesNobody,
+    );
   });
 
   test('${_typePrefix}_refresh_run_property_returns_the_run_it_then_'
       'finds', () async {
-    final Random random = seededRandom(85104);
-    for (int i = 0; i < _worldIterations; i += 1) {
-      final _RunWorld world = await _buildWorld(random);
-      if (world.runIds.isEmpty) {
-        closeTaskRepositoryRig(world.rig);
-        continue;
-      }
-      final RunId runId = pickOne(random, world.runIds);
-
-      for (final _NamedRunSource named in world.sources) {
-        final Run refreshed = await named.source.refreshRun(runId);
-
-        expect(refreshed.id, runId, reason: named.name);
-        expect(
-          _projectRun(named.source.findRun(runId)),
-          _projectRun(refreshed),
-          reason: named.name,
-        );
-      }
-      closeTaskRepositoryRig(world.rig);
-    }
+    await _checkEachWorldWithRuns(
+      seed: 85104,
+      check: _checkRefreshReturnsTheRunItThenFinds,
+    );
   });
 
   test('${_typePrefix}_refresh_run_property_unknown_runs_are_refused_by_'
@@ -188,37 +237,9 @@ void main() {
 
   test('${_typePrefix}_refresh_run_property_notifies_and_picks_up_changes_'
       'made_elsewhere', () async {
-    final Random random = seededRandom(85106);
-    for (int i = 0; i < _worldIterations; i += 1) {
-      final _RunWorld world = await _buildWorld(random);
-      if (world.runIds.isEmpty) {
-        closeTaskRepositoryRig(world.rig);
-        continue;
-      }
-      final RunId runId = pickOne(random, world.runIds);
-      world.rig.node.changeRunFromElsewhere(random, runId.value);
-      final _NamedRunSource nodeBacked = world.sources.first;
-      final int before = nodeBacked.notifications.count;
-
-      final Run refreshed = await nodeBacked.source.refreshRun(runId);
-
-      final Map<String, Object?> nodeRun = world.rig.node.runs[runId.value]!;
-      expect(
-        refreshed.chat.length,
-        (nodeRun['chat']! as List<Object?>).length,
-      );
-      for (final _NamedRunSource named in world.sources) {
-        final int countBefore = named == nodeBacked
-            ? before
-            : named.notifications.count;
-        await named.source.refreshRun(runId);
-        expect(
-          named.notifications.count,
-          greaterThan(countBefore),
-          reason: named.name,
-        );
-      }
-      closeTaskRepositoryRig(world.rig);
-    }
+    await _checkEachWorldWithRuns(
+      seed: 85106,
+      check: _checkRefreshPicksUpChangesMadeElsewhere,
+    );
   });
 }

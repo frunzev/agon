@@ -9,6 +9,7 @@ import 'package:agent_orchestration/screens/files/file_tree_view.dart';
 
 import '../../support/random_inputs.dart';
 import 'file_tree_row_inputs.dart';
+import 'support/random_tree_rows.dart';
 
 Tristate _expectedExpandedFlag(FolderState state) {
   return switch (state) {
@@ -47,17 +48,11 @@ void main() {
     final Random random = seededRandom(100455);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FileTreeRow row = randomFileTreeRow(
-        random,
-        folderState: pickOne(random, FolderState.values),
-        onTap: ignoreTreeRowTap,
-      );
-
-      await pumpFileTreeRows(tester, random, <FileTreeRow>[row]);
+      final PumpedTreeRow pumped = await pumpRandomTreeRow(tester, random);
 
       final Semantics outer = readOuterRowSemantics(tester);
       expect(outer.properties.button, isTrue);
-      final bool isFolder = row.folderState != FolderState.notAFolder;
+      final bool isFolder = pumped.row.folderState != FolderState.notAFolder;
       expect(outer.properties.expanded != null, isFolder);
     }
   });

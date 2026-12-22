@@ -2,8 +2,9 @@ use proptest::prelude::*;
 
 use crate::communication_properties::{
     MACHINE_PATTERN, NETWORK_PATTERN, PROPERTY_CASES, SECRET_TEXT_PATTERN,
-    distinct_values, run_varied_runner_scenario,
+    run_varied_runner_scenario,
 };
+use crate::scenario_variation::distinct_values;
 
 const TWO_MACHINES: &[&str] = &[MACHINE_PATTERN, MACHINE_PATTERN];
 const MACHINE_TWO_NETWORKS: &[&str] =

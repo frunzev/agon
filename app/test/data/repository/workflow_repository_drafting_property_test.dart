@@ -10,6 +10,7 @@ import '../../support/random_inputs.dart';
 import 'support/workflow_contract_checks.dart';
 import 'support/workflow_contract_rigs.dart';
 import 'support/workflow_contract_steps.dart';
+import 'support/workflow_key_picks.dart';
 
 const String _typePrefix = 'test_workflow_repository';
 const List<String> _blankTexts = <String>['', ' ', '\n\t', ' '];
@@ -126,29 +127,23 @@ Future<void> _expectChangeAddsOneAgent(
   Random random,
   WorkflowContractWorld world,
 ) async {
-  final List<String> keys = listUndraftedKeys(world);
-  if (keys.isEmpty) {
+  final WorkflowEditTarget? target = pickEditTarget(random, world);
+  if (target == null) {
     return;
   }
-  final String key = pickOne(random, keys);
-  final Workflow before = findFirstListedWorkflow(world, key)!;
-  final bool wasPending = hasFirstPendingChange(world, key);
 
   final List<WorkflowOutcome> outcomes = await runOnEveryWorkflowRepository(
     world,
     (ContractWorkflowImplementation implementation) =>
-        _change(implementation, key, 'add a reviewer'),
+        _change(implementation, target.key, 'add a reviewer'),
   );
 
-  expectWorkflowOutcomesAgree(outcomes);
-  expectWorkflowStateAgrees(world);
-  expect(isWorkflowStepRefused(outcomes), isFalse);
-  final Workflow after = findFirstListedWorkflow(world, key)!;
-  expect(after.id, before.id);
-  expect(after.name, before.name);
-  expect(after.agents, hasLength(before.agents.length + 1));
-  final bool isSigned = before.signature != null;
-  expect(hasFirstPendingChange(world, key), isSigned || wasPending);
+  expectAcceptedEverywhere(world, outcomes);
+  final Workflow after = findFirstListedWorkflow(world, target.key)!;
+  expect(after.id, target.before.id);
+  expect(after.name, target.before.name);
+  expect(after.agents, hasLength(target.before.agents.length + 1));
+  expectPendingChangeAfterEdit(world, target);
 }
 
 Future<void> _expectBlankOrMissingChangeRefused(
@@ -182,11 +177,10 @@ Future<void> _expectFillKeepsTheShape(
   Random random,
   WorkflowContractWorld world,
 ) async {
-  final List<String> keys = listUndraftedKeys(world);
-  if (keys.isEmpty) {
+  final String? key = pickUndraftedKey(random, world);
+  if (key == null) {
     return;
   }
-  final String key = pickOne(random, keys);
   final Workflow before = findFirstListedWorkflow(world, key)!;
 
   final List<WorkflowOutcome> outcomes = await performAndExpectAgreement(

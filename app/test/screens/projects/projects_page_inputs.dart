@@ -44,13 +44,20 @@ List<Project> randomWorkspaceProjects(Random random) {
   ];
 }
 
-Future<ProjectsPage> openProjectsPage(
-  WidgetTester tester,
-  Random random,
-) async {
-  final AppDependencies dependencies = buildDependenciesWithProjects(
-    randomWorkspaceProjects(random),
+Future<ProjectsPage> openProjectsPage(WidgetTester tester, Random random) {
+  return openProjectsPageListing(
+    tester,
+    random,
+    projects: randomWorkspaceProjects(random),
   );
+}
+
+Future<ProjectsPage> openProjectsPageListing(
+  WidgetTester tester,
+  Random random, {
+  required List<Project> projects,
+}) async {
+  final AppDependencies dependencies = buildDependenciesWithProjects(projects);
   final Size window = randomPageWindowSize(random);
   await tester.pumpWidget(const SizedBox.shrink());
   final AppNavigation navigation = await pumpApp(

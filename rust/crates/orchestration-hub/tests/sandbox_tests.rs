@@ -1,3 +1,5 @@
+#[path = "container_cases/mod.rs"]
+mod container_cases;
 mod sandbox_support;
 
 use orchestration_core::device::SandboxKind;
@@ -5,8 +7,10 @@ use orchestration_hub::command_specification::CommandSpecification;
 use orchestration_hub::sandbox::{SandboxError, wrap_in_sandbox};
 use orchestration_hub::workspace_mounts::WorkspaceMounts;
 use proptest::prelude::*;
+
+use container_cases::{any_container_case, wrap_case_or_fail};
 use sandbox_support::{
-    any_hosts, any_inner_command, any_mounts, any_settings, wrap_in_container,
+    any_hosts, any_inner_command, any_mounts, any_settings,
 };
 
 const CONTAINER_OPTION_FLAGS: [&str; 4] =
@@ -54,37 +58,34 @@ fn expected_container_arguments(
 proptest! {
     #[test]
     fn test_wrap_in_sandbox_property_container_arguments_are_exact(
-        (settings, program) in any_settings(),
-        command in any_inner_command(),
-        mounts in any_mounts(),
+        case in any_container_case(),
         hosts in any_hosts(),
     ) {
         let expected = CommandSpecification {
-            program: program.to_string(),
+            program: case.program.to_string(),
             arguments: expected_container_arguments(
-                &settings.image,
-                &command,
-                &mounts,
+                &case.settings.image,
+                &case.command,
+                &case.mounts,
                 &hosts,
             ),
-            environment: command.environment.clone(),
+            environment: case.command.environment.clone(),
             working_directory: None,
         };
 
-        let wrapped = wrap_in_container(&settings, &command, &mounts, &hosts);
+        let wrapped = wrap_case_or_fail(&case, &hosts)?;
 
-        prop_assert_eq!(wrapped, Ok(expected));
+        prop_assert_eq!(wrapped, expected);
     }
 
     #[test]
     fn test_wrap_in_sandbox_property_mounts_only_task_folder_and_git(
-        (settings, _program) in any_settings(),
-        command in any_inner_command(),
-        mounts in any_mounts(),
+        case in any_container_case(),
         hosts in any_hosts(),
     ) {
-        let wrapped = wrap_in_container(&settings, &command, &mounts, &hosts)
-            .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
+        let wrapped = wrap_case_or_fail(&case, &hosts)?;
+        let command = &case.command;
+        let mounts = &case.mounts;
 
         let options_length =
             wrapped.arguments.len() - command.arguments.len() - 2;
@@ -100,7 +101,7 @@ proptest! {
             .filter(|option| option.starts_with('-'))
             .collect();
         prop_assert_eq!(&options[0], "run");
-        prop_assert_eq!(mount_values, expected_mount_values(&mounts));
+        prop_assert_eq!(mount_values, expected_mount_values(mounts));
         for flag in flags {
             prop_assert!(CONTAINER_OPTION_FLAGS.contains(&flag.as_str()));
         }

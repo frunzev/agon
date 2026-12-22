@@ -1,12 +1,13 @@
 use proptest::prelude::*;
-use proptest::test_runner::{Config, TestRunner};
+use proptest::test_runner::{Config, TestCaseResult, TestRunner};
 use serde_json::{Value, json};
 
 use crate::library_and_project_command_properties::repository_source_desk::{
     SourceDesk, open_source_desk,
 };
 use crate::support::git_origin::LOCAL_REPOSITORY_ADDRESS;
-use crate::support::test_device::fail;
+use crate::support::pairing_steps::pair_into_workspace;
+use crate::support::test_device::{TestDevice, fail};
 
 const SOURCE_CASES: u32 = 3;
 const LAPTOP_NAME: &str = "air-laptop";
@@ -18,6 +19,15 @@ fn uuid_strategy() -> impl Strategy<Value = String> {
         .prop_map(|tail| format!("00000000-0000-4000-8000-0000{tail}"))
 }
 
+fn check_source_cases<Cases: Strategy>(
+    cases: &Cases,
+    check_case: impl Fn(Cases::Value) -> TestCaseResult,
+) {
+    let mut runner = TestRunner::new(Config::with_cases(SOURCE_CASES));
+    let outcome = runner.run(cases, check_case);
+    assert!(outcome.is_ok(), "{outcome:?}");
+}
+
 fn open_or_panic() -> SourceDesk {
     match open_source_desk() {
         Ok(desk) => desk,
@@ -25,16 +35,31 @@ fn open_or_panic() -> SourceDesk {
     }
 }
 
+fn open_desk_with_a_copy_of(address: &str) -> Result<SourceDesk, String> {
+    let desk = open_source_desk()?;
+    desk.cache_a_copy(address)?;
+    Ok(desk)
+}
+
+fn list_local_branches(desk: &SourceDesk) -> Result<Value, String> {
+    desk.list_branches(&desk.project_id, LOCAL_REPOSITORY_ADDRESS, None)
+}
+
 fn unavailable_without_holders() -> Value {
     json!({ "kind": "unavailable", "holders": [] })
+}
+
+fn check_local_source_is_unavailable(desk: &SourceDesk) -> TestCaseResult {
+    let source = list_local_branches(desk).map_err(fail)?;
+    prop_assert_eq!(source, unavailable_without_holders());
+    Ok(())
 }
 
 #[test]
 fn test_require_project_repository_property_an_unknown_project_is_named() {
     let desk = open_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(SOURCE_CASES));
 
-    let outcome = runner.run(&uuid_strategy(), |project_id| {
+    check_source_cases(&uuid_strategy(), |project_id| {
         let refused =
             desk.list_branches(&project_id, LOCAL_REPOSITORY_ADDRESS, None);
 
@@ -42,16 +67,13 @@ fn test_require_project_repository_property_an_unknown_project_is_named() {
         prop_assert_eq!(refused, Err(expected));
         Ok(())
     });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
 }
 
 #[test]
 fn test_require_project_repository_property_outside_repositories_refused() {
     let desk = open_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(SOURCE_CASES));
 
-    let outcome = runner.run(&"[a-z]{2,8}/[a-z]{2,8}", |path| {
+    check_source_cases(&"[a-z]{2,8}/[a-z]{2,8}", |path| {
         let address = format!("github.com/{path}");
         let refused = desk.list_branches(&desk.project_id, &address, None);
 
@@ -60,38 +82,25 @@ fn test_require_project_repository_property_outside_repositories_refused() {
         prop_assert_eq!(refused, Err(expected));
         Ok(())
     });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
 }
 
 #[test]
 fn test_require_project_repository_property_a_listed_one_is_looked_up() {
     let desk = open_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(SOURCE_CASES));
 
-    let outcome = runner.run(&(1_usize..4), |read_count| {
+    check_source_cases(&(1_usize..4), |read_count| {
         for _ in 0..read_count {
-            let source = desk
-                .list_branches(
-                    &desk.project_id,
-                    LOCAL_REPOSITORY_ADDRESS,
-                    None,
-                )
-                .map_err(fail)?;
-            prop_assert_eq!(source, unavailable_without_holders());
+            check_local_source_is_unavailable(&desk)?;
         }
         Ok(())
     });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
 }
 
 #[test]
 fn test_open_repository_source_property_a_preference_invents_no_source() {
     let desk = open_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(SOURCE_CASES));
 
-    let outcome = runner.run(&uuid_strategy(), |preferred_runner_id| {
+    check_source_cases(&uuid_strategy(), |preferred_runner_id| {
         let source = desk
             .list_branches(
                 &desk.project_id,
@@ -103,132 +112,85 @@ fn test_open_repository_source_property_a_preference_invents_no_source() {
         prop_assert_eq!(source, unavailable_without_holders());
         Ok(())
     });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
 }
 
 #[test]
 fn test_open_repository_source_property_an_own_copy_lists_its_branches() {
-    let mut runner = TestRunner::new(Config::with_cases(SOURCE_CASES));
+    check_source_cases(&prop::option::of(uuid_strategy()), |preferred| {
+        let desk = open_desk_with_a_copy_of(LOCAL_REPOSITORY_ADDRESS)
+            .map_err(fail)?;
+        let source = desk
+            .list_branches(
+                &desk.project_id,
+                LOCAL_REPOSITORY_ADDRESS,
+                preferred.as_deref(),
+            )
+            .map_err(fail)?;
 
-    let outcome =
-        runner.run(&prop::option::of(uuid_strategy()), |preferred| {
-            let desk = open_or_panic();
-            desk.cache_a_copy(LOCAL_REPOSITORY_ADDRESS).map_err(fail)?;
-            let source = desk
-                .list_branches(
-                    &desk.project_id,
-                    LOCAL_REPOSITORY_ADDRESS,
-                    preferred.as_deref(),
-                )
-                .map_err(fail)?;
-
-            prop_assert_eq!(&source["kind"], &json!("available"));
-            prop_assert_eq!(&source["branches"], &json!(["main"]));
-            prop_assert_eq!(&source["task_branches"], &json!([]));
-            Ok(())
-        });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
+        prop_assert_eq!(&source["kind"], &json!("available"));
+        prop_assert_eq!(&source["branches"], &json!(["main"]));
+        prop_assert_eq!(&source["task_branches"], &json!([]));
+        Ok(())
+    });
 }
 
 #[test]
 fn test_open_repository_source_property_a_forgotten_copy_is_unavailable() {
-    let mut runner = TestRunner::new(Config::with_cases(SOURCE_CASES));
-
-    let outcome = runner.run(&(1_usize..3), |round_count| {
+    check_source_cases(&(1_usize..3), |round_count| {
         let desk = open_or_panic();
         for _ in 0..round_count {
             desk.cache_a_copy(LOCAL_REPOSITORY_ADDRESS).map_err(fail)?;
-            let cached = desk
-                .list_branches(
-                    &desk.project_id,
-                    LOCAL_REPOSITORY_ADDRESS,
-                    None,
-                )
-                .map_err(fail)?;
+            let cached = list_local_branches(&desk).map_err(fail)?;
             desk.forget_the_copy(LOCAL_REPOSITORY_ADDRESS)
                 .map_err(fail)?;
-            let forgotten = desk
-                .list_branches(
-                    &desk.project_id,
-                    LOCAL_REPOSITORY_ADDRESS,
-                    None,
-                )
-                .map_err(fail)?;
+            let forgotten = list_local_branches(&desk).map_err(fail)?;
 
             prop_assert_eq!(&cached["kind"], &json!("available"));
             prop_assert_eq!(forgotten, unavailable_without_holders());
         }
         Ok(())
     });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
 }
 
 #[test]
 fn test_find_own_copy_property_the_copy_names_this_device() {
-    let mut runner = TestRunner::new(Config::with_cases(SOURCE_CASES));
-
-    let outcome = runner.run(&Just(()), |()| {
-        let desk = open_or_panic();
-        desk.cache_a_copy(LOCAL_REPOSITORY_ADDRESS).map_err(fail)?;
-        let source = desk
-            .list_branches(&desk.project_id, LOCAL_REPOSITORY_ADDRESS, None)
+    check_source_cases(&Just(()), |()| {
+        let desk = open_desk_with_a_copy_of(LOCAL_REPOSITORY_ADDRESS)
             .map_err(fail)?;
+        let source = list_local_branches(&desk).map_err(fail)?;
         let device_id = desk.read_device_id().map_err(fail)?;
 
         prop_assert_eq!(&source["runner"]["device_id"], &json!(device_id));
         prop_assert_eq!(&source["runner"]["name"], &json!(LAPTOP_NAME));
         Ok(())
     });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
 }
 
 #[test]
 fn test_find_own_copy_property_a_copy_of_another_address_does_not_count() {
-    let mut runner = TestRunner::new(Config::with_cases(SOURCE_CASES));
+    check_source_cases(&Just(()), |()| {
+        let desk = open_desk_with_a_copy_of(OTHER_ADDRESS).map_err(fail)?;
 
-    let outcome = runner.run(&Just(()), |()| {
-        let desk = open_or_panic();
-        desk.cache_a_copy(OTHER_ADDRESS).map_err(fail)?;
-        let source = desk
-            .list_branches(&desk.project_id, LOCAL_REPOSITORY_ADDRESS, None)
-            .map_err(fail)?;
-
-        prop_assert_eq!(source, unavailable_without_holders());
-        Ok(())
+        check_local_source_is_unavailable(&desk)
     });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
 }
 
 #[test]
 fn test_find_own_copy_property_a_folder_without_a_record_does_not_count() {
-    let mut runner = TestRunner::new(Config::with_cases(SOURCE_CASES));
-
-    let outcome = runner.run(&"[a-z]{3,10}", |stray_name| {
+    check_source_cases(&"[a-z]{3,10}", |stray_name| {
         let desk = open_or_panic();
         let stray = desk.cached_clone(&stray_name);
         std::fs::create_dir_all(stray.join(".git")).map_err(fail)?;
-        let source = desk
-            .list_branches(&desk.project_id, LOCAL_REPOSITORY_ADDRESS, None)
-            .map_err(fail)?;
 
-        prop_assert_eq!(source, unavailable_without_holders());
-        Ok(())
+        check_local_source_is_unavailable(&desk)
     });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
 }
 
 #[test]
 fn test_find_runner_device_property_an_unknown_runner_is_named() {
     let desk = open_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(SOURCE_CASES));
 
-    let outcome = runner.run(&"[a-z0-9]{8,20}", |runner_id| {
+    check_source_cases(&"[a-z0-9]{8,20}", |runner_id| {
         let refused = desk.list_files(&runner_id);
 
         prop_assert_eq!(
@@ -237,17 +199,13 @@ fn test_find_runner_device_property_an_unknown_runner_is_named() {
         );
         Ok(())
     });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
 }
 
 #[test]
 fn test_find_runner_device_property_this_device_is_found() {
-    let mut runner = TestRunner::new(Config::with_cases(SOURCE_CASES));
-
-    let outcome = runner.run(&Just(()), |()| {
-        let desk = open_or_panic();
-        desk.cache_a_copy(LOCAL_REPOSITORY_ADDRESS).map_err(fail)?;
+    check_source_cases(&Just(()), |()| {
+        let desk = open_desk_with_a_copy_of(LOCAL_REPOSITORY_ADDRESS)
+            .map_err(fail)?;
         let device_id = desk.read_device_id().map_err(fail)?;
         let listed = desk.list_files(&device_id).map_err(fail)?;
 
@@ -255,23 +213,15 @@ fn test_find_runner_device_property_this_device_is_found() {
         prop_assert!(entries.contains("README.md"), "{}", entries);
         Ok(())
     });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
 }
 
 #[test]
 fn test_find_runner_device_property_a_revoked_device_is_not_a_runner() {
-    let mut runner = TestRunner::new(Config::with_cases(SOURCE_CASES));
-
-    let outcome = runner.run(&Just(()), |()| {
+    check_source_cases(&Just(()), |()| {
         let desk = open_or_panic();
-        let joining =
-            crate::support::test_device::TestDevice::start().map_err(fail)?;
-        let joined_id = crate::support::pairing_steps::pair_into_workspace(
-            &desk.prepared,
-            &joining,
-        )
-        .map_err(fail)?;
+        let joining = TestDevice::start().map_err(fail)?;
+        let joined_id =
+            pair_into_workspace(&desk.prepared, &joining).map_err(fail)?;
         let before = desk.list_files(&joined_id);
         desk.prepared
             .device
@@ -286,6 +236,4 @@ fn test_find_runner_device_property_a_revoked_device_is_not_a_runner() {
         prop_assert_eq!(after, Err(not_found));
         Ok(())
     });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
 }

@@ -1,4 +1,4 @@
-use orchestration_api::work::{HeartbeatRequest, RunAssignment, TaskStart};
+use orchestration_api::work::{HeartbeatRequest, TaskStart};
 use orchestration_core::agent_place::{AgentPlace, can_take_place};
 use orchestration_core::device::{DeviceRole, RunnerTarget};
 use orchestration_core::identifiers::DeviceId;
@@ -13,6 +13,7 @@ use crate::fixtures::{
     identity_from_seed, one_agent_task, pair_device, save_task,
     send_heartbeat,
 };
+use crate::ordered_claims::claim_in_order_then_by_all;
 use crate::test_client::{TestServer, block_on};
 
 const PLACE_CLAIM_CASES: u32 = 16;
@@ -112,15 +113,9 @@ proptest! {
             let runners =
                 pair_offering_runners(&test, &account, &runner_offers).await;
             queue_placed_task(&test, &account, Some(wanted)).await;
-            let mut claimers = Vec::new();
-            for runner_position in claim_order {
-                claimers.push(&runners[runner_position % runners.len()]);
-            }
-            claimers.extend(&runners);
-            let mut assignments: Vec<RunAssignment> = Vec::new();
-            for runner in claimers {
-                assignments.extend(claim(&test, runner).await.assignment);
-            }
+            let assignments =
+                claim_in_order_then_by_all(&test, &runners, &claim_order)
+                    .await;
             (runners, assignments)
         });
 

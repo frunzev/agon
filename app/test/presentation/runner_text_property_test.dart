@@ -13,7 +13,6 @@ final RegExp _fleetPattern = RegExp(
   r'^(\d+) of (\d+) online · (\d+) free (slot|slots)$',
 );
 final RegExp _reachablePattern = RegExp(r'^(\d+) of (\d+) reachable$');
-final RegExp _wireNamePattern = RegExp('[a-z][A-Z]|_');
 
 Runner _withSlots(Runner runner, {required int total, required int busy}) {
   return Runner(
@@ -148,31 +147,5 @@ void main() {
         describeReachableRunners(runners),
       );
     }
-  });
-
-  test('test_describe_runner_link_property_labels_are_plain_words', () {
-    for (final RunnerLink link in RunnerLink.values) {
-      for (final AppServerState state in AppServerState.values) {
-        final String label = describeRunnerLink(link, state);
-
-        expect(label, isNotEmpty);
-        expect(label[0], label[0].toUpperCase());
-        expect(_wireNamePattern.hasMatch(label), isFalse, reason: label);
-        expect(label, isNot(contains(link.name)));
-      }
-    }
-  });
-
-  test('test_describe_runner_link_property_server_up_labels_are_distinct', () {
-    final Set<String> labels = <String>{
-      for (final RunnerLink link in RunnerLink.values)
-        describeRunnerLink(link, AppServerState.online),
-    };
-
-    expect(labels.length, RunnerLink.values.length);
-    expect(
-      describeRunnerLink(RunnerLink.unreachable, AppServerState.unreachable),
-      describeRunnerLink(RunnerLink.unreachable, AppServerState.online),
-    );
   });
 }

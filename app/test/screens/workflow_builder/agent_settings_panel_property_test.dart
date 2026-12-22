@@ -31,6 +31,22 @@ String _readTaskText(WidgetTester tester) {
   return field.controller!.text;
 }
 
+typedef _ShownAgent = ({WorkflowAgent agent, AgentSettingsScene scene});
+
+Future<_ShownAgent> _pumpRandomAgentWithoutFillIn(
+  WidgetTester tester,
+  Random random,
+) async {
+  final WorkflowAgent agent = randomSettingsAgent(random);
+  final AgentSettingsScene scene = await pumpAgentSettings(
+    tester,
+    random: random,
+    agent: agent,
+    canFillIn: false,
+  );
+  return (agent: agent, scene: scene);
+}
+
 void main() {
   testWidgets('test_agent_settings_panel_build_property_design_fields_fit', (
     WidgetTester tester,
@@ -110,13 +126,12 @@ void main() {
   ) async {
     final Random random = seededRandom(1162204);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final WorkflowAgent agent = randomSettingsAgent(random);
-      final AgentSettingsScene scene = await pumpAgentSettings(
+      final _ShownAgent shown = await _pumpRandomAgentWithoutFillIn(
         tester,
-        random: random,
-        agent: agent,
-        canFillIn: false,
+        random,
       );
+      final WorkflowAgent agent = shown.agent;
+      final AgentSettingsScene scene = shown.scene;
       final SelectField<AgentKindChoice> kindField = tester.widget(
         find.byType(SelectField<AgentKindChoice>),
       );
@@ -191,13 +206,12 @@ void main() {
   ) async {
     final Random random = seededRandom(1162207);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final WorkflowAgent agent = randomSettingsAgent(random);
-      final AgentSettingsScene scene = await pumpAgentSettings(
+      final _ShownAgent shown = await _pumpRandomAgentWithoutFillIn(
         tester,
-        random: random,
-        agent: agent,
-        canFillIn: false,
+        random,
       );
+      final WorkflowAgent agent = shown.agent;
+      final AgentSettingsScene scene = shown.scene;
       final TextEditingController before = tester
           .widget<TextField>(findFieldInput(taskFieldLabel))
           .controller!;

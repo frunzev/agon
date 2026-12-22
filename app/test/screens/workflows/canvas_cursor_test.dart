@@ -5,14 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 
 import '../../support/builder_harness.dart';
 import '../../support/hovered_cursor.dart';
-import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
+import '../support/random_diagram_edges.dart';
 
 const String _draggedBoxName = 'review';
 const Offset _dragDistance = Offset(40, 0);
@@ -20,20 +19,6 @@ const Offset _dragDistance = Offset(40, 0);
 final TargetPlatformVariant _onDesktop = TargetPlatformVariant.only(
   desktopPlatform,
 );
-
-DiagramEdge? _pickEdgeOrNothing(Random random) {
-  final Workflow workflow = randomBranchingWorkflow(random);
-  final List<DiagramEdge> edges = describeDiagramEdges(
-    agents: workflow.agents,
-    connections: workflow.connections,
-    selected: null,
-    drawnLoop: null,
-  );
-  if (edges.isEmpty || random.nextBool()) {
-    return null;
-  }
-  return pickOne(random, edges);
-}
 
 void main() {
   test(
@@ -44,7 +29,7 @@ void main() {
       for (int i = 0; i < propertyIterations; i += 1) {
         final WorkflowAgentId agentId = WorkflowAgentId(randomText(random));
         final PortSide side = pickOne(random, PortSide.values);
-        final DiagramEdge? edgeHit = _pickEdgeOrNothing(random);
+        final DiagramEdge? edgeHit = pickRandomEdgeOrNothing(random);
         final MouseCursor emptySpotCursor = edgeHit == null
             ? SystemMouseCursors.basic
             : SystemMouseCursors.click;

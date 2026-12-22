@@ -8,20 +8,8 @@ import 'package:agent_orchestration/screens/workflow_builder.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_workflows.dart';
-
-Offset _pickPointOnRoute(Random random, EdgeRoute route) {
-  switch (route) {
-    case EdgeCurve():
-      return findCurvePoint(route, random.nextDouble());
-    case LoopRoute():
-      final int segmentEnd = 1 + random.nextInt(route.corners.length - 1);
-      return Offset.lerp(
-        route.corners[segmentEnd - 1],
-        route.corners[segmentEnd],
-        random.nextDouble(),
-      )!;
-  }
-}
+import '../workflow_builder/support/edge_distance_model.dart';
+import '../workflow_builder/support/random_diagram_layouts.dart';
 
 void main() {
   test('test_describe_diagram_edges_property_one_edge_per_connection', () {
@@ -120,12 +108,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final Workflow workflow = randomBranchingWorkflow(random);
-      final List<DiagramEdge> edges = describeDiagramEdges(
-        agents: workflow.agents,
-        connections: workflow.connections,
-        selected: null,
-        drawnLoop: null,
-      );
+      final List<DiagramEdge> edges = describeSavedEdges(workflow);
 
       for (final DiagramEdge edge in edges) {
         final EdgeRoute route = edge.route;
@@ -148,14 +131,9 @@ void main() {
       if (workflow.connections.isEmpty) {
         continue;
       }
-      final List<DiagramEdge> edges = describeDiagramEdges(
-        agents: workflow.agents,
-        connections: workflow.connections,
-        selected: null,
-        drawnLoop: null,
-      );
+      final List<DiagramEdge> edges = describeSavedEdges(workflow);
       final DiagramEdge edge = pickOne(random, edges);
-      final Offset point = _pickPointOnRoute(random, edge.route);
+      final Offset point = pickPointOnRoute(random, edge.route);
 
       expect(findEdgeHit(edges, point), isNotNull);
     }
@@ -166,12 +144,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final Workflow workflow = randomBranchingWorkflow(random);
-      final List<DiagramEdge> edges = describeDiagramEdges(
-        agents: workflow.agents,
-        connections: workflow.connections,
-        selected: null,
-        drawnLoop: null,
-      );
+      final List<DiagramEdge> edges = describeSavedEdges(workflow);
       final Offset farAway = Offset(-1000 - random.nextDouble() * 500, -1000);
 
       expect(findEdgeHit(edges, farAway), isNull);

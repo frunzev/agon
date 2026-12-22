@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/library_values.dart';
+import 'package:agent_orchestration/bridge/codecs/skill_content_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart';
 import 'package:agent_orchestration/bridge/commands/library_commands.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
@@ -8,6 +9,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 
 import '../../support/random_inputs.dart';
 import 'command_shape.dart';
+import 'model_reply_encoders.dart';
 import 'node_json_primitives.dart';
 import 'random_catalog_json.dart';
 import 'random_typed_values.dart';
@@ -27,7 +29,7 @@ const List<CommandShape> libraryEditCommandShapes = <CommandShape>[
     },
     buildCommand: _buildUpdateSkill,
     buildReplyJson: randomSkillJson,
-    encodeReply: encodeValueReply,
+    encodeReply: encodeSkillReply,
   ),
   CommandShape(
     commandName: 'delete_skill',
@@ -41,7 +43,7 @@ const List<CommandShape> libraryEditCommandShapes = <CommandShape>[
     argumentFields: <String>{'skill_id'},
     buildCommand: _buildUndoSkillChange,
     buildReplyJson: randomSkillJson,
-    encodeReply: encodeValueReply,
+    encodeReply: encodeSkillReply,
   ),
   CommandShape(
     commandName: 'update_rule',
@@ -54,7 +56,7 @@ const List<CommandShape> libraryEditCommandShapes = <CommandShape>[
     },
     buildCommand: _buildUpdateRule,
     buildReplyJson: randomRuleJson,
-    encodeReply: encodeValueReply,
+    encodeReply: encodeRuleReply,
   ),
   CommandShape(
     commandName: 'delete_rule',
@@ -69,12 +71,14 @@ NodeCommand<Object?> _buildUpdateSkill(Random random) {
   return UpdateSkillCommand(
     workspaceId: randomWorkspaceId(random),
     skillId: SkillId(randomUuidText(random)),
-    skillName: randomText(random),
-    summary: randomText(random),
-    instructions: randomText(random),
-    scope: Scope.fromJson(randomScopeJson(random)),
-    usage: pickOne(random, SkillUsage.values),
-    improvement: pickOne(random, SkillImprovement.values),
+    content: SkillContent(
+      skillName: randomText(random),
+      summary: randomText(random),
+      instructions: randomText(random),
+      scope: decodeScope(randomScopeJson(random)),
+      usage: pickOne(random, SkillUsage.values),
+      improvement: pickOne(random, SkillImprovement.values),
+    ),
   );
 }
 
@@ -92,7 +96,7 @@ NodeCommand<Object?> _buildUpdateRule(Random random) {
     ruleId: RuleId(randomUuidText(random)),
     title: randomText(random),
     details: randomText(random),
-    scope: Scope.fromJson(randomScopeJson(random)),
+    scope: decodeScope(randomScopeJson(random)),
   );
 }
 

@@ -2,49 +2,39 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/workflow_edits.dart';
-import 'package:agent_orchestration/screens/workflow_builder/workflow_diagram_editor.dart';
 
-import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
-import '../../support/workflow_repositories.dart';
+import 'workflow_diagram_editor_bench.dart';
 
-const WorkflowId _workflowId = GalleryWorkflowIds.featurePipeline;
 const double _largestCanvasOffset = 2000;
-
-final class _EditorBench {
-  _EditorBench()
-    : repository = buildGalleryWorkflowRepository(),
-      editor = WorkflowDiagramEditor(
-        workflowRepository: buildGalleryWorkflowRepository(),
-        workflowId: _workflowId,
-      );
-
-  _EditorBench.sharing(this.repository)
-    : editor = WorkflowDiagramEditor(
-        workflowRepository: repository,
-        workflowId: _workflowId,
-      );
-
-  final FakeWorkflowRepository repository;
-  final WorkflowDiagramEditor editor;
-
-  Workflow read() => repository.findWorkflow(_workflowId);
-}
-
-_EditorBench _openBench() {
-  return _EditorBench.sharing(buildGalleryWorkflowRepository());
-}
 
 CanvasPosition _randomPosition(Random random) {
   return CanvasPosition(
     horizontal: random.nextDouble() * _largestCanvasOffset,
     vertical: random.nextDouble() * _largestCanvasOffset,
   );
+}
+
+typedef _PickedStep = ({
+  EditorBench bench,
+  Workflow before,
+  WorkflowAgent agent,
+});
+
+_PickedStep _openBenchWithPickedStep(Random random) {
+  final EditorBench bench = openEditorBench();
+  final Workflow before = bench.read();
+  final WorkflowAgent agent = pickOne(random, before.agents);
+  return (bench: bench, before: before, agent: agent);
+}
+
+Future<_PickedStep> _removeRandomStep(Random random) async {
+  final _PickedStep picked = _openBenchWithPickedStep(random);
+  await picked.bench.editor.removeAgent(picked.agent.id);
+  return picked;
 }
 
 List<WorkflowAgent> _othersThan(Workflow workflow, WorkflowAgentId agentId) {
@@ -57,33 +47,12 @@ List<WorkflowAgent> _othersThan(Workflow workflow, WorkflowAgentId agentId) {
   return others;
 }
 
-AgentConnection _connectionInto(WorkflowAgent from, WorkflowAgent to) {
-  return AgentConnection(
-    from: from.id,
-    to: to.id,
-    condition: null,
-    roundLimit: null,
-  );
-}
-
-Future<AgentConnection> _connectNewStep(
-  Random random,
-  _EditorBench bench,
-) async {
-  final WorkflowAgent source = pickOne(random, bench.read().agents);
-  final WorkflowAgent blank = buildBlankAgent(bench.read());
-  await bench.editor.addStep(blank);
-  final AgentConnection connection = _connectionInto(source, blank);
-  await bench.editor.connect(connection);
-  return connection;
-}
-
 void main() {
   test('test_add_step_property_the_blank_step_joins_once', () async {
     final Random random = seededRandom(7501);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _EditorBench bench = _openBench();
+      final EditorBench bench = openEditorBench();
       final Workflow before = bench.read();
       final WorkflowAgent blank = random.nextBool()
           ? buildBlankAgent(before)
@@ -99,7 +68,7 @@ void main() {
 
   test('test_add_step_property_leaves_the_other_steps_alone', () async {
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _EditorBench bench = _openBench();
+      final EditorBench bench = openEditorBench();
       final Workflow before = bench.read();
       final WorkflowAgent blank = buildBlankAgent(before);
 
@@ -115,7 +84,7 @@ void main() {
     final Random random = seededRandom(7503);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _EditorBench bench = _openBench();
+      final EditorBench bench = openEditorBench();
       final int countBefore = bench.read().agents.length;
       final int stepCount = 1 + random.nextInt(4);
 
@@ -134,16 +103,15 @@ void main() {
     final Random random = seededRandom(7504);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _EditorBench bench = _openBench();
-      final WorkflowAgent agent = pickOne(random, bench.read().agents);
-      final WorkflowAgent changed = agent.copyWith(
+      final _PickedStep picked = _openBenchWithPickedStep(random);
+      final WorkflowAgent changed = picked.agent.copyWith(
         task: 'task ${randomWordPhrase(random)}',
         kind: pickOne(random, AgentKind.values),
       );
 
-      await bench.editor.changeAgent(changed);
+      await picked.bench.editor.changeAgent(changed);
 
-      expect(bench.read().findAgent(agent.id), changed);
+      expect(picked.bench.read().findAgent(picked.agent.id), changed);
     }
   });
 
@@ -151,15 +119,18 @@ void main() {
     final Random random = seededRandom(7505);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _EditorBench bench = _openBench();
-      final Workflow before = bench.read();
-      final WorkflowAgent agent = pickOne(random, before.agents);
+      final _PickedStep picked = _openBenchWithPickedStep(random);
 
-      await bench.editor.changeAgent(agent.copyWith(task: 'other'));
+      await picked.bench.editor.changeAgent(
+        picked.agent.copyWith(task: 'other'),
+      );
 
-      final Workflow after = bench.read();
-      expect(_othersThan(after, agent.id), _othersThan(before, agent.id));
-      expect(after.agents.length, before.agents.length);
+      final Workflow after = picked.bench.read();
+      expect(
+        _othersThan(after, picked.agent.id),
+        _othersThan(picked.before, picked.agent.id),
+      );
+      expect(after.agents.length, picked.before.agents.length);
     }
   });
 
@@ -167,13 +138,13 @@ void main() {
     final Random random = seededRandom(7506);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _EditorBench bench = _openBench();
-      final Workflow before = bench.read();
-      final WorkflowAgent agent = pickOne(random, before.agents);
+      final _PickedStep picked = _openBenchWithPickedStep(random);
 
-      await bench.editor.changeAgent(agent.copyWith(name: 'renamed-$i'));
+      await picked.bench.editor.changeAgent(
+        picked.agent.copyWith(name: 'renamed-$i'),
+      );
 
-      expect(bench.read().connections, before.connections);
+      expect(picked.bench.read().connections, picked.before.connections);
     }
   });
 
@@ -181,13 +152,15 @@ void main() {
     final Random random = seededRandom(7507);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _EditorBench bench = _openBench();
-      final WorkflowAgent agent = pickOne(random, bench.read().agents);
+      final _PickedStep picked = _openBenchWithPickedStep(random);
       final CanvasPosition position = _randomPosition(random);
 
-      await bench.editor.moveAgent(agent.id, position);
+      await picked.bench.editor.moveAgent(picked.agent.id, position);
 
-      expect(bench.read().findAgent(agent.id).position, position);
+      expect(
+        picked.bench.read().findAgent(picked.agent.id).position,
+        position,
+      );
     }
   });
 
@@ -195,15 +168,16 @@ void main() {
     final Random random = seededRandom(7508);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _EditorBench bench = _openBench();
-      final Workflow before = bench.read();
-      final WorkflowAgent agent = pickOne(random, before.agents);
+      final _PickedStep picked = _openBenchWithPickedStep(random);
 
-      await bench.editor.moveAgent(agent.id, _randomPosition(random));
+      await picked.bench.editor.moveAgent(
+        picked.agent.id,
+        _randomPosition(random),
+      );
 
       expect(
-        _othersThan(bench.read(), agent.id),
-        _othersThan(before, agent.id),
+        _othersThan(picked.bench.read(), picked.agent.id),
+        _othersThan(picked.before, picked.agent.id),
       );
     }
   });
@@ -212,144 +186,16 @@ void main() {
     final Random random = seededRandom(7509);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _EditorBench bench = _openBench();
-      final Workflow before = bench.read();
-      final WorkflowAgent agent = pickOne(random, before.agents);
-      final CanvasPosition start = agent.position;
+      final _PickedStep picked = _openBenchWithPickedStep(random);
+      final CanvasPosition start = picked.agent.position;
 
-      await bench.editor.moveAgent(agent.id, _randomPosition(random));
-      await bench.editor.moveAgent(agent.id, start);
-
-      expect(hasSameDesign(bench.read(), before), isTrue);
-    }
-  });
-
-  test('test_connect_property_the_connection_is_added', () async {
-    final Random random = seededRandom(7510);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final _EditorBench bench = _openBench();
-
-      final AgentConnection connection = await _connectNewStep(random, bench);
-
-      expect(bench.read().connections, contains(connection));
-    }
-  });
-
-  test('test_connect_property_adds_exactly_one_connection', () async {
-    final Random random = seededRandom(7511);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final _EditorBench bench = _openBench();
-      final int countBefore = bench.read().connections.length;
-
-      await _connectNewStep(random, bench);
-
-      expect(bench.read().connections.length, countBefore + 1);
-    }
-  });
-
-  test('test_connect_property_refuses_a_step_joined_to_itself', () async {
-    final Random random = seededRandom(7512);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final _EditorBench bench = _openBench();
-      final Workflow before = bench.read();
-      final WorkflowAgent agent = pickOne(random, before.agents);
-
-      expect(
-        () => bench.editor.connect(_connectionInto(agent, agent)),
-        throwsPeopleFacingRefusal,
+      await picked.bench.editor.moveAgent(
+        picked.agent.id,
+        _randomPosition(random),
       );
-      expect(bench.read().connections, before.connections);
-    }
-  });
+      await picked.bench.editor.moveAgent(picked.agent.id, start);
 
-  test('test_change_connection_property_the_new_rule_is_kept', () async {
-    final Random random = seededRandom(7513);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final _EditorBench bench = _openBench();
-      final AgentConnection added = await _connectNewStep(random, bench);
-      final AgentConnection changed = AgentConnection(
-        from: added.from,
-        to: added.to,
-        condition: 'passed',
-        roundLimit: null,
-      );
-
-      await bench.editor.changeConnection(changed);
-
-      expect(findConnection(bench.read(), changed), changed);
-    }
-  });
-
-  test('test_change_connection_property_keeps_the_count', () async {
-    final Random random = seededRandom(7514);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final _EditorBench bench = _openBench();
-      final AgentConnection added = await _connectNewStep(random, bench);
-      final int countBefore = bench.read().connections.length;
-
-      await bench.editor.changeConnection(added);
-
-      expect(bench.read().connections.length, countBefore);
-    }
-  });
-
-  test('test_change_connection_property_keeps_every_step', () async {
-    final Random random = seededRandom(7515);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final _EditorBench bench = _openBench();
-      final AgentConnection added = await _connectNewStep(random, bench);
-      final List<WorkflowAgent> agentsBefore = bench.read().agents;
-
-      await bench.editor.changeConnection(added);
-
-      expect(bench.read().agents, agentsBefore);
-    }
-  });
-
-  test('test_remove_connection_property_the_connection_is_gone', () async {
-    final Random random = seededRandom(7516);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final _EditorBench bench = _openBench();
-      final AgentConnection added = await _connectNewStep(random, bench);
-
-      await bench.editor.removeConnection(added);
-
-      expect(bench.read().connections, isNot(contains(added)));
-    }
-  });
-
-  test('test_remove_connection_property_drops_exactly_one', () async {
-    final Random random = seededRandom(7517);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final _EditorBench bench = _openBench();
-      final AgentConnection added = await _connectNewStep(random, bench);
-      final int countBefore = bench.read().connections.length;
-
-      await bench.editor.removeConnection(added);
-
-      expect(bench.read().connections.length, countBefore - 1);
-    }
-  });
-
-  test('test_remove_connection_property_keeps_every_step', () async {
-    final Random random = seededRandom(7518);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final _EditorBench bench = _openBench();
-      final AgentConnection added = await _connectNewStep(random, bench);
-      final List<WorkflowAgent> agentsBefore = bench.read().agents;
-
-      await bench.editor.removeConnection(added);
-
-      expect(bench.read().agents, agentsBefore);
+      expect(hasSameDesign(picked.bench.read(), picked.before), isTrue);
     }
   });
 
@@ -357,12 +203,9 @@ void main() {
     final Random random = seededRandom(7519);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _EditorBench bench = _openBench();
-      final WorkflowAgent agent = pickOne(random, bench.read().agents);
+      final _PickedStep picked = await _removeRandomStep(random);
 
-      await bench.editor.removeAgent(agent.id);
-
-      expect(bench.read().findAgentIfPresent(agent.id), isNull);
+      expect(picked.bench.read().findAgentIfPresent(picked.agent.id), isNull);
     }
   });
 
@@ -370,14 +213,12 @@ void main() {
     final Random random = seededRandom(7520);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _EditorBench bench = _openBench();
-      final WorkflowAgent agent = pickOne(random, bench.read().agents);
+      final _PickedStep picked = await _removeRandomStep(random);
 
-      await bench.editor.removeAgent(agent.id);
-
-      for (final AgentConnection connection in bench.read().connections) {
-        expect(connection.from, isNot(agent.id));
-        expect(connection.to, isNot(agent.id));
+      for (final AgentConnection connection
+          in picked.bench.read().connections) {
+        expect(connection.from, isNot(picked.agent.id));
+        expect(connection.to, isNot(picked.agent.id));
       }
     }
   });
@@ -386,13 +227,12 @@ void main() {
     final Random random = seededRandom(7521);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _EditorBench bench = _openBench();
-      final Workflow before = bench.read();
-      final WorkflowAgent agent = pickOne(random, before.agents);
+      final _PickedStep picked = await _removeRandomStep(random);
 
-      await bench.editor.removeAgent(agent.id);
-
-      expect(bench.read().agents, _othersThan(before, agent.id));
+      expect(
+        picked.bench.read().agents,
+        _othersThan(picked.before, picked.agent.id),
+      );
     }
   });
 
@@ -400,7 +240,7 @@ void main() {
     final Random random = seededRandom(7522);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _EditorBench bench = _EditorBench();
+      final EditorBench bench = EditorBench();
       final Workflow untouched = bench.read();
       final WorkflowAgent agent = pickOne(random, untouched.agents);
 

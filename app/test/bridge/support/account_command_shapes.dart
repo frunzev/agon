@@ -12,6 +12,7 @@ import 'node_json_primitives.dart';
 import 'random_account_json.dart';
 import 'random_catalog_json.dart';
 import 'random_typed_values.dart';
+import 'test_side_node_commands.dart';
 
 const List<CommandShape> accountCommandShapes = <CommandShape>[
   CommandShape(

@@ -1,3 +1,4 @@
+use orchestration_core::device::SandboxKind;
 use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_command::build_claude_control_command;
 use proptest::option;
@@ -22,6 +23,15 @@ fn count_starting_with(arguments: &[String], prefix: &str) -> usize {
         .iter()
         .filter(|argument| argument.starts_with(prefix))
         .count()
+}
+
+fn build_gemini_arguments(
+    prompt: &str,
+    session: Option<&str>,
+    sandbox: SandboxKind,
+) -> Result<Vec<String>, TestCaseError> {
+    let command = build_for(AgentKind::GeminiCli, prompt, session, sandbox)?;
+    Ok(command.arguments)
 }
 
 proptest! {
@@ -200,17 +210,12 @@ proptest! {
         prompt in any_prompt(),
         session in option::of(any_valid_session()),
     ) {
-        let command = build_for(
-            AgentKind::GeminiCli,
-            &prompt,
-            session.as_deref(),
-            sandbox,
-        )?;
+        let arguments =
+            build_gemini_arguments(&prompt, session.as_deref(), sandbox)?;
 
-        let arguments = &command.arguments;
         let expected_last = format!("{GEMINI_PROMPT_OPTION}{prompt}");
         prop_assert_eq!(arguments.last(), Some(&expected_last));
-        prop_assert_eq!(count_equal(arguments, END_OF_OPTIONS), 0);
+        prop_assert_eq!(count_equal(&arguments, END_OF_OPTIONS), 0);
         let options = &arguments[..arguments.len() - 1];
         prop_assert_eq!(count_starting_with(options, GEMINI_PROMPT_OPTION), 0);
     }
@@ -221,14 +226,9 @@ proptest! {
         prompt in any_prompt(),
         session in option::of(any_valid_session()),
     ) {
-        let command = build_for(
-            AgentKind::GeminiCli,
-            &prompt,
-            session.as_deref(),
-            sandbox,
-        )?;
+        let arguments =
+            build_gemini_arguments(&prompt, session.as_deref(), sandbox)?;
 
-        let arguments = &command.arguments;
         let options = &arguments[..arguments.len() - 1];
         let resume_count = count_starting_with(options, GEMINI_RESUME_OPTION);
         prop_assert_eq!(resume_count, usize::from(session.is_some()));

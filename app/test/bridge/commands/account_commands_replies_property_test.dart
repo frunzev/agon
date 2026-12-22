@@ -12,6 +12,7 @@ import '../support/command_shape.dart';
 import '../support/node_shapes.dart' show NodeValueDecoder;
 import '../support/wire_contract_checks.dart';
 import '../support/wire_json_edits.dart';
+import 'support/command_reply_loops.dart';
 
 const int _firstSeed = 54100;
 const int _seedsPerContract = 10;
@@ -133,6 +134,39 @@ Object? _widenEveryObject(Random random, Object? json) {
   return addUnknownWireFields(random, widenedFields);
 }
 
+void _expectUnknownFieldsIgnored(
+  Random random,
+  CommandReply reply,
+  CommandShape shape,
+) {
+  final Object? widenedReply = _widenEveryObject(random, reply.replyJson);
+
+  final Object? decoded = reply.command.decodeReply(widenedReply);
+
+  expect(shape.encodeReply(decoded), equals(reply.replyJson));
+}
+
+void _expectWrongKindsRejected(Random random, CommandReply reply) {
+  expectWrongKindValuesAreRejected(
+    random,
+    reply.replyJson,
+    _decoderOf(reply.command),
+  );
+}
+
+void _expectNonObjectsRejected(Random random, CommandReply reply) {
+  final Object? brokenReply = _randomReplyThatIsNotAnObject(
+    random,
+    reply.replyJson,
+  );
+
+  expect(
+    () => reply.command.decodeReply(brokenReply),
+    throwsFormatException,
+    reason: '$brokenReply',
+  );
+}
+
 void _defineReplyContractTests(int contractIndex) {
   final _ReplyContract contract = _replyContracts[contractIndex];
   final CommandShape shape = _findAccountShape(contract.commandName);
@@ -140,78 +174,55 @@ void _defineReplyContractTests(int contractIndex) {
   final int seed = _firstSeed + contractIndex * _seedsPerContract;
 
   test('test_${typeName}_decode_reply_property_ignores_unknown_fields', () {
-    final Random random = seededRandom(seed);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final NodeCommand<Object?> command = shape.buildCommand(random);
-      final JsonObject replyJson = decodeObject(shape.buildReplyJson(random));
-      final Object? widenedReply = _widenEveryObject(random, replyJson);
-
-      final Object? decoded = command.decodeReply(widenedReply);
-
-      expect(shape.encodeReply(decoded), equals(replyJson));
-    }
+    checkEachDecodedShapeReply(
+      seed: seed,
+      shape: shape,
+      check: (Random random, CommandReply reply) =>
+          _expectUnknownFieldsIgnored(random, reply, shape),
+    );
   });
 
   test('test_${typeName}_decode_reply_property_needs_required_fields', () {
-    final Random random = seededRandom(seed + 1);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final NodeCommand<Object?> command = shape.buildCommand(random);
-      final JsonObject replyJson = decodeObject(shape.buildReplyJson(random));
-
-      expectRequiredFieldsAreNeeded(
-        replyJson,
-        contract.fields,
-        _decoderOf(command),
-      );
-    }
+    checkEachDecodedShapeReply(
+      seed: seed + 1,
+      shape: shape,
+      check: (Random random, CommandReply reply) =>
+          expectRequiredFieldsAreNeeded(
+            reply.replyJson,
+            contract.fields,
+            _decoderOf(reply.command),
+          ),
+    );
   });
 
   test('test_${typeName}_decode_reply_property_rejects_wrong_kinds', () {
-    final Random random = seededRandom(seed + 2);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final NodeCommand<Object?> command = shape.buildCommand(random);
-      final JsonObject replyJson = decodeObject(shape.buildReplyJson(random));
-
-      expectWrongKindValuesAreRejected(random, replyJson, _decoderOf(command));
-    }
+    checkEachDecodedShapeReply(
+      seed: seed + 2,
+      shape: shape,
+      check: _expectWrongKindsRejected,
+    );
   });
 
   test('test_${typeName}_decode_reply_property_optional_fields_may_go', () {
-    final Random random = seededRandom(seed + 3);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final NodeCommand<Object?> command = shape.buildCommand(random);
-      final JsonObject replyJson = decodeObject(shape.buildReplyJson(random));
-
-      expectOptionalFieldsMayBeLeftOut(
-        random,
-        replyJson,
-        contract.fields,
-        _decoderOf(command),
-      );
-    }
+    checkEachDecodedShapeReply(
+      seed: seed + 3,
+      shape: shape,
+      check: (Random random, CommandReply reply) =>
+          expectOptionalFieldsMayBeLeftOut(
+            random,
+            reply.replyJson,
+            contract.fields,
+            _decoderOf(reply.command),
+          ),
+    );
   });
 
   test('test_${typeName}_decode_reply_property_rejects_non_objects', () {
-    final Random random = seededRandom(seed + 4);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final NodeCommand<Object?> command = shape.buildCommand(random);
-      final JsonObject replyJson = decodeObject(shape.buildReplyJson(random));
-      final Object? brokenReply = _randomReplyThatIsNotAnObject(
-        random,
-        replyJson,
-      );
-
-      expect(
-        () => command.decodeReply(brokenReply),
-        throwsFormatException,
-        reason: '$brokenReply',
-      );
-    }
+    checkEachDecodedShapeReply(
+      seed: seed + 4,
+      shape: shape,
+      check: _expectNonObjectsRejected,
+    );
   });
 
   test('test_${typeName}_decode_reply_property_reads_json_text', () {

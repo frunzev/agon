@@ -13,6 +13,7 @@ import '../../support/random_inputs.dart';
 import '../../support/random_scope_catalogs.dart';
 import '../../support/sample_scopes.dart';
 import 'support/random_scope_selections.dart';
+import 'support/scope_selection_scenes.dart';
 
 void main() {
   test('test_scope_selection_property_keeps_ids_in_order', () {
@@ -67,11 +68,9 @@ void main() {
     final Random random = seededRandom(112503);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
+      final SelectionInCatalog scene = randomSelectionInCatalog(random);
 
-      final ScopeSelection selection = randomSelectionIn(random, catalog);
-
-      expect(listsNoPlace(selection.toScope()), isFalse);
+      expect(listsNoPlace(scene.selection.toScope()), isFalse);
     }
   });
 
@@ -125,19 +124,18 @@ void main() {
     final Random random = seededRandom(112507);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-      final ScopeSelection selection = randomSelectionIn(random, catalog);
-      if (selection.workspaceIds.isEmpty) {
+      final SelectionInCatalog scene = randomSelectionInCatalog(random);
+      if (scene.selection.workspaceIds.isEmpty) {
         continue;
       }
 
-      final ScopeSelection again = selection.withWorkspace(
-        pickOne(random, selection.workspaceIds),
-        catalog,
+      final ScopeSelection again = scene.selection.withWorkspace(
+        pickOne(random, scene.selection.workspaceIds),
+        scene.catalog,
       );
 
-      expect(again.workspaceIds, orderedEquals(selection.workspaceIds));
-      expect(again.projectIds, orderedEquals(selection.projectIds));
+      expect(again.workspaceIds, orderedEquals(scene.selection.workspaceIds));
+      expect(again.projectIds, orderedEquals(scene.selection.projectIds));
     }
   });
 
@@ -146,21 +144,20 @@ void main() {
     final Random random = seededRandom(112508);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-      final ScopeSelection selection = randomSelectionIn(random, catalog);
+      final SelectionInCatalog scene = randomSelectionInCatalog(random);
       final WorkspaceId workspaceId = pickOne(
         random,
-        listCatalogWorkspaceIds(catalog),
+        listCatalogWorkspaceIds(scene.catalog),
       );
 
-      final ScopeSelection added = selection.withWorkspace(
+      final ScopeSelection added = scene.selection.withWorkspace(
         workspaceId,
-        catalog,
+        scene.catalog,
       );
 
       expect(added.workspaceIds, contains(workspaceId));
       expect(added.workspaceIds.toSet(), hasLength(added.workspaceIds.length));
-      expect(areProjectsWithinWorkspaces(added, catalog), isTrue);
+      expect(areProjectsWithinWorkspaces(added, scene.catalog), isTrue);
     }
   });
 
@@ -170,20 +167,24 @@ void main() {
       final Random random = seededRandom(112509);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final ScopeCatalog catalog = randomScopeCatalog(random);
-        final ScopeSelection selection = randomSelectionIn(random, catalog);
+        final SelectionInCatalog scene = randomSelectionInCatalog(random);
         final List<ProjectId> allowed = listAllowedProjectIds(
-          catalog,
-          selection.workspaceIds,
+          scene.catalog,
+          scene.selection.workspaceIds,
         );
         final List<ProjectId> outside = <ProjectId>[
           randomUnknownProjectId(random),
-          for (final ProjectId projectId in listCatalogProjectIds(catalog))
+          for (final ProjectId projectId in listCatalogProjectIds(
+            scene.catalog,
+          ))
             if (!allowed.contains(projectId)) projectId,
         ];
 
         expect(
-          () => selection.withProject(pickOne(random, outside), catalog),
+          () => scene.selection.withProject(
+            pickOne(random, outside),
+            scene.catalog,
+          ),
           throwsArgumentError,
         );
       }
@@ -195,21 +196,23 @@ void main() {
     final Random random = seededRandom(112510);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-      final ScopeSelection selection = randomSelectionIn(random, catalog);
+      final SelectionInCatalog scene = randomSelectionInCatalog(random);
       final List<ProjectId> allowed = listAllowedProjectIds(
-        catalog,
-        selection.workspaceIds,
+        scene.catalog,
+        scene.selection.workspaceIds,
       );
       if (allowed.isEmpty) {
         continue;
       }
       final ProjectId projectId = pickOne(random, allowed);
 
-      final ScopeSelection once = selection.withProject(projectId, catalog);
-      final ScopeSelection twice = once.withProject(projectId, catalog);
+      final ScopeSelection once = scene.selection.withProject(
+        projectId,
+        scene.catalog,
+      );
+      final ScopeSelection twice = once.withProject(projectId, scene.catalog);
 
-      expect(once.workspaceIds, orderedEquals(selection.workspaceIds));
+      expect(once.workspaceIds, orderedEquals(scene.selection.workspaceIds));
       expect(
         once.projectIds.where((ProjectId id) => id == projectId),
         hasLength(1),
@@ -223,17 +226,22 @@ void main() {
     final Random random = seededRandom(112511);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-      final ScopeSelection selection = randomSelectionIn(random, catalog);
-      if (selection.workspaceIds.length < 2) {
+      final SelectionInCatalog scene = randomSelectionInCatalog(random);
+      if (scene.selection.workspaceIds.length < 2) {
         continue;
       }
-      final WorkspaceId removed = pickOne(random, selection.workspaceIds);
+      final WorkspaceId removed = pickOne(
+        random,
+        scene.selection.workspaceIds,
+      );
 
-      final ScopeSelection kept = selection.withoutWorkspace(removed, catalog);
+      final ScopeSelection kept = scene.selection.withoutWorkspace(
+        removed,
+        scene.catalog,
+      );
 
       for (final ProjectId projectId in kept.projectIds) {
-        final Project project = catalog.projects.firstWhere(
+        final Project project = scene.catalog.projects.firstWhere(
           (Project candidate) => candidate.id == projectId,
         );
         expect(project.workspaceId, isNot(removed));
@@ -246,19 +254,13 @@ void main() {
     final Random random = seededRandom(112512);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-      final ScopeSelection selection = randomSelectionIn(random, catalog);
-      final WorkspaceId workspaceId = pickOne(
-        random,
-        listCatalogWorkspaceIds(catalog),
-      );
-
-      final ScopeSelection changed = random.nextBool()
-          ? selection.withWorkspace(workspaceId, catalog)
-          : selection.withoutWorkspace(workspaceId, catalog);
+      final ToggledWorkspace toggled = toggleRandomWorkspace(random);
 
       expect(
-        isInOrderWithin(changed.projectIds, selection.projectIds),
+        isInOrderWithin(
+          toggled.changed.projectIds,
+          toggled.selection.projectIds,
+        ),
         isTrue,
       );
     }
@@ -269,23 +271,14 @@ void main() {
     final Random random = seededRandom(112513);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-      final ScopeSelection selection = randomSelectionIn(random, catalog);
-      final WorkspaceId workspaceId = pickOne(
-        random,
-        listCatalogWorkspaceIds(catalog),
-      );
-
-      final ScopeSelection changed = random.nextBool()
-          ? selection.withWorkspace(workspaceId, catalog)
-          : selection.withoutWorkspace(workspaceId, catalog);
+      final ToggledWorkspace toggled = toggleRandomWorkspace(random);
 
       final List<ProjectId> allowed = listAllowedProjectIds(
-        catalog,
-        changed.workspaceIds,
+        toggled.catalog,
+        toggled.changed.workspaceIds,
       );
-      expect(changed.projectIds, <ProjectId>[
-        for (final ProjectId projectId in selection.projectIds)
+      expect(toggled.changed.projectIds, <ProjectId>[
+        for (final ProjectId projectId in toggled.selection.projectIds)
           if (allowed.contains(projectId)) projectId,
       ]);
     }

@@ -51,6 +51,14 @@ fn read_deny_rules(settings: &Value) -> Vec<String> {
     rules
 }
 
+fn list_deny_rules_for(
+    patterns: &[String],
+    command: &CommandSpecification,
+) -> Result<Vec<String>, TestCaseError> {
+    let settings = read_settings(patterns, command)?;
+    Ok(read_deny_rules(&settings))
+}
+
 fn expected_rule_path(pattern: &str) -> String {
     let read_pattern = read_protected_pattern(pattern);
     let joined = read_pattern.segments.join("/");
@@ -124,9 +132,7 @@ proptest! {
         patterns in proptest::collection::vec(any_valid_pattern(), 1..6),
         command in any_command(),
     ) {
-        let settings = read_settings(&patterns, &command)?;
-
-        let rules = read_deny_rules(&settings);
+        let rules = list_deny_rules_for(&patterns, &command)?;
 
         prop_assert_eq!(rules.len(), patterns.len() * RULES_PER_PATTERN);
     }
@@ -136,9 +142,7 @@ proptest! {
         patterns in proptest::collection::vec(any_valid_pattern(), 1..6),
         command in any_command(),
     ) {
-        let settings = read_settings(&patterns, &command)?;
-
-        let rules = read_deny_rules(&settings);
+        let rules = list_deny_rules_for(&patterns, &command)?;
 
         let chunks = rules.chunks(RULES_PER_PATTERN);
         for (pattern, chunk) in patterns.iter().zip(chunks) {
@@ -163,9 +167,7 @@ proptest! {
     ) {
         let mut listed = patterns.clone();
         listed.extend(nameless.iter().map(ToString::to_string));
-        let settings = read_settings(&listed, &command)?;
-
-        let rules = read_deny_rules(&settings);
+        let rules = list_deny_rules_for(&listed, &command)?;
 
         prop_assert_eq!(rules.len(), patterns.len() * RULES_PER_PATTERN);
     }
@@ -176,9 +178,7 @@ proptest! {
         command in any_command(),
     ) {
         let patterns = [pattern.clone()];
-        let settings = read_settings(&patterns, &command)?;
-
-        let rules = read_deny_rules(&settings);
+        let rules = list_deny_rules_for(&patterns, &command)?;
         let rule_path = expected_rule_path(&pattern);
 
         prop_assert_eq!(&rules[0], &format!("Read({rule_path})"));

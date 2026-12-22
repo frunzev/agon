@@ -3,19 +3,17 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 
 import '../../bridge/support/scripted_node_transport.dart';
 import '../../support/random_inputs.dart';
+import 'support/instant_polling_repositories.dart';
 import 'support/node_backed_harness.dart';
-import 'support/simulated_node_replies.dart'
-    show buildSimulatedChannel, simulatedOutageMessage;
+import 'support/simulated_node_replies.dart' show simulatedOutageMessage;
 import 'support/simulated_work_node.dart';
 
 const int _sequenceIterations = 20;
@@ -52,34 +50,26 @@ typedef _Fixture = ({
   _RefreshOutage outage,
   NodeBackedTaskRepository tasks,
   NodeBackedChatRepository chat,
+  RunId runId,
 });
 
-_Fixture _buildFixture() {
+Future<_Fixture> _openFixtureWithRun(Random random) async {
   final SimulatedWorkNode simulated = SimulatedWorkNode(thisDeviceId: 'me');
   final _RefreshOutage outage = _RefreshOutage(simulated: simulated);
   final WorkspaceRepository workspaces = buildSingleWorkspaceRepository();
-  final NodeBackedTaskRepository tasks = NodeBackedTaskRepository(
-    clock: const SystemClock(),
-    channel: buildSimulatedChannel(outage.answer),
-    workspaceRepository: workspaces,
-    livePollInterval: Duration.zero,
-    jobRepository: NodeBackedJobRepository(
-      channel: buildSimulatedChannel(outage.answer),
-      workspaceRepository: workspaces,
-      clock: const SystemClock(),
-    ),
+  final TaskChatRepositories repositories =
+      buildInstantPollingTaskChatRepositories(
+        answer: outage.answer,
+        workspaces: workspaces,
+      );
+  final Run run = await startRandomTaskRun(random, repositories.tasks);
+  return (
+    node: simulated,
+    outage: outage,
+    tasks: repositories.tasks,
+    chat: repositories.chat,
+    runId: run.id,
   );
-  final NodeBackedChatRepository chat = NodeBackedChatRepository(
-    channel: buildSimulatedChannel(outage.answer),
-    runSource: tasks,
-    workspaceRepository: workspaces,
-  );
-  return (node: simulated, outage: outage, tasks: tasks, chat: chat);
-}
-
-Future<Run> _startRandomRun(Random random, _Fixture fixture) async {
-  final Task task = await fixture.tasks.createTask(randomTaskDraft(random));
-  return await fixture.tasks.startTask(task.id);
 }
 
 void _planRandomRefresh(Random random, _Fixture fixture) {
@@ -117,14 +107,13 @@ void main() {
     () async {
       final Random random = seededRandom(80711);
       for (int i = 0; i < _sequenceIterations; i += 1) {
-        final _Fixture fixture = _buildFixture();
-        final Run run = await _startRandomRun(random, fixture);
+        final _Fixture fixture = await _openFixtureWithRun(random);
 
         for (int message = 0; message < _messagesPerRun; message += 1) {
           _planRandomRefresh(random, fixture);
           final String text = _randomMessageText(random);
           final ChatMessage sent = await fixture.chat.sendMessage(
-            run.id,
+            fixture.runId,
             text,
           );
 
@@ -141,17 +130,16 @@ void main() {
     () async {
       final Random random = seededRandom(80712);
       for (int i = 0; i < _sequenceIterations; i += 1) {
-        final _Fixture fixture = _buildFixture();
-        final Run run = await _startRandomRun(random, fixture);
+        final _Fixture fixture = await _openFixtureWithRun(random);
         final List<String> sentTexts = <String>[];
 
         for (int message = 0; message < _messagesPerRun; message += 1) {
           _planRandomRefresh(random, fixture);
           final String text = _randomMessageText(random);
-          await fixture.chat.sendMessage(run.id, text);
+          await fixture.chat.sendMessage(fixture.runId, text);
           sentTexts.add(text.trim());
 
-          expect(_listNodeChatTexts(fixture.node, run.id), sentTexts);
+          expect(_listNodeChatTexts(fixture.node, fixture.runId), sentTexts);
           expect(_countSends(fixture.node), sentTexts.length);
         }
       }
@@ -163,26 +151,25 @@ void main() {
     () async {
       final Random random = seededRandom(80713);
       for (int i = 0; i < _sequenceIterations; i += 1) {
-        final _Fixture fixture = _buildFixture();
-        final Run run = await _startRandomRun(random, fixture);
+        final _Fixture fixture = await _openFixtureWithRun(random);
         final List<String> sentTexts = <String>[];
         final List<String> shownBeforeFailures = _listShownTexts(
           fixture,
-          run.id,
+          fixture.runId,
         );
 
         for (int message = 0; message < _messagesPerRun; message += 1) {
           fixture.outage.failureText = pickOne(random, _refreshFailureTexts);
           final String text = _randomMessageText(random);
-          await fixture.chat.sendMessage(run.id, text);
+          await fixture.chat.sendMessage(fixture.runId, text);
           sentTexts.add(text.trim());
 
-          expect(_listShownTexts(fixture, run.id), shownBeforeFailures);
+          expect(_listShownTexts(fixture, fixture.runId), shownBeforeFailures);
         }
 
         fixture.outage.failureText = null;
-        await fixture.tasks.refreshRun(run.id);
-        expect(_listShownTexts(fixture, run.id), sentTexts);
+        await fixture.tasks.refreshRun(fixture.runId);
+        expect(_listShownTexts(fixture, fixture.runId), sentTexts);
       }
     },
   );

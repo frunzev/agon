@@ -9,6 +9,7 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/device_inputs.dart';
+import 'support/picked_device_repositories.dart';
 
 const int _notFoundStatus = 404;
 const String _missingMemberReason = 'the workspace member was not found';
@@ -41,20 +42,24 @@ void main() {
     final Random random = seededRandom(71301);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedDevices counted = buildCountedDeviceRepository(random);
-      final Device? target = pickActiveOtherDevice(random, counted.seeds);
-      if (target == null) {
+      final RevokedPick? revoking = await revokeRandomActiveOtherDevice(
+        random,
+      );
+      if (revoking == null) {
         continue;
       }
+      final PickedDevice picked = revoking.picked;
 
-      final Device revoked = await counted.repository.revokeDevice(target.id);
       await expectLater(
-        counted.repository.revokeDevice(target.id),
+        picked.repository.revokeDevice(picked.device.id),
         throwsStateError,
       );
 
-      expect(counted.repository.findDevice(target.id), same(revoked));
-      expect(counted.notifications.count, 1);
+      expect(
+        picked.repository.findDevice(picked.device.id),
+        same(revoking.revoked),
+      );
+      expect(picked.notifications.count, 1);
     }
   });
 
@@ -63,16 +68,14 @@ void main() {
     final Random random = seededRandom(71302);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedDevices counted = buildCountedDeviceRepository(random);
-      final Device? target = pickActiveOtherDevice(random, counted.seeds);
-      if (target == null) {
+      final RevokedPick? revoking = await revokeRandomActiveOtherDevice(
+        random,
+      );
+      if (revoking == null) {
         continue;
       }
 
-      final Device revoked = await counted.repository.revokeDevice(target.id);
-
-      expect(revoked.revoked, isTrue);
-      expect(revoked.workspaces, orderedEquals(target.workspaces));
+      expectRevokedKeepingWorkspaces(revoking);
     }
   });
 
@@ -112,28 +115,30 @@ void main() {
     final Random random = seededRandom(71304);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedDevices counted = buildCountedDeviceRepository(random);
-      final Device? target = pickActiveOtherDevice(random, counted.seeds);
-      if (target == null) {
+      final PickedDevice? picked = buildRepositoryWithActiveOtherDevice(
+        random,
+      );
+      if (picked == null) {
         continue;
       }
+      final Device target = picked.device;
       final WorkspaceId fresh = _randomFreshWorkspace(random);
-      counted.repository.grantWorkspaceToCurrentDevice(fresh);
+      picked.repository.grantWorkspaceToCurrentDevice(fresh);
 
-      await counted.repository.addDeviceToWorkspace(target.id, fresh);
+      await picked.repository.addDeviceToWorkspace(target.id, fresh);
       await expectLater(
-        counted.repository.addDeviceToWorkspace(target.id, fresh),
+        picked.repository.addDeviceToWorkspace(target.id, fresh),
         throwsStateError,
       );
 
-      final List<WorkspaceId> joined = counted.repository
+      final List<WorkspaceId> joined = picked.repository
           .findDevice(target.id)
           .workspaces;
       final Iterable<WorkspaceId> freshEntries = joined.where(
         (WorkspaceId joinedId) => joinedId == fresh,
       );
       expect(freshEntries, hasLength(1));
-      expect(counted.notifications.count, 2);
+      expect(picked.notifications.count, 2);
     }
   });
 
@@ -168,28 +173,30 @@ void main() {
     final Random random = seededRandom(71306);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedDevices counted = buildCountedDeviceRepository(random);
-      final Device? target = pickActiveOtherDevice(random, counted.seeds);
-      if (target == null) {
+      final PickedDevice? picked = buildRepositoryWithActiveOtherDevice(
+        random,
+      );
+      if (picked == null) {
         continue;
       }
+      final Device target = picked.device;
       final WorkspaceId first = _randomFreshWorkspace(random);
       final WorkspaceId second = WorkspaceId('${first.value}-second');
-      counted.repository.grantWorkspaceToCurrentDevice(first);
-      counted.repository.grantWorkspaceToCurrentDevice(second);
+      picked.repository.grantWorkspaceToCurrentDevice(first);
+      picked.repository.grantWorkspaceToCurrentDevice(second);
 
-      await counted.repository.addDeviceToWorkspace(target.id, first);
-      final Device revoked = await counted.repository.revokeDevice(target.id);
+      await picked.repository.addDeviceToWorkspace(target.id, first);
+      final Device revoked = await picked.repository.revokeDevice(target.id);
       await expectLater(
-        counted.repository.addDeviceToWorkspace(target.id, second),
+        picked.repository.addDeviceToWorkspace(target.id, second),
         throwsStateError,
       );
       await expectLater(
-        counted.repository.addDeviceToWorkspace(target.id, first),
+        picked.repository.addDeviceToWorkspace(target.id, first),
         throwsStateError,
       );
 
-      expect(counted.repository.findDevice(target.id), same(revoked));
+      expect(picked.repository.findDevice(target.id), same(revoked));
       expect(revoked.workspaces, contains(first));
     }
   });
@@ -219,24 +226,24 @@ void main() {
     final Random random = seededRandom(71308);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedDevices counted = buildCountedDeviceRepository(random);
-      final Device device = pickOne(random, counted.seeds);
-      if (device.workspaces.isEmpty) {
+      final PickedDevice? picked = buildRepositoryWithWorkspaceMember(random);
+      if (picked == null) {
         continue;
       }
-      final WorkspaceId left = pickOne(random, device.workspaces);
+      final DeviceId deviceId = picked.device.id;
+      final WorkspaceId left = pickOne(random, picked.device.workspaces);
 
-      final Device after = await counted.repository.removeDeviceFromWorkspace(
-        device.id,
+      final Device after = await picked.repository.removeDeviceFromWorkspace(
+        deviceId,
         left,
       );
       await expectLater(
-        counted.repository.removeDeviceFromWorkspace(device.id, left),
+        picked.repository.removeDeviceFromWorkspace(deviceId, left),
         throwsA(_isMissingMember()),
       );
 
-      expect(counted.repository.findDevice(device.id), same(after));
-      expect(counted.notifications.count, 1);
+      expect(picked.repository.findDevice(deviceId), same(after));
+      expect(picked.notifications.count, 1);
     }
   });
 

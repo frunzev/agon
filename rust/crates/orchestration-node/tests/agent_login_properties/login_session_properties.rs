@@ -1,10 +1,12 @@
-use std::fs;
 use std::thread;
 use std::time::Duration;
 
 use proptest::prelude::*;
 use serde_json::Value;
 
+use crate::agent_login_properties::login_checks::{
+    check_next_login_runs, check_typed_code_arrived,
+};
 use crate::agent_login_properties::login_steps::{
     CONTAINER_PLACE, CREDENTIAL_KIND_FIELD, ENTER_KEY, LOCAL_PLACE,
     LOGIN_CASES, LOGIN_PROMPT, RUNNING_STATE, TOKEN_START,
@@ -72,12 +74,7 @@ proptest! {
         let nodes = start_nodes()?;
         finish_login(&nodes, place, &code)?;
 
-        start_login(&nodes, next_place).map_err(fail)?;
-
-        let shown = read_login(&nodes).map_err(fail)?;
-        prop_assert_eq!(&shown["place"], next_place);
-        prop_assert_eq!(&shown["state"], RUNNING_STATE);
-        stop_login(&nodes).map_err(fail)?;
+        check_next_login_runs(&nodes, next_place)?;
     }
 
     #[test]
@@ -166,9 +163,7 @@ proptest! {
 
         finish_login(&nodes, LOCAL_PLACE, &code)?;
 
-        let typed_path = nodes.records.path().join(TYPED_CODE_FILE_NAME);
-        let typed = fs::read_to_string(typed_path).map_err(fail)?;
-        prop_assert_eq!(typed.trim_end(), code.as_str());
+        check_typed_code_arrived(&nodes, &code)?;
     }
 
     #[test]
@@ -186,9 +181,7 @@ proptest! {
             .map_err(fail)?;
         nodes.wait_for_login_end().map_err(fail)?;
 
-        let typed_path = nodes.records.path().join(TYPED_CODE_FILE_NAME);
-        let typed = fs::read_to_string(typed_path).map_err(fail)?;
-        prop_assert_eq!(typed.trim_end(), code.as_str());
+        check_typed_code_arrived(&nodes, &code)?;
     }
 
     #[test]

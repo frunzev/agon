@@ -5,13 +5,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/screens/files/path_breadcrumb.dart';
-import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../../support/random_inputs.dart';
 import 'files_screen_pumps.dart';
 import 'files_screen_scenarios.dart';
 import 'repository_file_screen_steps.dart';
+import 'support/opened_random_file_pages.dart';
+
+void _expectBreadcrumbReturnsToFiles(
+  WidgetTester tester,
+  OpenedFilePage opened,
+) {
+  tester.widget<PathBreadcrumb>(find.byType(PathBreadcrumb)).onPressed();
+
+  expect(opened.navigation.routes, <AppRoute>[
+    const ProjectRoute(scenarioProjectId),
+    opened.page.$1.route,
+  ]);
+}
 
 void main() {
   testWidgets('test_repository_file_screen_return_to_files_property_pops', (
@@ -20,18 +32,12 @@ void main() {
     final Random random = seededRandom(742001);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilePage page = randomFilePage(random);
-      final AppNavigation navigation = await openStackedFilePage(
+      final OpenedFilePage opened = await openRandomStackedFilePage(
         tester,
-        page: page,
-        size: randomLargeScreenSize(random),
+        random,
       );
-      tester.widget<PathBreadcrumb>(find.byType(PathBreadcrumb)).onPressed();
 
-      expect(navigation.routes, <AppRoute>[
-        const ProjectRoute(scenarioProjectId),
-        page.$1.route,
-      ]);
+      _expectBreadcrumbReturnsToFiles(tester, opened);
     }
   });
 
@@ -41,19 +47,13 @@ void main() {
     final Random random = seededRandom(742002);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilePage page = randomFilePage(random);
-      final AppNavigation navigation = await openFilePageThrough(
+      final OpenedFilePage opened = await openRandomFilePageAbove(
         tester,
-        page: page,
-        size: randomLargeScreenSize(random),
-        routes: <AppRoute>[const ProjectRoute(scenarioProjectId), page.$2],
+        random,
+        routesBelow: <AppRoute>[const ProjectRoute(scenarioProjectId)],
       );
-      tester.widget<PathBreadcrumb>(find.byType(PathBreadcrumb)).onPressed();
 
-      expect(navigation.routes, <AppRoute>[
-        const ProjectRoute(scenarioProjectId),
-        page.$1.route,
-      ]);
+      _expectBreadcrumbReturnsToFiles(tester, opened);
     }
   });
 
@@ -63,12 +63,11 @@ void main() {
     final Random random = seededRandom(742003);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilePage page = randomFilePage(random);
-      final AppNavigation navigation = await openStackedFilePage(
+      final OpenedFilePage opened = await openRandomStackedFilePage(
         tester,
-        page: page,
-        size: randomLargeScreenSize(random),
+        random,
       );
+      final FilePage page = opened.page;
       final Finder crumb = find.descendant(
         of: find.byType(PathBreadcrumb),
         matching: find.text(
@@ -78,8 +77,8 @@ void main() {
       await tester.tap(crumb);
       await settleFilesScreen(tester);
 
-      expect(navigation.currentRoute, page.$1.route);
-      expect(navigation.routes.length, 2);
+      expect(opened.navigation.currentRoute, page.$1.route);
+      expect(opened.navigation.routes.length, 2);
     }
   });
 
@@ -89,17 +88,13 @@ void main() {
     final Random random = seededRandom(742004);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilePage page = randomFilePage(random);
-      final AppNavigation navigation = await openStackedFilePage(
-        tester,
-        page: page,
-        size: randomLargeScreenSize(random),
-      );
-      pickBranch(tester, pickOne(random, listBranchesOf(page.$1)));
+      final FilePageWithPickedBranch picked =
+          await openStackedPageAndPickBranch(tester, random);
+      final List<AppRoute> routes = picked.navigation.routes;
 
-      expect(navigation.routes.length, 2);
-      expect(navigation.routes.whereType<RepositoryFileRoute>(), isEmpty);
-      expect(navigation.routes.first, const ProjectRoute(scenarioProjectId));
+      expect(routes.length, 2);
+      expect(routes.whereType<RepositoryFileRoute>(), isEmpty);
+      expect(routes.first, const ProjectRoute(scenarioProjectId));
     }
   });
 
@@ -109,17 +104,18 @@ void main() {
     final Random random = seededRandom(742005);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilePage page = randomFilePage(random);
-      final AppNavigation navigation = await openFilePageThrough(
+      final OpenedFilePage opened = await openRandomFilePageAbove(
         tester,
-        page: page,
-        size: randomLargeScreenSize(random),
-        routes: <AppRoute>[page.$2],
+        random,
+        routesBelow: const <AppRoute>[],
       );
-      final Repository picked = pickOne(random, page.$1.project.repositories);
-      pickRepository(tester, picked.address);
+      final Repository picked = pickRandomRepository(
+        tester,
+        random,
+        opened.page,
+      );
 
-      expect(navigation.routes, <AppRoute>[
+      expect(opened.navigation.routes, <AppRoute>[
         ProjectFilesRoute(
           projectId: scenarioProjectId,
           repositoryAddress: picked.address,
@@ -134,20 +130,14 @@ void main() {
     final Random random = seededRandom(742006);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilePage page = randomFilePage(random);
-      final AppNavigation navigation = await openStackedFilePage(
-        tester,
-        page: page,
-        size: randomLargeScreenSize(random),
-      );
-      final Repository picked = pickOne(random, page.$1.project.repositories);
-      pickRepository(tester, picked.address);
+      final FilePageWithPickedRepository chosen =
+          await openStackedPageAndPickRepository(tester, random);
 
-      expect(navigation.routes, <AppRoute>[
+      expect(chosen.navigation.routes, <AppRoute>[
         const ProjectRoute(scenarioProjectId),
         ProjectFilesRoute(
           projectId: scenarioProjectId,
-          repositoryAddress: picked.address,
+          repositoryAddress: chosen.picked.address,
         ),
       ]);
     }

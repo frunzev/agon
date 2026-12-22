@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/models/device.dart';
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/screens/setup/pairing_code_entry_screen.dart';
@@ -14,6 +13,7 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 
 import '../../support/fixed_qr_code_scanner.dart';
+import '../../support/joining_only_pairing.dart';
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
 import '../support/planned_refusal.dart';
@@ -41,6 +41,7 @@ PairingOutcome _buildOutcome({
 }
 
 final class ScriptedPairingRepository extends ChangeNotifier
+    with JoiningOnlyPairing
     implements PairingRepository {
   final List<String> joinedCodes = <String>[];
   final List<String?> joinedServerAddresses = <String?>[];
@@ -87,26 +88,6 @@ final class ScriptedPairingRepository extends ChangeNotifier
 
   @override
   WaitingJoin? findWaitingJoin() => waitingJoin;
-
-  @override
-  PairingSession? findActiveSession() => null;
-
-  @override
-  PairingRequest? findPendingRequest() => null;
-
-  @override
-  Future<PairingSession> startPairing() => throw UnimplementedError();
-
-  @override
-  Future<Device> approvePairing(List<WorkspaceId> workspaces) {
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<void> rejectPairing() => throw UnimplementedError();
-
-  @override
-  Future<void> cancelPairing() => throw UnimplementedError();
 }
 
 final class PairingCodeEntryProbe {

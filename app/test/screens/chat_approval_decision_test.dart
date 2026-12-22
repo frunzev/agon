@@ -8,17 +8,12 @@ import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/widgets/app_dialog.dart';
 
 import '../support/app_harness.dart';
+import '../support/approval_decision_taps.dart';
 import '../support/random_inputs.dart';
 
 const TaskRunRoute _chatRoute = TaskRunRoute(GalleryRunIds.release42);
-const Map<ApprovalDecision, String> _decisionButtons =
-    <ApprovalDecision, String>{
-      ApprovalDecision.approved: 'Approve',
-      ApprovalDecision.denied: 'Deny',
-    };
 
 void main() {
   testWidgets('test_review_approval_property_one_tap_decides_at_once', (
@@ -40,13 +35,9 @@ void main() {
       );
       await pumpFrames(tester);
 
-      await tester.tap(find.text(_decisionButtons[decision]!));
-      await pumpFrames(tester);
+      await tapApprovalDecision(tester, decision);
 
-      final ApprovalRequest request = dependencies.approvalRepository
-          .findApproval(GalleryApprovalIds.pushRelease);
-      expect(request.decision?.decision, decision);
-      expect(find.byType(AppDialog), findsNothing);
+      expectReleasePushDecided(dependencies, decision);
     }
   });
 }

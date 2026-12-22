@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/person_step_values.dart'
     as node;
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
@@ -14,11 +15,14 @@ import '../../../bridge/support/random_moments.dart';
 import '../../../bridge/support/random_typed_values.dart';
 import '../../../support/random_inputs.dart';
 
-node.OpenPersonStep _rebuildNodeStep(OpenPersonStep openStep) {
+node.OpenPersonStep _rebuildNodeStep(
+  OpenPersonStep openStep, {
+  required WorkspaceId workspaceId,
+}) {
   return node.OpenPersonStep(
     runId: openStep.runId,
     taskId: openStep.taskId,
-    workspaceId: openStep.workspaceId,
+    workspaceId: workspaceId,
     stepName: openStep.stepName,
     question: openStep.question,
     choices: openStep.choices,
@@ -49,7 +53,6 @@ void main() {
 
       expect(openStep.runId, wireStep.runId);
       expect(openStep.taskId, wireStep.taskId);
-      expect(openStep.workspaceId, wireStep.workspaceId);
       expect(openStep.stepName, wireStep.stepName);
       expect(openStep.question, wireStep.question);
       expect(openStep.choices, orderedEquals(wireStep.choices));
@@ -65,7 +68,10 @@ void main() {
       final node.OpenPersonStep wireStep = node.OpenPersonStep.fromJson(json);
 
       final OpenPersonStep openStep = mapOpenPersonStepFromNode(wireStep);
-      final node.OpenPersonStep rebuilt = _rebuildNodeStep(openStep);
+      final node.OpenPersonStep rebuilt = _rebuildNodeStep(
+        openStep,
+        workspaceId: wireStep.workspaceId,
+      );
 
       expect(rebuilt.toJson(), equals(wireStep.toJson()));
     }

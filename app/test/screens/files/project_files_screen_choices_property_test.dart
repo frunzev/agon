@@ -15,6 +15,49 @@ import 'files_screen_pumps.dart';
 import 'files_screen_repositories.dart';
 import 'files_screen_scenarios.dart';
 import 'project_files_screen_steps.dart';
+import 'support/opened_files_screens.dart';
+
+typedef _RepositoryChoice = ({
+  FilesScreenScenario scenario,
+  AppNavigation navigation,
+  Repository picked,
+});
+
+Future<_RepositoryChoice> _openAndPickRepository(
+  WidgetTester tester,
+  Random random,
+) async {
+  final OpenedFilesScreen opened = await openRandomFilesScreen(
+    tester,
+    random,
+    randomFilesScreenScenario,
+  );
+  final Repository picked = pickOne(
+    random,
+    opened.scenario.project.repositories,
+  );
+  return (
+    scenario: opened.scenario,
+    navigation: opened.navigation,
+    picked: picked,
+  );
+}
+
+void _chooseRepository(WidgetTester tester, Repository picked) {
+  tester
+      .widget<RepositoryPicker>(find.byType(RepositoryPicker))
+      .onChosen(picked.address);
+}
+
+String _chooseRandomBranch(
+  WidgetTester tester,
+  Random random,
+  FilesScreenScenario scenario,
+) {
+  final String branch = pickOne(random, listBranchesOf(scenario));
+  tester.widget<BranchPicker>(find.byType(BranchPicker)).onChosen(branch);
+  return branch;
+}
 
 void main() {
   testWidgets('test_project_files_screen_choose_repository_property_bare', (
@@ -23,25 +66,17 @@ void main() {
     final Random random = seededRandom(738004);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilesScreenScenario scenario = randomFilesScreenScenario(random);
-      final (
-        AppNavigation navigation,
-        ScreenFileRepository _,
-      ) = await openProjectFiles(
+      final _RepositoryChoice choice = await _openAndPickRepository(
         tester,
-        scenario: scenario,
-        size: randomScreenSize(random),
+        random,
       );
-      final Repository picked = pickOne(random, scenario.project.repositories);
-      tester
-          .widget<RepositoryPicker>(find.byType(RepositoryPicker))
-          .onChosen(picked.address);
+      _chooseRepository(tester, choice.picked);
 
-      expect(navigation.routes, <AppRoute>[
+      expect(choice.navigation.routes, <AppRoute>[
         const ProjectRoute(scenarioProjectId),
         ProjectFilesRoute(
           projectId: scenarioProjectId,
-          repositoryAddress: picked.address,
+          repositoryAddress: choice.picked.address,
         ),
       ]);
     }
@@ -53,22 +88,14 @@ void main() {
     final Random random = seededRandom(738005);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilesScreenScenario scenario = randomFilesScreenScenario(random);
-      final (
-        AppNavigation navigation,
-        ScreenFileRepository _,
-      ) = await openProjectFiles(
+      final _RepositoryChoice choice = await _openAndPickRepository(
         tester,
-        scenario: scenario,
-        size: randomScreenSize(random),
+        random,
       );
-      final Repository picked = pickOne(random, scenario.project.repositories);
-      tester
-          .widget<RepositoryPicker>(find.byType(RepositoryPicker))
-          .onChosen(picked.address);
+      _chooseRepository(tester, choice.picked);
 
       final ProjectFilesRoute route =
-          navigation.currentRoute as ProjectFilesRoute;
+          choice.navigation.currentRoute as ProjectFilesRoute;
       expect(route.branch, isNull);
       expect(route.preferredRunnerId, isNull);
       expect(route.projectId, scenarioProjectId);
@@ -81,29 +108,23 @@ void main() {
     final Random random = seededRandom(738006);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilesScreenScenario scenario = randomFilesScreenScenario(random);
-      final (
-        AppNavigation navigation,
-        ScreenFileRepository _,
-      ) = await openProjectFiles(
+      final _RepositoryChoice choice = await _openAndPickRepository(
         tester,
-        scenario: scenario,
-        size: randomScreenSize(random),
+        random,
       );
-      final Repository picked = pickOne(random, scenario.project.repositories);
-      if (picked.address == scenario.route.repositoryAddress) {
+      if (choice.picked.address == choice.scenario.route.repositoryAddress) {
         continue;
       }
       await choosePickerOption(
         tester,
         label: repositoryPickerLabel,
-        option: describeRepositoryPath(picked.address),
+        option: describeRepositoryPath(choice.picked.address),
       );
 
       final ProjectFilesRoute route =
-          navigation.currentRoute as ProjectFilesRoute;
-      expect(route.repositoryAddress, picked.address);
-      expect(navigation.routes.length, 2);
+          choice.navigation.currentRoute as ProjectFilesRoute;
+      expect(route.repositoryAddress, choice.picked.address);
+      expect(choice.navigation.routes.length, 2);
     }
   });
 
@@ -113,24 +134,24 @@ void main() {
     final Random random = seededRandom(738007);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilesScreenScenario scenario = randomFilePageScenario(random);
-      final (
-        AppNavigation navigation,
-        ScreenFileRepository _,
-      ) = await openProjectFiles(
+      final OpenedFilesScreen opened = await openRandomFilesScreen(
         tester,
-        scenario: scenario,
-        size: randomScreenSize(random),
+        random,
+        randomFilePageScenario,
       );
-      final String branch = pickOne(random, listBranchesOf(scenario));
-      tester.widget<BranchPicker>(find.byType(BranchPicker)).onChosen(branch);
+      final String branch = _chooseRandomBranch(
+        tester,
+        random,
+        opened.scenario,
+      );
 
-      final FilesFromRunner source = scenario.source! as FilesFromRunner;
+      final FilesFromRunner source =
+          opened.scenario.source! as FilesFromRunner;
       expect(
-        navigation.currentRoute,
+        opened.navigation.currentRoute,
         ProjectFilesRoute(
           projectId: scenarioProjectId,
-          repositoryAddress: scenario.route.repositoryAddress,
+          repositoryAddress: opened.scenario.route.repositoryAddress,
           branch: branch,
           preferredRunnerId: source.runnerId,
         ),
@@ -144,20 +165,18 @@ void main() {
     final Random random = seededRandom(738008);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilesScreenScenario scenario = randomFilePageScenario(random);
-      final (
-        AppNavigation navigation,
-        ScreenFileRepository _,
-      ) = await openProjectFiles(
+      final OpenedFilesScreen opened = await openRandomFilesScreen(
         tester,
-        scenario: scenario,
-        size: randomScreenSize(random),
+        random,
+        randomFilePageScenario,
       );
-      final String branch = pickOne(random, listBranchesOf(scenario));
-      tester.widget<BranchPicker>(find.byType(BranchPicker)).onChosen(branch);
+      _chooseRandomBranch(tester, random, opened.scenario);
 
-      expect(navigation.routes.length, 2);
-      expect(navigation.routes.first, const ProjectRoute(scenarioProjectId));
+      expect(opened.navigation.routes.length, 2);
+      expect(
+        opened.navigation.routes.first,
+        const ProjectRoute(scenarioProjectId),
+      );
     }
   });
 

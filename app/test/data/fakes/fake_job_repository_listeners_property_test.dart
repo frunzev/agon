@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/models/task.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/workflow_repositories.dart';
+import 'support/changed_counted_jobs.dart';
 import 'support/job_inputs.dart';
 import 'support/notification_counter.dart';
 import 'support/startable_drafts.dart';
@@ -17,14 +18,8 @@ void main() {
     final Random random = seededRandom(64904);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedJobs counted = buildCountedJobRepository(
-        random,
-        randomStoredRecords(random),
-      );
-      final int changeCount = random.nextInt(_largestCreationCount);
-      for (int change = 0; change < changeCount; change += 1) {
-        await changeRandomJobValidly(random, counted);
-      }
+      final (:CountedJobs counted, :int changeCount) =
+          await changeRandomCountedJobs(random);
 
       expect(counted.notifications.count, changeCount);
     }
@@ -53,10 +48,7 @@ void main() {
     final Random random = seededRandom(64906);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedJobs counted = buildCountedJobRepository(
-        random,
-        randomStoredRecords(random),
-      );
+      final CountedJobs counted = buildRandomCountedJobs(random);
       final NotificationCounter second = NotificationCounter();
       counted.repository.addListener(second.record);
 
@@ -72,10 +64,7 @@ void main() {
     final Random random = seededRandom(64907);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedJobs counted = buildCountedJobRepository(
-        random,
-        randomStoredRecords(random),
-      );
+      final CountedJobs counted = buildRandomCountedJobs(random);
       counted.repository.removeListener(counted.notifications.record);
 
       final int changeCount = 1 + random.nextInt(_largestCreationCount);
@@ -91,10 +80,7 @@ void main() {
     final Random random = seededRandom(64908);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedJobs counted = buildCountedJobRepository(
-        random,
-        randomStoredRecords(random),
-      );
+      final CountedJobs counted = buildRandomCountedJobs(random);
       final NotificationCounter kept = NotificationCounter();
       counted.repository.addListener(kept.record);
       counted.repository.removeListener(counted.notifications.record);
@@ -111,10 +97,7 @@ void main() {
     final Random random = seededRandom(64909);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedJobs counted = buildCountedJobRepository(
-        random,
-        randomStoredRecords(random),
-      );
+      final CountedJobs counted = buildRandomCountedJobs(random);
       final NotificationCounter stranger = NotificationCounter();
 
       counted.repository.removeListener(stranger.record);

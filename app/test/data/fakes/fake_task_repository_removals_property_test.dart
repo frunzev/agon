@@ -42,9 +42,8 @@ _LinkedTasks _buildLinkedTasks(Random random) {
       _approvalFor(random, index, pickOne(random, runChoices)),
   ];
   final FakeTaskRepository tasks = buildSeededTaskRepository(seed);
-  final FakeApprovalRepository approvals = buildApprovalRepository(
-    random,
-    seededApprovals,
+  final FakeApprovalRepository approvals = FakeApprovalRepository(
+    approvals: seededApprovals,
   );
   tasks.linkedApprovalRepository = approvals;
   return (
@@ -130,9 +129,8 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final _LinkedTasks linked = _buildLinkedTasks(random);
       final FakeApprovalRepository replaced = linked.approvals;
-      final FakeApprovalRepository latest = buildApprovalRepository(
-        random,
-        linked.seededApprovals,
+      final FakeApprovalRepository latest = FakeApprovalRepository(
+        approvals: linked.seededApprovals,
       );
       linked.tasks.linkedApprovalRepository = latest;
 

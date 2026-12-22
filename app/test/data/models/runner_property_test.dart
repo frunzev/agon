@@ -2,11 +2,8 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/bridge/codecs/device_values.dart' as node;
-import 'package:agent_orchestration/bridge/node/runner_settings.dart' as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../bridge/support/list_copy_properties.dart';
@@ -76,37 +73,8 @@ Runner _runnerWithList(Random random, int listIndex, List<Object?> list) {
 }
 
 void main() {
-  testNodeEnumMappingProperties(
-    const NodeEnumMapping<RunnerLink, node.RunnerLink>(
-      testNamePrefix: 'test_runner_link_values_property',
-      choices: RunnerLink.values,
-      nodeChoices: node.RunnerLink.values,
-      mapFromNode: mapRunnerLinkFromNode,
-    ),
-  );
-
-  const NodeEnumMapping<AgentPlace, node.AgentPlace> placeMapping =
-      NodeEnumMapping<AgentPlace, node.AgentPlace>(
-        testNamePrefix: 'test_agent_place_values_property',
-        choices: AgentPlace.values,
-        nodeChoices: node.AgentPlace.values,
-        mapFromNode: mapAgentPlaceFromNode,
-      );
-  testNodeEnumMappingProperties(placeMapping);
-  testNodeEnumRoundTripProperty(placeMapping, mapAgentPlaceToNode);
-
   test('test_default_agent_place_property_matches_the_node_default', () {
-    final node.AgentPlace nodePlace = mapAgentPlaceToNode(defaultAgentPlace);
-
-    expect(nodePlace.wireName, _placeOfTasksSavedBeforePlaces);
-  });
-
-  test('test_default_agent_place_property_round_trips_the_node', () {
-    final AgentPlace roundTripped = mapAgentPlaceFromNode(
-      mapAgentPlaceToNode(defaultAgentPlace),
-    );
-
-    expect(roundTripped, same(defaultAgentPlace));
+    expect(defaultAgentPlace.wireName, _placeOfTasksSavedBeforePlaces);
   });
 
   test('test_default_agent_place_property_is_a_known_place', () {

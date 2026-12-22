@@ -14,7 +14,6 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../../bridge/support/random_work_json.dart';
@@ -100,7 +99,7 @@ List<Task> _seedWork(
     final Object? copied = _copyWire(wire);
     simulated.work.tasks[wire['id']! as String] =
         copied! as Map<String, Object?>;
-    tasks.add(mapTaskFromNode(node.Task.fromJson(_copyWire(wire))));
+    tasks.add(node.decodeTask(_copyWire(wire)));
   }
   return tasks;
 }

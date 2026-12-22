@@ -5,8 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/app_harness.dart';
-import '../../../support/random_inputs.dart';
-import '../../../support/widget_harness.dart';
+import '../../../support/fresh_app_pumps.dart';
 
 const Key _launchSurfaceKey = ValueKey<String>('device-dialog-launch-surface');
 
@@ -29,18 +28,10 @@ Future<OpenedDeviceDialog<Choice>> openDeviceDialog<Choice>(
   required Random random,
   required OpenDeviceDialog<Choice> open,
 }) async {
-  final double width = randomWidth(
-    random,
-    least: narrowestWidth,
-    most: widestWidth,
-  );
-  useViewSize(tester, Size(width, desktopHeight));
-  await tester.pumpWidget(const SizedBox.shrink());
-  await tester.pumpWidget(
-    wrapInApp(
-      const SizedBox.expand(key: _launchSurfaceKey),
-      platform: platformMeantByWidth(width),
-    ),
+  await pumpInFreshAppAtRandomWidth(
+    tester,
+    random: random,
+    child: const SizedBox.expand(key: _launchSurfaceKey),
   );
 
   final BuildContext context = tester.element(find.byKey(_launchSurfaceKey));

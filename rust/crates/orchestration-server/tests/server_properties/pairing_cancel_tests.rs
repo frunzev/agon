@@ -11,13 +11,14 @@ use crate::fixtures::{
 use crate::pairing_fixtures::{
     approve_session, join_session, read_join_status, send_join, start_pairing,
 };
+use crate::started_pairing::{
+    JOINING_NAME, StartedPairing, start_runner_pairing,
+};
 use crate::test_client::{TestResponse, TestServer, block_on};
 
 const CANCEL_CASES: u32 = 8;
-const JOINING_SEED: u8 = 4;
 const OTHER_DEVICE_SEED: u8 = 5;
 const LATE_JOINING_SEED: u8 = 6;
-const JOINING_NAME: &str = "mac-mini";
 const OTHER_DEVICE_NAME: &str = "office-mac";
 const EXPIRED_MESSAGE: &str = "the pairing session has expired";
 const UNKNOWN_CODE_PATTERN: &str = "[0-9A-Za-z]{1,12}";
@@ -167,11 +168,11 @@ proptest! {
     ) {
         let test = TestServer::start();
         let (decision_status, cancel_status) = block_on(async {
-            let account = create_account(&test).await;
-            let session = start_pairing(&test, &account).await;
-            let joining = identity_from_seed(JOINING_SEED);
-            let registration =
-                registration_for(&joining, JOINING_NAME, DeviceRole::Runner);
+            let StartedPairing {
+                account,
+                session,
+                registration,
+            } = start_runner_pairing(&test).await;
             join_session(&test, &session.code, registration.clone()).await;
             let decided = if approve_first {
                 approve_session(&test, &account, &session.code, &registration)

@@ -4,17 +4,21 @@ use orchestration_node::identity_store::{
 };
 use proptest::prelude::*;
 
+use crate::identity_store_properties::injected_keychain_failures::{
+    check_injected_problem_is_reported, open_filled_desk_failing_next_call,
+};
 use crate::identity_store_properties::keychain_problems::{
     injected_problem_strategy, open_refusing_keychain, problem_text_strategy,
     read_keychain_message,
 };
+use crate::identity_store_properties::shared_keychain::open_service_stores;
 use crate::identity_store_properties::store_contract::{
     fill_every_secret, forget_secret_of, full_snapshot_strategy,
     kind_strategy, read_secret_of, read_snapshot,
 };
 use crate::identity_store_properties::store_desk::{
     SECRET_KINDS, STORE_CASE_COUNT, TEST_SERVICE_NAME, open_keychain_desk,
-    open_mock_keychain, service_name_strategy,
+    service_name_strategy,
 };
 use crate::support::test_device::fail;
 
@@ -39,19 +43,12 @@ proptest! {
         kind in kind_strategy(),
         problem in injected_problem_strategy(),
     ) {
-        let desk = open_keychain_desk(TEST_SERVICE_NAME)?;
-        fill_every_secret(&desk.store, &secrets)?;
-        desk.fail_next_call(kind, problem.to_keychain_error())?;
+        let desk =
+            open_filled_desk_failing_next_call(&secrets, kind, &problem)?;
 
         let forgotten = forget_secret_of(&desk.store, kind);
 
-        let message = forgotten
-            .as_ref()
-            .err()
-            .and_then(read_keychain_message)
-            .map(str::to_owned);
-        let expected = problem.to_keychain_error().to_string();
-        prop_assert_eq!(message, Some(expected));
+        check_injected_problem_is_reported(&forgotten, &problem)?;
         prop_assert_eq!(read_snapshot(&desk.store)?, secrets);
     }
 
@@ -63,13 +60,8 @@ proptest! {
         kind in kind_strategy(),
     ) {
         prop_assume!(first_service != second_service);
-        let credential_store = open_mock_keychain()?;
-        let first_store = KeychainIdentityStore::new(
-            &first_service,
-            credential_store.clone(),
-        );
-        let second_store =
-            KeychainIdentityStore::new(&second_service, credential_store);
+        let (first_store, second_store) =
+            open_service_stores(&first_service, &second_service)?;
         fill_every_secret(&first_store, &secrets)?;
         fill_every_secret(&second_store, &secrets)?;
 

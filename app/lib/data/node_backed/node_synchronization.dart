@@ -1,8 +1,7 @@
 import 'dart:async';
 
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
-import 'package:agent_orchestration/bridge/commands/account_commands.dart'
-    as node;
+import 'package:agent_orchestration/bridge/commands/account_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_change_feed.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
@@ -43,7 +42,7 @@ final class NodeSynchronization {
 
     final node.EventsResponse latest = await executeNodeCommand(
       _channel,
-      node.PollEventsCommand(after: _sequenceBeforeAnyChange),
+      PollEventsCommand(after: _sequenceBeforeAnyChange),
     );
     for (final NodeSynchronized repository in _repositories) {
       await repository.load();

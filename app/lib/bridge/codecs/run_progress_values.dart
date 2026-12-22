@@ -103,7 +103,7 @@ final class RunView implements JsonEncodable {
   factory RunView.fromJson(Object? json) {
     final JsonObject fields = decodeObject(json);
     return RunView(
-      run: readField(fields, 'run', Run.fromJson),
+      run: readField(fields, 'run', decodeRun),
       progress: readField(fields, 'progress', RunProgress.fromJson),
       link: readField(fields, 'link', RunnerLink.decode),
       linkLostAt: readOptionalField(fields, 'link_lost_at', decodeMoment),
@@ -118,7 +118,7 @@ final class RunView implements JsonEncodable {
   @override
   JsonObject toJson() {
     return <String, Object?>{
-      'run': run.toJson(),
+      'run': encodeRun(run),
       'progress': progress.toJson(),
       'link': link.wireName,
       'link_lost_at': encodeOptionalMoment(linkLostAt),

@@ -10,6 +10,7 @@ import '../../support/random_inputs.dart';
 import 'support/notification_counter.dart';
 import 'support/refusals.dart';
 import 'support/task_inputs.dart';
+import 'support/task_rig_picks.dart';
 import 'support/task_rigs.dart';
 
 const Set<StepStatus> _finishedStepStatuses = <StepStatus>{
@@ -22,13 +23,7 @@ void main() {
   test('test_start_task_property_new_run_is_newest_and_queued', () async {
     final Random random = seededRandom(66901);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskRig rig = buildTaskRig(randomTaskSeed(random));
-      final List<Task> startable = listStartableTasks(rig);
-      if (startable.isEmpty) {
-        continue;
-      }
-      final Task task = pickOne(random, startable);
+    for (final (:TaskRig rig, :Task task) in pickStartableTasks(random)) {
       final List<Run> before = rig.repository.listRuns(task.id);
 
       final Run run = await rig.repository.startTask(task.id);
@@ -46,22 +41,12 @@ void main() {
   });
 
   test('test_start_task_property_refuses_a_second_active_run', () async {
-    final Random random = seededRandom(66902);
+    final List<RunPick> activeRuns = pickRunsWithStatus(
+      seededRandom(66902),
+      activeRunStatuses,
+    );
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskRig rig = buildTaskRig(randomTaskSeed(random));
-      final List<Run> active = listRunsWithStatus(
-        rig.repository,
-        const <RunStatus>{
-          RunStatus.queued,
-          RunStatus.running,
-          RunStatus.waitingForApproval,
-        },
-      );
-      if (active.isEmpty) {
-        continue;
-      }
-      final Run busy = pickOne(random, active);
+    for (final (:TaskRig rig, run: Run busy) in activeRuns) {
       final List<String> before = describeTaskRepository(rig.repository);
 
       final bool wasRefused = await isRefused(
@@ -103,23 +88,12 @@ void main() {
   });
 
   test('test_cancel_run_property_skips_every_unfinished_step_now', () async {
-    final Random random = seededRandom(66904);
+    final List<RunPick> activeRuns = pickRunsWithStatus(
+      seededRandom(66904),
+      activeRunStatuses,
+    );
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskRig rig = buildTaskRig(randomTaskSeed(random));
-      final List<Run> active = listRunsWithStatus(
-        rig.repository,
-        const <RunStatus>{
-          RunStatus.queued,
-          RunStatus.running,
-          RunStatus.waitingForApproval,
-        },
-      );
-      if (active.isEmpty) {
-        continue;
-      }
-      final Run before = pickOne(random, active);
-
+    for (final (:TaskRig rig, run: Run before) in activeRuns) {
       final Run cancelled = await rig.repository.cancelRun(before.id);
 
       expect(cancelled.status, RunStatus.cancelled);
@@ -141,13 +115,7 @@ void main() {
   test('test_cancel_run_property_puts_the_task_back_to_do', () async {
     final Random random = seededRandom(66905);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskRig rig = buildTaskRig(randomTaskSeed(random));
-      final List<Task> startable = listStartableTasks(rig);
-      if (startable.isEmpty) {
-        continue;
-      }
-      final Task task = pickOne(random, startable);
+    for (final (:TaskRig rig, :Task task) in pickStartableTasks(random)) {
       final Run started = await rig.repository.startTask(task.id);
 
       await rig.repository.cancelRun(started.id);
@@ -159,22 +127,12 @@ void main() {
   });
 
   test('test_cancel_run_property_finished_runs_are_refused', () async {
-    final Random random = seededRandom(66906);
+    final List<RunPick> finishedRuns = pickRunsWithStatus(
+      seededRandom(66906),
+      const <RunStatus>{RunStatus.done, RunStatus.failed, RunStatus.cancelled},
+    );
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskRig rig = buildTaskRig(randomTaskSeed(random));
-      final List<Run> finished = listRunsWithStatus(
-        rig.repository,
-        const <RunStatus>{
-          RunStatus.done,
-          RunStatus.failed,
-          RunStatus.cancelled,
-        },
-      );
-      if (finished.isEmpty) {
-        continue;
-      }
-      final Run run = pickOne(random, finished);
+    for (final (:TaskRig rig, :Run run) in finishedRuns) {
       final List<String> before = describeTaskRepository(rig.repository);
 
       final bool wasRefused = await isRefused(

@@ -1,12 +1,13 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
+    show encodeScope;
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../../support/fake_task_work_links.dart';
 import '../../../support/random_inputs.dart';
@@ -90,7 +91,7 @@ RuleId randomMissingRuleId(Random random) {
 }
 
 String describeScope(Scope scope) {
-  return mapScopeToNode(scope).toJson().toString();
+  return encodeScope(scope).toString();
 }
 
 String describeRuleContent(Rule rule) {

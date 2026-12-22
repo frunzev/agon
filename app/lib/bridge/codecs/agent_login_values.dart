@@ -1,46 +1,10 @@
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
+import 'package:agent_orchestration/data/models/agent_login.dart'
+    show AgentCredentialKind, ClaudeLogin, LoginTerminalState;
 
-enum ClaudeLogin implements WireNamed {
-  loggedIn('logged_in'),
-  notLoggedIn('not_logged_in'),
-  notInstalled('not_installed'),
-  unknown('unknown');
-
-  ClaudeLogin(this.wireName);
-
-  @override
-  final String wireName;
-
-  static ClaudeLogin decode(Object? json) => decodeWireName(values, json);
-}
-
-enum AgentCredentialKind implements WireNamed {
-  longLivedToken('long_lived_token'),
-  apiKey('api_key');
-
-  AgentCredentialKind(this.wireName);
-
-  @override
-  final String wireName;
-
-  static AgentCredentialKind decode(Object? json) {
-    return decodeWireName(values, json);
-  }
-}
-
-enum LoginState implements WireNamed {
-  running('running'),
-  finished('finished'),
-  failed('failed');
-
-  LoginState(this.wireName);
-
-  @override
-  final String wireName;
-
-  static LoginState decode(Object? json) => decodeWireName(values, json);
-}
+export 'package:agent_orchestration/data/models/agent_login.dart'
+    show AgentCredentialKind, ClaudeLogin, LoginTerminalState;
 
 final class AgentLoginStatusView implements JsonEncodable {
   const AgentLoginStatusView({
@@ -87,7 +51,7 @@ final class AgentLoginView implements JsonEncodable {
       place: readField(fields, 'place', AgentPlace.decode),
       command: readField(fields, 'command', decodeText),
       lines: readListField(fields, 'lines', decodeText),
-      state: readField(fields, 'state', LoginState.decode),
+      state: readField(fields, 'state', LoginTerminalState.decode),
       problem: readOptionalField(fields, 'problem', decodeText),
     );
   }
@@ -95,7 +59,7 @@ final class AgentLoginView implements JsonEncodable {
   final AgentPlace place;
   final String command;
   final List<String> lines;
-  final LoginState state;
+  final LoginTerminalState state;
   final String? problem;
 
   @override

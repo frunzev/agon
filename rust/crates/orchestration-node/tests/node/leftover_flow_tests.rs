@@ -7,7 +7,11 @@ use serde_json::json;
 
 use crate::support::command_builders::create_task_command;
 use crate::support::git_origin::{LOCAL_REPOSITORY_ADDRESS, run_git};
-use crate::support::test_device::{describe, read_text};
+use crate::support::task_runs::{
+    READ_ONLY_ACCESS, StartedTaskRun, create_local_project,
+    create_task_starting_now,
+};
+use crate::support::test_device::describe;
 use crate::support::two_nodes::{TwoNodes, start_two_nodes_or_panic};
 use crate::support::waiting::wait_for;
 
@@ -23,36 +27,16 @@ struct StartedTask {
     task_id: String,
 }
 
-fn create_read_only_project(nodes: &TwoNodes) -> Result<String, String> {
-    let project = nodes.client.run(&json!({
-        "command": "create_project",
-        "workspace_id": nodes.workspace_id,
-        "name": "acme-app",
-        "repositories": [{
-            "address": LOCAL_REPOSITORY_ADDRESS,
-            "default_branch": "main",
-            "agent_access": "read_only",
-        }],
-    }))?;
-    read_text(&project, "/id")
-}
-
 fn start_task(
     nodes: &TwoNodes,
     project_id: &str,
 ) -> Result<StartedTask, String> {
-    let mut task =
-        create_task_command(&nodes.workspace_id, project_id, "details");
-    task["start"] = json!("now");
-    let created = nodes.client.run(&task)?;
-    let task_id = read_text(&created, "/id")?;
-    let runs = nodes.client.run(&json!({
-        "command": "list_runs",
-        "task_id": task_id,
-    }))?;
+    let task = create_task_command(&nodes.workspace_id, project_id, "details");
+    let StartedTaskRun { task_id, run_id } =
+        create_task_starting_now(&nodes.client, &task)?;
     Ok(StartedTask {
         folder_marker: task_id.replace(IDENTIFIER_SEPARATOR, ""),
-        run_id: read_text(&runs, "/0/id")?,
+        run_id,
         task_id,
     })
 }
@@ -154,7 +138,11 @@ fn delete_project_and_wait(
 #[test]
 fn deleting_a_task_then_its_project_leaves_nothing_on_the_runner() {
     let nodes = start_two_nodes_or_panic();
-    let project_id = create_read_only_project(&nodes);
+    let project_id = create_local_project(
+        &nodes.client,
+        &nodes.workspace_id,
+        READ_ONLY_ACCESS,
+    );
     let Ok(project_id) = project_id else {
         panic!("the project is created: {project_id:?}");
     };

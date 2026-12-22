@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/gallery/gallery_file_texts.dart';
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/screens/files/file_tree_controller.dart';
 import 'package:agent_orchestration/screens/files/file_tree_view.dart';
@@ -147,7 +146,6 @@ _Construction _constructNoRunnerView(Random random, Key key) {
   final List<RepositoryHolder> holders = <RepositoryHolder>[
     for (int index = 0; index < random.nextInt(4); index += 1)
       RepositoryHolder(
-        deviceId: DeviceId('device-$index'),
         name: randomHostileText(random),
         lastSeen: now.subtract(Duration(hours: random.nextInt(100))),
       ),

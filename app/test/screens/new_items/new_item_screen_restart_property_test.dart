@@ -12,9 +12,8 @@ import 'package:agent_orchestration/screens/new_items/new_item_texts.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
-import '../../support/scripted_item_draft_repository.dart';
-import 'new_item_harness.dart';
 import 'new_item_screen_flow.dart';
+import 'new_item_scripted_scenes.dart';
 
 void main() {
   testWidgets('test_start_drafting_property_each_start_waits_for_drafter', (
@@ -22,19 +21,17 @@ void main() {
   ) async {
     final Random random = seededRandom(11206);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-      final RecordedNewItemPage page = await openDraftingPage(
+      final ScriptedNewItemScene scene = await openScriptedDraftingPage(
         tester,
-        random: random,
-        dependencies: buildNewItemDependencies(drafts),
+        random,
       );
       final Device device = pickOne(
         random,
-        page.dependencies.deviceRepository.listDevices(),
+        scene.page.dependencies.deviceRepository.listDevices(),
       );
       await reportDraftProgress(
         tester,
-        drafts: drafts,
+        drafts: scene.drafts,
         progress: DraftRunning(
           drafterKind: AgentKind.codex,
           drafterDeviceId: device.id,
@@ -44,13 +41,13 @@ void main() {
 
       if (random.nextBool()) {
         await tapPageText(tester, stopDraftingLabel);
-        await draftWish(tester, page: page, wish: 'Again $i');
+        await draftWish(tester, page: scene.page, wish: 'Again $i');
       } else {
         await reachChangeDrafting(
           tester,
           random: random,
-          page: page,
-          drafts: drafts,
+          page: scene.page,
+          drafts: scene.drafts,
         );
       }
 
@@ -64,27 +61,23 @@ void main() {
   ) async {
     final Random random = seededRandom(11207);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-      final RecordedNewItemPage page = await openRecordedNewItemPage(
+      final ScriptedNewItemScene scene = await openScriptedRequestPage(
         tester,
-        kind: pickOne(random, DraftKind.values),
-        startedFrom: null,
-        dependencies: buildNewItemDependencies(drafts),
-        size: randomScreenSize(random),
+        random,
       );
-      await draftWish(tester, page: page, wish: ' ');
+      await draftWish(tester, page: scene.page, wish: ' ');
       final String message = 'Refused $i';
       if (random.nextBool()) {
-        await draftWish(tester, page: page, wish: 'First $i');
+        await draftWish(tester, page: scene.page, wish: 'First $i');
         await failDraft(
           tester,
-          drafts: drafts,
+          drafts: scene.drafts,
           problem: PeopleFacingRefusal(message),
         );
         await tapPageText(tester, backToWordsLabel);
       }
 
-      await draftWish(tester, page: page, wish: 'Wish $i');
+      await draftWish(tester, page: scene.page, wish: 'Wish $i');
 
       expect(find.text(emptyWishProblem), findsNothing);
       expect(find.text(message), findsNothing);
@@ -97,24 +90,22 @@ void main() {
   ) async {
     final Random random = seededRandom(11208);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-      final RecordedNewItemPage page = await openDraftingPage(
+      final ScriptedNewItemScene scene = await openScriptedDraftingPage(
         tester,
-        random: random,
-        dependencies: buildNewItemDependencies(drafts),
+        random,
       );
       await tapPageText(tester, stopDraftingLabel);
-      await draftWish(tester, page: page, wish: 'Second $i');
-      final ItemDraft draft = randomItemDraft(random, page.kind, i);
+      await draftWish(tester, page: scene.page, wish: 'Second $i');
+      final ItemDraft draft = randomItemDraft(random, scene.page.kind, i);
 
       await reportDraftProgress(
         tester,
-        drafts: drafts,
+        drafts: scene.drafts,
         progress: DraftFinished(draft),
       );
 
-      expect(drafts.requests, hasLength(2));
-      expect(page.review.builtItems, <DraftedItem>[draft.item]);
+      expect(scene.drafts.requests, hasLength(2));
+      expect(scene.page.review.builtItems, <DraftedItem>[draft.item]);
       expect(find.byType(ItemReviewView), findsOneWidget);
     }
   });
@@ -124,16 +115,12 @@ void main() {
   ) async {
     final Random random = seededRandom(11209);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-      final RecordedNewItemPage page = await openRecordedNewItemPage(
+      final ScriptedNewItemScene scene = await openScriptedRequestPage(
         tester,
-        kind: pickOne(random, DraftKind.values),
-        startedFrom: null,
-        dependencies: buildNewItemDependencies(drafts),
-        size: randomScreenSize(random),
+        random,
       );
       await tester.enterText(find.byType(TextField).first, 'Wish $i');
-      final Finder draftButton = find.text(page.texts.draftLabel);
+      final Finder draftButton = find.text(scene.page.texts.draftLabel);
       await tester.ensureVisible(draftButton);
       await tester.pump();
 
@@ -142,11 +129,12 @@ void main() {
       }
       await pumpFrames(tester);
 
-      expect(drafts.requests, hasLength(1), reason: 'round $i');
-      await reportDraftProgress(
+      expect(scene.drafts.requests, hasLength(1), reason: 'round $i');
+      await finishWithRandomDraft(
         tester,
-        drafts: drafts,
-        progress: DraftFinished(randomItemDraft(random, page.kind, i)),
+        random: random,
+        scene: scene,
+        round: i,
       );
       expect(find.byType(ItemReviewView), findsOneWidget);
     }

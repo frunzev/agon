@@ -2,27 +2,27 @@ use axum::http::StatusCode;
 use orchestration_api::accounts::{
     ApprovePairingRequest, JoinStatus, PairingCommitment,
 };
-use orchestration_core::device::{Device, DeviceRole};
+use orchestration_core::device::Device;
 use orchestration_security::pairing::{
     PAIRING_COMMITMENT_LENGTH, PAIRING_NONCE_LENGTH, PairingCode,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::fixtures::{
-    Account, create_account, identity_from_seed, registration_for,
-};
+use crate::fixtures::{Account, create_account, identity_from_seed};
 use crate::pairing_fixtures::{
     APPROVER_NONCE, JOINER_NONCE, approval_for, approval_signed_over,
     approve_path, commitment_for, commitment_path, join_session, open_session,
     read_join_status, reveal_approver_nonce, send_join, send_joiner_nonce,
-    start_pairing, transcript_for,
+    transcript_for,
+};
+use crate::started_pairing::{
+    StartedPairing, join_and_reveal, joining_registration,
+    start_runner_pairing,
 };
 use crate::test_client::{TestServer, block_on};
 
 const EXCHANGE_CASES: u32 = 12;
-const JOINING_SEED: u8 = 4;
-const JOINING_NAME: &str = "mac-mini";
 const TRANSCRIPT_PART_COUNT: usize = 4;
 const LONGEST_FUZZ_SIGNATURE: usize = 96;
 const OTHER_CODE: &str = "000000";
@@ -41,9 +41,7 @@ fn tampered_approval(
     part: usize,
     replacement_byte: u8,
 ) -> ApprovePairingRequest {
-    let joining = identity_from_seed(JOINING_SEED);
-    let registration =
-        registration_for(&joining, JOINING_NAME, DeviceRole::Runner);
+    let registration = joining_registration();
     let mut transcript = transcript_for(account, code, &registration);
     match part {
         0 => transcript.joiner_nonce[0] ^= replacement_byte | 1,
@@ -76,7 +74,8 @@ proptest! {
             let first = PairingCommitment {
                 commitment: vec![APPROVER_NONCE[0]; commitment_length],
             };
-            let first_response = test.post(&account.owner, &path, &first).await;
+            let first_response =
+                test.post(&account.owner, &path, &first).await;
             let second =
                 commitment_for(&account, &session.code, &APPROVER_NONCE);
             let second_response =
@@ -100,18 +99,16 @@ proptest! {
     ) {
         let test = TestServer::start();
         let (status, device_count, join_status) = block_on(async {
-            let account = create_account(&test).await;
-            let session = start_pairing(&test, &account).await;
-            let joining = identity_from_seed(JOINING_SEED);
-            let registration =
-                registration_for(&joining, JOINING_NAME, DeviceRole::Runner);
-            let accepted =
-                join_session(&test, &session.code, registration).await;
-            reveal_approver_nonce(
+            let StartedPairing {
+                account,
+                session,
+                registration,
+            } = start_runner_pairing(&test).await;
+            let accepted = join_and_reveal(
                 &test,
                 &account,
                 &session.code,
-                &APPROVER_NONCE,
+                registration,
             )
             .await;
             let approval = tampered_approval(
@@ -142,17 +139,16 @@ proptest! {
     ) {
         let test = TestServer::start();
         let status = block_on(async {
-            let account = create_account(&test).await;
-            let session = start_pairing(&test, &account).await;
-            let joining = identity_from_seed(JOINING_SEED);
-            let registration =
-                registration_for(&joining, JOINING_NAME, DeviceRole::Runner);
-            join_session(&test, &session.code, registration.clone()).await;
-            reveal_approver_nonce(
+            let StartedPairing {
+                account,
+                session,
+                registration,
+            } = start_runner_pairing(&test).await;
+            join_and_reveal(
                 &test,
                 &account,
                 &session.code,
-                &APPROVER_NONCE,
+                registration.clone(),
             )
             .await;
             let mut approval =
@@ -173,11 +169,11 @@ proptest! {
         prop_assume!(replayed_nonce != APPROVER_NONCE.to_vec());
         let test = TestServer::start();
         let (status, join_status) = block_on(async {
-            let account = create_account(&test).await;
-            let session = start_pairing(&test, &account).await;
-            let joining = identity_from_seed(JOINING_SEED);
-            let registration =
-                registration_for(&joining, JOINING_NAME, DeviceRole::Runner);
+            let StartedPairing {
+                account,
+                session,
+                registration,
+            } = start_runner_pairing(&test).await;
             let accepted =
                 join_session(&test, &session.code, registration).await;
             let revealed = reveal_approver_nonce(
@@ -201,11 +197,11 @@ proptest! {
     ) {
         let test = TestServer::start();
         let (first_status, second_status) = block_on(async {
-            let account = create_account(&test).await;
-            let session = start_pairing(&test, &account).await;
-            let joining = identity_from_seed(JOINING_SEED);
-            let registration =
-                registration_for(&joining, JOINING_NAME, DeviceRole::Runner);
+            let StartedPairing {
+                session,
+                registration,
+                ..
+            } = start_runner_pairing(&test).await;
             let joined = send_join(&test, &session.code, registration).await;
             let join_id = joined.json::<
                 orchestration_api::accounts::JoinAccepted,

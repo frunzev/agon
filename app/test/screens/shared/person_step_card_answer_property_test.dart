@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/services.dart';
@@ -11,6 +10,7 @@ import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import '../../support/rule_title_white_space_table.dart';
 import '../../support/widget_harness.dart';
+import 'support/held_answer_cards.dart';
 import 'support/person_step_card_harness.dart';
 
 const List<String> _lookAlikeCharacters = <String>['﻿', '​', '⁠', '᠎'];
@@ -149,23 +149,22 @@ void main() {
     final Random random = seededRandom(111605);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final HeldPersonStepRepository repository = HeldPersonStepRepository();
-      final Completer<void> slowNode = Completer<void>();
-      repository.heldAnswer = slowNode;
-      final PersonStepCard card = buildRandomCard(random, repository);
-      await pumpCard(tester, width: randomCardWidth(random), card: card);
+      final HeldAnswerCard heldCard = await pumpRandomCardWithHeldAnswer(
+        tester,
+        random,
+      );
       await tester.enterText(findWrittenAnswerField(), 'answer $i');
       final String label = pickOne(random, <String>[
         sendAnswerLabel,
-        ...card.openStep.choices,
+        ...heldCard.card.openStep.choices,
       ]);
 
       await tapCardButton(tester, label);
       await tapCardButton(tester, label);
-      slowNode.complete();
+      heldCard.slowNode.complete();
       await pumpFrames(tester);
 
-      expect(repository.sentAnswers, hasLength(1));
+      expect(heldCard.repository.sentAnswers, hasLength(1));
     }
   });
 
@@ -175,21 +174,20 @@ void main() {
     final Random random = seededRandom(111606);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final HeldPersonStepRepository repository = HeldPersonStepRepository();
-      final Completer<void> slowNode = Completer<void>();
-      repository.heldAnswer = slowNode;
-      final PersonStepCard card = buildRandomCard(random, repository);
-      await pumpCard(tester, width: randomCardWidth(random), card: card);
+      final HeldAnswerCard heldCard = await pumpRandomCardWithHeldAnswer(
+        tester,
+        random,
+      );
       final List<String> labels = <String>[
         sendAnswerLabel,
-        ...card.openStep.choices,
+        ...heldCard.card.openStep.choices,
       ];
 
       await sendWrittenCardAnswer(tester, 'answer $i');
       for (final String label in labels) {
         expect(isCardButtonEnabled(tester, label), isFalse);
       }
-      slowNode.complete();
+      heldCard.slowNode.complete();
       await pumpFrames(tester);
 
       for (final String label in labels) {

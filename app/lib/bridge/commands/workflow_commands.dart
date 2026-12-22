@@ -48,9 +48,9 @@ final class CreateWorkflowCommand implements NodeCommand<WorkflowView> {
     return <String, Object?>{
       'workspace_id': workspaceId.value,
       'name': workflowName,
-      'availability': availability.toJson(),
-      'agents': encodeList(agents),
-      'connections': encodeList(connections),
+      'availability': encodeWorkspaceScope(availability),
+      'agents': encodeEach(agents, encodeWorkflowAgent),
+      'connections': encodeEach(connections, encodeAgentConnection),
     };
   }
 
@@ -76,7 +76,7 @@ final class SaveWorkflowCommand implements NodeCommand<WorkflowView> {
   JsonObject get arguments {
     return <String, Object?>{
       'workspace_id': workspaceId.value,
-      'workflow': workflow.toJson(),
+      'workflow': encodeWorkflow(workflow),
     };
   }
 

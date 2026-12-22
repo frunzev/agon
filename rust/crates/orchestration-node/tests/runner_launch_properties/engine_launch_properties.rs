@@ -22,6 +22,7 @@ use crate::support::waiting::wait_for;
 
 const HOST_PATTERN: &str = "[a-z]{1,8}\\.(com|dev|io)";
 const LOCAL_ONLY: &str = "local_process";
+const MOST_OFFERS: usize = 5;
 
 fn blocked_engine_strategy() -> impl Strategy<Value = EngineAnswers> {
     prop_oneof![Just(MISSING_IMAGE), Just(STOPPED_ENGINE)]
@@ -34,6 +35,27 @@ fn open_local(answers: EngineAnswers) -> Result<EngineDesk, TestCaseError> {
 
 fn places_json(places: &[AgentPlace]) -> Value {
     json!(places)
+}
+
+fn offers_strategy() -> impl Strategy<Value = Vec<AgentPlace>> {
+    prop::collection::vec(place_strategy(), 1..MOST_OFFERS)
+}
+
+fn open_ready_offering(
+    offers: &[AgentPlace],
+) -> Result<EngineDesk, TestCaseError> {
+    let desk = open_local(READY_ENGINE)?;
+    desk.choose_offers(&places_json(offers)).map_err(fail)?;
+    Ok(desk)
+}
+
+fn open_blocked_choosing_a_container(
+    answers: EngineAnswers,
+) -> Result<EngineDesk, TestCaseError> {
+    let desk = open_local(answers)?;
+    desk.wait_for_heartbeat_after(0).map_err(fail)?;
+    desk.choose_offers(&json!(["container"])).map_err(fail)?;
+    Ok(desk)
 }
 
 fn own_address_of(desk: &EngineDesk) -> Result<PeerAddress, String> {
@@ -69,11 +91,9 @@ proptest! {
 
     #[test]
     fn test_choose_offered_sandboxes_property_offers_the_choice_in_order(
-        offers in prop::collection::vec(place_strategy(), 1..5),
+        offers in offers_strategy(),
     ) {
-        let desk = open_local(READY_ENGINE)?;
-
-        desk.choose_offers(&places_json(&offers)).map_err(fail)?;
+        let desk = open_ready_offering(&offers)?;
 
         let expected = places_json(&normalize_offers(&offers));
         prop_assert_eq!(desk.wait_for_offers(&expected), Ok(()));
@@ -81,10 +101,9 @@ proptest! {
 
     #[test]
     fn test_choose_offered_sandboxes_property_a_choice_survives_a_restart(
-        offers in prop::collection::vec(place_strategy(), 1..5),
+        offers in offers_strategy(),
     ) {
-        let desk = open_local(READY_ENGINE)?;
-        desk.choose_offers(&places_json(&offers)).map_err(fail)?;
+        let desk = open_ready_offering(&offers)?;
         let expected = places_json(&normalize_offers(&offers));
         desk.wait_for_offers(&expected).map_err(fail)?;
 
@@ -133,10 +152,7 @@ proptest! {
     fn test_keep_working_property_nothing_working_runs_nothing(
         answers in blocked_engine_strategy(),
     ) {
-        let desk = open_local(answers)?;
-        desk.wait_for_heartbeat_after(0).map_err(fail)?;
-
-        desk.choose_offers(&json!(["container"])).map_err(fail)?;
+        let desk = open_blocked_choosing_a_container(answers)?;
         let status = desk.read_status().map_err(fail)?;
 
         prop_assert!(status["runner_problem"].is_string(), "{}", status);
@@ -145,11 +161,9 @@ proptest! {
 
     #[test]
     fn test_keep_working_property_every_working_offer_runs(
-        offers in prop::collection::vec(place_strategy(), 1..5),
+        offers in offers_strategy(),
     ) {
-        let desk = open_local(READY_ENGINE)?;
-
-        desk.choose_offers(&places_json(&offers)).map_err(fail)?;
+        let desk = open_ready_offering(&offers)?;
         let checked = desk.list_checked_offers().map_err(fail)?;
 
         let normalized = normalize_offers(&offers);
@@ -168,10 +182,7 @@ proptest! {
     fn test_runner_handle_stop_property_requests_end_after_a_block(
         answers in blocked_engine_strategy(),
     ) {
-        let desk = open_local(answers)?;
-        desk.wait_for_heartbeat_after(0).map_err(fail)?;
-
-        desk.choose_offers(&json!(["container"])).map_err(fail)?;
+        let desk = open_blocked_choosing_a_container(answers)?;
 
         prop_assert!(desk.stays_quiet_for(LONGER_THAN_A_CLAIM_INTERVAL));
     }

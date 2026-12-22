@@ -4,11 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/agent_login.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/agent_login_inputs.dart';
 import 'support/agent_login_steps.dart';
+import 'support/counted_login_starts.dart';
 
 const String _typePrefix = 'test_fake_agent_login_repository';
 
@@ -67,10 +67,8 @@ void main() {
       final Random random = seededRandom(63304);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final CountedRepository counted = buildCountedRepository(
-          randomAgentLoginStatus(random),
-        );
-        await runRandomLoginSteps(random, counted.repository);
+        final CountedRepository counted =
+            await buildCountedRepositoryAfterRandomSteps(random);
         final int notificationsBefore = counted.notifications.count;
         final AgentLoginStatus? firstRead = counted.repository.findStatus();
 
@@ -107,28 +105,4 @@ void main() {
       }
     },
   );
-
-  test('${_typePrefix}_find_status_property_only_a_local_login_changes_'
-      'the_claude_login', () async {
-    final Random random = seededRandom(63306);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final AgentLoginStatus status = randomKnownAgentLoginStatus(random);
-      final FakeAgentLoginRepository repository = FakeAgentLoginRepository(
-        status: status,
-      );
-      final AgentPlace place = pickOne(random, AgentPlace.values);
-      await repository.openTerminal(place);
-      await repository.saveApiKey(randomValidApiKey(random));
-      await repository.forgetCredential();
-
-      expect(repository.findStatus()?.claudeLogin, status.claudeLogin);
-      repository.endTerminal(problem: null);
-
-      final ClaudeLogin expected = place == AgentPlace.localProcess
-          ? ClaudeLogin.loggedIn
-          : status.claudeLogin;
-      expect(repository.findStatus()?.claudeLogin, expected);
-    }
-  });
 }

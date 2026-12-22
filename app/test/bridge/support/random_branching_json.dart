@@ -14,14 +14,6 @@ Map<String, Object?> randomEarlierRoundJson(Random random) {
   };
 }
 
-Map<String, Object?> randomLoopRoundsJson(Random random) {
-  return <String, Object?>{
-    'from': randomText(random),
-    'to': randomText(random),
-    'rounds': randomCount(random),
-  };
-}
-
 Map<String, Object?> randomRunNoteJson(Random random) {
   return <String, Object?>{
     'at': randomMomentText(random),

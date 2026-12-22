@@ -26,5 +26,6 @@ Future<StartedApp> startGallery() async {
     navigation: AppNavigation(
       initialRoute: const SectionRoute(AppSection.tasks),
     ),
+    runningNode: null,
   );
 }

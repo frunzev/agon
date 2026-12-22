@@ -19,6 +19,7 @@ import '../../support/random_inputs.dart';
 import 'draft_record_fields.dart';
 import 'new_item_harness.dart';
 import 'random_drafts.dart';
+import 'support/approved_work_drafts.dart';
 import 'work_draft_form_scene.dart';
 import 'work_draft_support.dart';
 
@@ -34,6 +35,27 @@ Future<Object> _catchApprovalProblem(
     return problem;
   }
   throw StateError('The approval of $item was not refused');
+}
+
+void _expectOnlyJobDraftsBecomeJobs(ApprovedWorkDraft approved) {
+  final DraftKind kind = approved.kind;
+  final DraftedWork work = approved.work;
+  final ApprovalScene scene = approved.scene;
+  final Task created = approved.created;
+
+  final List<Task> jobs = scene.dependencies.jobRepository.listJobs();
+  final List<Run> runs = scene.dependencies.taskRepository.listRuns(
+    created.id,
+  );
+  if (kind == DraftKind.job) {
+    expect(describeSavedWorkFields(created), describeDraftedWorkFields(work));
+    expect(runs, isEmpty);
+    expect(jobs, contains(created));
+  } else {
+    expect(created.schedule, isNull);
+    expect(runs, isNotEmpty);
+    expect(jobs, isNot(contains(created)));
+  }
 }
 
 void main() {
@@ -111,35 +133,10 @@ void main() {
   test(
     'test_work_draft_review_approve_property_only_job_drafts_become_jobs',
     () async {
-      final Random random = seededRandom(10304);
-      for (int i = 0; i < propertyIterations ~/ 4; i += 1) {
-        final DraftKind kind = pickOne(random, workDraftKinds);
-        final DraftedWork work = randomScheduledWork(random);
-        final ApprovalScene scene = setUpWorkApproval(kind);
-
-        await scene.review.approve(work);
-
-        final Task created = findOnlyNewWork(
-          scene.dependencies,
-          scene.idsBefore,
-        );
-        final List<Task> jobs = scene.dependencies.jobRepository.listJobs();
-        final List<Run> runs = scene.dependencies.taskRepository.listRuns(
-          created.id,
-        );
-        if (kind == DraftKind.job) {
-          expect(
-            describeSavedWorkFields(created),
-            describeDraftedWorkFields(work),
-          );
-          expect(runs, isEmpty);
-          expect(jobs, contains(created));
-        } else {
-          expect(created.schedule, isNull);
-          expect(runs, isNotEmpty);
-          expect(jobs, isNot(contains(created)));
-        }
-      }
+      await checkEachApprovedScheduledWork(
+        seededRandom(10304),
+        _expectOnlyJobDraftsBecomeJobs,
+      );
     },
   );
 

@@ -42,6 +42,21 @@ Future<void> _typeJobTitle(WidgetTester tester, String title) async {
   await enterFieldText(tester, label: _titleLabel, text: title);
 }
 
+typedef _EditedJobScene = ({Task job, FormLeavingScene scene});
+
+Future<_EditedJobScene> _openRandomJobEdit(
+  WidgetTester tester,
+  Random random,
+) async {
+  final Task job = pickOne(random, _listOneAgentJobs());
+  final FormLeavingScene scene = await openFormInApp(
+    tester,
+    random: random,
+    routes: <AppRoute>[_jobsRoute, EditJobRoute(job.id)],
+  );
+  return (job: job, scene: scene);
+}
+
 void main() {
   testWidgets('test_job_form_screen_build_property_a_new_job_form_leaves_'
       'to_the_jobs_list_its_back_link_names', (WidgetTester tester) async {
@@ -69,11 +84,9 @@ void main() {
     final Random random = seededRandom(5310702);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Task job = pickOne(random, _listOneAgentJobs());
-      final FormLeavingScene scene = await openFormInApp(
+      final (job: _, :FormLeavingScene scene) = await _openRandomJobEdit(
         tester,
-        random: random,
-        routes: <AppRoute>[_jobsRoute, EditJobRoute(job.id)],
+        random,
       );
       final String backLabel = readBackLinkLabel(tester);
 
@@ -136,11 +149,9 @@ void main() {
     final Random random = seededRandom(5310705);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Task job = pickOne(random, _listOneAgentJobs());
-      final FormLeavingScene scene = await openFormInApp(
+      final (:Task job, :FormLeavingScene scene) = await _openRandomJobEdit(
         tester,
-        random: random,
-        routes: <AppRoute>[_jobsRoute, EditJobRoute(job.id)],
+        random,
       );
       final String title = 'Edited job $i';
       await _typeJobTitle(tester, title);

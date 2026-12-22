@@ -13,6 +13,7 @@ use crate::protection_and_paths_properties::repository_copies::{
 const OBJECTS_FOLDER: &str = ".git/objects";
 const TREE_LISTING_PROGRAM: &str = "ls-tree";
 const OBJECT_FOLDER_LENGTH: usize = 2;
+const SOURCE_FOLDER: &str = "src";
 
 fn any_name() -> impl Strategy<Value = String> {
     "[a-z][a-z0-9 ._é-]{0,8}"
@@ -56,6 +57,19 @@ fn is_tree_listing_failure(
     arguments.contains(TREE_LISTING_PROGRAM) && output.contains(object)
 }
 
+fn commit_lone_missing_blob(
+    missing_name: &str,
+    missing_content: &[u8],
+) -> CaseResult<(RepositoryCopy, String)> {
+    let healthy = FileTree::new();
+    commit_with_missing_blob(
+        SOURCE_FOLDER,
+        missing_name,
+        missing_content,
+        &healthy,
+    )
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(REPOSITORY_CASES))]
 
@@ -64,12 +78,7 @@ proptest! {
         name in any_name(),
         content in any_content(),
     ) {
-        let (copy, object) = commit_with_missing_blob(
-            "src",
-            &name,
-            &content,
-            &FileTree::new(),
-        )?;
+        let (copy, object) = commit_lone_missing_blob(&name, &content)?;
         let reader = copy.open_reader()?;
 
         let listing = reader.list_folder(MAIN_BRANCH, "src");
@@ -88,12 +97,7 @@ proptest! {
         name in any_name(),
         content in any_content(),
     ) {
-        let (copy, object) = commit_with_missing_blob(
-            "src",
-            &name,
-            &content,
-            &FileTree::new(),
-        )?;
+        let (copy, object) = commit_lone_missing_blob(&name, &content)?;
         let reader = copy.open_reader()?;
 
         let missing = reader.read_file(MAIN_BRANCH, &format!("src/{name}"));

@@ -9,7 +9,7 @@ use orchestration_core::task::{Schedule, TaskDoer, TimeOfDay};
 use orchestration_core::workflow::AgentKind;
 use orchestration_core::workspace::AgentAccess;
 use orchestration_node::item_drafting::{
-    DraftKind, ItemDraft, check_item_draft, parse_item_answer,
+    DraftKind, DraftingContext, ItemDraft, check_item_draft, parse_item_answer,
 };
 use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
@@ -44,6 +44,11 @@ const ALL_WEEKDAYS: [Weekday; 7] = [
     Weekday::Sun,
 ];
 
+struct AnswerFields {
+    listed: Vec<String>,
+    parsed: Vec<String>,
+}
+
 fn wire_text(
     value: &impl Serialize,
     field: Option<&str>,
@@ -72,6 +77,20 @@ fn list_parsed_fields(
     Ok(fields)
 }
 
+fn list_answer_fields(
+    context: &DraftingContext,
+    kind: DraftKind,
+    words: &str,
+) -> Result<AnswerFields, TestCaseError> {
+    let instructions = render_instructions(context, kind, words)?;
+    let answer = well_formed_answer(kind, context, words);
+    let parsed = list_parsed_fields(kind, &answer)?;
+    Ok(AnswerFields {
+        listed: list_field_names(&instructions),
+        parsed,
+    })
+}
+
 fn count_schedule_problems(schedule: Schedule) -> usize {
     let context = empty_context();
     let mut work = valid_work_draft(&context, "title", "details");
@@ -98,13 +117,10 @@ proptest! {
         kind in kind_strategy(),
         words in secret_text_strategy(),
     ) {
-        let instructions = render_instructions(&context, kind, &words)?;
-        let answer = well_formed_answer(kind, &context, &words);
+        let fields = list_answer_fields(&context, kind, &words)?;
 
-        let parsed_fields = list_parsed_fields(kind, &answer)?;
-
-        for field in list_field_names(&instructions) {
-            prop_assert!(parsed_fields.contains(&field), "{}", field);
+        for field in &fields.listed {
+            prop_assert!(fields.parsed.contains(field), "{}", field);
         }
     }
 
@@ -114,16 +130,13 @@ proptest! {
         kind in kind_strategy(),
         words in secret_text_strategy(),
     ) {
-        let instructions = render_instructions(&context, kind, &words)?;
-        let answer = well_formed_answer(kind, &context, &words);
+        let fields = list_answer_fields(&context, kind, &words)?;
 
-        let parsed_fields = list_parsed_fields(kind, &answer)?;
-
-        let listed = list_field_names(&instructions);
-        for field in parsed_fields {
+        for field in fields.parsed {
             let is_unasked = kind == DraftKind::Project
                 && field == UNASKED_PROJECT_FIELD;
-            prop_assert_eq!(listed.contains(&field), !is_unasked, "{}", field);
+            let is_listed = fields.listed.contains(&field);
+            prop_assert_eq!(is_listed, !is_unasked, "{}", field);
         }
     }
 

@@ -13,6 +13,45 @@ import '../support/planned_refusal.dart';
 import 'agent_login_probe.dart';
 import 'failing_agent_login_probe.dart';
 
+Future<void> _pumpSectionRefusingStatusChecks(
+  WidgetTester tester,
+  Random random, {
+  required AgentPlace place,
+  required AgentLoginStatus? knownStatus,
+}) async {
+  final FailingAgentLoginRepository repository = buildFailingLoginRepository(
+    knownStatus,
+  );
+  repository.statusRefusal.problem = randomPeopleFacingRefusal(random);
+
+  await pumpOneLoginSection(
+    tester,
+    random,
+    place: place,
+    repository: repository,
+  );
+  await tester.pump();
+}
+
+Future<FailingAgentLoginRepository> _pumpSectionWithOpenTerminal(
+  WidgetTester tester,
+  Random random,
+) async {
+  final AgentPlace place = pickOne(random, AgentPlace.values);
+  final FailingAgentLoginRepository repository = buildFailingLoginRepository(
+    randomLoginStatus(random),
+  );
+  await pumpOneLoginSection(
+    tester,
+    random,
+    place: place,
+    repository: repository,
+  );
+  await repository.stored.openTerminal(place);
+  await tester.pump();
+  return repository;
+}
+
 void main() {
   testWidgets('test_agent_login_section_check_status_property_a_refused_'
       'check_shows_an_unknown_status', (WidgetTester tester) async {
@@ -20,17 +59,13 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final AgentPlace place = pickOne(random, AgentPlace.values);
-      final FailingAgentLoginRepository repository =
-          buildFailingLoginRepository(null);
-      repository.statusRefusal.problem = randomPeopleFacingRefusal(random);
 
-      await pumpOneLoginSection(
+      await _pumpSectionRefusingStatusChecks(
         tester,
         random,
         place: place,
-        repository: repository,
+        knownStatus: null,
       );
-      await tester.pump();
 
       expect(tester.takeException(), isNull);
       expect(find.text(describeAgentLoginTitle(place)), findsOneWidget);
@@ -51,17 +86,13 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final AgentPlace place = pickOne(random, AgentPlace.values);
       final AgentLoginStatus status = randomLoginStatus(random);
-      final FailingAgentLoginRepository repository =
-          buildFailingLoginRepository(status);
-      repository.statusRefusal.problem = randomPeopleFacingRefusal(random);
 
-      await pumpOneLoginSection(
+      await _pumpSectionRefusingStatusChecks(
         tester,
         random,
         place: place,
-        repository: repository,
+        knownStatus: status,
       );
-      await tester.pump();
 
       expect(tester.takeException(), isNull);
       expect(
@@ -102,17 +133,8 @@ void main() {
     final Random random = seededRandom(110504);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AgentPlace place = pickOne(random, AgentPlace.values);
       final FailingAgentLoginRepository repository =
-          buildFailingLoginRepository(randomLoginStatus(random));
-      await pumpOneLoginSection(
-        tester,
-        random,
-        place: place,
-        repository: repository,
-      );
-      await repository.stored.openTerminal(place);
-      await tester.pump();
+          await _pumpSectionWithOpenTerminal(tester, random);
       repository.closeRefusal.problem = randomPeopleFacingRefusal(random);
 
       await tester.pumpWidget(const SizedBox.shrink());
@@ -128,17 +150,8 @@ void main() {
     final Random random = seededRandom(110505);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AgentPlace place = pickOne(random, AgentPlace.values);
       final FailingAgentLoginRepository repository =
-          buildFailingLoginRepository(randomLoginStatus(random));
-      await pumpOneLoginSection(
-        tester,
-        random,
-        place: place,
-        repository: repository,
-      );
-      await repository.stored.openTerminal(place);
-      await tester.pump();
+          await _pumpSectionWithOpenTerminal(tester, random);
       final Completer<void> pending = Completer<void>();
       repository.pendingClose = pending;
       repository.closeRefusal.problem = randomExplainedRefusal(random).problem;

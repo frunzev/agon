@@ -12,51 +12,63 @@ import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_workflows.dart';
 
+const int _blankAdditionSpan = 4;
+
+final RegExp _uuidShape = RegExp(
+  r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+);
+
+typedef _BlankAgentCheck = void Function(
+  Workflow workflow,
+  WorkflowAgent blank,
+);
+
+void _addRandomBlankAgents(Random random, {required _BlankAgentCheck check}) {
+  Workflow workflow = randomAcyclicWorkflow(random);
+  final int additions = 1 + random.nextInt(_blankAdditionSpan);
+
+  for (int step = 0; step < additions; step += 1) {
+    final WorkflowAgent blank = buildBlankAgent(workflow);
+    check(workflow, blank);
+    workflow = addAgent(workflow, blank);
+  }
+}
+
+void _expectBlankIsNewAndEmpty(Workflow workflow, WorkflowAgent blank) {
+  final bool isKnownId = workflow.agents.any(
+    (WorkflowAgent agent) => agent.id == blank.id,
+  );
+  final bool isKnownName = workflow.agents.any(
+    (WorkflowAgent agent) => agent.name == blank.name,
+  );
+
+  expect(isKnownId, isFalse);
+  expect(isKnownName, isFalse);
+  expect(blank.name, startsWith('new-agent'));
+  expect(blank.kind, isNull);
+  expect(blank.task, isEmpty);
+  expect(blank.runsOn, const AnyFreeRunner());
+  expect(blank.approvalPolicy, isNull);
+}
+
+void _expectBlankIdIsUuid(Workflow _, WorkflowAgent blank) {
+  expect(blank.id.value, matches(_uuidShape));
+}
+
 void main() {
   test('test_build_blank_agent_property_new_id_and_name', () {
     final Random random = seededRandom(8201);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      Workflow workflow = randomAcyclicWorkflow(random);
-      final int additions = 1 + random.nextInt(4);
-
-      for (int step = 0; step < additions; step += 1) {
-        final WorkflowAgent blank = buildBlankAgent(workflow);
-        final bool isKnownId = workflow.agents.any(
-          (WorkflowAgent agent) => agent.id == blank.id,
-        );
-        final bool isKnownName = workflow.agents.any(
-          (WorkflowAgent agent) => agent.name == blank.name,
-        );
-
-        expect(isKnownId, isFalse);
-        expect(isKnownName, isFalse);
-        expect(blank.name, startsWith('new-agent'));
-        expect(blank.kind, isNull);
-        expect(blank.task, isEmpty);
-        expect(blank.runsOn, const AnyFreeRunner());
-        expect(blank.approvalPolicy, isNull);
-        workflow = addAgent(workflow, blank);
-      }
+      _addRandomBlankAgents(random, check: _expectBlankIsNewAndEmpty);
     }
   });
 
   test('test_build_blank_agent_property_id_is_a_uuid_the_node_accepts', () {
     final Random random = seededRandom(8207);
-    final RegExp uuidShape = RegExp(
-      r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
-    );
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      Workflow workflow = randomAcyclicWorkflow(random);
-      final int additions = 1 + random.nextInt(4);
-
-      for (int step = 0; step < additions; step += 1) {
-        final WorkflowAgent blank = buildBlankAgent(workflow);
-
-        expect(blank.id.value, matches(uuidShape));
-        workflow = addAgent(workflow, blank);
-      }
+      _addRandomBlankAgents(random, check: _expectBlankIdIsUuid);
     }
   });
 

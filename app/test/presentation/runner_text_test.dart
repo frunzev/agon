@@ -88,29 +88,6 @@ void main() {
     expect(describeReachableRunners(galleryRunners), '2 of 4 reachable');
   });
 
-  test('test_describe_runner_link_property_server_down_names_the_path', () {
-    for (final RunnerLink link in RunnerLink.values) {
-      final String online = describeRunnerLink(link, AppServerState.online);
-      final String down = describeRunnerLink(link, AppServerState.unreachable);
-
-      expect(online, isNotEmpty);
-      if (link == RunnerLink.relay) {
-        expect(down, 'Needs the server');
-      }
-      if (link == RunnerLink.direct || link == RunnerLink.localNetwork) {
-        expect(down, 'This network');
-      }
-    }
-    expect(
-      describeRunnerLink(RunnerLink.direct, AppServerState.online),
-      'Direct',
-    );
-    expect(
-      describeRunnerLink(RunnerLink.relay, AppServerState.online),
-      'Relay',
-    );
-  });
-
   test('test_describe_runner_offers_property_every_offer_set_is_distinct', () {
     final Random random = seededRandom(9410);
     final Set<String> allTexts = <String>{};

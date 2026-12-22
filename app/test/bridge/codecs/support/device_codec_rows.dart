@@ -2,39 +2,16 @@ import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/device_values.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
-import 'package:agent_orchestration/bridge/codecs/library_values.dart';
 import 'package:agent_orchestration/bridge/codecs/server_group_values.dart';
-import 'package:agent_orchestration/data/models/identifiers.dart';
 
 import '../../support/random_account_json.dart';
 import '../../support/random_catalog_json.dart';
+import '../../support/test_side_node_commands.dart';
+import '../../support/wire_encoded_devices.dart';
+import '../../support/wire_encoded_library.dart';
 import 'codec_rows.dart';
 
 const List<ConstructorRow> deviceConstructorRows = <ConstructorRow>[
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'runner_target',
-      buildJson: randomRunnerTargetJson,
-      decode: RunnerTarget.fromJson,
-    ),
-    rebuild: _rebuildRunnerTarget,
-  ),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'any_free_runner',
-      buildJson: randomAnyFreeRunnerJson,
-      decode: RunnerTarget.fromJson,
-    ),
-    rebuild: _rebuildRunnerTarget,
-  ),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'specific_runner',
-      buildJson: randomSpecificRunnerJson,
-      decode: RunnerTarget.fromJson,
-    ),
-    rebuild: _rebuildRunnerTarget,
-  ),
   ConstructorRow(
     encodable: EncodableRow(
       typeName: 'backup_copy_view',
@@ -53,14 +30,6 @@ const List<ConstructorRow> deviceConstructorRows = <ConstructorRow>[
   ),
   ConstructorRow(
     encodable: EncodableRow(
-      typeName: 'rule',
-      buildJson: randomRuleJson,
-      decode: Rule.fromJson,
-    ),
-    rebuild: _rebuildRule,
-  ),
-  ConstructorRow(
-    encodable: EncodableRow(
       typeName: 'agents_markdown_view',
       buildJson: randomAgentsMarkdownJson,
       decode: AgentsMarkdownView.fromJson,
@@ -71,19 +40,39 @@ const List<ConstructorRow> deviceConstructorRows = <ConstructorRow>[
 
 const List<EncodableRow> deviceEncodableRows = <EncodableRow>[
   EncodableRow(
+    typeName: 'rule',
+    buildJson: randomRuleJson,
+    decode: decodeWireEncodedRule,
+  ),
+  EncodableRow(
+    typeName: 'specific_runner',
+    buildJson: randomSpecificRunnerJson,
+    decode: decodeWireEncodedRunnerTarget,
+  ),
+  EncodableRow(
+    typeName: 'any_free_runner',
+    buildJson: randomAnyFreeRunnerJson,
+    decode: decodeWireEncodedRunnerTarget,
+  ),
+  EncodableRow(
+    typeName: 'runner_target',
+    buildJson: randomRunnerTargetJson,
+    decode: decodeWireEncodedRunnerTarget,
+  ),
+  EncodableRow(
     typeName: 'device',
     buildJson: randomDeviceJson,
-    decode: Device.fromJson,
+    decode: decodeWireEncodedDevice,
   ),
   EncodableRow(
     typeName: 'runner',
     buildJson: randomRunnerJson,
-    decode: Runner.fromJson,
+    decode: decodeWireEncodedRunner,
   ),
   EncodableRow(
     typeName: 'runner_with_labels',
     buildJson: randomRunnerWithLabelsJson,
-    decode: RunnerTarget.fromJson,
+    decode: decodeWireEncodedRunnerTarget,
   ),
   EncodableRow(
     typeName: 'app_servers_view',
@@ -93,7 +82,7 @@ const List<EncodableRow> deviceEncodableRows = <EncodableRow>[
   EncodableRow(
     typeName: 'skill',
     buildJson: randomSkillJson,
-    decode: Skill.fromJson,
+    decode: decodeWireEncodedSkill,
   ),
 ];
 
@@ -101,7 +90,7 @@ Object? randomAnyFreeRunnerJson(Random random) {
   return randomJsonOfKind<AnyFreeRunner>(
     random: random,
     buildJson: randomRunnerTargetJson,
-    decode: RunnerTarget.fromJson,
+    decode: decodeRunnerTarget,
   );
 }
 
@@ -109,7 +98,7 @@ Object? randomSpecificRunnerJson(Random random) {
   return randomJsonOfKind<SpecificRunner>(
     random: random,
     buildJson: randomRunnerTargetJson,
-    decode: RunnerTarget.fromJson,
+    decode: decodeRunnerTarget,
   );
 }
 
@@ -117,21 +106,8 @@ Object? randomRunnerWithLabelsJson(Random random) {
   return randomJsonOfKind<RunnerWithLabels>(
     random: random,
     buildJson: randomRunnerTargetJson,
-    decode: RunnerTarget.fromJson,
+    decode: decodeRunnerTarget,
   );
-}
-
-JsonEncodable _rebuildRunnerTarget(JsonEncodable value) {
-  final RunnerTarget target = value as RunnerTarget;
-  return switch (target) {
-    AnyFreeRunner() => const AnyFreeRunner(),
-    SpecificRunner(:final DeviceId deviceId) => SpecificRunner(
-      deviceId: deviceId,
-    ),
-    RunnerWithLabels(:final List<String> labels) => RunnerWithLabels(
-      labels: labels,
-    ),
-  };
 }
 
 JsonEncodable _rebuildBackupCopyView(JsonEncodable value) {
@@ -148,18 +124,6 @@ JsonEncodable _rebuildAppServerView(JsonEncodable value) {
     deviceId: server.deviceId,
     standing: server.standing,
     copy: server.copy,
-  );
-}
-
-JsonEncodable _rebuildRule(JsonEncodable value) {
-  final Rule rule = value as Rule;
-  return Rule(
-    id: rule.id,
-    title: rule.title,
-    details: rule.details,
-    scope: rule.scope,
-    enabled: rule.enabled,
-    addedAt: rule.addedAt,
   );
 }
 

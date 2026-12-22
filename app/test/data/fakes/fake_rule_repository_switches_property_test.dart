@@ -2,12 +2,15 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/rule_change_checks.dart';
 import 'support/rule_inputs.dart';
+import 'support/seeded_rule_picks.dart';
 
 const String _typePrefix = 'test_fake_rule_repository';
 
@@ -25,41 +28,28 @@ void main() {
       'changes', () async {
     final Random random = seededRandom(66101);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Rule> seeded = randomSeededRules(random);
-      if (seeded.isEmpty) {
-        continue;
-      }
-      final CountedRules counted = buildCountedRules(random, seeded);
-      final Rule picked = pickOne(random, seeded);
-
-      final Rule switched = await counted.repository.turnRuleOn(picked.id);
+    for (final SeededRulePick pick in generateSeededRulePicks(random)) {
+      final Rule switched = await pick.counted.repository.turnRuleOn(
+        pick.rule.id,
+      );
 
       expect(switched.enabled, isTrue);
-      expect(switched.id, picked.id);
-      expect(switched.title, picked.title);
-      expect(switched.details, picked.details);
-      expect(switched.addedAt, picked.addedAt);
-      expect(describeScope(switched.scope), describeScope(picked.scope));
+      expect(switched.id, pick.rule.id);
+      expectOnlyTheSwitchChanged(switched: switched, picked: pick.rule);
     }
   });
 
   test('${_typePrefix}_turn_rule_on_property_is_idempotent', () async {
     final Random random = seededRandom(66102);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Rule> seeded = randomSeededRules(random);
-      if (seeded.isEmpty) {
-        continue;
-      }
-      final CountedRules counted = buildCountedRules(random, seeded);
-      final RuleId picked = pickOne(random, seeded).id;
+    for (final SeededRulePick pick in generateSeededRulePicks(random)) {
+      final FakeRuleRepository repository = pick.counted.repository;
 
-      final Rule once = await counted.repository.turnRuleOn(picked);
-      final Rule twice = await counted.repository.turnRuleOn(picked);
+      final Rule once = await repository.turnRuleOn(pick.rule.id);
+      final Rule twice = await repository.turnRuleOn(pick.rule.id);
 
       expect(describeRuleContent(twice), describeRuleContent(once));
-      expect(counted.repository.listRules().length, seeded.length);
+      expect(repository.listRules().length, pick.counted.seeded.length);
     }
   });
 
@@ -76,8 +66,7 @@ void main() {
         throwsA(isA<RecordNotFound>()),
       );
 
-      expect(counted.repository.listRules(), orderedEquals(seeded));
-      expect(counted.notifications.count, 0);
+      expectRulesUntouched(counted);
     }
   });
 
@@ -85,21 +74,13 @@ void main() {
       'changes', () async {
     final Random random = seededRandom(66104);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Rule> seeded = randomSeededRules(random);
-      if (seeded.isEmpty) {
-        continue;
-      }
-      final CountedRules counted = buildCountedRules(random, seeded);
-      final Rule picked = pickOne(random, seeded);
-
-      final Rule switched = await counted.repository.turnRuleOff(picked.id);
+    for (final SeededRulePick pick in generateSeededRulePicks(random)) {
+      final Rule switched = await pick.counted.repository.turnRuleOff(
+        pick.rule.id,
+      );
 
       expect(switched.enabled, isFalse);
-      expect(switched.title, picked.title);
-      expect(switched.details, picked.details);
-      expect(switched.addedAt, picked.addedAt);
-      expect(describeScope(switched.scope), describeScope(picked.scope));
+      expectOnlyTheSwitchChanged(switched: switched, picked: pick.rule);
     }
   });
 
@@ -107,18 +88,14 @@ void main() {
       'trips', () async {
     final Random random = seededRandom(66105);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Rule> seeded = randomSeededRules(random);
-      if (seeded.isEmpty) {
-        continue;
-      }
-      final CountedRules counted = buildCountedRules(random, seeded);
-      final Rule picked = pickOne(random, seeded);
+    for (final SeededRulePick pick in generateSeededRulePicks(random)) {
+      final FakeRuleRepository repository = pick.counted.repository;
+      final Rule picked = pick.rule;
 
-      await counted.repository.turnRuleOff(picked.id);
+      await repository.turnRuleOff(picked.id);
       final Rule restored = picked.enabled
-          ? await counted.repository.turnRuleOn(picked.id)
-          : counted.repository.findRule(picked.id);
+          ? await repository.turnRuleOn(picked.id)
+          : repository.findRule(picked.id);
 
       expect(describeRuleContent(restored), describeRuleContent(picked));
     }
@@ -137,8 +114,7 @@ void main() {
         throwsA(isA<RecordNotFound>()),
       );
 
-      expect(counted.repository.listRules(), orderedEquals(seeded));
-      expect(counted.notifications.count, 0);
+      expectRulesUntouched(counted);
     }
   });
 
@@ -146,21 +122,16 @@ void main() {
       'list', () async {
     final Random random = seededRandom(66107);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Rule> seeded = randomSeededRules(random);
-      if (seeded.isEmpty) {
-        continue;
-      }
-      final CountedRules counted = buildCountedRules(random, seeded);
+    for (final CountedRules counted in generateNonEmptyCountedRules(random)) {
       final int switchCount = 1 + random.nextInt(6);
 
       for (int step = 0; step < switchCount; step += 1) {
         final _Switch switchRule = _pickSwitch(random, counted);
-        await switchRule(pickOne(random, seeded).id);
+        await switchRule(pickOne(random, counted.seeded).id);
       }
 
       expect(listRuleIds(counted.repository), <RuleId>[
-        for (final Rule rule in seeded) rule.id,
+        for (final Rule rule in counted.seeded) rule.id,
       ]);
       expect(counted.notifications.count, switchCount);
     }
@@ -170,22 +141,15 @@ void main() {
       'alone', () async {
     final Random random = seededRandom(66108);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Rule> seeded = randomSeededRules(random);
-      if (seeded.isEmpty) {
-        continue;
-      }
-      final CountedRules counted = buildCountedRules(random, seeded);
-      final Rule picked = pickOne(random, seeded);
+    for (final SeededRulePick pick in generateSeededRulePicks(random)) {
+      final FakeRuleRepository repository = pick.counted.repository;
+      final RuleId pickedId = pick.rule.id;
 
-      await counted.repository.updateRule(picked.id, randomRuleDraft(random));
+      await repository.updateRule(pickedId, randomRuleDraft(random));
 
-      for (final Rule other in seeded) {
-        if (other.id != picked.id) {
-          expect(
-            identical(counted.repository.findRule(other.id), other),
-            isTrue,
-          );
+      for (final Rule other in pick.counted.seeded) {
+        if (other.id != pickedId) {
+          expect(identical(repository.findRule(other.id), other), isTrue);
         }
       }
     }
@@ -195,18 +159,16 @@ void main() {
       'listed', () async {
     final Random random = seededRandom(66109);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Rule> seeded = randomSeededRules(random);
-      if (seeded.isEmpty) {
-        continue;
-      }
-      final CountedRules counted = buildCountedRules(random, seeded);
-      final RuleId picked = pickOne(random, seeded).id;
+    for (final SeededRulePick pick in generateSeededRulePicks(random)) {
+      final CountedRules counted = pick.counted;
       final _Switch switchRule = _pickSwitch(random, counted);
 
-      final Rule stored = await switchRule(picked);
+      final Rule stored = await switchRule(pick.rule.id);
 
-      expect(identical(counted.repository.findRule(picked), stored), isTrue);
+      expect(
+        identical(counted.repository.findRule(pick.rule.id), stored),
+        isTrue,
+      );
       expect(counted.repository.listRules(), contains(stored));
     }
   });

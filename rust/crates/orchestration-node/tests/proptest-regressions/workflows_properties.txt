@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 58e67d84b16ef181f17d6252a74a2f6079d810568829e5a1342a7939dc7cd401 # shrinks to values = ["Xtnku", "nejwn", "akssy", "ghwpss-nsci", "rtw-zld"], is_kind_swapped = true

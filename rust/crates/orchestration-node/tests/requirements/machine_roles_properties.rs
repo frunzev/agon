@@ -1,7 +1,5 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
-use orchestration_requirements::feature_model::Scenario;
-use orchestration_requirements::literal_variation::vary_scenario_literals;
 use orchestration_requirements::requirement_files::load_requirement_feature;
 use orchestration_requirements::scenario_running::run_scenario;
 use proptest::prelude::*;
@@ -11,6 +9,7 @@ use crate::machine_roles_steps::{
     MACHINE_ROLES_FEATURE, list_machine_role_steps,
 };
 use crate::machine_roles_world::MachineRolesWorld;
+use crate::scenario_variation::vary_named_scenario;
 
 const PROPERTY_CASES: u32 = 4;
 const MACHINE_NAME_PATTERN: &str = "[a-z]{3,8}-[a-z]{2,4}";
@@ -27,33 +26,15 @@ const SETUP_ROLE_ROWS: [&str; 3] = [
     "The command line sets up a machine with any role (Both)",
 ];
 
-fn find_scenario(scenario_name: &str) -> Result<Scenario, String> {
-    let feature =
-        load_requirement_feature(MACHINE_ROLES_FEATURE).map_err(describe)?;
-    for rule in feature.rules {
-        for scenario in rule.scenarios {
-            if scenario.name == scenario_name {
-                return Ok(scenario);
-            }
-        }
-    }
-    Err(format!(
-        "{MACHINE_ROLES_FEATURE} has no scenario {scenario_name}"
-    ))
-}
-
 fn run_varied_scenario(
     scenario_name: &str,
     literals: &[&str],
     replacements: &[String],
 ) -> Result<(), String> {
-    let mut replacement_map = BTreeMap::new();
-    for (literal, replacement) in literals.iter().zip(replacements) {
-        replacement_map.insert((*literal).to_owned(), replacement.clone());
-    }
-    let scenario = find_scenario(scenario_name)?;
-    let varied = vary_scenario_literals(&scenario, &replacement_map)
-        .map_err(describe)?;
+    let feature =
+        load_requirement_feature(MACHINE_ROLES_FEATURE).map_err(describe)?;
+    let varied =
+        vary_named_scenario(feature, scenario_name, literals, replacements)?;
     let mut world = MachineRolesWorld::default();
     run_scenario(&varied, &list_machine_role_steps(), &mut world)
         .map_err(describe)

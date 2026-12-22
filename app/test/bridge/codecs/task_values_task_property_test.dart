@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/task_values.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/task.dart' show TaskDraft;
 
 import '../../support/random_inputs.dart';
 import '../support/hostile_texts.dart';
@@ -14,13 +15,14 @@ import '../support/random_moments.dart';
 import '../support/random_work_json.dart';
 import '../support/wire_codec_properties.dart';
 import '../support/wire_contract_checks.dart';
+import '../support/wire_encoded_tasks.dart';
 import '../support/wire_json_edits.dart';
 
 const WireCodec _taskCodec = WireCodec(
   typeName: 'task',
   seed: 53300,
   buildJson: randomTaskJson,
-  decode: Task.fromJson,
+  decode: decodeWireEncodedTask,
   requiredFields: <String>{
     'id',
     'title',
@@ -46,17 +48,19 @@ Task _rebuildTask(
   required String details,
   required DateTime createdAt,
 }) {
-  return Task(
+  return Task.fromDraft(
     id: template.id,
-    title: title,
-    details: details,
-    projectId: template.projectId,
-    doer: template.doer,
-    runsOn: template.runsOn,
-    agentPlace: template.agentPlace,
-    skills: skills,
-    usesAutomaticSkills: template.usesAutomaticSkills,
-    approvalPolicy: template.approvalPolicy,
+    draft: TaskDraft(
+      title: title,
+      details: details,
+      projectId: template.projectId,
+      doer: template.doer,
+      runsOn: template.runsOn,
+      agentPlace: template.agentPlace,
+      skills: skills,
+      usesAutomaticSkills: template.usesAutomaticSkills,
+      approvalPolicy: template.approvalPolicy,
+    ),
     schedule: template.schedule,
     status: template.status,
     createdAt: createdAt,
@@ -64,7 +68,7 @@ Task _rebuildTask(
 }
 
 Task _buildTaskWithSkills(Random random, List<SkillId> skills) {
-  final Task template = Task.fromJson(randomTaskJson(random));
+  final Task template = decodeTask(randomTaskJson(random));
   return _rebuildTask(
     template,
     skills: skills,
@@ -94,7 +98,7 @@ void main() {
     final Random random = seededRandom(53320);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Task template = Task.fromJson(randomTaskJson(random));
+      final Task template = decodeTask(randomTaskJson(random));
       final DateTime createdAt = randomPreciseMoment(random);
       final Task task = _rebuildTask(
         template,
@@ -104,7 +108,7 @@ void main() {
         createdAt: createdAt,
       );
 
-      expectUtcMomentText(task.toJson()['created_at'], createdAt);
+      expectUtcMomentText(encodeTask(task)['created_at'], createdAt);
     }
   });
 
@@ -112,7 +116,7 @@ void main() {
     final Random random = seededRandom(53321);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Task template = Task.fromJson(randomTaskJson(random));
+      final Task template = decodeTask(randomTaskJson(random));
       final List<SkillId> skills = <SkillId>[
         _buildSkillId(random),
         _buildSkillId(random),
@@ -126,7 +130,9 @@ void main() {
         createdAt: template.createdAt,
       );
 
-      final Task decodedAgain = Task.fromJson(reencodeAsJsonText(task));
+      final Task decodedAgain = decodeTask(
+        rereadThroughWire(encodeTask(task)),
+      );
 
       expect(decodedAgain.title, task.title);
       expect(decodedAgain.details, task.details);
@@ -146,7 +152,7 @@ void main() {
         writeMomentWithRandomOffset(random, createdAt),
       );
 
-      final Task task = Task.fromJson(wireJson);
+      final Task task = decodeTask(wireJson);
 
       expect(task.createdAt.isUtc, isTrue);
       expect(task.createdAt, equals(createdAt));
@@ -166,7 +172,7 @@ void main() {
         zonelessText,
       );
 
-      expect(() => Task.fromJson(wireJson), throwsFormatException);
+      expect(() => decodeTask(wireJson), throwsFormatException);
     }
   });
 }

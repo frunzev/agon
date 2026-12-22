@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/runner_repository.dart';
 
 import '../../../screens/support/planned_refusal.dart';
@@ -13,7 +12,7 @@ import '../../../screens/support/refusing_work_repositories.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/runner_memberships.dart';
 import '../../node_backed/support/runner_repository_rig.dart';
-import 'contract_step_failures.dart';
+import 'named_step_outcomes.dart';
 
 const String runnerKind = 'runner';
 const int runnerSequenceIterations = 25;
@@ -124,32 +123,11 @@ List<AgentPlace> randomChosenPlaces(Random random) {
 Future<List<RunnerStepOutcome>> runOnRunnerRepositories(
   RunnerContractWorld world,
   RunnerStep step,
-) async {
-  final List<RunnerStepOutcome> outcomes = <RunnerStepOutcome>[];
-  for (final NamedRunnerRepository implementation in world.implementations) {
-    final Object? failure = await findStepFailure(
-      () => step(implementation.repository),
-    );
-    outcomes.add((name: implementation.name, failure: failure));
-  }
-  return outcomes;
+) {
+  return runOnNamedRepositories(world.implementations, step);
 }
 
-void expectSameRunnerOutcome(
-  List<RunnerStepOutcome> outcomes, {
-  required String label,
-}) {
-  final bool isFirstRefused = outcomes.first.failure != null;
-  for (final RunnerStepOutcome outcome in outcomes) {
-    expect(outcome.failure != null, isFirstRefused, reason: '$label $outcome');
-    if (outcome.failure != null) {
-      final bool isExpected =
-          isContractRefusal(outcome.failure) ||
-          outcome.failure is RecordNotFound;
-      expect(isExpected, isTrue, reason: '$label $outcome');
-    }
-  }
-}
+const ExpectSameNamedOutcome expectSameRunnerOutcome = expectSameNamedOutcome;
 
 Future<void> runRandomRunnerStep(
   Random random,

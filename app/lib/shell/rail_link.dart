@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:agent_orchestration/shell/section_link_look.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
@@ -24,18 +25,17 @@ class RailLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isCurrent = selection.isSelected;
-    final Color color = isCurrent ? AppColors.action : AppColors.inkMuted;
+    final SectionLinkLook look = SectionLinkLook.forSelection(selection);
     final TextStyle style = AppTextStyles.body.copyWith(
-      color: color,
-      fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w400,
+      color: look.color,
+      fontWeight: look.fontWeight,
     );
 
     return Semantics(
-      selected: isCurrent,
+      selected: look.isCurrent,
       button: true,
       child: Material(
-        color: isCurrent ? AppColors.actionTint : AppColors.transparent,
+        color: look.isCurrent ? AppColors.actionTint : AppColors.transparent,
         borderRadius: BorderRadius.circular(AppRadii.control),
         child: InkWell(
           onTap: () => onSelected(section),
@@ -51,7 +51,7 @@ class RailLink extends StatelessWidget {
             ),
             child: Row(
               children: <Widget>[
-                AppIcon(section.icon, color: color),
+                AppIcon(section.icon, color: look.color),
                 const SizedBox(width: AppSpacing.space3),
                 Expanded(child: Text(section.label, style: style)),
                 if (pendingCount > 0) CountBadge(pendingCount),

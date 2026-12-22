@@ -15,6 +15,7 @@ import 'package:agent_orchestration/screens/shared/person_step_questions.dart';
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
 import 'support/person_step_question_scenes.dart';
+import 'support/run_page_question_cards.dart';
 
 const String _askedPrefix = 'Asked ';
 const String _waitingText = 'Waiting for your answer';
@@ -38,19 +39,6 @@ List<RunId> _randomRunIds(Random random) {
     for (int index = 0; index < count; index += 1)
       RunId('run ${random.nextInt(5)}'),
   ];
-}
-
-PersonStepCard _buildRunPageCard(
-  QuestionScene scene,
-  OpenPersonStep openStep,
-  Run run,
-) {
-  return scene.questions.buildCardOnRunPage(
-    openStep: openStep,
-    run: run,
-    workflow: findSceneWorkflow(scene, run),
-    now: galleryNow,
-  ) as PersonStepCard;
 }
 
 void main() {
@@ -180,7 +168,7 @@ void main() {
       final Run run = pickOne(random, listQuestionSceneRuns());
       final OpenPersonStep openStep = randomQuestionOn(random, run);
 
-      final PersonStepCard runPageCard = _buildRunPageCard(
+      final PersonStepCard runPageCard = buildRunPageCard(
         scene,
         openStep,
         run,
@@ -211,8 +199,8 @@ void main() {
       final Run run = pickOne(random, listQuestionSceneRuns());
       final OpenPersonStep openStep = randomQuestionOn(random, run);
 
-      final PersonStepCard firstCard = _buildRunPageCard(first, openStep, run);
-      final PersonStepCard secondCard = _buildRunPageCard(
+      final PersonStepCard firstCard = buildRunPageCard(first, openStep, run);
+      final PersonStepCard secondCard = buildRunPageCard(
         second,
         openStep,
         run,
@@ -229,12 +217,8 @@ void main() {
     final Random random = seededRandom(111110);
     final QuestionScene scene = buildGalleryQuestionScene();
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Run run = pickOne(random, listQuestionSceneRuns());
-      final OpenPersonStep openStep = randomQuestionOn(random, run);
-
-      final PersonStepCard card = _buildRunPageCard(scene, openStep, run);
-
+    for (final (run: _, :OpenPersonStep openStep, :PersonStepCard card)
+        in buildRandomRunPageCards(random, scene)) {
       expect(card.openStep, same(openStep));
       expect(
         card.contextLine,
@@ -247,12 +231,8 @@ void main() {
     final Random random = seededRandom(111111);
     final QuestionScene scene = buildGalleryQuestionScene();
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Run run = pickOne(random, listQuestionSceneRuns());
-      final OpenPersonStep openStep = randomQuestionOn(random, run);
-
-      final PersonStepCard card = _buildRunPageCard(scene, openStep, run);
-
+    for (final (:Run run, :OpenPersonStep openStep, :PersonStepCard card)
+        in buildRandomRunPageCards(random, scene)) {
       expect(
         card.incomingResults,
         orderedEquals(
@@ -283,8 +263,8 @@ void main() {
         stepName: first.stepName,
       );
 
-      final PersonStepCard firstCard = _buildRunPageCard(scene, first, run);
-      final PersonStepCard againCard = _buildRunPageCard(scene, again, run);
+      final PersonStepCard firstCard = buildRunPageCard(scene, first, run);
+      final PersonStepCard againCard = buildRunPageCard(scene, again, run);
 
       expect(firstCard.key, isNotNull);
       expect(againCard.key, firstCard.key);

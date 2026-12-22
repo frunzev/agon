@@ -10,6 +10,7 @@ import 'package:agent_orchestration/widgets/page_header.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
+import 'support/random_run_page_openings.dart';
 import 'support/run_page_header_pages.dart';
 
 const RunId _otherRunId = RunId('other-run');
@@ -92,15 +93,7 @@ void main() {
     final Random random = seededRandom(1141304);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RunPageCase page = randomRunPageCase(random);
-
-      await openRunPageInMainWindow(
-        tester,
-        random: random,
-        page: page,
-        routesBelow: randomRoutesBelowRun(random),
-        opener: null,
-      );
+      await openRandomRunPageInMainWindow(tester, random);
 
       expect(tester.takeException(), isNull);
       final BackLinkButton link = tester.widget(_findTasksLink());
@@ -114,9 +107,7 @@ void main() {
     final Random random = seededRandom(1141305);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RunPageCase page = randomRunPageCase(random);
-
-      await openRunPageInRunWindow(tester, page: page);
+      await openRandomRunPageInRunWindow(tester, random);
 
       expect(tester.takeException(), isNull);
       expect(find.byType(RunPageHeader), findsOneWidget);
@@ -130,19 +121,15 @@ void main() {
     final Random random = seededRandom(1141306);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RunPageCase page = randomRunPageCase(random);
-      final AppNavigation navigation = await openRunPageInMainWindow(
+      final OpenedRunPage opened = await openRandomRunPageInMainWindow(
         tester,
-        random: random,
-        page: page,
-        routesBelow: randomRoutesBelowRun(random),
-        opener: null,
+        random,
       );
 
       await _tapTasksLink(tester);
 
       expect(tester.takeException(), isNull);
-      expect(navigation.currentRoute, tasksSectionRoute);
+      expect(opened.navigation.currentRoute, tasksSectionRoute);
       expect(find.byType(RunPageHeader), findsNothing);
     }
   });
@@ -194,19 +181,18 @@ void main() {
     final Random random = seededRandom(1141309);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RunPageCase page = randomRunPageCase(random);
-      final AppNavigation navigation = await openRunPageInMainWindow(
+      final OpenedRunPage opened = await openRandomRunPageInMainWindow(
         tester,
-        random: random,
-        page: page,
-        routesBelow: randomRoutesBelowRun(random),
-        opener: null,
+        random,
       );
 
       await _tapTasksLink(tester);
 
-      expect(navigation.routes, isNot(contains(TaskRunRoute(page.run.id))));
-      expect(navigation.routes.whereType<TaskRunRoute>(), isEmpty);
+      expect(
+        opened.navigation.routes,
+        isNot(contains(TaskRunRoute(opened.page.run.id))),
+      );
+      expect(opened.navigation.routes.whereType<TaskRunRoute>(), isEmpty);
     }
   });
 }

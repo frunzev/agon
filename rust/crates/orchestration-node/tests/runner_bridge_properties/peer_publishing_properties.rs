@@ -4,15 +4,16 @@ use std::time::{Duration, Instant};
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
+use crate::node_runtime_properties::announcement_steps::{
+    PROBLEM_LIMIT, announce_and_list_after, count_publishing,
+    create_account_on, forget_after_announcing, read_listed_own_address,
+    start_with_account, wait_for_problem, wait_ticks,
+};
 use crate::node_runtime_properties::peer_publishing::{
     read_announcement, wait_for_announcement,
 };
 use crate::runner_bridge_properties::damaged_device_records::{
     damaged_account_strategy, start_with_damaged_device_record,
-};
-use crate::runner_bridge_properties::peer_side_steps::{
-    PROBLEM_LIMIT, count_publishing, create_account_on,
-    read_listed_own_address, start_with_account, wait_for_problem, wait_ticks,
 };
 use crate::support::test_device::{TestDevice, fail};
 use crate::support::test_server::TestServer;
@@ -50,11 +51,7 @@ proptest! {
     fn test_is_published_property_a_new_identity_publishes_again(
         _seed in any::<u8>(),
     ) {
-        let (first_server, device) = start_with_account().map_err(fail)?;
-        wait_for_announcement(&device).map_err(fail)?;
-        device
-            .run(&json!({ "command": "forget_this_device" }))
-            .map_err(fail)?;
+        let (first_server, device) = forget_after_announcing().map_err(fail)?;
         let second_server = TestServer::start().map_err(fail)?;
         let first_count = count_publishing(&first_server);
 
@@ -125,13 +122,9 @@ proptest! {
     fn test_peer_side_record_published_property_names_the_listed_address(
         tick_count in 0..MOST_TICKS,
     ) {
-        let (_server, device) = start_with_account().map_err(fail)?;
-        let announced = wait_for_announcement(&device).map_err(fail)?;
-        wait_ticks(tick_count);
+        let listing = announce_and_list_after(tick_count).map_err(fail)?;
 
-        let listed = read_listed_own_address(&device).map_err(fail)?;
-
-        prop_assert_eq!(listed, json!(announced));
+        prop_assert_eq!(listing.listed, json!(listing.announced));
     }
 
     #[test]

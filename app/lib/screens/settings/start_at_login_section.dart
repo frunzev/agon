@@ -3,15 +3,14 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/background/runner_presence.dart';
-import 'package:agent_orchestration/presentation/problem_text.dart';
+import 'package:agent_orchestration/screens/settings/change_progress.dart';
+import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/widgets/forms/switch_field.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
-
-typedef _StartAtLoginChange = Future<void> Function();
 
 const String startAtLoginLabel = 'Start at login';
 const String _sectionTitle = 'This computer';
@@ -29,8 +28,7 @@ class StartAtLoginSection extends StatefulWidget {
 
 class _StartAtLoginSectionState extends State<StartAtLoginSection> {
   bool? _isStartAtLoginChosen;
-  bool _isChanging = false;
-  String? _problem;
+  ChangeProgress _progress = ChangeProgress.idle;
 
   @override
   void initState() {
@@ -45,7 +43,7 @@ class _StartAtLoginSectionState extends State<StartAtLoginSection> {
       return const SizedBox.shrink();
     }
 
-    final String hint = _problem ?? _startAtLoginHint;
+    final String hint = _progress.problem ?? _startAtLoginHint;
     final ListRowData startAtLoginRow = ListRowData(
       main: ListRowMain(
         title: startAtLoginLabel,
@@ -67,7 +65,7 @@ class _StartAtLoginSectionState extends State<StartAtLoginSection> {
   }
 
   ValueChanged<bool>? _chooseSwitchHandler(bool isStartAtLoginChosen) {
-    if (_isChanging) {
+    if (_progress.isChanging) {
       return null;
     }
     if (isStartAtLoginChosen) {
@@ -84,29 +82,16 @@ class _StartAtLoginSectionState extends State<StartAtLoginSection> {
     unawaited(_changeStartAtLogin(widget.runnerPresence.stopStartingAtLogin));
   }
 
-  Future<void> _changeStartAtLogin(_StartAtLoginChange change) async {
-    setState(() {
-      _isChanging = true;
-      _problem = null;
-    });
-
-    try {
-      await change();
-    } on Object catch (problem) {
-      final String? explanation = describeProblemForPeople(problem);
-      if (explanation == null) {
-        rethrow;
-      }
-      if (mounted) {
-        setState(() => _problem = explanation);
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isChanging = false);
-      }
-    }
+  Future<void> _changeStartAtLogin(PersonAction change) async {
+    await trackChangeProgress(change: change, showProgress: _showProgress);
 
     await _readSavedChoice();
+  }
+
+  void _showProgress(ChangeProgress progress) {
+    if (mounted) {
+      setState(() => _progress = progress);
+    }
   }
 
   Future<void> _readSavedChoice() async {

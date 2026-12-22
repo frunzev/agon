@@ -1,0 +1,17 @@
+#!/bin/sh
+agent_program=codex
+
+announce_session() {
+  printf '{"type":"thread.started","thread_id":"thread-%s"}\n' "$$"
+}
+
+say() {
+  item="{\"type\":\"agent_message\",\"text\":\"$1\"}"
+  printf '{"type":"item.completed","item":%s}\n' "$item"
+}
+
+announce_finish() {
+  printf '{"type":"turn.completed","usage":{}}\n'
+}
+
+. "$(dirname "$0")/fake-agent-body.sh"

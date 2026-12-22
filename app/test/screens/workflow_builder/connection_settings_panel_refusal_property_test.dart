@@ -9,18 +9,16 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
-import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/shell/app_section.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/form_finders.dart';
 import '../support/planned_refusal.dart';
 import '../support/refused_action_properties.dart';
-import '../support/refusing_library_action_repositories.dart';
+import '../support/refusing_workflow_apps.dart';
+import 'support/diagram_edge_taps.dart';
 
 const WorkflowId _builtWorkflowId = GalleryWorkflowIds.release;
-const SectionRoute _workflowsRoute = SectionRoute(AppSection.workflows);
 const String _loopOutcome = 'changes';
 const String _typedOutcome = 'ships';
 const int _seededRounds = 2;
@@ -86,50 +84,25 @@ final class _ConnectionPage {
     required AppDependencies gallery,
     required AgentConnection connection,
   }) async {
-    workflowRepository = RefusingWorkflowRepository(
-      stored: gallery.workflowRepository,
-      refusal: refusal,
-    );
-    selected = connection;
-    final AppNavigation navigation = await pumpApp(
+    final RefusingWorkflowApp app = await openRouteWithRefusingWorkflows(
       tester,
       size: size,
-      route: _workflowsRoute,
-      dependencies: replaceRepositories(
-        gallery,
-        workflowRepository: workflowRepository,
-      ),
-    );
-    navigation.openRoute(
-      const WorkflowBuilderRoute(
+      refusal: refusal,
+      gallery: gallery,
+      route: const WorkflowBuilderRoute(
         _builtWorkflowId,
         opening: BuilderOpening.forEditing,
       ),
     );
-    await pumpFrames(tester);
+    workflowRepository = app.workflowRepository;
+    selected = connection;
     await tapButtonLabelled(tester, fitLabel);
-    await _tapShownConnection(tester);
+    await tapDiagramEdgeLabel(
+      tester,
+      workflow: workflowRepository.findWorkflow(_builtWorkflowId),
+      connection: selected,
+    );
     expect(find.text(connectionPanelTitle), findsOneWidget);
-  }
-
-  Future<void> _tapShownConnection(WidgetTester tester) async {
-    final Workflow workflow = workflowRepository.findWorkflow(
-      _builtWorkflowId,
-    );
-    final List<DiagramEdge> edges = describeDiagramEdges(
-      agents: workflow.agents,
-      connections: workflow.connections,
-      selected: null,
-      drawnLoop: null,
-    );
-    final DiagramEdge edge = edges.firstWhere(
-      (DiagramEdge candidate) => candidate.connection.joinsSameSteps(selected),
-    );
-    final RenderBox diagram = tester.renderObject<RenderBox>(
-      find.byType(WorkflowDiagram),
-    );
-    await tester.tapAt(diagram.localToGlobal(findLabelCentre(edge.route)));
-    await pumpFrames(tester);
   }
 
   AgentConnection? findStoredSelection() {

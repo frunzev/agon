@@ -12,50 +12,28 @@ import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
 import 'support/notification_counter.dart';
 import 'support/refusals.dart';
+import 'support/held_workflows.dart';
 import 'support/workflow_inputs.dart';
 
 bool _isArgumentRefusal(Object error) => error is PeopleFacingRefusal;
-
-Workflow _signedSeed(Random random, int index) {
-  return randomValidWorkflow(
-    random,
-    index: index,
-    signature: buildSampleSignature(),
-  );
-}
-
-FakeWorkflowRepository _buildWith(List<Workflow> workflows) {
-  return buildWorkflowRepository(
-    workflows: workflows,
-    changes: const <WorkflowChange>[],
-  );
-}
 
 void main() {
   test('test_refuse_upload_problem_property_create_and_save_agree', () async {
     final Random random = seededRandom(68410);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow stored = randomValidWorkflow(
-        random,
-        index: i,
-        signature: null,
-      );
-      final FakeWorkflowRepository repository = buildWorkflowRepository(
-        workflows: <Workflow>[stored],
-        changes: const <WorkflowChange>[],
-      );
+      final HeldWorkflow held = holdRandomUnsignedWorkflow(random, i);
       final Workflow candidate = random.nextBool()
-          ? breakWorkflow(random, stored)
-          : addBlankStep(stored);
+          ? breakWorkflow(random, held.workflow)
+          : addBlankStep(held.workflow);
       final bool shouldRefuse = describeUploadProblem(candidate) != null;
 
       final bool createRefused = await isRefused(
-        () => repository.createWorkflow(candidate),
+        () => held.repository.createWorkflow(candidate),
         isRefusal: _isArgumentRefusal,
       );
       final bool saveRefused = await isRefused(
-        () => repository.saveWorkflow(candidate),
+        () => held.repository.saveWorkflow(candidate),
         isRefusal: _isArgumentRefusal,
       );
 
@@ -68,25 +46,17 @@ void main() {
     final Random random = seededRandom(68411);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow valid = randomValidWorkflow(
-        random,
-        index: i,
-        signature: null,
-      );
-      final FakeWorkflowRepository repository = buildWorkflowRepository(
-        workflows: <Workflow>[valid],
-        changes: const <WorkflowChange>[],
-      );
-      final Workflow renamed = valid.withName(
+      final HeldWorkflow held = holdRandomUnsignedWorkflow(random, i);
+      final Workflow renamed = held.workflow.withName(
         pickOne(random, brokenWorkflowNames),
       );
 
       await expectLater(
-        repository.saveWorkflow(renamed),
+        held.repository.saveWorkflow(renamed),
         throwsPeopleFacingRefusal,
       );
       await expectLater(
-        repository.createWorkflow(renamed),
+        held.repository.createWorkflow(renamed),
         throwsPeopleFacingRefusal,
       );
     }
@@ -116,16 +86,15 @@ void main() {
     final Random random = seededRandom(68413);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow seed = _signedSeed(random, i);
-      final FakeWorkflowRepository repository = _buildWith(<Workflow>[seed]);
+      final HeldWorkflow held = holdRandomSignedWorkflow(random, i);
 
-      final Workflow stored = await repository.changeWorkflow(
-        seed.id,
+      final Workflow stored = await held.repository.changeWorkflow(
+        held.workflow.id,
         'Add tests',
         AgentKind.codex,
       );
 
-      expect(repository.listWorkflows().single, same(stored));
+      expect(held.repository.listWorkflows().single, same(stored));
     }
   });
 
@@ -133,18 +102,17 @@ void main() {
     final Random random = seededRandom(68414);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow seed = _signedSeed(random, i);
-      final FakeWorkflowRepository repository = _buildWith(<Workflow>[seed]);
+      final HeldWorkflow held = holdRandomSignedWorkflow(random, i);
       final NotificationCounter notifications = NotificationCounter();
-      repository.addListener(notifications.record);
+      held.repository.addListener(notifications.record);
 
       await expectLater(
-        repository.saveWorkflow(breakWorkflow(random, seed)),
+        held.repository.saveWorkflow(breakWorkflow(random, held.workflow)),
         throwsPeopleFacingRefusal,
       );
 
-      expect(repository.listWorkflows().single, same(seed));
-      expect(repository.findPendingChange(seed.id), isNull);
+      expect(held.repository.listWorkflows().single, same(held.workflow));
+      expect(held.repository.findPendingChange(held.workflow.id), isNull);
       expect(notifications.count, 0);
     }
   });
@@ -153,8 +121,9 @@ void main() {
     final Random random = seededRandom(68415);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow seed = addBlankStep(_signedSeed(random, i));
-      final FakeWorkflowRepository repository = _buildWith(<Workflow>[seed]);
+      final Workflow seed = addBlankStep(randomSignedWorkflow(random, i));
+      final FakeWorkflowRepository repository =
+          buildUnchangedWorkflowRepository(<Workflow>[seed]);
 
       await repository.saveWorkflow(addBlankStep(seed));
       await repository.changeWorkflow(seed.id, 'More', AgentKind.geminiCli);
@@ -168,19 +137,22 @@ void main() {
     final Random random = seededRandom(68416);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow seed = _signedSeed(random, i);
-      final FakeWorkflowRepository repository = _buildWith(<Workflow>[seed]);
-      await repository.saveWorkflow(addBlankStep(seed));
-      final WorkflowChange? first = repository.findPendingChange(seed.id);
+      final HeldWorkflow held = holdRandomSignedWorkflow(random, i);
+      await held.repository.saveWorkflow(addBlankStep(held.workflow));
+      final WorkflowChange? first = held.repository.findPendingChange(
+        held.workflow.id,
+      );
       final int editCount = 1 + random.nextInt(3);
 
       for (int edit = 0; edit < editCount; edit += 1) {
-        final Workflow current = repository.findWorkflow(seed.id);
-        await repository.saveWorkflow(addBlankStep(current));
+        final Workflow current = held.repository.findWorkflow(
+          held.workflow.id,
+        );
+        await held.repository.saveWorkflow(addBlankStep(current));
       }
 
       expect(first, isNotNull);
-      expect(repository.findPendingChange(seed.id), same(first));
+      expect(held.repository.findPendingChange(held.workflow.id), same(first));
     }
   });
 
@@ -188,15 +160,16 @@ void main() {
     final Random random = seededRandom(68417);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow seed = _signedSeed(random, i);
-      final FakeWorkflowRepository repository = _buildWith(<Workflow>[seed]);
+      final HeldWorkflow held = holdRandomSignedWorkflow(random, i);
 
-      await repository.saveWorkflow(addBlankStep(seed));
+      await held.repository.saveWorkflow(addBlankStep(held.workflow));
 
-      final WorkflowChange? change = repository.findPendingChange(seed.id);
+      final WorkflowChange? change = held.repository.findPendingChange(
+        held.workflow.id,
+      );
       expect(change?.changedBy, GalleryDeviceIds.airLaptop);
       expect(change?.changedAt, galleryNow);
-      expect(change?.signedDocument, seed.signature?.signedDocument);
+      expect(change?.signedDocument, held.workflow.signature?.signedDocument);
     }
   });
 
@@ -204,17 +177,16 @@ void main() {
     final Random random = seededRandom(68418);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow seed = randomValidWorkflow(
-        random,
-        index: i,
-        signature: null,
+      final HeldWorkflow held = holdRandomUnsignedWorkflow(random, i);
+
+      await held.repository.saveWorkflow(addBlankStep(held.workflow));
+      await held.repository.changeWorkflow(
+        held.workflow.id,
+        'More',
+        AgentKind.claudeCode,
       );
-      final FakeWorkflowRepository repository = _buildWith(<Workflow>[seed]);
 
-      await repository.saveWorkflow(addBlankStep(seed));
-      await repository.changeWorkflow(seed.id, 'More', AgentKind.claudeCode);
-
-      expect(repository.findPendingChange(seed.id), isNull);
+      expect(held.repository.findPendingChange(held.workflow.id), isNull);
     }
   });
 }

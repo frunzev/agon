@@ -31,6 +31,27 @@ Future<void> _leaveForm(WidgetTester tester, Random random) async {
   await pumpFrames(tester);
 }
 
+typedef _OpenedRuleEdit = ({Rule rule, FormLeavingScene scene});
+
+Future<_OpenedRuleEdit> _openRandomRuleEdit(
+  WidgetTester tester,
+  Random random,
+) async {
+  final List<Rule> rules = buildGalleryDependencies().ruleRepository
+      .listRules();
+  final Rule rule = pickOne(random, rules);
+  final FormLeavingScene scene = await openFormInApp(
+    tester,
+    random: random,
+    routes: <AppRoute>[
+      _rulesRoute,
+      RuleDetailRoute(rule.id),
+      EditRuleRoute(rule.id),
+    ],
+  );
+  return (rule: rule, scene: scene);
+}
+
 void main() {
   testWidgets('test_rule_form_screen_build_property_a_new_rule_form_leaves_'
       'to_the_rules_list_its_back_link_names', (WidgetTester tester) async {
@@ -58,17 +79,9 @@ void main() {
     final Random random = seededRandom(5310602);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Rule> rules = buildGalleryDependencies().ruleRepository
-          .listRules();
-      final Rule rule = pickOne(random, rules);
-      final FormLeavingScene scene = await openFormInApp(
+      final (:Rule rule, :FormLeavingScene scene) = await _openRandomRuleEdit(
         tester,
-        random: random,
-        routes: <AppRoute>[
-          _rulesRoute,
-          RuleDetailRoute(rule.id),
-          EditRuleRoute(rule.id),
-        ],
+        random,
       );
       final String backLabel = readBackLinkLabel(tester);
 
@@ -143,17 +156,9 @@ void main() {
     final Random random = seededRandom(5310605);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Rule> rules = buildGalleryDependencies().ruleRepository
-          .listRules();
-      final Rule rule = pickOne(random, rules);
-      final FormLeavingScene scene = await openFormInApp(
+      final (:Rule rule, :FormLeavingScene scene) = await _openRandomRuleEdit(
         tester,
-        random: random,
-        routes: <AppRoute>[
-          _rulesRoute,
-          RuleDetailRoute(rule.id),
-          EditRuleRoute(rule.id),
-        ],
+        random,
       );
       final String details = 'Edited $i';
       await enterFieldText(tester, label: ruleDetailsLabel, text: details);

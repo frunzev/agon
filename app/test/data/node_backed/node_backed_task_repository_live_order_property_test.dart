@@ -3,28 +3,23 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/bridge/codecs/device_values.dart' as node;
-import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
-import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 
 import '../../bridge/support/node_wire_names.dart';
 import '../../bridge/support/random_run_json.dart';
 import '../../support/random_inputs.dart';
 import 'support/held_next_reply_transport.dart';
-import 'support/node_backed_harness.dart';
+import 'support/held_reply_task_repositories.dart';
+import 'support/instant_polling_repositories.dart';
 import 'support/simulated_work_node.dart';
 import 'support/task_repository_rig.dart';
 
 const int _iterations = 20;
 const int _largestLiveLineCount = 5;
-const int _waitLimit = 400;
-const Duration _waitStep = Duration(milliseconds: 1);
 const String _showRunCommand = 'show_run';
 const String _watchRunCommand = 'watch_run';
 const String _finishedRunStatus = 'done';
@@ -51,26 +46,18 @@ Future<_LiveRig> _openLiveRig(
   final HeldNextReplyTransport transport = HeldNextReplyTransport(
     answer: simulated.answer,
   );
-  final NodeCommandChannel channel = NodeCommandChannel(transport: transport);
-  final WorkspaceRepository workspaces = buildSingleWorkspaceRepository();
-  final NodeBackedJobRepository jobs = NodeBackedJobRepository(
-    channel: channel,
-    workspaceRepository: workspaces,
-    clock: FixedClock(taskRigMoment),
-  );
-  final NodeBackedTaskRepository tasks = buildRigTaskRepository(
-    channel: channel,
-    workspaces: workspaces,
-    jobs: jobs,
-    livePollInterval: livePollInterval,
-  );
-  await jobs.load();
-  await tasks.load();
+  final HeldReplyTaskRepositories repositories =
+      buildHeldReplyTaskRepositories(
+        transport: transport,
+        livePollInterval: livePollInterval,
+      );
+  await repositories.jobs.load();
+  await repositories.tasks.load();
   return (
     node: simulated,
     transport: transport,
-    jobs: jobs,
-    tasks: tasks,
+    jobs: repositories.jobs,
+    tasks: repositories.tasks,
     taskId: taskId,
     runId: RunId(runId),
   );
@@ -87,22 +74,6 @@ bool _showsLine(_LiveRig rig, String text) {
   return run.log.any((LogLine line) => line.text == text);
 }
 
-Future<void> _waitUntil(bool Function() isReached) async {
-  for (int i = 0; i < _waitLimit; i += 1) {
-    if (isReached()) {
-      return;
-    }
-    await Future<void>.delayed(_waitStep);
-  }
-  fail('the live polling did not reach the expected point in time');
-}
-
-Future<void> _settle() async {
-  for (int i = 0; i < 5; i += 1) {
-    await Future<void>.delayed(_waitStep);
-  }
-}
-
 void _closeLiveRig(_LiveRig rig) {
   rig.tasks.dispose();
   rig.jobs.dispose();
@@ -112,7 +83,7 @@ RunnerLink _mapLinkWireName(String wireName) {
   final node.RunnerLink link = node.RunnerLink.values.firstWhere(
     (node.RunnerLink candidate) => candidate.wireName == wireName,
   );
-  return mapRunnerLinkFromNode(link);
+  return link;
 }
 
 ({String older, String newer}) _pickTwoLinks(Random random) {
@@ -130,7 +101,7 @@ Future<void> _holdShowRunThenPoll(Random random, _LiveRig rig) async {
   ];
 
   rig.tasks.watchRun(rig.runId);
-  await _waitUntil(() => _showsLine(rig, liveText));
+  await waitUntilLivePollingReaches(() => _showsLine(rig, liveText));
   rig.transport.releaseHeldReply();
   await refreshing;
 
@@ -148,7 +119,7 @@ Future<void> _holdPollThenShowRun(Random random, _LiveRig rig) async {
 
   await rig.tasks.refreshRun(rig.runId);
   rig.transport.releaseHeldReply();
-  await _settle();
+  await settleLivePolling();
 
   final RunnerLink shown = rig.tasks.findRun(rig.runId).link;
   expect(shown, _mapLinkWireName(links.newer));
@@ -201,7 +172,7 @@ void main() {
 
       await rig.tasks.deleteTask(TaskId(rig.taskId));
       rig.transport.releaseHeldReply();
-      await _settle();
+      await settleLivePolling();
 
       expect(
         () => rig.tasks.findRun(rig.runId),
@@ -231,7 +202,7 @@ void main() {
         rig.node.liveEvents[rig.runId.value] = <Map<String, Object?>>[
           _buildLiveLine(random, text),
         ];
-        await _waitUntil(() => _showsLine(rig, text));
+        await waitUntilLivePollingReaches(() => _showsLine(rig, text));
       }
 
       for (final String text in texts) {
@@ -279,7 +250,7 @@ void main() {
 
       rig.tasks.stopWatchingRun(rig.runId);
       rig.transport.releaseHeldReply();
-      await _settle();
+      await settleLivePolling();
 
       expect(rig.tasks.findRun(rig.runId), same(before));
       expect(_showsLine(rig, liveText), isFalse);

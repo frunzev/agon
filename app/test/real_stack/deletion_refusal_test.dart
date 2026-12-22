@@ -1,33 +1,27 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/bridge/codecs/approval_values.dart'
-    as node;
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart' as node;
-import 'package:agent_orchestration/bridge/codecs/device_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/task_values.dart' as node;
-import 'package:agent_orchestration/bridge/codecs/workflow_values.dart'
-    as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/commands/task_commands.dart'
     as node;
-import 'package:agent_orchestration/bridge/node/runner_settings.dart' as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 
 import 'support/real_stack.dart';
 import 'support/stack_catalog.dart';
+import 'support/stack_later_tasks.dart';
 import 'support/stack_navigation.dart';
+import 'support/stack_site_projects.dart';
 import 'support/stack_waiting.dart';
 
-const String _projectName = 'site';
-const String _repositoryAddress = 'github.com/example/site';
 const String _taskTitle = 'Tidy the readme';
-const String _confirmationTitle = 'Delete $_projectName?';
+const String _confirmationTitle = 'Delete $siteProjectName?';
 const String _refusalTitle = 'Delete project did not work';
 const String _refusalReason =
-    'a task in project $_projectName is running; cancel its run first';
+    'a task in project $siteProjectName is running; cancel its run first';
 const String _serverAnswerPrefix = 'the app server answered';
 
 Future<void> _startTaskWithoutRunner(
@@ -35,22 +29,16 @@ Future<void> _startTaskWithoutRunner(
   required RealStack stack,
   required ProjectId projectId,
 }) async {
-  final node.CreateTaskCommand command = node.CreateTaskCommand(
-    task: node.TaskArguments(
-      workspaceId: stack.homeWorkspaceId,
-      projectId: projectId,
-      title: _taskTitle,
-      details: '',
-      doer: const node.OneAgent(agent: node.AgentKind.claudeCode),
-      runsOn: const node.AnyFreeRunner(),
-      agentPlace: node.AgentPlace.localProcess,
-      skills: const <SkillId>[],
-      usesAutomaticSkills: true,
-      approvalPolicy: node.ApprovalPolicy.askBeforeRiskyActions,
-    ),
-    start: node.TaskStart.now,
+  final node.Task created = await createTaskForLater(
+    tester,
+    stack: stack,
+    projectId: projectId,
+    title: _taskTitle,
   );
-  await askNode(tester, () => stack.channel.execute(command));
+  final node.StartTaskCommand start = node.StartTaskCommand(
+    taskId: created.id,
+  );
+  await askNode(tester, () => stack.channel.execute(start));
 }
 
 void main() {
@@ -59,13 +47,9 @@ void main() {
   testWidgets(
     'test_review_deletion_property_node_refusal_keeps_the_project_page',
     (WidgetTester tester) async {
-      final RealStack stack = await RealStack.openWithAccount(tester);
-      final node.Project project = await createProjectOnNode(
-        tester,
-        stack: stack,
-        projectName: _projectName,
-        repositoryAddress: _repositoryAddress,
-      );
+      final StackWithProject opened = await openStackWithSiteProject(tester);
+      final RealStack stack = opened.stack;
+      final node.Project project = opened.project;
       await _startTaskWithoutRunner(
         tester,
         stack: stack,
@@ -74,8 +58,8 @@ void main() {
       await openRailSection(tester, label: 'Projects', pageTitle: 'Projects');
       await tapAndWait(
         tester,
-        find.text(_projectName),
-        expected: findPageTitle(_projectName),
+        find.text(siteProjectName),
+        expected: findPageTitle(siteProjectName),
       );
 
       await tapAndWait(
@@ -98,7 +82,7 @@ void main() {
         find.widgetWithText(AppButton, 'Keep project').last,
       );
       await waitUntilGone(tester, find.text(_refusalTitle));
-      expect(findPageTitle(_projectName), findsOneWidget);
+      expect(findPageTitle(siteProjectName), findsOneWidget);
       final List<node.ProjectView> projects = await listHomeProjects(
         tester,
         stack: stack,

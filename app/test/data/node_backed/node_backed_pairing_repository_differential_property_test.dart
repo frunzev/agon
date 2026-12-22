@@ -3,16 +3,15 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_pairing.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 
 import '../../support/random_inputs.dart';
 import '../fakes/support/pairing_inputs.dart';
+import '../repository/support/pairing_contract_rigs.dart';
 import 'support/node_backed_pairing_rig.dart';
 import 'support/pairing_repository_harness.dart';
+import 'support/requested_pairing_twins.dart';
 
 const String _typePrefix = 'test_node_backed_pairing_repository';
 const int _sequenceIterations = 12;
@@ -28,27 +27,6 @@ const String _noCodeOutcome = 'StateError: $noShowingPairingCode';
 enum _Step { start, cancel, approve, reject, advance, awaitRequest }
 
 typedef _Observation = ({bool isLive, bool hasRequest});
-
-FakePairingRepository _buildFake({
-  required MovableClock clock,
-  required PairingSession? session,
-  required PairingRequest? request,
-}) {
-  final FakeDeviceRepository devices = FakeDeviceRepository(
-    devices: galleryDevices,
-    currentDeviceId: GalleryDeviceIds.airLaptop,
-    peerAddressProblem: null,
-    gitlessFolderPaths: const <String>{},
-  );
-  return FakePairingRepository(
-    session: session,
-    request: request,
-    clock: clock,
-    deviceRepository: devices,
-    joinOutcome: galleryPairingOutcome,
-    startedPairingRendezvousProblem: null,
-  );
-}
 
 Future<Object?> _runStep(PairingRepository repository, _Step step) {
   return switch (step) {
@@ -150,6 +128,14 @@ Future<void> _moveTime(Random random, MovableClock clock) async {
   await waitForPolls(2);
 }
 
+Future<_Step> _pickStepMovingTime(Random random, MovableClock clock) async {
+  final _Step step = pickOne(random, _Step.values);
+  if (step == _Step.advance) {
+    await _moveTime(random, clock);
+  }
+  return step;
+}
+
 void main() {
   test('${_typePrefix}_start_pairing_property_agrees_with_the_fake_over_'
       'random_steps', () async {
@@ -157,7 +143,7 @@ void main() {
 
     for (int i = 0; i < _sequenceIterations; i += 1) {
       final PairingRig rig = buildPairingRig(pollsBeforeJoin: _neverJoins);
-      final FakePairingRepository fake = _buildFake(
+      final FakePairingRepository fake = buildContractFakePairing(
         clock: rig.clock,
         session: null,
         request: null,
@@ -165,10 +151,7 @@ void main() {
       final int stepCount = 1 + random.nextInt(_longestSequence);
 
       for (int index = 0; index < stepCount; index += 1) {
-        final _Step step = pickOne(random, _Step.values);
-        if (step == _Step.advance) {
-          await _moveTime(random, rig.clock);
-        }
+        final _Step step = await _pickStepMovingTime(random, rig.clock);
         final String nodeOutcome = await _describeOutcome(
           rig.repository,
           step,
@@ -179,7 +162,6 @@ void main() {
         expect(_observe(rig.repository), _observe(fake), reason: '$step');
         final PairingSession? nodeSession = rig.repository.findActiveSession();
         final PairingSession? fakeSession = fake.findActiveSession();
-        expect(nodeSession?.createdAt, fakeSession?.createdAt);
         expect(nodeSession?.expiresAt, fakeSession?.expiresAt);
       }
       rig.dispose();
@@ -199,10 +181,7 @@ void main() {
       bool isCodeShown = false;
 
       for (int index = 0; index < stepCount; index += 1) {
-        final _Step step = pickOne(random, _Step.values);
-        if (step == _Step.advance) {
-          await _moveTime(random, rig.clock);
-        }
+        final _Step step = await _pickStepMovingTime(random, rig.clock);
         final _Observation before = _observe(rig.repository);
         if (step == _Step.awaitRequest && before.isLive) {
           await waitUntil(() => rig.repository.findPendingRequest() != null);
@@ -243,13 +222,12 @@ void main() {
     final Random random = seededRandom(78703);
 
     for (int i = 0; i < _sequenceIterations * 2; i += 1) {
-      final PairingRig rig = buildPairingRig(pollsBeforeJoin: 0);
-      await startAndWaitForRequest(rig);
-      final PairingSession session = rig.repository.findActiveSession()!;
-      final FakePairingRepository fake = _buildFake(
-        clock: rig.clock,
-        session: session,
-        request: randomPairingRequest(random),
+      final (
+        :PairingRig rig,
+        :PairingSession session,
+        :FakePairingRepository fake,
+      ) = await openRequestedPairingTwins(
+        random,
       );
       final int secondsFromExpiry =
           random.nextInt(_largestSecondsFromExpiry * 2) -

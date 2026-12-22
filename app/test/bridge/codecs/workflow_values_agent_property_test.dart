@@ -12,6 +12,7 @@ import '../support/node_json_primitives.dart';
 import '../support/random_work_json.dart';
 import '../support/wire_codec_properties.dart';
 import '../support/wire_contract_checks.dart';
+import '../support/wire_encoded_workflows.dart';
 import '../support/wire_json_edits.dart';
 
 const String _stepKindField = 'step_kind';
@@ -38,7 +39,7 @@ const WireCodec _workflowCodec = WireCodec(
   typeName: 'workflow',
   seed: 53700,
   buildJson: randomWorkflowJson,
-  decode: Workflow.fromJson,
+  decode: decodeWireEncodedWorkflow,
   requiredFields: <String>{
     'id',
     'name',
@@ -52,7 +53,7 @@ const WireCodec _workflowCodec = WireCodec(
 SkillId _buildSkillId(Random random) => SkillId(randomUuidText(random));
 
 WorkflowAgent _buildAgent(Random random) {
-  return WorkflowAgent.fromJson(randomWorkflowAgentJson(random));
+  return decodeWorkflowAgent(randomWorkflowAgentJson(random));
 }
 
 WorkflowAgent _buildAgentWithSkills(Random random, List<SkillId> skills) {
@@ -74,7 +75,7 @@ WorkflowAgent _buildAgentWithSkills(Random random, List<SkillId> skills) {
 List<SkillId> _readSkills(WorkflowAgent agent) => agent.skills;
 
 AgentConnection _buildConnection(Random random) {
-  return AgentConnection.fromJson(randomAgentConnectionJson(random));
+  return decodeAgentConnection(randomAgentConnectionJson(random));
 }
 
 Workflow _buildWorkflow(
@@ -82,7 +83,7 @@ Workflow _buildWorkflow(
   required List<WorkflowAgent> agents,
   required List<AgentConnection> connections,
 }) {
-  final Workflow template = Workflow.fromJson(randomWorkflowJson(random));
+  final Workflow template = decodeWorkflow(randomWorkflowJson(random));
   return Workflow(
     id: template.id,
     name: template.name,
@@ -170,13 +171,10 @@ void main() {
           );
 
           expect(
-            () => WorkflowAgent.fromJson(shortenedJson),
+            () => decodeWorkflowAgent(shortenedJson),
             throwsFormatException,
           );
-          expect(
-            () => WorkflowAgent.fromJson(nulledJson),
-            throwsFormatException,
-          );
+          expect(() => decodeWorkflowAgent(nulledJson), throwsFormatException);
         }
       }
     },
@@ -201,9 +199,12 @@ void main() {
         expectedJson[_stepKindField] = StepKind.agent.wireName;
       }
 
-      final WorkflowAgent agent = WorkflowAgent.fromJson(shortenedJson);
+      final WorkflowAgent agent = decodeWorkflowAgent(shortenedJson);
 
-      expect(reencodeAsJsonText(agent), equals(expectedJson));
+      expect(
+        rereadThroughWire(encodeWorkflowAgent(agent)),
+        equals(expectedJson),
+      );
     }
   });
 
@@ -214,9 +215,9 @@ void main() {
       final JsonObject wireJson = randomWorkflowAgentJson(random);
       final JsonObject widenedJson = addUnknownWireFields(random, wireJson);
 
-      final WorkflowAgent agent = WorkflowAgent.fromJson(widenedJson);
+      final WorkflowAgent agent = decodeWorkflowAgent(widenedJson);
 
-      expect(reencodeAsJsonText(agent), equals(wireJson));
+      expect(rereadThroughWire(encodeWorkflowAgent(agent)), equals(wireJson));
     }
   });
 
@@ -231,7 +232,7 @@ void main() {
         expectWrongKindValuesAreRejected(
           random,
           wireJson,
-          WorkflowAgent.fromJson,
+          decodeWireEncodedWorkflowAgent,
         );
       }
     },
@@ -244,12 +245,12 @@ void main() {
 
       for (int i = 0; i < propertyIterations; i += 1) {
         final WorkflowAgent agent = _buildAgent(random);
-        final JsonObject encoded = agent.toJson();
+        final JsonObject encoded = encodeWorkflowAgent(agent);
 
-        final WorkflowAgent decodedAgain = WorkflowAgent.fromJson(encoded);
+        final WorkflowAgent decodedAgain = decodeWorkflowAgent(encoded);
 
-        expect(reencodeAsJsonText(agent), equals(encoded));
-        expect(decodedAgain.toJson(), equals(encoded));
+        expect(rereadThroughWire(encodeWorkflowAgent(agent)), equals(encoded));
+        expect(encodeWorkflowAgent(decodedAgain), equals(encoded));
       }
     },
   );
@@ -260,9 +261,9 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject wireJson = randomWorkflowAgentJson(random);
 
-      final WorkflowAgent agent = WorkflowAgent.fromJson(wireJson);
+      final WorkflowAgent agent = decodeWorkflowAgent(wireJson);
 
-      expect(reencodeAsJsonText(agent), equals(wireJson));
+      expect(rereadThroughWire(encodeWorkflowAgent(agent)), equals(wireJson));
     }
   });
 
@@ -278,7 +279,9 @@ void main() {
         requiredJson = removeWireField(requiredJson, field);
       }
 
-      final JsonObject encoded = WorkflowAgent.fromJson(requiredJson).toJson();
+      final JsonObject encoded = encodeWorkflowAgent(
+        decodeWorkflowAgent(requiredJson),
+      );
 
       expect(encoded.keys.toSet(), equals(_everyAgentField));
       expect(encoded[_stepKindField], StepKind.agent.wireName);

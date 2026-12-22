@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/rules/schedule_rules.dart';
 import '../../bridge/support/random_moments.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_schedules.dart';
+import '../../support/sample_records.dart';
 import 'schedule_rules_test.dart' show schedulePeriod;
 import 'support/local_clock_changes.dart';
 
@@ -29,6 +30,15 @@ DateTime _randomUtcMomentOnLastDayOfMonth(Random random) {
   final int secondsBeforeMonthEnd =
       1 + random.nextInt(Duration.secondsPerHour * _lateHoursOfTheDay);
   return nextMonthStart.subtract(Duration(seconds: secondsBeforeMonthEnd));
+}
+
+typedef _NextRun = ({DateTime moment, DateTime nextRun});
+
+_NextRun _findNextRunAfterRandomMoment(Random random) {
+  final Schedule schedule = randomSchedule(random);
+  final DateTime moment = randomPreciseMoment(random);
+  final DateTime nextRun = findNextRunAfter(schedule, moment);
+  return (moment: moment, nextRun: nextRun);
 }
 
 void main() {
@@ -96,10 +106,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final Weekday on = pickOne(random, Weekday.values);
-      final ScheduleTime at = ScheduleTime(
-        hour: random.nextInt(Duration.hoursPerDay),
-        minute: random.nextInt(Duration.minutesPerHour),
-      );
+      final ScheduleTime at = randomScheduleTime(random);
       final DateTime moment = randomPreciseUtcMoment(random);
 
       final DateTime nextRun = findNextRunAfter(
@@ -119,10 +126,7 @@ void main() {
     final Random random = seededRandom(88105);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScheduleTime at = ScheduleTime(
-        hour: random.nextInt(Duration.hoursPerDay),
-        minute: random.nextInt(Duration.minutesPerHour),
-      );
+      final ScheduleTime at = randomScheduleTime(random);
       final DateTime moment = randomPreciseUtcMoment(random);
       final DateTime today = DateTime.utc(
         moment.year,
@@ -171,12 +175,9 @@ void main() {
     final Random random = seededRandom(88107);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Schedule schedule = randomSchedule(random);
-      final DateTime moment = randomPreciseMoment(random);
+      final _NextRun run = _findNextRunAfterRandomMoment(random);
 
-      final DateTime nextRun = findNextRunAfter(schedule, moment);
-
-      expect(nextRun.isUtc, moment.isUtc);
+      expect(run.nextRun.isUtc, run.moment.isUtc);
     }
   });
 
@@ -184,14 +185,11 @@ void main() {
     final Random random = seededRandom(88108);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Schedule schedule = randomSchedule(random);
-      final DateTime moment = randomPreciseMoment(random);
+      final _NextRun run = _findNextRunAfterRandomMoment(random);
 
-      final DateTime nextRun = findNextRunAfter(schedule, moment);
-
-      expect(nextRun.second, 0);
-      expect(nextRun.millisecond, 0);
-      expect(nextRun.microsecond, 0);
+      expect(run.nextRun.second, 0);
+      expect(run.nextRun.millisecond, 0);
+      expect(run.nextRun.microsecond, 0);
     }
   });
 }

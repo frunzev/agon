@@ -1,6 +1,7 @@
 mod clone_address_properties;
 mod clone_record_properties;
 mod codex_patch_failure_properties;
+mod container_environment;
 mod cover_placeholder_properties;
 mod hostile_mounts;
 mod reference_screen;

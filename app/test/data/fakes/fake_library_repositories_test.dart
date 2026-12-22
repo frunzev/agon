@@ -34,14 +34,18 @@ SkillDraft randomSkillDraft(Random random) {
   );
 }
 
+FakeSkillRepository _buildGallerySkillRepository() {
+  return FakeSkillRepository(
+    skills: gallerySkills,
+    clock: FixedClock(galleryNow),
+    workspaceRepository: buildAcmeWorkspaceRepository(),
+  );
+}
+
 void main() {
   test('test_list_skills_property_names_stay_unique', () async {
     final Random random = seededRandom(701);
-    final FakeSkillRepository repository = FakeSkillRepository(
-      skills: gallerySkills,
-      clock: FixedClock(galleryNow),
-      workspaceRepository: buildAcmeWorkspaceRepository(),
-    );
+    final FakeSkillRepository repository = _buildGallerySkillRepository();
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final SkillDraft draft = randomSkillDraft(random);
@@ -63,11 +67,7 @@ void main() {
 
   test('test_find_skill_property_finds_every_seeded_skill', () {
     final Random random = seededRandom(702);
-    final FakeSkillRepository repository = FakeSkillRepository(
-      skills: gallerySkills,
-      clock: FixedClock(galleryNow),
-      workspaceRepository: buildAcmeWorkspaceRepository(),
-    );
+    final FakeSkillRepository repository = _buildGallerySkillRepository();
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final Skill skill = pickOne(random, gallerySkills);
@@ -81,11 +81,7 @@ void main() {
 
   test('test_create_skill_property_created_source', () async {
     final Random random = seededRandom(703);
-    final FakeSkillRepository repository = FakeSkillRepository(
-      skills: gallerySkills,
-      clock: FixedClock(galleryNow),
-      workspaceRepository: buildAcmeWorkspaceRepository(),
-    );
+    final FakeSkillRepository repository = _buildGallerySkillRepository();
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final SkillDraft draft = randomSkillDraft(random);

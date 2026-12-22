@@ -10,7 +10,7 @@ use tokio::sync::mpsc::{
 
 use crate::command_specification::CommandSpecification;
 use crate::process_supervisor::{
-    ProcessExit, SupervisorError, build_terminal_command,
+    ProcessExit, SupervisorError, spawn_terminal_command,
 };
 use crate::terminal_child::{
     SharedTerminalChild, TerminalChild, lock_terminal_child,
@@ -64,13 +64,7 @@ pub fn start_interactive_terminal(
     let writer = terminal.master.take_writer().map_err(|problem| {
         SupervisorError::OpenTerminal(problem.to_string())
     })?;
-    let child = terminal
-        .slave
-        .spawn_command(build_terminal_command(command)?)
-        .map_err(|problem| SupervisorError::StartProcess {
-            program: command.program.clone(),
-            reason: problem.to_string(),
-        })?;
+    let child = spawn_terminal_command(&*terminal.slave, command)?;
 
     let (sender, output) = unbounded_channel();
     thread::spawn(move || forward_output_text(reader, &sender));

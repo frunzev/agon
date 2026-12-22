@@ -6,26 +6,13 @@ import 'package:agent_orchestration/screens/files/file_tree_controller.dart';
 import 'package:agent_orchestration/screens/files/repository_file_paths.dart';
 
 import '../../bridge/support/hostile_texts.dart';
+import '../../data/fakes/support/notification_counter.dart';
 import '../../support/random_inputs.dart';
 import 'file_property_inputs.dart';
+import 'support/scripted_folder_tree_rigs.dart';
 
 const int _concurrentRounds = 60;
 const int _actionsPerRound = 25;
-
-final class _NotificationCounter {
-  int count = 0;
-
-  void countOne() {
-    count += 1;
-  }
-}
-
-FileTreeController _openController(ScriptedFolderRepository repository) {
-  return FileTreeController(
-    fileRepository: repository,
-    location: sampleBranchLocation,
-  );
-}
 
 String _pickDeepestFolder(Random random, FolderTree tree) {
   final List<String> folders = tree.keys.toList()
@@ -52,7 +39,7 @@ Future<ScriptedFolderRepository> _runConcurrentRound(Random random) async {
   final ScriptedFolderRepository repository = ScriptedFolderRepository(
     folders: tree,
   )..isHoldingAnswers = true;
-  final FileTreeController controller = _openController(repository);
+  final FileTreeController controller = openFileTreeController(repository);
   final List<String> folders = tree.keys.toList();
   final List<Future<void>> actions = <Future<void>>[];
 
@@ -87,66 +74,50 @@ void main() {
   test('test_reveal_folders_property_asks_in_the_given_order', () async {
     final Random random = seededRandom(99601);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final FolderTree tree = randomFolderTree(random);
-      final ScriptedFolderRepository repository = ScriptedFolderRepository(
-        folders: tree,
-      );
-      final FileTreeController controller = _openController(repository);
+    for (final FolderTreeRig rig in generateAnsweringTrees(random)) {
       final List<String> chain = _listChainTo(
-        _pickDeepestFolder(random, tree),
+        _pickDeepestFolder(random, rig.tree),
       );
-      await controller.revealFolders(chain);
+      await rig.controller.revealFolders(chain);
 
-      expect(repository.askedFolders, chain);
+      expect(rig.repository.askedFolders, chain);
       for (final String folder in chain) {
-        expect(controller.isExpanded(folder), isTrue);
-        expect(controller.entriesOf(folder), tree[folder]);
+        expect(rig.controller.isExpanded(folder), isTrue);
+        expect(rig.controller.entriesOf(folder), rig.tree[folder]);
       }
-      controller.dispose();
+      rig.controller.dispose();
     }
   });
 
   test('test_reveal_folders_property_notifies_for_loaded_folders', () async {
     final Random random = seededRandom(99602);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final FolderTree tree = randomFolderTree(random);
-      final FileTreeController controller = _openController(
-        ScriptedFolderRepository(folders: tree),
-      );
-      final String folder = pickOne(random, tree.keys.toList());
-      await controller.toggleFolder(folder);
-      await controller.toggleFolder(folder);
-      final _NotificationCounter counter = _NotificationCounter();
-      controller.addListener(counter.countOne);
-      await controller.revealFolders(<String>[folder]);
+    for (final FolderTreeRig rig in generateAnsweringTrees(random)) {
+      final String folder = await openThenCloseRandomFolder(random, rig);
+      final NotificationCounter counter = NotificationCounter();
+      rig.controller.addListener(counter.record);
+      await rig.controller.revealFolders(<String>[folder]);
 
-      expect(controller.isExpanded(folder), isTrue);
+      expect(rig.controller.isExpanded(folder), isTrue);
       expect(counter.count, greaterThan(0));
-      controller.dispose();
+      rig.controller.dispose();
     }
   });
 
   test('test_reveal_folders_property_stops_after_dispose', () async {
     final Random random = seededRandom(99603);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final FolderTree tree = randomFolderTree(random);
-      final ScriptedFolderRepository repository = ScriptedFolderRepository(
-        folders: tree,
-      )..isHoldingAnswers = true;
-      final FileTreeController controller = _openController(repository);
+    for (final FolderTreeRig rig in generateHoldingTrees(random)) {
       final List<String> chain = _listChainTo(
-        _pickDeepestFolder(random, tree),
+        _pickDeepestFolder(random, rig.tree),
       );
-      final Future<void> reveal = controller.revealFolders(chain);
+      final Future<void> reveal = rig.controller.revealFolders(chain);
       await pumpEventQueue();
-      controller.dispose();
-      await _releaseEveryAnswer(random, repository);
+      rig.controller.dispose();
+      await _releaseEveryAnswer(random, rig.repository);
       await reveal;
 
-      expect(repository.askedFolders, <String>[chain.first]);
+      expect(rig.repository.askedFolders, <String>[chain.first]);
     }
   });
 
@@ -159,7 +130,7 @@ void main() {
       );
       final ArgumentError problem = ArgumentError(randomHostileText(random));
       repository.problemToThrow = problem;
-      final FileTreeController controller = _openController(repository);
+      final FileTreeController controller = openFileTreeController(repository);
 
       await expectLater(controller.toggleFolder(''), throwsA(same(problem)));
       expect(controller.problem, isNull);
@@ -194,19 +165,14 @@ void main() {
   test('test_dispose_property_late_answers_never_notify', () async {
     final Random random = seededRandom(99607);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final FolderTree tree = randomFolderTree(random);
-      final ScriptedFolderRepository repository = ScriptedFolderRepository(
-        folders: tree,
-      )..isHoldingAnswers = true;
-      final FileTreeController controller = _openController(repository);
-      final _NotificationCounter counter = _NotificationCounter();
-      final Future<void> toggle = controller.toggleFolder(
-        pickOne(random, tree.keys.toList()),
+    for (final FolderTreeRig rig in generateHoldingTrees(random)) {
+      final NotificationCounter counter = NotificationCounter();
+      final Future<void> toggle = rig.controller.toggleFolder(
+        pickOne(random, rig.tree.keys.toList()),
       );
-      controller.addListener(counter.countOne);
-      controller.dispose();
-      await _releaseEveryAnswer(random, repository);
+      rig.controller.addListener(counter.record);
+      rig.controller.dispose();
+      await _releaseEveryAnswer(random, rig.repository);
       await toggle;
 
       expect(counter.count, 0);
@@ -216,17 +182,12 @@ void main() {
   test('test_dispose_property_late_refusals_never_throw', () async {
     final Random random = seededRandom(99608);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final FolderTree tree = randomFolderTree(random);
-      final ScriptedFolderRepository repository = ScriptedFolderRepository(
-        folders: tree,
-      )..isHoldingAnswers = true;
-      final FileTreeController controller = _openController(repository);
-      final String folder = pickOne(random, tree.keys.toList());
-      final Future<void> toggle = controller.toggleFolder(folder);
-      repository.refusedFolders.add(folder);
-      controller.dispose();
-      await _releaseEveryAnswer(random, repository);
+    for (final FolderTreeRig rig in generateHoldingTrees(random)) {
+      final String folder = pickOne(random, rig.tree.keys.toList());
+      final Future<void> toggle = rig.controller.toggleFolder(folder);
+      rig.repository.refusedFolders.add(folder);
+      rig.controller.dispose();
+      await _releaseEveryAnswer(random, rig.repository);
 
       await expectLater(toggle, completes);
     }
@@ -235,18 +196,13 @@ void main() {
   test('test_dispose_property_reveal_still_finishes', () async {
     final Random random = seededRandom(99609);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final FolderTree tree = randomFolderTree(random);
-      final ScriptedFolderRepository repository = ScriptedFolderRepository(
-        folders: tree,
-      )..isHoldingAnswers = true;
-      final FileTreeController controller = _openController(repository);
-      final Future<void> reveal = controller.revealFolders(
-        _listChainTo(_pickDeepestFolder(random, tree)),
+    for (final FolderTreeRig rig in generateHoldingTrees(random)) {
+      final Future<void> reveal = rig.controller.revealFolders(
+        _listChainTo(_pickDeepestFolder(random, rig.tree)),
       );
       await pumpEventQueue();
-      controller.dispose();
-      await _releaseEveryAnswer(random, repository);
+      rig.controller.dispose();
+      await _releaseEveryAnswer(random, rig.repository);
 
       await expectLater(reveal, completes);
     }

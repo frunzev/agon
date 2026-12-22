@@ -1,18 +1,16 @@
 use std::fs;
 use std::time::Duration;
 
-use orchestration_node::live_link_messages::{
-    ClientMessage, RunnerMessage, decode_link_message, encode_link_message,
-};
-use orchestration_p2p::peer_configuration::{PeerConfiguration, RelayChoice};
-use orchestration_p2p::peer_endpoint::PeerEndpoint;
+use orchestration_node::live_link_messages::ClientMessage;
 use serde_json::{Value, json};
 
 use crate::support::command_builders::create_task_command;
-use crate::support::git_origin::LOCAL_REPOSITORY_ADDRESS;
-use crate::support::runner_access::test_runtime;
 use crate::support::runner_address::wait_for_runner_address;
-use crate::support::test_device::{describe, read_text};
+use crate::support::stranger_link::assert_stranger_is_refused;
+use crate::support::task_runs::{
+    READ_ONLY_ACCESS, create_local_project, start_created_task,
+};
+use crate::support::test_device::describe;
 use crate::support::two_nodes::{TwoNodes, start_two_nodes_or_panic};
 use crate::support::waiting::wait_for;
 
@@ -25,30 +23,20 @@ const AGENT_ANSWER: &str = "answered the follow-up";
 const STRANGER_SECRET: [u8; 32] = [77; 32];
 
 fn start_watched_run(nodes: &TwoNodes) -> Result<String, String> {
-    let project = nodes.client.run(&json!({
-        "command": "create_project",
-        "workspace_id": nodes.workspace_id,
-        "name": "acme-app",
-        "repositories": [{
-            "address": LOCAL_REPOSITORY_ADDRESS,
-            "default_branch": "main",
-            "agent_access": "read_only",
-        }],
-    }))?;
-    let project_id = read_text(&project, "/id")?;
+    let project_id = create_local_project(
+        &nodes.client,
+        &nodes.workspace_id,
+        READ_ONLY_ACCESS,
+    )?;
     let mut task =
         create_task_command(&nodes.workspace_id, &project_id, "watch it");
     task["task"]["title"] = json!(WATCHED_TASK);
-    let created = nodes.client.run(&task)?;
-    let run = nodes.client.run(&json!({
-        "command": "start_task",
-        "task_id": read_text(&created, "/id")?,
-    }))?;
+    let run_id = start_created_task(&nodes.client, &task)?;
     let started_marker = nodes.records.path().join("watch-started");
     wait_for(LIVE_LIMIT, "the watched agent to start", || {
         Ok(started_marker.exists().then_some(()))
     })?;
-    read_text(&run, "/id")
+    Ok(run_id)
 }
 
 fn release(nodes: &TwoNodes, marker: &str) -> Result<(), String> {
@@ -166,33 +154,12 @@ fn a_peer_key_that_belongs_to_no_client_is_refused() {
         panic!("the watched run starts");
     };
     let address = wait_for_runner_address(&nodes);
-    let Ok(runtime) = test_runtime() else {
-        panic!("a runtime starts");
+    let Ok(run_uuid) = serde_json::from_value(json!(run_id)) else {
+        panic!("the run id is a uuid: {run_id}");
     };
+    let request = ClientMessage::Watch { run_id: run_uuid };
 
-    let answer = runtime.block_on(async {
-        let stranger = PeerEndpoint::bind(PeerConfiguration {
-            secret_key: STRANGER_SECRET,
-            relay: RelayChoice::Disabled,
-        })
-        .await
-        .map_err(describe)?;
-        let mut link = stranger.connect(&address).await.map_err(describe)?;
-        let run_uuid =
-            serde_json::from_value(json!(run_id)).map_err(describe)?;
-        let request = ClientMessage::Watch { run_id: run_uuid };
-        let frame = encode_link_message(&request).map_err(describe)?;
-        link.sender.send_frame(&frame).await.map_err(describe)?;
-        let reply = link.receiver.receive_frame().await.map_err(describe)?;
-        stranger.close().await;
-        let reply = reply.ok_or_else(|| "the runner hung up".to_owned())?;
-        decode_link_message::<RunnerMessage>(&reply).map_err(describe)
-    });
-
-    let Ok(RunnerMessage::Refused { reason }) = answer else {
-        panic!("the stranger is refused: {answer:?}");
-    };
-    assert!(reason.contains("trusted"), "{reason}");
+    assert_stranger_is_refused(&address, STRANGER_SECRET, &request);
     let Ok(()) = release(&nodes, "release") else {
         panic!("the agent is released");
     };

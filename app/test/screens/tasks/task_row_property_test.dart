@@ -24,7 +24,7 @@ import 'package:agent_orchestration/widgets/status_label.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
-import '../task_run/support/random_shown_runs.dart';
+import '../support/random_kept_branches.dart';
 import 'random_listed_tasks.dart';
 
 final DeviceNames _deviceNames = DeviceNames(galleryDevices);
@@ -40,16 +40,11 @@ _RowInputs _randomInputs(Random random) {
   return (task: task, run: run);
 }
 
-List<KeptBranch> _randomKeptBranches(Random random) {
-  final int count = random.nextInt(3);
-  return <KeptBranch>[
-    for (int index = 0; index < count; index += 1)
-      KeptBranch(
-        repositoryAddress: 'github.com/acme/repo-$index',
-        branch: 'task/kept-$index',
-        runner: pickOne(random, shownRunners),
-      ),
-  ];
+DeviceId? _findCurrentRunner(Run? run) {
+  if (run == null) {
+    return null;
+  }
+  return findCurrentStep(run).runner;
 }
 
 List<(String, TextFace)> _describeSegments(List<TextSegment> segments) {
@@ -70,9 +65,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final _RowInputs inputs = _randomInputs(random);
       final Run? run = inputs.run;
-      final DeviceId? runner = run == null
-          ? null
-          : findCurrentStep(run).runner;
+      final DeviceId? runner = _findCurrentRunner(run);
       if (runner == null) {
         continue;
       }
@@ -95,9 +88,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final _RowInputs inputs = _randomInputs(random);
       final Run? run = inputs.run;
-      final DeviceId? runner = run == null
-          ? null
-          : findCurrentStep(run).runner;
+      final DeviceId? runner = _findCurrentRunner(run);
       if (runner != null) {
         continue;
       }
@@ -171,7 +162,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final _RowInputs inputs = _randomInputs(random);
-      final List<KeptBranch> keptBranches = _randomKeptBranches(random);
+      final List<KeptBranch> keptBranches = randomKeptBranches(random);
 
       final ListRowData row = buildTaskRow(
         task: inputs.task,

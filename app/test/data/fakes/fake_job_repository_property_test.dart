@@ -9,9 +9,8 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/changed_counted_jobs.dart';
 import 'support/job_inputs.dart';
-
-const int _largestCreationCount = 5;
 
 List<Task> _scheduledRecords(List<Task> records) {
   return <Task>[
@@ -43,10 +42,7 @@ void main() {
     final Random random = seededRandom(64902);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedJobs counted = buildCountedJobRepository(
-        random,
-        randomStoredRecords(random),
-      );
+      final CountedJobs counted = buildRandomCountedJobs(random);
       final FakeJobRepository second = FakeJobRepository(
         taskRepository: counted.taskRepository,
         clock: FixedClock(counted.moment),
@@ -69,10 +65,7 @@ void main() {
       final Random random = seededRandom(64903);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final CountedJobs counted = buildCountedJobRepository(
-          random,
-          randomStoredRecords(random),
-        );
+        final CountedJobs counted = buildRandomCountedJobs(random);
 
         final Task job = await counted.repository.createJob(
           randomJobDraft(random),
@@ -87,14 +80,8 @@ void main() {
     final Random random = seededRandom(64910);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedJobs counted = buildCountedJobRepository(
-        random,
-        randomStoredRecords(random),
-      );
-      final int changeCount = random.nextInt(_largestCreationCount);
-      for (int change = 0; change < changeCount; change += 1) {
-        await changeRandomJobValidly(random, counted);
-      }
+      final (:CountedJobs counted, :int changeCount) =
+          await changeRandomCountedJobs(random);
 
       expect(
         describeTaskIds(counted.repository.listJobs()),
@@ -109,10 +96,7 @@ void main() {
     final Random random = seededRandom(64911);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedJobs counted = buildCountedJobRepository(
-        random,
-        randomStoredRecords(random),
-      );
+      final CountedJobs counted = buildRandomCountedJobs(random);
       final Task job = await counted.repository.createJob(
         randomJobDraft(random),
       );
@@ -126,14 +110,8 @@ void main() {
     final Random random = seededRandom(64912);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedJobs counted = buildCountedJobRepository(
-        random,
-        randomStoredRecords(random),
-      );
-      final int changeCount = random.nextInt(_largestCreationCount);
-      for (int change = 0; change < changeCount; change += 1) {
-        await changeRandomJobValidly(random, counted);
-      }
+      final (:CountedJobs counted, :int changeCount) =
+          await changeRandomCountedJobs(random);
 
       final Set<String> plainTaskIds = describeTaskIds(
         counted.taskRepository.listTasks(),
@@ -149,10 +127,7 @@ void main() {
     final Random random = seededRandom(64913);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedJobs counted = buildCountedJobRepository(
-        random,
-        randomStoredRecords(random),
-      );
+      final CountedJobs counted = buildRandomCountedJobs(random);
       await counted.repository.createJob(randomJobDraft(random));
 
       for (final Task job in counted.repository.listJobs()) {
@@ -165,10 +140,7 @@ void main() {
     final Random random = seededRandom(64914);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedJobs counted = buildCountedJobRepository(
-        random,
-        randomStoredRecords(random),
-      );
+      final CountedJobs counted = buildRandomCountedJobs(random);
 
       for (final Task task in counted.taskRepository.listTasks()) {
         expect(
@@ -191,10 +163,7 @@ void main() {
     final Random random = seededRandom(64915);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedJobs counted = buildCountedJobRepository(
-        random,
-        randomStoredRecords(random),
-      );
+      final CountedJobs counted = buildRandomCountedJobs(random);
       final Task job = await counted.repository.createJob(
         randomJobDraft(random),
       );

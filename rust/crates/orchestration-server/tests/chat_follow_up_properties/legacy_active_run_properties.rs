@@ -8,7 +8,7 @@ use crate::chat_follow_up_properties::follow_up_desk::{
     FollowUpDesk, count_active_runs, find_latest_run, open_follow_up_desk,
     run_endings_strategy,
 };
-use crate::follow_up_fixtures::chat_texts;
+use crate::follow_up_fixtures::{RunEnding, chat_texts};
 use crate::test_client::block_on;
 
 const LEGACY_CASES: u32 = 8;
@@ -48,6 +48,14 @@ fn keep_oldest_run_active(desk: FollowUpDesk) -> FollowUpDesk {
     }
 }
 
+async fn open_desk_with_a_legacy_active_run(
+    endings: &[RunEnding],
+) -> FollowUpDesk {
+    let desk = open_follow_up_desk().await;
+    desk.run_all_to_end(endings).await;
+    keep_oldest_run_active(desk)
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(LEGACY_CASES))]
 
@@ -56,9 +64,7 @@ proptest! {
         endings in run_endings_strategy(),
     ) {
         let (response, latest_after, runs_after) = block_on(async {
-            let desk = open_follow_up_desk().await;
-            desk.run_all_to_end(&endings).await;
-            let desk = keep_oldest_run_active(desk);
+            let desk = open_desk_with_a_legacy_active_run(&endings).await;
             let desk_runs = desk.list_runs().await;
             let latest = find_latest_run(&desk_runs).expect("runs exist");
             let response = desk.send_message(latest, 0).await;
@@ -77,9 +83,7 @@ proptest! {
         endings in run_endings_strategy(),
     ) {
         let (relayed_status, runs_after) = block_on(async {
-            let desk = open_follow_up_desk().await;
-            desk.run_all_to_end(&endings).await;
-            let desk = keep_oldest_run_active(desk);
+            let desk = open_desk_with_a_legacy_active_run(&endings).await;
             let desk_runs = desk.list_runs().await;
             let latest = find_latest_run(&desk_runs).expect("runs exist");
             let (relayed_status, _run) = desk.relay_message(latest, 0).await;
@@ -97,9 +101,7 @@ proptest! {
         message_count in 1_usize..=3,
     ) {
         let (oldest_before, oldest_after) = block_on(async {
-            let desk = open_follow_up_desk().await;
-            desk.run_all_to_end(&endings).await;
-            let desk = keep_oldest_run_active(desk);
+            let desk = open_desk_with_a_legacy_active_run(&endings).await;
             let desk_runs = desk.list_runs().await;
             let oldest_before = desk_runs[0].clone();
             let latest = find_latest_run(&desk_runs).expect("runs exist");

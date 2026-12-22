@@ -47,12 +47,7 @@ SignedDecision? _randomDecision(Random random) {
   if (decision == null) {
     return null;
   }
-  return SignedDecision(
-    decision: decision,
-    decidedBy: GalleryDeviceIds.airLaptop,
-    decidedAt: randomUtcMoment(random),
-    signature: const <int>[0],
-  );
+  return SignedDecision(decision: decision, signature: const <int>[0]);
 }
 
 ApprovalRequest _randomPush(Random random, RunId runId, int index) {

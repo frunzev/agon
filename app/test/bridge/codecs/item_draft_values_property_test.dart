@@ -5,16 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/bridge/codecs/item_draft_values.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
-import 'package:agent_orchestration/data/models/identifiers.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/arbitrary_json.dart';
 import '../support/decoding_outcome.dart';
-import '../support/hostile_texts.dart';
 import '../support/item_draft_command_shapes.dart';
-import '../support/list_copy_properties.dart';
-import '../support/random_item_drafts.dart';
-import '../support/random_typed_values.dart';
 import '../support/wire_name_checks.dart';
 
 const WireNameFamily _draftKindFamily = WireNameFamily(
@@ -34,24 +29,11 @@ const List<String> _kindsTheAppDoesNotDraft = <String>[
   '',
 ];
 
-WorkItemDraft _copyWorkDraftWithSkills(
-  WorkItemDraft draft,
-  List<SkillId> skills,
-) {
-  return WorkItemDraft(
-    kind: draft.kind,
-    title: draft.title,
-    details: draft.details,
-    projectId: draft.projectId,
-    doer: draft.doer,
-    runsOn: draft.runsOn,
-    agentPlace: draft.agentPlace,
-    skills: skills,
-    usesAutomaticSkills: draft.usesAutomaticSkills,
-    approvalPolicy: draft.approvalPolicy,
-    schedule: draft.schedule,
-  );
-}
+const Set<String> _optionalWorkDraftFields = <String>{
+  'project_id',
+  'approval_policy',
+  'schedule',
+};
 
 Object? _randomKindTheAppDoesNotDraft(Random random) {
   final Object? arbitraryKind = randomArbitraryJson(random);
@@ -67,41 +49,42 @@ Object? _randomKindTheAppDoesNotDraft(Random random) {
 void main() {
   testWireNameDecodeProperties(_draftKindFamily, 50701);
 
-  test('test_item_draft_from_json_property_kind_picks_the_variant', () {
+  test('test_decode_drafted_item_property_kind_picks_the_family', () {
     final Random random = seededRandom(50703);
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject json = randomItemDraftJson(random);
 
-      final ItemDraft draft = ItemDraft.fromJson(json);
+      final DraftedItem draft = decodeDraftedItem(json);
 
       switch (json[_kindField]) {
         case 'task' || 'job':
-          final WorkItemDraft workDraft = draft as WorkItemDraft;
-          expect(workDraft.kind.wireName, json[_kindField]);
+          expect(draft, isA<DraftedWork>());
         case 'skill':
-          expect(draft, isA<SkillItemDraft>());
+          expect(draft, isA<DraftedSkill>());
         case 'rule':
-          expect(draft, isA<RuleItemDraft>());
+          expect(draft, isA<DraftedRule>());
         default:
           fail('the generator made an unknown kind ${json[_kindField]}');
       }
     }
   });
 
-  test('test_item_draft_from_json_property_round_trips_node_json', () {
+  test('test_decode_drafted_item_property_round_trips_node_json', () {
     final Random random = seededRandom(50704);
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject json = randomItemDraftJson(random);
+      final DraftedItem draft = decodeDraftedItem(json);
 
-      final String jsonText = jsonEncode(ItemDraft.fromJson(json).toJson());
+      final JsonObject encoded = encodeDraftedItem(draft, readDraftKind(json));
+      final String jsonText = jsonEncode(encoded);
 
       expect(jsonDecode(jsonText), equals(json));
     }
   });
 
-  test('test_item_draft_from_json_property_rejects_unknown_kinds', () {
+  test('test_decode_drafted_item_property_rejects_unknown_kinds', () {
     final Random random = seededRandom(50705);
 
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -110,59 +93,30 @@ void main() {
       withoutKind.remove(_kindField);
       json[_kindField] = _randomKindTheAppDoesNotDraft(random);
 
-      expect(() => ItemDraft.fromJson(json), throwsFormatException);
-      expect(() => ItemDraft.fromJson(withoutKind), throwsFormatException);
+      expect(() => decodeDraftedItem(json), throwsFormatException);
+      expect(() => decodeDraftedItem(withoutKind), throwsFormatException);
     }
   });
 
-  test('test_work_item_draft_constructor_property_keeps_its_own_copy', () {
+  test('test_decode_drafted_item_property_only_options_may_go', () {
     final Random random = seededRandom(50706);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final WorkItemDraft template = randomWorkItemDraft(random);
-      final List<SkillId> skills = List<SkillId>.of(template.skills);
+      final JsonObject json = randomItemDraftJson(random);
+      final DraftKind kind = readDraftKind(json);
+      final String missingField = pickOne(random, json.keys.toList());
+      json.remove(missingField);
 
-      final WorkItemDraft draft = _copyWorkDraftWithSkills(template, skills);
-
-      expectListIgnoresCallerChanges(
-        skills,
-        () => draft.skills,
-        SkillId(randomHostileText(random)),
-      );
+      if (_optionalWorkDraftFields.contains(missingField)) {
+        final DraftedItem draft = decodeDraftedItem(json);
+        expect(encodeDraftedItem(draft, kind)[missingField], isNull);
+      } else {
+        expect(() => decodeDraftedItem(json), throwsFormatException);
+      }
     }
   });
 
-  test('test_work_item_draft_constructor_property_skills_reject_changes', () {
-    final Random random = seededRandom(50707);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final WorkItemDraft draft = randomWorkItemDraft(random);
-
-      expectListRefusesChanges(draft.skills, SkillId(randomText(random)));
-    }
-  });
-
-  test('test_work_item_draft_constructor_property_keeps_skill_order', () {
-    final Random random = seededRandom(50708);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final SkillId repeatedSkill = SkillId(randomHostileText(random));
-      final List<SkillId> skills = <SkillId>[
-        repeatedSkill,
-        ...randomSkillIds(random),
-        repeatedSkill,
-      ];
-
-      final WorkItemDraft draft = _copyWorkDraftWithSkills(
-        randomWorkItemDraft(random),
-        skills,
-      );
-
-      expect(draft.skills, orderedEquals(skills));
-    }
-  });
-
-  test('test_item_draft_from_json_property_malformed_json_raises_format', () {
+  test('test_decode_drafted_item_property_malformed_json_raises_format', () {
     final Random random = seededRandom(50709);
 
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -172,7 +126,7 @@ void main() {
       );
 
       expect(
-        attemptDecoding(() => ItemDraft.fromJson(mutatedJson)),
+        attemptDecoding(() => decodeDraftedItem(mutatedJson)),
         isIn(DecodingOutcome.values),
       );
     }

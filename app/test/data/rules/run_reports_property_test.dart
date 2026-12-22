@@ -10,6 +10,7 @@ import 'package:agent_orchestration/data/rules/run_step_progress.dart';
 import '../../bridge/support/random_moments.dart';
 import '../../support/random_inputs.dart';
 import '../models/support/random_run_records.dart';
+import 'support/random_named_steps.dart';
 import 'support/random_progress_runs.dart';
 
 bool _isAlreadyFailed(Run run, String stepName) {
@@ -19,14 +20,18 @@ bool _isAlreadyFailed(Run run, String stepName) {
   ).any((RunStep step) => step.status == StepStatus.failed);
 }
 
-RunFailure _randomFailureOf(Random random, Run run) {
-  final RunFailure failure = randomRunFailure(random);
-  return RunFailure(
+typedef _FailingRun = ({Run run, RunFailure failure});
+
+_FailingRun _randomFailingRun(Random random) {
+  final Run run = randomProgressRun(random);
+  final RunFailure template = randomRunFailure(random);
+  final RunFailure failure = RunFailure(
     stepName: randomStepNameOf(random, run),
-    runner: failure.runner,
-    reason: failure.reason,
-    retryRunsOnSameRunner: failure.retryRunsOnSameRunner,
+    runner: template.runner,
+    reason: template.reason,
+    retryRunsOnSameRunner: template.retryRunsOnSameRunner,
   );
+  return (run: run, failure: failure);
 }
 
 DeviceId? _reportingRunnerByModel(Run run) {
@@ -47,8 +52,7 @@ void main() {
     final Random random = seededRandom(88464);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Run run = randomProgressRun(random);
-      final String stepName = randomStepNameOf(random, run);
+      final (:Run run, :String stepName) = randomNamedProgressStep(random);
       final bool isKnown = stepsNamed(run, stepName).isNotEmpty;
       final bool isOpen =
           _isAlreadyFailed(run, stepName) || !isRunFinished(run.status);
@@ -84,8 +88,7 @@ void main() {
     final Random random = seededRandom(88467);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Run run = randomProgressRun(random);
-      final RunFailure failure = _randomFailureOf(random, run);
+      final (:Run run, :RunFailure failure) = _randomFailingRun(random);
       if (!canFailRunStep(run, failure.stepName)) {
         continue;
       }
@@ -108,8 +111,7 @@ void main() {
     final Random random = seededRandom(88468);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Run run = randomProgressRun(random);
-      final RunFailure failure = _randomFailureOf(random, run);
+      final (:Run run, :RunFailure failure) = _randomFailingRun(random);
       final DateTime at = randomPreciseMoment(random);
       if (!canFailRunStep(run, failure.stepName)) {
         continue;
@@ -136,8 +138,7 @@ void main() {
     final Random random = seededRandom(88469);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Run run = randomProgressRun(random);
-      final RunFailure failure = _randomFailureOf(random, run);
+      final (:Run run, :RunFailure failure) = _randomFailingRun(random);
       if (!canFailRunStep(run, failure.stepName)) {
         expect(
           () => failRunStep(run: run, failure: failure, at: run.startedAt),

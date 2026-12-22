@@ -2,19 +2,14 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/gallery/gallery_library.dart';
-import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/presentation/device_names.dart';
-import 'package:agent_orchestration/screens/task_form/folder_runner_notice.dart';
 import 'package:agent_orchestration/screens/task_form/task_form_options.dart';
-import 'package:agent_orchestration/screens/task_form/workflow_to_sign.dart';
 import 'package:agent_orchestration/widgets/forms/select_entry.dart';
 
 import '../../support/random_inputs.dart';
+import 'project_only_task_form_options.dart';
 import 'task_form_scene.dart';
 
 const String _deletedWorkflowLabel = 'Deleted workflow';
@@ -30,18 +25,6 @@ TaskDoer _randomShownDoer(Random random, TaskFormOptions options) {
     return _randomDeletedWorkflowDoer(random);
   }
   return pickOne(random, listOptionValues(options.doers));
-}
-
-TaskFormOptions _buildOptionsWithoutDoers() {
-  return TaskFormOptions(
-    projects: const <SelectOption<ProjectId>>[],
-    doers: const <SelectEntry<TaskDoer>>[],
-    runners: const <SelectOption<RunnerTarget>>[],
-    skills: gallerySkills,
-    missingFolderRunners: const <ProjectId, MissingFolderRunner>{},
-    workflowsToSign: const <WorkflowId, WorkflowToSign>{},
-    deviceNames: DeviceNames(const <Device>[]),
-  );
 }
 
 int _countDoerChoices(List<SelectEntry<TaskDoer>> entries, TaskDoer doer) {
@@ -91,7 +74,9 @@ void main() {
     final Random random = seededRandom(1161203);
     for (int i = 0; i < propertyIterations; i += 1) {
       final TaskFormOptions options = random.nextInt(4) == 0
-          ? _buildOptionsWithoutDoers()
+          ? buildTaskFormOptionsListingOnlyProjects(
+              const <SelectOption<ProjectId>>[],
+            )
           : buildRandomTaskFormOptions(random);
       final TaskDoer shown = options.doers.isEmpty
           ? OneAgentDoer(pickOne(random, AgentKind.values))

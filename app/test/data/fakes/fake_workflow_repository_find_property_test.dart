@@ -4,18 +4,19 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
+import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
+    show encodeWorkspaceScope;
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 
 import '../../support/random_inputs.dart';
 import '../node_backed/support/simulated_workflow_node.dart';
-import 'support/workflow_inputs.dart';
-import 'support/workspace_inputs.dart';
+import 'support/fake_workflows_from_views.dart';
+import 'support/workflow_nodes_over_workspaces.dart';
 import 'support/workspace_scope_inputs.dart';
 import 'support/workspace_work_checks.dart';
 import 'support/workspace_workflow_inputs.dart';
@@ -53,44 +54,36 @@ node.WorkflowView _seedView(
   final Map<String, Object?> workflow =
       view['workflow']! as Map<String, Object?>;
   workflow['availability'] = _encodeWire(
-    mapWorkspaceScopeToNode(randomWorkspaceScopeOver(random, workspaceIds))
-        .toJson(),
+    encodeWorkspaceScope(randomWorkspaceScopeOver(random, workspaceIds)),
   );
   return node.WorkflowView.fromJson(_encodeWire(view));
 }
 
 Future<_Pair> _buildPair(Random random) async {
-  final SeededWorkspaces seeded = seedRandomWorkspaces(random);
-  final List<WorkspaceId> workspaceIds = listWorkspaceIds(seeded.workspaces);
-  final SimulatedWorkflowNode simulated = SimulatedWorkflowNode(
-    pollsBeforeDraftIsDone: 1,
-  );
-  final int count = random.nextInt(_largestSeededCount + 1);
+  final WorkflowNodeOverWorkspaces opened =
+      openWorkflowNodeOverRandomWorkspaces(
+        random,
+        largestSeededCount: _largestSeededCount,
+      );
   final List<node.WorkflowView> views = <node.WorkflowView>[
-    for (int index = 0; index < count; index += 1)
-      _seedView(random, simulated, workspaceIds, index),
+    for (int index = 0; index < opened.seededCount; index += 1)
+      _seedView(random, opened.simulated, opened.workspaceIds, index),
   ];
   final NodeBackedWorkflowRepository nodeBacked = NodeBackedWorkflowRepository(
-    channel: simulated.channel,
-    workspaceRepository: seeded.repository,
+    channel: opened.simulated.channel,
+    workspaceRepository: opened.workspaces,
     draftPollInterval: Duration.zero,
   );
   await nodeBacked.load();
-  final FakeWorkflowRepository fake = buildWorkflowRepositoryIn(
-    workflows: <Workflow>[
-      for (final node.WorkflowView view in views) mapWorkflowFromNode(view),
-    ],
-    changes: <WorkflowChange>[
-      for (final node.WorkflowView view in views)
-        ?mapPendingChangeFromNode(view),
-    ],
-    workspaceRepository: seeded.repository,
+  final FakeWorkflowRepository fake = buildFakeWorkflowsFromViews(
+    views,
+    workspaceRepository: opened.workspaces,
   );
   return (
     fake: fake,
     nodeBacked: nodeBacked,
-    workspaces: seeded.repository,
-    workspaceIds: workspaceIds,
+    workspaces: opened.workspaces,
+    workspaceIds: opened.workspaceIds,
     seededIds: <WorkflowId>[
       for (final node.WorkflowView view in views) view.workflow.id,
     ],
@@ -122,7 +115,7 @@ void _expectSameLookups(_Pair pair) {
 }
 
 String _describeAvailability(Workflow workflow) {
-  return jsonEncode(mapWorkspaceScopeToNode(workflow.availability).toJson());
+  return jsonEncode(encodeWorkspaceScope(workflow.availability));
 }
 
 Future<void> _switchBoth(Random random, _Pair pair) async {

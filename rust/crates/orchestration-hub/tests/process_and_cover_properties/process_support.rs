@@ -11,14 +11,13 @@ use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
 
 use crate::process_and_cover_properties::target_folders::fail_with;
+use crate::shell_support;
 
 pub type CaseOutcome = Result<(), TestCaseError>;
 
 pub const SHELL: &str = "/bin/sh";
 pub const SIGNAL_NAMES: [&str; 6] =
     ["HUP", "INT", "TERM", "KILL", "USR1", "USR2"];
-const SCRIPT_OPTION: &str = "-c";
-const SCRIPT_NAME: &str = "sh";
 const TIME_LIMIT: Duration = Duration::from_secs(30);
 const KILL_PROGRAM: &str = "/bin/kill";
 const PROCESS_EXISTS_SIGNAL: &str = "-0";
@@ -29,18 +28,7 @@ pub fn shell_command(
     script: &str,
     arguments: &[String],
 ) -> CommandSpecification {
-    let mut shell_arguments = vec![
-        SCRIPT_OPTION.to_owned(),
-        script.to_owned(),
-        SCRIPT_NAME.to_owned(),
-    ];
-    shell_arguments.extend(arguments.iter().cloned());
-    CommandSpecification {
-        program: SHELL.to_owned(),
-        arguments: shell_arguments,
-        environment: BTreeMap::new(),
-        working_directory: None,
-    }
+    shell_support::shell_command(script, arguments, BTreeMap::new(), None)
 }
 
 pub fn finish_within_time_limit(

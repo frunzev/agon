@@ -13,6 +13,19 @@ const AVAILABILITY_CASES: u32 = 3;
 const MOST_SWITCHES: usize = 4;
 const REACHABILITY_LIMIT: Duration = Duration::from_secs(20);
 const DEVICE_NAME: &str = "air-laptop";
+const WORKSPACE_NAME: &str = "acme";
+
+fn start_device_with_account_or_panic() -> (TestServer, TestDevice) {
+    let Ok(server) = TestServer::start() else {
+        panic!("the server starts");
+    };
+    let Ok(device) = TestDevice::start() else {
+        panic!("the device starts");
+    };
+    let created = device.create_account(&server, WORKSPACE_NAME);
+    assert!(created.is_ok(), "{created:?}");
+    (server, device)
+}
 
 fn retry_server(device: &TestDevice) -> Result<Value, String> {
     device.run(&json!({ "command": "retry_server" }))
@@ -58,14 +71,7 @@ fn leaves_server_running(switch: ServerSwitch) -> bool {
 
 #[test]
 fn test_retry_server_property_reachability_follows_the_server() {
-    let Ok(server) = TestServer::start() else {
-        panic!("the server starts");
-    };
-    let Ok(device) = TestDevice::start() else {
-        panic!("the device starts");
-    };
-    let created = device.create_account(&server, "acme");
-    assert!(created.is_ok(), "{created:?}");
+    let (server, device) = start_device_with_account_or_panic();
     let mut runner = TestRunner::new(Config::with_cases(AVAILABILITY_CASES));
     let switch_sequences = vec(any_server_switch(), 1..MOST_SWITCHES);
 
@@ -95,14 +101,7 @@ fn test_retry_server_property_reachability_follows_the_server() {
 
 #[test]
 fn retry_server_sees_a_stopped_server_come_back() {
-    let Ok(server) = TestServer::start() else {
-        panic!("the server starts");
-    };
-    let Ok(device) = TestDevice::start() else {
-        panic!("the device starts");
-    };
-    let created = device.create_account(&server, "acme");
-    assert!(created.is_ok(), "{created:?}");
+    let (server, device) = start_device_with_account_or_panic();
 
     let stopped = server.stop();
     let while_stopped = wait_for_reachability(&device, false);

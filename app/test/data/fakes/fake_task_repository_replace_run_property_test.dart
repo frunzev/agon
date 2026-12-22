@@ -8,20 +8,14 @@ import 'package:agent_orchestration/data/models/task.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/notification_counter.dart';
-import 'support/task_inputs.dart';
+import 'support/task_rig_picks.dart';
 import 'support/task_rigs.dart';
 
 void main() {
   test('test_replace_run_property_cancel_keeps_the_runs_in_place', () async {
     final Random random = seededRandom(67010);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskRig rig = buildTaskRig(randomTaskSeed(random));
-      final List<Task> startable = listStartableTasks(rig);
-      if (startable.isEmpty) {
-        continue;
-      }
-      final Task task = pickOne(random, startable);
+    for (final (:TaskRig rig, :Task task) in pickStartableTasks(random)) {
       final Run started = await rig.repository.startTask(task.id);
       final List<Run> before = rig.repository.listRuns(task.id);
 
@@ -39,13 +33,7 @@ void main() {
   test('test_replace_run_property_other_tasks_keep_their_runs', () async {
     final Random random = seededRandom(67011);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskRig rig = buildTaskRig(randomTaskSeed(random));
-      final List<Task> startable = listStartableTasks(rig);
-      if (startable.isEmpty) {
-        continue;
-      }
-      final Task task = pickOne(random, startable);
+    for (final (:TaskRig rig, :Task task) in pickStartableTasks(random)) {
       final Map<TaskId, List<Run>> before = <TaskId, List<Run>>{
         for (final Task other in rig.repository.listTasksAndJobs())
           other.id: rig.repository.listRuns(other.id),
@@ -68,15 +56,8 @@ void main() {
   test('test_replace_run_property_notifies_once_per_cancel', () async {
     final Random random = seededRandom(67012);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskRig rig = buildTaskRig(randomTaskSeed(random));
-      final List<Task> startable = listStartableTasks(rig);
-      if (startable.isEmpty) {
-        continue;
-      }
-      final Run started = await rig.repository.startTask(
-        pickOne(random, startable).id,
-      );
+    for (final (:TaskRig rig, :Task task) in pickStartableTasks(random)) {
+      final Run started = await rig.repository.startTask(task.id);
       final NotificationCounter counter = NotificationCounter();
       rig.repository.addListener(counter.record);
 

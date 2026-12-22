@@ -57,20 +57,38 @@ String _showActionLabels(List<AgentLoginAction> actions) {
   return labels.join(' ');
 }
 
+typedef _ChosenActions = ({
+  AgentPlace place,
+  AgentLoginStatus status,
+  List<AgentLoginAction> actions,
+});
+
+List<_ChosenActions> _chooseActionsForRandomStatuses(Random random) {
+  final List<_ChosenActions> choices = <_ChosenActions>[];
+  for (int i = 0; i < propertyIterations; i += 1) {
+    final AgentPlace place = pickOne(random, AgentPlace.values);
+    final AgentLoginStatus status = _randomStatus(random);
+    final List<AgentLoginAction> actions = _chooseActions(place, status);
+    choices.add((place: place, status: status, actions: actions));
+  }
+  return choices;
+}
+
 void main() {
   test('test_choose_agent_login_actions_property_set_up_only_when_not_'
       'ready', () {
     final Random random = seededRandom(91601);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final AgentPlace place = pickOne(random, AgentPlace.values);
-      final AgentLoginStatus status = _randomStatus(random);
+    for (final (
+          :AgentPlace place,
+          :AgentLoginStatus status,
+          :List<AgentLoginAction> actions,
+        )
+        in _chooseActionsForRandomStatuses(random)) {
       final bool isReady = describeAgentLogin(
         place: place,
         status: status,
       ).isReady;
-
-      final List<AgentLoginAction> actions = _chooseActions(place, status);
 
       final bool offersSetUp = actions.any(_setUpActions.contains);
       final bool offersDisconnect = actions.contains(
@@ -85,12 +103,8 @@ void main() {
       'action', () {
     final Random random = seededRandom(91602);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final AgentPlace place = pickOne(random, AgentPlace.values);
-      final AgentLoginStatus status = _randomStatus(random);
-
-      final List<AgentLoginAction> actions = _chooseActions(place, status);
-
+    for (final (:AgentPlace place, status: _, :List<AgentLoginAction> actions)
+        in _chooseActionsForRandomStatuses(random)) {
       expect(actions.toSet().length, actions.length);
       if (place == AgentPlace.container) {
         expect(actions, isNotEmpty);
@@ -102,10 +116,12 @@ void main() {
       'first_step', () {
     final Random random = seededRandom(91603);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final AgentPlace place = pickOne(random, AgentPlace.values);
-      final AgentLoginStatus status = _randomStatus(random);
-      final List<AgentLoginAction> actions = _chooseActions(place, status);
+    for (final (
+          :AgentPlace place,
+          :AgentLoginStatus status,
+          :List<AgentLoginAction> actions,
+        )
+        in _chooseActionsForRandomStatuses(random)) {
       final String detail = describeAgentLogin(
         place: place,
         status: status,

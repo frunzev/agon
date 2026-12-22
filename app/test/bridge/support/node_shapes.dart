@@ -3,20 +3,13 @@ import 'package:agent_orchestration/bridge/codecs/approval_values.dart';
 import 'package:agent_orchestration/bridge/codecs/approval_views.dart';
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart';
 import 'package:agent_orchestration/bridge/codecs/change_values.dart';
-import 'package:agent_orchestration/bridge/codecs/device_values.dart';
 import 'package:agent_orchestration/bridge/codecs/drafting_task_views.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
-import 'package:agent_orchestration/bridge/codecs/library_values.dart';
 import 'package:agent_orchestration/bridge/codecs/pairing_values.dart';
-import 'package:agent_orchestration/bridge/codecs/run_chat_values.dart';
 import 'package:agent_orchestration/bridge/codecs/run_progress_values.dart';
-import 'package:agent_orchestration/bridge/codecs/run_values.dart';
-import 'package:agent_orchestration/bridge/codecs/schedule_values.dart';
 import 'package:agent_orchestration/bridge/codecs/server_group_values.dart';
-import 'package:agent_orchestration/bridge/codecs/skill_change_values.dart';
 import 'package:agent_orchestration/bridge/codecs/task_values.dart';
 import 'package:agent_orchestration/bridge/codecs/task_views.dart';
-import 'package:agent_orchestration/bridge/codecs/workflow_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart';
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart';
 
@@ -25,6 +18,14 @@ import 'random_account_json.dart';
 import 'random_catalog_json.dart';
 import 'random_run_json.dart';
 import 'random_work_json.dart';
+import 'test_side_node_commands.dart';
+import 'wire_encoded_devices.dart';
+import 'wire_encoded_library.dart';
+import 'wire_encoded_runs.dart';
+import 'wire_encoded_schedules.dart';
+import 'wire_encoded_scopes.dart';
+import 'wire_encoded_tasks.dart';
+import 'wire_encoded_workflows.dart';
 
 typedef NodeValueDecoder = JsonEncodable Function(Object? json);
 
@@ -37,12 +38,12 @@ final class NodeShape {
 }
 
 const List<NodeShape> nodeShapes = <NodeShape>[
-  NodeShape('device_from_json', randomDeviceJson, Device.fromJson),
-  NodeShape('runner_from_json', randomRunnerJson, Runner.fromJson),
+  NodeShape('device_from_json', randomDeviceJson, decodeWireEncodedDevice),
+  NodeShape('runner_from_json', randomRunnerJson, decodeWireEncodedRunner),
   NodeShape(
     'runner_target_from_json',
     randomRunnerTargetJson,
-    RunnerTarget.fromJson,
+    decodeWireEncodedRunnerTarget,
   ),
   NodeShape('workspace_from_json', randomWorkspaceJson, Workspace.fromJson),
   NodeShape('repository_from_json', randomRepositoryJson, Repository.fromJson),
@@ -50,26 +51,26 @@ const List<NodeShape> nodeShapes = <NodeShape>[
   NodeShape(
     'workspace_scope_from_json',
     randomWorkspaceScopeJson,
-    WorkspaceScope.fromJson,
+    decodeWireEncodedWorkspaceScope,
   ),
   NodeShape(
     'project_scope_from_json',
     randomProjectScopeJson,
-    ProjectScope.fromJson,
+    decodeWireEncodedProjectScope,
   ),
-  NodeShape('scope_from_json', randomScopeJson, Scope.fromJson),
-  NodeShape('skill_from_json', randomSkillJson, Skill.fromJson),
+  NodeShape('scope_from_json', randomScopeJson, decodeWireEncodedScope),
+  NodeShape('skill_from_json', randomSkillJson, decodeWireEncodedSkill),
   NodeShape(
     'skill_change_origin_from_json',
     randomSkillChangeOriginJson,
-    SkillChangeOrigin.fromJson,
+    decodeWireEncodedSkillChangeOrigin,
   ),
   NodeShape(
     'skill_change_from_json',
     randomSkillChangeJson,
-    SkillChange.fromJson,
+    decodeWireEncodedSkillChange,
   ),
-  NodeShape('rule_from_json', randomRuleJson, Rule.fromJson),
+  NodeShape('rule_from_json', randomRuleJson, decodeWireEncodedRule),
   NodeShape(
     'agents_markdown_view_from_json',
     randomAgentsMarkdownJson,
@@ -98,14 +99,18 @@ const List<NodeShape> nodeShapes = <NodeShape>[
   NodeShape(
     'canvas_position_from_json',
     randomCanvasPositionJson,
-    CanvasPosition.fromJson,
+    decodeWireEncodedCanvasPosition,
   ),
   NodeShape(
     'workflow_agent_from_json',
     randomWorkflowAgentJson,
-    WorkflowAgent.fromJson,
+    decodeWireEncodedWorkflowAgent,
   ),
-  NodeShape('workflow_from_json', randomWorkflowJson, Workflow.fromJson),
+  NodeShape(
+    'workflow_from_json',
+    randomWorkflowJson,
+    decodeWireEncodedWorkflow,
+  ),
   NodeShape('diff_line_from_json', randomDiffLineJson, DiffLine.fromJson),
   NodeShape(
     'workflow_view_from_json',
@@ -117,22 +122,30 @@ const List<NodeShape> nodeShapes = <NodeShape>[
     randomDraftStatusJson,
     DraftStatus.fromJson,
   ),
-  NodeShape('task_doer_from_json', randomTaskDoerJson, TaskDoer.fromJson),
-  NodeShape('schedule_from_json', randomScheduleJson, Schedule.fromJson),
-  NodeShape('task_from_json', randomTaskJson, Task.fromJson),
+  NodeShape(
+    'task_doer_from_json',
+    randomTaskDoerJson,
+    decodeWireEncodedTaskDoer,
+  ),
+  NodeShape(
+    'schedule_from_json',
+    randomScheduleJson,
+    decodeWireEncodedSchedule,
+  ),
+  NodeShape('task_from_json', randomTaskJson, decodeWireEncodedTask),
   NodeShape(
     'workflow_agent_task_view_from_json',
     randomWorkflowAgentTaskJson,
     WorkflowAgentTaskView.fromJson,
   ),
-  NodeShape('run_step_from_json', randomRunStepJson, RunStep.fromJson),
-  NodeShape('log_line_from_json', randomLogLineJson, LogLine.fromJson),
+  NodeShape('run_step_from_json', randomRunStepJson, decodeWireEncodedRunStep),
+  NodeShape('log_line_from_json', randomLogLineJson, decodeWireEncodedLogLine),
   NodeShape(
     'chat_message_from_json',
     randomChatMessageJson,
-    ChatMessage.fromJson,
+    decodeWireEncodedChatMessage,
   ),
-  NodeShape('run_from_json', randomRunJson, Run.fromJson),
+  NodeShape('run_from_json', randomRunJson, decodeWireEncodedRun),
   NodeShape(
     'run_progress_from_json',
     randomRunProgressJson,
@@ -194,17 +207,17 @@ const List<NodeShape> nodeShapes = <NodeShape>[
   NodeShape(
     'agent_connection_from_json',
     randomAgentConnectionJson,
-    AgentConnection.fromJson,
+    decodeWireEncodedAgentConnection,
   ),
   NodeShape(
     'workflow_signature_from_json',
     randomWorkflowSignatureJson,
-    WorkflowSignature.fromJson,
+    decodeWireEncodedWorkflowSignature,
   ),
   NodeShape(
     'schedule_time_from_json',
     randomScheduleTimeJson,
-    ScheduleTime.fromJson,
+    decodeWireEncodedScheduleTime,
   ),
   NodeShape(
     'task_summary_from_json',
@@ -215,7 +228,7 @@ const List<NodeShape> nodeShapes = <NodeShape>[
   NodeShape(
     'run_failure_from_json',
     randomRunFailureJson,
-    RunFailure.fromJson,
+    decodeWireEncodedRunFailure,
   ),
   NodeShape(
     'current_step_from_json',

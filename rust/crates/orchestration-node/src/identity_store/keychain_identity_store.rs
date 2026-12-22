@@ -1,15 +1,11 @@
 use std::sync::Arc;
 
 use keyring_core::{CredentialStore, Entry, Error as KeychainError};
-use orchestration_security::identity::DeviceIdentity;
-use orchestration_security::peer_addresses::PeerSecret;
 use zeroize::Zeroizing;
 
+use super::IdentityStoreError;
 use super::platform_keychain::{describe_keychain_error, open_platform_store};
-use super::{
-    IdentityStore, IdentityStoreError, PEER_SECRET_LENGTH,
-    read_stored_identity, read_stored_peer_secret,
-};
+use super::secret_slots::{SecretSlot, SecretSlots};
 
 const IDENTITY_ACCOUNT_NAME: &str = "device-identity";
 const PEER_SECRET_ACCOUNT_NAME: &str = "peer-secret";
@@ -42,18 +38,21 @@ impl KeychainIdentityStore {
 
     fn open_entry(
         &self,
-        account_name: &str,
+        slot: SecretSlot,
     ) -> Result<Entry, IdentityStoreError> {
+        let account_name = name_account(slot);
         self.credential_store
             .build(&self.service_name, account_name, None)
             .map_err(|error| describe_keychain_error(&error))
     }
+}
 
-    fn read_secret(
+impl SecretSlots for KeychainIdentityStore {
+    fn read_slot(
         &self,
-        account_name: &str,
+        slot: SecretSlot,
     ) -> Result<Option<Zeroizing<Vec<u8>>>, IdentityStoreError> {
-        let entry = self.open_entry(account_name)?;
+        let entry = self.open_entry(slot)?;
         match entry.get_secret() {
             Ok(secret_bytes) => Ok(Some(Zeroizing::new(secret_bytes))),
             Err(KeychainError::NoEntry) => Ok(None),
@@ -61,22 +60,19 @@ impl KeychainIdentityStore {
         }
     }
 
-    fn write_secret(
+    fn write_slot(
         &self,
-        account_name: &str,
+        slot: SecretSlot,
         secret: &[u8],
     ) -> Result<(), IdentityStoreError> {
-        let entry = self.open_entry(account_name)?;
+        let entry = self.open_entry(slot)?;
         entry
             .set_secret(secret)
             .map_err(|error| describe_keychain_error(&error))
     }
 
-    fn delete_secret(
-        &self,
-        account_name: &str,
-    ) -> Result<(), IdentityStoreError> {
-        let entry = self.open_entry(account_name)?;
+    fn forget_slot(&self, slot: SecretSlot) -> Result<(), IdentityStoreError> {
+        let entry = self.open_entry(slot)?;
         match entry.delete_credential() {
             Ok(()) | Err(KeychainError::NoEntry) => Ok(()),
             Err(error) => Err(describe_keychain_error(&error)),
@@ -84,64 +80,10 @@ impl KeychainIdentityStore {
     }
 }
 
-impl IdentityStore for KeychainIdentityStore {
-    fn load_identity(
-        &self,
-    ) -> Result<Option<DeviceIdentity>, IdentityStoreError> {
-        let Some(secret_bytes) = self.read_secret(IDENTITY_ACCOUNT_NAME)?
-        else {
-            return Ok(None);
-        };
-        read_stored_identity(&secret_bytes).map(Some)
-    }
-
-    fn save_identity(
-        &self,
-        identity: &DeviceIdentity,
-    ) -> Result<(), IdentityStoreError> {
-        let secret = identity.secret_bytes();
-        self.write_secret(IDENTITY_ACCOUNT_NAME, secret.as_slice())
-    }
-
-    fn load_peer_secret(
-        &self,
-    ) -> Result<Option<PeerSecret>, IdentityStoreError> {
-        let Some(secret_bytes) = self.read_secret(PEER_SECRET_ACCOUNT_NAME)?
-        else {
-            return Ok(None);
-        };
-        read_stored_peer_secret(&secret_bytes).map(Some)
-    }
-
-    fn save_peer_secret(
-        &self,
-        secret: &[u8; PEER_SECRET_LENGTH],
-    ) -> Result<(), IdentityStoreError> {
-        self.write_secret(PEER_SECRET_ACCOUNT_NAME, secret)
-    }
-
-    fn forget_identity(&self) -> Result<(), IdentityStoreError> {
-        self.delete_secret(IDENTITY_ACCOUNT_NAME)
-    }
-
-    fn forget_peer_secret(&self) -> Result<(), IdentityStoreError> {
-        self.delete_secret(PEER_SECRET_ACCOUNT_NAME)
-    }
-
-    fn load_agent_credential(
-        &self,
-    ) -> Result<Option<Zeroizing<Vec<u8>>>, IdentityStoreError> {
-        self.read_secret(AGENT_CREDENTIAL_ACCOUNT_NAME)
-    }
-
-    fn save_agent_credential(
-        &self,
-        encoded: &[u8],
-    ) -> Result<(), IdentityStoreError> {
-        self.write_secret(AGENT_CREDENTIAL_ACCOUNT_NAME, encoded)
-    }
-
-    fn forget_agent_credential(&self) -> Result<(), IdentityStoreError> {
-        self.delete_secret(AGENT_CREDENTIAL_ACCOUNT_NAME)
+const fn name_account(slot: SecretSlot) -> &'static str {
+    match slot {
+        SecretSlot::Identity => IDENTITY_ACCOUNT_NAME,
+        SecretSlot::PeerSecret => PEER_SECRET_ACCOUNT_NAME,
+        SecretSlot::AgentCredential => AGENT_CREDENTIAL_ACCOUNT_NAME,
     }
 }

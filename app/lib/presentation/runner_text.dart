@@ -64,21 +64,6 @@ String describeReachableRunners(List<Runner> runners) {
   return '$reachableCount of ${runners.length} reachable';
 }
 
-String describeRunnerLink(RunnerLink link, AppServerState serverState) {
-  final bool isServerDown = serverState == AppServerState.unreachable;
-
-  switch (link) {
-    case RunnerLink.direct:
-      return isServerDown ? 'This network' : 'Direct';
-    case RunnerLink.localNetwork:
-      return isServerDown ? 'This network' : 'Same network';
-    case RunnerLink.relay:
-      return isServerDown ? 'Needs the server' : 'Relay';
-    case RunnerLink.unreachable:
-      return 'Unreachable';
-  }
-}
-
 String describeRunnerSummary({
   required Runner runner,
   required RunnerReach reach,

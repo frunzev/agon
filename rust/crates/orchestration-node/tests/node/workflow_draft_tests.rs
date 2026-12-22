@@ -9,6 +9,9 @@ use crate::support::drafting_desk::{
     draft_command, drafted_workflow_json, finish_or_panic, open_desk_or_panic,
     start_or_panic,
 };
+use crate::support::failed_drafts::{
+    BROKEN_AGENT_REASON, assert_failed_draft_left_no_run,
+};
 use crate::support::test_device::{fail, is_defined_reply, read_text};
 
 const DRAFTED_AGENT_TASK: &str = "Plan the whole feature";
@@ -98,7 +101,7 @@ fn a_failed_draft_gives_a_defined_error() {
         failure: RunFailure {
             step_name: draft.step_name.clone(),
             runner: None,
-            reason: "the agent broke".to_owned(),
+            reason: BROKEN_AGENT_REASON.to_owned(),
             retry_runs_on_same_runner: true,
         },
     };
@@ -108,9 +111,7 @@ fn a_failed_draft_gives_a_defined_error() {
 
     let status = desk.status_reply(&draft);
 
-    let error = status["error"].as_str().unwrap_or_default();
-    assert!(error.contains("the agent broke"), "{status}");
-    assert_eq!(desk.count_task_runs(&draft.task_id), Ok(0));
+    assert_failed_draft_left_no_run(&desk, &status, &draft.task_id);
 }
 
 #[test]

@@ -1,36 +1,13 @@
 import 'package:agent_orchestration/bridge/codecs/identifier_codecs.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
+import 'package:agent_orchestration/data/models/approval.dart'
+    show ApprovalDecision;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 
+export 'package:agent_orchestration/data/models/approval.dart'
+    show ApprovalDecision, ApprovalPolicy;
+
 const String unlabelledCommandSummary = 'Use a tool';
-
-enum ApprovalPolicy implements WireNamed {
-  askBeforeRiskyActions('ask_before_risky_actions'),
-  neverAsk('never_ask');
-
-  ApprovalPolicy(this.wireName);
-
-  @override
-  final String wireName;
-
-  static ApprovalPolicy decode(Object? json) {
-    return decodeWireName(values, json);
-  }
-}
-
-enum ApprovalDecision implements WireNamed {
-  approved('approved'),
-  denied('denied');
-
-  ApprovalDecision(this.wireName);
-
-  @override
-  final String wireName;
-
-  static ApprovalDecision decode(Object? json) {
-    return decodeWireName(values, json);
-  }
-}
 
 sealed class ApprovalAction implements JsonEncodable {
   const ApprovalAction();

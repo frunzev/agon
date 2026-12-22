@@ -8,6 +8,7 @@ import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
 import '../support/planned_refusal.dart';
 import 'pairing_code_entry_probe.dart';
+import 'support/pumped_pairing_code_entries.dart';
 
 const String _designedStep = 'Step 2 of 2';
 const String _designedTitle = 'Enter the pairing code';
@@ -20,27 +21,24 @@ const String _designedServerNote =
     'No other devices yet? Make this computer the server, then pair your '
     'other devices with it.';
 
+void _expectDesignWording(WidgetTester tester, PairingCodeEntryProbe probe) {
+  expect(find.text(_designedStep), findsOneWidget);
+  expect(find.text(_designedTitle), findsOneWidget);
+  expect(find.text(_designedLead), findsOneWidget);
+  expect(findFieldText(pairingCodeLabel, _designedCodeHint), findsOneWidget);
+  expect(makeThisComputerTheServerLabel, _designedServerLabel);
+  expect(noOtherDevicesText, _designedServerNote);
+}
+
 void main() {
   testWidgets('test_build_panel_property_matches_the_design_wording', (
     WidgetTester tester,
   ) async {
-    final Random random = seededRandom(112101);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final PairingCodeEntryProbe probe = randomPairingCodeEntryProbe(random);
-      await pumpPairingCodeEntry(tester, random, probe);
-
-      expect(tester.takeException(), isNull);
-      expect(find.text(_designedStep), findsOneWidget);
-      expect(find.text(_designedTitle), findsOneWidget);
-      expect(find.text(_designedLead), findsOneWidget);
-      expect(
-        findFieldText(pairingCodeLabel, _designedCodeHint),
-        findsOneWidget,
-      );
-      expect(makeThisComputerTheServerLabel, _designedServerLabel);
-      expect(noOtherDevicesText, _designedServerNote);
-    }
+    await checkEachPumpedPairingCodeEntry(
+      tester,
+      seededRandom(112101),
+      _expectDesignWording,
+    );
   });
 
   testWidgets('test_build_panel_property_hosting_problem_only_after_a_'

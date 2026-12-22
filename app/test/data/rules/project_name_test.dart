@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/data/rules/naming.dart';
 
 import '../../support/random_inputs.dart';
+import '../../support/random_repository_addresses.dart';
 
 const String _nameCharacters = 'abcdefghijklmnopqrstuvwxyz0123456789';
 const Map<String, String> _nameExamples = <String, String>{
@@ -17,12 +18,7 @@ const Map<String, String> _nameExamples = <String, String>{
 
 String _randomLettersAndDigits(Random random) {
   final int length = 1 + random.nextInt(nameMaximumLength);
-  final StringBuffer buffer = StringBuffer();
-  for (int i = 0; i < length; i += 1) {
-    final int index = random.nextInt(_nameCharacters.length);
-    buffer.write(_nameCharacters[index]);
-  }
-  return buffer.toString();
+  return randomCharacters(random, _nameCharacters, length);
 }
 
 void main() {

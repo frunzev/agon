@@ -15,10 +15,10 @@ const NOT_A_GROUP_LEADER: &str =
 #[derive(Debug)]
 pub struct ProcessGroupLeader {
     process: StartedProcess,
-    group: Pid,
+    killer: ProcessGroupKiller,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 struct ProcessGroupKiller {
     group: Pid,
 }
@@ -27,17 +27,18 @@ impl ProcessGroupLeader {
     pub fn new(process: StartedProcess) -> io::Result<Self> {
         let group = find_group(process.id())?;
         ensure_group_exists(group)?;
-        Ok(Self { process, group })
+        let killer = ProcessGroupKiller { group };
+        Ok(Self { process, killer })
     }
 }
 
 impl ChildKiller for ProcessGroupLeader {
     fn kill(&mut self) -> io::Result<()> {
-        stop_process_group(self.group)
+        self.killer.kill()
     }
 
     fn clone_killer(&self) -> Box<dyn ChildKiller + Send + Sync> {
-        Box::new(ProcessGroupKiller { group: self.group })
+        self.killer.clone_killer()
     }
 }
 
@@ -63,7 +64,7 @@ impl ChildKiller for ProcessGroupKiller {
     }
 
     fn clone_killer(&self) -> Box<dyn ChildKiller + Send + Sync> {
-        Box::new(ProcessGroupKiller { group: self.group })
+        Box::new(self.clone())
     }
 }
 

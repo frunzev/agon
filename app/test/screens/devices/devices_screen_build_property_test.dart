@@ -12,6 +12,7 @@ import 'package:agent_orchestration/screens/devices/runner_notices.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
+import 'support/other_live_devices.dart';
 import 'support/random_devices_page.dart';
 
 const String _serverDownTitle = "Can't reach the app server";
@@ -41,16 +42,10 @@ void main() {
         tester,
         random,
       );
-      final Device thisDevice = dependencies.deviceRepository.currentDevice();
-      final List<Device> others = <Device>[
-        for (final Device device
-            in dependencies.deviceRepository.listDevices())
-          if (!device.revoked && device.id != thisDevice.id) device,
-      ];
-      if (others.isEmpty) {
+      final Device? revoked = pickOtherLiveDevice(random, dependencies);
+      if (revoked == null) {
         continue;
       }
-      final Device revoked = pickOne(random, others);
 
       await dependencies.deviceRepository.revokeDevice(revoked.id);
       await pumpFrames(tester);

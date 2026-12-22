@@ -8,7 +8,6 @@ import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/rule_repository.dart';
 
 import '../../../screens/shared/support/refusing_library_repositories.dart';
@@ -18,7 +17,7 @@ import '../../../support/random_inputs.dart';
 import '../../fakes/support/catalog_twin_world.dart';
 import '../../fakes/support/rule_inputs.dart';
 import '../../fakes/support/simulated_scoped_rules.dart';
-import 'contract_step_failures.dart';
+import 'named_step_outcomes.dart';
 
 const String ruleKind = 'rule';
 const String deleteRefusal = 'deleting rules is switched off';
@@ -116,35 +115,10 @@ RuleDraft randomContractRuleDraft(Random random, RuleContractWorld world) {
   );
 }
 
-Future<List<RuleStepOutcome>> runOnRuleRepositories(
-  List<NamedRuleRepository> implementations,
-  RuleStep step,
-) async {
-  final List<RuleStepOutcome> outcomes = <RuleStepOutcome>[];
-  for (final NamedRuleRepository implementation in implementations) {
-    final Object? failure = await findStepFailure(
-      () => step(implementation.repository),
-    );
-    outcomes.add((name: implementation.name, failure: failure));
-  }
-  return outcomes;
-}
+const RunOnNamedRepositories<RuleRepository> runOnRuleRepositories =
+    runOnNamedRepositories<RuleRepository>;
 
-void expectSameRuleOutcome(
-  List<RuleStepOutcome> outcomes, {
-  required String label,
-}) {
-  final bool isFirstRefused = outcomes.first.failure != null;
-  for (final RuleStepOutcome outcome in outcomes) {
-    expect(outcome.failure != null, isFirstRefused, reason: '$label $outcome');
-    if (outcome.failure != null) {
-      final bool isExpected =
-          isContractRefusal(outcome.failure) ||
-          outcome.failure is RecordNotFound;
-      expect(isExpected, isTrue, reason: '$label $outcome');
-    }
-  }
-}
+const ExpectSameNamedOutcome expectSameRuleOutcome = expectSameNamedOutcome;
 
 void expectRuleListingsAgree(List<NamedRuleRepository> implementations) {
   final List<String> expected = describeRuleListing(

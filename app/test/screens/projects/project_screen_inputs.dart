@@ -10,7 +10,6 @@ import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
-import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/rules/local_folder_address.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -19,6 +18,7 @@ import '../../support/app_harness.dart';
 import '../../support/list_harness.dart';
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
+import '../support/forwarding_project_repository.dart';
 import 'project_repositories_editor_inputs.dart';
 
 const int _largestRepositoryCount = 7;
@@ -95,32 +95,10 @@ Future<ShownProjectPage> pumpRandomProjectPage(
   );
 }
 
-final class RefusingRepositoryChanges implements ProjectRepository {
-  RefusingRepositoryChanges({required this.stored, required this.message});
+final class RefusingRepositoryChanges extends ForwardingProjectRepository {
+  RefusingRepositoryChanges({required super.stored, required this.message});
 
-  final ProjectRepository stored;
   final String message;
-
-  @override
-  void addListener(VoidCallback listener) => stored.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) {
-    stored.removeListener(listener);
-  }
-
-  @override
-  List<Project> listProjects(WorkspaceId workspaceId) {
-    return stored.listProjects(workspaceId);
-  }
-
-  @override
-  Project findProject(ProjectId projectId) => stored.findProject(projectId);
-
-  @override
-  Future<Project> createProject(ProjectDraft draft) {
-    return stored.createProject(draft);
-  }
 
   @override
   Future<Project> addRepository(ProjectId projectId, Repository repository) {
@@ -130,10 +108,5 @@ final class RefusingRepositoryChanges implements ProjectRepository {
   @override
   Future<Project> removeRepository(ProjectId projectId, String address) {
     return Future<Project>.error(PeopleFacingRefusal(message));
-  }
-
-  @override
-  Future<void> deleteProject(ProjectId projectId) {
-    return stored.deleteProject(projectId);
   }
 }

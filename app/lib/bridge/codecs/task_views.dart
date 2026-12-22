@@ -12,7 +12,7 @@ final class TaskView implements JsonEncodable {
   factory TaskView.fromJson(Object? json) {
     final JsonObject fields = decodeObject(json);
     return TaskView(
-      task: readField(fields, 'task', Task.fromJson),
+      task: readField(fields, 'task', decodeTask),
       projectName: readField(fields, 'project_name', decodeText),
       latestRun: readOptionalField(fields, 'latest_run', RunProgress.fromJson),
     );
@@ -25,7 +25,7 @@ final class TaskView implements JsonEncodable {
   @override
   JsonObject toJson() {
     return <String, Object?>{
-      'task': task.toJson(),
+      'task': encodeTask(task),
       'project_name': projectName,
       'latest_run': latestRun?.toJson(),
     };
@@ -74,7 +74,7 @@ final class JobView implements JsonEncodable {
   factory JobView.fromJson(Object? json) {
     final JsonObject fields = decodeObject(json);
     return JobView(
-      task: readField(fields, 'task', Task.fromJson),
+      task: readField(fields, 'task', decodeTask),
       projectName: readField(fields, 'project_name', decodeText),
       scheduleDescription: readField(
         fields,
@@ -95,7 +95,7 @@ final class JobView implements JsonEncodable {
   @override
   JsonObject toJson() {
     return <String, Object?>{
-      'task': task.toJson(),
+      'task': encodeTask(task),
       'project_name': projectName,
       'schedule_description': scheduleDescription,
       'next_run_at': encodeMoment(nextRunAt),

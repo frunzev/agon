@@ -84,8 +84,8 @@ pub struct RuleDraft {
 impl WorkDraft {
     pub(super) fn trimmed(&self) -> Self {
         Self {
-            title: self.title.trim().to_owned(),
-            details: self.details.trim().to_owned(),
+            title: trim_draft_text(&self.title),
+            details: trim_draft_text(&self.details),
             ..self.clone()
         }
     }
@@ -94,9 +94,9 @@ impl WorkDraft {
 impl SkillDraft {
     pub(super) fn trimmed(&self) -> Self {
         Self {
-            name: self.name.trim().to_owned(),
-            summary: self.summary.trim().to_owned(),
-            instructions: self.instructions.trim().to_owned(),
+            name: trim_draft_text(&self.name),
+            summary: trim_draft_text(&self.summary),
+            instructions: trim_draft_text(&self.instructions),
             ..self.clone()
         }
     }
@@ -105,9 +105,13 @@ impl SkillDraft {
 impl RuleDraft {
     pub(super) fn trimmed(&self) -> Self {
         Self {
-            title: self.title.trim().to_owned(),
-            details: self.details.trim().to_owned(),
+            title: trim_draft_text(&self.title),
+            details: trim_draft_text(&self.details),
             ..self.clone()
         }
     }
+}
+
+fn trim_draft_text(text: &str) -> String {
+    text.trim().to_owned()
 }

@@ -3,59 +3,46 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
-import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
-import '../../support/memory_workspace_choice_store.dart';
 import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
-import 'support/identifier_ordered_records.dart';
+import 'support/opened_project_repositories.dart';
 import 'support/simulated_catalog_node.dart';
-import 'support/simulated_node_replies.dart';
 
 const int _followIterations = 15;
 const int _followPumps = 200;
 
-typedef _OpenedProjects = ({
-  NodeBackedWorkspaceRepository workspaces,
-  NodeBackedProjectRepository projects,
+typedef _RepositoryPick = ({
+  Repository repository,
+  List<Repository> listedRepositories,
+  bool isListed,
 });
-
-Future<_OpenedProjects> _openProjects(SimulatedCatalogNode simulated) async {
-  final NodeCommandChannel channel = buildSimulatedChannel(
-    IdentifierOrderedCatalogNode(simulated).answer,
-  );
-  final NodeBackedWorkspaceRepository workspaces =
-      NodeBackedWorkspaceRepository(
-        channel: channel,
-        clock: FixedClock(DateTime.utc(2026, 10, 31)),
-        retryInterval: const Duration(seconds: 30),
-        choiceStore: MemoryWorkspaceChoiceStore(chosenWorkspaceId: null),
-      );
-  final NodeBackedProjectRepository projects = NodeBackedProjectRepository(
-    channel: channel,
-    workspaceRepository: workspaces,
-  );
-  await workspaces.load();
-  await projects.load();
-  return (workspaces: workspaces, projects: projects);
-}
-
-void _closeProjects(_OpenedProjects opened) {
-  opened.projects.dispose();
-  opened.workspaces.dispose();
-}
 
 Repository _randomRepository(Random random) {
   return Repository(
     address: 'github.com/example/repository-${random.nextInt(8)}',
     defaultBranch: pickOne(random, <String>['main', 'develop']),
     agentAccess: pickOne(random, AgentAccess.values),
+  );
+}
+
+_RepositoryPick _pickRepositoryForSite(Random random, OpenedSiteProject site) {
+  final Repository repository = _randomRepository(random);
+  final List<Repository> listedRepositories = site.opened.projects
+      .findProject(site.project.id)
+      .repositories;
+  final bool isListed = listedRepositories.any(
+    (Repository existing) => existing.address == repository.address,
+  );
+  return (
+    repository: repository,
+    listedRepositories: listedRepositories,
+    isListed: isListed,
   );
 }
 
@@ -90,7 +77,7 @@ void main() {
     );
     simulated.addWorkspace('home');
     simulated.addWorkspace('office');
-    final _OpenedProjects opened = await _openProjects(simulated);
+    final OpenedProjects opened = await openProjects(simulated);
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final Workspace workspace = pickOne(
@@ -124,7 +111,7 @@ void main() {
         );
       }
     }
-    _closeProjects(opened);
+    closeProjects(opened);
   });
 
   test('test_create_project_property_is_found_or_rejected', () async {
@@ -135,7 +122,7 @@ void main() {
     final WorkspaceId workspaceId = WorkspaceId(
       simulated.addWorkspace('home')['id']! as String,
     );
-    final _OpenedProjects opened = await _openProjects(simulated);
+    final OpenedProjects opened = await openProjects(simulated);
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final bool isValid = random.nextBool();
@@ -160,48 +147,30 @@ void main() {
       opened.projects.listProjects(workspaceId).length,
       simulated.projects.length,
     );
-    _closeProjects(opened);
+    closeProjects(opened);
   });
 
   test('test_add_repository_property_appends_each_address_once', () async {
     final Random random = seededRandom(9703);
-    final SimulatedCatalogNode simulated = SimulatedCatalogNode(
-      hasAccount: true,
-    );
-    final WorkspaceId workspaceId = WorkspaceId(
-      simulated.addWorkspace('home')['id']! as String,
-    );
-    final _OpenedProjects opened = await _openProjects(simulated);
-    final Project project = await opened.projects.createProject(
-      ProjectDraft(
-        workspaceId: workspaceId,
-        name: 'site',
-        repositories: const <Repository>[],
-        approvalPolicy: null,
-      ),
-    );
+    final OpenedSiteProject site = await openSiteProject();
+    final OpenedProjects opened = site.opened;
+    final ProjectId projectId = site.project.id;
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Repository repository = _randomRepository(random);
-      final List<Repository> before = opened.projects
-          .findProject(project.id)
-          .repositories;
-      final bool isKnown = before.any(
-        (Repository existing) => existing.address == repository.address,
-      );
-      if (isKnown) {
+      final _RepositoryPick pick = _pickRepositoryForSite(random, site);
+      if (pick.isListed) {
         await expectLater(
-          opened.projects.addRepository(project.id, repository),
+          opened.projects.addRepository(projectId, pick.repository),
           throwsStateError,
         );
         continue;
       }
       final Project updated = await opened.projects.addRepository(
-        project.id,
-        repository,
+        projectId,
+        pick.repository,
       );
-      expect(updated.repositories.length, before.length + 1);
-      expect(updated.repositories.last.address, repository.address);
+      expect(updated.repositories.length, pick.listedRepositories.length + 1);
+      expect(updated.repositories.last.address, pick.repository.address);
     }
     await expectLater(
       opened.projects.addRepository(
@@ -210,34 +179,20 @@ void main() {
       ),
       throwsA(isA<RecordNotFound>()),
     );
-    _closeProjects(opened);
+    closeProjects(opened);
   });
 
   test('test_remove_repository_property_keeps_the_others', () async {
     final Random random = seededRandom(9704);
-    final SimulatedCatalogNode simulated = SimulatedCatalogNode(
-      hasAccount: true,
-    );
-    final WorkspaceId workspaceId = WorkspaceId(
-      simulated.addWorkspace('home')['id']! as String,
-    );
-    final _OpenedProjects opened = await _openProjects(simulated);
-    final Project project = await opened.projects.createProject(
-      ProjectDraft(
-        workspaceId: workspaceId,
-        name: 'site',
-        repositories: const <Repository>[],
-        approvalPolicy: null,
-      ),
-    );
+    final OpenedSiteProject site = await openSiteProject();
+    final OpenedProjects opened = site.opened;
+    final Project project = site.project;
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Repository repository = _randomRepository(random);
-      final Project current = opened.projects.findProject(project.id);
-      final bool isListed = current.repositories.any(
-        (Repository existing) => existing.address == repository.address,
-      );
-      if (!isListed) {
+      final _RepositoryPick pick = _pickRepositoryForSite(random, site);
+      final Repository repository = pick.repository;
+
+      if (!pick.isListed) {
         await opened.projects.addRepository(project.id, repository);
         continue;
       }
@@ -247,7 +202,7 @@ void main() {
         repository.address,
       );
       final List<String> expected = <String>[
-        for (final Repository existing in current.repositories)
+        for (final Repository existing in pick.listedRepositories)
           if (existing.address != repository.address) existing.address,
       ];
       expect(
@@ -259,14 +214,14 @@ void main() {
         expected.length,
       );
     }
-    _closeProjects(opened);
+    closeProjects(opened);
   });
 
   test('test_load_property_follows_workspace_changes', () async {
     final SimulatedCatalogNode simulated = SimulatedCatalogNode(
       hasAccount: false,
     );
-    final _OpenedProjects opened = await _openProjects(simulated);
+    final OpenedProjects opened = await openProjects(simulated);
     expect(opened.workspaces.listWorkspaces(), isEmpty);
 
     for (int i = 0; i < _followIterations; i += 1) {
@@ -288,6 +243,6 @@ void main() {
         _listNodeProjectIds(simulated, WorkspaceId(workspaceId)),
       );
     }
-    _closeProjects(opened);
+    closeProjects(opened);
   });
 }

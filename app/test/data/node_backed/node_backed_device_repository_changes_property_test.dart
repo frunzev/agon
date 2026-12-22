@@ -53,6 +53,19 @@ Future<DeviceId> _loadWithJoiner(Random random, DeviceRig rig) async {
   return DeviceId(joinerId);
 }
 
+typedef _RigWithJoiner = ({
+  DeviceRig rig,
+  WorkspaceId workspaceId,
+  DeviceId joinerId,
+});
+
+Future<_RigWithJoiner> _buildRigWithJoiner(Random random) async {
+  final DeviceRig rig = buildDeviceRig(random);
+  final WorkspaceId workspaceId = _grantWorkspaceKey(random, rig);
+  final DeviceId joinerId = await _loadWithJoiner(random, rig);
+  return (rig: rig, workspaceId: workspaceId, joinerId: joinerId);
+}
+
 void main() {
   test(
     'test_node_backed_device_repository_load_property_stale_reply_never_wins',
@@ -141,9 +154,8 @@ void main() {
     () async {
       final Random random = seededRandom(76805);
       for (int i = 0; i < propertyIterations; i += 1) {
-        final DeviceRig rig = buildDeviceRig(random);
-        final WorkspaceId workspaceId = _grantWorkspaceKey(random, rig);
-        final DeviceId joinerId = await _loadWithJoiner(random, rig);
+        final (:DeviceRig rig, :WorkspaceId workspaceId, :DeviceId joinerId) =
+            await _buildRigWithJoiner(random);
         await rig.repository.addDeviceToWorkspace(joinerId, workspaceId);
         final List<Object?> joined = describeListedDevices(
           rig.repository.listDevices(),
@@ -226,9 +238,8 @@ void main() {
   test('test_reload_device_property_returns_the_listed_device', () async {
     final Random random = seededRandom(76808);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final DeviceRig rig = buildDeviceRig(random);
-      final WorkspaceId workspaceId = _grantWorkspaceKey(random, rig);
-      final DeviceId joinerId = await _loadWithJoiner(random, rig);
+      final (:DeviceRig rig, :WorkspaceId workspaceId, :DeviceId joinerId) =
+          await _buildRigWithJoiner(random);
       int heard = 0;
       rig.repository.addListener(() => heard += 1);
 

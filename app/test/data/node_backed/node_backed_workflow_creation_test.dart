@@ -7,16 +7,14 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/rules/workflow_edits.dart';
 
 import '../../support/random_inputs.dart';
+import '../fakes/support/unsaved_workflows.dart';
 import 'support/node_backed_harness.dart'
     show buildSingleWorkspaceRepository, harnessWorkspaceId;
 import 'support/simulated_node_replies.dart';
 import 'support/simulated_workflow_node.dart';
 import 'support/simulated_workflow_views.dart';
-
-const WorkflowId _unsavedWorkflowId = WorkflowId('unsaved');
 
 final class _CreatingNode {
   final List<SimulatedCommand> createCommands = <SimulatedCommand>[];
@@ -48,22 +46,6 @@ final class _CreatingNode {
   }
 }
 
-Workflow _buildUnsavedWorkflow(Random random) {
-  Workflow unsaved = Workflow(
-    id: _unsavedWorkflowId,
-    name: 'flow-${random.nextInt(1000)}',
-    availability: OnlyWorkspaces(const <WorkspaceId>[harnessWorkspaceId]),
-    agents: const <WorkflowAgent>[],
-    connections: const <AgentConnection>[],
-    signature: null,
-  );
-  final int agentCount = 1 + random.nextInt(4);
-  for (int i = 0; i < agentCount; i += 1) {
-    unsaved = addAgent(unsaved, buildBlankAgent(unsaved));
-  }
-  return unsaved;
-}
-
 List<Object?> _readAgentNames(SimulatedCommand command) {
   final List<Object?> agentNames = <Object?>[];
   for (final Object? agent in command['agents']! as List<Object?>) {
@@ -86,7 +68,12 @@ void main() {
           );
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final Workflow unsaved = _buildUnsavedWorkflow(random);
+        final Workflow unsaved = buildUnsavedWorkflow(
+          random,
+          availability: OnlyWorkspaces(const <WorkspaceId>[
+            harnessWorkspaceId,
+          ]),
+        );
 
         final Workflow created = await repository.createWorkflow(unsaved);
 

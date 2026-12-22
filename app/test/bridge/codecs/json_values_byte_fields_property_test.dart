@@ -4,20 +4,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/bridge/codecs/account_values.dart';
 import 'package:agent_orchestration/bridge/codecs/approval_values.dart';
-import 'package:agent_orchestration/bridge/codecs/device_values.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/pairing_values.dart';
-import 'package:agent_orchestration/bridge/codecs/workflow_values.dart';
 
 import '../../support/random_inputs.dart';
-import '../support/node_json_primitives.dart';
 import '../support/node_shapes.dart' show NodeValueDecoder;
 import '../support/random_account_json.dart';
 import '../support/random_catalog_json.dart';
 import '../support/random_run_json.dart';
 import '../support/random_wire_numbers.dart';
 import '../support/random_work_json.dart';
+import '../support/wire_encoded_devices.dart';
+import '../support/wire_encoded_workflows.dart';
 import '../support/wire_json_edits.dart';
+import 'support/endpoint_key_length_checks.dart';
 
 typedef _WireJsonBuilder = JsonObject Function(Random random);
 
@@ -43,19 +43,19 @@ const List<_ByteListField> _byteListFields = <_ByteListField>[
   _ByteListField(
     'workflow_signature',
     randomWorkflowSignatureJson,
-    WorkflowSignature.fromJson,
+    decodeWireEncodedWorkflowSignature,
     'signature',
   ),
   _ByteListField(
     'device',
     randomDeviceJson,
-    Device.fromJson,
+    decodeWireEncodedDevice,
     'signing_public_key',
   ),
   _ByteListField(
     'device',
     randomDeviceJson,
-    Device.fromJson,
+    decodeWireEncodedDevice,
     'sealing_public_key',
   ),
   _ByteListField(
@@ -142,18 +142,10 @@ void main() {
 
   test('test_peer_address_from_json_property_'
       'rejects_an_endpoint_public_key_not_32_bytes_long', () {
-    final Random random = seededRandom(77350);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final int length = _randomWrongKeyLength(random);
-      final JsonObject brokenJson = replaceWireField(
-        randomPeerAddressJson(random),
-        _endpointKeyField,
-        randomBytesOfLength(random, length),
-      );
-
-      expect(() => PeerAddress.fromJson(brokenJson), throwsFormatException);
-    }
+    expectWrongEndpointKeyLengthsRejected(
+      seed: 77350,
+      randomWrongLength: _randomWrongKeyLength,
+    );
   });
 
   test('test_peer_address_from_json_property_'

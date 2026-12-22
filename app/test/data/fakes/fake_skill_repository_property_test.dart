@@ -10,6 +10,7 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import '../../support/random_inputs.dart';
 import 'support/notification_counter.dart';
 import 'support/refusals.dart';
+import 'support/seeded_skill_repositories.dart';
 import 'support/skill_inputs.dart';
 
 const String _typePrefix = 'test_fake_skill_repository';
@@ -19,6 +20,61 @@ bool _refusesAsNotFound(Object error) => error is RecordNotFound;
 
 SkillId _randomUnknownSkillId(Random random) {
   return SkillId('$_unknownSkillPrefix${randomText(random)}');
+}
+
+Future<void> _checkListSkillsDeletionKeepsTheOthersInOrder(
+  Random random,
+  List<Skill> seeded,
+  FakeSkillRepository repository,
+) async {
+  final Skill deleted = pickOne(random, seeded);
+
+  await repository.deleteSkill(deleted.id);
+
+  final List<String> expected = <String>[
+    for (final Skill skill in seeded)
+      if (skill.id != deleted.id) describeSkill(skill),
+  ];
+  expect(describeSkills(repository.listSkills()), expected);
+}
+
+Future<void> _checkDeleteSkillDeletedSkillsAreGone(
+  Random random,
+  List<Skill> seeded,
+  FakeSkillRepository repository,
+) async {
+  final Skill deleted = pickOne(random, seeded);
+
+  await repository.deleteSkill(deleted.id);
+
+  expect(
+    () => repository.findSkill(deleted.id),
+    throwsA(isA<RecordNotFound>()),
+  );
+  final bool wasRefused = await isRefused(
+    () => repository.deleteSkill(deleted.id),
+    isRefusal: _refusesAsNotFound,
+  );
+  expect(wasRefused, isTrue);
+}
+
+Future<void> _checkDeleteSkillFreesTheNameForReuse(
+  Random random,
+  List<Skill> seeded,
+  FakeSkillRepository repository,
+) async {
+  final Skill deleted = pickOne(random, seeded);
+  final NotificationCounter counter = NotificationCounter();
+  repository.addListener(counter.record);
+
+  await repository.deleteSkill(deleted.id);
+  final Skill reused = await repository.createSkill(
+    randomSkillDraftNamed(random, deleted.name),
+  );
+
+  expect(reused.name, deleted.name);
+  expect(reused.id, isNot(deleted.id));
+  expect(counter.count, 2);
 }
 
 void main() {
@@ -113,24 +169,10 @@ void main() {
   test(
     'test_list_skills_property_deletion_keeps_the_others_in_order',
     () async {
-      final Random random = seededRandom(66406);
-
-      for (int i = 0; i < propertyIterations; i += 1) {
-        final List<Skill> seeded = randomSeededSkills(random);
-        if (seeded.isEmpty) {
-          continue;
-        }
-        final FakeSkillRepository repository = buildSkillRepository(seeded);
-        final Skill deleted = pickOne(random, seeded);
-
-        await repository.deleteSkill(deleted.id);
-
-        final List<String> expected = <String>[
-          for (final Skill skill in seeded)
-            if (skill.id != deleted.id) describeSkill(skill),
-        ];
-        expect(describeSkills(repository.listSkills()), expected);
-      }
+      await checkEachNonEmptySkillSeeding(
+        seed: 66406,
+        check: _checkListSkillsDeletionKeepsTheOthersInOrder,
+      );
     },
   );
 
@@ -187,40 +229,20 @@ void main() {
   });
 
   test('test_delete_skill_property_deleted_skills_are_gone', () async {
-    final Random random = seededRandom(66410);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Skill> seeded = randomSeededSkills(random);
-      if (seeded.isEmpty) {
-        continue;
-      }
-      final FakeSkillRepository repository = buildSkillRepository(seeded);
-      final Skill deleted = pickOne(random, seeded);
-
-      await repository.deleteSkill(deleted.id);
-
-      expect(
-        () => repository.findSkill(deleted.id),
-        throwsA(isA<RecordNotFound>()),
-      );
-      final bool wasRefused = await isRefused(
-        () => repository.deleteSkill(deleted.id),
-        isRefusal: _refusesAsNotFound,
-      );
-      expect(wasRefused, isTrue);
-    }
+    await checkEachNonEmptySkillSeeding(
+      seed: 66410,
+      check: _checkDeleteSkillDeletedSkillsAreGone,
+    );
   });
 
   test('test_delete_skill_property_unknown_ids_change_nothing', () async {
     final Random random = seededRandom(66411);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeSkillRepository repository = buildSkillRepository(
-        randomSeededSkills(random),
+      final WatchedSkillRepository watched = watchRandomSkillRepository(
+        random,
       );
-      final List<String> before = describeSkills(repository.listSkills());
-      final NotificationCounter counter = NotificationCounter();
-      repository.addListener(counter.record);
+      final FakeSkillRepository repository = watched.repository;
 
       final bool wasRefused = await isRefused(
         () => repository.deleteSkill(_randomUnknownSkillId(random)),
@@ -228,32 +250,14 @@ void main() {
       );
 
       expect(wasRefused, isTrue);
-      expect(describeSkills(repository.listSkills()), before);
-      expect(counter.count, 0);
+      expectSkillRepositoryUnchanged(watched);
     }
   });
 
   test('test_delete_skill_property_frees_the_name_for_reuse', () async {
-    final Random random = seededRandom(66412);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Skill> seeded = randomSeededSkills(random);
-      if (seeded.isEmpty) {
-        continue;
-      }
-      final FakeSkillRepository repository = buildSkillRepository(seeded);
-      final Skill deleted = pickOne(random, seeded);
-      final NotificationCounter counter = NotificationCounter();
-      repository.addListener(counter.record);
-
-      await repository.deleteSkill(deleted.id);
-      final Skill reused = await repository.createSkill(
-        randomSkillDraftNamed(random, deleted.name),
-      );
-
-      expect(reused.name, deleted.name);
-      expect(reused.id, isNot(deleted.id));
-      expect(counter.count, 2);
-    }
+    await checkEachNonEmptySkillSeeding(
+      seed: 66412,
+      check: _checkDeleteSkillFreesTheNameForReuse,
+    );
   });
 }

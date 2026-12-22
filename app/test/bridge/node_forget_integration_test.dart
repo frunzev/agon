@@ -14,8 +14,10 @@ import 'package:agent_orchestration/bridge/node/node_start_configuration.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 
 import '../support/random_inputs.dart';
+import 'node/support/peer_relay_choices.dart';
 import 'support/host_node_files.dart';
 import 'support/local_orchestration_server.dart';
+import 'support/test_side_node_commands.dart';
 
 const String _deviceName = 'laptop';
 const String _workspaceName = 'home';
@@ -26,7 +28,7 @@ NodeStartConfiguration _buildConfiguration(Directory workingDirectory) {
   return NodeStartConfiguration(
     dataDirectory: '${workingDirectory.path}/node',
     identityStore: const FileIdentityStore(),
-    peerRelay: PeerRelayChoice.disabled,
+    peerRelay: const DisabledPeerRelay(),
     runner: const NoRunner(),
   );
 }

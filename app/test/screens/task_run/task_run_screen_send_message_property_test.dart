@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/gallery/gallery_chat.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_run_logs.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
@@ -15,6 +14,7 @@ import 'package:agent_orchestration/screens/task_run/step_conversation_entries.d
 import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/gallery_conversations.dart';
 import '../../support/random_inputs.dart';
 import '../support/planned_refusal.dart';
 import '../support/refused_action_properties.dart';

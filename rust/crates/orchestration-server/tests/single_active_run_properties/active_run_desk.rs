@@ -10,6 +10,10 @@ use proptest::prelude::*;
 use crate::fixtures::{
     Account, create_account, create_project, one_agent_task, save_task,
 };
+use crate::run_requests::{
+    cancel_run, list_task_runs, read_saved_task, retry_run,
+};
+pub use crate::run_status_summary::count_active_runs;
 use crate::test_client::{TestResponse, TestServer, block_on};
 
 pub const ACTION_COUNT_LIMIT: usize = 9;
@@ -78,16 +82,6 @@ impl WorkKind {
 
 pub fn work_kind_strategy() -> impl Strategy<Value = WorkKind> {
     prop_oneof![Just(WorkKind::Task), Just(WorkKind::Job)]
-}
-
-pub fn count_active_runs(runs: &[Run]) -> usize {
-    let mut active_count = 0;
-    for run in runs {
-        if !is_run_finished(run.status) {
-            active_count += 1;
-        }
-    }
-    active_count
 }
 
 pub fn is_accepted(response: &TestResponse) -> bool {
@@ -171,30 +165,19 @@ impl ActiveRunDesk {
     }
 
     pub async fn cancel(&self, run: &Run) -> TestResponse {
-        let path = format!("/runs/{}/cancel", run.id.0);
-        self.test.post_empty(&self.account.owner, &path).await
+        cancel_run(&self.test, &self.account, run).await
     }
 
     pub async fn retry(&self, run: &Run) -> TestResponse {
-        let path = format!("/runs/{}/retry", run.id.0);
-        self.test.post_empty(&self.account.owner, &path).await
+        retry_run(&self.test, &self.account, run).await
     }
 
     pub async fn list_runs(&self) -> Vec<Run> {
-        let path = format!("/tasks/{}/runs", self.task.id.0);
-        let response = self.test.get(&self.account.owner, &path).await;
-        let mut runs: Vec<Run> = response.json();
-        runs.sort_by_key(|run| run.number);
-        runs
+        list_task_runs(&self.test, &self.account, self.task.id).await
     }
 
     pub async fn read_task(&self) -> Task {
-        let tasks: Vec<Task> =
-            self.test.get(&self.account.owner, TASKS).await.json();
-        tasks
-            .into_iter()
-            .find(|task| task.id == self.task.id)
-            .expect("the desk task stays saved")
+        read_saved_task(&self.test, &self.account, self.task.id).await
     }
 
     async fn cancel_active(&self, runs: &[Run]) -> Option<TestResponse> {

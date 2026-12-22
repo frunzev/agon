@@ -2,12 +2,13 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
+import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
+    show encodeWorkspaceScope;
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 
 import '../../../bridge/support/scripted_node_transport.dart';
@@ -196,7 +197,7 @@ List<String> _describeWorkflows(NodeBackedWorkflowRepository workflows) {
     ];
     described.add(
       '${workflow.id.value}|${workflow.name}|'
-      '${mapWorkspaceScopeToNode(workflow.availability).toJson()}|'
+      '${encodeWorkspaceScope(workflow.availability)}|'
       '${agents.join(',')}|${workflow.signature != null}|'
       '${change?.summary}',
     );

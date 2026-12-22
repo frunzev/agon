@@ -10,6 +10,7 @@ import 'package:agent_orchestration/theme/app_typography.dart';
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
 import 'skill_form_probe.dart';
+import 'support/started_skill_form_probes.dart';
 
 const List<String> _designTextsInOrder = <String>[
   skillNameLabel,
@@ -101,11 +102,11 @@ void main() {
     final Random random = seededRandom(1120603);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SkillFormProbe probe = SkillFormProbe(
-        initialSkill: randomValidSkillDraft(random),
-        otherSkills: const <Skill>[],
+      await pumpSkillFormStartingFrom(
+        tester,
+        random,
+        randomValidSkillDraft(random),
       );
-      await pumpSkillFormProbe(tester, random, probe);
 
       final TextField name = tester.widget<TextField>(
         findFieldInput(skillNameLabel),
@@ -127,11 +128,11 @@ void main() {
     final Random random = seededRandom(1120604);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SkillFormProbe probe = SkillFormProbe(
-        initialSkill: randomValidSkillDraft(random),
-        otherSkills: const <Skill>[],
+      final SkillFormProbe probe = await pumpSkillFormStartingFrom(
+        tester,
+        random,
+        randomValidSkillDraft(random),
       );
-      await pumpSkillFormProbe(tester, random, probe);
       await enterFieldText(
         tester,
         label: skillSummaryLabel,
@@ -161,11 +162,11 @@ void main() {
     final Random random = seededRandom(1120605);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SkillFormProbe probe = SkillFormProbe(
-        initialSkill: randomValidSkillDraft(random),
-        otherSkills: const <Skill>[],
+      final SkillFormProbe probe = await pumpSkillFormStartingFrom(
+        tester,
+        random,
+        randomValidSkillDraft(random),
       );
-      await pumpSkillFormProbe(tester, random, probe);
       final String summary =
           '${pickOne(random, blankTexts)}$_nonBlankMark'
           '${pickOne(random, blankTexts)}';
@@ -193,11 +194,11 @@ void main() {
     final Random random = seededRandom(1120606);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SkillFormProbe probe = SkillFormProbe(
-        initialSkill: randomValidSkillDraft(random),
-        otherSkills: const <Skill>[],
+      final SkillFormProbe probe = await pumpSkillFormStartingFrom(
+        tester,
+        random,
+        randomValidSkillDraft(random),
       );
-      await pumpSkillFormProbe(tester, random, probe);
       final bool isSummaryBlank = random.nextBool();
       final bool isInstructionsBlank = random.nextBool();
       if (isSummaryBlank) {

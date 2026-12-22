@@ -1,30 +1,19 @@
-use std::fs;
-use std::future::IntoFuture;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
 
-use axum::body::{Body, Bytes, to_bytes};
+use axum::body::{Body, to_bytes};
 use axum::extract::{Request, State};
-use axum::http::header::CONTENT_LENGTH;
 use axum::http::{Method, StatusCode};
 use axum::middleware::{Next, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
-use orchestration_server::{
-    Clock, STANDARD_SERVER_TIMINGS, Server, ServerSettings, SystemClock,
-    build_router,
-};
+use orchestration_server::SystemClock;
 use serde_json::{Value, json};
-use tempfile::TempDir;
-use tokio::net::TcpListener;
-use tokio::runtime::Runtime;
 
-use crate::support::test_device::describe;
+use crate::support::response_rewriting::{
+    rewrite_json_response, shift_first_byte,
+};
+use crate::support::tampering_server::TamperingServer;
 
-const LOOPBACK_ADDRESS: &str = "127.0.0.1:0";
-const ADDRESS_SCHEME: &str = "http://";
-const LONG_POLL_TIMEOUT: Duration = Duration::from_millis(50);
 const BODY_LIMIT: usize = 16 * 1024 * 1024;
-const SETUP_CODE_FILE_NAME: &str = "setup-code";
 const SESSIONS_PREFIX: &str = "/pairing/sessions/";
 const NONCE_SUFFIX: &str = "/nonce";
 const ENDING_SUFFIXES: [&str; 3] = ["/cancel", "/reject", "/approve"];
@@ -32,9 +21,9 @@ const PATH_SEPARATOR: char = '/';
 pub const REFUSED_ENDING_MESSAGE: &str = "the ending was refused on purpose";
 const FOREIGN_BYTE: u8 = 7;
 const FOREIGN_BYTE_COUNT: usize = 32;
-const BYTE_VALUES: u64 = 256;
 
-type SharedMeddling = Arc<Mutex<Meddling>>;
+pub type SharedMeddling = Arc<Mutex<Meddling>>;
+pub type MeddlingServer = TamperingServer<SharedMeddling>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EndingAnswer {
@@ -53,18 +42,10 @@ pub enum JoiningRewrite {
 }
 
 #[derive(Debug)]
-struct Meddling {
+pub struct Meddling {
     ending_answer: EndingAnswer,
     joining_rewrite: Option<JoiningRewrite>,
     revealed_nonces: Vec<Value>,
-}
-
-#[derive(Debug)]
-pub struct MeddlingServer {
-    pub address: String,
-    meddling: SharedMeddling,
-    _serving_runtime: Runtime,
-    data_directory: TempDir,
 }
 
 impl JoiningRewrite {
@@ -81,39 +62,24 @@ impl JoiningRewrite {
         if self == Self::HiddenJoinerNonce {
             return Value::Null;
         }
-        let Some(bytes) = shown_bytes.as_array() else {
+        if !shown_bytes.is_array() {
             return json!(vec![FOREIGN_BYTE; FOREIGN_BYTE_COUNT]);
-        };
-        let mut changed_bytes = bytes.clone();
-        if let Some(first_byte) = changed_bytes.first_mut() {
-            let first_value = first_byte.as_u64().unwrap_or_default();
-            *first_byte = json!((first_value + 1) % BYTE_VALUES);
         }
-        Value::Array(changed_bytes)
+        let mut changed_bytes = shown_bytes.clone();
+        shift_first_byte(&mut changed_bytes);
+        changed_bytes
+    }
+
+    fn rewrite_view(self, view: &mut Value) {
+        let field_pointer = format!("/joining/{}", self.field_name());
+        if let Some(shown_field) = view.pointer_mut(&field_pointer) {
+            *shown_field = self.rewrite(shown_field);
+        }
     }
 }
 
 impl MeddlingServer {
     pub fn start() -> Result<Self, String> {
-        let runtime = tokio::runtime::Builder::new_multi_thread()
-            .enable_all()
-            .build()
-            .map_err(describe)?;
-        let listener = runtime
-            .block_on(TcpListener::bind(LOOPBACK_ADDRESS))
-            .map_err(describe)?;
-        let local_address = listener.local_addr().map_err(describe)?;
-        let address = format!("{ADDRESS_SCHEME}{local_address}");
-        let data_directory = TempDir::new().map_err(describe)?;
-
-        let settings = ServerSettings {
-            data_directory: data_directory.path().to_path_buf(),
-            public_address: address.clone(),
-            long_poll_timeout: LONG_POLL_TIMEOUT,
-            timings: STANDARD_SERVER_TIMINGS,
-        };
-        let clock: Arc<dyn Clock> = Arc::new(SystemClock);
-        let server = Server::open(settings, clock).map_err(describe)?;
         let meddling = Arc::new(Mutex::new(Meddling {
             ending_answer: EndingAnswer::Forwarded,
             joining_rewrite: None,
@@ -121,41 +87,20 @@ impl MeddlingServer {
         }));
         let middleware =
             from_fn_with_state(Arc::clone(&meddling), meddle_with_pairing);
-        let router = build_router(Arc::new(server)).layer(middleware);
-        runtime.spawn(axum::serve(listener, router).into_future());
-        Ok(Self {
-            address,
-            meddling,
-            _serving_runtime: runtime,
-            data_directory,
-        })
+        let clock = Arc::new(SystemClock);
+        Self::serve(meddling, clock, |router| router.layer(middleware))
     }
 
     pub fn answer_endings(&self, ending_answer: EndingAnswer) {
-        lock_meddling(&self.meddling).ending_answer = ending_answer;
+        lock_meddling(&self.tampering).ending_answer = ending_answer;
     }
 
     pub fn rewrite_joining(&self, joining_rewrite: Option<JoiningRewrite>) {
-        lock_meddling(&self.meddling).joining_rewrite = joining_rewrite;
+        lock_meddling(&self.tampering).joining_rewrite = joining_rewrite;
     }
 
     pub fn list_revealed_nonces(&self) -> Vec<Value> {
-        lock_meddling(&self.meddling).revealed_nonces.clone()
-    }
-
-    pub fn build_create_account_command(&self) -> Result<Value, String> {
-        let setup_code_path =
-            self.data_directory.path().join(SETUP_CODE_FILE_NAME);
-        let setup_code =
-            fs::read_to_string(setup_code_path).map_err(describe)?;
-        Ok(json!({
-            "command": "create_account",
-            "server_address": self.address,
-            "setup_code": setup_code.trim(),
-            "device_name": "air-laptop",
-            "role": "client_and_runner",
-            "workspace_name": "acme",
-        }))
+        lock_meddling(&self.tampering).revealed_nonces.clone()
     }
 }
 
@@ -184,7 +129,8 @@ async fn meddle_with_pairing(
     let response = next.run(request).await;
     match joining_rewrite {
         Some(rewrite) if method == Method::GET && is_session_view => {
-            rewrite_session_view(response, rewrite).await
+            let rewrite_view = |view: &mut Value| rewrite.rewrite_view(view);
+            rewrite_json_response(response, rewrite_view).await
         }
         _ => response,
     }
@@ -220,26 +166,6 @@ async fn record_revealed_nonce(
         .push(revealed["nonce"].clone());
     let forwarded = Request::from_parts(parts, Body::from(body_bytes));
     next.run(forwarded).await
-}
-
-async fn rewrite_session_view(
-    response: Response,
-    rewrite: JoiningRewrite,
-) -> Response {
-    let (mut parts, body) = response.into_parts();
-    let Ok(body_bytes) = to_bytes(body, BODY_LIMIT).await else {
-        return StatusCode::BAD_GATEWAY.into_response();
-    };
-    let Ok(mut view) = serde_json::from_slice::<Value>(&body_bytes) else {
-        return Response::from_parts(parts, Body::from(body_bytes));
-    };
-    let field_pointer = format!("/joining/{}", rewrite.field_name());
-    if let Some(shown_field) = view.pointer_mut(&field_pointer) {
-        *shown_field = rewrite.rewrite(shown_field);
-    }
-    let rewritten_bytes = Bytes::from(view.to_string());
-    parts.headers.remove(CONTENT_LENGTH);
-    Response::from_parts(parts, Body::from(rewritten_bytes))
 }
 
 fn lock_meddling(meddling: &SharedMeddling) -> MutexGuard<'_, Meddling> {

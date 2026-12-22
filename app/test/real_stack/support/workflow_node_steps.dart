@@ -31,10 +31,9 @@ const String _plainDraftDescription = 'Read the code and plan a feature.';
 const String _defaultBranch = 'main';
 
 final class DraftingStage {
-  const DraftingStage({required this.runner, required this.project});
+  const DraftingStage({required this.runner});
 
   final RunnerDevice runner;
-  final node.Project project;
 }
 
 final class _DraftWatch {
@@ -78,11 +77,8 @@ Future<DraftingStage> prepareDraftingStage(
     ],
     approvalPolicy: null,
   );
-  final node.Project project = await askNode(
-    tester,
-    () => stack.channel.execute(createProject),
-  );
-  return DraftingStage(runner: runner, project: project);
+  await askNode(tester, () => stack.channel.execute(createProject));
+  return DraftingStage(runner: runner);
 }
 
 Future<node.WorkflowView> draftWorkflowOnNode(

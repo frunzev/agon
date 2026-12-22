@@ -4,6 +4,7 @@ import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 
 import '../support/form_finders.dart';
+import 'support/drafted_workflows.dart';
 import 'support/real_stack.dart';
 import 'support/stack_navigation.dart';
 import 'support/stack_waiting.dart';
@@ -75,22 +76,13 @@ void main() {
     'test_workflow_change_property_discard_restores_and_sign_signs',
     (WidgetTester tester) async {
       final RealStack stack = await RealStack.openWithAccount(tester);
-      final DraftingStage stage = await prepareDraftingStage(
+      final SignedDraft signedDraft = await draftAndSignWorkflowOnNewStage(
         tester,
         stack: stack,
-      );
-      final node.WorkflowView drafted = await draftWorkflowOnNode(
-        tester,
-        stack: stack,
-        stage: stage,
         workflowName: _workflowName,
       );
-      final WorkflowId workflowId = drafted.workflow.id;
-      final node.WorkflowView signed = await signWorkflowOnNode(
-        tester,
-        stack: stack,
-        workflowId: workflowId,
-      );
+      final WorkflowId workflowId = signedDraft.drafted.workflow.id;
+      final node.WorkflowView signed = signedDraft.signed;
 
       await openWorkflowsSection(tester);
       await _changeTaskInBuilder(tester, stack: stack, workflowId: workflowId);

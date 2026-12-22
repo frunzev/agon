@@ -7,11 +7,9 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/job_repository.dart';
-import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/repository/skill_repository.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
-import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/presentation/scope_text.dart';
@@ -19,9 +17,8 @@ import 'package:agent_orchestration/presentation/skill_text.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/shared/deletion_prompts.dart';
 import 'package:agent_orchestration/screens/shared/deletion_review.dart';
-import 'package:agent_orchestration/screens/shared/scope_catalog_lookup.dart';
+import 'package:agent_orchestration/screens/shared/scoped_library_screen.dart';
 import 'package:agent_orchestration/screens/skills/skill_history_section.dart';
-import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
@@ -36,17 +33,17 @@ import 'package:agent_orchestration/widgets/split_layout.dart';
 const SectionRoute _skillsRoute = SectionRoute(AppSection.skills);
 const String _instructionLineBreak = '\n';
 
-class SkillDetailScreen extends StatelessWidget {
+class SkillDetailScreen extends ScopedLibraryScreen {
   const SkillDetailScreen({
     required this.skillId,
     required this.skillRepository,
     required this.workflowRepository,
     required this.jobRepository,
     required this.taskRepository,
-    required this.workspaceRepository,
-    required this.projectRepository,
+    required super.workspaceRepository,
+    required super.projectRepository,
     required this.clock,
-    required this.navigation,
+    required super.navigation,
     super.key,
   });
 
@@ -55,32 +52,19 @@ class SkillDetailScreen extends StatelessWidget {
   final WorkflowRepository workflowRepository;
   final JobRepository jobRepository;
   final TaskRepository taskRepository;
-  final WorkspaceRepository workspaceRepository;
-  final ProjectRepository projectRepository;
   final Clock clock;
-  final AppNavigation navigation;
 
   @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Listenable.merge(<Listenable>[
-        skillRepository,
-        workflowRepository,
-        jobRepository,
-        taskRepository,
-        workspaceRepository,
-        projectRepository,
-      ]),
-      builder: _buildPage,
-    );
-  }
+  List<Listenable> get watchedRepositories => <Listenable>[
+    skillRepository,
+    workflowRepository,
+    jobRepository,
+    taskRepository,
+  ];
 
-  Widget _buildPage(BuildContext context, Widget? _) {
+  @override
+  Widget buildPage(BuildContext context, ScopeCatalog catalog) {
     final Skill skill = skillRepository.findSkill(skillId);
-    final ScopeCatalog catalog = collectScopeCatalog(
-      workspaceRepository: workspaceRepository,
-      projectRepository: projectRepository,
-    );
     final List<Workflow> workflows = workflowRepository.listWorkflows();
     final String users = describeSkillUsers(
       skillId: skill.id,

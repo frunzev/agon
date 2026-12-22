@@ -1,6 +1,6 @@
+import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/fakes.dart';
@@ -12,10 +12,9 @@ import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 
 import '../../support/app_harness.dart';
-import '../../support/random_inputs.dart';
-import '../../support/widget_harness.dart';
 import '../support/held_save_repositories.dart';
 import '../support/planned_refusal.dart';
+import '../support/random_width_routes.dart';
 import '../support/refusing_library_action_repositories.dart';
 import 'held_workflow_repository.dart';
 import 'random_workflow_records.dart';
@@ -31,6 +30,26 @@ typedef SettlePage = ({
   AppNavigation navigation,
 });
 
+typedef HeldSettlePage = ({SettlePage page, Completer<void> hold});
+
+Future<AppNavigation> openChangeRoute(
+  WidgetTester tester, {
+  required Random random,
+  required Workflow workflow,
+  required WorkflowRepository shown,
+}) {
+  return openRouteAtRandomWidth(
+    tester,
+    random: random,
+    sectionRoute: changeWorkflowsRoute,
+    openedRoute: WorkflowChangeRoute(workflow.id),
+    dependencies: replaceRepositories(
+      buildGalleryDependencies(),
+      workflowRepository: shown,
+    ),
+  );
+}
+
 Future<SettlePage> openSettlePage(
   WidgetTester tester,
   Random random, {
@@ -45,27 +64,28 @@ Future<SettlePage> openSettlePage(
   final WorkflowRepository shown = refusal == null
       ? HeldWorkflowRepository(stored: stored, saveHold: saveHold)
       : RefusingWorkflowRepository(stored: stored, refusal: refusal);
-  await tester.pumpWidget(const SizedBox.shrink());
-  final AppNavigation navigation = await pumpApp(
+  final AppNavigation navigation = await openChangeRoute(
     tester,
-    size: Size(
-      randomWidth(random, least: narrowestWidth, most: widestWidth),
-      desktopHeight,
-    ),
-    route: changeWorkflowsRoute,
-    dependencies: replaceRepositories(
-      buildGalleryDependencies(),
-      workflowRepository: shown,
-    ),
+    random: random,
+    workflow: workflow,
+    shown: shown,
   );
-  navigation.openRoute(WorkflowChangeRoute(workflow.id));
-  await pumpFrames(tester);
   return (
     workflow: workflow,
     stored: stored,
     saveHold: saveHold,
     navigation: navigation,
   );
+}
+
+Future<HeldSettlePage> openHeldSettlePage(
+  WidgetTester tester,
+  Random random,
+) async {
+  final SettlePage page = await openSettlePage(tester, random, refusal: null);
+  final Completer<void> hold = Completer<void>();
+  page.saveHold.hold = hold;
+  return (page: page, hold: hold);
 }
 
 Future<void> tapChangeAction(WidgetTester tester, String label) async {
@@ -100,23 +120,12 @@ Future<RandomChangePage> openRandomChangePage(
     workflows: <Workflow>[workflow],
     changes: <WorkflowChange>[?change],
   );
-  final double width = randomWidth(
-    random,
-    least: narrowestWidth,
-    most: widestWidth,
-  );
-  await tester.pumpWidget(const SizedBox.shrink());
-  final AppNavigation navigation = await pumpApp(
+  final AppNavigation navigation = await openChangeRoute(
     tester,
-    size: Size(width, desktopHeight),
-    route: const SectionRoute(AppSection.workflows),
-    dependencies: replaceRepositories(
-      buildGalleryDependencies(),
-      workflowRepository: workflows,
-    ),
+    random: random,
+    workflow: workflow,
+    shown: workflows,
   );
-  navigation.openRoute(WorkflowChangeRoute(workflow.id));
-  await pumpFrames(tester);
   return (
     workflow: workflow,
     change: change,

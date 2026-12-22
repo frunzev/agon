@@ -1,22 +1,25 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
+import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
+    show encodeScope;
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
-import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../../support/random_inputs.dart';
 import '../../fakes/support/rule_inputs.dart';
 import '../../fakes/support/skill_inputs.dart';
 import '../../fakes/support/workspace_scope_inputs.dart';
+import 'announced_race_channels.dart';
 import 'identifier_ordered_records.dart';
+import 'other_workspace_picks.dart';
 import 'out_of_order_replies.dart';
 import 'reply_race_properties.dart';
 import 'simulated_catalog_node.dart';
 import 'simulated_node_replies.dart';
+import 'simulated_workspace_nodes.dart';
 
 const List<String> _workspaceNames = <String>['home', 'lab', 'studio'];
 const int _largestSeededSkillCount = 6;
@@ -139,53 +142,41 @@ void _addSkillTo(
     name: simulated.nextIdentifier('elsewhere'),
   );
   skill['id'] = randomRecordIdentifier(random, _skillKind);
-  skill['scope'] = mapScopeToNode(randomScopeOver(random, workspaceIds))
-      .toJson();
+  skill['scope'] = encodeScope(randomScopeOver(random, workspaceIds));
   skill['history'] = <Object?>[
     if (random.nextBool()) _randomAgentChangeJson(random),
   ];
 }
 
 Future<SkillReplyRace> openSkillReplyRace(Random random) async {
-  final SimulatedCatalogNode simulated = SimulatedCatalogNode(
-    hasAccount: true,
+  final SimulatedWorkspaceNode seeded = buildSimulatedWorkspaceNode(
+    _workspaceNames,
   );
-  final List<WorkspaceId> workspaceIds = <WorkspaceId>[
-    for (final String name in _workspaceNames)
-      WorkspaceId(simulated.addWorkspace(name)['id']! as String),
-  ];
   final int seededCount = random.nextInt(_largestSeededSkillCount);
   for (int i = 0; i < seededCount; i += 1) {
-    _addSkillTo(random, simulated, workspaceIds);
+    _addSkillTo(random, seeded.node, seeded.workspaceIds);
   }
   final IdentifierOrderedCatalogNode ordered = IdentifierOrderedCatalogNode(
-    simulated,
+    seeded.node,
   );
-  final AnnouncingNodeAnswer announcements = AnnouncingNodeAnswer(
+  final AnnouncedRaceChannel raced = await openAnnouncedRaceChannel(
     answer: ordered.answer,
     changeCommands: _skillChangeCommands,
-  );
-  final OutOfOrderReplyTransport transport = OutOfOrderReplyTransport(
-    answer: announcements.answerAndAnnounce,
     random: random,
   );
-  final NodeCommandChannel channel = NodeCommandChannel(transport: transport);
-  final NodeBackedWorkspaceRepository workspaces = await openRaceWorkspaces(
-    channel,
-  );
   final NodeBackedSkillRepository skills = NodeBackedSkillRepository(
-    channel: channel,
-    workspaceRepository: workspaces,
+    channel: raced.channel,
+    workspaceRepository: raced.workspaces,
   );
   await skills.load();
-  transport.isHoldingReplies = true;
+  raced.transport.isHoldingReplies = true;
   return SkillReplyRace._(
-    node: simulated,
-    transport: transport,
-    announcements: announcements,
-    workspaces: workspaces,
+    node: seeded.node,
+    transport: raced.transport,
+    announcements: raced.announcements,
+    workspaces: raced.workspaces,
     skills: skills,
-    workspaceIds: workspaceIds,
+    workspaceIds: seeded.workspaceIds,
     reloadChannel: buildSimulatedChannel(ordered.answer),
   );
 }
@@ -244,14 +235,11 @@ void deleteRaceSkill(Random random, SkillReplyRace race) {
 }
 
 void switchSkillRaceWorkspace(Random random, SkillReplyRace race) {
-  final WorkspaceId currentWorkspaceId = race.workspaces.currentWorkspace().id;
-  final List<Workspace> others = <Workspace>[
-    for (final Workspace workspace in race.workspaces.listWorkspaces())
-      if (workspace.id != currentWorkspaceId) workspace,
-  ];
-  race.pendingWork.start(
-    race.workspaces.switchWorkspace(pickOne(random, others).id),
+  final WorkspaceId otherWorkspaceId = pickAnotherWorkspaceId(
+    random,
+    race.workspaces,
   );
+  race.pendingWork.start(race.workspaces.switchWorkspace(otherWorkspaceId));
 }
 
 void addSkillElsewhere(Random random, SkillReplyRace race) {
@@ -265,8 +253,7 @@ void editSkillElsewhere(Random random, SkillReplyRace race) {
   }
   final Map<String, Object?> skill = pickOne(random, race.node.skills);
   skill['summary'] = randomText(random);
-  skill['scope'] = mapScopeToNode(randomScopeOver(random, race.workspaceIds))
-      .toJson();
+  skill['scope'] = encodeScope(randomScopeOver(random, race.workspaceIds));
   skill['history'] = <Object?>[
     ...skill['history']! as List<Object?>,
     _randomAgentChangeJson(random),

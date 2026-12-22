@@ -14,6 +14,7 @@ use crate::workflow_graph_properties::layout_reading::{
     find_widest_row_size, is_same_coordinate, list_branch_heads, list_lanes,
     list_rows, measure_count, read_column,
 };
+use crate::workflow_graph_properties::loop_stripping::strip_loops;
 use crate::workflow_strategies::{agent_identifier, workflow_from_parts};
 
 const EXTRA_OUTCOME: &str = "also this way";
@@ -24,16 +25,6 @@ const LARGEST_CHAIN_BRANCH_COUNT: usize = 4;
 const LARGEST_CHAIN_BRANCH_LENGTH: u128 = 3;
 const LARGEST_PREFIX_LENGTH: u128 = 3;
 const SIDES_OF_A_ROW: f64 = 2.0;
-
-fn strip_loops(workflow: &Workflow) -> Workflow {
-    let forward: Vec<AgentConnection> = workflow
-        .connections
-        .iter()
-        .filter(|connection| !connection.is_loop())
-        .cloned()
-        .collect();
-    workflow_from_parts(workflow.agents.clone(), forward)
-}
 
 fn repeat_a_branch(
     workflow: &Workflow,

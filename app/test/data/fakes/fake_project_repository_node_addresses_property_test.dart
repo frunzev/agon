@@ -10,11 +10,12 @@ import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
-import '../../support/fake_task_work_links.dart';
 import '../../support/random_inputs.dart';
 import '../node_backed/support/node_backed_harness.dart';
 import '../node_backed/support/simulated_catalog_node.dart';
 import 'support/project_inputs.dart';
+import 'support/project_twins.dart';
+import 'support/twin_step_sequences.dart';
 
 const int _sequenceIterations = 40;
 const int _longestSequence = 10;
@@ -75,20 +76,8 @@ List<String> _describeListing(ProjectRepository repository) {
   ];
 }
 
-Future<_Pair> _buildPair() async {
-  final SimulatedCatalogNode simulated = SimulatedCatalogNode(
-    hasAccount: true,
-  );
-  final NodeBackedProjectRepository nodeBacked = NodeBackedProjectRepository(
-    channel: simulated.channel,
-    workspaceRepository: buildSingleWorkspaceRepository(),
-  );
-  await nodeBacked.load();
-  final FakeProjectRepository fake = FakeProjectRepository(
-    projects: nodeBacked.listProjects(harnessWorkspaceId),
-    taskWork: buildEmptyTaskWork(),
-  );
-  return (fake: fake, nodeBacked: nodeBacked);
+Future<_Pair> _buildPair() {
+  return loadProjectTwin(SimulatedCatalogNode(hasAccount: true));
 }
 
 String _pickAddress(Random random, List<Project> listed, int at) {
@@ -132,16 +121,8 @@ _PlannedStep _planStep(Random random, _Pair pair) {
   );
 }
 
-ProjectId _pickProjectId(ProjectRepository repository, int at) {
-  final List<Project> listed = repository.listProjects(harnessWorkspaceId);
-  if (at >= listed.length) {
-    return const ProjectId('project-missing');
-  }
-  return listed[at].id;
-}
-
 Future<Object?> _apply(ProjectRepository target, _PlannedStep planned) {
-  final ProjectId projectId = _pickProjectId(target, planned.at);
+  final ProjectId projectId = pickListedProjectId(target, planned.at);
   return switch (planned.step) {
     _Step.addRepository => target.addRepository(
       projectId,
@@ -159,35 +140,47 @@ Future<Object?> _apply(ProjectRepository target, _PlannedStep planned) {
   };
 }
 
+Future<void> _applyOnBothRecordingKind(
+  Random random,
+  _Pair pair,
+  Set<String> seenKinds,
+) async {
+  final _PlannedStep planned = _planStep(random, pair);
+
+  final String fakeOutcome = await _observe(() => _apply(pair.fake, planned));
+  final String nodeOutcome = await _observe(
+    () => _apply(pair.nodeBacked, planned),
+  );
+  seenKinds.add(_readKind(nodeOutcome));
+
+  expect(fakeOutcome, nodeOutcome, reason: '$planned');
+  expect(
+    _describeListing(pair.fake),
+    orderedEquals(_describeListing(pair.nodeBacked)),
+  );
+}
+
+void _disposeNodeBacked(Random random, _Pair pair) {
+  pair.nodeBacked.dispose();
+}
+
+final TwinSequences<_Pair> _sequences = TwinSequences<_Pair>(
+  sequenceCount: _sequenceIterations,
+  longestSequence: _longestSequence,
+  buildPair: (Random random) => _buildPair(),
+);
+
 void main() {
   test('test_fake_project_repository_remove_repository_property_agrees_'
       'with_the_node_on_spelled_and_missing_addresses', () async {
-    final Random random = seededRandom(72601);
     final Set<String> seenKinds = <String>{};
 
-    for (int i = 0; i < _sequenceIterations; i += 1) {
-      final _Pair pair = await _buildPair();
-      final int stepCount = 1 + random.nextInt(_longestSequence);
-
-      for (int step = 0; step < stepCount; step += 1) {
-        final _PlannedStep planned = _planStep(random, pair);
-
-        final String fakeOutcome = await _observe(
-          () => _apply(pair.fake, planned),
-        );
-        final String nodeOutcome = await _observe(
-          () => _apply(pair.nodeBacked, planned),
-        );
-        seenKinds.add(_readKind(nodeOutcome));
-
-        expect(fakeOutcome, nodeOutcome, reason: '$planned');
-        expect(
-          _describeListing(pair.fake),
-          orderedEquals(_describeListing(pair.nodeBacked)),
-        );
-      }
-      pair.nodeBacked.dispose();
-    }
+    await _sequences.runThenCheck(
+      seed: 72601,
+      runStep: (Random random, _Pair pair) =>
+          _applyOnBothRecordingKind(random, pair, seenKinds),
+      checkAfterSequence: _disposeNodeBacked,
+    );
     expect(seenKinds, _everyKind);
   });
 }

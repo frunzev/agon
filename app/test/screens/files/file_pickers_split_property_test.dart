@@ -13,12 +13,10 @@ import 'package:agent_orchestration/theme/app_spacing.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_repository_addresses.dart';
 import '../../support/widget_harness.dart';
+import 'support/sized_file_pickers.dart';
 
-const Key _repositoryKey = ValueKey<String>('repository');
-const Key _branchKey = ValueKey<String>('branch');
 const double _narrowestPickerRow = 240;
 const double _widestPickerRow = 900;
-const double _pickerHeight = 10;
 const double _tolerance = 0.01;
 
 List<Repository> _randomRealisticRepositories(Random random) {
@@ -48,7 +46,7 @@ Widget _buildRealisticPickers(Random random) {
       onChosen: (String address) {},
     ),
     branch: KeyedSubtree(
-      key: _branchKey,
+      key: branchPickerKey,
       child: BranchPicker(
         entries: buildBranchEntries(source),
         chosenBranch: 'main',
@@ -95,7 +93,7 @@ void main() {
         width: width,
         child: _buildRealisticPickers(random),
       );
-      final Rect branch = tester.getRect(find.byKey(_branchKey));
+      final Rect branch = tester.getRect(find.byKey(branchPickerKey));
       final Rect repository = tester.getRect(find.byType(RepositoryPicker));
 
       expect(
@@ -114,25 +112,18 @@ void main() {
       final double width = _randomRowWidth(random);
       final double repositoryWidth =
           random.nextDouble() * (width - AppSpacing.space3) / 2;
-      await pumpScrollableAtWidth(
+      await pumpSizedFilePickers(
         tester,
         width: width,
-        child: FilePickers(
-          repository: SizedBox(
-            key: _repositoryKey,
-            width: repositoryWidth,
-            height: _pickerHeight,
-          ),
-          branch: const SizedBox(key: _branchKey, height: _pickerHeight),
-        ),
+        repositoryWidth: repositoryWidth,
       );
 
       expect(
-        tester.getSize(find.byKey(_repositoryKey)).width,
+        tester.getSize(find.byKey(repositoryPickerKey)).width,
         closeTo(repositoryWidth, _tolerance),
       );
       expect(
-        tester.getRect(find.byKey(_branchKey)).left,
+        tester.getRect(find.byKey(branchPickerKey)).left,
         closeTo(repositoryWidth + AppSpacing.space3, _tolerance),
       );
     }

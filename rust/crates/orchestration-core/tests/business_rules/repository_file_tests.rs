@@ -8,6 +8,8 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
+use crate::repository_and_run_properties::file_preview_strategies::file_preview_with_image_parts;
+
 fn any_entry() -> impl Strategy<Value = RepositoryEntry> {
     let kind = prop_oneof![
         Just(RepositoryEntryKind::Folder),
@@ -37,19 +39,8 @@ fn unique_entries() -> impl Strategy<Value = Vec<RepositoryEntry>> {
 }
 
 fn any_preview() -> impl Strategy<Value = FilePreview> {
-    prop_oneof![
-        any::<String>().prop_map(|text| FilePreview::Text { text }),
-        (1..u32::MAX, 1..u32::MAX, "[A-Za-z0-9+/=]{0,40}").prop_map(
-            |(width, height, base64_content)| FilePreview::Image {
-                width,
-                height,
-                base64_content,
-            }
-        ),
-        Just(FilePreview::TooLarge),
-        Just(FilePreview::Binary),
-        Just(FilePreview::Link),
-    ]
+    let image_parts = (1..u32::MAX, 1..u32::MAX, "[A-Za-z0-9+/=]{0,40}");
+    file_preview_with_image_parts(image_parts)
 }
 
 proptest! {

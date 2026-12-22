@@ -4,12 +4,11 @@ import 'package:agent_orchestration/bridge/codecs/catalog_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/pairing_values.dart' as node;
 import 'package:agent_orchestration/bridge/commands/device_commands.dart'
     as node;
-import 'package:agent_orchestration/bridge/commands/pairing_commands.dart'
-    as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 
 import 'real_stack.dart';
 import 'runner_device.dart';
+import 'stack_pairing.dart';
 import 'stack_waiting.dart';
 
 const String signerDeviceName = 'mac-mini';
@@ -49,11 +48,10 @@ Future<PairedSigner> startPairedSigner(
     tester,
     deviceName: signerDeviceName,
   );
-  final node.StartedPairing started = await askNode(
+  final node.PairingRequestScreen session = await startPairingOnNode(
     tester,
-    () => stack.channel.execute(const node.StartPairingCommand()),
+    stack: stack,
   );
-  final node.PairingRequestScreen session = started.screen;
   await askNode(
     tester,
     () => signer.node.run(<String, Object?>{
@@ -64,14 +62,10 @@ Future<PairedSigner> startPairedSigner(
       'role': _signerRole,
     }),
   );
-  await askNode(
+  await approvePairingIntoHomeWorkspace(
     tester,
-    () => stack.channel.execute(
-      node.ApprovePairingCommand(
-        code: session.code,
-        workspaceIds: <WorkspaceId>[stack.homeWorkspaceId],
-      ),
-    ),
+    stack: stack,
+    session: session,
   );
   await waitUntilNodeAgrees(
     tester,

@@ -5,8 +5,9 @@ use orchestration_node::node_runtime::NodeRuntime;
 use proptest::prelude::*;
 use serde_json::Value;
 
+use crate::node_leftover_properties::groupless_hosting::prepare_hosted_data_without_group;
 use crate::node_leftover_properties::hosting_problem_steps::{
-    HostedData, damaged_record_strategy, prepare_hosted_data, read_status_on,
+    HostedData, damaged_record_strategy, read_status_on,
 };
 use crate::server_hosting_backup_properties::runtime_steps::{
     hosted_directory_in, start_runtime,
@@ -27,7 +28,6 @@ pub const RECORD_DAMAGED_KIND: &str = "record_damaged";
 pub const SERVER_FAILED_KIND: &str = "server_failed";
 pub const KIND_FIELD: &str = "hosting_problem_kind";
 pub const PROBLEM_FIELD: &str = "hosting_problem";
-const GROUP_FILE_NAME: &str = "server-group.json";
 const WHOLE_KEY_LENGTHS: [usize; 2] = [32, 64];
 
 #[derive(Debug)]
@@ -56,13 +56,6 @@ impl DamagedHosting {
 
 pub fn find_hosted_file(hosted: &HostedData, file_name: &str) -> PathBuf {
     hosted_directory_in(hosted.data_directory.path()).join(file_name)
-}
-
-pub fn prepare_hosted_data_without_group() -> Result<HostedData, String> {
-    let hosted = prepare_hosted_data()?;
-    let group_path = hosted.data_directory.path().join(GROUP_FILE_NAME);
-    fs::remove_file(group_path).map_err(describe)?;
-    Ok(hosted)
 }
 
 pub fn start_with_file_bytes(

@@ -56,8 +56,53 @@ const WorkflowDraftingRoute _draftingRoute = WorkflowDraftingRoute(
   WorkflowDraft(description: _description),
 );
 
+typedef _StopRecordingDraft = ({
+  StopRecordingWorkflowRepository repository,
+  AppNavigation navigation,
+});
+
 int _countWorkflows(AppDependencies dependencies) {
   return dependencies.workflowRepository.listWorkflows().length;
+}
+
+Future<void> _submitWorkflowWords(WidgetTester tester, String words) async {
+  await enterFieldText(tester, label: _promptLabel, text: words);
+  await tapVisible(tester, find.text(_draftLabel));
+  await tester.pump();
+}
+
+Future<AppNavigation> _startDraftingTheDescription(
+  WidgetTester tester, {
+  required Size size,
+  required AppDependencies dependencies,
+}) async {
+  final AppNavigation navigation = await _openNewWorkflow(
+    tester,
+    size: size,
+    dependencies: dependencies,
+  );
+  await _submitWorkflowWords(tester, _description);
+  return navigation;
+}
+
+Future<_StopRecordingDraft> _openStopRecordingDraft(
+  WidgetTester tester, {
+  required String? refusal,
+}) async {
+  final StopRecordingWorkflowRepository repository =
+      StopRecordingWorkflowRepository(refusal: refusal);
+  final AppNavigation navigation = await pumpApp(
+    tester,
+    size: phoneSize,
+    route: _workflowsRoute,
+    dependencies: replaceRepositories(
+      buildGalleryDependencies(),
+      workflowRepository: repository,
+    ),
+  );
+  navigation.openRoute(_draftingRoute);
+  await pumpFrames(tester);
+  return (repository: repository, navigation: navigation);
 }
 
 void main() {
@@ -91,15 +136,12 @@ void main() {
       WidgetTester tester,
     ) async {
       final AppDependencies dependencies = buildGalleryDependencies();
-      final AppNavigation navigation = await _openNewWorkflow(
+      final int workflowsBefore = _countWorkflows(dependencies);
+      final AppNavigation navigation = await _startDraftingTheDescription(
         tester,
         size: size,
         dependencies: dependencies,
       );
-      final int workflowsBefore = _countWorkflows(dependencies);
-      await enterFieldText(tester, label: _promptLabel, text: _description);
-      await tapVisible(tester, find.text(_draftLabel));
-      await tester.pump();
       await tester.pump(_draftStep * 4);
       await tester.pump();
 
@@ -153,9 +195,7 @@ void main() {
         dependencies: buildGalleryDependencies(),
       );
 
-      await enterFieldText(tester, label: _promptLabel, text: words);
-      await tapVisible(tester, find.text(_draftLabel));
-      await tester.pump();
+      await _submitWorkflowWords(tester, words);
 
       final AppRoute route = navigation.currentRoute;
       if (isBlank) {
@@ -178,15 +218,12 @@ void main() {
     WidgetTester tester,
   ) async {
     final AppDependencies dependencies = buildGalleryDependencies();
-    final AppNavigation navigation = await _openNewWorkflow(
+    final int workflowsBefore = _countWorkflows(dependencies);
+    final AppNavigation navigation = await _startDraftingTheDescription(
       tester,
       size: desktopSize,
       dependencies: dependencies,
     );
-    final int workflowsBefore = _countWorkflows(dependencies);
-    await enterFieldText(tester, label: _promptLabel, text: _description);
-    await tapVisible(tester, find.text(_draftLabel));
-    await tester.pump();
     await tester.pump(_draftStep * 2);
 
     await tester.tap(find.text('Stop drafting'));
@@ -201,25 +238,16 @@ void main() {
   testWidgets('a refused stop keeps drafting and shows why', (
     WidgetTester tester,
   ) async {
-    final StopRecordingWorkflowRepository repository =
-        StopRecordingWorkflowRepository(refusal: _stopRefusal);
-    final AppNavigation navigation = await pumpApp(
+    final _StopRecordingDraft draft = await _openStopRecordingDraft(
       tester,
-      size: phoneSize,
-      route: _workflowsRoute,
-      dependencies: replaceRepositories(
-        buildGalleryDependencies(),
-        workflowRepository: repository,
-      ),
+      refusal: _stopRefusal,
     );
-    navigation.openRoute(_draftingRoute);
-    await pumpFrames(tester);
 
     await tester.tap(find.text('Stop drafting'));
     await pumpFrames(tester);
 
-    expect(repository.stopAttempts, 1);
-    expect(navigation.currentRoute, isA<WorkflowDraftingRoute>());
+    expect(draft.repository.stopAttempts, 1);
+    expect(draft.navigation.currentRoute, isA<WorkflowDraftingRoute>());
     expect(find.text(stopFailedTitle), findsOneWidget);
     expect(find.text(_stopRefusal), findsOneWidget);
     expect(find.text('Stop drafting'), findsOneWidget);
@@ -229,29 +257,20 @@ void main() {
     'test_leave_drafting_property_back_link_behaves_like_stop_drafting',
     (WidgetTester tester) async {
       for (final String? refusal in <String?>[null, _stopRefusal]) {
-        final StopRecordingWorkflowRepository repository =
-            StopRecordingWorkflowRepository(refusal: refusal);
-        final AppNavigation navigation = await pumpApp(
+        final _StopRecordingDraft draft = await _openStopRecordingDraft(
           tester,
-          size: phoneSize,
-          route: _workflowsRoute,
-          dependencies: replaceRepositories(
-            buildGalleryDependencies(),
-            workflowRepository: repository,
-          ),
+          refusal: refusal,
         );
-        navigation.openRoute(_draftingRoute);
-        await pumpFrames(tester);
 
         await tester.tap(find.byType(BackLinkButton));
         await pumpFrames(tester);
 
-        expect(repository.stopAttempts, 1);
+        expect(draft.repository.stopAttempts, 1);
         if (refusal == null) {
-          expect(navigation.currentRoute, _workflowsRoute);
+          expect(draft.navigation.currentRoute, _workflowsRoute);
           expect(find.text(stopFailedTitle), findsNothing);
         } else {
-          expect(navigation.currentRoute, _draftingRoute);
+          expect(draft.navigation.currentRoute, _draftingRoute);
           expect(find.text(stopFailedTitle), findsOneWidget);
           expect(find.text(refusal), findsOneWidget);
         }

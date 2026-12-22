@@ -8,33 +8,8 @@ import 'package:agent_orchestration/bridge/codecs/tool_activity_values.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/random_run_json.dart';
+import '../support/random_tool_activities.dart';
 import '../support/wire_json_edits.dart';
-
-const int _largestFileChangeCount = 4;
-
-FileChange _randomFileChange(Random random) {
-  return FileChange(
-    path: randomText(random),
-    oldText: randomText(random),
-    newText: randomText(random),
-  );
-}
-
-ToolCall _randomToolCall(Random random) {
-  final int fileChangeCount = random.nextInt(_largestFileChangeCount);
-  return ToolCall(
-    callId: randomText(random),
-    toolName: randomText(random),
-    input: randomText(random),
-    fileChanges: <FileChange>[
-      for (int i = 0; i < fileChangeCount; i += 1) _randomFileChange(random),
-    ],
-  );
-}
-
-ToolOutput _randomToolOutput(Random random) {
-  return ToolOutput(callId: randomText(random), text: randomText(random));
-}
 
 JsonObject _randomLineJsonWithBothDetails(Random random) {
   return <String, Object?>{
@@ -65,7 +40,7 @@ void main() {
       final JsonObject json = _randomLineJsonWithBothDetails(random);
 
       expect(() => readToolActivity(json), throwsFormatException);
-      expect(() => LogLine.fromJson(json), throwsFormatException);
+      expect(() => decodeLogLine(json), throwsFormatException);
     }
   });
 
@@ -85,9 +60,9 @@ void main() {
       });
 
       expect(call, isA<ToolCall>());
-      expect(call!.toJson(), callJson);
+      expect(writeToolActivity(call)[toolCallField], callJson);
       expect(output, isA<ToolOutput>());
-      expect(output!.toJson(), outputJson);
+      expect(writeToolActivity(output)[toolOutputField], outputJson);
     }
   });
 
@@ -97,8 +72,8 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final ToolActivity? activity = pickOne(random, <ToolActivity?>[
         null,
-        _randomToolCall(random),
-        _randomToolOutput(random),
+        randomToolCall(random),
+        randomToolOutput(random),
       ]);
 
       final JsonObject written = writeToolActivity(activity);
@@ -108,7 +83,10 @@ void main() {
           .where((Object? detail) => detail != null)
           .length;
       expect(givenDetailCount, activity == null ? 0 : 1);
-      expect(readToolActivity(written)?.toJson(), activity?.toJson());
+      expect(
+        writeToolActivity(readToolActivity(written)),
+        writeToolActivity(activity),
+      );
     }
   });
 
@@ -117,14 +95,14 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final ToolActivity activity = random.nextBool()
-          ? _randomToolCall(random)
-          : _randomToolOutput(random);
+          ? randomToolCall(random)
+          : randomToolOutput(random);
 
       final Object? reread = rereadThroughWire(writeToolActivity(activity));
 
       final ToolActivity? decoded = readToolActivity(decodeObject(reread));
       expect(decoded.runtimeType, activity.runtimeType);
-      expect(decoded!.toJson(), activity.toJson());
+      expect(writeToolActivity(decoded), writeToolActivity(activity));
     }
   });
 
@@ -148,7 +126,7 @@ void main() {
         wrongDetail,
       );
 
-      expect(() => LogLine.fromJson(json), throwsFormatException);
+      expect(() => decodeLogLine(json), throwsFormatException);
     }
   });
 }

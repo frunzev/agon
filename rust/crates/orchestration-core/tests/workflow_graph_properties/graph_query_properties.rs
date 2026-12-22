@@ -10,9 +10,9 @@ use orchestration_core::workflow_graph::{
 use proptest::prelude::*;
 
 use crate::branching_strategies::{branching_plan, build_branching_workflow};
+use crate::workflow_graph_properties::loop_stripping::strip_loops;
 use crate::workflow_strategies::{
     acyclic_workflow, agent_identifier, arbitrary_workflow,
-    workflow_from_parts,
 };
 
 const UNUSED_AGENT_NUMBER: u128 = 1_000_000;
@@ -22,16 +22,6 @@ type AgentIds = BTreeSet<WorkflowAgentId>;
 
 fn valid_branching_workflow() -> impl Strategy<Value = Workflow> {
     branching_plan().prop_map(|plan| build_branching_workflow(&plan))
-}
-
-fn strip_loops(workflow: &Workflow) -> Workflow {
-    let forward: Vec<AgentConnection> = workflow
-        .connections
-        .iter()
-        .filter(|connection| !connection.is_loop())
-        .cloned()
-        .collect();
-    workflow_from_parts(workflow.agents.clone(), forward)
 }
 
 fn reach_by_fixed_point(

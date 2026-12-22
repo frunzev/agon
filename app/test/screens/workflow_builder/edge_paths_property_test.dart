@@ -7,7 +7,7 @@ import 'package:agent_orchestration/screens/workflow_builder.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/edge_distance_model.dart';
-import 'support/random_canvas_points.dart';
+import 'support/random_cubic_curves.dart';
 import 'support/random_diagram_layouts.dart';
 
 const double _curveReach = 2000;
@@ -117,12 +117,7 @@ void main() {
     final Random random = seededRandom(118904);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final EdgeCurve curve = EdgeCurve(
-        start: randomCanvasPoint(random, reach: _curveReach),
-        controlStart: randomCanvasPoint(random, reach: _curveReach),
-        controlEnd: randomCanvasPoint(random, reach: _curveReach),
-        end: randomCanvasPoint(random, reach: _curveReach),
-      );
+      final EdgeCurve curve = randomCubicCurve(random, reach: _curveReach);
       final double chord = (curve.end - curve.start).distance;
       final double hull =
           (curve.controlStart - curve.start).distance +

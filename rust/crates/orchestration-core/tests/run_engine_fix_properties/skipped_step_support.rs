@@ -7,17 +7,14 @@ use proptest::option;
 use proptest::prelude::*;
 
 use crate::entity_strategies::{device_identifier, ordinary_timestamp};
+use crate::repository_and_run_properties::step_status_support::{
+    self, OPEN_STEP_STATUSES,
+};
 use crate::run_fixtures::run_with_steps;
 use crate::workflow_strategies::step_status;
+pub use step_status_support::chosen_step_name as choose_step_name;
 
 const MAXIMUM_STEPS: usize = 7;
-
-pub const OPEN_STEP_STATUSES: [StepStatus; 4] = [
-    StepStatus::Waiting,
-    StepStatus::Running,
-    StepStatus::WaitingForApproval,
-    StepStatus::WaitingForPerson,
-];
 
 pub const ALL_RUN_STATUSES: [RunStatus; 6] = [
     RunStatus::Queued,
@@ -79,11 +76,6 @@ pub fn unfinished_scattered_run() -> impl Strategy<Value = Run> {
         .prop_filter("an unfinished run with steps", |run| {
             !run.steps.is_empty() && !is_run_finished(run.status)
         })
-}
-
-pub fn choose_step_name(run: &Run, choice: prop::sample::Index) -> String {
-    let index = choice.index(run.steps.len());
-    run.steps[index].name.clone()
 }
 
 pub fn is_step_open(status: StepStatus) -> bool {

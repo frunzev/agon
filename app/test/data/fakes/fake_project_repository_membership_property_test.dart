@@ -11,6 +11,7 @@ import 'package:agent_orchestration/data/models/project.dart';
 import '../../support/fake_task_work_links.dart';
 import '../../support/random_inputs.dart';
 import 'support/device_inputs.dart';
+import 'support/membership_refusal_sequences.dart';
 import 'support/membership_twin_world.dart';
 import 'support/workspace_work_checks.dart';
 
@@ -60,34 +61,33 @@ FakeProjectRepository _buildLonelyProjects(Project project) {
   );
 }
 
+Future<bool> _deleteRandomProjectAlike(
+  Random random,
+  MembershipTwinWorld world,
+) async {
+  final ProjectId projectId = _pickProjectId(random, world);
+  final bool isRefused = await expectSameRefusal(
+    fakeStep: () => world.fakeProjects.deleteProject(projectId),
+    nodeStep: () => world.nodeProjects.deleteProject(projectId),
+    reason: projectId.value,
+  );
+
+  expect(
+    listFakeProjectIds(world),
+    unorderedEquals(listSimulatedProjectIds(world)),
+  );
+  return isRefused;
+}
+
 void main() {
   test('${_typePrefix}_delete_project_property_refuses_outsiders_like_the_'
       'node', () async {
-    final Random random = seededRandom(78201);
-    int refusedCount = 0;
-
-    for (int i = 0; i < _sequenceIterations; i += 1) {
-      final MembershipTwinWorld world = await buildMembershipTwinWorld(random);
-      final int stepCount = 1 + random.nextInt(_longestSequence);
-
-      for (int step = 0; step < stepCount; step += 1) {
-        final ProjectId projectId = _pickProjectId(random, world);
-        final bool isRefused = await expectSameRefusal(
-          fakeStep: () => world.fakeProjects.deleteProject(projectId),
-          nodeStep: () => world.nodeProjects.deleteProject(projectId),
-          reason: projectId.value,
-        );
-        refusedCount += isRefused ? 1 : 0;
-
-        expect(
-          listFakeProjectIds(world),
-          unorderedEquals(listSimulatedProjectIds(world)),
-        );
-      }
-      await closeMembershipTwinWorld(world);
-    }
-
-    expect(refusedCount, greaterThan(0));
+    await expectSomeMembershipStepsRefused(
+      seed: 78201,
+      sequenceCount: _sequenceIterations,
+      longestSequence: _longestSequence,
+      runStep: _deleteRandomProjectAlike,
+    );
   });
 
   test('${_typePrefix}_delete_project_property_outsider_refusal_comes_'

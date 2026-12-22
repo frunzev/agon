@@ -7,6 +7,7 @@ import 'package:agent_orchestration/bridge/codecs/live_run_values.dart'
 import 'package:agent_orchestration/data/models/identifiers.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/held_live_watches.dart';
 import 'support/live_watch_node.dart';
 
 const int _iterations = 20;
@@ -238,21 +239,16 @@ void main() {
     final Random random = seededRandom(96109);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final LiveWatchRig rig = LiveWatchRig(random);
-      const RunId runId = RunId('live-run-0');
+      final LiveWatchRig rig = await openRigHoldingOneRun(random);
 
-      rig.watches.watch(runId);
-      await rig.settle();
-      rig.liveNode.isHoldingPolls = true;
-      await rig.settle();
-
-      final List<Object?> answered = rig.liveNode.answeredViews[runId.value]!;
-      final List<HandedView> handed = rig.listHandedViews(runId.value);
-      rig.watches.stopWatching(runId);
+      final List<Object?> answered =
+          rig.liveNode.answeredViews[heldLiveRunId.value]!;
+      final List<HandedView> handed = rig.listHandedViews(heldLiveRunId.value);
+      rig.watches.stopWatching(heldLiveRunId);
       rig.liveNode.releaseHeldPolls();
       expect(handed.length, answered.length);
       for (int j = 0; j < handed.length; j += 1) {
-        expect(handed[j].runId, runId.value);
+        expect(handed[j].runId, heldLiveRunId.value);
         expect(handed[j].viewJson, _normalizeViewJson(answered[j]));
       }
     }

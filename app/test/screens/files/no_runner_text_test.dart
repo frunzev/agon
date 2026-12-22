@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/screens/files/no_runner_text.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
@@ -25,7 +24,6 @@ List<RepositoryHolder> _randomHolders(Random random) {
   return <RepositoryHolder>[
     for (int index = 0; index < random.nextInt(4); index += 1)
       RepositoryHolder(
-        deviceId: DeviceId('device-$index'),
         name: pickOne(random, _runnerNames),
         lastSeen: _now.subtract(Duration(minutes: random.nextInt(10000))),
       ),
@@ -41,7 +39,6 @@ void main() {
     final List<TextSegment> explanation = describeNoRunnerExplanation(
       holders: <RepositoryHolder>[
         RepositoryHolder(
-          deviceId: const DeviceId('old'),
           name: 'old-macbook',
           lastSeen: _now.subtract(const Duration(days: 3)),
         ),

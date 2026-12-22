@@ -26,24 +26,6 @@ final class EnumMappingFromNode<Node extends WireNamed, Model extends Enum> {
   final Model Function(Node nodeValue) mapFromNode;
 }
 
-final class EnumMappingToNode<Node extends WireNamed, Model extends Enum> {
-  const EnumMappingToNode({
-    required this.functionName,
-    required this.rustWireNames,
-    required this.nodeValues,
-    required this.modelValues,
-    required this.mapToNode,
-    required this.mapFromNode,
-  });
-
-  final String functionName;
-  final List<String> rustWireNames;
-  final List<Node> nodeValues;
-  final List<Model> modelValues;
-  final Node Function(Model modelValue) mapToNode;
-  final Model Function(Node nodeValue) mapFromNode;
-}
-
 void testEnumMappingFromNodeProperties<
   Node extends WireNamed,
   Model extends Enum
@@ -96,43 +78,5 @@ void testEnumMappingFromNodeProperties<
         reason: unknownWireName,
       );
     }
-  });
-}
-
-void testEnumMappingToNodeProperties<
-  Node extends WireNamed,
-  Model extends Enum
->(EnumMappingToNode<Node, Model> mapping) {
-  final String prefix = 'test_${mapping.functionName}_property';
-
-  test('${prefix}_is_undone_by_mapping_back_from_the_node', () {
-    for (final Model modelValue in mapping.modelValues) {
-      expect(mapping.mapFromNode(mapping.mapToNode(modelValue)), modelValue);
-    }
-    for (final Node nodeValue in mapping.nodeValues) {
-      expect(mapping.mapToNode(mapping.mapFromNode(nodeValue)), nodeValue);
-    }
-  });
-
-  test('${prefix}_gives_each_model_value_its_own_node_value', () {
-    final Set<Node> reachedNodeValues = <Node>{
-      for (final Model modelValue in mapping.modelValues)
-        mapping.mapToNode(modelValue),
-    };
-
-    expect(reachedNodeValues.length, mapping.modelValues.length);
-    expect(reachedNodeValues, mapping.nodeValues.toSet());
-  });
-
-  test('${prefix}_writes_the_rust_wire_name_of_the_same_meaning', () {
-    final Set<String> writtenWireNames = <String>{};
-    for (final Model modelValue in mapping.modelValues) {
-      final String wireName = mapping.mapToNode(modelValue).wireName;
-
-      expect(writeCodeNameOfWireName(wireName), modelValue.name);
-      writtenWireNames.add(wireName);
-    }
-
-    expect(writtenWireNames, mapping.rustWireNames.toSet());
   });
 }

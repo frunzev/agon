@@ -14,6 +14,7 @@ import '../../data/fakes/support/task_inputs.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_scope_catalogs.dart';
 import '../../support/random_workflows.dart';
+import '../../support/rearranged_workflows.dart';
 import '../../support/sample_records.dart';
 
 const int _largestWorkspaceCount = 5;
@@ -117,14 +118,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final Workflow workflow = randomAcyclicWorkflow(random);
-      final List<WorkflowAgent> shuffled = List<WorkflowAgent>.of(
-        workflow.agents,
-      );
-      shuffled.shuffle(random);
-      final Workflow reordered = workflow.withGraph(
-        agents: shuffled,
-        connections: workflow.connections,
-      );
+      final Workflow reordered = shuffleWorkflowSteps(random, workflow);
 
       expect(describeAgentNames(reordered), describeAgentNames(workflow));
     }

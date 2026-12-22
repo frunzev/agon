@@ -14,6 +14,10 @@ use crate::work_command_properties::agent_desk::{
     change_command, check_on_desk, create_two_step_workflow,
     draft_command_for, fill_command, queue_and_claim,
 };
+use crate::work_command_properties::claimed_workflow_task::{
+    ClaimedWorkflowTask, claim_change_of_new_workflow,
+    claim_plan_fill_of_new_workflow,
+};
 
 const BLANK_PATTERN: &str = "[ \t\n]{0,6}";
 const TASKS_PATH: &str = "/tasks";
@@ -120,12 +124,12 @@ fn test_build_agent_task_property_a_draft_task_lives_in_the_workspace() {
 fn test_build_agent_task_property_a_change_runs_the_chosen_agent() {
     let cases = (REQUEST_PATTERN, select(AGENT_KINDS.to_vec()));
     check_on_desk(&cases, |desk, (request, agent)| {
-        let workflow = create_two_step_workflow(desk, "Plan it", "Build it")
+        let ClaimedWorkflowTask {
+            workflow,
+            reply,
+            assignment,
+        } = claim_change_of_new_workflow(desk, &request, agent)
             .map_err(fail)?;
-
-        let command = change_command(desk, &workflow["id"], &request, agent);
-        let (reply, assignment) =
-            queue_and_claim(desk, &command).map_err(fail)?;
 
         let task = task_json(&assignment.task).map_err(fail)?;
         prop_assert_eq!(&reply["drafter"], agent);
@@ -170,12 +174,12 @@ fn test_build_agent_task_property_every_agent_task_gets_a_fresh_id() {
 #[test]
 fn test_handle_workflow_agent_command_property_fill_names_its_drafter() {
     check_on_desk(&STEP_TASK_PATTERN, |desk, plan_task| {
-        let workflow = create_two_step_workflow(desk, &plan_task, "Build")
+        let ClaimedWorkflowTask {
+            workflow,
+            reply,
+            assignment,
+        } = claim_plan_fill_of_new_workflow(desk, &plan_task, "Build")
             .map_err(fail)?;
-
-        let command = fill_command(desk, &workflow["id"], PLAN_AGENT_ID);
-        let (reply, assignment) =
-            queue_and_claim(desk, &command).map_err(fail)?;
 
         prop_assert_eq!(&reply["drafter"], DRAFTING_AGENT);
         prop_assert_eq!(&reply["workflow_id"], &workflow["id"]);

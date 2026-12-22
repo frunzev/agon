@@ -2,9 +2,9 @@ use orchestration_node::device_files::AppServerRecord;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
+use crate::node_leftover_properties::failed_hosting_status::read_status_after_failure;
 use crate::node_leftover_properties::hosting_problem_steps::{
-    HostingFailure, damaged_record_strategy, read_status_on,
-    start_after_failure,
+    HostingFailure, damaged_record_strategy,
 };
 use crate::node_runtime_properties::damaged_server_records::{
     KIND_FIELD, PROBLEM_FIELD, RECORD_DAMAGED_KIND,
@@ -68,9 +68,8 @@ proptest! {
         damaged_bytes in damaged_record_strategy(),
     ) {
         let failure = HostingFailure::DamagedRecord(damaged_bytes);
-        let failed = start_after_failure(&failure).map_err(fail)?;
 
-        let status = read_status_on(&failed.runtime).map_err(fail)?;
+        let status = read_status_after_failure(&failure)?.status;
 
         prop_assert_eq!(read_problem(&status), HOSTED_RECORD_PROBLEM);
         prop_assert_eq!(&status[KIND_FIELD], &json!(RECORD_DAMAGED_KIND));

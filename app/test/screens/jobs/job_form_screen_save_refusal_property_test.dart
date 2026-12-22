@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
@@ -6,36 +5,21 @@ import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/repository/job_repository.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../../support/app_harness.dart';
+import '../support/forwarding_library_repositories.dart';
 import '../support/planned_refusal.dart';
 import '../support/refused_action_properties.dart';
 import 'jobs_scene.dart';
 
 const String _saveJobLabel = 'Save job';
 
-final class _SaveRefusingJobRepository implements JobRepository {
-  _SaveRefusingJobRepository({required this.stored, required this.refusal});
+final class _SaveRefusingJobRepository extends ForwardingJobRepository {
+  _SaveRefusingJobRepository({required super.stored, required this.refusal});
 
-  final JobRepository stored;
   final PlannedRefusal refusal;
-
-  @override
-  void addListener(VoidCallback listener) => stored.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) {
-    stored.removeListener(listener);
-  }
-
-  @override
-  List<Task> listJobs() => stored.listJobs();
-
-  @override
-  Task findJob(TaskId jobId) => stored.findJob(jobId);
 
   @override
   Future<Task> createJob(JobDraft draft) {
@@ -46,9 +30,6 @@ final class _SaveRefusingJobRepository implements JobRepository {
   Future<Task> updateJob(TaskId jobId, JobDraft draft) {
     return refusal.refuseOr(() => stored.updateJob(jobId, draft));
   }
-
-  @override
-  Future<void> deleteJob(TaskId jobId) => stored.deleteJob(jobId);
 }
 
 RefusedActionCase _buildSaveJobCase() {

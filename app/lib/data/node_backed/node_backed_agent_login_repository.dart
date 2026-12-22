@@ -2,8 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/bridge/codecs/agent_login_values.dart'
     as node;
-import 'package:agent_orchestration/bridge/commands/agent_login_commands.dart'
-    as node;
+import 'package:agent_orchestration/bridge/commands/agent_login_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/models/agent_login.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
@@ -40,7 +39,7 @@ final class NodeBackedAgentLoginRepository extends ChangeNotifier
     final int check = _statusChecks.startFetch();
     final node.AgentLoginStatusView view = await executeNodeCommand(
       _channel,
-      const node.AgentLoginStatusCommand(),
+      const AgentLoginStatusCommand(),
     );
     if (!_statusChecks.acceptIfNewest(check)) {
       return;
@@ -52,10 +51,7 @@ final class NodeBackedAgentLoginRepository extends ChangeNotifier
 
   @override
   Future<void> openTerminal(AgentPlace place) async {
-    await executeNodeCommand(
-      _channel,
-      node.StartAgentLoginCommand(place: mapAgentPlaceToNode(place)),
-    );
+    await executeNodeCommand(_channel, StartAgentLoginCommand(place: place));
     _openedTerminals += 1;
     final int openedTerminal = _openedTerminals;
     await _readTerminal();
@@ -64,7 +60,7 @@ final class NodeBackedAgentLoginRepository extends ChangeNotifier
 
   @override
   Future<void> typeIntoTerminal(String keys) async {
-    await executeNodeCommand(_channel, node.TypeAgentLoginCommand(keys: keys));
+    await executeNodeCommand(_channel, TypeAgentLoginCommand(keys: keys));
     await _readTerminal();
   }
 
@@ -73,24 +69,18 @@ final class NodeBackedAgentLoginRepository extends ChangeNotifier
     _openedTerminals += 1;
     _terminal = null;
     notifyListeners();
-    await executeNodeCommand(_channel, const node.StopAgentLoginCommand());
+    await executeNodeCommand(_channel, const StopAgentLoginCommand());
   }
 
   @override
   Future<void> saveApiKey(String apiKey) async {
-    await executeNodeCommand(
-      _channel,
-      node.SaveAgentApiKeyCommand(apiKey: apiKey),
-    );
+    await executeNodeCommand(_channel, SaveAgentApiKeyCommand(apiKey: apiKey));
     await checkStatus();
   }
 
   @override
   Future<void> forgetCredential() async {
-    await executeNodeCommand(
-      _channel,
-      const node.ForgetAgentCredentialCommand(),
-    );
+    await executeNodeCommand(_channel, const ForgetAgentCredentialCommand());
     await checkStatus();
   }
 
@@ -122,7 +112,7 @@ final class NodeBackedAgentLoginRepository extends ChangeNotifier
     final int read = _terminalReads.startFetch();
     final node.AgentLoginView? view = await executeNodeCommand(
       _channel,
-      const node.ReadAgentLoginCommand(),
+      const ReadAgentLoginCommand(),
     );
     if (readTerminal != _openedTerminals) {
       return;

@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:agent_orchestration/bridge/native/node_entry_point.dart';
 import 'package:agent_orchestration/bridge/node/node_transport.dart';
 
 import '../../../bridge/support/scripted_node_transport.dart';
+import 'node_command_names.dart';
 
 final class HeldNextReplyTransport implements NodeTransport {
   HeldNextReplyTransport({required this.answer});
@@ -30,9 +30,7 @@ final class HeldNextReplyTransport implements NodeTransport {
     required String inputJson,
   }) async {
     final String reply = answer(inputJson);
-    final Map<String, Object?> command =
-        jsonDecode(inputJson) as Map<String, Object?>;
-    final Object? commandName = command['command'];
+    final Object? commandName = readNodeCommandName(inputJson);
     if (commandName != _heldCommandName) {
       await Future<void>.delayed(Duration.zero);
       return reply;

@@ -9,6 +9,7 @@ pub(crate) mod damaged_device_records;
 pub(crate) mod file_host_fixture;
 mod file_host_properties;
 pub(crate) mod file_host_steps;
+mod file_requests;
 mod peer_publishing_properties;
 mod peer_side_properties;
 mod peer_side_steps;

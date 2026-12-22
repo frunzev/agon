@@ -9,7 +9,6 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 
@@ -66,8 +65,8 @@ String _describeStoredRun(Run run) {
 }
 
 String _describeSimulatedRun(SimulatedWorkNode simulated, RunId runId) {
-  final node.Run wireRun = node.Run.fromJson(simulated.runs[runId.value]);
-  return _describeStoredRun(mapRunFromNode(wireRun));
+  final node.Run wireRun = node.decodeRun(simulated.runs[runId.value]);
+  return _describeStoredRun(wireRun);
 }
 
 void main() {

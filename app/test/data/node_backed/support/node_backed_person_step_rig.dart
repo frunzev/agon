@@ -14,7 +14,6 @@ import 'simulated_person_step_node.dart';
 import 'simulated_work_node.dart';
 
 const String listPersonStepsCommand = 'list_person_steps';
-const String answerPersonStepCommand = 'answer_person_step';
 const int _largestAskedCount = 6;
 
 typedef StepKey = ({String runId, String stepName});

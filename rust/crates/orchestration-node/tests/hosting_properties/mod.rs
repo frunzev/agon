@@ -17,5 +17,6 @@ mod own_address_properties;
 mod peer_serving_properties;
 pub(crate) mod process_group;
 mod serving_logging_properties;
+mod shared_peer_link;
 mod start_problem_reading;
 mod term_signal_properties;

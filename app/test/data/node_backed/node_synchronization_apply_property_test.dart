@@ -36,6 +36,26 @@ SynchronizationRig _buildRig(Random random) {
   return SynchronizationRig.build(random, retryDelay: Duration.zero);
 }
 
+Future<void> _runRandomCheckedSteps(
+  SynchronizationRig rig,
+  Random random, {
+  required List<SynchronizationStep> steps,
+}) {
+  return performRandomSteps(
+    rig,
+    steps: steps,
+    stepCount: _randomStepCount(random),
+    afterEachStep: expectRigMatchesModel,
+  );
+}
+
+Future<SynchronizationRig> _startRigAndRunRandomChanges(Random random) async {
+  final SynchronizationRig rig = _buildRig(random);
+  await rig.start();
+  await _runRandomCheckedSteps(rig, random, steps: _changeSteps);
+  return rig;
+}
+
 Future<void> _restartThenDeliver(SynchronizationRig rig) async {
   await rig.start();
   await performSynchronizationStep(rig, SynchronizationStep.deliverBatch);
@@ -99,13 +119,8 @@ void main() {
       final Random random = seededRandom(_firstSeed + 2);
 
       for (int i = 0; i < _sequenceIterations; i += 1) {
-        final SynchronizationRig rig = _buildRig(random);
-        await rig.start();
-        await performRandomSteps(
-          rig,
-          steps: _changeSteps,
-          stepCount: _randomStepCount(random),
-          afterEachStep: expectRigMatchesModel,
+        final SynchronizationRig rig = await _startRigAndRunRandomChanges(
+          random,
         );
 
         final ChangeBatch lateBatch = buildChangeBatch(
@@ -129,15 +144,10 @@ void main() {
       final Random random = seededRandom(_firstSeed + 3);
 
       for (int i = 0; i < _sequenceIterations; i += 1) {
-        final SynchronizationRig rig = _buildRig(random);
-        await rig.start();
-
-        await performRandomSteps(
-          rig,
-          steps: _changeSteps,
-          stepCount: _randomStepCount(random),
-          afterEachStep: expectRigMatchesModel,
+        final SynchronizationRig rig = await _startRigAndRunRandomChanges(
+          random,
         );
+
         await rig.stop();
       }
     },
@@ -153,12 +163,7 @@ void main() {
         pickOne(random, rig.repositories).isRefusingChanges = true;
         await rig.start();
 
-        await performRandomSteps(
-          rig,
-          steps: _refusalSteps,
-          stepCount: _randomStepCount(random),
-          afterEachStep: expectRigMatchesModel,
-        );
+        await _runRandomCheckedSteps(rig, random, steps: _refusalSteps);
         await rig.stop();
       }
     },

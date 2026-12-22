@@ -4,10 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/agent_login.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/agent_login_inputs.dart';
+import 'support/maybe_open_terminals.dart';
 import 'support/refusals.dart';
 
 const String _typePrefix = 'test_fake_agent_login_repository';
@@ -205,12 +205,8 @@ void main() {
       final Random random = seededRandom(63406);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final FakeAgentLoginRepository repository = FakeAgentLoginRepository(
-          status: randomAgentLoginStatus(random),
-        );
-        if (random.nextBool()) {
-          await repository.openTerminal(pickOne(random, AgentPlace.values));
-        }
+        final FakeAgentLoginRepository repository =
+            await buildLoginMaybeInTerminal(random);
         final LoginTerminal? terminalBefore = repository.findTerminal();
 
         await repository.forgetCredential();

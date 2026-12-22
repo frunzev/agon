@@ -10,28 +10,15 @@ import 'package:agent_orchestration/data/repository/agent_login_repository.dart'
 
 import '../../support/random_inputs.dart';
 import '../node_backed/support/simulated_agent_login_node.dart';
-import '../node_backed/support/simulated_node_replies.dart';
 import 'support/agent_login_inputs.dart';
 import 'support/refusals.dart';
+import 'support/simulated_agent_login_twin.dart';
+import 'support/twin_step_sequences.dart';
 
 const String _typePrefix = 'test_fake_agent_login_repository';
-const Duration _pollInterval = Duration(milliseconds: 1);
-const Duration _waitStep = Duration(milliseconds: 1);
-const Duration _waitLimit = Duration(seconds: 5);
 const int _sequenceIterations = 40;
 const int _longestSequence = 8;
 const int _longestTypedLineCount = 3;
-const Map<ClaudeLogin, String> _nodeClaudeLogins = <ClaudeLogin, String>{
-  ClaudeLogin.loggedIn: 'logged_in',
-  ClaudeLogin.notLoggedIn: 'not_logged_in',
-  ClaudeLogin.notInstalled: 'not_installed',
-  ClaudeLogin.unknown: 'unknown',
-};
-const Map<AgentCredentialKind, String> _nodeCredentials =
-    <AgentCredentialKind, String>{
-      AgentCredentialKind.longLivedToken: 'long_lived_token',
-      AgentCredentialKind.apiKey: 'api_key',
-    };
 
 enum _SharedStep { open, type, close, saveKey, forget, check }
 
@@ -46,19 +33,13 @@ final class _Pair {
 
 Future<_Pair> _buildPair(Random random) async {
   final AgentLoginStatus status = randomKnownAgentLoginStatus(random);
-  final SimulatedAgentLoginNode simulated = SimulatedAgentLoginNode();
-  simulated.claudeLogin = _nodeClaudeLogins[status.claudeLogin]!;
-  simulated.containerCredential = _nodeCredentials[status.containerCredential];
-  final NodeBackedAgentLoginRepository nodeBacked =
-      NodeBackedAgentLoginRepository(
-        channel: buildSimulatedChannel(simulated.answer),
-        pollInterval: _pollInterval,
-      );
-  await nodeBacked.checkStatus();
+  final CheckedAgentLoginNode checked = await openCheckedAgentLoginNode(
+    status,
+  );
   return _Pair(
     fake: FakeAgentLoginRepository(status: status),
-    nodeBacked: nodeBacked,
-    node: simulated,
+    nodeBacked: checked.nodeBacked,
+    node: checked.node,
   );
 }
 
@@ -161,81 +142,49 @@ bool _agree(_Pair pair) {
   return isSameStatus && isSameTerminal;
 }
 
-Future<void> _waitUntilAgreeing(_Pair pair) async {
-  final DateTime deadline = DateTime.now().add(_waitLimit);
-  while (!_agree(pair)) {
-    if (DateTime.now().isAfter(deadline)) {
-      fail('the fake and the node-backed login never agreed');
-    }
-    await Future<void>.delayed(_waitStep);
-  }
-}
-
 Future<void> _closeBoth(_Pair pair) async {
   await pair.fake.closeTerminal();
   await pair.nodeBacked.closeTerminal();
 }
 
+Future<void> _runSharedStepAndAgree(Random random, _Pair pair) async {
+  await _runSharedStep(random, pair);
+
+  expect(_agree(pair), isTrue);
+}
+
+Future<void> _runSharedStepAndShowTypedKeys(Random random, _Pair pair) async {
+  await _runSharedStep(random, pair);
+  final LoginTerminal? terminal = pair.fake.findTerminal();
+  if (terminal == null) {
+    return;
+  }
+
+  expect(terminal.lines, orderedEquals(_expectedFakeLines(pair)));
+}
+
+const TwinSequences<_Pair> _sequences = TwinSequences<_Pair>(
+  sequenceCount: _sequenceIterations,
+  longestSequence: _longestSequence,
+  buildPair: _buildPair,
+);
+
 void main() {
   test('${_typePrefix}_open_terminal_property_agrees_with_the_node_'
       'backed_repository', () async {
-    final Random random = seededRandom(63601);
-
-    for (int i = 0; i < _sequenceIterations; i += 1) {
-      final _Pair pair = await _buildPair(random);
-      final int stepCount = 1 + random.nextInt(_longestSequence);
-
-      for (int step = 0; step < stepCount; step += 1) {
-        await _runSharedStep(random, pair);
-
-        expect(_agree(pair), isTrue);
-      }
-
-      await _closeBoth(pair);
-    }
+    await _sequences.runThenCheck(
+      seed: 63601,
+      runStep: _runSharedStepAndAgree,
+      checkAfterSequence: (Random random, _Pair pair) => _closeBoth(pair),
+    );
   });
 
   test('${_typePrefix}_type_into_terminal_property_shows_the_keys_the_'
       'node_received', () async {
-    final Random random = seededRandom(63602);
-
-    for (int i = 0; i < _sequenceIterations; i += 1) {
-      final _Pair pair = await _buildPair(random);
-      final int stepCount = 1 + random.nextInt(_longestSequence);
-
-      for (int step = 0; step < stepCount; step += 1) {
-        await _runSharedStep(random, pair);
-        final LoginTerminal? terminal = pair.fake.findTerminal();
-        if (terminal == null) {
-          continue;
-        }
-
-        expect(terminal.lines, orderedEquals(_expectedFakeLines(pair)));
-      }
-
-      await _closeBoth(pair);
-    }
-  });
-
-  test('${_typePrefix}_end_terminal_property_agrees_with_the_node_when_'
-      'the_login_ends', () async {
-    final Random random = seededRandom(63603);
-
-    for (int i = 0; i < _sequenceIterations; i += 1) {
-      final _Pair pair = await _buildPair(random);
-      final AgentPlace place = pickOne(random, AgentPlace.values);
-      await _runOnBoth(
-        pair,
-        (AgentLoginRepository repository) => repository.openTerminal(place),
-      );
-      final String? problem = random.nextBool() ? null : randomText(random);
-
-      pair.fake.endTerminal(problem: problem);
-      pair.node.finishLogin(problem: problem);
-      await _waitUntilAgreeing(pair);
-
-      expect(_agree(pair), isTrue);
-      await _closeBoth(pair);
-    }
+    await _sequences.runThenCheck(
+      seed: 63602,
+      runStep: _runSharedStepAndShowTypedKeys,
+      checkAfterSequence: (Random random, _Pair pair) => _closeBoth(pair),
+    );
   });
 }

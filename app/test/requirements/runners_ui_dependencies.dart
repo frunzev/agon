@@ -19,7 +19,7 @@ const String _workStepName = 'Work';
 const int _slotsPerRunner = 2;
 const ProjectId _taskProjectId = GalleryProjectIds.acmeApp;
 
-DeviceId _identifyRunnerDevice(String runnerName) {
+DeviceId identifyScenarioRunnerDevice(String runnerName) {
   return DeviceId('$_runnerDevicePrefix$runnerName');
 }
 
@@ -29,7 +29,7 @@ Device _buildRunnerDevice({
   required WorkspaceId workspaceId,
 }) {
   return Device(
-    id: _identifyRunnerDevice(runnerName),
+    id: identifyScenarioRunnerDevice(runnerName),
     name: runnerName,
     role: DeviceRole.runner,
     kind: DeviceKind.computer,
@@ -59,7 +59,7 @@ Runner _buildRunnerRecord({
   required List<RunningTask> tasks,
 }) {
   return Runner(
-    deviceId: _identifyRunnerDevice(runner.name),
+    deviceId: identifyScenarioRunnerDevice(runner.name),
     labels: const <String>[],
     slotsTotal: _slotsPerRunner,
     slotsBusy: _countTasksOn(runner.name, tasks),
@@ -71,34 +71,41 @@ Runner _buildRunnerRecord({
   );
 }
 
-Task _buildRunningTask({required TaskId taskId, required String title}) {
-  return Task(
+Task buildScenarioTask({
+  required TaskId taskId,
+  required String title,
+  required TaskDoer doer,
+}) {
+  return Task.fromDraft(
     id: taskId,
-    title: title,
-    details: title,
-    projectId: _taskProjectId,
-    doer: const OneAgentDoer(AgentKind.claudeCode),
-    runsOn: const AnyFreeRunner(),
-    agentPlace: defaultAgentPlace,
-    skills: const <SkillId>[],
-    usesAutomaticSkills: false,
-    approvalPolicy: null,
+    draft: TaskDraft(
+      title: title,
+      details: title,
+      projectId: _taskProjectId,
+      doer: doer,
+      runsOn: const AnyFreeRunner(),
+      agentPlace: defaultAgentPlace,
+      skills: const <SkillId>[],
+      usesAutomaticSkills: false,
+      approvalPolicy: null,
+    ),
     schedule: null,
     status: TaskStatus.running,
     createdAt: galleryNow,
   );
 }
 
-Run _buildRunOnRunner({
-  required TaskId taskId,
+RunStep buildScenarioStep({
+  required String name,
+  required WorkflowAgentId? agentId,
   required DeviceId runnerId,
-  required DeviceId startedBy,
+  required StepStatus status,
 }) {
-  final RunStep workStep = RunStep(
-    name: _workStepName,
-    agentId: null,
+  return RunStep(
+    name: name,
+    agentId: agentId,
     runner: runnerId,
-    status: StepStatus.running,
+    status: status,
     startedAt: galleryNow,
     finishedAt: null,
     result: null,
@@ -106,13 +113,19 @@ Run _buildRunOnRunner({
     loopSource: null,
     earlierRounds: const <EarlierRound>[],
   );
+}
 
+Run buildScenarioRun({
+  required TaskId taskId,
+  required List<RunStep> steps,
+  required DeviceId startedBy,
+}) {
   return Run(
     id: RunId('${taskId.value}$_runSuffix'),
     taskId: taskId,
     number: 1,
     status: RunStatus.running,
-    steps: <RunStep>[workStep],
+    steps: steps,
     log: const <LogLine>[],
     chat: const <ChatMessage>[],
     failure: null,
@@ -123,7 +136,6 @@ Run _buildRunOnRunner({
     startedBy: startedBy,
     startedAt: galleryNow,
     finishedAt: null,
-    loopRounds: const <LoopRounds>[],
     notes: const <RunNote>[],
   );
 }
@@ -169,11 +181,23 @@ AppDependencies buildRunnersUiDependencies({
   for (int index = 0; index < tasks.length; index += 1) {
     final RunningTask task = tasks[index];
     final TaskId taskId = TaskId('$_taskPrefix$index');
-    taskRecords.add(_buildRunningTask(taskId: taskId, title: task.title));
-    runRecords.add(
-      _buildRunOnRunner(
+    taskRecords.add(
+      buildScenarioTask(
         taskId: taskId,
-        runnerId: _identifyRunnerDevice(task.runnerName),
+        title: task.title,
+        doer: const OneAgentDoer(AgentKind.claudeCode),
+      ),
+    );
+    final RunStep workStep = buildScenarioStep(
+      name: _workStepName,
+      agentId: null,
+      runnerId: identifyScenarioRunnerDevice(task.runnerName),
+      status: StepStatus.running,
+    );
+    runRecords.add(
+      buildScenarioRun(
+        taskId: taskId,
+        steps: <RunStep>[workStep],
         startedBy: thisDevice.id,
       ),
     );

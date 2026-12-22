@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
 
 const double _trackWidth = AppSpacing.space6 + AppSpacing.space3;
@@ -12,35 +11,6 @@ const double _knobOffInset = AppSpacing.space1 - AppBorders.thin;
 const double _knobTravel = AppSpacing.space5 - AppSpacing.space1;
 const double _disabledOpacity = 0.5;
 const double _enabledOpacity = 1;
-
-class SwitchField extends StatelessWidget {
-  const SwitchField({
-    required this.label,
-    required this.value,
-    required this.onChanged,
-    super.key,
-  });
-
-  final String label;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return _SwitchTapArea(
-      semanticLabel: label,
-      value: value,
-      onChanged: onChanged,
-      child: Row(
-        children: <Widget>[
-          Expanded(child: Text(label, style: AppTextStyles.bodyBold)),
-          const SizedBox(width: AppSpacing.space3),
-          _SwitchTrack(isOn: value),
-        ],
-      ),
-    );
-  }
-}
 
 class SwitchToggle extends StatelessWidget {
   const SwitchToggle({

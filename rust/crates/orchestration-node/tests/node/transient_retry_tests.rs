@@ -13,9 +13,9 @@ use proptest::strategy::LazyJust;
 use tokio::runtime::Runtime;
 use tokio::time::Instant;
 
+use crate::support::node_error_strategies::{refused_request, server_error};
 use crate::support::test_device::fail;
 
-const NOT_ACTIVE_STATUS: u16 = 421;
 const MOST_FAILURES: usize = 12;
 const MOST_DELAY_STEPS: usize = 40;
 
@@ -31,10 +31,7 @@ struct RetryRecord {
 fn transient_failure() -> impl Strategy<Value = NodeError> {
     prop_oneof![
         "[a-z ]{1,20}".prop_map(NodeError::ServerUnreachable),
-        (500_u16..600).prop_map(|status| NodeError::ServerRejected {
-            status,
-            message: "the server broke".to_owned(),
-        }),
+        server_error(),
     ]
 }
 
@@ -44,14 +41,7 @@ fn transient_failures() -> impl Strategy<Value = Vec<NodeError>> {
 
 fn definite_failure() -> impl Strategy<Value = NodeError> {
     prop_oneof![
-        (400_u16..500)
-            .prop_filter("not the backup answer", |status| {
-                *status != NOT_ACTIVE_STATUS
-            })
-            .prop_map(|status| NodeError::ServerRejected {
-                status,
-                message: "the request was refused".to_owned(),
-            }),
+        refused_request(),
         "[a-z ]{1,20}".prop_map(NodeError::UntrustedDecision),
         LazyJust::new(|| NodeError::NoAccount),
     ]

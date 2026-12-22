@@ -8,7 +8,6 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../support/memory_workspace_choice_store.dart';
@@ -83,7 +82,7 @@ void main() {
       expect(repository.listWorkspaces()[index].approvalPolicy, chosen);
       expect(
         _readNodePolicyName(simulated.workspaces[index]),
-        mapApprovalPolicyToNode(chosen).wireName,
+        chosen.wireName,
       );
       expect(notificationCount, i + 1);
     }
@@ -136,10 +135,7 @@ void main() {
       );
 
       expect(created.approvalPolicy, chosen);
-      expect(
-        _readNodePolicyName(simulated.projects.last),
-        mapOptionalApprovalPolicyToNode(chosen)?.wireName,
-      );
+      expect(_readNodePolicyName(simulated.projects.last), chosen?.wireName);
     }
     projects.dispose();
     workspaces.dispose();

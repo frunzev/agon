@@ -1,7 +1,6 @@
 import 'package:agent_orchestration/bridge/codecs/live_run_values.dart'
     as node;
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/rules/run_follow_ups.dart';
 import 'package:agent_orchestration/data/rules/run_reports.dart';
 import 'package:agent_orchestration/data/rules/run_step_progress.dart';
@@ -45,7 +44,7 @@ Run _changeStepStatus(Run run, node.StepStatusChanged change, DateTime at) {
   return applyStepStatus(
     run: run,
     stepName: change.stepName,
-    status: mapStepStatusFromNode(change.status),
+    status: change.status,
     at: at,
   );
 }
@@ -63,7 +62,7 @@ Run _recordStepResult(Run run, node.StepResultRecorded recorded) {
 }
 
 Run _failStep(Run run, node.RunFailed failed, DateTime at) {
-  final RunFailure failure = mapRunFailureFromNode(failed.failure);
+  final RunFailure failure = failed.failure;
   if (!canFailRunStep(run, failure.stepName)) {
     return run;
   }
@@ -99,9 +98,9 @@ Run applyLiveRunView({
       case node.RunFinished():
         progress = finishReportingRunnerSteps(progress, at);
       case node.LogAppended(:final line):
-        log = _appendLogLine(log, mapLogLineFromNode(line));
+        log = _appendLogLine(log, line);
       case node.ChatAppended(:final message):
-        final ChatMessage chatMessage = mapChatMessageFromNode(message);
+        final ChatMessage chatMessage = message;
         if (!_hasChatMessage(chat, chatMessage)) {
           progress = _wakeForMessage(progress, chatMessage);
           chat = <ChatMessage>[...chat, chatMessage];
@@ -124,14 +123,13 @@ Run applyLiveRunView({
     log: log,
     chat: chat,
     failure: progress.failure,
-    link: mapRunnerLinkFromNode(view.link),
+    link: view.link,
     linkLostAt: view.linkLostAt,
     agentSession: agentSession,
     worktreeBranch: worktreeBranch,
     startedBy: run.startedBy,
     startedAt: run.startedAt,
     finishedAt: progress.finishedAt,
-    loopRounds: run.loopRounds,
     notes: run.notes,
   );
 }

@@ -7,6 +7,7 @@ import 'package:agent_orchestration/screens/files/syntax_languages.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
+import 'single_line_highlighting.dart';
 import 'syntax_highlighting_inputs.dart';
 
 const int _hugeLineLength = 200000;

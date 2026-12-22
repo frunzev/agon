@@ -14,6 +14,7 @@ use orchestration_runner::runner_configuration::RunnerConfiguration;
 use proptest::prelude::*;
 use tokio::runtime::Runtime;
 
+use crate::approval_strategies::{any_decision, any_policy};
 use crate::assignments::{assignment_for, claude_task};
 use crate::event_queries::{branches, failures};
 use crate::executor_support::{
@@ -153,20 +154,6 @@ async fn refuses_a_folder_of_another_computer() -> TestResult<()> {
     assert!(!has_agent_records(&scenario.folders)?);
     assert!(!scenario.folders.cache_root.exists());
     Ok(())
-}
-
-fn any_policy() -> impl Strategy<Value = ApprovalPolicy> {
-    prop_oneof![
-        Just(ApprovalPolicy::AskBeforeRiskyActions),
-        Just(ApprovalPolicy::NeverAsk),
-    ]
-}
-
-fn any_decision() -> impl Strategy<Value = ApprovalDecision> {
-    prop_oneof![
-        Just(ApprovalDecision::Approved),
-        Just(ApprovalDecision::Denied),
-    ]
 }
 
 proptest! {

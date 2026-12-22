@@ -168,6 +168,27 @@ List<Scenario> _expandedScenarios(_OutlineSample sample) {
   return everyScenario(parsed(_renderOutline(sample)));
 }
 
+typedef _ExpandedOutline = ({_OutlineSample sample, List<Scenario> scenarios});
+
+_ExpandedOutline _expandRandomOutline(Random random) {
+  final _OutlineSample sample = _randomOutlineSample(random);
+  final List<Scenario> scenarios = _expandedScenarios(sample);
+  return (sample: sample, scenarios: scenarios);
+}
+
+typedef _ExpandedRow = ({Scenario scenario, List<String> values});
+
+List<_ExpandedRow> _pairScenariosWithRows(_ExpandedOutline expanded) {
+  final List<_ExpandedRow> rows = <_ExpandedRow>[];
+  for (int index = 0; index < expanded.scenarios.length; index += 1) {
+    rows.add((
+      scenario: expanded.scenarios[index],
+      values: expanded.sample.rows[index],
+    ));
+  }
+  return rows;
+}
+
 void main() {
   test('an outline expands into one scenario per example row', () {
     final List<Scenario> scenarios = everyScenario(parsed(_jobOutline));
@@ -203,13 +224,11 @@ void main() {
   test('test_expand_outline_property_one_scenario_per_example_row', () {
     final Random random = seededRandom(301);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _OutlineSample sample = _randomOutlineSample(random);
+      final _ExpandedOutline expanded = _expandRandomOutline(random);
 
-      final List<Scenario> scenarios = _expandedScenarios(sample);
-
-      expect(scenarios, hasLength(sample.rows.length));
-      for (final Scenario scenario in scenarios) {
-        expect(scenario.tags, <String>[sample.tag]);
+      expect(expanded.scenarios, hasLength(expanded.sample.rows.length));
+      for (final Scenario scenario in expanded.scenarios) {
+        expect(scenario.tags, <String>[expanded.sample.tag]);
         expect(scenario.line, _outlineLine);
       }
     }
@@ -218,13 +237,11 @@ void main() {
   test('test_expand_outline_property_names_end_with_the_row_values', () {
     final Random random = seededRandom(302);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _OutlineSample sample = _randomOutlineSample(random);
+      final _ExpandedOutline expanded = _expandRandomOutline(random);
 
-      final List<Scenario> scenarios = _expandedScenarios(sample);
-
-      for (int row = 0; row < scenarios.length; row += 1) {
-        final String rowValues = sample.rows[row].join(', ');
-        expect(scenarios[row].name, '${sample.name} ($rowValues)');
+      for (final _ExpandedRow row in _pairScenariosWithRows(expanded)) {
+        final String rowValues = row.values.join(', ');
+        expect(row.scenario.name, '${expanded.sample.name} ($rowValues)');
       }
     }
   });
@@ -232,20 +249,19 @@ void main() {
   test('test_expand_outline_property_step_texts_take_the_row_values', () {
     final Random random = seededRandom(303);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _OutlineSample sample = _randomOutlineSample(random);
+      final _ExpandedOutline expanded = _expandRandomOutline(random);
 
-      final List<Scenario> scenarios = _expandedScenarios(sample);
-
-      for (int row = 0; row < scenarios.length; row += 1) {
-        final List<Step> steps = scenarios[row].steps;
+      for (final _ExpandedRow row in _pairScenariosWithRows(expanded)) {
+        final List<Step> steps = row.scenario.steps;
         for (int step = 0; step < steps.length; step += 1) {
-          final List<_TemplatePiece> template = sample.stepTemplates[step];
+          final List<_TemplatePiece> template =
+              expanded.sample.stepTemplates[step];
           final String expected = _fillTemplate(
             template,
-            sample.rows[row],
+            row.values,
           ).join(' ');
           expect(steps[step].text, expected);
-          for (final String header in sample.headers) {
+          for (final String header in expanded.sample.headers) {
             expect(steps[step].text.contains('<$header>'), isFalse);
           }
         }
@@ -256,16 +272,14 @@ void main() {
   test('test_expand_outline_property_table_cells_take_the_row_values', () {
     final Random random = seededRandom(304);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _OutlineSample sample = _randomOutlineSample(random);
+      final _ExpandedOutline expanded = _expandRandomOutline(random);
 
-      final List<Scenario> scenarios = _expandedScenarios(sample);
-
-      for (int row = 0; row < scenarios.length; row += 1) {
+      for (final _ExpandedRow row in _pairScenariosWithRows(expanded)) {
         final List<String> expected = _fillTemplate(
-          sample.tableTemplate,
-          sample.rows[row],
+          expanded.sample.tableTemplate,
+          row.values,
         );
-        expect(scenarios[row].steps[0].table, <List<String>>[expected]);
+        expect(row.scenario.steps[0].table, <List<String>>[expected]);
       }
     }
   });

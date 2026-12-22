@@ -13,6 +13,7 @@ import '../support/hostile_texts.dart';
 import '../support/node_wire_names.dart';
 import '../support/random_run_json.dart';
 import '../support/simple_command_properties.dart';
+import '../support/test_side_node_commands.dart';
 
 const int _decideReplySeed = 86000;
 const int _createFieldsSeed = 86010;

@@ -11,6 +11,20 @@ import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
 import 'support/protected_files_section_harness.dart';
 
+typedef _ShownSection = ({FakeWorkspaceRepository repository, double width});
+
+Future<_ShownSection> _pumpRandomSection(
+  WidgetTester tester,
+  Random random,
+) async {
+  final FakeWorkspaceRepository repository = await buildRepositoryWithPatterns(
+    randomStoredPatterns(random),
+  );
+  final double width = randomSectionWidth(random);
+  await pumpProtectedFiles(tester, width: width, repository: repository);
+  return (repository: repository, width: width);
+}
+
 void main() {
   testWidgets(
     'test_protected_files_section_constructor_property_keeps_repository',
@@ -93,17 +107,14 @@ void main() {
     (WidgetTester tester) async {
       final Random random = seededRandom(310903);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final FakeWorkspaceRepository repository =
-            await buildRepositoryWithPatterns(randomStoredPatterns(random));
-        final double width = randomSectionWidth(random);
-        await pumpProtectedFiles(tester, width: width, repository: repository);
+        final _ShownSection shown = await _pumpRandomSection(tester, random);
         final String typed = randomValidPattern(random);
         await typeIntoPatternEntry(tester, typed);
 
         await pumpScrollableAtWidth(
           tester,
-          width: width,
-          child: ProtectedFilesSection(workspaceRepository: repository),
+          width: shown.width,
+          child: ProtectedFilesSection(workspaceRepository: shown.repository),
         );
 
         expect(readPatternEntry(tester), typed);
@@ -116,18 +127,15 @@ void main() {
     (WidgetTester tester) async {
       final Random random = seededRandom(310904);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final FakeWorkspaceRepository repository =
-            await buildRepositoryWithPatterns(randomStoredPatterns(random));
-        final double width = randomSectionWidth(random);
-        await pumpProtectedFiles(tester, width: width, repository: repository);
+        final _ShownSection shown = await _pumpRandomSection(tester, random);
         await typeIntoPatternEntry(tester, randomValidPattern(random));
 
         await pumpScrollableAtWidth(
           tester,
-          width: width,
+          width: shown.width,
           child: ProtectedFilesSection(
             key: ValueKey<int>(i),
-            workspaceRepository: repository,
+            workspaceRepository: shown.repository,
           ),
         );
 

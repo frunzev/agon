@@ -3,16 +3,18 @@ use std::net::{Ipv4Addr, TcpListener};
 
 use proptest::prelude::*;
 use serde_json::Value;
-use tempfile::TempDir;
 
 use crate::server_hosting_backup_properties::backup_fixtures::{
     list_server_device_ids, pair_backup_device, read_own_standing,
+};
+use crate::server_hosting_backup_properties::fresh_hosting_runtime::{
+    FreshHostingRuntime, start_fresh_hosting_runtime_or_panic,
 };
 use crate::server_hosting_backup_properties::hosted_files::{
     is_port_free, loopback_address, pick_two_free_ports, write_hosted_record,
 };
 use crate::server_hosting_backup_properties::runtime_steps::{
-    host_on, hosted_record_in, read_hosted_address_on, start_runtime,
+    hosted_record_in, read_hosted_address_on, start_runtime,
 };
 use crate::support::hosting_steps::{
     pick_free_port, read_server_identity, read_status,
@@ -67,18 +69,11 @@ proptest! {
 
 #[test]
 fn test_restart_recorded_app_server_property_a_taken_port_loses_nothing() {
-    let data_directory = TempDir::new();
-    let Ok(data_directory) = data_directory else {
-        panic!("the data directory is made: {data_directory:?}");
-    };
-    let Ok(port) = pick_free_port() else {
-        panic!("a free port is found");
-    };
-    let Ok(first_runtime) = start_runtime(data_directory.path(), port) else {
-        panic!("the node starts");
-    };
-    let hosted = host_on(&first_runtime);
-    assert!(hosted.is_ok(), "{hosted:?}");
+    let FreshHostingRuntime {
+        data_directory,
+        port,
+        runtime: first_runtime,
+    } = start_fresh_hosting_runtime_or_panic();
     let address_before = read_hosted_address_on(&first_runtime);
     drop(first_runtime);
     let record_path = hosted_record_in(data_directory.path());

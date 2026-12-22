@@ -3,15 +3,14 @@ import 'package:agent_orchestration/bridge/codecs/drafting_task_views.dart'
 import 'package:agent_orchestration/bridge/codecs/item_draft_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
-import 'package:agent_orchestration/bridge/commands/deletion_commands.dart'
-    as node;
-import 'package:agent_orchestration/bridge/commands/item_draft_commands.dart'
-    as node;
-import 'package:agent_orchestration/bridge/commands/run_commands.dart' as node;
+import 'package:agent_orchestration/bridge/commands/deletion_commands.dart';
+import 'package:agent_orchestration/bridge/commands/item_draft_commands.dart';
+import 'package:agent_orchestration/bridge/commands/run_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/data/node_backed/drafting_run_cancellation.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/node_backed/node_command_execution.dart';
 import 'package:agent_orchestration/data/repository/item_draft_repository.dart';
@@ -60,12 +59,12 @@ final class NodeBackedItemDraftRepository implements ItemDraftRepository {
       yield* _pollDraft(
         request: request,
         running: running,
-        statusCommand: node.ItemDraftStatusCommand(
+        statusCommand: ItemDraftStatusCommand(
           workspaceId: workspaceId,
           taskId: started.taskId,
-          kind: mapDraftKindToNode(request.kind),
+          kind: request.kind,
         ),
-        drafterKind: mapAgentKindFromNode(started.drafter),
+        drafterKind: started.drafter,
       );
     } finally {
       if (_isStillRunning(request, running)) {
@@ -82,48 +81,30 @@ final class NodeBackedItemDraftRepository implements ItemDraftRepository {
     }
 
     final node.DraftingTaskView started = await running.start;
-    final List<node.Run> runs = await executeNodeCommand(
-      _channel,
-      node.ListRunsCommand(taskId: started.taskId),
-    );
-    final node.Run? draftingRun = findLatestRun(runs);
-    if (draftingRun == null) {
-      throw PeopleFacingRefusal(
-        'The ${request.kind.name} draft has no run to stop',
-      );
-    }
-
-    await executeNodeCommand(
-      _channel,
-      node.CancelRunCommand(runId: draftingRun.id),
+    await cancelLatestDraftingRun(
+      channel: _channel,
+      draftingTaskId: started.taskId,
+      noRunProblem: 'The ${request.kind.name} draft has no run to stop',
     );
     if (_isStillRunning(request, running)) {
       _runningDrafts.remove(request);
     }
     await executeNodeCommand(
       _channel,
-      node.DeleteTaskCommand(taskId: started.taskId),
+      DeleteTaskCommand(taskId: started.taskId),
     );
   }
 
-  node.DraftItemCommand _buildDraftCommand(
+  DraftItemCommand _buildDraftCommand(
     WorkspaceId workspaceId,
     ItemDraftRequest request,
   ) {
-    final ItemDraftChange? change = request.change;
-    final node.DraftChange? wireChange = change == null
-        ? null
-        : node.DraftChange(
-            draft: mapDraftedItemToNode(change.draft, request.kind),
-            note: change.note,
-          );
-
-    return node.DraftItemCommand(
+    return DraftItemCommand(
       workspaceId: workspaceId,
-      kind: mapDraftKindToNode(request.kind),
+      kind: request.kind,
       wish: request.wish,
       startedFrom: request.startedFrom,
-      change: wireChange,
+      change: request.change,
     );
   }
 
@@ -134,7 +115,7 @@ final class NodeBackedItemDraftRepository implements ItemDraftRepository {
   Stream<ItemDraftProgress> _pollDraft({
     required ItemDraftRequest request,
     required _RunningItemDraft running,
-    required node.ItemDraftStatusCommand statusCommand,
+    required ItemDraftStatusCommand statusCommand,
     required AgentKind drafterKind,
   }) async* {
     while (_isStillRunning(request, running)) {
@@ -158,7 +139,7 @@ final class NodeBackedItemDraftRepository implements ItemDraftRepository {
 
       final List<node.Run> runs = await executeNodeCommand(
         _channel,
-        node.ListRunsCommand(taskId: statusCommand.taskId),
+        ListRunsCommand(taskId: statusCommand.taskId),
       );
       final DeviceId? drafterDeviceId = findDrafterDeviceId(runs);
       if (!_isStillRunning(request, running)) {

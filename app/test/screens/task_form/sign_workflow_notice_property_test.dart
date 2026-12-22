@@ -57,19 +57,30 @@ String _describeExpectedRoute(WorkflowInSignatureState choice) {
   return 'change $workflowId';
 }
 
+typedef _BuiltNotice = ({WorkflowToSign workflow, SignWorkflowNotice notice});
+
+Iterable<_BuiltNotice> _generateBuiltNotices(Random random) sync* {
+  for (int i = 0; i < propertyIterations; i += 1) {
+    final WorkflowToSign workflow = _randomWorkflowToSign(
+      random,
+      randomHostileText(random),
+    );
+
+    final SignWorkflowNotice notice = SignWorkflowNotice(
+      workflow: workflow,
+      onOpened: _ignoreOpening,
+    );
+
+    yield (workflow: workflow, notice: notice);
+  }
+}
+
 void main() {
   test('test_sign_workflow_notice_constructor_property_keeps_workflow', () {
     final Random random = seededRandom(1132701);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final WorkflowToSign workflow = _randomWorkflowToSign(
-        random,
-        randomHostileText(random),
-      );
-
-      final SignWorkflowNotice notice = SignWorkflowNotice(
-        workflow: workflow,
-        onOpened: _ignoreOpening,
-      );
+    for (final _BuiltNotice built in _generateBuiltNotices(random)) {
+      final WorkflowToSign workflow = built.workflow;
+      final SignWorkflowNotice notice = built.notice;
 
       expect(notice.workflow, same(workflow));
       expect(notice.onOpened, _ignoreOpening);
@@ -80,16 +91,8 @@ void main() {
     'test_sign_workflow_notice_constructor_property_no_key_unless_given',
     () {
       final Random random = seededRandom(1132702);
-      for (int i = 0; i < propertyIterations; i += 1) {
-        final WorkflowToSign workflow = _randomWorkflowToSign(
-          random,
-          randomHostileText(random),
-        );
-
-        final SignWorkflowNotice notice = SignWorkflowNotice(
-          workflow: workflow,
-          onOpened: _ignoreOpening,
-        );
+      for (final _BuiltNotice built in _generateBuiltNotices(random)) {
+        final SignWorkflowNotice notice = built.notice;
 
         expect(notice.key, isNull);
       }

@@ -10,6 +10,7 @@ import 'package:agent_orchestration/screens/workflow_builder.dart';
 import '../../support/random_inputs.dart';
 import 'support/random_diagram_layouts.dart';
 import 'support/route_box_checks.dart';
+import 'support/routed_diagram_edges.dart';
 
 const double _portReach = CanvasMetrics.portRadius + CanvasMetrics.arrowGap;
 const double _clearRise = 2 * _portReach;
@@ -47,75 +48,62 @@ void main() {
   test('test_describe_diagram_edges_property_curves_join_bottom_to_top', () {
     final Random random = seededRandom(118601);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomDiagramWorkflow(random);
+    for (final RoutedEdge<EdgeCurve> curved in generateRoutedEdges<EdgeCurve>(
+      random,
+    )) {
+      final EdgeCurve route = curved.route;
+      final Rect source = curved.source;
+      final Rect target = curved.target;
 
-      for (final DiagramEdge edge in describeSavedEdges(workflow)) {
-        final EdgeRoute route = edge.route;
-        if (route is! EdgeCurve) {
-          continue;
-        }
-        final Rect source = findAgentRect(workflow, edge.connection.from);
-        final Rect target = findAgentRect(workflow, edge.connection.to);
-
-        expect(
-          (route.start - source.bottomCenter).distance,
-          lessThanOrEqualTo(_portReach),
-        );
-        expect(
-          (route.end - target.topCenter).distance,
-          lessThanOrEqualTo(_portReach),
-        );
-        expect(route.start.dy, greaterThan(source.bottom));
-        expect(route.end.dy, lessThan(target.top));
-        expect(route.start.dx, source.center.dx);
-        expect(route.end.dx, target.center.dx);
-      }
+      expect(
+        (route.start - source.bottomCenter).distance,
+        lessThanOrEqualTo(_portReach),
+      );
+      expect(
+        (route.end - target.topCenter).distance,
+        lessThanOrEqualTo(_portReach),
+      );
+      expect(route.start.dy, greaterThan(source.bottom));
+      expect(route.end.dy, lessThan(target.top));
+      expect(route.start.dx, source.center.dx);
+      expect(route.end.dx, target.center.dx);
     }
   });
 
   test('test_describe_diagram_edges_property_downward_curves_miss_ends', () {
     final Random random = seededRandom(118602);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomDiagramWorkflow(random);
-
-      for (final DiagramEdge edge in describeSavedEdges(workflow)) {
-        final Rect source = findAgentRect(workflow, edge.connection.from);
-        final Rect target = findAgentRect(workflow, edge.connection.to);
-        final bool isTargetClearlyBelow =
-            target.top - source.bottom > _clearRise;
-        if (edge.route is! EdgeCurve || !isTargetClearlyBelow) {
-          continue;
-        }
-
-        expect(doesRouteEnterBox(edge.route, source), isFalse);
-        expect(doesRouteEnterBox(edge.route, target), isFalse);
+    for (final RoutedEdge<EdgeCurve> curved in generateRoutedEdges<EdgeCurve>(
+      random,
+    )) {
+      final Rect source = curved.source;
+      final Rect target = curved.target;
+      final bool isTargetClearlyBelow =
+          target.top - source.bottom > _clearRise;
+      if (!isTargetClearlyBelow) {
+        continue;
       }
+
+      expect(doesRouteEnterBox(curved.route, source), isFalse);
+      expect(doesRouteEnterBox(curved.route, target), isFalse);
     }
   });
 
   test('test_describe_diagram_edges_property_loops_go_side_to_side', () {
     final Random random = seededRandom(118603);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomDiagramWorkflow(random);
+    for (final RoutedEdge<LoopRoute> loop in generateRoutedEdges<LoopRoute>(
+      random,
+    )) {
+      final Rect source = loop.source;
+      final Rect target = loop.target;
+      final Offset first = loop.route.corners.first;
+      final Offset last = loop.route.corners.last;
 
-      for (final DiagramEdge edge in describeSavedEdges(workflow)) {
-        final EdgeRoute route = edge.route;
-        if (route is! LoopRoute) {
-          continue;
-        }
-        final Rect source = findAgentRect(workflow, edge.connection.from);
-        final Rect target = findAgentRect(workflow, edge.connection.to);
-        final Offset first = route.corners.first;
-        final Offset last = route.corners.last;
-
-        expect(first.dx, source.right);
-        expect(first.dy, inInclusiveRange(source.top, source.bottom));
-        expect(last.dx - target.right, inInclusiveRange(0, _portReach));
-        expect(last.dy, inInclusiveRange(target.top, target.bottom));
-      }
+      expect(first.dx, source.right);
+      expect(first.dy, inInclusiveRange(source.top, source.bottom));
+      expect(last.dx - target.right, inInclusiveRange(0, _portReach));
+      expect(last.dy, inInclusiveRange(target.top, target.bottom));
     }
   });
 
@@ -123,23 +111,7 @@ void main() {
     final Random random = seededRandom(118604);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomDiagramWorkflow(random);
-      final List<WorkflowAgent> agents = workflow.agents;
-      final AgentConnection? drawnLoop = agents.length < 2
-          ? null
-          : AgentConnection(
-              from: agents.last.id,
-              to: agents.first.id,
-              condition: null,
-              roundLimit: null,
-            );
-
-      final List<DiagramEdge> edges = describeDiagramEdges(
-        agents: agents,
-        connections: workflow.connections,
-        selected: null,
-        drawnLoop: drawnLoop,
-      );
+      final List<DiagramEdge> edges = describeRandomEdgesWithDrawnLoop(random);
 
       for (final DiagramEdge edge in edges) {
         expect(isRouteFinite(edge.route), isTrue);

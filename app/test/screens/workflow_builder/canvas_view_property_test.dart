@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/canvas_viewport_points.dart';
 import 'support/random_canvas_points.dart';
 
 const double _documentedStartingScale = 1;
@@ -89,41 +90,6 @@ void main() {
         viewportPoint,
         magnitude: measureViewMagnitude(view, viewportPoint),
       );
-    }
-  });
-
-  test('test_find_viewport_point_property_canvas_origin_lands_on_offset', () {
-    final Random random = seededRandom(117206);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final CanvasView view = randomCanvasView(random, reach: hugeCanvasReach);
-
-      expect(view.findViewportPoint(Offset.zero), view.offset);
-    }
-  });
-
-  test('test_find_viewport_point_property_keeps_left_right_order', () {
-    final Random random = seededRandom(117207);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final CanvasView view = randomCanvasView(
-        random,
-        reach: ordinaryCanvasReach,
-      );
-      final Offset first = randomCanvasPoint(
-        random,
-        reach: ordinaryCanvasReach,
-      );
-      final Offset second = randomCanvasPoint(
-        random,
-        reach: ordinaryCanvasReach,
-      );
-
-      final Offset shownFirst = view.findViewportPoint(first);
-      final Offset shownSecond = view.findViewportPoint(second);
-
-      expect(first.dx < second.dx, shownFirst.dx < shownSecond.dx);
-      expect(first.dy < second.dy, shownFirst.dy < shownSecond.dy);
     }
   });
 

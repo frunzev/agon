@@ -6,28 +6,10 @@ import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/rules/workflow_edits.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/workflow_repositories.dart';
-
-const WorkflowId _unsavedWorkflowId = WorkflowId('unsaved');
-
-Workflow _buildUnsavedWorkflow(Random random) {
-  Workflow unsaved = Workflow(
-    id: _unsavedWorkflowId,
-    name: 'flow-${random.nextInt(1000)}',
-    availability: const AllWorkspaces(),
-    agents: const <WorkflowAgent>[],
-    connections: const <AgentConnection>[],
-    signature: null,
-  );
-  final int agentCount = 1 + random.nextInt(4);
-  for (int i = 0; i < agentCount; i += 1) {
-    unsaved = addAgent(unsaved, buildBlankAgent(unsaved));
-  }
-  return unsaved;
-}
+import 'support/unsaved_workflows.dart';
 
 void main() {
   test(
@@ -39,12 +21,15 @@ void main() {
       final Set<WorkflowId> createdIds = <WorkflowId>{};
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final Workflow unsaved = _buildUnsavedWorkflow(random);
+        final Workflow unsaved = buildUnsavedWorkflow(
+          random,
+          availability: const AllWorkspaces(),
+        );
         final int countBefore = repository.listWorkflows().length;
 
         final Workflow created = await repository.createWorkflow(unsaved);
 
-        expect(created.id, isNot(_unsavedWorkflowId));
+        expect(created.id, isNot(unsavedWorkflowId));
         expect(createdIds.add(created.id), isTrue);
         expect(created.signature, isNull);
         expect(created.name, unsaved.name);

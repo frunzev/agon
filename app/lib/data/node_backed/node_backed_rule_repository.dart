@@ -2,14 +2,12 @@ import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/library_values.dart' as node;
-import 'package:agent_orchestration/bridge/commands/library_commands.dart'
-    as node;
+import 'package:agent_orchestration/bridge/commands/library_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/node_backed/workspace_listing.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/rule_repository.dart';
@@ -79,14 +77,14 @@ final class NodeBackedRuleRepository extends ChangeNotifier
     final int change = _fetches.startLocalChange();
     final node.Rule created = await executeNodeCommand(
       _channel,
-      node.CreateRuleCommand(
+      CreateRuleCommand(
         workspaceId: _workspaceRepository.currentWorkspace().id,
         title: trimUnicodeWhiteSpace(draft.title),
         details: draft.details,
-        scope: mapScopeToNode(draft.scope),
+        scope: draft.scope,
       ),
     );
-    return _storeRule(mapRuleFromNode(created), change);
+    return _storeRule(created, change);
   }
 
   @override
@@ -97,15 +95,15 @@ final class NodeBackedRuleRepository extends ChangeNotifier
     final int change = _fetches.startLocalChange();
     final node.Rule updated = await executeNodeCommand(
       _channel,
-      node.UpdateRuleCommand(
+      UpdateRuleCommand(
         workspaceId: _workspaceRepository.currentWorkspace().id,
         ruleId: ruleId,
         title: trimUnicodeWhiteSpace(draft.title),
         details: draft.details,
-        scope: mapScopeToNode(draft.scope),
+        scope: draft.scope,
       ),
     );
-    return _storeRule(mapRuleFromNode(updated), change);
+    return _storeRule(updated, change);
   }
 
   @override
@@ -114,7 +112,7 @@ final class NodeBackedRuleRepository extends ChangeNotifier
     final int change = _fetches.startLocalChange();
     await executeNodeCommand(
       _channel,
-      node.SetRuleEnabledCommand(ruleId: ruleId, enabled: true),
+      SetRuleEnabledCommand(ruleId: ruleId, enabled: true),
     );
     return _storeRule(rule.asEnabled(), change);
   }
@@ -125,7 +123,7 @@ final class NodeBackedRuleRepository extends ChangeNotifier
     final int change = _fetches.startLocalChange();
     await executeNodeCommand(
       _channel,
-      node.SetRuleEnabledCommand(ruleId: ruleId, enabled: false),
+      SetRuleEnabledCommand(ruleId: ruleId, enabled: false),
     );
     return _storeRule(rule.asDisabled(), change);
   }
@@ -134,7 +132,7 @@ final class NodeBackedRuleRepository extends ChangeNotifier
   Future<void> deleteRule(RuleId ruleId) async {
     findRule(ruleId);
     final int change = _fetches.startLocalChange();
-    await executeNodeCommand(_channel, node.DeleteRuleCommand(ruleId: ruleId));
+    await executeNodeCommand(_channel, DeleteRuleCommand(ruleId: ruleId));
 
     _fetches.finishLocalChange(change, reloadWhenOvertaken: load);
     _rules = removeRecord(_rules, matches: (Rule rule) => rule.id == ruleId);
@@ -174,10 +172,10 @@ final class NodeBackedRuleRepository extends ChangeNotifier
 
     final List<node.Rule> rules = await executeNodeCommand(
       _channel,
-      node.ListRulesCommand(workspaceId: workspaceId),
+      ListRulesCommand(workspaceId: workspaceId),
     );
     return List<Rule>.unmodifiable(<Rule>[
-      for (final node.Rule rule in rules) mapRuleFromNode(rule),
+      for (final node.Rule rule in rules) rule,
     ]);
   }
 }

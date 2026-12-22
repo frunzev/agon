@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/random_inputs.dart';
 import 'feature_model.dart';
 import 'literal_variation.dart';
+import 'one_step_scenarios.dart';
 import 'feature_rendering.dart';
 import 'random_features.dart';
 
@@ -52,23 +53,6 @@ String _fillText(
   return pieces.join(' ');
 }
 
-Scenario _oneStepScenario(String text, String cell) {
-  return Scenario(
-    name: 'S',
-    tags: const <String>['@server'],
-    steps: <Step>[
-      Step(
-        kind: StepKind.when,
-        text: text,
-        table: <List<String>>[
-          <String>[cell],
-        ],
-      ),
-    ],
-    line: 9,
-  );
-}
-
 Map<String, String> _randomLiteralMap(Random random, {required int least}) {
   final int count = randomCount(
     random,
@@ -97,14 +81,14 @@ void main() {
         for (int filler = 0; filler < _largestPieceCount; filler += 1)
           randomWord(random),
       ];
-      final Scenario original = _oneStepScenario(
+      final Scenario original = buildOneStepScenario(
         _fillText(textTemplate, fillers, literals),
         _fillText(cellTemplate, fillers, literals),
       );
 
       final Scenario varied = varyScenarioLiterals(original, replacements);
 
-      final Scenario expected = _oneStepScenario(
+      final Scenario expected = buildOneStepScenario(
         _fillText(textTemplate, fillers, values),
         _fillText(cellTemplate, fillers, values),
       );
@@ -159,7 +143,7 @@ void main() {
         first,
         second,
       ]);
-      final Scenario original = _oneStepScenario(text, text);
+      final Scenario original = buildOneStepScenario(text, text);
       final Map<String, String> swap = <String, String>{
         first: second,
         second: first,
@@ -181,14 +165,14 @@ void main() {
       final String longer = shorter + _randomLiteral(random);
       final String shorterReplacement = _randomReplacement(random);
       final String longerReplacement = _randomReplacement(random);
-      final Scenario original = _oneStepScenario(longer, shorter);
+      final Scenario original = buildOneStepScenario(longer, shorter);
 
       final Scenario varied = varyScenarioLiterals(original, <String, String>{
         shorter: shorterReplacement,
         longer: longerReplacement,
       });
 
-      final Scenario expected = _oneStepScenario(
+      final Scenario expected = buildOneStepScenario(
         longerReplacement,
         shorterReplacement,
       );

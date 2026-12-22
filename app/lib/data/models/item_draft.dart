@@ -5,10 +5,23 @@ import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/models/task.dart';
+import 'package:agent_orchestration/data/models/wire_named.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 
-enum DraftKind { task, job, skill, rule }
+enum DraftKind implements WireNamed {
+  task('task'),
+  job('job'),
+  skill('skill'),
+  rule('rule');
+
+  DraftKind(this.wireName);
+
+  @override
+  final String wireName;
+
+  static DraftKind decode(Object? json) => decodeWireName(values, json);
+}
 
 sealed class DraftedItem {
   const DraftedItem();

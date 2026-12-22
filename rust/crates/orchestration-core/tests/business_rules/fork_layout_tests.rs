@@ -3,12 +3,13 @@ use std::collections::BTreeSet;
 use orchestration_core::identifiers::WorkflowAgentId;
 use orchestration_core::workflow::Workflow;
 use orchestration_core::workflow_graph::{
-    find_agent_by_id, forward_connections, forward_reachable_agents,
+    find_agent_by_id, forward_reachable_agents,
 };
 use orchestration_core::workflow_layout::lay_out_workflow;
 use proptest::prelude::*;
 
 use crate::branching_strategies::shuffled_fork_workflow;
+use crate::workflow_graph_properties::layout_reading::list_branch_heads;
 
 const DRAWN_STEP_WIDTH: f64 = 160.0;
 
@@ -18,21 +19,6 @@ type BranchSteps = BTreeSet<WorkflowAgentId>;
 struct ColumnRange {
     leftmost: f64,
     rightmost: f64,
-}
-
-fn list_branch_heads(
-    workflow: &Workflow,
-    fork_id: WorkflowAgentId,
-) -> Vec<WorkflowAgentId> {
-    let mut heads = Vec::new();
-    for connection in forward_connections(workflow) {
-        let is_branch =
-            connection.from == fork_id && connection.condition.is_some();
-        if is_branch && !heads.contains(&connection.to) {
-            heads.push(connection.to);
-        }
-    }
-    heads
 }
 
 fn list_steps_only_in_each_branch(

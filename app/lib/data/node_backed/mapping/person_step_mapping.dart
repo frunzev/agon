@@ -6,7 +6,6 @@ OpenPersonStep mapOpenPersonStepFromNode(node.OpenPersonStep openStep) {
   return OpenPersonStep(
     runId: openStep.runId,
     taskId: openStep.taskId,
-    workspaceId: openStep.workspaceId,
     stepName: openStep.stepName,
     question: openStep.question,
     choices: openStep.choices,

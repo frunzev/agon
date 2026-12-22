@@ -7,6 +7,7 @@ import 'package:agent_orchestration/screens/settings.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/recording_runner_presence.dart';
+import 'support/counted_start_at_login_pumps.dart';
 import 'support/start_at_login_harness.dart';
 
 void main() {
@@ -107,24 +108,15 @@ void main() {
     (WidgetTester tester) async {
       final Random random = seededRandom(310992);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final CountingChoiceStore store = CountingChoiceStore(
-          isStartAtLoginChosen: random.nextBool(),
-        );
-        await pumpStartAtLogin(
-          tester,
-          width: randomStartAtLoginWidth(random),
-          presence: buildPresence(
-            loginItem: RecordingLoginItem(),
-            store: store,
-          ),
-        );
+        final CountedStartAtLogin counted =
+            await pumpStartAtLoginOverRandomStore(tester, random);
         final int tapCount = 1 + random.nextInt(4);
 
         for (int tap = 0; tap < tapCount; tap += 1) {
           await tapStartAtLoginToggle(tester);
         }
 
-        expect(store.readCount, 1 + tapCount);
+        expect(counted.store.readCount, 1 + tapCount);
       }
     },
   );

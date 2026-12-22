@@ -10,6 +10,7 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import '../../support/random_inputs.dart';
 import 'support/notification_counter.dart';
 import 'support/refusals.dart';
+import 'support/seeded_skill_repositories.dart';
 import 'support/skill_inputs.dart';
 
 const int _keptSkillChanges = 20;
@@ -27,58 +28,114 @@ SkillDraft _draftKeepingName(Random random, Skill skill) {
   return randomSkillDraftNamed(random, skill.name);
 }
 
+Future<void> _checkUpdateSkillRefusesBadlyFormedNames(
+  Random random,
+  List<Skill> seeded,
+  FakeSkillRepository repository,
+) async {
+  final Skill edited = pickOne(random, seeded);
+  final String name = randomInvalidSkillName(random);
+  final NotificationCounter counter = NotificationCounter();
+  repository.addListener(counter.record);
+
+  final bool wasRefused = await isRefused(
+    () =>
+        repository.updateSkill(edited.id, randomSkillDraftNamed(random, name)),
+    isRefusal: _refusesTheName,
+  );
+
+  expect(wasRefused, isTrue, reason: 'accepted "$name"');
+  expect(describeSkills(repository.listSkills()), describeSkills(seeded));
+  expect(counter.count, 0);
+}
+
+Future<void> _checkReplaceSkillKeepsTheListPosition(
+  Random random,
+  List<Skill> seeded,
+  FakeSkillRepository repository,
+) async {
+  final int position = random.nextInt(seeded.length);
+  final Skill edited = seeded[position];
+
+  final Skill updated = await repository.updateSkill(
+    edited.id,
+    _draftKeepingName(random, edited),
+  );
+
+  final List<Skill> listed = repository.listSkills();
+  expect(listed.length, seeded.length);
+  expect(listed[position], same(updated));
+}
+
+Future<void> _checkReplaceSkillNotifiesOncePerEdit(
+  Random random,
+  List<Skill> seeded,
+  FakeSkillRepository repository,
+) async {
+  final Skill edited = pickOne(random, seeded);
+  final NotificationCounter counter = NotificationCounter();
+  repository.addListener(counter.record);
+
+  await repository.updateSkill(edited.id, _draftKeepingName(random, edited));
+  int expectedCount = 1;
+  if (_isNewestChangeByAgent(repository.findSkill(edited.id).history)) {
+    await repository.undoLatestAgentChange(edited.id);
+    expectedCount += 1;
+  }
+
+  expect(counter.count, expectedCount);
+}
+
+Future<void> _checkReplaceSkillReturnsWhatIsStored(
+  Random random,
+  List<Skill> seeded,
+  FakeSkillRepository repository,
+) async {
+  final Skill edited = pickOne(random, seeded);
+
+  final Skill updated = await repository.updateSkill(
+    edited.id,
+    _draftKeepingName(random, edited),
+  );
+
+  expect(repository.findSkill(edited.id), same(updated));
+  expect(updated.source, edited.source);
+}
+
+Future<void> _checkUpdateSkillKeepsAtMostTheKeptChanges(
+  Random random,
+  Skill seeded,
+  FakeSkillRepository repository,
+) async {
+  final int editCount = random.nextInt(_largestEditCount);
+
+  for (int edit = 0; edit < editCount; edit += 1) {
+    final Skill before = repository.findSkill(seeded.id);
+    final Skill after = await repository.updateSkill(
+      seeded.id,
+      _draftKeepingName(random, before),
+    );
+
+    expect(after.history.length, lessThanOrEqualTo(_keptSkillChanges));
+    if (after.instructions != before.instructions) {
+      expect(after.history.last.replacedInstructions, before.instructions);
+    }
+  }
+}
+
 void main() {
   test('test_update_skill_property_refuses_badly_formed_names', () async {
-    final Random random = seededRandom(66601);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Skill> seeded = randomSeededSkills(random);
-      if (seeded.isEmpty) {
-        continue;
-      }
-      final FakeSkillRepository repository = buildSkillRepository(seeded);
-      final Skill edited = pickOne(random, seeded);
-      final String name = randomInvalidSkillName(random);
-      final NotificationCounter counter = NotificationCounter();
-      repository.addListener(counter.record);
-
-      final bool wasRefused = await isRefused(
-        () => repository.updateSkill(
-          edited.id,
-          randomSkillDraftNamed(random, name),
-        ),
-        isRefusal: _refusesTheName,
-      );
-
-      expect(wasRefused, isTrue, reason: 'accepted "$name"');
-      expect(describeSkills(repository.listSkills()), describeSkills(seeded));
-      expect(counter.count, 0);
-    }
+    await checkEachNonEmptySkillSeeding(
+      seed: 66601,
+      check: _checkUpdateSkillRefusesBadlyFormedNames,
+    );
   });
 
   test('test_update_skill_property_keeps_at_most_the_kept_changes', () async {
-    final Random random = seededRandom(66602);
-
-    for (int i = 0; i < propertyIterations ~/ 4; i += 1) {
-      final Skill seeded = randomSeededSkill(random, 0);
-      final FakeSkillRepository repository = buildSkillRepository(<Skill>[
-        seeded,
-      ]);
-      final int editCount = random.nextInt(_largestEditCount);
-
-      for (int edit = 0; edit < editCount; edit += 1) {
-        final Skill before = repository.findSkill(seeded.id);
-        final Skill after = await repository.updateSkill(
-          seeded.id,
-          _draftKeepingName(random, before),
-        );
-
-        expect(after.history.length, lessThanOrEqualTo(_keptSkillChanges));
-        if (after.instructions != before.instructions) {
-          expect(after.history.last.replacedInstructions, before.instructions);
-        }
-      }
-    }
+    await checkEachSingleSkillSeeding(
+      seed: 66602,
+      check: _checkUpdateSkillKeepsAtMostTheKeptChanges,
+    );
   });
 
   test('test_update_skill_property_unknown_ids_are_not_found', () async {
@@ -197,73 +254,23 @@ void main() {
   );
 
   test('test_replace_skill_property_keeps_the_list_position', () async {
-    final Random random = seededRandom(66607);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Skill> seeded = randomSeededSkills(random);
-      if (seeded.isEmpty) {
-        continue;
-      }
-      final FakeSkillRepository repository = buildSkillRepository(seeded);
-      final int position = random.nextInt(seeded.length);
-      final Skill edited = seeded[position];
-
-      final Skill updated = await repository.updateSkill(
-        edited.id,
-        _draftKeepingName(random, edited),
-      );
-
-      final List<Skill> listed = repository.listSkills();
-      expect(listed.length, seeded.length);
-      expect(listed[position], same(updated));
-    }
+    await checkEachNonEmptySkillSeeding(
+      seed: 66607,
+      check: _checkReplaceSkillKeepsTheListPosition,
+    );
   });
 
   test('test_replace_skill_property_notifies_once_per_edit', () async {
-    final Random random = seededRandom(66608);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Skill> seeded = randomSeededSkills(random);
-      if (seeded.isEmpty) {
-        continue;
-      }
-      final FakeSkillRepository repository = buildSkillRepository(seeded);
-      final Skill edited = pickOne(random, seeded);
-      final NotificationCounter counter = NotificationCounter();
-      repository.addListener(counter.record);
-
-      await repository.updateSkill(
-        edited.id,
-        _draftKeepingName(random, edited),
-      );
-      int expectedCount = 1;
-      if (_isNewestChangeByAgent(repository.findSkill(edited.id).history)) {
-        await repository.undoLatestAgentChange(edited.id);
-        expectedCount += 1;
-      }
-
-      expect(counter.count, expectedCount);
-    }
+    await checkEachNonEmptySkillSeeding(
+      seed: 66608,
+      check: _checkReplaceSkillNotifiesOncePerEdit,
+    );
   });
 
   test('test_replace_skill_property_returns_what_is_stored', () async {
-    final Random random = seededRandom(66609);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Skill> seeded = randomSeededSkills(random);
-      if (seeded.isEmpty) {
-        continue;
-      }
-      final FakeSkillRepository repository = buildSkillRepository(seeded);
-      final Skill edited = pickOne(random, seeded);
-
-      final Skill updated = await repository.updateSkill(
-        edited.id,
-        _draftKeepingName(random, edited),
-      );
-
-      expect(repository.findSkill(edited.id), same(updated));
-      expect(updated.source, edited.source);
-    }
+    await checkEachNonEmptySkillSeeding(
+      seed: 66609,
+      check: _checkReplaceSkillReturnsWhatIsStored,
+    );
   });
 }

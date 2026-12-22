@@ -11,8 +11,8 @@ import 'package:agent_orchestration/screens/shared/deletion_review.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/fresh_app_pumps.dart';
 import '../../support/random_inputs.dart';
-import '../../support/widget_harness.dart';
 import 'support/deletion_review_harness.dart';
 
 final class _ListDeletionRig {
@@ -67,15 +67,10 @@ Future<_ListDeletionRig> _openListDeletion(
     prompt: randomDeletionPrompt(random),
     problem: problem,
   );
-  final double width = randomWidth(
-    random,
-    least: narrowestWidth,
-    most: widestWidth,
-  );
-  useViewSize(tester, Size(width, desktopHeight));
-  await tester.pumpWidget(const SizedBox.shrink());
-  await tester.pumpWidget(
-    wrapInApp(_ListPage(rig: rig), platform: platformMeantByWidth(width)),
+  await pumpInFreshAppAtRandomWidth(
+    tester,
+    random: random,
+    child: _ListPage(rig: rig),
   );
   await tester.pump();
   await tapAppButton(tester, openDeletionLabel);

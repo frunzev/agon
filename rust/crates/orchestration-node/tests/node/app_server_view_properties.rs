@@ -12,10 +12,11 @@ use orchestration_core::server_group::{
     ServerTerm,
 };
 use orchestration_node::views::{
-    CopyView, ThisDeviceStanding, count_changes_behind, describe_app_servers,
-    describe_fresh_app_servers,
+    AppServersView, CopyView, ThisDeviceStanding, count_changes_behind,
+    describe_app_servers, describe_fresh_app_servers,
 };
 use proptest::prelude::*;
+use serde_json::{Value, json};
 
 const MOST_MEMBERS: usize = 4;
 
@@ -84,6 +85,25 @@ fn copy_of(
         verified_revision,
         verified_at: DateTime::<Utc>::UNIX_EPOCH + TimeDelta::seconds(seconds),
     }
+}
+
+fn server_row(device_id: &str, standing: &str, copy: &Value) -> Value {
+    json!({ "device_id": device_id, "standing": standing, "copy": copy })
+}
+
+fn assert_encoded_servers(
+    view: &AppServersView,
+    expected_servers: &[Value],
+    expected_standing: &str,
+) {
+    let encoded = serde_json::to_value(view).unwrap_or_default();
+
+    let expected = json!({
+        "servers": expected_servers,
+        "this_device": expected_standing,
+        "can_keep_backup": true,
+    });
+    assert_eq!(encoded, expected);
 }
 
 fn role_strategy() -> impl Strategy<Value = DeviceRole> {
@@ -240,19 +260,12 @@ fn test_describe_app_servers_property_writes_the_status_field_shape() {
         device_with(DeviceId("device-1".to_owned()), DeviceRole::Client);
 
     let view = describe_app_servers(Some(&group), Some(&device));
-    let encoded = serde_json::to_value(&view).unwrap_or_default();
 
-    assert_eq!(
-        encoded,
-        serde_json::json!({
-            "servers": [
-                {"device_id": "device-0", "standing": "active", "copy": null},
-                {"device_id": "device-1", "standing": "backup", "copy": null},
-            ],
-            "this_device": "backup",
-            "can_keep_backup": true,
-        })
-    );
+    let servers = [
+        server_row("device-0", "active", &Value::Null),
+        server_row("device-1", "backup", &Value::Null),
+    ];
+    assert_encoded_servers(&view, &servers, "backup");
 }
 
 #[test]
@@ -268,25 +281,15 @@ fn test_describe_fresh_app_servers_property_writes_the_copy_field_shape() {
     };
 
     let view = describe_fresh_app_servers(&fresh_view, Some(&device));
-    let encoded = serde_json::to_value(&view).unwrap_or_default();
 
-    assert_eq!(
-        encoded,
-        serde_json::json!({
-            "servers": [
-                {"device_id": "device-0", "standing": "active", "copy": null},
-                {
-                    "device_id": "device-1",
-                    "standing": "backup",
-                    "copy": {
-                        "changes_behind": 3,
-                        "verified_at": "1970-01-01T00:01:30Z",
-                    },
-                },
-                {"device_id": "device-2", "standing": "backup", "copy": null},
-            ],
-            "this_device": "active",
-            "can_keep_backup": true,
-        })
-    );
+    let lagging_copy = json!({
+        "changes_behind": 3,
+        "verified_at": "1970-01-01T00:01:30Z",
+    });
+    let servers = [
+        server_row("device-0", "active", &Value::Null),
+        server_row("device-1", "backup", &lagging_copy),
+        server_row("device-2", "backup", &Value::Null),
+    ];
+    assert_encoded_servers(&view, &servers, "active");
 }

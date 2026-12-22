@@ -91,6 +91,25 @@ Size _randomSize(Random random) {
   return pickOne(random, <Size>[phoneSize, desktopSize]);
 }
 
+typedef _OpenedManualForm = ({
+  AppRoute route,
+  AppNavigation navigation,
+  List<AppRoute> formRoutes,
+});
+
+Future<_OpenedManualForm> _openRandomManualForm(
+  WidgetTester tester,
+  Random random,
+) async {
+  final AppRoute route = pickOne(random, _manualForms.keys.toList());
+  final AppNavigation navigation = await _openRoute(
+    tester,
+    route: route,
+    size: _randomSize(random),
+  );
+  return (route: route, navigation: navigation, formRoutes: navigation.routes);
+}
+
 void main() {
   testWidgets('test_build_route_screen_property_new_routes_open_manual_form', (
     WidgetTester tester,
@@ -114,21 +133,18 @@ void main() {
   ) async {
     final Random random = seededRandom(55002);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppRoute route = pickOne(random, _manualForms.keys.toList());
-      final AppNavigation navigation = await _openRoute(
+      final _OpenedManualForm form = await _openRandomManualForm(
         tester,
-        route: route,
-        size: _randomSize(random),
+        random,
       );
-      final List<AppRoute> formRoutes = navigation.routes;
 
       await _tapButton(tester, draftWithAgentLabel);
 
-      expect(navigation.routes, <AppRoute>[
-        ...formRoutes,
-        _findDraftingRoute(route),
+      expect(form.navigation.routes, <AppRoute>[
+        ...form.formRoutes,
+        _findDraftingRoute(form.route),
       ]);
-      expect(find.byType(_findDraftingPage(route)), findsOneWidget);
+      expect(find.byType(_findDraftingPage(form.route)), findsOneWidget);
     }
   });
 
@@ -137,13 +153,10 @@ void main() {
   ) async {
     final Random random = seededRandom(55003);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppRoute route = pickOne(random, _manualForms.keys.toList());
-      final AppNavigation navigation = await _openRoute(
+      final _OpenedManualForm form = await _openRandomManualForm(
         tester,
-        route: route,
-        size: _randomSize(random),
+        random,
       );
-      final List<AppRoute> formRoutes = navigation.routes;
       final String typed = 'typed-$i-${random.nextInt(1000)}';
       await tester.enterText(find.byType(TextField).first, typed);
       await tester.pump();
@@ -151,10 +164,10 @@ void main() {
 
       await _tapButton(tester, addManuallyLabel);
 
-      expect(navigation.routes, formRoutes);
-      expect(find.byType(_manualForms[route]!), findsOneWidget);
+      expect(form.navigation.routes, form.formRoutes);
+      expect(find.byType(_manualForms[form.route]!), findsOneWidget);
       expect(find.text(typed), findsOneWidget);
-      expect(find.byType(_findDraftingPage(route)), findsNothing);
+      expect(find.byType(_findDraftingPage(form.route)), findsNothing);
     }
   });
 

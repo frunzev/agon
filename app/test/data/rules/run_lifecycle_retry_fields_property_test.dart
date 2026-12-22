@@ -8,6 +8,8 @@ import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 
 import '../../support/random_inputs.dart';
 import '../fakes/support/task_inputs.dart';
+import '../models/support/run_step_fields.dart';
+import 'support/run_step_pairs.dart';
 
 const List<String> _retryableRunStatuses = <String>['failed', 'cancelled'];
 const Set<StepStatus> _requeuedStepStatuses = <StepStatus>{
@@ -25,100 +27,72 @@ Run _randomRetryableRun(Random random) {
   );
 }
 
+RunChange _retryRandomRetryableRun(Random random) {
+  final Run stopped = _randomRetryableRun(random);
+  final Run reopened = buildRetriedRun(stopped);
+  return (before: stopped, after: reopened);
+}
+
 List<Object?> _describeStep(RunStep step) {
-  return <Object?>[
-    step.name,
-    step.agentId,
-    step.runner,
-    step.status,
-    step.startedAt,
-    step.finishedAt,
-    step.result,
-    step.outcome,
-    step.loopSource,
-    ...step.earlierRounds,
-  ];
+  return <Object?>[...describeStepWithoutRounds(step), ...step.earlierRounds];
 }
 
 void main() {
   test('test_requeue_step_property_reset_steps_keep_'
       'their_results', () {
-    final Random random = seededRandom(73301);
+    final List<StepPair> pairs = collectRandomStepPairs(
+      73301,
+      _retryRandomRetryableRun,
+    );
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Run stopped = _randomRetryableRun(random);
-
-      final Run reopened = buildRetriedRun(stopped);
-
-      for (int index = 0; index < stopped.steps.length; index += 1) {
-        final RunStep before = stopped.steps[index];
-        final RunStep after = reopened.steps[index];
-        expect(after.result, before.result);
-        expect(after.outcome, before.outcome);
-        expect(after.loopSource, before.loopSource);
-        expect(after.earlierRounds, before.earlierRounds);
-      }
-    }
+    pairs.forEach(expectStepKeptItsFindings);
   });
 
   test('test_requeue_stopped_steps_property_done_steps_are_'
       'unchanged', () {
-    final Random random = seededRandom(73302);
+    final List<StepPair> pairs = collectRandomStepPairs(
+      73302,
+      _retryRandomRetryableRun,
+    );
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Run stopped = _randomRetryableRun(random);
-
-      final Run reopened = buildRetriedRun(stopped);
-
-      for (int index = 0; index < stopped.steps.length; index += 1) {
-        final RunStep before = stopped.steps[index];
-        if (before.status == StepStatus.done) {
-          final RunStep after = reopened.steps[index];
-          expect(_describeStep(after), _describeStep(before));
-        }
+    for (final StepPair pair in pairs) {
+      if (pair.before.status == StepStatus.done) {
+        expect(_describeStep(pair.after), _describeStep(pair.before));
       }
     }
   });
 
   test('test_requeue_stopped_steps_property_keeps_step_order_'
       'and_names', () {
-    final Random random = seededRandom(73303);
+    final List<RunChange> changes = collectRandomRunChanges(
+      73303,
+      _retryRandomRetryableRun,
+    );
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Run stopped = _randomRetryableRun(random);
-
-      final Run reopened = buildRetriedRun(stopped);
-
-      expect(reopened.steps.length, stopped.steps.length);
-      for (int index = 0; index < stopped.steps.length; index += 1) {
-        final RunStep before = stopped.steps[index];
-        final RunStep after = reopened.steps[index];
-        expect(after.name, before.name);
-        expect(after.agentId, before.agentId);
-        expect(after.runner, before.runner);
+    for (final RunChange change in changes) {
+      expect(change.after.steps.length, change.before.steps.length);
+      for (final StepPair pair in pairStepsByPosition(change)) {
+        expect(pair.after.name, pair.before.name);
+        expect(pair.after.agentId, pair.before.agentId);
+        expect(pair.after.runner, pair.before.runner);
       }
     }
   });
 
   test('test_requeue_stopped_steps_property_failed_and_skipped_steps_wait_'
       'unstarted_and_the_rest_stay', () {
-    final Random random = seededRandom(73304);
+    final List<StepPair> pairs = collectRandomStepPairs(
+      73304,
+      _retryRandomRetryableRun,
+    );
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Run stopped = _randomRetryableRun(random);
-
-      final Run reopened = buildRetriedRun(stopped);
-
-      for (int index = 0; index < stopped.steps.length; index += 1) {
-        final RunStep before = stopped.steps[index];
-        final RunStep after = reopened.steps[index];
-        if (_requeuedStepStatuses.contains(before.status)) {
-          expect(after.status, StepStatus.waiting);
-          expect(after.startedAt, isNull);
-          expect(after.finishedAt, isNull);
-        } else {
-          expect(_describeStep(after), _describeStep(before));
-        }
+    for (final StepPair pair in pairs) {
+      if (_requeuedStepStatuses.contains(pair.before.status)) {
+        expect(pair.after.status, StepStatus.waiting);
+        expect(pair.after.startedAt, isNull);
+        expect(pair.after.finishedAt, isNull);
+      } else {
+        expect(_describeStep(pair.after), _describeStep(pair.before));
       }
     }
   });

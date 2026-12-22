@@ -93,7 +93,6 @@ Map<String, Object?> randomRunJson(Random random) {
     'started_by': randomDeviceIdText(random),
     'started_at': randomMomentText(random),
     'finished_at': randomOptional(random, randomMomentText),
-    'loop_rounds': randomListOf(random, randomLoopRoundsJson),
     'notes': randomListOf(random, randomRunNoteJson),
   };
 }

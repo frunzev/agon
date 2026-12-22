@@ -15,6 +15,8 @@ import 'package:agent_orchestration/shell/app_section.dart';
 import '../support/app_harness.dart';
 import '../support/form_finders.dart';
 import '../support/random_inputs.dart';
+import 'skills/taken_skill_names.dart';
+import 'support/library_item_pages.dart';
 
 const String _skillsFootnote =
     'Agents use automatic skills on their own when the work fits. Other '
@@ -144,11 +146,7 @@ void main() {
       dependencies: buildGalleryDependencies(),
     );
 
-    await enterFieldText(tester, label: 'Name', text: 'code-review');
-    await tapVisible(tester, find.text('Save skill'));
-    await pumpFrames(tester);
-
-    expect(find.text('A skill named code-review already exists'), findsOne);
+    await expectSavingTakenSkillNameRefused(tester);
     expect(find.text('Say what the skill does'), findsOne);
     expect(find.text('Write the instructions'), findsOne);
   });
@@ -157,15 +155,12 @@ void main() {
     WidgetTester tester,
   ) async {
     final AppDependencies dependencies = buildGalleryDependencies();
-    final AppNavigation navigation = await pumpApp(
+    final AppNavigation navigation = await openRouteOverDesktopSection(
       tester,
-      size: desktopSize,
-      route: const SectionRoute(AppSection.skills),
       dependencies: dependencies,
+      section: AppSection.skills,
+      route: const NewSkillRoute(),
     );
-
-    navigation.openRoute(const NewSkillRoute());
-    await pumpFrames(tester);
     await tapVisible(tester, find.text('Cancel'));
     await pumpFrames(tester);
     navigation.openSection(const SectionRoute(AppSection.rules));

@@ -18,10 +18,10 @@ sealed class RunEvent implements JsonEncodable {
         status: readField(fields, 'status', StepStatus.decode),
       ),
       LogAppended.kind => LogAppended(
-        line: readField(fields, 'line', LogLine.fromJson),
+        line: readField(fields, 'line', decodeLogLine),
       ),
       ChatAppended.kind => ChatAppended(
-        message: readField(fields, 'message', ChatMessage.fromJson),
+        message: readField(fields, 'message', decodeChatMessage),
       ),
       SessionStarted.kind => SessionStarted(
         session: readField(fields, 'session', decodeText),
@@ -33,7 +33,7 @@ sealed class RunEvent implements JsonEncodable {
         link: readField(fields, 'link', RunnerLink.decode),
       ),
       RunFailed.kind => RunFailed(
-        failure: readField(fields, 'failure', RunFailure.fromJson),
+        failure: readField(fields, 'failure', decodeRunFailure),
       ),
       StepResultRecorded.kind => StepResultRecorded(
         stepName: readField(fields, _stepNameField, decodeText),
@@ -73,7 +73,7 @@ final class LogAppended extends RunEvent {
 
   @override
   JsonObject toJson() {
-    return <String, Object?>{_kindField: kind, 'line': line.toJson()};
+    return <String, Object?>{_kindField: kind, 'line': encodeLogLine(line)};
   }
 }
 
@@ -86,7 +86,10 @@ final class ChatAppended extends RunEvent {
 
   @override
   JsonObject toJson() {
-    return <String, Object?>{_kindField: kind, 'message': message.toJson()};
+    return <String, Object?>{
+      _kindField: kind,
+      'message': encodeChatMessage(message),
+    };
   }
 }
 
@@ -138,7 +141,10 @@ final class RunFailed extends RunEvent {
 
   @override
   JsonObject toJson() {
-    return <String, Object?>{_kindField: kind, 'failure': failure.toJson()};
+    return <String, Object?>{
+      _kindField: kind,
+      'failure': encodeRunFailure(failure),
+    };
   }
 }
 

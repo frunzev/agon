@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/models/runner.dart';
 import '../../support/random_inputs.dart';
 import 'support/agent_login_contract_rigs.dart';
 import 'support/contract_step_failures.dart';
+import 'support/opened_login_terminals.dart';
 
 const String _typePrefix = 'test_agent_login_repository';
 const int _terminalIterations = 40;
@@ -74,12 +75,10 @@ void main() {
       'nobody', () async {
     final Random random = seededRandom(84603);
     for (int i = 0; i < _terminalIterations; i += 1) {
-      final List<NamedAgentLoginRepository> implementations =
-          await buildRandomAgentLoginRepositories(random);
-      final AgentPlace place = pickOne(random, AgentPlace.values);
+      final OpenedLoginTerminals opened = await openTerminalOnEach(random);
 
-      for (final NamedAgentLoginRepository implementation in implementations) {
-        await implementation.repository.openTerminal(place);
+      for (final NamedAgentLoginRepository implementation
+          in opened.implementations) {
         final int notificationsBefore = implementation.notifications.count;
 
         final LoginTerminal? first = implementation.repository.findTerminal();
@@ -95,18 +94,11 @@ void main() {
       'the_place', () async {
     final Random random = seededRandom(84604);
     for (int i = 0; i < _terminalIterations; i += 1) {
-      final List<NamedAgentLoginRepository> implementations =
-          await buildRandomAgentLoginRepositories(random);
-      final AgentPlace place = pickOne(random, AgentPlace.values);
+      final OpenedLoginTerminals opened = await openTerminalOnEach(random);
 
-      for (final NamedAgentLoginRepository implementation in implementations) {
-        await implementation.repository.openTerminal(place);
-
-        expect(
-          projectTerminal(implementation.repository.findTerminal()),
-          describeOpenTerminal(place),
-          reason: implementation.name,
-        );
+      for (final NamedAgentLoginRepository implementation
+          in opened.implementations) {
+        expectTerminalOpenFor(implementation, opened.place);
       }
     }
   });
@@ -115,24 +107,16 @@ void main() {
       'keeps_the_first', () async {
     final Random random = seededRandom(84605);
     for (int i = 0; i < _terminalIterations; i += 1) {
-      final List<NamedAgentLoginRepository> implementations =
-          await buildRandomAgentLoginRepositories(random);
-      final AgentPlace firstPlace = pickOne(random, AgentPlace.values);
-      final AgentPlace secondPlace = pickOne(random, AgentPlace.values);
+      final TwoPlaceLoginTerminals places = await openFirstOfTwoPlaces(random);
 
-      for (final NamedAgentLoginRepository implementation in implementations) {
-        await implementation.repository.openTerminal(firstPlace);
-
+      for (final NamedAgentLoginRepository implementation
+          in places.implementations) {
         final Object? failure = await findStepFailure(
-          () => implementation.repository.openTerminal(secondPlace),
+          () => implementation.repository.openTerminal(places.secondPlace),
         );
 
         expect(failure, isA<StateError>(), reason: implementation.name);
-        expect(
-          projectTerminal(implementation.repository.findTerminal()),
-          describeOpenTerminal(firstPlace),
-          reason: implementation.name,
-        );
+        expectTerminalOpenFor(implementation, places.firstPlace);
       }
     }
   });
@@ -141,21 +125,14 @@ void main() {
       'again', () async {
     final Random random = seededRandom(84606);
     for (int i = 0; i < _terminalIterations; i += 1) {
-      final List<NamedAgentLoginRepository> implementations =
-          await buildRandomAgentLoginRepositories(random);
-      final AgentPlace firstPlace = pickOne(random, AgentPlace.values);
-      final AgentPlace secondPlace = pickOne(random, AgentPlace.values);
+      final TwoPlaceLoginTerminals places = await openFirstOfTwoPlaces(random);
 
-      for (final NamedAgentLoginRepository implementation in implementations) {
-        await implementation.repository.openTerminal(firstPlace);
+      for (final NamedAgentLoginRepository implementation
+          in places.implementations) {
         await implementation.repository.closeTerminal();
-        await implementation.repository.openTerminal(secondPlace);
+        await implementation.repository.openTerminal(places.secondPlace);
 
-        expect(
-          projectTerminal(implementation.repository.findTerminal()),
-          describeOpenTerminal(secondPlace),
-          reason: implementation.name,
-        );
+        expectTerminalOpenFor(implementation, places.secondPlace);
       }
     }
   });

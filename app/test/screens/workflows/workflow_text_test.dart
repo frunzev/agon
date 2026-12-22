@@ -18,6 +18,7 @@ import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 
 import '../../support/random_inputs.dart';
+import '../support/random_gallery_runners.dart';
 import '../../support/random_workflows.dart';
 
 final DeviceNames _deviceNames = DeviceNames(galleryDevices);
@@ -169,10 +170,7 @@ void main() {
     final Random random = seededRandom(8605);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Runner> runners = <Runner>[
-        for (final Runner runner in galleryRunners)
-          if (random.nextBool()) runner,
-      ];
+      final List<Runner> runners = pickRandomGalleryRunners(random);
       final StatusLabel label = buildRunnerMatchLabel(
         RunnerWithLabels(const <String>['mac']),
         runners,

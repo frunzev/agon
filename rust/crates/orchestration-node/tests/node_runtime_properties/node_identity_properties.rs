@@ -38,6 +38,14 @@ fn find_device_id(node: &Node) -> Result<Option<DeviceId>, TestCaseError> {
     Ok(identity.map(|found| found.device_id()))
 }
 
+fn check_all_different(device_ids: &[DeviceId]) -> Result<(), TestCaseError> {
+    let mut unique_ids = device_ids.to_vec();
+    unique_ids.sort_by(|first, second| first.0.cmp(&second.0));
+    unique_ids.dedup();
+    prop_assert_eq!(unique_ids.len(), device_ids.len());
+    Ok(())
+}
+
 fn create_from_threads(
     node: &Arc<Node>,
     thread_count: usize,
@@ -149,10 +157,7 @@ proptest! {
             folders.push(data_directory);
         }
 
-        let mut unique_ids = device_ids.clone();
-        unique_ids.sort_by(|first, second| first.0.cmp(&second.0));
-        unique_ids.dedup();
-        prop_assert_eq!(unique_ids.len(), device_ids.len());
+        check_all_different(&device_ids)?;
     }
 
     #[test]
@@ -264,10 +269,7 @@ proptest! {
             prop_assert_eq!(find_device_id(&node)?, None);
         }
 
-        let mut unique_ids = device_ids.clone();
-        unique_ids.sort_by(|first, second| first.0.cmp(&second.0));
-        unique_ids.dedup();
-        prop_assert_eq!(unique_ids.len(), device_ids.len());
+        check_all_different(&device_ids)?;
     }
 
     #[test]

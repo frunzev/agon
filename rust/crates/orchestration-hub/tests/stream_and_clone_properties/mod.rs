@@ -10,6 +10,7 @@ mod clone_source_properties;
 mod codex_change_properties;
 mod codex_event_properties;
 mod codex_item_properties;
+mod local_address;
 mod terminal_code_nesting_properties;
 mod terminal_code_properties;
 pub(crate) mod text_shapes;

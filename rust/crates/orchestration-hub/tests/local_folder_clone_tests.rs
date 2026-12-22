@@ -1,7 +1,9 @@
+#[path = "stream_and_clone_properties/local_address.rs"]
+mod local_address;
 mod worktree_support;
 
+use local_address::local_address;
 use orchestration_core::identifiers::DeviceId;
-use orchestration_core::local_folders::{LocalFolder, render_local_address};
 use orchestration_hub::clone_source::{CloneSource, CloneSourceProblem};
 use orchestration_hub::worktree_plan::{
     WorktreeProblem, WorktreeRequest, plan_worktree,
@@ -23,18 +25,6 @@ fn any_folder_name() -> impl Strategy<Value = String> {
 fn any_folder_path() -> impl Strategy<Value = String> {
     ("(/[A-Za-z0-9_-]{1,8}){0,3}", any_folder_name())
         .prop_map(|(parents, name)| format!("{parents}/{name}"))
-}
-
-fn local_address(
-    device_id: &DeviceId,
-    path: &str,
-) -> Result<String, TestCaseError> {
-    let folder = LocalFolder {
-        device_id: device_id.clone(),
-        path: path.to_owned(),
-    };
-    render_local_address(&folder)
-        .map_err(|problem| TestCaseError::fail(problem.to_string()))
 }
 
 proptest! {

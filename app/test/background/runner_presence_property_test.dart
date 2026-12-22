@@ -44,6 +44,14 @@ PresenceState _expectPresenceAfter({
   }
 }
 
+Future<LoggedComputer> _openComputerAfterRandomHistory(Random random) async {
+  final LoggedComputer computer = LoggedComputer(
+    isStartAtLoginChosen: random.nextBool(),
+  );
+  await applyRandomHistory(random, computer);
+  return computer;
+}
+
 void main() {
   test('test_remove_property_change_sequences_match_the_model', () async {
     final Random random = seededRandom(48301);
@@ -82,10 +90,9 @@ void main() {
       final Random random = seededRandom(48302);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final LoggedComputer computer = LoggedComputer(
-          isStartAtLoginChosen: random.nextBool(),
+        final LoggedComputer computer = await _openComputerAfterRandomHistory(
+          random,
         );
-        await applyRandomHistory(random, computer);
 
         await computer.presence.startAtLogin();
 
@@ -100,10 +107,9 @@ void main() {
       final Random random = seededRandom(48303);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final LoggedComputer computer = LoggedComputer(
-          isStartAtLoginChosen: random.nextBool(),
+        final LoggedComputer computer = await _openComputerAfterRandomHistory(
+          random,
         );
-        await applyRandomHistory(random, computer);
 
         await computer.presence.stopStartingAtLogin();
 
@@ -118,10 +124,9 @@ void main() {
       final Random random = seededRandom(48304);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final LoggedComputer computer = LoggedComputer(
-          isStartAtLoginChosen: random.nextBool(),
+        final LoggedComputer computer = await _openComputerAfterRandomHistory(
+          random,
         );
-        await applyRandomHistory(random, computer);
         await computer.presence.stopStartingAtLogin();
         final int startCount = random.nextInt(largestHistoryLength);
 

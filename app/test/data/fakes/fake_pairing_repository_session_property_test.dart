@@ -21,7 +21,6 @@ PairingSession _sessionEndingNear(Random random, DateTime now) {
   final DateTime expiresAt = now.add(Duration(seconds: offset));
   return PairingSession(
     code: randomText(random),
-    createdAt: expiresAt.subtract(pairingLifetime),
     expiresAt: expiresAt,
     rendezvousProblem: null,
   );
@@ -138,7 +137,6 @@ void main() {
 
       final PairingSession session = await setup.pairing.startPairing();
 
-      expect(session.createdAt, setup.now);
       expect(session.expiresAt, setup.now.add(pairingLifetime));
       expect(identical(setup.pairing.findActiveSession(), session), isTrue);
       expect(session.code, isNotEmpty);

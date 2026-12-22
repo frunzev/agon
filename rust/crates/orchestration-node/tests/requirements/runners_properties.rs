@@ -1,7 +1,3 @@
-use std::collections::{BTreeMap, BTreeSet};
-
-use orchestration_requirements::feature_model::Scenario;
-use orchestration_requirements::literal_variation::vary_scenario_literals;
 use orchestration_requirements::requirement_files::load_requirement_feature;
 use orchestration_requirements::scenario_running::run_scenario;
 use proptest::prelude::*;
@@ -9,6 +5,7 @@ use proptest::prelude::*;
 use crate::fleet_text::describe;
 use crate::runners_steps::{RUNNERS_FEATURE, list_runner_steps};
 use crate::runners_world::RunnersWorld;
+use crate::scenario_variation::{distinct_values, vary_named_scenario};
 
 const PROPERTY_CASES: u32 = 4;
 const RUNNER_NAME_PATTERN: &str = "[a-z]{3,8}-[a-z]{2,4}";
@@ -17,47 +14,17 @@ const STEP_LABEL_PATTERN: &str = "[A-Z][a-z]{3,8}";
 const FILE_PATH_PATTERN: &str = "[a-z]{2,6}/[a-z]{3,8}\\.rs";
 const LOG_TEXT_PATTERN: &str = "[a-z]{3,8} [a-z]{3,8}";
 
-fn find_scenario(scenario_name: &str) -> Result<Scenario, String> {
-    let feature =
-        load_requirement_feature(RUNNERS_FEATURE).map_err(describe)?;
-    for rule in feature.rules {
-        for scenario in rule.scenarios {
-            if scenario.name == scenario_name {
-                return Ok(scenario);
-            }
-        }
-    }
-    Err(format!("{RUNNERS_FEATURE} has no scenario {scenario_name}"))
-}
-
 fn run_varied_scenario(
     scenario_name: &str,
     literals: &[&str],
     replacements: &[String],
 ) -> Result<(), String> {
-    let mut replacement_map = BTreeMap::new();
-    for (literal, replacement) in literals.iter().zip(replacements) {
-        replacement_map.insert((*literal).to_owned(), replacement.clone());
-    }
-    let scenario = find_scenario(scenario_name)?;
-    let varied = vary_scenario_literals(&scenario, &replacement_map)
-        .map_err(describe)?;
+    let feature =
+        load_requirement_feature(RUNNERS_FEATURE).map_err(describe)?;
+    let varied =
+        vary_named_scenario(feature, scenario_name, literals, replacements)?;
     let mut world = RunnersWorld::default();
     run_scenario(&varied, &list_runner_steps(), &mut world).map_err(describe)
-}
-
-fn are_distinct(values: &[String]) -> bool {
-    let distinct: BTreeSet<String> =
-        values.iter().map(|value| value.to_lowercase()).collect();
-    distinct.len() == values.len()
-}
-
-fn distinct_values(
-    patterns: &'static [&'static str],
-) -> impl Strategy<Value = Vec<String>> {
-    let strategies: Vec<&'static str> = patterns.to_vec();
-    strategies
-        .prop_filter("the values are distinct", |values| are_distinct(values))
 }
 
 const TWO_RUNNERS: &[&str] = &[RUNNER_NAME_PATTERN, RUNNER_NAME_PATTERN];

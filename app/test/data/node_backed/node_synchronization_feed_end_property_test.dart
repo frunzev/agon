@@ -3,13 +3,13 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/random_synchronization_runs.dart';
 import 'support/synchronization_rig.dart';
 import 'support/synchronization_steps.dart';
 
 const int _firstSeed = 7312000;
 const int _sequenceIterations = 25;
 const int _timedIterations = 6;
-const int _largestStepCount = 12;
 const int _largestFeedEnds = 4;
 const int _shortestRetryMilliseconds = 20;
 const int _retryMillisecondsSpan = 40;
@@ -31,8 +31,6 @@ const List<SynchronizationStep> _feedEndAndRestartSteps =
       SynchronizationStep.startTwiceAtOnce,
     ];
 
-int _randomStepCount(Random random) => 1 + random.nextInt(_largestStepCount);
-
 Future<void> _expectViolationFree(SynchronizationRig rig) async {
   expect(rig.violations, isEmpty);
 }
@@ -52,34 +50,11 @@ Future<void> _endFeedThenDeliver(SynchronizationRig rig) async {
   await expectRigMatchesModel(rig);
 }
 
-Future<void> _runRandomSteps(
-  int seed, {
-  required List<SynchronizationStep> steps,
-  required SynchronizationCheck afterEachStep,
-}) async {
-  final Random random = seededRandom(seed);
-
-  for (int i = 0; i < _sequenceIterations; i += 1) {
-    final SynchronizationRig rig = SynchronizationRig.build(
-      random,
-      retryDelay: Duration.zero,
-    );
-    await rig.start();
-
-    await performRandomSteps(
-      rig,
-      steps: steps,
-      stepCount: _randomStepCount(random),
-      afterEachStep: afterEachStep,
-    );
-    await rig.stop();
-  }
-}
-
 void main() {
   test('test_follow_changes_property_at_most_one_poll_in_flight', () async {
-    await _runRandomSteps(
+    await runRandomStepSequences(
       _firstSeed,
+      firstStep: SynchronizationStep.restart,
       steps: SynchronizationStep.values,
       afterEachStep: _expectOneFeedAndNoViolation,
     );
@@ -88,8 +63,9 @@ void main() {
   test(
     'test_follow_changes_property_resubscribes_from_the_last_known_sequence',
     () async {
-      await _runRandomSteps(
+      await runRandomStepSequences(
         _firstSeed + 1,
+        firstStep: SynchronizationStep.restart,
         steps: _feedEndAndChangeSteps,
         afterEachStep: _expectViolationFree,
       );
@@ -99,8 +75,9 @@ void main() {
   test(
     'test_follow_changes_property_every_change_applies_once_across_feed_ends',
     () async {
-      await _runRandomSteps(
+      await runRandomStepSequences(
         _firstSeed + 2,
+        firstStep: SynchronizationStep.restart,
         steps: _feedEndAndRestartSteps,
         afterEachStep: expectRigMatchesModel,
       );
@@ -170,8 +147,9 @@ void main() {
   test(
     'test_follow_changes_after_backoff_property_each_end_rechecks_the_server',
     () async {
-      await _runRandomSteps(
+      await runRandomStepSequences(
         _firstSeed + 5,
+        firstStep: SynchronizationStep.restart,
         steps: _feedEndAndChangeSteps,
         afterEachStep: _expectServerChecksMatch,
       );

@@ -1,9 +1,12 @@
 #![cfg(feature = "app-server")]
 
+#[path = "support/hosting_request.rs"]
+mod hosting_request;
 mod support;
 
 use std::net::TcpListener;
 
+use hosting_request::ask_to_host;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 use support::replies::{handle_bytes, is_defined_reply};
@@ -30,16 +33,6 @@ fn hosting_configuration(data_directory: &TempDir, port: u16) -> Value {
         "runner": "off",
         "app_server_port": port,
     })
-}
-
-fn ask_to_host(workspace_name: &str) -> Value {
-    let command = json!({
-        "command": "create_hosted_account",
-        "workspace_name": workspace_name,
-        "device_name": "main-mac",
-        "role": "client",
-    });
-    handle_bytes(command.to_string().as_bytes())
 }
 
 proptest! {

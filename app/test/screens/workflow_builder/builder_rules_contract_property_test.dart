@@ -13,38 +13,12 @@ import 'package:agent_orchestration/widgets/forms/select_entry.dart';
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
+import '../../support/workflow_graph_changes.dart';
 
 const String _chooseAgentLabel = 'Choose an agent';
 const String _nameTakenProblem = 'Another agent has this name';
-const String _completeTask = 'Do the work';
 const WorkflowAgentId _unknownAgentId = WorkflowAgentId('unknown-step');
 const List<String> _blankTasks = <String>['', ' ', '\t\n', ' ', ' 　'];
-
-Workflow _randomCompleteWorkflow(Random random) {
-  final Workflow workflow = randomBranchingWorkflow(random);
-  return workflow.withGraph(
-    agents: <WorkflowAgent>[
-      for (final WorkflowAgent agent in workflow.agents)
-        agent.copyWith(
-          kind: agent.kind ?? pickOne(random, AgentKind.values),
-          task: _completeTask,
-        ),
-    ],
-    connections: workflow.connections,
-  );
-}
-
-Workflow _withExtraConnection(
-  Random random,
-  Workflow workflow,
-  AgentConnection added,
-) {
-  final List<AgentConnection> connections = List<AgentConnection>.of(
-    workflow.connections,
-  );
-  connections.insert(random.nextInt(connections.length + 1), added);
-  return workflow.withGraph(agents: workflow.agents, connections: connections);
-}
 
 AgentConnection _randomBrokenConnection(Random random, Workflow workflow) {
   final WorkflowAgentId known = pickOne(random, workflow.agents).id;
@@ -76,10 +50,10 @@ void main() {
     () {
       final Random random = seededRandom(1161501);
       for (int i = 0; i < propertyIterations; i += 1) {
-        final Workflow complete = _randomCompleteWorkflow(random);
+        final Workflow complete = randomCompleteWorkflow(random);
         final Workflow checked = complete.agents.isEmpty || random.nextBool()
             ? complete
-            : _withExtraConnection(
+            : insertConnectionAtRandom(
                 random,
                 complete,
                 _randomBrokenConnection(random, complete),
@@ -101,7 +75,7 @@ void main() {
         expect(describeSigningProblem(workflow), noAgentsProblem);
         continue;
       }
-      final Workflow broken = _withExtraConnection(
+      final Workflow broken = insertConnectionAtRandom(
         random,
         workflow,
         _randomBrokenConnection(random, workflow),
@@ -115,7 +89,7 @@ void main() {
   test('test_describe_step_problem_property_names_the_first_open_step', () {
     final Random random = seededRandom(1161503);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow complete = _randomCompleteWorkflow(random);
+      final Workflow complete = randomCompleteWorkflow(random);
       if (complete.agents.isEmpty) {
         continue;
       }
@@ -179,11 +153,11 @@ void main() {
   test('test_describe_step_problem_property_people_never_need_an_agent', () {
     final Random random = seededRandom(1161505);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow complete = _randomCompleteWorkflow(random);
+      final Workflow complete = randomCompleteWorkflow(random);
       final WorkflowAgent person = buildBlankPersonStep(complete);
       final Workflow asked = addAgent(
         complete,
-        person.copyWith(task: randomHostileText(random) + _completeTask),
+        person.copyWith(task: randomHostileText(random) + completeAgentTask),
       );
 
       expect(person.kind, isNull);
@@ -194,7 +168,7 @@ void main() {
   test('test_describe_agent_name_problem_property_own_name_is_free', () {
     final Random random = seededRandom(1161506);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = _randomCompleteWorkflow(random);
+      final Workflow workflow = randomCompleteWorkflow(random);
       if (workflow.agents.isEmpty) {
         continue;
       }
@@ -215,7 +189,7 @@ void main() {
     () {
       final Random random = seededRandom(1161507);
       for (int i = 0; i < propertyIterations; i += 1) {
-        final Workflow workflow = _randomCompleteWorkflow(random);
+        final Workflow workflow = randomCompleteWorkflow(random);
         final WorkflowAgent agent = buildBlankAgent(workflow);
         final String name = randomHostileText(random);
 

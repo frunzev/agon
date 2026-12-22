@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/random_file_test_listings.dart';
 import 'support/repository_file_inputs.dart';
 
 const List<String> _harmlessPathNoise = <String>['/', '/./', '//'];
@@ -44,10 +45,7 @@ void main() {
     final Random random = seededRandom(64602);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<FakeRepositoryFile> files = randomRepositoryFiles(
-        random,
-        address: fileTestAddress,
-      );
+      final List<FakeRepositoryFile> files = randomFileTestFiles(random);
       final FakeRepositoryFile chosen = pickOne(random, files);
 
       final RepositoryFile read = await buildFileRepository(files).readFile(
@@ -65,10 +63,7 @@ void main() {
     final Random random = seededRandom(64610);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<FakeRepositoryFile> files = randomRepositoryFiles(
-        random,
-        address: fileTestAddress,
-      );
+      final List<FakeRepositoryFile> files = randomFileTestFiles(random);
       final FakeRepositoryFile chosen = pickOne(random, files);
       final String typed = _addHarmlessNoise(random, chosen.path);
 
@@ -87,10 +82,7 @@ void main() {
     final Random random = seededRandom(64611);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<FakeRepositoryFile> files = randomRepositoryFiles(
-        random,
-        address: fileTestAddress,
-      );
+      final List<FakeRepositoryFile> files = randomFileTestFiles(random);
       final FakeRepositoryFile chosen = pickOne(random, files);
       final String hostile = _makePathLeaveTheRepository(random, chosen.path);
 
@@ -109,10 +101,7 @@ void main() {
     final Random random = seededRandom(64612);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<FakeRepositoryFile> files = randomRepositoryFiles(
-        random,
-        address: fileTestAddress,
-      );
+      final List<FakeRepositoryFile> files = randomFileTestFiles(random);
       final FakeFileRepository repository = buildFileRepository(files);
 
       for (final FakeRepositoryFile file in files) {
@@ -134,10 +123,7 @@ void main() {
     final Random random = seededRandom(64613);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<FakeRepositoryFile> files = randomRepositoryFiles(
-        random,
-        address: fileTestAddress,
-      );
+      final List<FakeRepositoryFile> files = randomFileTestFiles(random);
       final FakeFileRepository repository = buildFileRepository(files);
       final FakeRepositoryFile chosen = pickOne(random, files);
       final String noisyPath = _addHarmlessNoise(random, chosen.path);
@@ -165,10 +151,7 @@ void main() {
     final Random random = seededRandom(64614);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<FakeRepositoryFile> files = randomRepositoryFiles(
-        random,
-        address: fileTestAddress,
-      );
+      final List<FakeRepositoryFile> files = randomFileTestFiles(random);
       final FakeFileRepository repository = buildFileRepository(files);
       final List<String> segments = pickOne(
         random,
@@ -196,12 +179,8 @@ void main() {
     final Random random = seededRandom(64615);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<FakeRepositoryFile> files = randomRepositoryFiles(
-        random,
-        address: fileTestAddress,
-      );
-      final FakeFileRepository repository = buildFileRepository(files);
-      final String folder = pickOne(random, listEveryFileTestFolder(files));
+      final (:FakeFileRepository repository, :String folder) =
+          pickRandomFileTestFolder(random);
       final String hostile = pickOne(random, <String>[
         '/$folder',
         '$folder\\',

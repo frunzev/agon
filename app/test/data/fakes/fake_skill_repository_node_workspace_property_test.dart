@@ -1,23 +1,22 @@
-import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/bridge/codecs/library_values.dart' as node;
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/skill_repository.dart';
 
 import '../../support/random_inputs.dart';
 import '../node_backed/support/simulated_catalog_node.dart';
-import 'support/refusals.dart';
+import 'support/operation_agreement_tests.dart';
 import 'support/rule_inputs.dart';
+import 'support/seeded_catalog_nodes.dart';
+import 'support/simulated_skill_seeds.dart';
 import 'support/skill_inputs.dart';
-import 'support/workspace_inputs.dart';
+import 'support/twin_refusals.dart';
+import 'support/twin_step_sequences.dart';
 import 'support/workspace_scope_inputs.dart';
 
 const String _typePrefix = 'test_fake_skill_repository';
@@ -54,54 +53,29 @@ typedef _Step = ({
   SkillDraft draft,
 });
 
-bool _isSkillRefusal(Object error) {
-  return error is ArgumentError ||
-      error is StateError ||
-      error is RecordNotFound;
-}
-
-Object? _encodeWire(Object? json) => jsonDecode(jsonEncode(json));
-
-List<Skill> _seedSimulatedSkills(
-  Random random,
-  SimulatedCatalogNode simulated,
-  List<WorkspaceId> workspaceIds,
-) {
-  final int count = random.nextInt(_largestSeededCount + 1);
-  final List<Skill> skills = <Skill>[];
-  for (int index = 0; index < count; index += 1) {
-    final Map<String, Object?> wire = simulated.addSkill(
-      workspaceId: pickOne(random, workspaceIds).value,
-      name: 'seeded-${random.nextInt(4)}',
-    );
-    wire['scope'] = _encodeWire(
-      mapScopeToNode(randomScopeOver(random, workspaceIds)).toJson(),
-    );
-    skills.add(mapSkillFromNode(node.Skill.fromJson(_encodeWire(wire))));
-  }
-  return skills;
-}
-
 Future<_Pair> _buildPair(Random random) async {
-  final SeededWorkspaces seeded = seedRandomWorkspaces(random);
-  final List<WorkspaceId> workspaceIds = listWorkspaceIds(seeded.workspaces);
-  final SimulatedCatalogNode simulated = SimulatedCatalogNode(
-    hasAccount: true,
-  );
-  final List<Skill> modelSkills = _seedSimulatedSkills(
+  final CatalogOverRandomWorkspaces catalog = openCatalogOverRandomWorkspaces(
     random,
-    simulated,
-    workspaceIds,
+  );
+  final List<WorkspaceId> workspaceIds = catalog.workspaceIds;
+  final SimulatedCatalogNode simulated = catalog.simulated;
+  final List<Skill> modelSkills = seedSimulatedSkills(
+    random: random,
+    simulated: simulated,
+    workspaceIds: workspaceIds,
+    count: random.nextInt(_largestSeededCount + 1),
+    nameSkill: (Random random, int index) => 'seeded-${random.nextInt(4)}',
+    pickScope: (Random random) => randomScopeOver(random, workspaceIds),
   );
   final NodeBackedSkillRepository nodeBacked = NodeBackedSkillRepository(
     channel: simulated.channel,
-    workspaceRepository: seeded.repository,
+    workspaceRepository: catalog.workspaces,
   );
   await nodeBacked.load();
   return (
-    fake: buildSkillRepositoryIn(modelSkills, seeded.repository),
+    fake: buildSkillRepositoryIn(modelSkills, catalog.workspaces),
     nodeBacked: nodeBacked,
-    workspaces: seeded.repository,
+    workspaces: catalog.workspaces,
     workspaceIds: workspaceIds,
   );
 }
@@ -165,15 +139,13 @@ Future<void> _applyStep(_Pair pair, _Step step) async {
     await pair.workspaces.switchWorkspace(target);
     return;
   }
-  final bool isFakeRefused = await isRefused(
-    () => _applyEdit(pair.fake, step),
-    isRefusal: _isSkillRefusal,
+  await expectBothRefuseAlike<SkillRepository>(
+    apply: (SkillRepository target) => _applyEdit(target, step),
+    fake: pair.fake,
+    nodeBacked: pair.nodeBacked,
+    isRefusal: refusesAsInvalidOrMissing,
+    reason: '${step.edit}',
   );
-  final bool isNodeRefused = await isRefused(
-    () => _applyEdit(pair.nodeBacked, step),
-    isRefusal: _isSkillRefusal,
-  );
-  expect(isFakeRefused, isNodeRefused, reason: '${step.edit}');
 }
 
 String _describeContent(Skill skill) {
@@ -198,34 +170,40 @@ List<String> _describeListing(SkillRepository repository) {
   ];
 }
 
-Future<void> _expectAgreementUnderFocus(_Focus focus, int seed) async {
-  final Random random = seededRandom(seed);
-
-  for (int i = 0; i < _sequenceIterations; i += 1) {
-    final _Pair pair = await _buildPair(random);
-    expect(_describeListing(pair.fake), _describeListing(pair.nodeBacked));
-    final int stepCount = 1 + random.nextInt(_longestSequence);
-
-    for (int step = 0; step < stepCount; step += 1) {
-      await _applyStep(pair, _planStep(random, pair, focus));
-
-      await pair.nodeBacked.load();
-      expect(
-        _describeListing(pair.fake),
-        orderedEquals(_describeListing(pair.nodeBacked)),
-      );
-      _expectSameFoundSkills(pair);
-    }
-    pair.nodeBacked.dispose();
-    pair.fake.dispose();
-  }
+Future<_Pair> _buildAgreeingPair(Random random) async {
+  final _Pair pair = await _buildPair(random);
+  expect(_describeListing(pair.fake), _describeListing(pair.nodeBacked));
+  return pair;
 }
 
+Future<void> _runFocusedStep(Random random, _Pair pair, _Focus focus) async {
+  await _applyStep(pair, _planStep(random, pair, focus));
+
+  await pair.nodeBacked.load();
+  expect(
+    _describeListing(pair.fake),
+    orderedEquals(_describeListing(pair.nodeBacked)),
+  );
+  _expectSameFoundSkills(pair);
+}
+
+const TwinSequences<_Pair> _sequences = TwinSequences<_Pair>(
+  sequenceCount: _sequenceIterations,
+  longestSequence: _longestSequence,
+  buildPair: _buildAgreeingPair,
+);
+
 void main() {
-  for (final _Focus focus in _Focus.values) {
-    test('${_typePrefix}_${focus.methodName}_property_agrees_with_the_node_'
-        'across_workspaces', () async {
-      await _expectAgreementUnderFocus(focus, 92301 + focus.index);
-    });
-  }
+  testEachFocusAgreesAcrossWorkspaces<
+    FakeSkillRepository,
+    NodeBackedSkillRepository,
+    _Focus
+  >(
+    typePrefix: _typePrefix,
+    focuses: _Focus.values,
+    firstSeed: 92301,
+    methodNameOf: (_Focus focus) => focus.methodName,
+    sequences: _sequences,
+    runStep: _runFocusedStep,
+  );
 }

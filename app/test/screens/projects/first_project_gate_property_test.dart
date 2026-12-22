@@ -81,6 +81,18 @@ AppDependencies _buildEmptyWorkspaceDependencies() {
   );
 }
 
+Future<_ScriptedProjectMaking> _startOnEmptyWorkspace(
+  WidgetTester tester, {
+  required int refusals,
+}) async {
+  final _ScriptedProjectMaking making = _ScriptedProjectMaking(
+    dependencies: _buildEmptyWorkspaceDependencies(),
+    refusalsLeft: refusals,
+  );
+  await tester.pumpWidget(const SizedBox.shrink());
+  return making;
+}
+
 Widget _buildWork(BuildContext context) {
   return const Text(_workText);
 }
@@ -119,25 +131,23 @@ void main() {
   ) async {
     final Random random = seededRandom(54001);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = _buildEmptyWorkspaceDependencies();
-      final _ScriptedProjectMaking making = _ScriptedProjectMaking(
-        dependencies: dependencies,
-        refusalsLeft: 0,
+      final _ScriptedProjectMaking making = await _startOnEmptyWorkspace(
+        tester,
+        refusals: 0,
       );
-      await tester.pumpWidget(const SizedBox.shrink());
 
       final int rebuildCount = 1 + random.nextInt(_largestRebuildCount);
       for (int rebuild = 0; rebuild < rebuildCount; rebuild += 1) {
         await _pumpGate(
           tester,
-          dependencies: dependencies,
+          dependencies: making.dependencies,
           making: making,
           back: _RecordedBack(),
         );
       }
 
       expect(making.callCount, 1);
-      expect(_listCurrentProjects(dependencies), hasLength(1));
+      expect(_listCurrentProjects(making.dependencies), hasLength(1));
       expect(find.text(_workText), findsOneWidget);
     }
   });
@@ -258,22 +268,20 @@ void main() {
   ) async {
     final Random random = seededRandom(54005);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = _buildEmptyWorkspaceDependencies();
-      final _ScriptedProjectMaking making = _ScriptedProjectMaking(
-        dependencies: dependencies,
-        refusalsLeft: 0,
+      final _ScriptedProjectMaking making = await _startOnEmptyWorkspace(
+        tester,
+        refusals: 0,
       );
-      await tester.pumpWidget(const SizedBox.shrink());
       await _pumpGate(
         tester,
-        dependencies: dependencies,
+        dependencies: making.dependencies,
         making: making,
         back: _RecordedBack(),
       );
       await tester.pump();
 
-      final Project made = _listCurrentProjects(dependencies).single;
-      await dependencies.projectRepository.deleteProject(made.id);
+      final Project made = _listCurrentProjects(making.dependencies).single;
+      await making.dependencies.projectRepository.deleteProject(made.id);
       await tester.pump();
 
       expect(find.text(_workText), findsNothing);

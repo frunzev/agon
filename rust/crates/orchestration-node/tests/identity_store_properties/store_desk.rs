@@ -1,5 +1,5 @@
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use keyring_core::{CredentialStore, Entry, Error as KeychainError, mock};
@@ -11,11 +11,14 @@ use orchestration_security::identity::{
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
-use tempfile::{Builder, TempDir};
+use tempfile::TempDir;
 
+use crate::support::case_folders::create_case_folder_with_prefix;
+pub use crate::support::case_folders::list_file_names;
+#[cfg(unix)]
+pub use crate::support::case_folders::read_permission_bits;
 use crate::support::test_device::fail;
 
-const TARGET_TEMPORARY_FOLDER: &str = env!("CARGO_TARGET_TMPDIR");
 const CASE_FOLDER_PREFIX: &str = "identity-store-";
 const LONGEST_CREDENTIAL: usize = 4096;
 const SERVICE_NAME_PATTERN: &str = "\\PC{0,24}";
@@ -24,6 +27,7 @@ pub const PEER_SECRET_FILE_NAME: &str = "peer-secret.key";
 pub const AGENT_CREDENTIAL_FILE_NAME: &str = "agent-credential.key";
 pub const UNFINISHED_FILE_SUFFIX: &str = ".incomplete";
 pub const STORE_CASE_COUNT: u32 = 24;
+pub const FOLDER_ENTRY_NAME: &str = "kept-entry";
 pub const TEST_SERVICE_NAME: &str = "agents-orchestration-tests";
 
 pub type PeerSecretBytes = [u8; PEER_SECRET_LENGTH];
@@ -77,6 +81,18 @@ impl FileDesk {
     ) -> Result<(), TestCaseError> {
         fs::write(self.path_of(kind), stored_bytes).map_err(fail)
     }
+
+    pub fn put_folder_in_place_of(
+        &self,
+        kind: SecretKind,
+        kept_bytes: &[u8],
+    ) -> Result<PathBuf, TestCaseError> {
+        let folder_in_place = self.path_of(kind);
+        fs::create_dir(&folder_in_place).map_err(fail)?;
+        let kept_path = folder_in_place.join(FOLDER_ENTRY_NAME);
+        fs::write(&kept_path, kept_bytes).map_err(fail)?;
+        Ok(kept_path)
+    }
 }
 
 #[derive(Debug)]
@@ -129,11 +145,7 @@ impl KeychainDesk {
 }
 
 pub fn create_case_folder() -> Result<TempDir, TestCaseError> {
-    fs::create_dir_all(TARGET_TEMPORARY_FOLDER).map_err(fail)?;
-    Builder::new()
-        .prefix(CASE_FOLDER_PREFIX)
-        .tempdir_in(TARGET_TEMPORARY_FOLDER)
-        .map_err(fail)
+    create_case_folder_with_prefix(CASE_FOLDER_PREFIX)
 }
 
 pub fn open_file_desk() -> Result<FileDesk, TestCaseError> {
@@ -187,23 +199,4 @@ pub fn wrong_length_strategy(
 
 pub fn service_name_strategy() -> impl Strategy<Value = String> {
     SERVICE_NAME_PATTERN
-}
-
-pub fn list_file_names(folder: &Path) -> Result<Vec<String>, TestCaseError> {
-    let mut names = Vec::new();
-    for entry in fs::read_dir(folder).map_err(fail)? {
-        let entry = entry.map_err(fail)?;
-        names.push(entry.file_name().to_string_lossy().into_owned());
-    }
-    names.sort();
-    Ok(names)
-}
-
-#[cfg(unix)]
-pub fn read_permission_bits(path: &Path) -> Result<u32, TestCaseError> {
-    use std::os::unix::fs::PermissionsExt;
-
-    const PERMISSION_BITS: u32 = 0o777;
-    let metadata = fs::metadata(path).map_err(fail)?;
-    Ok(metadata.permissions().mode() & PERMISSION_BITS)
 }

@@ -7,6 +7,7 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
 
 import '../../support/random_inputs.dart';
+import '../fakes/support/blank_task_titles.dart';
 import 'support/task_contract_checks.dart';
 import 'support/task_contract_rigs.dart';
 import 'support/task_contract_steps.dart';
@@ -21,6 +22,17 @@ List<String> _listKeysWhere(
     for (final String key in listTaskKeys(world))
       if (matches(findListedTaskByKey(world, key)!)) key,
   ];
+}
+
+String? _pickIdleKey(Random random, TaskContractWorld world) {
+  final List<String> idle = _listKeysWhere(
+    world,
+    (Task task) => !hasActiveRun(world, task),
+  );
+  if (idle.isEmpty) {
+    return null;
+  }
+  return pickOne(random, idle);
 }
 
 Future<void> _createKeepsTheDraft(
@@ -58,16 +70,9 @@ Future<void> _createRefusesBlankTitles(
   TaskContractWorld world,
 ) async {
   final TaskDraft draft = randomContractTaskDraft(random);
-  final TaskDraft blank = TaskDraft(
-    title: pickOne(random, <String>['', ' ', '\n\t', ' ']),
-    details: draft.details,
-    projectId: draft.projectId,
-    doer: draft.doer,
-    runsOn: draft.runsOn,
-    agentPlace: draft.agentPlace,
-    skills: draft.skills,
-    usesAutomaticSkills: draft.usesAutomaticSkills,
-    approvalPolicy: draft.approvalPolicy,
+  final TaskDraft blank = replaceDraftTitle(
+    draft,
+    pickOne(random, <String>['', ' ', '\n\t', ' ']),
   );
   final List<String> before = describeContractWork(
     world.implementations.first,
@@ -115,14 +120,10 @@ Future<void> _startAddsTheNextRun(
   Random random,
   TaskContractWorld world,
 ) async {
-  final List<String> idle = _listKeysWhere(
-    world,
-    (Task task) => !hasActiveRun(world, task),
-  );
-  if (idle.isEmpty) {
+  final String? key = _pickIdleKey(random, world);
+  if (key == null) {
     return;
   }
-  final String key = pickOne(random, idle);
   final List<Run> runsBefore = listRunsOfKey(world, key);
   final int expectedNumber = runsBefore.isEmpty
       ? 1
@@ -182,14 +183,10 @@ Future<void> _deleteRemovesTheTaskAndItsRuns(
   Random random,
   TaskContractWorld world,
 ) async {
-  final List<String> idle = _listKeysWhere(
-    world,
-    (Task task) => !hasActiveRun(world, task),
-  );
-  if (idle.isEmpty) {
+  final String? key = _pickIdleKey(random, world);
+  if (key == null) {
     return;
   }
-  final String key = pickOne(random, idle);
   final List<String> expected = <String>[
     for (final String listed in listTaskKeys(world))
       if (listed != key) listed,

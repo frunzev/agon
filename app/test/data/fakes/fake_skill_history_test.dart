@@ -14,25 +14,17 @@ import 'package:agent_orchestration/data/models/skill_change.dart';
 
 import '../../support/fake_task_work_links.dart';
 import '../../support/random_inputs.dart';
+import '../../support/random_skill_change_origins.dart';
 
 const String _currentInstructions = 'Current instructions.';
 const SkillId _editedSkillId = SkillId('skill-edited');
-
-SkillChangeOrigin _randomOrigin(Random random) {
-  final RunId runId = RunId('run-${random.nextInt(1000)}');
-  return pickOne(random, <SkillChangeOrigin>[
-    const PersonEdit(),
-    ApprovedAgentRun(runId),
-    AutomaticAgentRun(runId),
-  ]);
-}
 
 List<SkillChange> _randomHistory(Random random) {
   final int count = random.nextInt(4);
   return <SkillChange>[
     for (int i = 0; i < count; i += 1)
       SkillChange(
-        origin: _randomOrigin(random),
+        origin: randomSkillChangeOrigin(random),
         savedAt: galleryDaysAgo(count - i),
         replacedInstructions: 'Version $i\n${randomText(random)}',
       ),

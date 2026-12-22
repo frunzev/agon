@@ -9,13 +9,15 @@ use crate::support::test_device::{TestDevice, fail, read_text};
 use crate::work_command_properties::task_creation_properties::{
     list_task_views, list_view,
 };
-use crate::work_command_properties::task_listing_properties::start_task;
+use crate::work_command_properties::task_listing_properties::{
+    open_place_with_later_task, start_task,
+};
 use crate::work_command_properties::task_samples::{
     measure_schedule_period, read_moment, schedule_sample,
 };
 use crate::work_command_properties::work_desk::{
-    START_LATER, START_NOW, WorkPlace, check_on_workspace, create_task,
-    open_work_place, run_on_run, start_one_run, task_command,
+    CheckOutcome, START_LATER, START_NOW, WorkPlace, check_on_workspace,
+    create_task, open_work_place, run_on_run, start_one_run, task_command,
 };
 
 const MOST_TASKS: usize = 4;
@@ -56,6 +58,34 @@ fn create_job(
         "task": sample_task["task"],
         "schedule": schedule,
     }))
+}
+
+fn start_and_cancel_runs(
+    device: &TestDevice,
+    task_id: &str,
+    run_count: usize,
+) -> Result<Value, String> {
+    let mut last_run = Value::Null;
+    for _ in 0..run_count {
+        last_run = start_task(device, task_id)?;
+        let run_id = read_text(&last_run, "/id")?;
+        run_on_run(device, "cancel_run", &run_id)?;
+    }
+    Ok(last_run)
+}
+
+fn check_latest_run(
+    latest_run: &Value,
+    last_run: &Value,
+    run_count: usize,
+) -> CheckOutcome {
+    if run_count == 0 {
+        prop_assert_eq!(latest_run, &Value::Null);
+        return Ok(());
+    }
+    prop_assert_eq!(&latest_run["run_id"], &last_run["id"]);
+    prop_assert_eq!(&latest_run["number"], &json!(run_count));
+    Ok(())
 }
 
 fn count_status(views: &[Value], status: &str) -> usize {
@@ -104,25 +134,17 @@ fn test_build_tasks_view_property_summary_counts_the_listed_tasks() {
 fn test_build_tasks_view_property_latest_run_has_the_highest_number() {
     check_on_workspace(&(0..=MOST_RUNS), |prepared, run_count| {
         let device = &prepared.device;
-        let place = open_work_place(device).map_err(fail)?;
-        let task_id =
-            create_task(device, &place, "work", START_LATER).map_err(fail)?;
-        let mut last_run = Value::Null;
-        for _ in 0..run_count {
-            last_run = start_task(device, &task_id).map_err(fail)?;
-            let run_id = read_text(&last_run, "/id").map_err(fail)?;
-            run_on_run(device, "cancel_run", &run_id).map_err(fail)?;
-        }
+        let (place, task_id) =
+            open_place_with_later_task(device).map_err(fail)?;
+        let last_run = start_and_cancel_runs(device, &task_id, run_count)
+            .map_err(fail)?;
 
         let view = list_view(device, "list_tasks", &place.workspace_id)
             .map_err(fail)?;
 
         let latest_run = &list_task_views(&view)[0]["latest_run"];
-        if run_count == 0 {
-            prop_assert_eq!(latest_run, &Value::Null);
-        } else {
-            prop_assert_eq!(&latest_run["run_id"], &last_run["id"]);
-            prop_assert_eq!(&latest_run["number"], &json!(run_count));
+        check_latest_run(latest_run, &last_run, run_count)?;
+        if run_count > 0 {
             prop_assert_eq!(&latest_run["status"], CANCELLED_START);
         }
         Ok(())
@@ -219,23 +241,14 @@ fn test_build_job_views_property_latest_run_follows_the_job_runs() {
         let place = open_work_place(device).map_err(fail)?;
         let job = create_job(device, &place, &schedule).map_err(fail)?;
         let job_id = read_text(&job, "/id").map_err(fail)?;
-        let mut last_run = Value::Null;
-        for _ in 0..run_count {
-            last_run = start_task(device, &job_id).map_err(fail)?;
-            let run_id = read_text(&last_run, "/id").map_err(fail)?;
-            run_on_run(device, "cancel_run", &run_id).map_err(fail)?;
-        }
+        let last_run =
+            start_and_cancel_runs(device, &job_id, run_count).map_err(fail)?;
 
         let jobs = list_view(device, "list_jobs", &place.workspace_id)
             .map_err(fail)?;
 
         let latest_run = &jobs[0]["latest_run"];
-        if run_count == 0 {
-            prop_assert_eq!(latest_run, &Value::Null);
-        } else {
-            prop_assert_eq!(&latest_run["run_id"], &last_run["id"]);
-            prop_assert_eq!(&latest_run["number"], &json!(run_count));
-        }
+        check_latest_run(latest_run, &last_run, run_count)?;
         Ok(())
     });
 }

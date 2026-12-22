@@ -7,6 +7,7 @@ use proptest::prelude::*;
 use crate::device_file_properties::device_folder::{
     create_device_folder, list_file_names, open_device_files,
 };
+use crate::device_file_properties::hosted_folder::create_hosted_record_folder;
 use crate::device_file_properties::path_checks::{
     FOLDER_NAME_PATTERN, PATH_CASE_COUNT, check_differs_from_every_other_path,
     check_sits_directly_in_data_folder, check_survives_reopening,
@@ -39,11 +40,7 @@ proptest! {
     fn test_device_files_open_property_reopening_keeps_saved_records(
         port in any::<u16>(),
     ) {
-        let folder = create_device_folder()?;
-        let files = open_device_files(&folder)?;
-        files
-            .save_hosted_server(&HostedServerRecord { port })
-            .map_err(fail)?;
+        let folder = create_hosted_record_folder(port)?;
         let names_before = list_file_names(&folder.data_path)?;
 
         let reopened = open_device_files(&folder)?;

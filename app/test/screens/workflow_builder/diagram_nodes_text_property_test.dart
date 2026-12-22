@@ -28,6 +28,13 @@ DiagramNode _describe(WorkflowAgent agent, Workflow workflow, NodeLook look) {
   );
 }
 
+Workflow _removeConnections(Workflow workflow) {
+  return workflow.withGraph(
+    agents: workflow.agents,
+    connections: const <AgentConnection>[],
+  );
+}
+
 PendingAgent _randomPending(Random random) {
   return PendingAgent(
     name: randomHostileText(random),
@@ -57,10 +64,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final Workflow workflow = randomValidWorkflow(random);
-      final Workflow bare = workflow.withGraph(
-        agents: workflow.agents,
-        connections: const <AgentConnection>[],
-      );
+      final Workflow bare = _removeConnections(workflow);
 
       for (final WorkflowAgent agent in workflow.agents) {
         final NodeLook look = pickOne(random, NodeLook.values);
@@ -96,10 +100,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final Workflow workflow = randomValidWorkflow(random);
-      final Workflow bare = workflow.withGraph(
-        agents: workflow.agents,
-        connections: const <AgentConnection>[],
-      );
+      final Workflow bare = _removeConnections(workflow);
 
       for (final WorkflowAgent agent in bare.agents) {
         final DiagramNode node = _describe(agent, bare, NodeLook.selected);

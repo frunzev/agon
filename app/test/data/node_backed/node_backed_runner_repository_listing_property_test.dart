@@ -12,6 +12,8 @@ import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 
 import '../../support/random_inputs.dart';
 import '../fakes/support/runner_inputs.dart';
+import 'support/loaded_runner_rigs.dart';
+import 'support/random_workspace_switches.dart';
 import 'support/runner_repository_rig.dart';
 import 'support/simulated_node_replies.dart';
 
@@ -91,10 +93,11 @@ void main() {
 
       for (int step = 0; step < 4; step += 1) {
         rig.node.addRunnerIn(random, pickOne(random, rig.workspaceIds));
-        await rig.workspaces.switchWorkspace(
-          pickOne(random, rig.workspaceIds),
+        await switchToRandomWorkspace(
+          random,
+          workspaces: rig.workspaces,
+          workspaceIds: rig.workspaceIds,
         );
-        await pumpEventQueue();
 
         expect(listShownRunnerIds(rig), listNodeRunnerIdsHere(rig));
       }
@@ -107,9 +110,7 @@ void main() {
     final Random random = seededRandom(81205);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final RunnerRig rig = buildRunnerRig(random);
-      rig.node.addRunnerIn(random, rig.workspaces.currentWorkspace().id);
-      await rig.repository.load();
+      final RunnerRig rig = await loadRunnerRigWithCurrentRunner(random);
       final List<Runner> first = rig.repository.listRunners();
 
       expect(first.removeLast, throwsUnsupportedError);
@@ -149,9 +150,7 @@ void main() {
     final Random random = seededRandom(81207);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final RunnerRig rig = buildRunnerRig(random);
-      rig.node.addRunnerIn(random, rig.workspaces.currentWorkspace().id);
-      await rig.repository.load();
+      final RunnerRig rig = await loadRunnerRigWithCurrentRunner(random);
 
       for (final Runner runner in rig.repository.listRunners()) {
         final Runner found = rig.repository.findRunner(runner.deviceId);

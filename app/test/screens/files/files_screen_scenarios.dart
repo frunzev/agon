@@ -152,7 +152,6 @@ List<RepositoryHolder> _randomHolders(Random random) {
   return <RepositoryHolder>[
     for (int index = 0; index < count; index += 1)
       RepositoryHolder(
-        deviceId: DeviceId('holder-$index'),
         name: 'h${randomHostileText(random)}',
         lastSeen: scenarioNow.subtract(
           Duration(minutes: random.nextInt(_largestMinutesAgo)),
@@ -240,18 +239,6 @@ RepositoryFileRoute randomFileRoute(
     source: scenario.source! as FilesFromRunner,
     branch: pickOne(random, listBranchesOf(scenario)),
     path: pickOne(random, paths),
-  );
-}
-
-FilesScreenScenario replaceScenarioRoute(
-  FilesScreenScenario scenario,
-  ProjectFilesRoute route,
-) {
-  return FilesScreenScenario(
-    project: scenario.project,
-    route: route,
-    source: scenario.source,
-    files: scenario.files,
   );
 }
 

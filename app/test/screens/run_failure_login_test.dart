@@ -6,22 +6,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
 import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../support/app_harness.dart';
-import '../support/form_finders.dart';
 import '../support/random_inputs.dart';
-import '../support/runner_memberships.dart';
-import '../support/sample_runners.dart';
+import 'support/login_failure_checks.dart';
 
 const DeviceId _thisDeviceId = GalleryDeviceIds.airLaptop;
 const DeviceId _otherRunnerId = GalleryDeviceIds.macStudio;
@@ -51,7 +46,6 @@ Run _failRun({required DeviceId runner, required String reason}) {
     startedBy: base.startedBy,
     startedAt: base.startedAt,
     finishedAt: base.finishedAt,
-    loopRounds: const <LoopRounds>[],
     notes: const <RunNote>[],
   );
 }
@@ -80,16 +74,7 @@ Future<AppNavigation> _openFailedRun(
         workflowRepository:
             dependencies.workflowRepository as FakeWorkflowRepository,
       ),
-      runnerRepository: buildMemberRunnerRepository(
-        runners: <Runner>[
-          ...galleryRunners,
-          buildOnlineRunnerOn(_thisDeviceId),
-        ],
-        offers: const <PlaceOffer>[
-          PlaceOffer(place: AgentPlace.container, problem: null),
-        ],
-        problem: null,
-      ),
+      runnerRepository: buildGalleryRunnersWithOnline(_thisDeviceId),
     ),
   );
 }
@@ -109,13 +94,9 @@ void main() {
         run: _failRun(runner: runner, reason: reason),
       );
 
-      final String hint = isThisDevice
-          ? thisComputerLoginHint
-          : describeOtherRunnerLoginHint(_otherRunnerName);
-      expect(find.text(hint), findsOneWidget);
-      expect(
-        find.text(connectClaudeCodeLabel),
-        isThisDevice ? findsOneWidget : findsNothing,
+      expectLoginHintPointsToRunner(
+        isThisDevice: isThisDevice,
+        otherRunnerName: _otherRunnerName,
       );
     }
   });
@@ -132,8 +113,7 @@ void main() {
         run: _failRun(runner: _thisDeviceId, reason: reason),
       );
 
-      expect(find.text(thisComputerLoginHint), findsNothing);
-      expect(find.text(connectClaudeCodeLabel), findsNothing);
+      expectNoLoginHint();
     }
   });
 
@@ -145,11 +125,10 @@ void main() {
       run: _failRun(runner: _thisDeviceId, reason: _loginFailure),
     );
 
-    await tapVisible(tester, find.text(connectClaudeCodeLabel));
-    await pumpFrames(tester);
-
-    final AppRoute shown = navigation.currentRoute;
-    expect(shown, isA<RunnerDetailRoute>());
-    expect((shown as RunnerDetailRoute).deviceId, _thisDeviceId);
+    await expectConnectOpensRunner(
+      tester,
+      navigation: navigation,
+      runnerDeviceId: _thisDeviceId,
+    );
   });
 }

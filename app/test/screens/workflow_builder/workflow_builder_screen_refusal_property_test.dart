@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -12,10 +11,9 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 
-import '../../support/app_harness.dart';
 import '../support/planned_refusal.dart';
 import '../support/refused_action_properties.dart';
-import '../support/refusing_library_action_repositories.dart';
+import '../support/refusing_workflow_apps.dart';
 
 const WorkflowId _builtWorkflowId = GalleryWorkflowIds.release;
 const SectionRoute _workflowsRoute = SectionRoute(AppSection.workflows);
@@ -31,27 +29,18 @@ final class _BuilderPage {
     required Size size,
     required PlannedRefusal refusal,
   }) async {
-    final AppDependencies gallery = buildGalleryDependencies();
-    workflowRepository = RefusingWorkflowRepository(
-      stored: gallery.workflowRepository,
-      refusal: refusal,
-    );
-    navigation = await pumpApp(
+    final RefusingWorkflowApp app = await openRouteWithRefusingWorkflows(
       tester,
       size: size,
-      route: _workflowsRoute,
-      dependencies: replaceRepositories(
-        gallery,
-        workflowRepository: workflowRepository,
-      ),
-    );
-    navigation.openRoute(
-      const WorkflowBuilderRoute(
+      refusal: refusal,
+      gallery: buildGalleryDependencies(),
+      route: const WorkflowBuilderRoute(
         _builtWorkflowId,
         opening: BuilderOpening.forEditing,
       ),
     );
-    await pumpFrames(tester);
+    workflowRepository = app.workflowRepository;
+    navigation = app.navigation;
     agentsWhenOpened = countAgents();
   }
 

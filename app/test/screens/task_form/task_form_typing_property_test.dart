@@ -16,6 +16,7 @@ import 'package:agent_orchestration/widgets/forms/select_field.dart';
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
+import 'savable_task_form_scenes.dart';
 import 'task_form_scene.dart';
 
 Future<void> _typeTexts(
@@ -48,20 +49,16 @@ void main() {
   ) async {
     final Random random = seededRandom(1131401);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TaskFormOptions options = buildRandomTaskFormOptions(random);
-      final TaskFormValues initial = randomSavableValues(random, options);
-      final TaskFormScene scene = await pumpTaskFormScene(
+      final SavableTaskForm form = await pumpRandomSavableTaskForm(
         tester,
-        random: random,
-        initialValues: initial,
-        options: options,
-        answerSubmit: answerAtOnce,
+        random,
       );
+      final TaskFormValues initial = form.initial;
 
       await _typeTexts(tester, random: random, values: initial);
       await tapTaskFormSubmit(tester);
 
-      final TaskFormValues saved = scene.submitted.single;
+      final TaskFormValues saved = form.scene.submitted.single;
       expect(saved.title, readFieldText(tester, taskFormTitleLabel));
       expect(saved.details, readFieldText(tester, taskFormDetailsLabel));
       if (initial.repeat.needsTime) {
@@ -78,24 +75,20 @@ void main() {
   ) async {
     final Random random = seededRandom(1131402);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TaskFormOptions options = buildRandomTaskFormOptions(random);
-      final TaskFormValues initial = randomSavableValues(random, options);
-      final TaskFormScene scene = await pumpTaskFormScene(
+      final SavableTaskForm form = await pumpRandomSavableTaskForm(
         tester,
-        random: random,
-        initialValues: initial,
-        options: options,
-        answerSubmit: answerAtOnce,
+        random,
       );
+      final TaskFormValues initial = form.initial;
 
       await tapTaskFormSubmit(tester);
 
-      final TaskFormValues saved = scene.submitted.single;
+      final TaskFormValues saved = form.scene.submitted.single;
       expectSameChoices(saved, initial);
       expect(saved.title, initial.title);
       expect(saved.details, initial.details);
       expect(saved.timeText, initial.timeText);
-      expect(scene.reportedChanges, isEmpty);
+      expect(form.scene.reportedChanges, isEmpty);
     }
   });
 
@@ -104,17 +97,16 @@ void main() {
   ) async {
     final Random random = seededRandom(1131403);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TaskFormOptions options = buildRandomTaskFormOptions(random);
-      final TaskFormValues initial = randomSavableValues(random, options);
-      final TaskFormScene scene = await pumpTaskFormScene(
+      final SavableTaskForm form = await pumpRandomSavableTaskForm(
         tester,
-        random: random,
-        initialValues: initial,
-        options: options,
-        answerSubmit: answerAtOnce,
+        random,
       );
-      await _typeTexts(tester, random: random, values: initial);
-      final ProjectId chosenProject = pickOne(random, options.projects).value;
+      final TaskFormScene scene = form.scene;
+      await _typeTexts(tester, random: random, values: form.initial);
+      final ProjectId chosenProject = pickOne(
+        random,
+        form.options.projects,
+      ).value;
 
       final SelectField<ProjectId> projectField = tester.widget(
         find.byType(SelectField<ProjectId>),
@@ -137,14 +129,11 @@ void main() {
   ) async {
     final Random random = seededRandom(1131404);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TaskFormOptions options = buildRandomTaskFormOptions(random);
-      final TaskFormScene scene = await pumpTaskFormScene(
+      final SavableTaskForm form = await pumpRandomSavableTaskForm(
         tester,
-        random: random,
-        initialValues: randomSavableValues(random, options),
-        options: options,
-        answerSubmit: answerAtOnce,
+        random,
       );
+      final TaskFormScene scene = form.scene;
       final int editCount = 1 + random.nextInt(4);
 
       for (int edit = 0; edit < editCount; edit += 1) {

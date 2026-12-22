@@ -7,6 +7,7 @@ use super::code_join_retries::join_until_a_server_accepts;
 use super::git_origin::{LOCAL_REPOSITORY_ADDRESS, create_local_origin};
 use super::hosting_steps::{HostingDevice, start_hosting_device_with_relay};
 use super::node_process::NodeProcess;
+use super::task_runs::read_done_run;
 use super::test_device::{TestDevice, describe, read_text};
 use super::two_nodes::{RunnerFolders, start_runner_process};
 use super::waiting::wait_for;
@@ -135,10 +136,6 @@ pub fn run_a_task_from(
     wait_for(FLOW_LIMIT, "the run to finish", || {
         let shown =
             client.run(&json!({ "command": "show_run", "run_id": run_id }))?;
-        let status = &shown["run"]["status"];
-        if status == "failed" || status == "cancelled" {
-            return Err(format!("the run ended early: {}", shown["run"]));
-        }
-        Ok((status == "done").then_some(shown))
+        read_done_run(shown)
     })
 }

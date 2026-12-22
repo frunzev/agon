@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
-import 'package:agent_orchestration/widgets/gaps.dart';
+import 'package:agent_orchestration/widgets/empty_state_frame.dart';
 
 const double _checkerSquare = AppSpacing.space4 / 2;
 
@@ -58,24 +58,10 @@ class EmptySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.topLeft,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: AppSizes.measure),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.space7),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: spaceVertically(<Widget>[
-              Semantics(
-                header: true,
-                child: Text(title, style: AppTextStyles.heading),
-              ),
-              ...children,
-            ], AppSpacing.space3),
-          ),
-        ),
-      ),
+    return EmptyStateFrame(
+      title: title,
+      titleStyle: AppTextStyles.heading,
+      children: children,
     );
   }
 }

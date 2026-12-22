@@ -6,27 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/icons/spinning_box.dart';
 
 import '../support/random_inputs.dart';
+import '../support/random_windows.dart';
 import '../support/widget_harness.dart';
 import 'support/spinning_box_harness.dart';
 
 const Key _childKey = ValueKey<String>('spinning child');
 const Key _otherChildKey = ValueKey<String>('other spinning child');
-const double _lowestWindowHeight = 600;
 const double _geometryTolerance = 1e-3;
-
-Size _randomWindowSize(Random random) {
-  final double width = randomWidth(
-    random,
-    least: narrowestWidth,
-    most: widestWidth,
-  );
-  final double height = randomWidth(
-    random,
-    least: _lowestWindowHeight,
-    most: desktopHeight,
-  );
-  return Size(width, height);
-}
 
 SpinningBox _buildBox(Size childSize, {required Key childKey, Key? key}) {
   return SpinningBox(
@@ -152,7 +138,7 @@ void main() {
     final Random random = seededRandom(91106);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      useViewSize(tester, _randomWindowSize(random));
+      useViewSize(tester, randomDesktopWindowSize(random));
       await tester.pumpWidget(
         placeSpinningBox(
           _buildBox(randomChildSize(random), childKey: _childKey),
@@ -179,7 +165,7 @@ void main() {
     final Random random = seededRandom(91107);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      useViewSize(tester, _randomWindowSize(random));
+      useViewSize(tester, randomDesktopWindowSize(random));
       final Size childSize = randomChildSize(random);
       await tester.pumpWidget(
         placeSpinningBox(
@@ -202,7 +188,7 @@ void main() {
     final Random random = seededRandom(91108);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Size windowSize = _randomWindowSize(random);
+      final Size windowSize = randomDesktopWindowSize(random);
       useViewSize(tester, windowSize);
       final Size childSize = randomChildSize(random);
       await tester.pumpWidget(

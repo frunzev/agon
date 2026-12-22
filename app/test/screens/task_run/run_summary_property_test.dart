@@ -24,17 +24,19 @@ final ProjectRepository _projects =
     buildGalleryDependencies().projectRepository;
 
 Task _retitle(Task task, String title) {
-  return Task(
+  return Task.fromDraft(
     id: task.id,
-    title: title,
-    details: task.details,
-    projectId: task.projectId,
-    doer: task.doer,
-    runsOn: task.runsOn,
-    agentPlace: task.agentPlace,
-    skills: task.skills,
-    usesAutomaticSkills: task.usesAutomaticSkills,
-    approvalPolicy: task.approvalPolicy,
+    draft: TaskDraft(
+      title: title,
+      details: task.details,
+      projectId: task.projectId,
+      doer: task.doer,
+      runsOn: task.runsOn,
+      agentPlace: task.agentPlace,
+      skills: task.skills,
+      usesAutomaticSkills: task.usesAutomaticSkills,
+      approvalPolicy: task.approvalPolicy,
+    ),
     schedule: task.schedule,
     status: task.status,
     createdAt: task.createdAt,
@@ -63,6 +65,11 @@ String _describe(Run run, Task task) {
   return segments.single.text;
 }
 
+String _describeSummaryPrefix(Task task) {
+  final String projectName = _projects.findProject(task.projectId).name;
+  return '${task.title}$_separator$projectName$_separator';
+}
+
 void main() {
   test('test_describe_run_summary_property_title_project_then_timing', () {
     final Random random = seededRandom(115501);
@@ -70,11 +77,10 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final Task task = pickOne(random, galleryTasks);
       final Run run = _randomRun(random, task);
-      final String projectName = _projects.findProject(task.projectId).name;
 
       final String summary = _describe(run, task);
 
-      final String prefix = '${task.title}$_separator$projectName$_separator';
+      final String prefix = _describeSummaryPrefix(task);
       expect(summary, startsWith(prefix));
       expect(
         summary.substring(prefix.length),
@@ -89,8 +95,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final Task task = pickOne(random, galleryTasks);
       final Run run = _randomRun(random, task);
-      final String projectName = _projects.findProject(task.projectId).name;
-      final String prefix = '${task.title}$_separator$projectName$_separator';
+      final String prefix = _describeSummaryPrefix(task);
 
       final String timing = _describe(run, task).substring(prefix.length);
 

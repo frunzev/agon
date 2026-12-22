@@ -6,9 +6,9 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 
 import '../../support/random_inputs.dart';
+import 'opened_random_tasks_pages.dart';
 import 'random_listed_tasks.dart';
 import 'tasks_screen_scene.dart';
 
@@ -18,13 +18,9 @@ void main() {
     final Random random = seededRandom(116307);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TasksScene scene = buildTasksScene(random, leastTaskCount: 1);
-      final AppNavigation navigation = await openTasksPage(
-        tester,
-        random: random,
-        dependencies: scene.dependencies,
-      );
-      final List<Task> listed = scene.tasks.listTasks();
+      final OpenedTasksPage opened = await openRandomTasksPage(tester, random);
+      final AppNavigation navigation = opened.navigation;
+      final List<Task> listed = opened.scene.tasks.listTasks();
       if (listed.isEmpty) {
         continue;
       }
@@ -32,7 +28,7 @@ void main() {
 
       await tapTaskTitle(tester, task.title);
 
-      final Run? latest = findLatestRun(scene, task);
+      final Run? latest = findLatestRun(opened.scene, task);
       if (latest == null) {
         expect(navigation.currentRoute, EditTaskRoute(task.id));
       }
@@ -44,20 +40,18 @@ void main() {
     final Random random = seededRandom(116308);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TasksScene scene = buildTasksScene(random, leastTaskCount: 1);
-      final AppNavigation navigation = await openTasksPage(
+      final OpenedTasksPage opened = await openRandomTasksPage(tester, random);
+      final AppNavigation navigation = opened.navigation;
+      final List<ShownTaskRow> shownRows = pairShownTaskRows(
         tester,
-        random: random,
-        dependencies: scene.dependencies,
+        opened.scene,
       );
-      final List<ListRowData> rows = readTaskRows(tester);
-      final List<Task> listed = scene.tasks.listTasks();
 
-      for (int index = 0; index < rows.length; index += 1) {
-        final Task task = listed[index];
-        final Run? latest = findLatestRun(scene, task);
+      for (final ShownTaskRow shown in shownRows) {
+        final Task task = shown.task;
+        final Run? latest = findLatestRun(opened.scene, task);
         final List<AppRoute> before = navigation.routes;
-        rows[index].onTap!();
+        shown.row.onTap!();
         final AppRoute expected =
             latest == null || task.status == TaskStatus.toDo
             ? EditTaskRoute(task.id)
@@ -73,14 +67,10 @@ void main() {
     final Random random = seededRandom(116309);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TasksScene scene = buildTasksScene(random, leastTaskCount: 1);
-      final AppNavigation navigation = await openTasksPage(
-        tester,
-        random: random,
-        dependencies: scene.dependencies,
-      );
+      final OpenedTasksPage opened = await openRandomTasksPage(tester, random);
+      final AppNavigation navigation = opened.navigation;
       final List<Task> toDo = <Task>[
-        for (final Task task in scene.tasks.listTasks())
+        for (final Task task in opened.scene.tasks.listTasks())
           if (task.status == TaskStatus.toDo) task,
       ];
       if (toDo.isEmpty) {

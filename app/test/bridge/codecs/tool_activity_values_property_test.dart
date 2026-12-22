@@ -7,7 +7,10 @@ import 'package:agent_orchestration/bridge/codecs/tool_activity_values.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/random_run_json.dart';
+import '../support/random_tool_activities.dart';
 import '../support/wire_contract_checks.dart';
+import '../support/wire_encoded_model.dart';
+import '../support/wire_encoded_runs.dart';
 import '../support/wire_json_edits.dart';
 
 const WireFields _fileChangeFields = WireFields(
@@ -28,32 +31,6 @@ const WireFields _toolOutputFields = WireFields(
   defaultedListFields: <String>[],
 );
 
-const int _largestFileChangeCount = 4;
-
-FileChange _randomFileChange(Random random) {
-  return FileChange(
-    path: randomText(random),
-    oldText: randomText(random),
-    newText: randomText(random),
-  );
-}
-
-ToolCall _randomToolCall(Random random) {
-  final int fileChangeCount = random.nextInt(_largestFileChangeCount);
-  return ToolCall(
-    callId: randomText(random),
-    toolName: randomText(random),
-    input: randomText(random),
-    fileChanges: <FileChange>[
-      for (int i = 0; i < fileChangeCount; i += 1) _randomFileChange(random),
-    ],
-  );
-}
-
-ToolOutput _randomToolOutput(Random random) {
-  return ToolOutput(callId: randomText(random), text: randomText(random));
-}
-
 void main() {
   test('test_file_change_from_json_property_missing_fields_raise', () {
     final Random random = seededRandom(73001);
@@ -62,7 +39,7 @@ void main() {
       expectRequiredFieldsAreNeeded(
         randomFileChangeJson(random),
         _fileChangeFields,
-        FileChange.fromJson,
+        decodeWireEncodedFileChange,
       );
     }
   });
@@ -74,7 +51,7 @@ void main() {
       expectWrongKindValuesAreRejected(
         random,
         randomFileChangeJson(random),
-        FileChange.fromJson,
+        decodeWireEncodedFileChange,
       );
     }
   });
@@ -83,10 +60,19 @@ void main() {
     final Random random = seededRandom(73003);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FileChange change = _randomFileChange(random);
+      final FileChange change = randomFileChange(random);
 
-      expectPlainJsonThatDecodesBack(change, FileChange.fromJson);
-      expect(change.toJson().keys.toSet(), _fileChangeFields.everyField);
+      expectPlainJsonThatDecodesBack(
+        WireEncodedModel<FileChange>(
+          model: change,
+          encodeModel: encodeFileChange,
+        ),
+        decodeWireEncodedFileChange,
+      );
+      expect(
+        encodeFileChange(change).keys.toSet(),
+        _fileChangeFields.everyField,
+      );
     }
   });
 
@@ -96,7 +82,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject json = randomFileChangeJson(random);
 
-      final FileChange change = FileChange.fromJson(
+      final FileChange change = decodeFileChange(
         addUnknownWireFields(random, json),
       );
 
@@ -113,7 +99,7 @@ void main() {
       expectRequiredFieldsAreNeeded(
         randomToolCallJson(random),
         _toolCallFields,
-        ToolCall.fromJson,
+        decodeWireEncodedToolCall,
       );
     }
   });
@@ -125,7 +111,7 @@ void main() {
       expectWrongKindValuesAreRejected(
         random,
         randomToolCallJson(random),
-        ToolCall.fromJson,
+        decodeWireEncodedToolCall,
       );
     }
   });
@@ -134,10 +120,13 @@ void main() {
     final Random random = seededRandom(73007);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ToolCall call = _randomToolCall(random);
+      final ToolCall call = randomToolCall(random);
 
-      expectPlainJsonThatDecodesBack(call, ToolCall.fromJson);
-      expect(call.toJson().keys.toSet(), _toolCallFields.everyField);
+      expectPlainJsonThatDecodesBack(
+        WireEncodedModel<ToolCall>(model: call, encodeModel: encodeToolCall),
+        decodeWireEncodedToolCall,
+      );
+      expect(encodeToolCall(call).keys.toSet(), _toolCallFields.everyField);
     }
   });
 
@@ -147,7 +136,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject json = randomToolCallJson(random);
 
-      final ToolCall call = ToolCall.fromJson(json);
+      final ToolCall call = decodeToolCall(json);
 
       final List<Object?> changes = json['file_changes']! as List<Object?>;
       expect(call.callId, json['call_id']);
@@ -155,10 +144,10 @@ void main() {
       expect(call.input, json['input']);
       expect(call.fileChanges.length, changes.length);
       for (int index = 0; index < changes.length; index += 1) {
-        expect(call.fileChanges[index].toJson(), changes[index]);
+        expect(encodeFileChange(call.fileChanges[index]), changes[index]);
       }
       expect(
-        () => call.fileChanges.add(_randomFileChange(random)),
+        () => call.fileChanges.add(randomFileChange(random)),
         throwsUnsupportedError,
       );
     }
@@ -171,7 +160,7 @@ void main() {
       expectRequiredFieldsAreNeeded(
         randomToolOutputJson(random),
         _toolOutputFields,
-        ToolOutput.fromJson,
+        decodeWireEncodedToolOutput,
       );
     }
   });
@@ -183,7 +172,7 @@ void main() {
       expectWrongKindValuesAreRejected(
         random,
         randomToolOutputJson(random),
-        ToolOutput.fromJson,
+        decodeWireEncodedToolOutput,
       );
     }
   });
@@ -192,10 +181,16 @@ void main() {
     final Random random = seededRandom(73011);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ToolOutput output = _randomToolOutput(random);
+      final ToolOutput output = randomToolOutput(random);
 
-      expectPlainJsonThatDecodesBack(output, ToolOutput.fromJson);
-      expect(output.toJson(), <String, Object?>{
+      expectPlainJsonThatDecodesBack(
+        WireEncodedModel<ToolOutput>(
+          model: output,
+          encodeModel: encodeToolOutput,
+        ),
+        decodeWireEncodedToolOutput,
+      );
+      expect(encodeToolOutput(output), <String, Object?>{
         'call_id': output.callId,
         'text': output.text,
       });

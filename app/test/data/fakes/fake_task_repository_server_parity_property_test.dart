@@ -2,59 +2,22 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 
 import '../../support/random_inputs.dart';
-import '../../support/workflow_repositories.dart';
 import '../node_backed/support/node_backed_harness.dart';
-import '../node_backed/support/simulated_node_replies.dart';
-import '../node_backed/support/simulated_work_node.dart';
 import 'support/startable_drafts.dart';
-import 'support/task_inputs.dart';
+import 'support/twin_task_repositories.dart';
 
 const int _sequenceIterations = 40;
 const int _longestSequence = 16;
 
-typedef _Pair = ({
-  FakeTaskRepository fake,
-  NodeBackedTaskRepository nodeBacked,
-});
-
-typedef _Twin = ({TaskId fake, TaskId node});
-
 typedef _RunView = ({int number, bool isActive});
-
-_Pair _buildPair() {
-  final SimulatedWorkNode simulated = SimulatedWorkNode(
-    thisDeviceId: taskClockDevice.value,
-  );
-  final NodeBackedJobRepository jobs = NodeBackedJobRepository(
-    channel: buildSimulatedChannel(simulated.answer),
-    workspaceRepository: buildSingleWorkspaceRepository(),
-    clock: FixedClock(taskClockMoment),
-  );
-  final NodeBackedTaskRepository nodeBacked = NodeBackedTaskRepository(
-    clock: const SystemClock(),
-    channel: buildSimulatedChannel(simulated.answer),
-    workspaceRepository: buildSingleWorkspaceRepository(),
-    livePollInterval: Duration.zero,
-    jobRepository: jobs,
-  );
-  final FakeTaskRepository fake = buildTaskRepository(
-    tasks: const <Task>[],
-    runs: const <Run>[],
-    workflows: buildGalleryWorkflowRepository(),
-  );
-  return (fake: fake, nodeBacked: nodeBacked);
-}
 
 TaskDraft _randomSharedDoerDraft(Random random) {
   return replaceDraftDoer(
@@ -70,23 +33,20 @@ List<_RunView> _describeRuns(TaskRepository repository, TaskId taskId) {
   ];
 }
 
-bool _canRetry(TaskRepository repository, TaskId taskId) {
-  final List<Run> runs = repository.listRuns(taskId);
-  if (runs.isEmpty || runs.any(isRunActive)) {
-    return false;
-  }
-  final RunStatus status = runs.first.status;
-  return status == RunStatus.failed || status == RunStatus.cancelled;
-}
-
-Future<_Twin> _createTwin(Random random, _Pair pair) async {
+Future<TwinTaskIds> _createTwin(
+  Random random,
+  TwinTaskRepositories pair,
+) async {
   final TaskDraft draft = _randomSharedDoerDraft(random);
   final Task fromFake = await pair.fake.createTask(draft);
   final Task fromNode = await pair.nodeBacked.createTask(draft);
   return (fake: fromFake.id, node: fromNode.id);
 }
 
-Future<void> _startOrCancel(_Pair pair, _Twin twin) async {
+Future<void> _startOrCancel(
+  TwinTaskRepositories pair,
+  TwinTaskIds twin,
+) async {
   final List<Run> fakeRuns = pair.fake.listRuns(twin.fake);
   final bool isBusy = fakeRuns.any(isRunActive);
   if (isBusy) {
@@ -99,7 +59,10 @@ Future<void> _startOrCancel(_Pair pair, _Twin twin) async {
   await pair.nodeBacked.startTask(twin.node);
 }
 
-Future<({Run fake, Run node})> _retryLatest(_Pair pair, _Twin twin) async {
+Future<({Run fake, Run node})> _retryLatest(
+  TwinTaskRepositories pair,
+  TwinTaskIds twin,
+) async {
   final RunId fakeRunId = pair.fake.listRuns(twin.fake).first.id;
   final RunId nodeRunId = pair.nodeBacked.listRuns(twin.node).first.id;
   final Run fromFake = await pair.fake.retryRun(fakeRunId);
@@ -109,16 +72,16 @@ Future<({Run fake, Run node})> _retryLatest(_Pair pair, _Twin twin) async {
   return (fake: fromFake, node: fromNode);
 }
 
-Future<List<_Twin>> _takeRandomStep(
+Future<List<TwinTaskIds>> _takeRandomStep(
   Random random,
-  _Pair pair,
-  List<_Twin> twins,
+  TwinTaskRepositories pair,
+  List<TwinTaskIds> twins,
 ) async {
   if (twins.isEmpty || random.nextInt(4) == 0) {
-    return <_Twin>[...twins, await _createTwin(random, pair)];
+    return <TwinTaskIds>[...twins, await _createTwin(random, pair)];
   }
-  final _Twin twin = pickOne(random, twins);
-  if (_canRetry(pair.fake, twin.fake) && random.nextBool()) {
+  final TwinTaskIds twin = pickOne(random, twins);
+  if (canRetryLatestRun(pair.fake, twin.fake) && random.nextBool()) {
     await _retryLatest(pair, twin);
   } else {
     await _startOrCancel(pair, twin);
@@ -126,8 +89,8 @@ Future<List<_Twin>> _takeRandomStep(
   return twins;
 }
 
-void _expectSameRuns(_Pair pair, List<_Twin> twins) {
-  for (final _Twin twin in twins) {
+void _expectSameRuns(TwinTaskRepositories pair, List<TwinTaskIds> twins) {
+  for (final TwinTaskIds twin in twins) {
     expect(
       _describeRuns(pair.fake, twin.fake),
       _describeRuns(pair.nodeBacked, twin.node),
@@ -140,15 +103,12 @@ void main() {
     final Random random = seededRandom(68501);
 
     for (int i = 0; i < _sequenceIterations; i += 1) {
-      final _Pair pair = _buildPair();
-      List<_Twin> twins = <_Twin>[];
-      final int stepCount = 1 + random.nextInt(_longestSequence);
-
-      for (int step = 0; step < stepCount; step += 1) {
-        twins = await _takeRandomStep(random, pair, twins);
-        _expectSameRuns(pair, twins);
-      }
-      pair.nodeBacked.dispose();
+      await runRandomTwinSequence(
+        random,
+        longestSequence: _longestSequence,
+        takeStep: _takeRandomStep,
+        expectAgreement: _expectSameRuns,
+      );
     }
   });
 
@@ -156,8 +116,8 @@ void main() {
     final Random random = seededRandom(68502);
 
     for (int i = 0; i < _sequenceIterations; i += 1) {
-      final _Pair pair = _buildPair();
-      final _Twin twin = await _createTwin(random, pair);
+      final TwinTaskRepositories pair = buildTwinTaskRepositories();
+      final TwinTaskIds twin = await _createTwin(random, pair);
       await _startOrCancel(pair, twin);
       await _startOrCancel(pair, twin);
       final int runCountBefore = pair.fake.listRuns(twin.fake).length;
@@ -177,17 +137,17 @@ void main() {
     final Random random = seededRandom(68503);
 
     for (int i = 0; i < _sequenceIterations; i += 1) {
-      final _Pair pair = _buildPair();
+      final TwinTaskRepositories pair = buildTwinTaskRepositories();
       final int taskCount = 1 + random.nextInt(_longestSequence ~/ 4);
-      final List<_Twin> twins = <_Twin>[];
+      final List<TwinTaskIds> twins = <TwinTaskIds>[];
 
       for (int index = 0; index < taskCount; index += 1) {
-        final _Twin twin = await _createTwin(random, pair);
+        final TwinTaskIds twin = await _createTwin(random, pair);
         twins.add(twin);
         await _startOrCancel(pair, twin);
       }
 
-      for (final _Twin twin in twins) {
+      for (final TwinTaskIds twin in twins) {
         expect(pair.fake.listRuns(twin.fake).single.number, 1);
       }
       _expectSameRuns(pair, twins);

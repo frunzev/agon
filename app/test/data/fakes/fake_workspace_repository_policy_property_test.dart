@@ -10,6 +10,7 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/notification_counter.dart';
+import 'support/seeded_workspace_picks.dart';
 import 'support/workspace_inputs.dart';
 
 void main() {
@@ -17,8 +18,8 @@ void main() {
     final Random random = seededRandom(68013);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SeededWorkspaces seeded = seedRandomWorkspaces(random);
-      final Workspace target = pickOne(random, seeded.workspaces);
+      final (:SeededWorkspaces seeded, :Workspace target) =
+          seedAndPickWorkspace(random);
       final ApprovalPolicy policy = pickOne(random, ApprovalPolicy.values);
 
       final Workspace changed = await seeded.repository.changeApprovalPolicy(
@@ -41,8 +42,8 @@ void main() {
     final Random random = seededRandom(68014);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SeededWorkspaces seeded = seedRandomWorkspaces(random);
-      final Workspace target = pickOne(random, seeded.workspaces);
+      final (:SeededWorkspaces seeded, :Workspace target) =
+          seedAndPickWorkspace(random);
       final int changeCount = 1 + random.nextInt(4);
       ApprovalPolicy last = target.approvalPolicy;
 
@@ -85,8 +86,8 @@ void main() {
     final Random random = seededRandom(68016);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SeededWorkspaces seeded = seedRandomWorkspaces(random);
-      final Workspace target = pickOne(random, seeded.workspaces);
+      final (:SeededWorkspaces seeded, :Workspace target) =
+          seedAndPickWorkspace(random);
 
       final Workspace changed = await seeded.repository.changeApprovalPolicy(
         workspaceId: target.id,
@@ -160,11 +161,11 @@ void main() {
     final Random random = seededRandom(68020);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SeededWorkspaces seeded = seedRandomWorkspaces(random);
+      final (:SeededWorkspaces seeded, :Workspace current) =
+          seedAndReadCurrent(random);
       if (seeded.workspaces.length < 2) {
         continue;
       }
-      final Workspace current = seeded.repository.currentWorkspace();
       final Workspace deleted = pickOne(random, seeded.workspaces);
 
       await seeded.repository.deleteWorkspace(deleted.id);

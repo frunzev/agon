@@ -17,6 +17,7 @@ import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 
+import '../../bridge/node/support/peer_relay_choices.dart';
 import '../../bridge/support/host_node_files.dart';
 import '../../bridge/support/local_orchestration_server.dart';
 import '../../support/memory_workspace_choice_store.dart';
@@ -48,7 +49,7 @@ void main() {
         configuration: NodeStartConfiguration(
           dataDirectory: '${workingDirectory.path}/node',
           identityStore: const FileIdentityStore(),
-          peerRelay: PeerRelayChoice.disabled,
+          peerRelay: const DisabledPeerRelay(),
           runner: const NoRunner(),
           appServerPort: appServerPort,
         ),

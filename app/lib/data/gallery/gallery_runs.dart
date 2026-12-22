@@ -79,7 +79,6 @@ final Run galleryRunningRun = Run(
   startedBy: GalleryDeviceIds.airLaptop,
   startedAt: galleryToday(14, 5, 40),
   finishedAt: null,
-  loopRounds: const <LoopRounds>[],
   notes: const <RunNote>[],
 );
 
@@ -143,7 +142,6 @@ final Run galleryFailedRun = Run(
   startedBy: GalleryDeviceIds.airLaptop,
   startedAt: galleryYesterday(18, 20),
   finishedAt: galleryYesterday(18, 31, 14),
-  loopRounds: const <LoopRounds>[],
   notes: const <RunNote>[],
 );
 
@@ -176,7 +174,6 @@ final Run galleryFinishedRun = Run(
   startedBy: GalleryDeviceIds.airLaptop,
   startedAt: galleryYesterday(11, 40),
   finishedAt: galleryYesterday(11, 58),
-  loopRounds: const <LoopRounds>[],
   notes: const <RunNote>[],
 );
 
@@ -222,7 +219,6 @@ final Run galleryNotPushedRun = Run(
   startedBy: GalleryDeviceIds.airLaptop,
   startedAt: galleryTwoDaysAgo(14, 9, 40),
   finishedAt: galleryTwoDaysAgo(14, 25, 10),
-  loopRounds: const <LoopRounds>[],
   notes: const <RunNote>[],
 );
 

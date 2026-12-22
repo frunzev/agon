@@ -184,21 +184,6 @@ void testNodeEnumMappingProperties<
   });
 }
 
-void
-testNodeEnumRoundTripProperty<Choice extends Enum, NodeChoice extends Enum>(
-  NodeEnumMapping<Choice, NodeChoice> mapping,
-  NodeChoice Function(Choice choice) mapToNode,
-) {
-  test('${mapping.testNamePrefix}_round_trip_through_the_node', () {
-    for (final Choice choice in mapping.choices) {
-      expect(mapping.mapFromNode(mapToNode(choice)), same(choice));
-    }
-    for (final NodeChoice nodeChoice in mapping.nodeChoices) {
-      expect(mapToNode(mapping.mapFromNode(nodeChoice)), same(nodeChoice));
-    }
-  });
-}
-
 void testEnumLabelProperties<Choice extends Enum>({
   required String testNamePrefix,
   required List<Choice> choices,

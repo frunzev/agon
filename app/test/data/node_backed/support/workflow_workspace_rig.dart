@@ -1,13 +1,14 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
+    show encodeWorkspaceScope;
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/bridge/node/node_transport.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../../bridge/support/scripted_node_transport.dart';
 import '../../../support/random_inputs.dart';
@@ -53,8 +54,7 @@ void seedWorkflowAvailableOver(
     random,
     workspaceIds,
   );
-  final Object? availabilityJson = mapWorkspaceScopeToNode(availability)
-      .toJson();
+  final Object availabilityJson = encodeWorkspaceScope(availability);
   readSimulatedWorkflowRecord(view)['availability'] = jsonDecode(
     jsonEncode(availabilityJson),
   );

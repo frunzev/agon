@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/idle_workspace_removals.dart';
 import 'support/workspace_world_inputs.dart';
 
 void main() {
@@ -14,23 +15,16 @@ void main() {
     final Random random = seededRandom(72409);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final WorldWithIdle picked = buildWorldWithIdleWorkspace(random);
-      final WorkspaceWorld world = picked.world;
-      final Set<WorkspaceId> remaining = listOtherWorkspaceIds(
-        world,
-        picked.idle.id,
-      );
+      final IdleRemoval removal = await removeIdleWorkspaceContents(random);
 
-      await world.contents.removeContents(
-        deletedWorkspaceId: picked.idle.id,
-        remainingWorkspaceIds: remaining,
-      );
-
-      for (final WorkspaceId workspaceId in remaining) {
-        expect(world.projectRepository.listProjects(workspaceId), <Project>[
-          for (final Project project in world.projects)
-            if (project.workspaceId == workspaceId) project,
-        ]);
+      for (final WorkspaceId workspaceId in removal.remaining) {
+        expect(
+          removal.world.projectRepository.listProjects(workspaceId),
+          <Project>[
+            for (final Project project in removal.world.projects)
+              if (project.workspaceId == workspaceId) project,
+          ],
+        );
       }
     }
   });
@@ -50,15 +44,12 @@ void main() {
     final Random random = seededRandom(72411);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final WorldWithIdle picked = buildWorldWithIdleWorkspace(random);
-      final WorkspaceWorld world = picked.world;
+      final IdleRemoval removal = await removeIdleWorkspaceContents(random);
 
-      await world.contents.removeContents(
-        deletedWorkspaceId: picked.idle.id,
-        remainingWorkspaceIds: listOtherWorkspaceIds(world, picked.idle.id),
+      expect(
+        removal.world.projectRepository.listProjects(removal.picked.idle.id),
+        isEmpty,
       );
-
-      expect(world.projectRepository.listProjects(picked.idle.id), isEmpty);
     }
   });
 

@@ -94,9 +94,6 @@ void main() {
       if (action is SignWorkflowAction) {
         expect(title, isNot(contains(action.workflowId.value)));
       }
-      if (action is ImproveSkillAction) {
-        expect(title, isNot(contains(action.skillId.value)));
-      }
     }
   });
 

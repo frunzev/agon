@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:agent_orchestration/shell/section_link_look.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
@@ -68,11 +69,10 @@ class _BottomTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isCurrent = selection.isSelected;
-    final Color color = isCurrent ? AppColors.action : AppColors.inkMuted;
+    final SectionLinkLook look = SectionLinkLook.forSelection(selection);
 
     return Semantics(
-      selected: isCurrent,
+      selected: look.isCurrent,
       button: true,
       child: InkWell(
         onTap: () => onSelected(section),
@@ -80,7 +80,7 @@ class _BottomTab extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: <Widget>[
-            if (isCurrent)
+            if (look.isCurrent)
               Positioned(
                 top: 0,
                 left: AppSpacing.space3,
@@ -95,17 +95,15 @@ class _BottomTab extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Center(child: AppIcon(section.icon, color: color)),
+                  Center(child: AppIcon(section.icon, color: look.color)),
                   const SizedBox(height: AppSpacing.space1),
                   Text(
                     section.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.caption.copyWith(
-                      color: color,
-                      fontWeight: isCurrent
-                          ? FontWeight.w700
-                          : FontWeight.w400,
+                      color: look.color,
+                      fontWeight: look.fontWeight,
                     ),
                   ),
                 ],

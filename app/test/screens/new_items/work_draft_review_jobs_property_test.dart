@@ -13,6 +13,7 @@ import 'package:agent_orchestration/shell/app_section.dart';
 import '../../support/random_inputs.dart';
 import 'new_item_harness.dart';
 import 'random_drafts.dart';
+import 'support/approved_work_drafts.dart';
 import 'work_draft_form_scene.dart';
 import 'work_draft_support.dart';
 
@@ -20,6 +21,10 @@ const List<DraftKind> _libraryKinds = <DraftKind>[
   DraftKind.skill,
   DraftKind.rule,
 ];
+
+void _expectTitleKept(ApprovedWorkDraft approved) {
+  expect(approved.created.title, approved.work.title);
+}
 
 void main() {
   test('test_open_jobs_property_a_job_draft_returns_below_its_page', () async {
@@ -105,19 +110,9 @@ void main() {
   });
 
   test('test_require_work_property_work_drafts_are_accepted', () async {
-    final Random random = seededRandom(10313);
-    for (int i = 0; i < propertyIterations ~/ 4; i += 1) {
-      final DraftKind kind = pickOne(random, workDraftKinds);
-      final DraftedWork work = randomScheduledWork(random);
-      final ApprovalScene scene = setUpWorkApproval(kind);
-
-      await scene.review.approve(work);
-
-      final Task created = findOnlyNewWork(
-        scene.dependencies,
-        scene.idsBefore,
-      );
-      expect(created.title, work.title);
-    }
+    await checkEachApprovedScheduledWork(
+      seededRandom(10313),
+      _expectTitleKept,
+    );
   });
 }

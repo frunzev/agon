@@ -22,6 +22,7 @@ import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 
 import '../../support/random_inputs.dart';
+import '../support/random_gallery_runners.dart';
 import '../../support/sample_folder_paths.dart';
 
 final ScopeCatalog _catalog = ScopeCatalog(
@@ -243,10 +244,7 @@ void main() {
     final Random random = seededRandom(8506);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Runner> runners = <Runner>[
-        for (final Runner runner in galleryRunners)
-          if (random.nextBool()) runner,
-      ];
+      final List<Runner> runners = pickRandomGalleryRunners(random);
       final int acmeCount = countWorkspaceRunners(
         workspaceId: GalleryWorkspaceIds.acme,
         runners: runners,

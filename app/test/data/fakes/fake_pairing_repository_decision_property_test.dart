@@ -22,7 +22,6 @@ PairingSetup _buildExpiredSetup(Random random) {
   final DateTime expiresAt = now.subtract(overdue);
   final PairingSession expired = PairingSession(
     code: randomText(random),
-    createdAt: expiresAt.subtract(pairingLifetime),
     expiresAt: expiresAt,
     rendezvousProblem: null,
   );

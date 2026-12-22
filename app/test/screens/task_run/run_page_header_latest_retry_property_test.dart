@@ -56,6 +56,22 @@ Future<List<Run>> _prepareStoppedRuns(
   return <Run>[firstRun, ...newerRuns];
 }
 
+typedef _GalleryWithStoppedRuns = ({
+  AppDependencies dependencies,
+  List<Run> stoppedRuns,
+});
+
+Future<_GalleryWithStoppedRuns> _prepareGalleryWithStoppedRuns(
+  Random random,
+) async {
+  final AppDependencies dependencies = buildGalleryDependencies();
+  final List<Run> stoppedRuns = await _prepareStoppedRuns(
+    random,
+    dependencies.taskRepository,
+  );
+  return (dependencies: dependencies, stoppedRuns: stoppedRuns);
+}
+
 void main() {
   testWidgets('test_offer_retry_property_an_older_run_never_offers_retry', (
     WidgetTester tester,
@@ -63,9 +79,8 @@ void main() {
     final Random random = seededRandom(91301);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildGalleryDependencies();
-      final TaskRepository tasks = dependencies.taskRepository;
-      final List<Run> stoppedRuns = await _prepareStoppedRuns(random, tasks);
+      final (:AppDependencies dependencies, :List<Run> stoppedRuns) =
+          await _prepareGalleryWithStoppedRuns(random);
       final List<Run> olderRuns = stoppedRuns.sublist(
         0,
         stoppedRuns.length - 1,
@@ -91,9 +106,8 @@ void main() {
     final Random random = seededRandom(91302);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildGalleryDependencies();
-      final TaskRepository tasks = dependencies.taskRepository;
-      final List<Run> stoppedRuns = await _prepareStoppedRuns(random, tasks);
+      final (:AppDependencies dependencies, :List<Run> stoppedRuns) =
+          await _prepareGalleryWithStoppedRuns(random);
       final Run shownRun = pickOne(random, stoppedRuns);
       final int latestNumber = stoppedRuns.last.number;
 
@@ -114,11 +128,11 @@ void main() {
     final Random random = seededRandom(91303);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildGalleryDependencies();
-      final TaskRepository tasks = dependencies.taskRepository;
-      final List<Run> stoppedRuns = await _prepareStoppedRuns(random, tasks);
+      final (:AppDependencies dependencies, :List<Run> stoppedRuns) =
+          await _prepareGalleryWithStoppedRuns(random);
       final Run shownRun = stoppedRuns.first;
       final TaskId taskId = shownRun.taskId;
+      final TaskRepository tasks = dependencies.taskRepository;
       await openRunPage(
         tester,
         random: random,

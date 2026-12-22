@@ -9,26 +9,22 @@ import 'real_stack.dart';
 import 'runner_device.dart';
 import 'stack_waiting.dart';
 
-Future<RunnerDevice> startPairedRunner(
+Future<node.PairingRequestScreen> startPairingOnNode(
   WidgetTester tester, {
   required RealStack stack,
 }) async {
-  final RunnerDevice runner = await stack.startRunner(
-    tester,
-    deviceName: runnerDeviceName,
-  );
   final node.StartedPairing started = await askNode(
     tester,
     () => stack.channel.execute(const node.StartPairingCommand()),
   );
-  final node.PairingRequestScreen session = started.screen;
-  await askNode(
-    tester,
-    () => runner.joinWithCode(
-      serverAddress: stack.server.address,
-      code: session.displayCode,
-    ),
-  );
+  return started.screen;
+}
+
+Future<void> approvePairingIntoHomeWorkspace(
+  WidgetTester tester, {
+  required RealStack stack,
+  required node.PairingRequestScreen session,
+}) async {
   await askNode(
     tester,
     () => stack.channel.execute(
@@ -37,6 +33,32 @@ Future<RunnerDevice> startPairedRunner(
         workspaceIds: <WorkspaceId>[stack.homeWorkspaceId],
       ),
     ),
+  );
+}
+
+Future<RunnerDevice> startPairedRunner(
+  WidgetTester tester, {
+  required RealStack stack,
+}) async {
+  final RunnerDevice runner = await stack.startRunner(
+    tester,
+    deviceName: runnerDeviceName,
+  );
+  final node.PairingRequestScreen session = await startPairingOnNode(
+    tester,
+    stack: stack,
+  );
+  await askNode(
+    tester,
+    () => runner.joinWithCode(
+      serverAddress: stack.server.address,
+      code: session.displayCode,
+    ),
+  );
+  await approvePairingIntoHomeWorkspace(
+    tester,
+    stack: stack,
+    session: session,
   );
   await waitUntilNodeAgrees(
     tester,

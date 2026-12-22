@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/fakes.dart';
@@ -11,7 +10,6 @@ import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
-import '../../support/widget_harness.dart';
 import '../support/refused_action_properties.dart';
 import 'random_workflow_records.dart';
 import 'unsigned_settlement_repository.dart';
@@ -39,27 +37,24 @@ Future<UnsignedOutcomePage> _openUnsignedOutcomePage(
     stored: stored,
     unsignedSettlements: 1,
   );
-  await tester.pumpWidget(const SizedBox.shrink());
-  final AppNavigation navigation = await pumpApp(
+  final AppNavigation navigation = await openChangeRoute(
     tester,
-    size: Size(
-      randomWidth(random, least: narrowestWidth, most: widestWidth),
-      desktopHeight,
-    ),
-    route: changeWorkflowsRoute,
-    dependencies: replaceRepositories(
-      buildGalleryDependencies(),
-      workflowRepository: shown,
-    ),
+    random: random,
+    workflow: workflow,
+    shown: shown,
   );
-  navigation.openRoute(WorkflowChangeRoute(workflow.id));
-  await pumpFrames(tester);
   return (
     workflow: workflow,
     stored: stored,
     shown: shown,
     navigation: navigation,
   );
+}
+
+Future<void> _settleThenCloseNotice(WidgetTester tester, Random random) async {
+  await tapChangeAction(tester, pickOne(random, _actions));
+  await pumpFrames(tester);
+  await tapButtonLabelled(tester, refusalCloseLabel);
 }
 
 String _describeFailedAction(String action) => '$action did not work';
@@ -99,9 +94,7 @@ void main() {
         random,
       );
 
-      await tapChangeAction(tester, pickOne(random, _actions));
-      await pumpFrames(tester);
-      await tapButtonLabelled(tester, refusalCloseLabel);
+      await _settleThenCloseNotice(tester, random);
 
       expect(find.text(stillUnsignedExplanation), findsNothing);
       for (final String action in _actions) {
@@ -120,9 +113,7 @@ void main() {
         tester,
         random,
       );
-      await tapChangeAction(tester, pickOne(random, _actions));
-      await pumpFrames(tester);
-      await tapButtonLabelled(tester, refusalCloseLabel);
+      await _settleThenCloseNotice(tester, random);
 
       await tapChangeAction(tester, pickOne(random, _actions));
       await pumpFrames(tester);

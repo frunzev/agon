@@ -11,12 +11,12 @@ use crate::identity_store_properties::store_contract::{
     kind_strategy, read_secret_of, read_snapshot,
 };
 use crate::identity_store_properties::store_desk::{
-    STORE_CASE_COUNT, SecretKind, create_case_folder, open_file_desk,
+    FOLDER_ENTRY_NAME, STORE_CASE_COUNT, SecretKind, create_case_folder,
+    open_file_desk,
 };
 use crate::support::test_device::fail;
 
 const HUGE_CREDENTIAL_LENGTH: usize = 1 << 16;
-const FOLDER_ENTRY_NAME: &str = "kept-entry";
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(STORE_CASE_COUNT))]
@@ -68,10 +68,7 @@ proptest! {
         kept_bytes in vec(any::<u8>(), 0..64),
     ) {
         let desk = open_file_desk()?;
-        let folder_in_place = desk.path_of(kind);
-        fs::create_dir(&folder_in_place).map_err(fail)?;
-        let kept_path = folder_in_place.join(FOLDER_ENTRY_NAME);
-        fs::write(&kept_path, &kept_bytes).map_err(fail)?;
+        let kept_path = desk.put_folder_in_place_of(kind, &kept_bytes)?;
 
         let forgotten = forget_secret_of(&desk.store, kind);
 

@@ -1,6 +1,5 @@
 use std::collections::BTreeSet;
 use std::fs;
-use std::os::unix::fs::symlink;
 
 use orchestration_core::identifiers::TaskId;
 use orchestration_hub::held_work::{HeldWork, TaskFolder, list_held_work};
@@ -11,6 +10,9 @@ use proptest::prelude::*;
 use crate::hub_files_and_terminal_properties::held_folders::{
     any_slug, any_task_id, create_held_folders, create_task_folder,
     task_folder_name, to_case_error,
+};
+use crate::hub_files_and_terminal_properties::linked_task_folder::{
+    LinkedTaskFolder, link_task_folder_to_outside,
 };
 
 const REMOVAL_CASES: u32 = 24;
@@ -72,16 +74,12 @@ proptest! {
         slug in any_slug(),
         task_id in any_task_id(),
     ) {
-        let folders = create_held_folders().map_err(to_case_error)?;
-        let outside = create_task_folder(folders.temporary.path(), "outside")
+        let LinkedTaskFolder {
+            folders: _kept_folders,
+            outside,
+            link,
+        } = link_task_folder_to_outside(&slug, task_id)
             .map_err(to_case_error)?;
-        fs::create_dir_all(&folders.roots.worktrees_root)
-            .map_err(to_case_error)?;
-        let link = folders
-            .roots
-            .worktrees_root
-            .join(task_folder_name(&slug, task_id));
-        symlink(&outside, &link).map_err(to_case_error)?;
         let held_work = HeldWork {
             task_folders: vec![TaskFolder { folder: link.clone(), task_id }],
             task_branches: Vec::new(),

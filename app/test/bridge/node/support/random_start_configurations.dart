@@ -5,6 +5,7 @@ import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 
 import '../../../support/random_inputs.dart';
 import '../../support/random_account_json.dart';
+import 'peer_relay_choices.dart';
 
 const String lowercaseHexadecimalDigits = '0123456789abcdef';
 
@@ -52,7 +53,7 @@ NodeStartConfiguration randomStartConfiguration(Random random) {
     dataDirectory: randomDataDirectory(random),
     identityStore: randomIdentityStore(random),
     runner: randomRunnerChoice(random),
-    peerRelay: pickOne(random, PeerRelayChoice.values),
+    peerRelay: pickOne(random, peerRelayChoices),
     appServerPort: randomOptionalPort(random),
   );
 }

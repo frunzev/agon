@@ -10,7 +10,6 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/node_backed/task_node_reads.dart';
 
 import '../../support/memory_workspace_choice_store.dart';
@@ -110,7 +109,7 @@ void main() {
 
       for (final Task task in tasks) {
         final WireRecord wire = rig.node.tasks[task.id.value]!;
-        final Task expected = mapTaskFromNode(node.Task.fromJson(wire));
+        final Task expected = node.decodeTask(wire);
         expect(_describeTask(task), _describeTask(expected));
       }
       closeTaskRepositoryRig(rig);
@@ -178,7 +177,7 @@ void main() {
           );
           for (final Run run in runs) {
             final WireRecord wire = rig.node.runs[run.id.value]!;
-            final Run expected = mapRunFromNode(node.Run.fromJson(wire));
+            final Run expected = node.decodeRun(wire);
             expect(_describeRun(run), _describeRun(expected));
           }
         }

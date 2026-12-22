@@ -28,7 +28,7 @@ final class AccountSummary implements JsonEncodable {
   factory AccountSummary.fromJson(Object? json) {
     final JsonObject fields = decodeObject(json);
     return AccountSummary(
-      device: readField(fields, 'device', Device.fromJson),
+      device: readField(fields, 'device', decodeDevice),
       workspaces: readListField(fields, 'workspaces', Workspace.fromJson),
     );
   }
@@ -39,7 +39,7 @@ final class AccountSummary implements JsonEncodable {
   @override
   JsonObject toJson() {
     return <String, Object?>{
-      'device': device.toJson(),
+      'device': encodeDevice(device),
       'workspaces': encodeList(workspaces),
     };
   }

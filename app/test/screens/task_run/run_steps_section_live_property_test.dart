@@ -9,12 +9,9 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
+import 'support/pumped_run_steps_sections.dart';
 import 'support/random_shown_runs.dart';
 import 'support/run_steps_section_scenes.dart';
-
-double _randomWidth(Random random) {
-  return randomWidth(random, least: narrowestWidth, most: widestWidth);
-}
 
 Set<String> _namesWithRounds(Run run) {
   return <String>{
@@ -39,6 +36,41 @@ SectionInputs _receiveLiveUpdate(Random random, SectionInputs shown) {
   );
 }
 
+typedef _KeptSection = ({Key sectionKey, double width, SectionInputs first});
+
+Future<_KeptSection> _pumpKeptSection(
+  WidgetTester tester,
+  Random random,
+) async {
+  final Key sectionKey = UniqueKey();
+  final double width = randomWidth(
+    random,
+    least: narrowestWidth,
+    most: widestWidth,
+  );
+  final SectionInputs first = randomSectionInputs(random);
+  await pumpScrollableAtWidth(
+    tester,
+    width: width,
+    child: buildSection(first, key: sectionKey),
+  );
+  return (sectionKey: sectionKey, width: width, first: first);
+}
+
+Future<SectionInputs> _pumpLiveUpdate(
+  WidgetTester tester,
+  Random random,
+  _KeptSection kept,
+) async {
+  final SectionInputs updated = _receiveLiveUpdate(random, kept.first);
+  await pumpScrollableAtWidth(
+    tester,
+    width: kept.width,
+    child: buildSection(updated, key: kept.sectionKey),
+  );
+  return updated;
+}
+
 void main() {
   testWidgets(
     'test_run_steps_section_is_showing_earlier_rounds_property_hidden_first',
@@ -46,12 +78,7 @@ void main() {
       final Random random = seededRandom(115301);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final SectionInputs inputs = randomSectionInputs(random);
-        await pumpSection(
-          tester,
-          random: random,
-          section: buildSection(inputs, key: UniqueKey()),
-        );
+        final SectionInputs inputs = await pumpRandomSection(tester, random);
 
         for (final String stepName in _namesWithRounds(inputs.run)) {
           expect(isShowingEarlierRounds(tester, stepName), isFalse);
@@ -67,14 +94,8 @@ void main() {
       final Random random = seededRandom(115302);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final Key sectionKey = UniqueKey();
-        final double width = _randomWidth(random);
-        final SectionInputs first = randomSectionInputs(random);
-        await pumpScrollableAtWidth(
-          tester,
-          width: width,
-          child: buildSection(first, key: sectionKey),
-        );
+        final _KeptSection kept = await _pumpKeptSection(tester, random);
+        final SectionInputs first = kept.first;
         final Set<String> toggled = <String>{
           for (final String stepName in _namesWithRounds(first.run))
             if (random.nextBool()) stepName,
@@ -83,11 +104,10 @@ void main() {
           await tapEarlierRoundsToggle(tester, stepName);
         }
 
-        final SectionInputs updated = _receiveLiveUpdate(random, first);
-        await pumpScrollableAtWidth(
+        final SectionInputs updated = await _pumpLiveUpdate(
           tester,
-          width: width,
-          child: buildSection(updated, key: sectionKey),
+          random,
+          kept,
         );
 
         for (final String stepName in _namesWithRounds(updated.run)) {
@@ -106,23 +126,16 @@ void main() {
       final Random random = seededRandom(115303);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final Key sectionKey = UniqueKey();
-        final double width = _randomWidth(random);
-        final SectionInputs first = randomSectionInputs(random);
-        await pumpScrollableAtWidth(
-          tester,
-          width: width,
-          child: buildSection(first, key: sectionKey),
-        );
+        final _KeptSection kept = await _pumpKeptSection(tester, random);
+        final SectionInputs first = kept.first;
         for (final String stepName in _namesWithRounds(first.run)) {
           await tapEarlierRoundsToggle(tester, stepName);
         }
 
-        final SectionInputs updated = _receiveLiveUpdate(random, first);
-        await pumpScrollableAtWidth(
+        final SectionInputs updated = await _pumpLiveUpdate(
           tester,
-          width: width,
-          child: buildSection(updated, key: sectionKey),
+          random,
+          kept,
         );
 
         final Set<String> gainedRounds = _namesWithRounds(updated.run)

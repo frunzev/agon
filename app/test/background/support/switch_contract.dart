@@ -10,6 +10,10 @@ typedef PresenceCall = Future<void> Function();
 typedef PresenceReader = bool Function();
 typedef SwitchSubjectMaker = SwitchSubject Function(Random random);
 typedef FailingCallMaker = PresenceCall Function(Random random);
+typedef _SubjectCheck = Future<void> Function(
+  Random random,
+  SwitchSubject subject,
+);
 
 const int contractIterations = 30;
 const String _nativeFailureCode = 'refused';
@@ -123,6 +127,68 @@ Future<void> _expectEveryFailureIsStateError({
   }
 }
 
+Future<void> _checkEverySubject({
+  required Random random,
+  required List<SwitchSubjectMaker> subjectMakers,
+  required _SubjectCheck check,
+}) async {
+  for (int i = 0; i < contractIterations; i += 1) {
+    for (final SwitchSubjectMaker makeSubject in subjectMakers) {
+      await check(random, makeSubject(random));
+    }
+  }
+}
+
+Future<void> _expectHistoryMatchesTheModel(
+  Random random,
+  SwitchSubject subject,
+) async {
+  final bool isExpectedOn = await _applyRandomHistory(random, subject);
+  expect(subject.readIsOn(), isExpectedOn);
+
+  await subject.switchOn();
+  expect(subject.readIsOn(), isTrue, reason: subject.implementationName);
+}
+
+Future<void> _expectRepeatedSwitchOnIsSafe(
+  Random random,
+  SwitchSubject subject,
+) async {
+  final int repeatCount = 1 + random.nextInt(_largestRepeatCount);
+  for (int repeat = 0; repeat < repeatCount; repeat += 1) {
+    await subject.switchOn();
+    expect(subject.readIsOn(), isTrue);
+  }
+
+  await subject.switchOff();
+  expect(subject.readIsOn(), isFalse, reason: subject.implementationName);
+}
+
+Future<void> _expectSwitchOffAfterOnLeavesItOff(
+  Random random,
+  SwitchSubject subject,
+) async {
+  await _applyRandomHistory(random, subject);
+  await subject.switchOn();
+
+  await subject.switchOff();
+  expect(subject.readIsOn(), isFalse, reason: subject.implementationName);
+}
+
+Future<void> _expectRepeatedSwitchOffIsSafe(
+  Random random,
+  SwitchSubject subject,
+) async {
+  final int repeatCount = 1 + random.nextInt(_largestRepeatCount);
+  for (int repeat = 0; repeat < repeatCount; repeat += 1) {
+    await subject.switchOff();
+    expect(subject.readIsOn(), isFalse);
+  }
+
+  await subject.switchOn();
+  expect(subject.readIsOn(), isTrue, reason: subject.implementationName);
+}
+
 void testSwitchOnContract({
   required String testPrefix,
   required int seed,
@@ -130,40 +196,19 @@ void testSwitchOnContract({
   required List<FailingCallMaker> failingCallMakers,
 }) {
   test('${testPrefix}_sequences_match_the_model', () async {
-    final Random random = seededRandom(seed);
-
-    for (int i = 0; i < contractIterations; i += 1) {
-      for (final SwitchSubjectMaker makeSubject in subjectMakers) {
-        final SwitchSubject subject = makeSubject(random);
-        final bool isExpectedOn = await _applyRandomHistory(random, subject);
-        expect(subject.readIsOn(), isExpectedOn);
-
-        await subject.switchOn();
-        expect(subject.readIsOn(), isTrue, reason: subject.implementationName);
-      }
-    }
+    await _checkEverySubject(
+      random: seededRandom(seed),
+      subjectMakers: subjectMakers,
+      check: _expectHistoryMatchesTheModel,
+    );
   });
 
   test('${testPrefix}_repeated_calls_are_safe', () async {
-    final Random random = seededRandom(seed + 1);
-
-    for (int i = 0; i < contractIterations; i += 1) {
-      for (final SwitchSubjectMaker makeSubject in subjectMakers) {
-        final SwitchSubject subject = makeSubject(random);
-        final int repeatCount = 1 + random.nextInt(_largestRepeatCount);
-        for (int repeat = 0; repeat < repeatCount; repeat += 1) {
-          await subject.switchOn();
-          expect(subject.readIsOn(), isTrue);
-        }
-
-        await subject.switchOff();
-        expect(
-          subject.readIsOn(),
-          isFalse,
-          reason: subject.implementationName,
-        );
-      }
-    }
+    await _checkEverySubject(
+      random: seededRandom(seed + 1),
+      subjectMakers: subjectMakers,
+      check: _expectRepeatedSwitchOnIsSafe,
+    );
   });
 
   test('${testPrefix}_failures_are_state_errors', () async {
@@ -181,40 +226,19 @@ void testSwitchOffContract({
   required List<FailingCallMaker> failingCallMakers,
 }) {
   test('${testPrefix}_after_switching_on_leaves_it_off', () async {
-    final Random random = seededRandom(seed);
-
-    for (int i = 0; i < contractIterations; i += 1) {
-      for (final SwitchSubjectMaker makeSubject in subjectMakers) {
-        final SwitchSubject subject = makeSubject(random);
-        await _applyRandomHistory(random, subject);
-        await subject.switchOn();
-
-        await subject.switchOff();
-        expect(
-          subject.readIsOn(),
-          isFalse,
-          reason: subject.implementationName,
-        );
-      }
-    }
+    await _checkEverySubject(
+      random: seededRandom(seed),
+      subjectMakers: subjectMakers,
+      check: _expectSwitchOffAfterOnLeavesItOff,
+    );
   });
 
   test('${testPrefix}_never_switched_on_is_safe', () async {
-    final Random random = seededRandom(seed + 1);
-
-    for (int i = 0; i < contractIterations; i += 1) {
-      for (final SwitchSubjectMaker makeSubject in subjectMakers) {
-        final SwitchSubject subject = makeSubject(random);
-        final int repeatCount = 1 + random.nextInt(_largestRepeatCount);
-        for (int repeat = 0; repeat < repeatCount; repeat += 1) {
-          await subject.switchOff();
-          expect(subject.readIsOn(), isFalse);
-        }
-
-        await subject.switchOn();
-        expect(subject.readIsOn(), isTrue, reason: subject.implementationName);
-      }
-    }
+    await _checkEverySubject(
+      random: seededRandom(seed + 1),
+      subjectMakers: subjectMakers,
+      check: _expectRepeatedSwitchOffIsSafe,
+    );
   });
 
   test('${testPrefix}_failures_are_state_errors', () async {

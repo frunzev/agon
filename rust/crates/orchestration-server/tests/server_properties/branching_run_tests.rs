@@ -1,31 +1,21 @@
 use orchestration_core::run::{RunStatus, StepStatus};
-use orchestration_core::workflow::StepKind;
+use orchestration_core::workflow::{StepKind, Workflow};
 use proptest::prelude::*;
 
 use crate::branching_fixtures::{
     branching_workflow, claim_and_finish, claim_step, find_step, read_run,
     start_branching_run,
 };
+use crate::review_loop_workflow::review_loop_workflow;
 use crate::test_client::{TestServer, block_on};
 
 const RUNNER_SLOTS: u32 = 16;
 const OUTCOMES: [&str; 2] = ["approved", "changes"];
 
-fn review_workflow(
-    round_limit: u32,
-) -> orchestration_core::workflow::Workflow {
-    branching_workflow(
-        &[
-            ("draft", StepKind::Agent),
-            ("review", StepKind::Agent),
-            ("ship", StepKind::Agent),
-        ],
-        &[
-            (0, 1, None, None),
-            (1, 2, Some("approved"), None),
-            (1, 0, Some("changes"), Some(round_limit)),
-        ],
-    )
+const REVIEW_STEP: (&str, StepKind) = ("review", StepKind::Agent);
+
+fn review_workflow(round_limit: u32) -> Workflow {
+    review_loop_workflow(REVIEW_STEP, round_limit)
 }
 
 proptest! {

@@ -1,5 +1,6 @@
 import 'package:agent_orchestration/data/models/diff_line.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/wire_named.dart';
 
 sealed class ApprovalAction {
   const ApprovalAction();
@@ -60,32 +61,41 @@ final class SkillChangePreview {
 }
 
 final class ImproveSkillAction extends ApprovalAction {
-  const ImproveSkillAction({
-    required this.skillId,
-    required this.summary,
-    required this.preview,
-  });
+  const ImproveSkillAction({required this.summary, required this.preview});
 
-  final SkillId skillId;
   final String summary;
   final SkillChangePreview? preview;
 }
 
-enum ApprovalPolicy { askBeforeRiskyActions, neverAsk }
+enum ApprovalPolicy implements WireNamed {
+  askBeforeRiskyActions('ask_before_risky_actions'),
+  neverAsk('never_ask');
 
-enum ApprovalDecision { approved, denied }
+  ApprovalPolicy(this.wireName);
+
+  @override
+  final String wireName;
+
+  static ApprovalPolicy decode(Object? json) => decodeWireName(values, json);
+}
+
+enum ApprovalDecision implements WireNamed {
+  approved('approved'),
+  denied('denied');
+
+  ApprovalDecision(this.wireName);
+
+  @override
+  final String wireName;
+
+  static ApprovalDecision decode(Object? json) => decodeWireName(values, json);
+}
 
 final class SignedDecision {
-  SignedDecision({
-    required this.decision,
-    required this.decidedBy,
-    required this.decidedAt,
-    required List<int> signature,
-  }) : signature = List<int>.unmodifiable(signature);
+  SignedDecision({required this.decision, required List<int> signature})
+    : signature = List<int>.unmodifiable(signature);
 
   final ApprovalDecision decision;
-  final DeviceId decidedBy;
-  final DateTime decidedAt;
   final List<int> signature;
 }
 

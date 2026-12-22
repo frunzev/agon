@@ -21,6 +21,18 @@ const Set<String> _nodeDoneFields = <String>{'state', 'draft', 'problems'};
 
 Object? _decodeJsonText(JsonObject json) => jsonDecode(jsonEncode(json));
 
+ItemDraftDone _buildDone(
+  Random random,
+  DraftedItem item,
+  List<String> problems,
+) {
+  return ItemDraftDone(
+    kind: pickKindOfDraftedItem(random, item),
+    draft: item,
+    problems: problems,
+  );
+}
+
 JsonObject _randomDoneJson(Random random) {
   return <String, Object?>{
     'state': _doneState,
@@ -90,7 +102,10 @@ void main() {
         doneStatus.problems,
         orderedEquals(doneJson['problems']! as List<Object?>),
       );
-      expect(doneStatus.draft.toJson(), equals(doneJson['draft']));
+      expect(
+        encodeDraftedItem(doneStatus.draft, doneStatus.kind),
+        equals(doneJson['draft']),
+      );
     }
   });
 
@@ -152,9 +167,10 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<String> problems = randomHostileTexts(random);
 
-      final ItemDraftDone done = ItemDraftDone(
-        draft: randomTypedItemDraft(random),
-        problems: problems,
+      final ItemDraftDone done = _buildDone(
+        random,
+        randomHostileDraftedItem(random),
+        problems,
       );
 
       expectListIgnoresCallerChanges(
@@ -169,9 +185,10 @@ void main() {
     final Random random = seededRandom(51006);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ItemDraftDone done = ItemDraftDone(
-        draft: randomTypedItemDraft(random),
-        problems: randomHostileTexts(random),
+      final ItemDraftDone done = _buildDone(
+        random,
+        randomHostileDraftedItem(random),
+        randomHostileTexts(random),
       );
 
       expectListRefusesChanges(done.problems, randomHostileText(random));
@@ -182,7 +199,7 @@ void main() {
     final Random random = seededRandom(51007);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ItemDraft draft = randomTypedItemDraft(random);
+      final DraftedItem draft = randomHostileDraftedItem(random);
       final String repeatedProblem = randomHostileText(random);
       final List<String> problems = <String>[
         repeatedProblem,
@@ -190,10 +207,7 @@ void main() {
         repeatedProblem,
       ];
 
-      final ItemDraftDone done = ItemDraftDone(
-        draft: draft,
-        problems: problems,
-      );
+      final ItemDraftDone done = _buildDone(random, draft, problems);
 
       expect(done.draft, same(draft));
       expect(done.problems, orderedEquals(problems));
@@ -204,9 +218,10 @@ void main() {
     final Random random = seededRandom(51008);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ItemDraftDone done = ItemDraftDone(
-        draft: randomTypedItemDraft(random),
-        problems: randomHostileTexts(random),
+      final ItemDraftDone done = _buildDone(
+        random,
+        randomHostileDraftedItem(random),
+        randomHostileTexts(random),
       );
 
       final ItemDraftStatus decoded = ItemDraftStatus.fromJson(
@@ -215,7 +230,11 @@ void main() {
 
       final ItemDraftDone decodedDone = decoded as ItemDraftDone;
       expect(decodedDone.problems, orderedEquals(done.problems));
-      expect(decodedDone.draft.toJson(), equals(done.draft.toJson()));
+      expect(decodedDone.kind, same(done.kind));
+      expect(
+        encodeDraftedItem(decodedDone.draft, decodedDone.kind),
+        equals(encodeDraftedItem(done.draft, done.kind)),
+      );
     }
   });
 
@@ -223,16 +242,17 @@ void main() {
     final Random random = seededRandom(51009);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ItemDraftDone done = ItemDraftDone(
-        draft: randomTypedItemDraft(random),
-        problems: randomHostileTexts(random),
+      final ItemDraftDone done = _buildDone(
+        random,
+        randomHostileDraftedItem(random),
+        randomHostileTexts(random),
       );
 
       final JsonObject json = done.toJson();
 
       expect(json.keys.toSet(), equals(_nodeDoneFields));
       expect(json['state'], _doneState);
-      expect(json['draft'], equals(done.draft.toJson()));
+      expect(json['draft'], equals(encodeDraftedItem(done.draft, done.kind)));
       expect(json['problems'], orderedEquals(done.problems));
     }
   });

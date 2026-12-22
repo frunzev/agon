@@ -24,6 +24,33 @@ fn describe_new(
         .map_err(|problem| problem.to_string())
 }
 
+#[derive(Clone, Debug)]
+struct SameKindSecrets {
+    kind: AgentCredentialKind,
+    first_secret: String,
+    second_secret: String,
+}
+
+fn same_kind_secrets_strategy() -> impl Strategy<Value = SameKindSecrets> {
+    let parts = (any_kind(), any_valid_secret(), any_valid_secret());
+    parts.prop_map(|(kind, first_secret, second_secret)| SameKindSecrets {
+        kind,
+        first_secret,
+        second_secret,
+    })
+}
+
+fn build_same_kind_pair(
+    secrets: &SameKindSecrets,
+) -> Result<(AgentCredential, AgentCredential), TestCaseError> {
+    let kind = secrets.kind;
+    let first =
+        AgentCredential::new(kind, &secrets.first_secret).map_err(fail)?;
+    let second =
+        AgentCredential::new(kind, &secrets.second_secret).map_err(fail)?;
+    Ok((first, second))
+}
+
 fn is_shell_variable_character(character: char) -> bool {
     character.is_ascii_uppercase()
         || character.is_ascii_digit()
@@ -200,13 +227,9 @@ proptest! {
 
     #[test]
     fn test_agent_credential_environment_variable_property_ignores_secrets(
-        kind in any_kind(),
-        first_secret in any_valid_secret(),
-        second_secret in any_valid_secret(),
+        secrets in same_kind_secrets_strategy(),
     ) {
-        let first = AgentCredential::new(kind, &first_secret).map_err(fail)?;
-        let second =
-            AgentCredential::new(kind, &second_secret).map_err(fail)?;
+        let (first, second) = build_same_kind_pair(&secrets)?;
 
         prop_assert_eq!(
             first.environment_variable(),
@@ -225,13 +248,9 @@ proptest! {
 
     #[test]
     fn test_agent_credential_fmt_property_is_the_same_for_any_secret(
-        kind in any_kind(),
-        first_secret in any_valid_secret(),
-        second_secret in any_valid_secret(),
+        secrets in same_kind_secrets_strategy(),
     ) {
-        let first = AgentCredential::new(kind, &first_secret).map_err(fail)?;
-        let second =
-            AgentCredential::new(kind, &second_secret).map_err(fail)?;
+        let (first, second) = build_same_kind_pair(&secrets)?;
 
         prop_assert_eq!(format!("{first:?}"), format!("{second:?}"));
         prop_assert_eq!(format!("{first:#?}"), format!("{second:#?}"));

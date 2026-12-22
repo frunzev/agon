@@ -6,11 +6,11 @@ import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/rules/default_protected_patterns.dart';
 
 import '../../support/memory_workspace_choice_store.dart';
 import '../../support/random_inputs.dart';
+import '../fakes/support/missing_workspace_refusals.dart';
 import 'support/simulated_catalog_node.dart';
 
 const Duration _retryInterval = Duration(seconds: 30);
@@ -86,6 +86,65 @@ List<List<String>> _listEveryWorkspacePatterns(
   ];
 }
 
+typedef _ChosenWorkspaceCheck = Future<void> Function(
+  Random random,
+  _LoadedRepository loaded,
+  Workspace chosen,
+);
+
+Future<void> _checkEachChosenWorkspace({
+  required int seed,
+  required _ChosenWorkspaceCheck check,
+}) async {
+  final Random random = seededRandom(seed);
+  final _LoadedRepository loaded = await _loadRepository();
+  final NodeBackedWorkspaceRepository repository = loaded.repository;
+
+  for (int i = 0; i < propertyIterations; i += 1) {
+    final Workspace chosen = pickOne(random, repository.listWorkspaces());
+    await check(random, loaded, chosen);
+  }
+  repository.dispose();
+}
+
+Future<void> _checkSavingMirrorsNodePatterns(
+  Random random,
+  _LoadedRepository loaded,
+  Workspace chosen,
+) async {
+  final NodeBackedWorkspaceRepository repository = loaded.repository;
+  final List<String> patterns = _randomPatterns(random);
+
+  final Workspace saved = await repository.saveProtectedFiles(
+    workspaceId: chosen.id,
+    patterns: patterns,
+  );
+
+  expect(saved.id, chosen.id);
+  expect(saved.protectedFiles, patterns);
+  expect(_readNodePatterns(loaded.simulated, chosen.id), patterns);
+  expect(repository.listWorkspaces().length, _workspaceCount);
+  expect(_findListedWorkspace(repository, chosen.id), same(saved));
+}
+
+Future<void> _checkResettingRestoresNodeDefaults(
+  Random random,
+  _LoadedRepository loaded,
+  Workspace chosen,
+) async {
+  final NodeBackedWorkspaceRepository repository = loaded.repository;
+  await repository.saveProtectedFiles(
+    workspaceId: chosen.id,
+    patterns: _randomPatterns(random),
+  );
+
+  final Workspace reset = await repository.resetProtectedFiles(chosen.id);
+
+  final Workspace listed = _findListedWorkspace(repository, chosen.id);
+  expect(reset.protectedFiles, defaultProtectedPatterns);
+  expect(listed.protectedFiles, defaultProtectedPatterns);
+}
+
 void main() {
   test('test_load_property_reads_every_workspace_patterns', () async {
     final _LoadedRepository loaded = await _loadRepository();
@@ -97,26 +156,10 @@ void main() {
   });
 
   test('test_save_protected_files_property_mirrors_node_patterns', () async {
-    final Random random = seededRandom(9651);
-    final _LoadedRepository loaded = await _loadRepository();
-    final NodeBackedWorkspaceRepository repository = loaded.repository;
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workspace chosen = pickOne(random, repository.listWorkspaces());
-      final List<String> patterns = _randomPatterns(random);
-
-      final Workspace saved = await repository.saveProtectedFiles(
-        workspaceId: chosen.id,
-        patterns: patterns,
-      );
-
-      expect(saved.id, chosen.id);
-      expect(saved.protectedFiles, patterns);
-      expect(_readNodePatterns(loaded.simulated, chosen.id), patterns);
-      expect(repository.listWorkspaces().length, _workspaceCount);
-      expect(_findListedWorkspace(repository, chosen.id), same(saved));
-    }
-    repository.dispose();
+    await _checkEachChosenWorkspace(
+      seed: 9651,
+      check: _checkSavingMirrorsNodePatterns,
+    );
   });
 
   test('test_save_protected_files_property_leaves_others_alone', () async {
@@ -147,24 +190,10 @@ void main() {
   });
 
   test('test_reset_protected_files_property_restores_node_defaults', () async {
-    final Random random = seededRandom(9653);
-    final _LoadedRepository loaded = await _loadRepository();
-    final NodeBackedWorkspaceRepository repository = loaded.repository;
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workspace chosen = pickOne(random, repository.listWorkspaces());
-      await repository.saveProtectedFiles(
-        workspaceId: chosen.id,
-        patterns: _randomPatterns(random),
-      );
-
-      final Workspace reset = await repository.resetProtectedFiles(chosen.id);
-
-      final Workspace listed = _findListedWorkspace(repository, chosen.id);
-      expect(reset.protectedFiles, defaultProtectedPatterns);
-      expect(listed.protectedFiles, defaultProtectedPatterns);
-    }
-    repository.dispose();
+    await _checkEachChosenWorkspace(
+      seed: 9653,
+      check: _checkResettingRestoresNodeDefaults,
+    );
   });
 
   test('test_save_protected_files_property_notifies_once_per_save', () async {
@@ -229,16 +258,10 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final WorkspaceId missing = WorkspaceId('missing-$i');
 
-      await expectLater(
-        repository.saveProtectedFiles(
-          workspaceId: missing,
-          patterns: _randomPatterns(random),
-        ),
-        throwsA(isA<RecordNotFound>()),
-      );
-      await expectLater(
-        repository.resetProtectedFiles(missing),
-        throwsA(isA<RecordNotFound>()),
+      await expectProtectedFilesOfMissingWorkspaceRefused(
+        repository,
+        missing: missing,
+        patterns: _randomPatterns(random),
       );
       expect(repository.listWorkspaces().length, _workspaceCount);
     }

@@ -6,6 +6,8 @@ import 'package:agent_orchestration/screens/files/syntax_highlighting.dart';
 import 'package:agent_orchestration/screens/files/syntax_languages.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/highlighted_line_checks.dart';
+import 'support/highlighted_random_lines.dart';
 import 'syntax_highlighting_inputs.dart';
 
 String _randomLineOrOpeners(Random random) {
@@ -13,10 +15,6 @@ String _randomLineOrOpeners(Random random) {
     return randomHostileCodeLine(random);
   }
   return '"""``\'\'\'';
-}
-
-List<SyntaxKind> _listKinds(List<SyntaxToken> tokens) {
-  return <SyntaxKind>[for (final SyntaxToken token in tokens) token.kind];
 }
 
 void main() {
@@ -50,22 +48,12 @@ void main() {
     final Random random = seededRandom(54913);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SyntaxLanguage language = randomSyntaxLanguage(random);
-      final List<String> lines = <String>[
-        for (int line = 0; line < random.nextInt(8); line += 1)
-          _randomLineOrOpeners(random),
-      ];
-
-      final List<List<SyntaxToken>> highlighted = highlightLines(
-        lines,
-        language,
+      final HighlightedRandomLines highlightedLines = highlightRandomLines(
+        random,
+        _randomLineOrOpeners,
       );
 
-      for (final List<SyntaxToken> tokens in highlighted) {
-        for (final SyntaxToken token in tokens) {
-          expect(token.text, isNotEmpty);
-        }
-      }
+      expectNoEmptyTokens(highlightedLines.highlighted);
     }
   });
 
@@ -82,7 +70,7 @@ void main() {
         '"""',
       ], language);
 
-      expect(_listKinds(highlighted[1]), <SyntaxKind>[SyntaxKind.string]);
+      expect(listTokenKinds(highlighted[1]), <SyntaxKind>[SyntaxKind.string]);
     }
   });
 }

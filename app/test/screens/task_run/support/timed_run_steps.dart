@@ -107,7 +107,6 @@ Run buildTimedRun({required List<RunStep> steps, required RunStatus status}) {
     startedBy: const DeviceId('timed-device'),
     startedAt: timelineStart,
     finishedAt: null,
-    loopRounds: const <LoopRounds>[],
     notes: const <RunNote>[],
   );
 }

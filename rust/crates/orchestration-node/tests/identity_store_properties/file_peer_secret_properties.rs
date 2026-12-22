@@ -1,15 +1,15 @@
 use std::fs;
 
-use orchestration_node::identity_store::{
-    IdentityStore, IdentityStoreError, PEER_SECRET_LENGTH,
-};
+use orchestration_node::identity_store::{IdentityStore, PEER_SECRET_LENGTH};
 use orchestration_security::identity::IDENTITY_SECRET_LENGTH;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::identity_store_properties::store_contract::{
-    fill_every_secret, full_snapshot_strategy, read_snapshot,
+use crate::identity_store_properties::save_and_load_contract::{
+    check_peer_secret_load_is_damaged, check_peer_secret_loads_as,
+    check_peer_secret_round_trip, check_saving_one_secret_keeps_the_others,
 };
+use crate::identity_store_properties::store_contract::full_snapshot_strategy;
 use crate::identity_store_properties::store_desk::{
     STORE_CASE_COUNT, SecretKind, list_file_names, open_file_desk,
     peer_secret_strategy, wrong_length_strategy,
@@ -25,10 +25,7 @@ proptest! {
     ) {
         let desk = open_file_desk()?;
 
-        desk.store.save_peer_secret(&peer_secret).map_err(fail)?;
-
-        let loaded = desk.store.load_peer_secret().map_err(fail)?;
-        prop_assert_eq!(loaded.map(|found| *found), Some(peer_secret));
+        check_peer_secret_round_trip(&desk.store, &peer_secret)?;
     }
 
     #[test]
@@ -52,13 +49,13 @@ proptest! {
         peer_secret in peer_secret_strategy(),
     ) {
         let desk = open_file_desk()?;
-        fill_every_secret(&desk.store, &secrets)?;
 
-        desk.store.save_peer_secret(&peer_secret).map_err(fail)?;
-
-        let expected = secrets
-            .with_secret(SecretKind::PeerSecret, Some(peer_secret.to_vec()));
-        prop_assert_eq!(read_snapshot(&desk.store)?, expected);
+        check_saving_one_secret_keeps_the_others(
+            &desk.store,
+            &secrets,
+            SecretKind::PeerSecret,
+            &peer_secret,
+        )?;
     }
 
     #[test]
@@ -68,9 +65,7 @@ proptest! {
         let desk = open_file_desk()?;
         desk.plant(SecretKind::PeerSecret, &planted)?;
 
-        let loaded = desk.store.load_peer_secret().map_err(fail)?;
-
-        prop_assert_eq!(loaded.map(|found| *found), Some(planted));
+        check_peer_secret_loads_as(&desk.store, &planted)?;
     }
 
     #[test]
@@ -80,11 +75,8 @@ proptest! {
         let desk = open_file_desk()?;
         desk.plant(SecretKind::PeerSecret, &planted)?;
 
-        let loaded = desk.store.load_peer_secret();
+        check_peer_secret_load_is_damaged(&desk.store)?;
 
-        let is_damaged =
-            matches!(loaded, Err(IdentityStoreError::DamagedPeerSecret));
-        prop_assert!(is_damaged);
         let still_stored =
             fs::read(desk.path_of(SecretKind::PeerSecret)).map_err(fail)?;
         prop_assert_eq!(still_stored, planted);

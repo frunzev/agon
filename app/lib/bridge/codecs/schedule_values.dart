@@ -1,102 +1,72 @@
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
+import 'package:agent_orchestration/data/models/schedule.dart';
 
-enum Weekday implements WireNamed {
-  monday('Mon'),
-  tuesday('Tue'),
-  wednesday('Wed'),
-  thursday('Thu'),
-  friday('Fri'),
-  saturday('Sat'),
-  sunday('Sun');
+export 'package:agent_orchestration/data/models/schedule.dart';
 
-  Weekday(this.wireName);
+const String _everyHour = 'hour';
+const String _everyDay = 'day';
+const String _everyWeek = 'week';
 
-  @override
-  final String wireName;
-
-  static Weekday decode(Object? json) => decodeWireName(values, json);
+int _readHourOfDay(JsonObject fields) {
+  final int hour = readField(fields, 'hour', decodeInteger);
+  if (hour < 0 || hour >= Duration.hoursPerDay) {
+    throw FormatException('the node sent an hour outside a day: $hour');
+  }
+  return hour;
 }
 
-final class ScheduleTime implements JsonEncodable {
-  const ScheduleTime({required this.hour, required this.minute});
-
-  factory ScheduleTime.fromJson(Object? json) {
-    final JsonObject fields = decodeObject(json);
-    return ScheduleTime(
-      hour: readField(fields, 'hour', decodeInteger),
-      minute: readField(fields, 'minute', decodeInteger),
-    );
+int _readMinuteOfHour(JsonObject fields) {
+  final int minute = readField(fields, 'minute', decodeInteger);
+  if (minute < 0 || minute >= Duration.minutesPerHour) {
+    throw FormatException('the node sent a minute outside an hour: $minute');
   }
-
-  final int hour;
-  final int minute;
-
-  @override
-  JsonObject toJson() => <String, Object?>{'hour': hour, 'minute': minute};
+  return minute;
 }
 
-sealed class Schedule implements JsonEncodable {
-  const Schedule();
-
-  factory Schedule.fromJson(Object? json) {
-    final JsonObject fields = decodeObject(json);
-    final String every = readField(fields, 'every', decodeText);
-    return switch (every) {
-      EveryHour.every => EveryHour(
-        minute: readField(fields, 'minute', decodeInteger),
-      ),
-      EveryDay.every => EveryDay(
-        at: readField(fields, 'at', ScheduleTime.fromJson),
-      ),
-      EveryWeek.every => EveryWeek(
-        on: readField(fields, 'on', Weekday.decode),
-        at: readField(fields, 'at', ScheduleTime.fromJson),
-      ),
-      _ => throw FormatException('unknown schedule $every'),
-    };
-  }
+ScheduleTime decodeScheduleTime(Object? json) {
+  final JsonObject fields = decodeObject(json);
+  return ScheduleTime(
+    hour: _readHourOfDay(fields),
+    minute: _readMinuteOfHour(fields),
+  );
 }
 
-final class EveryHour extends Schedule {
-  const EveryHour({required this.minute});
-
-  static const String every = 'hour';
-
-  final int minute;
-
-  @override
-  JsonObject toJson() {
-    return <String, Object?>{'every': every, 'minute': minute};
-  }
+JsonObject encodeScheduleTime(ScheduleTime time) {
+  return <String, Object?>{'hour': time.hour, 'minute': time.minute};
 }
 
-final class EveryDay extends Schedule {
-  const EveryDay({required this.at});
+Schedule decodeSchedule(Object? json) {
+  final JsonObject fields = decodeObject(json);
+  final String every = readField(fields, 'every', decodeText);
 
-  static const String every = 'day';
-
-  final ScheduleTime at;
-
-  @override
-  JsonObject toJson() {
-    return <String, Object?>{'every': every, 'at': at.toJson()};
-  }
+  return switch (every) {
+    _everyHour => HourlySchedule(minute: _readMinuteOfHour(fields)),
+    _everyDay => DailySchedule(
+      at: readField(fields, 'at', decodeScheduleTime),
+    ),
+    _everyWeek => WeeklySchedule(
+      on: readField(fields, 'on', Weekday.decode),
+      at: readField(fields, 'at', decodeScheduleTime),
+    ),
+    _ => throw FormatException('unknown schedule $every'),
+  };
 }
 
-final class EveryWeek extends Schedule {
-  const EveryWeek({required this.on, required this.at});
-
-  static const String every = 'week';
-
-  final Weekday on;
-  final ScheduleTime at;
-
-  @override
-  JsonObject toJson() {
-    return <String, Object?>{
-      'every': every,
-      'on': on.wireName,
-      'at': at.toJson(),
-    };
-  }
+JsonObject encodeSchedule(Schedule schedule) {
+  return switch (schedule) {
+    HourlySchedule(:final int minute) => <String, Object?>{
+      'every': _everyHour,
+      'minute': minute,
+    },
+    DailySchedule(:final ScheduleTime at) => <String, Object?>{
+      'every': _everyDay,
+      'at': encodeScheduleTime(at),
+    },
+    WeeklySchedule(:final Weekday on, :final ScheduleTime at) =>
+      <String, Object?>{
+        'every': _everyWeek,
+        'on': on.wireName,
+        'at': encodeScheduleTime(at),
+      },
+  };
 }

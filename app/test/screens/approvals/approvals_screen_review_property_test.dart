@@ -12,6 +12,8 @@ import 'package:agent_orchestration/screens/approvals/approval_text.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/approval_lookup.dart';
+import '../../support/gallery_approval_requests.dart';
 import '../../support/random_inputs.dart';
 import '../support/refused_action_properties.dart';
 import 'support/approvals_screen_scene.dart';

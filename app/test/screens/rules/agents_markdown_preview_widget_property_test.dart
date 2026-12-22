@@ -18,6 +18,25 @@ const String _keptNote =
     "A project's own AGENTS.md is kept. These rules are added on top.";
 const String _emptyAppText = 'No rules apply to app yet.';
 const String _generatedLabel = 'Generated AGENTS.md';
+const String _shownProjectName = 'app';
+
+typedef _ShownPreview = ({List<Rule> rules, List<String> lines});
+
+Future<_ShownPreview> _pumpNearbyRulesForApp(
+  WidgetTester tester,
+  Random random,
+  RuleTitleWhiteSpaceTable table,
+) async {
+  final List<Rule> rules = randomNearbyRules(random, table);
+  await pumpPreviewAtRandomWidth(
+    tester,
+    random,
+    rules: rules,
+    project: buildShownProject(_shownProjectName),
+    workspaceId: shownWorkspaceId,
+  );
+  return (rules: rules, lines: readShownCodeLines(tester));
+}
 
 void main() {
   final RuleTitleWhiteSpaceTable table = readRuleTitleWhiteSpaceTable();
@@ -25,20 +44,16 @@ void main() {
   testWidgets('test_agents_markdown_preview_build_property_matches_an_'
       'independent_model', (WidgetTester tester) async {
     final Random random = seededRandom(107105);
-    final Project project = buildShownProject('app');
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Rule> rules = randomNearbyRules(random, table);
-      await pumpPreviewAtRandomWidth(
+      final _ShownPreview shown = await _pumpNearbyRulesForApp(
         tester,
         random,
-        rules: rules,
-        project: project,
-        workspaceId: shownWorkspaceId,
+        table,
       );
 
       final List<String> expected = modelAgentsMarkdownLines(
-        rules: rules,
+        rules: shown.rules,
         table: table,
         workspaceId: shownWorkspaceId,
       );
@@ -48,7 +63,7 @@ void main() {
       final Matcher codeShown = expected.isEmpty
           ? findsNothing
           : findsOneWidget;
-      expect(readShownCodeLines(tester), expected);
+      expect(shown.lines, expected);
       expect(find.text(_emptyAppText), emptyShown);
       expect(find.bySemanticsLabel(_generatedLabel), codeShown);
     }
@@ -106,36 +121,31 @@ void main() {
   testWidgets('test_agents_markdown_preview_constructor_property_same_'
       'inputs_show_the_same_lines', (WidgetTester tester) async {
     final Random random = seededRandom(107108);
-    final Project project = buildShownProject('app');
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Rule> rules = randomNearbyRules(random, table);
-      await pumpPreviewAtRandomWidth(
+      final _ShownPreview first = await _pumpNearbyRulesForApp(
         tester,
         random,
-        rules: rules,
-        project: project,
-        workspaceId: shownWorkspaceId,
+        table,
       );
-      final List<String> firstLines = readShownCodeLines(tester);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await pumpPreviewAtRandomWidth(
         tester,
         random,
-        rules: rules,
-        project: project,
+        rules: first.rules,
+        project: buildShownProject(_shownProjectName),
         workspaceId: shownWorkspaceId,
       );
 
-      expect(readShownCodeLines(tester), firstLines);
+      expect(readShownCodeLines(tester), first.lines);
     }
   });
 
   testWidgets('test_agents_markdown_preview_constructor_property_honours_'
       'the_given_workspace', (WidgetTester tester) async {
     final Random random = seededRandom(107109);
-    final Project project = buildShownProject('app');
+    final Project project = buildShownProject(_shownProjectName);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final List<Rule> rules = randomNearbyRules(random, table);

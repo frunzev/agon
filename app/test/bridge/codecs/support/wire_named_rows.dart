@@ -14,7 +14,6 @@ import 'package:agent_orchestration/bridge/codecs/task_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workflow_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart';
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart';
-import 'package:agent_orchestration/bridge/node/node_start_configuration.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 
 import '../../support/node_wire_names.dart';
@@ -40,11 +39,6 @@ const List<String> _nodeDraftKinds = <String>[
   'project',
   'skill',
   'rule',
-];
-const List<String> _nodePeerRelayChoices = <String>[
-  'default',
-  'disabled',
-  'custom',
 ];
 
 final class WireNamedRow {
@@ -72,7 +66,7 @@ const List<WireNamedRow> codecWireNamedRows = <WireNamedRow>[
   ),
   WireNamedRow(
     typeName: 'login_state',
-    choices: LoginState.values,
+    choices: LoginTerminalState.values,
     nodeNames: _nodeLoginStates,
   ),
   WireNamedRow(
@@ -212,10 +206,5 @@ const List<WireNamedRow> nodeSettingWireNamedRows = <WireNamedRow>[
     typeName: 'agent_place',
     choices: AgentPlace.values,
     nodeNames: nodeAgentPlaces,
-  ),
-  WireNamedRow(
-    typeName: 'peer_relay_choice',
-    choices: PeerRelayChoice.values,
-    nodeNames: _nodePeerRelayChoices,
   ),
 ];

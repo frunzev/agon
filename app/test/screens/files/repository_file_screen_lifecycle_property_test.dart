@@ -1,20 +1,14 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/screens/files/file_tree_controller.dart';
-import 'package:agent_orchestration/screens/files/file_tree_view.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
 import 'files_screen_pumps.dart';
 import 'files_screen_repositories.dart';
 import 'repository_file_screen_steps.dart';
-
-const int _largestClosingDelay = 6;
-
-void _ignoreChange() {}
+import 'support/files_screen_closing_checks.dart';
+import 'support/unsettled_files_screen_pumps.dart';
 
 void main() {
   testWidgets('test_repository_file_screen_init_state_property_reads_once', (
@@ -24,11 +18,10 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final FilePage page = randomFilePage(random);
-      final ScreenFileRepository files = page.$1.buildFileRepository();
-      await pumpFilesScreen(
+      final ScreenFileRepository files = await pumpFilePageAt(
         tester,
+        page: page,
         size: randomScreenSize(random),
-        screen: buildFilePageScreenFor(page, files),
       );
 
       expect(files.readPaths, <String>[page.$2.path]);
@@ -44,13 +37,10 @@ void main() {
       final FilePage page = randomFilePage(random);
       final ScreenFileRepository files = page.$1.buildFileRepository();
       files.heldOperations.addAll(FileOperation.values);
-      final Size size = randomScreenSize(random);
-      useViewSize(tester, size);
-      await tester.pumpWidget(
-        wrapInApp(
-          buildFilePageScreenFor(page, files),
-          platform: platformMeantByWidth(size.width),
-        ),
+      await pumpFilesScreenUnsettled(
+        tester,
+        size: randomScreenSize(random),
+        screen: buildFilePageScreenFor(page, files),
       );
 
       expect(files.askedOperations.first, FileOperation.read);
@@ -66,11 +56,10 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final FilePage page = randomFilePage(random);
-      final ScreenFileRepository files = page.$1.buildFileRepository();
-      await pumpFilesScreen(
+      final ScreenFileRepository files = await pumpFilePageAt(
         tester,
+        page: page,
         size: randomScreenSize(random),
-        screen: buildFilePageScreenFor(page, files),
       );
       useViewSize(tester, randomScreenSize(random));
       await settleFilesScreen(tester);
@@ -116,12 +105,8 @@ void main() {
         size: randomLargeScreenSize(random),
         screen: buildFilePageScreenFor(page, page.$1.buildFileRepository()),
       );
-      final FileTreeController tree = tester
-          .widget<FileTreeView>(find.byType(FileTreeView))
-          .controller;
-      await closeFilesScreen(tester);
 
-      expect(() => tree.addListener(_ignoreChange), throwsFlutterError);
+      await expectClosingReleasesTheTree(tester);
     }
   });
 
@@ -132,21 +117,12 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final FilePage page = randomFilePage(random);
-      final Size size = randomScreenSize(random);
-      useViewSize(tester, size);
-      await tester.pumpWidget(
-        wrapInApp(
-          buildFilePageScreenFor(page, page.$1.buildFileRepository()),
-          platform: platformMeantByWidth(size.width),
-        ),
-      );
-      final int delay = random.nextInt(_largestClosingDelay);
-      for (int pump = 0; pump < delay; pump += 1) {
-        await tester.pump();
-      }
-      await closeFilesScreen(tester);
 
-      expect(tester.takeException(), isNull);
+      await expectClosingAtRandomMomentIsQuiet(
+        tester,
+        random: random,
+        screen: buildFilePageScreenFor(page, page.$1.buildFileRepository()),
+      );
     }
   });
 }

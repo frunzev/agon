@@ -4,29 +4,17 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/idle_workspace_removals.dart';
+import 'support/world_project_listings.dart';
 import 'support/project_work_inputs.dart';
 import 'support/workspace_inputs.dart';
 import 'support/workspace_world_inputs.dart';
 import 'support/workspace_world_models.dart';
 import 'support/workspace_world_visibility.dart';
-
-List<ProjectId> _listProjectIds(WorkspaceWorld world) {
-  final List<ProjectId> projectIds = <ProjectId>[];
-  for (final Project project in world.projects) {
-    final List<Project> listed = world.projectRepository.listProjects(
-      project.workspaceId,
-    );
-    if (listed.any((Project stored) => stored.id == project.id)) {
-      projectIds.add(project.id);
-    }
-  }
-  return projectIds;
-}
 
 List<WorkflowId> _listWorkflowIds(WorkspaceWorld world) {
   return <WorkflowId>[
@@ -102,7 +90,10 @@ void main() {
         world.contents.refuseRunningWork(workspace);
       }
 
-      expect(_listProjectIds(world), hasLength(workProjectIds.length));
+      expect(
+        listStoredWorldProjectIds(world),
+        hasLength(workProjectIds.length),
+      );
       expect(
         listWorkIds(world.taskRepository),
         hasLength(world.work.tasks.length),
@@ -138,7 +129,7 @@ void main() {
       );
 
       expect(
-        _listProjectIds(world),
+        listStoredWorldProjectIds(world),
         expectProjectsAfterDeleting(world, deleted),
       );
       expect(
@@ -160,31 +151,23 @@ void main() {
     final Random random = seededRandom(72405);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final WorldWithIdle picked = buildWorldWithIdleWorkspace(random);
-      final WorkspaceWorld world = picked.world;
-      final Set<WorkspaceId> remaining = listOtherWorkspaceIds(
-        world,
-        picked.idle.id,
+      final IdleRemoval removal = await removeIdleWorkspaceContents(random);
+      final List<ProjectId> projectsOnce = listStoredWorldProjectIds(
+        removal.world,
       );
-
-      await world.contents.removeContents(
-        deletedWorkspaceId: picked.idle.id,
-        remainingWorkspaceIds: remaining,
-      );
-      final List<ProjectId> projectsOnce = _listProjectIds(world);
-      final List<WorkflowId> workflowsOnce = _listWorkflowIds(world);
+      final List<WorkflowId> workflowsOnce = _listWorkflowIds(removal.world);
       final List<LibraryEntry> skillsOnce = describeSkillEntries(
-        world.skillRepository.listSkills(),
+        removal.world.skillRepository.listSkills(),
       );
-      await world.contents.removeContents(
-        deletedWorkspaceId: picked.idle.id,
-        remainingWorkspaceIds: remaining,
+      await removal.world.contents.removeContents(
+        deletedWorkspaceId: removal.picked.idle.id,
+        remainingWorkspaceIds: removal.remaining,
       );
 
-      expect(_listProjectIds(world), projectsOnce);
-      expect(_listWorkflowIds(world), workflowsOnce);
+      expect(listStoredWorldProjectIds(removal.world), projectsOnce);
+      expect(_listWorkflowIds(removal.world), workflowsOnce);
       expect(
-        describeSkillEntries(world.skillRepository.listSkills()),
+        describeSkillEntries(removal.world.skillRepository.listSkills()),
         skillsOnce,
       );
     }
@@ -204,7 +187,10 @@ void main() {
 
       await unlinked.deleteWorkspace(doomed.id);
 
-      expect(_listProjectIds(world), hasLength(workProjectIds.length));
+      expect(
+        listStoredWorldProjectIds(world),
+        hasLength(workProjectIds.length),
+      );
       expect(
         listWorkIds(world.taskRepository),
         hasLength(world.work.tasks.length),
@@ -228,7 +214,7 @@ void main() {
       await copy.deleteWorkspace(picked.idle.id);
 
       expect(
-        _listProjectIds(world),
+        listStoredWorldProjectIds(world),
         expectProjectsAfterDeleting(world, picked.idle.id),
       );
     }
@@ -249,9 +235,12 @@ void main() {
 
       await copy.deleteWorkspace(picked.idle.id);
 
-      expect(_listProjectIds(replaced), hasLength(workProjectIds.length));
       expect(
-        _listProjectIds(picked.world),
+        listStoredWorldProjectIds(replaced),
+        hasLength(workProjectIds.length),
+      );
+      expect(
+        listStoredWorldProjectIds(picked.world),
         expectProjectsAfterDeleting(picked.world, picked.idle.id),
       );
     }

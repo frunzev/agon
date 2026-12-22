@@ -9,6 +9,7 @@ import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../../support/random_inputs.dart';
 import 'new_workflow_scene.dart';
+import 'support/opened_new_workflow_screens.dart';
 
 void main() {
   test('test_new_workflow_screen_constructor_property_keeps_navigation', () {
@@ -120,13 +121,11 @@ void main() {
     final Random random = seededRandom(1220804);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppNavigation navigation = buildNewWorkflowNavigation();
-      final List<AppRoute> routesBefore = navigation.routes;
-      await pumpNewWorkflowScreen(
+      final OpenedNewWorkflowScreen opened = await openNewWorkflowScreen(
         tester,
         random,
-        NewWorkflowScreen(navigation: navigation),
       );
+      final AppNavigation navigation = opened.navigation;
       await tester.enterText(findWorkflowDescription(), randomText(random));
       if (random.nextBool()) {
         await tester.enterText(
@@ -139,7 +138,7 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
 
       expect(tester.takeException(), isNull);
-      expect(navigation.routes, routesBefore);
+      expect(navigation.routes, opened.routesBefore);
     }
   });
 
@@ -149,18 +148,10 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final AppNavigation navigation = buildNewWorkflowNavigation();
-      await pumpNewWorkflowScreen(
-        tester,
-        random,
-        NewWorkflowScreen(navigation: navigation),
-      );
+      await pumpNewWorkflowScreenFor(tester, random, navigation);
       await tester.enterText(findWorkflowDescription(), 'Words $i');
       await tester.pumpWidget(const SizedBox.shrink());
-      await pumpNewWorkflowScreen(
-        tester,
-        random,
-        NewWorkflowScreen(navigation: navigation),
-      );
+      await pumpNewWorkflowScreenFor(tester, random, navigation);
 
       final TextField field = tester.widget<TextField>(
         findWorkflowDescription(),

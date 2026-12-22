@@ -1,5 +1,4 @@
 use std::fs;
-use std::path::Path;
 use std::thread;
 
 use orchestration_node::identity_store::{IdentityStore, IdentityStoreError};
@@ -11,25 +10,15 @@ use crate::identity_store_properties::store_contract::{
     read_snapshot, save_secret_of, secret_strategy_of, step_strategy,
 };
 use crate::identity_store_properties::store_desk::{
-    STORE_CASE_COUNT, SecretKind, UNFINISHED_FILE_SUFFIX, identity_strategy,
-    list_file_names, open_file_desk,
+    STORE_CASE_COUNT, SecretKind, identity_strategy, list_file_names,
+    open_file_desk,
 };
+use crate::support::case_folders::list_unfinished_file_names;
 use crate::support::test_device::fail;
 
 const LONGEST_STEP_RUN: usize = 12;
 const CONCURRENT_CASE_COUNT: u32 = 6;
 const CONCURRENT_ROUNDS: usize = 40;
-const FOLDER_ENTRY_NAME: &str = "kept-entry";
-
-fn find_unfinished_names(folder: &Path) -> Result<Vec<String>, TestCaseError> {
-    let mut unfinished_names = Vec::new();
-    for name in list_file_names(folder)? {
-        if name.ends_with(UNFINISHED_FILE_SUFFIX) {
-            unfinished_names.push(name);
-        }
-    }
-    Ok(unfinished_names)
-}
 
 fn kind_and_two_secrets_strategy()
 -> impl Strategy<Value = (SecretKind, Vec<u8>, Vec<u8>)> {
@@ -55,7 +44,8 @@ proptest! {
             apply_step(&desk.store, step)?;
         }
 
-        prop_assert!(find_unfinished_names(desk.folder.path())?.is_empty());
+        let unfinished = list_unfinished_file_names(desk.folder.path())?;
+        prop_assert!(unfinished.is_empty());
     }
 
     #[test]
@@ -64,10 +54,7 @@ proptest! {
         kept_bytes in vec(any::<u8>(), 0..64),
     ) {
         let desk = open_file_desk()?;
-        let folder_in_place = desk.path_of(kind);
-        fs::create_dir(&folder_in_place).map_err(fail)?;
-        let kept_path = folder_in_place.join(FOLDER_ENTRY_NAME);
-        fs::write(&kept_path, &kept_bytes).map_err(fail)?;
+        let kept_path = desk.put_folder_in_place_of(kind, &kept_bytes)?;
 
         let saved = save_secret_of(&desk.store, kind, &secret);
 
@@ -187,6 +174,7 @@ proptest! {
         let is_whole = stored.as_ref() == Some(&first_secret)
             || stored.as_ref() == Some(&second_secret);
         prop_assert!(is_whole);
-        prop_assert!(find_unfinished_names(desk.folder.path())?.is_empty());
+        let unfinished = list_unfinished_file_names(desk.folder.path())?;
+        prop_assert!(unfinished.is_empty());
     }
 }

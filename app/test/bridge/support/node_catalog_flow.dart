@@ -6,6 +6,7 @@ import 'package:agent_orchestration/bridge/codecs/catalog_views.dart';
 import 'package:agent_orchestration/bridge/codecs/device_values.dart';
 import 'package:agent_orchestration/bridge/codecs/library_values.dart';
 import 'package:agent_orchestration/bridge/codecs/schedule_values.dart';
+import 'package:agent_orchestration/bridge/codecs/skill_content_values.dart';
 import 'package:agent_orchestration/bridge/codecs/task_values.dart';
 import 'package:agent_orchestration/bridge/codecs/task_views.dart';
 import 'package:agent_orchestration/bridge/codecs/workflow_values.dart';
@@ -20,11 +21,15 @@ import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 
+import 'test_side_node_commands.dart';
+
 const Scope _everywhere = Scope(
   workspaces: AllWorkspaces(),
   projects: AllProjects(),
 );
-const EveryDay _everyNight = EveryDay(at: ScheduleTime(hour: 2, minute: 0));
+final DailySchedule _everyNight = DailySchedule(
+  at: ScheduleTime(hour: 2, minute: 0),
+);
 
 Future<void> expectNodeCatalogFlow({
   required NodeCommandChannel channel,
@@ -95,12 +100,14 @@ Future<void> _expectLibraryListed(
   final Skill skill = await channel.execute(
     CreateSkillCommand(
       workspaceId: workspaceId,
-      skillName: 'code-review',
-      summary: 'Reviews a change.',
-      instructions: 'Read the diff first.',
-      scope: _everywhere,
-      usage: SkillUsage.whenChosen,
-      improvement: SkillImprovement.askMe,
+      content: const SkillContent(
+        skillName: 'code-review',
+        summary: 'Reviews a change.',
+        instructions: 'Read the diff first.',
+        scope: _everywhere,
+        usage: SkillUsage.whenChosen,
+        improvement: SkillImprovement.askMe,
+      ),
     ),
   );
   final List<Rule> rules = await channel.execute(
@@ -163,7 +170,7 @@ TaskArguments _buildTaskArguments(
     projectId: projectId,
     title: title,
     details: 'Keep it small.',
-    doer: const OneAgent(agent: AgentKind.claudeCode),
+    doer: const OneAgentDoer(AgentKind.claudeCode),
     runsOn: const AnyFreeRunner(),
     agentPlace: AgentPlace.localProcess,
     skills: const <SkillId>[],

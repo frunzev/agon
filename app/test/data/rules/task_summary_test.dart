@@ -16,17 +16,19 @@ final RegExp _summaryPartPattern = RegExp(
 );
 
 Task buildTaskWithStatus(int index, TaskStatus status) {
-  return Task(
+  return Task.fromDraft(
     id: TaskId('task-$index'),
-    title: 'Task $index',
-    details: '',
-    projectId: const ProjectId('project'),
-    doer: const OneAgentDoer(AgentKind.codex),
-    runsOn: const AnyFreeRunner(),
-    agentPlace: AgentPlace.localProcess,
-    skills: const <SkillId>[],
-    usesAutomaticSkills: true,
-    approvalPolicy: ApprovalPolicy.askBeforeRiskyActions,
+    draft: TaskDraft(
+      title: 'Task $index',
+      details: '',
+      projectId: const ProjectId('project'),
+      doer: const OneAgentDoer(AgentKind.codex),
+      runsOn: const AnyFreeRunner(),
+      agentPlace: AgentPlace.localProcess,
+      skills: const <SkillId>[],
+      usesAutomaticSkills: true,
+      approvalPolicy: ApprovalPolicy.askBeforeRiskyActions,
+    ),
     schedule: null,
     status: status,
     createdAt: DateTime.utc(2026),

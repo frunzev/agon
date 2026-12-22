@@ -13,8 +13,8 @@ import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/lists/item_action.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/fresh_app_pumps.dart';
 import '../../support/random_inputs.dart';
-import '../../support/widget_harness.dart';
 import 'support/deletion_review_harness.dart';
 
 const String _listText = 'The listed records';
@@ -39,18 +39,10 @@ AppNavigation _randomNavigation(Random random) {
 }
 
 Future<BuildContext> _pumpListPage(WidgetTester tester, Random random) async {
-  final double width = randomWidth(
-    random,
-    least: narrowestWidth,
-    most: widestWidth,
-  );
-  useViewSize(tester, Size(width, desktopHeight));
-  await tester.pumpWidget(const SizedBox.shrink());
-  await tester.pumpWidget(
-    wrapInApp(
-      const Center(child: Text(_listText)),
-      platform: platformMeantByWidth(width),
-    ),
+  await pumpInFreshAppAtRandomWidth(
+    tester,
+    random: random,
+    child: const Center(child: Text(_listText)),
   );
   return tester.element(find.text(_listText));
 }
@@ -61,6 +53,26 @@ final class _DeletionCounter {
   Future<void> deleteRecord() async {
     attempts += 1;
   }
+}
+
+typedef _ChosenDeletion = ({_DeletionCounter counter, DeletionPrompt prompt});
+
+Future<_ChosenDeletion> _chooseRandomDeletionAction(
+  WidgetTester tester,
+  Random random,
+) async {
+  final BuildContext listContext = await _pumpListPage(tester, random);
+  final _DeletionCounter counter = _DeletionCounter();
+  final DeletionPrompt prompt = randomDeletionPrompt(random);
+  final ItemAction action = buildDeletionAction(
+    context: listContext,
+    prompt: prompt,
+    deleteRecord: counter.deleteRecord,
+  );
+
+  action.onSelected();
+  await pumpFrames(tester);
+  return (counter: counter, prompt: prompt);
 }
 
 void main() {
@@ -136,17 +148,8 @@ void main() {
     final Random random = seededRandom(96105);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final BuildContext listContext = await _pumpListPage(tester, random);
-      final _DeletionCounter counter = _DeletionCounter();
-      final DeletionPrompt prompt = randomDeletionPrompt(random);
-      final ItemAction action = buildDeletionAction(
-        context: listContext,
-        prompt: prompt,
-        deleteRecord: counter.deleteRecord,
-      );
-
-      action.onSelected();
-      await pumpFrames(tester);
+      final (:_DeletionCounter counter, :DeletionPrompt prompt) =
+          await _chooseRandomDeletionAction(tester, random);
 
       expect(find.byType(DeleteConfirmationDialog), findsOneWidget);
       expect(find.text(prompt.title), findsOneWidget);
@@ -162,17 +165,9 @@ void main() {
     final Random random = seededRandom(96106);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final BuildContext listContext = await _pumpListPage(tester, random);
-      final _DeletionCounter counter = _DeletionCounter();
-      final DeletionPrompt prompt = randomDeletionPrompt(random);
-      final ItemAction action = buildDeletionAction(
-        context: listContext,
-        prompt: prompt,
-        deleteRecord: counter.deleteRecord,
-      );
+      final (:_DeletionCounter counter, :DeletionPrompt prompt) =
+          await _chooseRandomDeletionAction(tester, random);
 
-      action.onSelected();
-      await pumpFrames(tester);
       await tapAppButton(tester, prompt.deleteLabel);
 
       expect(counter.attempts, 1);

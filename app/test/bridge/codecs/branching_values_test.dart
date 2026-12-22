@@ -32,11 +32,11 @@ void main() {
         <String>['step_kind'],
       );
 
-      final WorkflowAgent agent = WorkflowAgent.fromJson(older);
+      final WorkflowAgent agent = decodeWorkflowAgent(older);
 
       expect(agent.stepKind, StepKind.agent);
       expect(
-        agent.toJson(),
+        encodeWorkflowAgent(agent),
         _withFields(older, <String, Object?>{'step_kind': 'agent'}),
       );
     }
@@ -51,12 +51,12 @@ void main() {
         <String>['condition', 'round_limit'],
       );
 
-      final AgentConnection connection = AgentConnection.fromJson(older);
+      final AgentConnection connection = decodeAgentConnection(older);
 
       expect(connection.condition, isNull);
       expect(connection.roundLimit, isNull);
       expect(
-        connection.toJson(),
+        encodeAgentConnection(connection),
         _withFields(older, <String, Object?>{
           'condition': null,
           'round_limit': null,
@@ -74,13 +74,13 @@ void main() {
         <String>['outcome', 'loop_source', 'earlier_rounds'],
       );
 
-      final RunStep step = RunStep.fromJson(older);
+      final RunStep step = decodeRunStep(older);
 
       expect(step.outcome, isNull);
       expect(step.loopSource, isNull);
       expect(step.earlierRounds, isEmpty);
       expect(
-        step.toJson(),
+        encodeRunStep(step),
         _withFields(older, <String, Object?>{
           'outcome': null,
           'loop_source': null,
@@ -90,25 +90,20 @@ void main() {
     }
   });
 
-  test('test_run_from_json_property_old_json_has_no_loops_or_notes', () {
+  test('test_run_from_json_property_old_json_has_no_notes', () {
     final Random random = seededRandom(9504);
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject older = _withoutFields(randomRunJson(random), <String>[
-        'loop_rounds',
         'notes',
       ]);
 
-      final Run run = Run.fromJson(older);
+      final Run run = decodeRun(older);
 
-      expect(run.loopRounds, isEmpty);
       expect(run.notes, isEmpty);
       expect(
-        run.toJson(),
-        _withFields(older, <String, Object?>{
-          'loop_rounds': <Object?>[],
-          'notes': <Object?>[],
-        }),
+        encodeRun(run),
+        _withFields(older, <String, Object?>{'notes': <Object?>[]}),
       );
     }
   });

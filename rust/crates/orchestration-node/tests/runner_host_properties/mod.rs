@@ -7,6 +7,8 @@ mod host_fact_properties;
 mod host_label_properties;
 mod image_name_properties;
 mod image_probe_properties;
+pub(crate) mod image_probe_samples;
+pub(crate) mod live_chat_messages;
 pub(crate) mod live_link_steps;
 mod live_peer_properties;
 mod live_refusal_properties;

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../../../support/random_character_texts.dart';
 import '../../../support/random_inputs.dart';
 
 const String _nameCharacters = 'abcdefghijklmnopqrstuvwxyz0123456789-_*?[]é';
@@ -47,12 +48,11 @@ String flipAsciiCase(String pattern) {
 }
 
 String randomPatternName(Random random) {
-  final int length = 1 + random.nextInt(_longestName);
-  final StringBuffer name = StringBuffer();
-  for (int i = 0; i < length; i += 1) {
-    name.write(_nameCharacters[random.nextInt(_nameCharacters.length)]);
-  }
-  return name.toString();
+  return randomTextOfCharacters(
+    random,
+    characters: _nameCharacters,
+    longest: _longestName,
+  );
 }
 
 String randomValidPattern(Random random) {

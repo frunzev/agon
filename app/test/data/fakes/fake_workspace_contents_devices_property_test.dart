@@ -9,6 +9,7 @@ import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/idle_workspace_removals.dart';
 import 'support/notification_counter.dart';
 import 'support/workspace_world_inputs.dart';
 
@@ -62,17 +63,13 @@ void main() {
     final Random random = seededRandom(92602);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final WorldWithIdle picked = buildWorldWithIdleWorkspace(random);
-      final WorkspaceWorld world = picked.world;
+      final IdleRemoval removal = await removeIdleWorkspaceContents(random);
 
-      await world.contents.removeContents(
-        deletedWorkspaceId: picked.idle.id,
-        remainingWorkspaceIds: listOtherWorkspaceIds(world, picked.idle.id),
-      );
-
-      final Set<SkillId> kept = await _listSkillIdsEverywhere(world);
-      final Set<SkillId> removed = _storedSkillIds(world).difference(kept);
-      for (final Task task in world.taskRepository.listTasksAndJobs()) {
+      final Set<SkillId> kept = await _listSkillIdsEverywhere(removal.world);
+      final Set<SkillId> removed = _storedSkillIds(removal.world)
+          .difference(kept);
+      for (final Task task
+          in removal.world.taskRepository.listTasksAndJobs()) {
         expect(task.skills.any(removed.contains), isFalse);
       }
     }

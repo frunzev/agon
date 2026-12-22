@@ -4,18 +4,6 @@ import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 
-final class DraftChange implements JsonEncodable {
-  const DraftChange({required this.draft, required this.note});
-
-  final ItemDraft draft;
-  final String note;
-
-  @override
-  JsonObject toJson() {
-    return <String, Object?>{'draft': draft.toJson(), 'note': note};
-  }
-}
-
 final class DraftItemCommand implements NodeCommand<DraftingTaskView> {
   const DraftItemCommand({
     required this.workspaceId,
@@ -29,19 +17,22 @@ final class DraftItemCommand implements NodeCommand<DraftingTaskView> {
   final DraftKind kind;
   final String wish;
   final String? startedFrom;
-  final DraftChange? change;
+  final ItemDraftChange? change;
 
   @override
   String get name => 'draft_item';
 
   @override
   JsonObject get arguments {
+    final ItemDraftChange? requestedChange = change;
     return <String, Object?>{
       'workspace_id': workspaceId.value,
       'kind': kind.wireName,
       'request': wish,
       'started_from': startedFrom,
-      'change': change?.toJson(),
+      'change': requestedChange == null
+          ? null
+          : encodeItemDraftChange(requestedChange, kind),
     };
   }
 

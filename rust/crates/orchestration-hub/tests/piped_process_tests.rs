@@ -1,45 +1,32 @@
+#[path = "shell_support/output_reading.rs"]
+mod output_reading;
+#[path = "shell_support/mod.rs"]
+mod shell_support;
+
 use std::collections::BTreeMap;
 use std::error::Error;
-use std::time::Duration;
 
 use orchestration_hub::command_specification::CommandSpecification;
 use orchestration_hub::piped_process::{PipedProcess, start_piped_process};
-use orchestration_hub::process_supervisor::{
-    ProcessExit, RunningProcess, SupervisorError,
-};
+use orchestration_hub::process_supervisor::{ProcessExit, SupervisorError};
 use proptest::collection::vec;
 use proptest::prelude::*;
 use tokio::runtime::Runtime;
-use tokio::time::timeout;
+
+use crate::output_reading::read_all_lines;
+use crate::shell_support::shell_command;
 
 type TestResult = Result<(), Box<dyn Error>>;
 
-const SHELL: &str = "/bin/sh";
-const OUTPUT_TIMEOUT: Duration = Duration::from_secs(10);
 const ANSWER_EACH_LINE: &str =
     "while IFS= read -r line; do printf 'got %s\\n' \"$line\"; done";
 
-fn shell_command(script: &str) -> CommandSpecification {
-    CommandSpecification {
-        program: SHELL.to_string(),
-        arguments: vec!["-c".to_string(), script.to_string()],
-        environment: BTreeMap::new(),
-        working_directory: None,
-    }
+fn script_command(script: &str) -> CommandSpecification {
+    shell_command(script, &[], BTreeMap::new(), None)
 }
 
 fn failure(problem: &impl ToString) -> TestCaseError {
     TestCaseError::fail(problem.to_string())
-}
-
-async fn read_all_lines(process: &mut RunningProcess) -> Vec<String> {
-    let mut lines = Vec::new();
-    while let Ok(Some(line)) =
-        timeout(OUTPUT_TIMEOUT, process.output_lines.recv()).await
-    {
-        lines.push(line);
-    }
-    lines
 }
 
 #[tokio::test]
@@ -47,7 +34,7 @@ async fn answers_lines_written_to_its_input() -> TestResult {
     let PipedProcess {
         mut process,
         input_lines,
-    } = start_piped_process(&shell_command(ANSWER_EACH_LINE))?;
+    } = start_piped_process(&script_command(ANSWER_EACH_LINE))?;
 
     input_lines.send("first".to_string())?;
     input_lines.send("second".to_string())?;
@@ -66,7 +53,7 @@ async fn reports_lines_printed_to_standard_error() -> TestResult {
     let PipedProcess {
         mut process,
         input_lines,
-    } = start_piped_process(&shell_command(script))?;
+    } = start_piped_process(&script_command(script))?;
 
     drop(input_lines);
     let mut lines = read_all_lines(&mut process).await;
@@ -83,7 +70,7 @@ async fn stops_a_process_that_keeps_waiting_for_input() -> TestResult {
     let PipedProcess {
         mut process,
         input_lines,
-    } = start_piped_process(&shell_command("cat; echo never"))?;
+    } = start_piped_process(&script_command("cat; echo never"))?;
 
     process.stop()?;
     let exit = process.wait_for_exit()?;
@@ -117,7 +104,7 @@ proptest! {
         written_lines in vec("[a-zA-Z0-9 {}\":,._-]{0,60}", 0..8),
     ) {
         let runtime = Runtime::new().map_err(|problem| failure(&problem))?;
-        let started = start_piped_process(&shell_command(ANSWER_EACH_LINE));
+        let started = start_piped_process(&script_command(ANSWER_EACH_LINE));
         let PipedProcess { mut process, input_lines } =
             started.map_err(|problem| failure(&problem))?;
 

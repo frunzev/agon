@@ -54,6 +54,14 @@ fn two_tasks(
     Ok((folders, first, second))
 }
 
+fn forget_first_task(folders: &RunnerFolders) -> CaseResult<()> {
+    let held_work =
+        list_held_work(&roots_of(folders)).map_err(to_case_error)?;
+    let first_id = numbered_task_id(FIRST_TASK).map_err(to_case_error)?;
+    remove_forgotten_tasks(&held_work, &BTreeSet::from([first_id]))
+        .map_err(to_case_error)
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(GIT_CASES))]
 
@@ -210,12 +218,8 @@ proptest! {
         title in any_hostile_title(),
     ) {
         let (folders, first, _second) = two_tasks(&title)?;
-        let held_work =
-            list_held_work(&roots_of(&folders)).map_err(to_case_error)?;
-        let first_id = numbered_task_id(FIRST_TASK).map_err(to_case_error)?;
 
-        remove_forgotten_tasks(&held_work, &BTreeSet::from([first_id]))
-            .map_err(to_case_error)?;
+        forget_first_task(&folders)?;
 
         let clone = &first.repositories[0].cached_clone;
         prop_assert!(!first.task_folder.exists());
@@ -233,12 +237,8 @@ proptest! {
         title in any_hostile_title(),
     ) {
         let (folders, first, second) = two_tasks(&title)?;
-        let held_work =
-            list_held_work(&roots_of(&folders)).map_err(to_case_error)?;
-        let first_id = numbered_task_id(FIRST_TASK).map_err(to_case_error)?;
 
-        remove_forgotten_tasks(&held_work, &BTreeSet::from([first_id]))
-            .map_err(to_case_error)?;
+        forget_first_task(&folders)?;
 
         let clone = &second.repositories[0].cached_clone;
         prop_assert!(branch_exists(clone, &second.branch)?);
@@ -256,12 +256,8 @@ proptest! {
     ) {
         let (folders, first, _second) = two_tasks(&title)?;
         fs::remove_dir_all(&first.task_folder).map_err(to_case_error)?;
-        let held_work =
-            list_held_work(&roots_of(&folders)).map_err(to_case_error)?;
-        let first_id = numbered_task_id(FIRST_TASK).map_err(to_case_error)?;
 
-        remove_forgotten_tasks(&held_work, &BTreeSet::from([first_id]))
-            .map_err(to_case_error)?;
+        forget_first_task(&folders)?;
 
         prop_assert!(!branch_exists(
             &first.repositories[0].cached_clone,

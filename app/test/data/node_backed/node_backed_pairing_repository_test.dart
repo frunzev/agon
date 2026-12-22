@@ -33,7 +33,6 @@ void main() {
 
       final PairingSession session = await repository.startPairing();
       expect(session.code, simulatedDisplayCode);
-      expect(session.createdAt, pairingStart);
       expect(session.expiresAt, pairingStart.add(const Duration(minutes: 5)));
       final int notificationsAfterStart = notifications;
       await waitUntil(() => notifications > notificationsAfterStart + 1);

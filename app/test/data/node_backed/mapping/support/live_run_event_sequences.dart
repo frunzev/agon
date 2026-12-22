@@ -60,7 +60,6 @@ Run freshHeldRun(Random random) {
     startedBy: template.startedBy,
     startedAt: template.startedAt,
     finishedAt: null,
-    loopRounds: template.loopRounds,
     notes: template.notes,
   );
 }

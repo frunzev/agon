@@ -17,6 +17,7 @@ import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import '../../support/sample_scopes.dart';
 import '../support/refused_action_properties.dart';
+import 'support/other_live_devices.dart';
 import 'support/random_devices_page.dart';
 
 const String _pairLabel = 'Pair a device';
@@ -45,7 +46,6 @@ AppDependencies _withPairingSession(
 PairingSession _sessionEndingIn(Random random, DateTime end) {
   return PairingSession(
     code: 'CODE-${random.nextInt(1 << 20)}',
-    createdAt: end.subtract(const Duration(minutes: 5)),
     expiresAt: end,
     rendezvousProblem: null,
   );
@@ -69,18 +69,6 @@ Future<AppNavigation> _pressPair(
   return navigation;
 }
 
-Device? _pickOtherLiveDevice(Random random, AppDependencies dependencies) {
-  final Device thisDevice = dependencies.deviceRepository.currentDevice();
-  final List<Device> others = <Device>[
-    for (final Device device in dependencies.deviceRepository.listDevices())
-      if (!device.revoked && device.id != thisDevice.id) device,
-  ];
-  if (others.isEmpty) {
-    return null;
-  }
-  return pickOne(random, others);
-}
-
 Finder _findInDialog(String text) {
   return find.descendant(
     of: find.byType(RevokeDeviceDialog),
@@ -94,6 +82,89 @@ Future<void> _openRevokeDialog(WidgetTester tester, Device device) async {
   await tester.ensureVisible(revoke);
   await tester.tap(revoke);
   await pumpFrames(tester);
+}
+
+typedef _RevokeDialogCheck = Future<void> Function(
+  WidgetTester tester,
+  AppDependencies dependencies,
+  Device device,
+);
+
+Future<void> _checkEachRevokeDialog(
+  WidgetTester tester, {
+  required int seed,
+  required _RevokeDialogCheck check,
+}) async {
+  final Random random = seededRandom(seed);
+
+  for (int i = 0; i < widgetPropertyIterations; i += 1) {
+    final AppDependencies dependencies = buildRandomDevicesDependencies(
+      random,
+    );
+    await pumpCompactDevicesPage(
+      tester,
+      random: random,
+      dependencies: dependencies,
+    );
+    final Device? device = pickOtherLiveDevice(random, dependencies);
+    if (device == null) {
+      continue;
+    }
+
+    await _openRevokeDialog(tester, device);
+    await check(tester, dependencies, device);
+  }
+}
+
+Future<void> _expectDialogStatesTheDeviceFacts(
+  WidgetTester tester,
+  AppDependencies dependencies,
+  Device device,
+) async {
+  final DateTime now = dependencies.clock.now();
+  final List<Device> devices = dependencies.deviceRepository.listDevices();
+  final String workspaceNames = describeWorkspaceNames(
+    device.workspaces,
+    galleryCatalog,
+  );
+  final List<String> facts = <String>[
+    'Revoke ${device.name}?',
+    device.role.label,
+    describeLastSeen(device.lastSeen, now),
+    describeDevicePairing(device, DeviceNames(devices)),
+    if (workspaceNames.isNotEmpty) workspaceNames,
+  ];
+  for (final String fact in facts) {
+    expect(_findInDialog(fact), findsOneWidget, reason: fact);
+  }
+  await tapButtonLabelled(tester, _keepLabel);
+}
+
+Future<void> _expectKeepingChangesNothing(
+  WidgetTester tester,
+  AppDependencies dependencies,
+  Device device,
+) async {
+  await tapButtonLabelled(tester, _keepLabel);
+
+  final Device kept = dependencies.deviceRepository.findDevice(device.id);
+  expect(kept.revoked, isFalse);
+  expect(find.text(_confirmRevokeLabel), findsNothing);
+  expect(findSectionRow(allDevicesSectionTitle, device.id), findsOneWidget);
+}
+
+Future<void> _expectRevokedDeviceLeavesBothLists(
+  WidgetTester tester,
+  AppDependencies dependencies,
+  Device device,
+) async {
+  await tapButtonLabelled(tester, _confirmRevokeLabel);
+
+  final Device revoked = dependencies.deviceRepository.findDevice(device.id);
+  expect(tester.takeException(), isNull);
+  expect(revoked.revoked, isTrue);
+  expect(findSectionRow(allDevicesSectionTitle, device.id), findsNothing);
+  expect(findSectionRow(workspaceSectionTitle, device.id), findsNothing);
 }
 
 void main() {
@@ -170,105 +241,30 @@ void main() {
   testWidgets('test_review_revoke_property_dialog_states_the_device_facts', (
     WidgetTester tester,
   ) async {
-    final Random random = seededRandom(73404);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildRandomDevicesDependencies(
-        random,
-      );
-      await pumpCompactDevicesPage(
-        tester,
-        random: random,
-        dependencies: dependencies,
-      );
-      final Device? device = _pickOtherLiveDevice(random, dependencies);
-      if (device == null) {
-        continue;
-      }
-
-      await _openRevokeDialog(tester, device);
-
-      final DateTime now = dependencies.clock.now();
-      final List<Device> devices = dependencies.deviceRepository.listDevices();
-      final String workspaceNames = describeWorkspaceNames(
-        device.workspaces,
-        galleryCatalog,
-      );
-      final List<String> facts = <String>[
-        'Revoke ${device.name}?',
-        device.role.label,
-        describeLastSeen(device.lastSeen, now),
-        describeDevicePairing(device, DeviceNames(devices)),
-        if (workspaceNames.isNotEmpty) workspaceNames,
-      ];
-      for (final String fact in facts) {
-        expect(_findInDialog(fact), findsOneWidget, reason: fact);
-      }
-      await tapButtonLabelled(tester, _keepLabel);
-    }
+    await _checkEachRevokeDialog(
+      tester,
+      seed: 73404,
+      check: _expectDialogStatesTheDeviceFacts,
+    );
   });
 
   testWidgets('test_review_revoke_property_keeping_changes_nothing', (
     WidgetTester tester,
   ) async {
-    final Random random = seededRandom(73405);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildRandomDevicesDependencies(
-        random,
-      );
-      await pumpCompactDevicesPage(
-        tester,
-        random: random,
-        dependencies: dependencies,
-      );
-      final Device? device = _pickOtherLiveDevice(random, dependencies);
-      if (device == null) {
-        continue;
-      }
-
-      await _openRevokeDialog(tester, device);
-      await tapButtonLabelled(tester, _keepLabel);
-
-      final Device kept = dependencies.deviceRepository.findDevice(device.id);
-      expect(kept.revoked, isFalse);
-      expect(find.text(_confirmRevokeLabel), findsNothing);
-      expect(
-        findSectionRow(allDevicesSectionTitle, device.id),
-        findsOneWidget,
-      );
-    }
+    await _checkEachRevokeDialog(
+      tester,
+      seed: 73405,
+      check: _expectKeepingChangesNothing,
+    );
   });
 
   testWidgets('test_review_revoke_property_revoked_device_leaves_both_lists', (
     WidgetTester tester,
   ) async {
-    final Random random = seededRandom(73406);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildRandomDevicesDependencies(
-        random,
-      );
-      await pumpCompactDevicesPage(
-        tester,
-        random: random,
-        dependencies: dependencies,
-      );
-      final Device? device = _pickOtherLiveDevice(random, dependencies);
-      if (device == null) {
-        continue;
-      }
-
-      await _openRevokeDialog(tester, device);
-      await tapButtonLabelled(tester, _confirmRevokeLabel);
-
-      final Device revoked = dependencies.deviceRepository.findDevice(
-        device.id,
-      );
-      expect(tester.takeException(), isNull);
-      expect(revoked.revoked, isTrue);
-      expect(findSectionRow(allDevicesSectionTitle, device.id), findsNothing);
-      expect(findSectionRow(workspaceSectionTitle, device.id), findsNothing);
-    }
+    await _checkEachRevokeDialog(
+      tester,
+      seed: 73406,
+      check: _expectRevokedDeviceLeavesBothLists,
+    );
   });
 }

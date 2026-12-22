@@ -21,7 +21,7 @@ const WireFields _runViewFields = WireFields(
 
 RunView _randomLocalRunView(Random random) {
   return RunView(
-    run: Run.fromJson(randomRunJson(random)),
+    run: decodeRun(randomRunJson(random)),
     progress: RunProgress.fromJson(randomRunProgressJson(random)),
     link: pickOne(random, RunnerLink.values),
     linkLostAt: randomOptionalMoment(random),
@@ -67,7 +67,7 @@ void main() {
         addUnknownWireFields(random, json),
       );
 
-      expect(view.run.toJson(), equals(json['run']));
+      expect(encodeRun(view.run), equals(json['run']));
       expect(view.progress.toJson(), equals(json['progress']));
       expect(view.link.wireName, json['link']);
       expectSameMoment(view.linkLostAt, json['link_lost_at']);
@@ -92,7 +92,7 @@ void main() {
 
       final JsonObject encoded = view.toJson();
 
-      expect(encoded['run'], equals(view.run.toJson()));
+      expect(encoded['run'], equals(encodeRun(view.run)));
       expect(encoded['progress'], equals(view.progress.toJson()));
       expect(encoded['link'], view.link.wireName);
       expectOptionalUtcMomentText(encoded['link_lost_at'], view.linkLostAt);

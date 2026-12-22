@@ -85,16 +85,20 @@ bool _isOrdered(List<RepositoryEntry> entries) {
   return true;
 }
 
+FakeFileRepository _buildSourcelessRepository(List<FakeRepositoryFile> files) {
+  return FakeFileRepository(
+    sources: const <String, RepositoryFileSource>{},
+    files: files,
+  );
+}
+
 void main() {
   test('test_list_folder_property_folders_first_then_names', () async {
     final Random random = seededRandom(9501);
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<FakeRepositoryFile> files = _randomFiles(random);
-      final FakeFileRepository repository = FakeFileRepository(
-        sources: const <String, RepositoryFileSource>{},
-        files: files,
-      );
+      final FakeFileRepository repository = _buildSourcelessRepository(files);
 
       for (final FakeRepositoryFile file in files) {
         final int separator = file.path.lastIndexOf('/');
@@ -122,10 +126,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<FakeRepositoryFile> files = _randomFiles(random);
-      final FakeFileRepository repository = FakeFileRepository(
-        sources: const <String, RepositoryFileSource>{},
-        files: files,
-      );
+      final FakeFileRepository repository = _buildSourcelessRepository(files);
       final FakeRepositoryFile chosen = pickOne(random, files);
       final RepositoryFile file = await repository.readFile(
         location: _locationOf(_address),

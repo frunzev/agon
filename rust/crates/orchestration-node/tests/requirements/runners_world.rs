@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use serde_json::json;
 
 use crate::fleet::Fleet;
+use crate::fleet_on_demand::FleetOnDemand;
 use crate::fleet_work::{
     PlannedStep, find_step, release_agent, show_run, start_workflow_task,
     wait_for_step_running_on, wait_for_step_status,
@@ -33,7 +34,7 @@ impl StartedTask {
 
 #[derive(Debug, Default)]
 pub struct RunnersWorld {
-    fleet: Option<Fleet>,
+    fleet: FleetOnDemand,
     planned_steps: BTreeMap<String, Vec<PlannedStepUse>>,
     pub tasks: BTreeMap<String, StartedTask>,
     pub last_task_title: Option<String>,
@@ -49,12 +50,7 @@ pub fn convert_label_to_step_name(label: &str) -> String {
 
 impl RunnersWorld {
     pub fn fleet(&mut self) -> Result<&mut Fleet, String> {
-        if self.fleet.is_none() {
-            self.fleet = Some(Fleet::start()?);
-        }
-        self.fleet
-            .as_mut()
-            .ok_or_else(|| "the fleet is missing".into())
+        self.fleet.get_or_start(Fleet::start)
     }
 
     pub fn start_observing(&mut self) {
@@ -165,7 +161,7 @@ impl RunnersWorld {
         let device_id = self.device_id_of(runner_name)?;
         for (title, task) in &self.tasks {
             let run = show_run(
-                self.fleet.as_ref().ok_or("no fleet")?,
+                self.fleet.started().ok_or("no fleet")?,
                 &task.run_id,
             )?;
             for step in &task.steps {
@@ -223,7 +219,7 @@ impl RunnersWorld {
         title: &str,
     ) -> Result<PlannedStep, String> {
         let task = self.task(title)?;
-        let fleet = self.fleet.as_ref().ok_or("no fleet")?;
+        let fleet = self.fleet.started().ok_or("no fleet")?;
         let run = show_run(fleet, &task.run_id)?;
         for step in &task.steps {
             let shown = find_step(&run, &step.name);

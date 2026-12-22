@@ -72,13 +72,13 @@ void main() {
     final Random random = seededRandom(902);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FakePairingRepository repository = PairingFixture(
-        Duration(minutes: random.nextInt(60)),
-      ).pairingRepository;
+      final Duration elapsed = Duration(minutes: random.nextInt(60));
+      final FakePairingRepository repository = PairingFixture(elapsed)
+          .pairingRepository;
       final PairingSession session = await repository.startPairing();
 
       expect(
-        session.expiresAt.difference(session.createdAt),
+        session.expiresAt.difference(galleryNow.add(elapsed)),
         const Duration(minutes: 5),
       );
       expect(repository.findPendingRequest(), isNull);

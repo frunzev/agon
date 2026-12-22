@@ -28,6 +28,13 @@ final class PlannedRefusal {
 }
 
 ExplainedRefusal randomExplainedRefusal(Random random) {
+  return randomExplainedRefusalAbout(random, recordKind: _recordKind);
+}
+
+ExplainedRefusal randomExplainedRefusalAbout(
+  Random random, {
+  required String recordKind,
+}) {
   final String reason = randomRefusalReason(random);
   final RandomRefusal serverRefusal = randomRefusalWithReason(random, reason);
   final List<ExplainedRefusal> refusals = <ExplainedRefusal>[
@@ -37,8 +44,8 @@ ExplainedRefusal randomExplainedRefusal(Random random) {
       explanation: reason,
     ),
     (
-      problem: RecordNotFound(kind: _recordKind, identifier: reason),
-      explanation: 'No $_recordKind with id $reason',
+      problem: RecordNotFound(kind: recordKind, identifier: reason),
+      explanation: 'No $recordKind with id $reason',
     ),
   ];
   return pickOne(random, refusals);

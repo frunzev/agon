@@ -17,6 +17,32 @@ fn every_position(sample_keys: &SampleKeys) -> Vec<usize> {
     (0..sample_keys.keys.len()).collect()
 }
 
+fn build_full_keyring(
+    key_count: usize,
+) -> Result<(SampleKeys, WorkspaceKeyring), TestCaseError> {
+    let sample_keys = generate_sample_keys(key_count).map_err(fail)?;
+    let positions = every_position(&sample_keys);
+    let keyring = build_keyring(&sample_keys, &positions).map_err(fail)?;
+    Ok((sample_keys, keyring))
+}
+
+pub fn check_keyring_holds_every_key(
+    keyring: &WorkspaceKeyring,
+    sample_keys: &SampleKeys,
+    text: &str,
+) -> Result<(), TestCaseError> {
+    for (workspace_id, key) in
+        sample_keys.workspace_ids.iter().zip(&sample_keys.keys)
+    {
+        let kept_key = keyring.key_for(*workspace_id).map_err(fail)?;
+        prop_assert_eq!(kept_key.to_bytes(), key.to_bytes());
+        let sealed_text = seal_text(key, text).map_err(fail)?;
+        let opened_text = keyring.open_text(&sealed_text).map_err(fail)?;
+        prop_assert_eq!(opened_text.as_str(), text);
+    }
+    Ok(())
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(SEALING_CASES))]
 
@@ -25,19 +51,9 @@ proptest! {
         key_count in 1..MOST_SAMPLE_KEYS,
         text in hostile_text_strategy(),
     ) {
-        let sample_keys = generate_sample_keys(key_count).map_err(fail)?;
-        let positions = every_position(&sample_keys);
-        let keyring = build_keyring(&sample_keys, &positions).map_err(fail)?;
+        let (sample_keys, keyring) = build_full_keyring(key_count)?;
 
-        for (workspace_id, key) in
-            sample_keys.workspace_ids.iter().zip(&sample_keys.keys)
-        {
-            let kept_key = keyring.key_for(*workspace_id).map_err(fail)?;
-            prop_assert_eq!(kept_key.to_bytes(), key.to_bytes());
-            let sealed_text = seal_text(key, &text).map_err(fail)?;
-            let opened_text = keyring.open_text(&sealed_text).map_err(fail)?;
-            prop_assert_eq!(&opened_text, &text);
-        }
+        check_keyring_holds_every_key(&keyring, &sample_keys, &text)?;
     }
 
     #[test]
@@ -82,9 +98,7 @@ proptest! {
         chosen in any::<Index>(),
         text in hostile_text_strategy(),
     ) {
-        let sample_keys = generate_sample_keys(key_count).map_err(fail)?;
-        let positions = every_position(&sample_keys);
-        let keyring = build_keyring(&sample_keys, &positions).map_err(fail)?;
+        let (sample_keys, keyring) = build_full_keyring(key_count)?;
         let workspace_id = sample_keys.workspace_ids[chosen.index(key_count)];
 
         let workspace_key = keyring.key_for(workspace_id).map_err(fail)?;

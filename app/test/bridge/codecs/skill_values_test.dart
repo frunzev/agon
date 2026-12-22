@@ -8,6 +8,7 @@ import 'package:agent_orchestration/bridge/codecs/library_values.dart';
 import 'package:agent_orchestration/bridge/codecs/skill_change_values.dart';
 
 import '../../support/random_inputs.dart';
+import '../support/library_wire_encoders.dart';
 import '../support/random_catalog_json.dart';
 
 const String _skillSummary = 'Build, sign and upload the iOS app';
@@ -40,7 +41,7 @@ const String _backendSkillText =
 
 void main() {
   test('test_skill_from_json_property_reads_backend_history_in_order', () {
-    final Skill skill = Skill.fromJson(jsonDecode(_backendSkillText));
+    final Skill skill = decodeSkill(jsonDecode(_backendSkillText));
 
     expect(skill.improvement, SkillImprovement.askMe);
     expect(skill.history.length, 3);
@@ -55,7 +56,7 @@ void main() {
     expect(approved, isA<ApprovedAgentRun>());
     expect(skill.history.last.savedAt, DateTime.utc(2026, 10, 29, 12));
     expect(skill.history.last.replacedInstructions, 'Build it.\nShip it.');
-    expect(jsonEncode(skill.toJson()), _backendSkillText);
+    expect(jsonEncode(encodeSkill(skill)), _backendSkillText);
   });
 
   test('test_skill_from_json_property_missing_history_reads_as_none', () {
@@ -65,10 +66,10 @@ void main() {
       final JsonObject older = randomSkillJson(random);
       older.remove('history');
 
-      final Skill skill = Skill.fromJson(older);
+      final Skill skill = decodeSkill(older);
 
       expect(skill.history, isEmpty);
-      expect(skill.toJson()['history'], isEmpty);
+      expect(encodeSkill(skill)['history'], isEmpty);
     }
   });
 
@@ -79,7 +80,7 @@ void main() {
       final JsonObject broken = randomSkillJson(random);
       broken.remove('improvement');
 
-      expect(() => Skill.fromJson(broken), throwsFormatException);
+      expect(() => decodeSkill(broken), throwsFormatException);
     }
   });
 
@@ -95,11 +96,11 @@ void main() {
         ]);
 
         expect(
-          () => SkillChangeOrigin.fromJson(<String, Object?>{'kind': kind}),
+          () => decodeSkillChangeOrigin(<String, Object?>{'kind': kind}),
           throwsFormatException,
         );
         expect(
-          () => SkillChangeOrigin.fromJson(<String, Object?>{
+          () => decodeSkillChangeOrigin(<String, Object?>{
             'kind': '${randomText(random)}?',
           }),
           throwsFormatException,

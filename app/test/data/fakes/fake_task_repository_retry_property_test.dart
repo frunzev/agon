@@ -10,6 +10,7 @@ import 'package:agent_orchestration/data/rules/run_step_progress.dart';
 import '../../support/random_inputs.dart';
 import 'support/notification_counter.dart';
 import 'support/refusals.dart';
+import 'support/retryable_runs.dart';
 import 'support/task_inputs.dart';
 import 'support/task_rigs.dart';
 
@@ -20,40 +21,42 @@ const Set<RunStatus> _notRetryableStatuses = <RunStatus>{
   RunStatus.done,
 };
 
+Future<void> _expectRetryRefusedUnchanged(TaskRig rig, Run run) async {
+  final List<String> before = describeTaskRepository(rig.repository);
+
+  final bool wasRefused = await isRefused(
+    () => rig.repository.retryRun(run.id),
+    isRefusal: refusesWithStateError,
+  );
+
+  expect(wasRefused, isTrue);
+  expect(describeTaskRepository(rig.repository), before);
+}
+
 void main() {
   test('test_retry_run_property_keeps_done_steps_and_runs_again', () async {
     final Random random = seededRandom(66907);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskRig rig = buildTaskRig(randomTaskSeed(random));
-      final List<Run> stopped = <Run>[
-        for (final Run run in listRunsWithStatus(
-          rig.repository,
-          stoppedRunStatuses,
-        ))
-          if (!rig.repository.listRuns(run.taskId).any(isRunActive) &&
-              rig.repository.listRuns(run.taskId).first.id == run.id)
-            run,
-      ];
-      if (stopped.isEmpty) {
+      final RetryableRun? pick = pickRetryableRunOnRandomRig(random);
+      if (pick == null) {
         continue;
       }
-      final Run before = pickOne(random, stopped);
       final NotificationCounter counter = NotificationCounter();
-      rig.repository.addListener(counter.record);
+      pick.rig.repository.addListener(counter.record);
 
-      final Run retried = await rig.repository.retryRun(before.id);
+      final Run retried = await pick.rig.repository.retryRun(pick.stopped.id);
 
       expect(retried.status, deriveRunStatus(retried.steps));
       expect(isRunActive(retried), isTrue);
-      expect(retried.worktreeBranch, before.worktreeBranch);
-      expect(retried.steps.length, before.steps.length);
-      for (int index = 0; index < before.steps.length; index += 1) {
-        if (before.steps[index].status == StepStatus.done) {
+      expect(retried.worktreeBranch, pick.stopped.worktreeBranch);
+      expect(retried.steps.length, pick.stopped.steps.length);
+      for (int index = 0; index < pick.stopped.steps.length; index += 1) {
+        if (pick.stopped.steps[index].status == StepStatus.done) {
           expect(retried.steps[index].status, StepStatus.done);
         }
       }
-      final Task task = rig.repository.findTask(before.taskId);
+      final Task task = pick.rig.repository.findTask(pick.stopped.taskId);
       expect(task.status, TaskStatus.running);
       expect(counter.count, 1);
     }
@@ -72,15 +75,8 @@ void main() {
         continue;
       }
       final Run run = pickOne(random, others);
-      final List<String> before = describeTaskRepository(rig.repository);
 
-      final bool wasRefused = await isRefused(
-        () => rig.repository.retryRun(run.id),
-        isRefusal: refusesWithStateError,
-      );
-
-      expect(wasRefused, isTrue);
-      expect(describeTaskRepository(rig.repository), before);
+      await _expectRetryRefusedUnchanged(rig, run);
     }
   });
 
@@ -100,15 +96,8 @@ void main() {
         continue;
       }
       final Run run = pickOne(random, stoppedBesideActive);
-      final List<String> before = describeTaskRepository(rig.repository);
 
-      final bool wasRefused = await isRefused(
-        () => rig.repository.retryRun(run.id),
-        isRefusal: refusesWithStateError,
-      );
-
-      expect(wasRefused, isTrue);
-      expect(describeTaskRepository(rig.repository), before);
+      await _expectRetryRefusedUnchanged(rig, run);
       final int activeCount = rig.repository
           .listRuns(run.taskId)
           .where(isRunActive)

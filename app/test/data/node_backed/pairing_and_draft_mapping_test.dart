@@ -22,7 +22,7 @@ import '../../support/random_inputs.dart';
 List<node.Run> _randomRuns(Random random) {
   return <node.Run>[
     for (final Object? json in randomListOf(random, randomRunJson))
-      node.Run.fromJson(json),
+      node.decodeRun(json),
   ];
 }
 
@@ -44,7 +44,6 @@ void main() {
       );
       expect(session.code, screen.displayCode);
       expect(session.expiresAt, screen.expiresAt);
-      expect(session.createdAt, screen.startedAt);
     }
   });
 
@@ -60,7 +59,7 @@ void main() {
         codeUsed: codeUsed,
       );
       expect(request.deviceName, joining.name);
-      expect(mapDeviceRoleToNode(request.role), joining.role);
+      expect(request.role, joining.role);
       expect(request.keyKind.name, joining.keyKind.name);
       expect(request.fingerprintWords, joining.fingerprintWords);
       expect(request.codeUsed, codeUsed);
@@ -84,7 +83,7 @@ void main() {
         approverName: approverName,
       );
       expect(outcome.deviceName, account.device.name);
-      expect(mapDeviceRoleToNode(outcome.role), account.device.role);
+      expect(outcome.role, account.device.role);
       expect(outcome.workspaceNames, <String>[
         for (final node.Workspace workspace in account.workspaces)
           workspace.name,

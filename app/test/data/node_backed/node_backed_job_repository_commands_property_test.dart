@@ -2,10 +2,11 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:agent_orchestration/bridge/codecs/schedule_values.dart'
+    show encodeSchedule;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/rules/schedule_rules.dart';
@@ -41,8 +42,7 @@ void main() {
       final JobFixture fixture = buildJobFixture(moment);
       final String jobId = fixture.node.addTaskFromElsewhere(random);
       final Schedule utcSchedule = randomJobSchedule(random);
-      fixture.node.tasks[jobId]!['schedule'] = mapScheduleToNode(utcSchedule)
-          .toJson();
+      fixture.node.tasks[jobId]!['schedule'] = encodeSchedule(utcSchedule);
 
       await fixture.repository.load();
 

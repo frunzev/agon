@@ -11,7 +11,7 @@ import 'package:agent_orchestration/bridge/codecs/workspace_values.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/node_json_primitives.dart';
-import '../support/random_catalog_json.dart';
+import '../support/random_json_lists.dart';
 
 const List<List<WireNamed>> _wireNameFamilies = <List<WireNamed>>[
   SkillUsage.values,
@@ -45,14 +45,28 @@ List<String> _alteredWireNames(String wireName) {
   ];
 }
 
+Object? _randomNonTextElement(Random random) {
+  return pickOne(random, <Object?>[null, 7, true]);
+}
+
+final class _NumberEncodingLog {
+  final List<int> encodedNumbers = <int>[];
+
+  String encodeNumber(int number) {
+    encodedNumbers.add(number);
+    return '$number';
+  }
+}
+
 void main() {
   test('test_decode_list_property_one_bad_element_rejects_the_list', () {
     final Random random = seededRandom(5131);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Object?> texts = List<Object?>.of(randomTexts(random));
-      final int badIndex = random.nextInt(texts.length + 1);
-      texts.insert(badIndex, pickOne(random, <Object?>[null, 7, true]));
+      final List<Object?> texts = randomTextsWithOneBadElement(
+        random,
+        randomBadElement: _randomNonTextElement,
+      );
 
       expect(() => decodeList(texts, decodeText), throwsFormatException);
     }
@@ -79,20 +93,13 @@ void main() {
     final Random random = seededRandom(5133);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Object?> workspacesJson = randomListOf(
-        random,
-        randomWorkspaceJson,
-      );
-      final List<Workspace> workspaces = decodeList(
-        workspacesJson,
-        Workspace.fromJson,
-      );
+      final DecodedWorkspaceList decoded = decodeRandomWorkspaceList(random);
       final List<String> encodings = <String>[];
-      for (final Workspace workspace in workspaces) {
+      for (final Workspace workspace in decoded.workspaces) {
         encodings.add(jsonEncode(workspace.toJson()));
       }
 
-      final String encodedText = jsonEncode(encodeList(workspaces));
+      final String encodedText = jsonEncode(encodeList(decoded.workspaces));
 
       expect(encodedText, '[${encodings.join(',')}]');
     }
@@ -115,6 +122,30 @@ void main() {
 
       expect(encoded, equals(numbers));
       expect(encodingLog, equals(numbers));
+    }
+  });
+
+  test('test_encode_each_property_encodes_every_value_once_in_order', () {
+    final Random random = seededRandom(5136);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final List<int> numbers = <int>[];
+      final int count = random.nextInt(propertyIterations);
+      for (int index = 0; index < count; index += 1) {
+        numbers.add(random.nextInt(propertyIterations));
+      }
+      final _NumberEncodingLog encodingLog = _NumberEncodingLog();
+
+      final List<Object?> encoded = encodeEach<int>(
+        numbers,
+        encodingLog.encodeNumber,
+      );
+
+      final List<String> expectedTexts = <String>[
+        for (final int number in numbers) '$number',
+      ];
+      expect(encoded, equals(expectedTexts));
+      expect(encodingLog.encodedNumbers, equals(numbers));
     }
   });
 

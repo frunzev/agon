@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::fs;
 
 use orchestration_hub::branch_names::TASK_BRANCH_PREFIX;
@@ -6,7 +6,10 @@ use proptest::prelude::*;
 
 use crate::protection_and_paths_properties::hook_running::to_case_error;
 use crate::protection_and_paths_properties::repository_copies::{
-    CaseResult, MAIN_BRANCH, RepositoryCopy, create_repository, list_branches,
+    CaseResult, MAIN_BRANCH, RepositoryCopy, list_branches,
+};
+use crate::unreadable_file_name_properties::marked_repository::{
+    MARKER_FILE, create_marked_repository,
 };
 use crate::unreadable_file_name_properties::raw_trees::{
     RAW_TREE_CASES, any_unreadable_names,
@@ -15,7 +18,6 @@ use crate::unreadable_file_name_properties::raw_trees::{
 const PACKED_REFERENCES_FILE: &str = ".git/packed-refs";
 const LOCAL_REFERENCE_PREFIX: &[u8] = b"refs/heads/";
 const REMOTE_REFERENCE_PREFIX: &[u8] = b"refs/remotes/origin/";
-const MARKER_FILE: &str = "marker.txt";
 const REPLACEMENT_CHARACTER: char = '\u{FFFD}';
 
 fn any_branch_names() -> impl Strategy<Value = BTreeSet<String>> {
@@ -26,18 +28,6 @@ fn any_branch_names() -> impl Strategy<Value = BTreeSet<String>> {
         prop_oneof![plain.boxed(), task.boxed()],
         0..4,
     )
-}
-
-fn start_repository(
-    names: &BTreeSet<String>,
-) -> CaseResult<(RepositoryCopy, String)> {
-    let copy = create_repository()?;
-    let marker = BTreeMap::from([(MARKER_FILE.to_owned(), b"m".to_vec())]);
-    let commit = copy.commit_tree(&marker)?;
-    for name in names {
-        copy.git(&["branch", "--force", name, &commit])?;
-    }
-    Ok((copy, commit))
 }
 
 fn pack_unreadable_references(
@@ -74,7 +64,7 @@ proptest! {
         names in any_branch_names(),
         unreadable in any_unreadable_names(),
     ) {
-        let (copy, commit) = start_repository(&names)?;
+        let (copy, commit) = create_marked_repository(&names)?;
         let before = list_branches(&copy.open_reader()?)?;
 
         pack_unreadable_references(&copy, &commit, &unreadable)?;
@@ -88,7 +78,7 @@ proptest! {
         names in any_branch_names(),
         unreadable in any_unreadable_names(),
     ) {
-        let (copy, commit) = start_repository(&names)?;
+        let (copy, commit) = create_marked_repository(&names)?;
         pack_unreadable_references(&copy, &commit, &unreadable)?;
         let reader = copy.open_reader()?;
 
@@ -111,7 +101,7 @@ proptest! {
     ) {
         let shown_branch = format!("{stem}{REPLACEMENT_CHARACTER}");
         let names = BTreeSet::from([shown_branch.clone()]);
-        let (copy, commit) = start_repository(&names)?;
+        let (copy, commit) = create_marked_repository(&names)?;
         let mut twin = stem.into_bytes();
         twin.push(invalid_byte);
         pack_unreadable_references(&copy, &commit, &BTreeSet::from([twin]))?;

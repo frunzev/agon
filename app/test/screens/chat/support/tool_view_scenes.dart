@@ -8,8 +8,10 @@ import 'package:agent_orchestration/data/models/tool_activity.dart';
 import 'package:agent_orchestration/screens/task_run/step_conversation_entries.dart';
 
 import '../../../support/random_inputs.dart';
-import '../../../support/widget_harness.dart';
 import 'long_tool_texts.dart';
+
+export '../../support/runner_settings_screen_checks.dart'
+    show pumpAtRandomWidth;
 
 const double textTolerance = 0.5;
 const int largestBlockLines = 80;
@@ -65,20 +67,6 @@ ToolCallEntry randomCallEntry(
             output: output,
           ),
   );
-}
-
-Future<double> pumpAtRandomWidth(
-  WidgetTester tester,
-  Random random,
-  Widget child,
-) async {
-  final double width = randomWidth(
-    random,
-    least: narrowestWidth,
-    most: widestWidth,
-  );
-  await pumpScrollableAtWidth(tester, width: width, child: child);
-  return width;
 }
 
 void expectEveryTextInside(WidgetTester tester, double width) {

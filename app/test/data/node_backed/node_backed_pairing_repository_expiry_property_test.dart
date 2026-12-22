@@ -3,20 +3,19 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_pairing.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 
 import '../../support/random_inputs.dart';
+import '../fakes/support/pairing_decision_outcomes.dart';
 import '../fakes/support/pairing_inputs.dart';
+import '../repository/support/pairing_contract_rigs.dart';
 import 'support/node_backed_pairing_rig.dart';
 import 'support/pairing_repository_harness.dart';
+import 'support/requested_pairing_twins.dart';
 
 const String _typePrefix = 'test_node_backed_pairing_repository';
-const String _acceptedOutcome = 'accepted';
 const int _iterations = 15;
 const int _neverJoins = 1000000;
 const int _largestSecondsFromExpiry = 300;
@@ -36,40 +35,9 @@ _Observation _observe(PairingRepository repository) {
   );
 }
 
-FakePairingRepository _buildFake({
-  required MovableClock clock,
-  required PairingSession? session,
-  required PairingRequest? request,
-}) {
-  return FakePairingRepository(
-    session: session,
-    request: request,
-    clock: clock,
-    deviceRepository: FakeDeviceRepository(
-      devices: galleryDevices,
-      currentDeviceId: GalleryDeviceIds.airLaptop,
-      peerAddressProblem: null,
-      gitlessFolderPaths: const <String>{},
-    ),
-    joinOutcome: galleryPairingOutcome,
-    startedPairingRendezvousProblem: null,
-  );
-}
-
 Duration _randomLateness(Random random) {
   return Duration(seconds: random.nextInt(_largestSecondsFromExpiry));
 }
-
-String _describeRefusal(Object error) {
-  if (error is StateError) {
-    return error.message;
-  }
-  return '$error';
-}
-
-String _reportAccepted(Object? outcome) => _acceptedOutcome;
-
-bool _isStateError(Object error) => error is StateError;
 
 Future<String> _describeDecision(
   PairingRepository repository,
@@ -79,8 +47,7 @@ Future<String> _describeDecision(
   final Future<Object?> deciding = isApproval
       ? repository.approvePairing(workspaces)
       : repository.rejectPairing();
-  final Future<String> accepted = deciding.then(_reportAccepted);
-  return accepted.catchError(_describeRefusal, test: _isStateError);
+  return describePairingDecision(deciding);
 }
 
 bool _hasJoiningDevice(_Shown shown) {
@@ -159,13 +126,12 @@ void main() {
     final Random random = seededRandom(81113);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final PairingRig rig = buildPairingRig(pollsBeforeJoin: 0);
-      await startAndWaitForRequest(rig);
-      final PairingSession session = rig.repository.findActiveSession()!;
-      final FakePairingRepository fake = _buildFake(
-        clock: rig.clock,
-        session: session,
-        request: randomPairingRequest(random),
+      final (
+        :PairingRig rig,
+        :PairingSession session,
+        :FakePairingRepository fake,
+      ) = await openRequestedPairingTwins(
+        random,
       );
       final int offsetSeconds =
           random.nextInt(2 * _largestSecondsFromExpiry) -
@@ -220,7 +186,7 @@ void main() {
       final _Shown shown = pickOne(random, _Shown.values);
       final _ShowingRig showing = await _openRigShowing(random, shown);
       final PairingRig rig = showing.rig;
-      final FakePairingRepository fake = _buildFake(
+      final FakePairingRepository fake = buildContractFakePairing(
         clock: rig.clock,
         session: showing.session,
         request: _hasJoiningDevice(shown)

@@ -7,39 +7,34 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/screens/jobs/jobs_screen.dart';
-import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 
 import '../../support/item_menus.dart';
-import '../../support/list_harness.dart';
 import '../../support/random_inputs.dart';
-import '../support/random_page_windows.dart';
 import '../support/row_menu_checks.dart';
 import 'jobs_scene.dart';
+import 'jobs_screen_pages.dart';
 
 const List<String> _jobLabels = <String>['Edit', 'Delete'];
 const String _confirmDeleteLabel = 'Delete job';
 const int _mostJobs = 5;
 
-typedef _JobsPage = ({AppDependencies dependencies, AppNavigation navigation});
-
-Future<_JobsPage> _openJobs(WidgetTester tester, Random random) async {
+Future<JobsPage> _openJobs(WidgetTester tester, Random random) {
   final int jobCount = 1 + random.nextInt(_mostJobs);
-  final AppDependencies dependencies = buildDependenciesWithJobs(<Task>[
-    for (int index = 0; index < jobCount; index += 1) randomJob(random, index),
-  ]);
-  final AppNavigation navigation = AppNavigation(initialRoute: jobsRoute);
-  await pumpPageInRandomWindow(
+  return pumpJobsPage(
     tester,
     random: random,
-    page: buildJobsScreen(
-      dependencies: dependencies,
-      clock: dependencies.clock,
-      navigation: navigation,
-    ),
+    jobs: <Task>[
+      for (int index = 0; index < jobCount; index += 1)
+        randomJob(random, index),
+    ],
   );
-  return (dependencies: dependencies, navigation: navigation);
+}
+
+Task _pickShownJob(Random random, JobsPage page) {
+  final List<Task> jobs = page.dependencies.jobRepository.listJobs();
+  return pickOne(random, jobs);
 }
 
 List<TaskId> _listJobIds(AppDependencies dependencies) {
@@ -61,7 +56,7 @@ void main() {
     final Random random = seededRandom(97201);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _JobsPage page = await _openJobs(tester, random);
+      final JobsPage page = await _openJobs(tester, random);
 
       for (final Task job in page.dependencies.jobRepository.listJobs()) {
         final ListRowData row = findListedRow(
@@ -79,9 +74,8 @@ void main() {
     final Random random = seededRandom(97202);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _JobsPage page = await _openJobs(tester, random);
-      final List<Task> jobs = page.dependencies.jobRepository.listJobs();
-      final Task job = pickOne(random, jobs);
+      final JobsPage page = await _openJobs(tester, random);
+      final Task job = _pickShownJob(random, page);
 
       await rightClick(tester, _findJobTitle(job));
       expect(readMenuLabels(), _jobLabels);
@@ -99,9 +93,8 @@ void main() {
     final Random random = seededRandom(97203);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _JobsPage page = await _openJobs(tester, random);
-      final List<Task> jobs = page.dependencies.jobRepository.listJobs();
-      final Task job = pickOne(random, jobs);
+      final JobsPage page = await _openJobs(tester, random);
+      final Task job = _pickShownJob(random, page);
 
       await expectMenuDeletionConfirmedFirst<TaskId>(
         tester,

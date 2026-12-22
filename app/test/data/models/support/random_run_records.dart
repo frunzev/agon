@@ -10,7 +10,8 @@ import '../../../support/random_inputs.dart';
 import 'random_tool_activities.dart';
 
 const int _largestRecordCount = 5;
-const int _largestRounds = 1000;
+
+typedef BuildEarlierRounds = List<EarlierRound> Function(Random random);
 
 List<Element> randomRecordsOf<Element>(
   Random random,
@@ -34,12 +35,19 @@ EarlierRound randomEarlierRound(Random random) {
   );
 }
 
-RunStep randomRunStep(Random random) {
+List<EarlierRound> randomFewEarlierRounds(Random random) {
+  return randomRecordsOf(random, randomEarlierRound);
+}
+
+RunStep buildRunStepWithRandomProgress(
+  Random random, {
+  required String name,
+  required WorkflowAgentId? agentId,
+  required BuildEarlierRounds buildEarlierRounds,
+}) {
   return RunStep(
-    name: randomHostileText(random),
-    agentId: random.nextBool()
-        ? null
-        : WorkflowAgentId(randomHostileText(random)),
+    name: name,
+    agentId: agentId,
     runner: random.nextBool() ? null : randomDeviceId(random),
     status: pickOne(random, StepStatus.values),
     startedAt: randomOptionalMoment(random),
@@ -47,7 +55,20 @@ RunStep randomRunStep(Random random) {
     result: randomOptionalHostileText(random),
     outcome: randomOptionalHostileText(random),
     loopSource: randomOptionalHostileText(random),
-    earlierRounds: randomRecordsOf(random, randomEarlierRound),
+    earlierRounds: buildEarlierRounds(random),
+  );
+}
+
+RunStep randomRunStep(Random random) {
+  final String name = randomHostileText(random);
+  final WorkflowAgentId? agentId = random.nextBool()
+      ? null
+      : WorkflowAgentId(randomHostileText(random));
+  return buildRunStepWithRandomProgress(
+    random,
+    name: name,
+    agentId: agentId,
+    buildEarlierRounds: randomFewEarlierRounds,
   );
 }
 
@@ -68,14 +89,6 @@ ChatMessage randomChatMessage(Random random) {
     text: randomHostileText(random),
     isError: random.nextBool(),
     waitingToSend: random.nextBool(),
-  );
-}
-
-LoopRounds randomLoopRounds(Random random) {
-  return LoopRounds(
-    from: randomHostileText(random),
-    to: randomHostileText(random),
-    rounds: random.nextInt(_largestRounds),
   );
 }
 

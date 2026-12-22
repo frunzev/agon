@@ -52,6 +52,13 @@ _WorkReviewScene _openWorkReview(DraftKind kind) {
   );
 }
 
+typedef _KindReview = ({DraftKind kind, _WorkReviewScene scene});
+
+_KindReview _openRandomKindReview(Random random) {
+  final DraftKind kind = pickOne(random, workDraftKinds);
+  return (kind: kind, scene: _openWorkReview(kind));
+}
+
 DraftedWork _randomWorkFor(Random random, DraftKind kind) {
   if (kind == DraftKind.job || random.nextBool()) {
     return randomScheduledWork(random);
@@ -80,13 +87,13 @@ void main() {
     final Random random = seededRandom(5312701);
 
     for (int i = 0; i < propertyIterations ~/ 10; i += 1) {
-      final DraftKind kind = pickOne(random, workDraftKinds);
-      final _WorkReviewScene scene = _openWorkReview(kind);
+      final _KindReview opened = _openRandomKindReview(random);
+      final _WorkReviewScene scene = opened.scene;
 
       final List<AppRoute> wentTo = await _approveWhileMovingOn(
         random,
         scene,
-        _randomWorkFor(random, kind),
+        _randomWorkFor(random, opened.kind),
       );
 
       expect(scene.navigation.routes, wentTo);
@@ -150,8 +157,7 @@ void main() {
     final Random random = seededRandom(5312705);
 
     for (int i = 0; i < propertyIterations ~/ 10; i += 1) {
-      final DraftKind kind = pickOne(random, workDraftKinds);
-      final _WorkReviewScene scene = _openWorkReview(kind);
+      final _WorkReviewScene scene = _openRandomKindReview(random).scene;
 
       final List<AppRoute> wentTo = await _approveWhileMovingOn(
         random,

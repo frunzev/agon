@@ -5,11 +5,13 @@ use orchestration_node::node_error::NodeError;
 use orchestration_node::server_address::ServerAddress;
 use proptest::collection::vec;
 use proptest::prelude::*;
-use tempfile::TempDir;
 
 use crate::node_access_properties::access_node::{
     ACCESS_CASES, has_no_app_server, open_node, read_app_server_address,
     remember_address, save_record,
+};
+use crate::node_access_properties::node_setup::{
+    open_node_in_new_folder, remember_every_address,
 };
 use crate::support::address_strategies::server_address_strategy;
 use crate::support::group_strategies::group_strategy;
@@ -28,8 +30,7 @@ fn damaged_address_strategy() -> impl Strategy<Value = String> {
 fn read_while_remembering(
     addresses: &[ServerAddress],
 ) -> Result<Vec<Result<ServerAddress, NodeError>>, TestCaseError> {
-    let data_directory = TempDir::new().map_err(fail)?;
-    let node = open_node(&data_directory).map_err(fail)?;
+    let (_data_directory, node) = open_node_in_new_folder()?;
     let read_count = addresses.len() * READS_PER_WRITE;
     thread::scope(|scope| {
         let reading = scope.spawn(|| {
@@ -39,9 +40,7 @@ fn read_while_remembering(
             }
             reads
         });
-        for address in addresses {
-            remember_address(&node, address)?;
-        }
+        remember_every_address(&node, addresses)?;
         reading
             .join()
             .map_err(|_| TestCaseError::fail("the reader stopped"))
@@ -56,8 +55,7 @@ proptest! {
         group in group_strategy(),
         address in server_address_strategy(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
+        let (_data_directory, node) = open_node_in_new_folder()?;
         remember_address(&node, &address)?;
         node.remember_server_group(&group).map_err(fail)?;
 
@@ -75,8 +73,7 @@ proptest! {
         groups in vec(group_strategy(), 1..MOST_ADDRESSES),
         address in server_address_strategy(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
+        let (_data_directory, node) = open_node_in_new_folder()?;
         remember_address(&node, &address)?;
 
         for group in &groups {
@@ -91,8 +88,7 @@ proptest! {
         address in server_address_strategy(),
         group in group_strategy(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
+        let (_data_directory, node) = open_node_in_new_folder()?;
         save_record(&node, &address.to_string())?;
 
         node.remember_server_group(&group).map_err(fail)?;
@@ -105,8 +101,7 @@ proptest! {
     fn test_reconnect_app_server_property_no_record_stays_empty(
         group in group_strategy(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
+        let (_data_directory, node) = open_node_in_new_folder()?;
 
         node.remember_server_group(&group).map_err(fail)?;
 
@@ -118,8 +113,7 @@ proptest! {
         address in server_address_strategy(),
         group in group_strategy(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
+        let (data_directory, node) = open_node_in_new_folder()?;
         remember_address(&node, &address)?;
         let record_path = data_directory.path().join(RECORD_FILE_NAME);
         fs::remove_file(record_path).map_err(fail)?;
@@ -148,11 +142,8 @@ proptest! {
     fn test_write_app_server_property_forgetting_clears_any_history(
         addresses in vec(server_address_strategy(), 1..MOST_ADDRESSES),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
-        for address in &addresses {
-            remember_address(&node, address)?;
-        }
+        let (_data_directory, node) = open_node_in_new_folder()?;
+        remember_every_address(&node, &addresses)?;
 
         node.forget_device_records().map_err(fail)?;
 
@@ -164,8 +155,7 @@ proptest! {
         first in server_address_strategy(),
         second in server_address_strategy(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
+        let (_data_directory, node) = open_node_in_new_folder()?;
         remember_address(&node, &first)?;
         node.forget_device_records().map_err(fail)?;
 
@@ -180,8 +170,7 @@ proptest! {
         address in server_address_strategy(),
         group in proptest::option::of(group_strategy()),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let first_node = open_node(&data_directory).map_err(fail)?;
+        let (data_directory, first_node) = open_node_in_new_folder()?;
         save_record(&first_node, &address.to_string())?;
         if let Some(group) = &group {
             first_node.device_files().save_server_group(group).map_err(fail)?;
@@ -198,8 +187,7 @@ proptest! {
     fn test_connect_recorded_server_property_a_group_alone_opens_none(
         group in group_strategy(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let first_node = open_node(&data_directory).map_err(fail)?;
+        let (data_directory, first_node) = open_node_in_new_folder()?;
         first_node.device_files().save_server_group(&group).map_err(fail)?;
         drop(first_node);
 
@@ -212,8 +200,7 @@ proptest! {
     fn test_connect_recorded_server_property_a_damaged_record_opens_none(
         damaged in damaged_address_strategy(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let first_node = open_node(&data_directory).map_err(fail)?;
+        let (data_directory, first_node) = open_node_in_new_folder()?;
         save_record(&first_node, &damaged)?;
         drop(first_node);
 

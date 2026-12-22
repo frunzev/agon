@@ -1,10 +1,14 @@
 use proptest::prelude::*;
 use serde_json::Value;
 
+use crate::node_leftover_properties::failed_hosting_status::{
+    FailedHostingStatus, ForgottenHosting, forget_after_failure,
+    read_status_after_failure,
+};
 use crate::node_leftover_properties::hosting_problem_steps::{
-    HostingFailure, damaged_record_strategy, forget_device_on,
-    has_hosted_files, hosting_failure_strategy, prepare_hosted_data,
-    read_status_on, start_after_failure,
+    HostingFailure, damaged_record_strategy, has_hosted_files,
+    hosting_failure_strategy, prepare_hosted_data, read_status_on,
+    start_after_failure,
 };
 use crate::server_hosting_backup_properties::runtime_steps::start_runtime;
 use crate::support::test_device::fail;
@@ -45,9 +49,9 @@ proptest! {
         damaged_bytes in damaged_record_strategy(),
     ) {
         let failure = HostingFailure::DamagedRecord(damaged_bytes);
-        let failed = start_after_failure(&failure).map_err(fail)?;
 
-        let status = read_status_on(&failed.runtime).map_err(fail)?;
+        let FailedHostingStatus { failed, status } =
+            read_status_after_failure(&failure)?;
 
         let problem = read_hosting_problem(&status);
         prop_assert!(!problem.is_empty(), "{}", status);
@@ -59,10 +63,11 @@ proptest! {
     fn test_forget_hosted_app_server_property_forgetting_clears_the_problem(
         failure in hosting_failure_strategy(),
     ) {
-        let failed = start_after_failure(&failure).map_err(fail)?;
-
-        let forgotten = forget_device_on(&failed.runtime);
-        let status = read_status_on(&failed.runtime).map_err(fail)?;
+        let ForgottenHosting {
+            failed,
+            forgotten,
+            status,
+        } = forget_after_failure(&failure)?;
         drop(failed.runtime);
         let data_directory = failed.hosted.data_directory.path();
         let restarted = start_runtime(data_directory, failed.hosted.port)

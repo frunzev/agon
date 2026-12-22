@@ -17,6 +17,7 @@ import '../support/app_harness.dart';
 import '../support/fake_task_work_links.dart';
 import '../support/random_inputs.dart';
 import 'route_record_samples.dart';
+import 'support/other_device_runners.dart';
 
 const int _identifierSpan = 1 << 20;
 const String _gonePrefix = 'gone-';
@@ -104,14 +105,9 @@ void main() {
 
     for (int i = 0; i < propertyIterations ~/ 10; i += 1) {
       final AppDependencies dependencies = buildGalleryDependencies();
-      final DeviceId currentDeviceId = dependencies.deviceRepository
-          .currentDevice()
-          .id;
-      final List<Runner> otherRunners = <Runner>[
-        for (final Runner runner
-            in dependencies.runnerRepository.listRunners())
-          if (runner.deviceId != currentDeviceId) runner,
-      ];
+      final List<Runner> otherRunners = listRunnersOnOtherDevices(
+        dependencies,
+      );
       final Runner removed = pickOne(random, otherRunners);
       final RunnerDetailRoute route = RunnerDetailRoute(removed.deviceId);
       final bool wasMissing = _isMissing(route, dependencies);

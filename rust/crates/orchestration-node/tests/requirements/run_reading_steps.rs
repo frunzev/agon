@@ -8,6 +8,7 @@ use crate::link_steps::require_name;
 use crate::link_world::LinkWorld;
 use crate::live_log::{describe_live_line, wait_for_live_line};
 use crate::runners_steps::captured;
+use crate::scenario_client::require_scenario_client;
 use crate::watched_runs::{
     WatchOutcome, plan_watched_step, read_watch_view, start_run_on,
 };
@@ -91,8 +92,7 @@ fn watch_as_client(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let client_name = world.client_name.clone().unwrap_or_default();
-    require_name(&captured(captures, 0)?, &client_name)?;
+    require_scenario_client(world, captures)?;
     let watched = world.trust.watched_run(&captured(captures, 1)?)?;
     let watch = watched.watch_command();
     let watching = read_watch_view(world.fleet()?.run(&watch));
@@ -105,8 +105,7 @@ fn check_live_log_seen(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let client_name = world.client_name.clone().unwrap_or_default();
-    require_name(&captured(captures, 0)?, &client_name)?;
+    let client_name = require_scenario_client(world, captures)?;
     if let Some(WatchOutcome::Refused(refusal)) = &world.trust.watch_outcome {
         return Err(format!("{client_name} could not watch: {refusal}"));
     }

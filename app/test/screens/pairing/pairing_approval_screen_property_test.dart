@@ -12,6 +12,7 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 
 import '../../support/random_inputs.dart';
 import 'pairing_flow_harness.dart';
+import 'support/opened_approval_pages.dart';
 
 const String _noDeviceTitle = 'No device is waiting';
 const String _noDeviceSummary = 'Show a pairing code to add a device.';
@@ -88,12 +89,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final PairingRequest request = randomPairingRequest(random);
 
-      await openApprovalPage(
-        tester,
-        size: randomPairingWindow(random),
-        request: request,
-        workspaces: randomWorkspaces(random),
-      );
+      await openApprovalShowing(tester, random, request: request);
 
       _expectRequestShown(request);
     }
@@ -125,11 +121,9 @@ void main() {
     final Random random = seededRandom(104805);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final PairingPage page = await openApprovalPage(
+      final PairingPage page = await openApprovalOfRandomRequest(
         tester,
-        size: randomPairingWindow(random),
-        request: randomPairingRequest(random),
-        workspaces: randomWorkspaces(random),
+        random,
       );
 
       final String current = page.dependencies.workspaceRepository
@@ -145,12 +139,7 @@ void main() {
     final Random random = seededRandom(104806);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await openApprovalPage(
-        tester,
-        size: randomPairingWindow(random),
-        request: randomPairingRequest(random),
-        workspaces: randomWorkspaces(random),
-      );
+      await openApprovalOfRandomRequest(tester, random);
 
       for (final String label in <String>['Approve', 'Reject']) {
         expect(isButtonEnabled(tester, label), isTrue, reason: label);
@@ -163,12 +152,7 @@ void main() {
     final Random random = seededRandom(104807);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await openApprovalPage(
-        tester,
-        size: randomPairingWindow(random),
-        request: null,
-        workspaces: randomWorkspaces(random),
-      );
+      await openApprovalShowing(tester, random, request: null);
 
       expect(find.text(_noDeviceTitle), findsWidgets);
       expect(find.text(_noDeviceSummary), findsOneWidget);
@@ -184,11 +168,10 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final PairingRequest request = randomPairingRequest(random);
 
-      final PairingPage page = await openApprovalPage(
+      final PairingPage page = await openApprovalShowing(
         tester,
-        size: randomPairingWindow(random),
+        random,
         request: request,
-        workspaces: randomWorkspaces(random),
       );
 
       final String approver = page.dependencies.deviceRepository

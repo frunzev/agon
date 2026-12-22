@@ -24,9 +24,35 @@ Future<PairingCodeEntryProbe> _pumpWithCode(
   return probe;
 }
 
+Future<PairingCodeEntryProbe> _pumpWithValidCode(
+  WidgetTester tester,
+  Random random,
+) {
+  return _pumpWithCode(tester, random, randomValidPairingCode(random));
+}
+
 Future<void> _tapPair(WidgetTester tester, PairingCodeEntryProbe probe) async {
   await tapVisible(tester, findPairingButton(probe.pairLabel));
   await tester.pump();
+}
+
+typedef _HeldRefusedJoin = ({
+  PairingCodeEntryProbe probe,
+  Completer<void> pending,
+});
+
+Future<_HeldRefusedJoin> _tapPairWhileRefusalIsHeld(
+  WidgetTester tester,
+  Random random,
+) async {
+  final PairingCodeEntryProbe probe = await _pumpWithValidCode(tester, random);
+  final Completer<void> pending = Completer<void>();
+  probe.repository.pendingJoin = pending;
+  probe.repository.joinRefusal.problem = randomExplainedRefusal(random)
+      .problem;
+
+  await _tapPair(tester, probe);
+  return (probe: probe, pending: pending);
 }
 
 void main() {
@@ -84,10 +110,9 @@ void main() {
     final Random random = seededRandom(110903);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final PairingCodeEntryProbe probe = await _pumpWithCode(
+      final PairingCodeEntryProbe probe = await _pumpWithValidCode(
         tester,
         random,
-        randomValidPairingCode(random),
       );
       final Completer<void> pending = Completer<void>();
       probe.repository.pendingJoin = pending;
@@ -110,10 +135,9 @@ void main() {
     final Random random = seededRandom(110904);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final PairingCodeEntryProbe probe = await _pumpWithCode(
+      final PairingCodeEntryProbe probe = await _pumpWithValidCode(
         tester,
         random,
-        randomValidPairingCode(random),
       );
       final ExplainedRefusal refusal = randomExplainedRefusal(random);
       probe.repository.joinRefusal.problem = refusal.problem;
@@ -145,30 +169,23 @@ void main() {
     final Random random = seededRandom(110905);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final PairingCodeEntryProbe probe = await _pumpWithCode(
+      final _HeldRefusedJoin held = await _tapPairWhileRefusalIsHeld(
         tester,
         random,
-        randomValidPairingCode(random),
       );
-      final Completer<void> pending = Completer<void>();
-      probe.repository.pendingJoin = pending;
-      probe.repository.joinRefusal.problem = randomExplainedRefusal(random)
-          .problem;
-
-      await _tapPair(tester, probe);
       final VoidCallback? whilePairing = readButtonCallback(
         tester,
-        probe.pairLabel,
+        held.probe.pairLabel,
       );
       final bool hostingWaits =
-          !probe.offersHosting ||
+          !held.probe.offersHosting ||
           readButtonCallback(tester, makeThisComputerTheServerLabel) == null;
-      pending.complete();
+      held.pending.complete();
       await tester.pump();
 
       expect(whilePairing, isNull);
       expect(hostingWaits, isTrue);
-      expect(readButtonCallback(tester, probe.pairLabel), isNotNull);
+      expect(readButtonCallback(tester, held.probe.pairLabel), isNotNull);
     }
   });
 
@@ -178,24 +195,18 @@ void main() {
     final Random random = seededRandom(110906);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final PairingCodeEntryProbe probe = await _pumpWithCode(
+      final _HeldRefusedJoin held = await _tapPairWhileRefusalIsHeld(
         tester,
         random,
-        randomValidPairingCode(random),
       );
-      final Completer<void> pending = Completer<void>();
-      probe.repository.pendingJoin = pending;
-      probe.repository.joinRefusal.problem = randomExplainedRefusal(random)
-          .problem;
-      await _tapPair(tester, probe);
 
       await tester.pumpWidget(const SizedBox.shrink());
-      pending.complete();
+      held.pending.complete();
       await tester.pump();
 
       expect(tester.takeException(), isNull);
-      expect(probe.navigation.routes, <AppRoute>[
-        PairingCodeEntryRoute(probe.role),
+      expect(held.probe.navigation.routes, <AppRoute>[
+        PairingCodeEntryRoute(held.probe.role),
       ]);
     }
   });
@@ -205,10 +216,9 @@ void main() {
     final Random random = seededRandom(110907);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final PairingCodeEntryProbe probe = await _pumpWithCode(
+      final PairingCodeEntryProbe probe = await _pumpWithValidCode(
         tester,
         random,
-        randomValidPairingCode(random),
       );
       final FormatException problem = randomUnexplainedProblem(random);
       probe.repository.joinRefusal.problem = problem;

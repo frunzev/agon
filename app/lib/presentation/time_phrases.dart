@@ -40,11 +40,6 @@ String formatClockTime(DateTime moment) {
   return '$hour:$minute';
 }
 
-String formatLogTime(DateTime moment) {
-  final String second = _padClockField(moment.toLocal().second);
-  return '${formatClockTime(moment)}:$second';
-}
-
 int countCalendarDaysBetween(DateTime earlier, DateTime later) {
   final DateTime localEarlier = earlier.toLocal();
   final DateTime localLater = later.toLocal();

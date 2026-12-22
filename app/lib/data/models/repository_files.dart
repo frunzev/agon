@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/wire_named.dart';
 
 sealed class RepositoryFileSource {
   const RepositoryFileSource();
@@ -29,13 +30,8 @@ final class FilesWithoutRunner extends RepositoryFileSource {
 }
 
 final class RepositoryHolder {
-  const RepositoryHolder({
-    required this.deviceId,
-    required this.name,
-    required this.lastSeen,
-  });
+  const RepositoryHolder({required this.name, required this.lastSeen});
 
-  final DeviceId deviceId;
   final String name;
   final DateTime lastSeen;
 }
@@ -54,7 +50,19 @@ final class RepositoryBranchLocation {
   final String branch;
 }
 
-enum RepositoryEntryKind { folder, file, link }
+enum RepositoryEntryKind implements WireNamed {
+  folder('folder'),
+  file('file'),
+  link('link');
+
+  RepositoryEntryKind(this.wireName);
+
+  @override
+  final String wireName;
+
+  static RepositoryEntryKind decode(Object? json) =>
+      decodeWireName(values, json);
+}
 
 final class RepositoryEntry {
   const RepositoryEntry({

@@ -3,12 +3,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use proptest::prelude::*;
-use tempfile::{Builder, TempDir};
+use tempfile::TempDir;
 
+use crate::support::case_folders::create_case_folder_with_prefix;
 use crate::support::git_origin::run_git;
 use crate::support::test_device::fail;
 
-const TARGET_TEMPORARY_FOLDER: &str = env!("CARGO_TARGET_TMPDIR");
 const CASE_FOLDER_PREFIX: &str = "drafted-folders-";
 const GIT_FOLDER_NAME: &str = ".git";
 const PLAIN_FOLDER_NAME: &str = "plain";
@@ -25,11 +25,7 @@ pub fn planned_files_strategy() -> impl Strategy<Value = PlannedFiles> {
 }
 
 pub fn create_case_folder() -> Result<TempDir, TestCaseError> {
-    fs::create_dir_all(TARGET_TEMPORARY_FOLDER).map_err(fail)?;
-    Builder::new()
-        .prefix(CASE_FOLDER_PREFIX)
-        .tempdir_in(TARGET_TEMPORARY_FOLDER)
-        .map_err(fail)
+    create_case_folder_with_prefix(CASE_FOLDER_PREFIX)
 }
 
 pub fn create_plain_folder(

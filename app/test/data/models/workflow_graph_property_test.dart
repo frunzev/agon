@@ -150,6 +150,25 @@ void main() {
     ),
   );
 
+  testModelCopyProperties(
+    ModelCopy<Workflow, WorkspaceScope>(
+      testNamePrefix: 'test_workflow_with_availability_property',
+      seed: 703995,
+      randomModel: _randomWorkflow,
+      randomChange: randomWorkspaceScope,
+      applyChange: (Workflow workflow, WorkspaceScope availability) =>
+          workflow.withAvailability(availability),
+      readChangedField: (Workflow workflow) => workflow.availability,
+      readOtherFields: (Workflow workflow) => <Object?>[
+        workflow.id,
+        workflow.name,
+        workflow.agents,
+        workflow.connections,
+        workflow.signature,
+      ],
+    ),
+  );
+
   test('test_with_graph_property_replaces_agents_and_connections', () {
     final Random random = seededRandom(704001);
 

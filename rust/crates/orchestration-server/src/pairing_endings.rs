@@ -19,12 +19,9 @@ pub async fn reject_pairing(
     PathValue(code_text): PathValue<String>,
     request: SignedRequest,
 ) -> Result<StatusCode, ServerError> {
-    request.caller.require_client()?;
-    let caller_id = &request.caller.device_id;
-    server.apply(caller_id, |state, _now| {
+    end_pairing(&server, &request, |state, caller_id, _now| {
         reject_join(state, &code_text, caller_id)
-    })?;
-    Ok(StatusCode::NO_CONTENT)
+    })
 }
 
 pub async fn cancel_pairing(
@@ -32,11 +29,23 @@ pub async fn cancel_pairing(
     PathValue(code_text): PathValue<String>,
     request: SignedRequest,
 ) -> Result<StatusCode, ServerError> {
+    end_pairing(&server, &request, |state, caller_id, now| {
+        cancel_session(state, &code_text, caller_id, now)
+    })
+}
+
+fn end_pairing(
+    server: &SharedServer,
+    request: &SignedRequest,
+    ending: impl FnOnce(
+        &mut StoredState,
+        &DeviceId,
+        DateTime<Utc>,
+    ) -> Result<Change<()>, ServerError>,
+) -> Result<StatusCode, ServerError> {
     request.caller.require_client()?;
     let caller_id = &request.caller.device_id;
-    server.apply(caller_id, |state, now| {
-        cancel_session(state, &code_text, caller_id, now)
-    })?;
+    server.apply(caller_id, |state, now| ending(state, caller_id, now))?;
     Ok(StatusCode::NO_CONTENT)
 }
 

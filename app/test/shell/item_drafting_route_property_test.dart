@@ -8,18 +8,11 @@ import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/new_item_route_screens.dart';
 import 'package:agent_orchestration/shell/route_records.dart';
 
+import '../support/draft_kind_sections.dart';
 import '../support/random_inputs.dart';
-
-const Map<DraftKind, AppSection> _kindSections = <DraftKind, AppSection>{
-  DraftKind.task: AppSection.tasks,
-  DraftKind.job: AppSection.jobs,
-  DraftKind.skill: AppSection.skills,
-  DraftKind.rule: AppSection.rules,
-};
 
 const List<ProjectId> _projectIds = <ProjectId>[
   GalleryProjectIds.acmeApp,
@@ -94,7 +87,7 @@ void main() {
       final DraftKind kind = findDraftKind(formRoute);
 
       expect(kind, _expectedKind(formRoute));
-      expect(_kindSections[kind], formRoute.section);
+      expect(draftKindSections[kind], formRoute.section);
     }
   });
 

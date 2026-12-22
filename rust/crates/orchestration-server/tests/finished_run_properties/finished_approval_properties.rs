@@ -3,7 +3,11 @@ use proptest::prelude::*;
 
 use crate::finished_run_properties::approval_ending_support::{
     SUMMARY_PATTERN, ask_while_running, choose_decision, decide_approval,
-    end_run, find_listed, list_approvals, run_ending,
+    find_listed, list_approvals, run_ending,
+};
+use crate::finished_run_properties::ended_questions::ask_then_end_run;
+use crate::finished_run_properties::owner_decisions::{
+    decide_then_read_from_runner, read_signed_decision,
 };
 use crate::test_client::{TestServer, block_on};
 
@@ -18,8 +22,8 @@ proptest! {
         let test = TestServer::start();
 
         let (shown_to_person, shown_to_runner) = block_on(async {
-            let (claimed, approval) = ask_while_running(&test, &summary).await;
-            end_run(&test, &claimed, ending).await;
+            let (claimed, approval) =
+                ask_then_end_run(&test, &summary, ending).await;
             let owner = &claimed.account.owner;
             let to_person = list_approvals(&test, owner).await;
             let to_runner = list_approvals(&test, &claimed.holder).await;
@@ -57,8 +61,8 @@ proptest! {
         let test = TestServer::start();
 
         let (shown_to_holder, shown_to_other) = block_on(async {
-            let (claimed, approval) = ask_while_running(&test, &summary).await;
-            end_run(&test, &claimed, ending).await;
+            let (claimed, approval) =
+                ask_then_end_run(&test, &summary, ending).await;
             let to_holder = list_approvals(&test, &claimed.holder).await;
             let to_other = list_approvals(&test, &claimed.other).await;
             let shown_to_holder = find_listed(&to_holder, &approval).cloned();
@@ -78,16 +82,18 @@ proptest! {
         let test = TestServer::start();
 
         let (status, stored_decision) = block_on(async {
-            let (claimed, approval) = ask_while_running(&test, &summary).await;
-            end_run(&test, &claimed, ending).await;
-            let owner = &claimed.account.owner;
-            let decision = choose_decision(is_approved);
-            let status =
-                decide_approval(&test, owner, &approval, decision).await;
-            let to_runner = list_approvals(&test, &claimed.holder).await;
-            let stored = find_listed(&to_runner, &approval);
-            let stored_decision = stored.map(|listed| listed.decision.clone());
-            (status, stored_decision)
+            let (claimed, approval) =
+                ask_then_end_run(&test, &summary, ending).await;
+            let attempt = decide_then_read_from_runner(
+                &test,
+                &claimed,
+                &approval,
+                is_approved,
+            )
+            .await;
+            let stored_decision =
+                attempt.stored.map(|listed| listed.decision);
+            (attempt.status, stored_decision)
         });
 
         prop_assert_eq!(status, StatusCode::CONFLICT);
@@ -103,16 +109,16 @@ proptest! {
 
         let (status, stored_decision) = block_on(async {
             let (claimed, approval) = ask_while_running(&test, &summary).await;
-            let owner = &claimed.account.owner;
-            let decision = choose_decision(is_approved);
-            let status =
-                decide_approval(&test, owner, &approval, decision).await;
-            let to_runner = list_approvals(&test, &claimed.holder).await;
-            let stored = find_listed(&to_runner, &approval);
-            let stored_decision = stored
-                .and_then(|listed| listed.decision.as_ref())
-                .map(|signed| signed.decision);
-            (status, stored_decision)
+            let attempt = decide_then_read_from_runner(
+                &test,
+                &claimed,
+                &approval,
+                is_approved,
+            )
+            .await;
+            let stored_decision =
+                read_signed_decision(attempt.stored.as_ref());
+            (attempt.status, stored_decision)
         });
 
         prop_assert_eq!(status, StatusCode::OK);
@@ -128,8 +134,8 @@ proptest! {
         let test = TestServer::start();
 
         let statuses = block_on(async {
-            let (claimed, approval) = ask_while_running(&test, &summary).await;
-            end_run(&test, &claimed, ending).await;
+            let (claimed, approval) =
+                ask_then_end_run(&test, &summary, ending).await;
             let owner = &claimed.account.owner;
             let mut statuses = Vec::new();
             for is_approved in attempts {

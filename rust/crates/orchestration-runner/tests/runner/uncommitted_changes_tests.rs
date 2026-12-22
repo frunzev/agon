@@ -17,8 +17,9 @@ use tokio::runtime::Runtime;
 use crate::assignments::any_agent_kind;
 use crate::git_support::run_git;
 use crate::leftover_changes::{
-    CREATED_CONTENT, CREATED_FILE_NAMES, PROJECT_AGENTS_NOTES,
-    ProjectAgentsFile, check_out_repository, commit_count, commit_subjects,
+    CREATED_CONTENT, CREATED_FILE_NAMES, CheckedOutRepository,
+    LeftoverChanges, PROJECT_AGENTS_NOTES, ProjectAgentsFile,
+    check_out_repository, commit_count, commit_subjects,
     committed_agents_file, files_in_last_commit, leave_changes,
     leftover_changes, remaining_changes,
 };
@@ -34,6 +35,15 @@ fn commit_with_runtime(
 ) -> TestResult<Result<(), GitError>> {
     let runtime = Runtime::new()?;
     Ok(runtime.block_on(commit_uncommitted_changes(worktree, subject)))
+}
+
+fn commit_left_changes(
+    changes: &LeftoverChanges,
+) -> TestResult<CheckedOutRepository> {
+    let repository = check_out_repository(changes.project_agents_file)?;
+    leave_changes(&repository.worktree, changes)?;
+    commit_with_runtime(&repository.worktree, SUBJECT)??;
+    Ok(repository)
 }
 
 #[test]
@@ -83,7 +93,8 @@ proptest! {
     ) {
         let mut step_subjects = Vec::new();
         for step_name in &step_names {
-            step_subjects.push(compose_change_commit_subject(step_name, agent));
+            let step_subject = compose_change_commit_subject(step_name, agent);
+            step_subjects.push(step_subject);
         }
 
         let subject = combine_change_commit_subjects(&step_subjects);
@@ -130,14 +141,9 @@ proptest! {
     fn test_commit_uncommitted_changes_property_keeps_project_agents_file(
         changes in leftover_changes(0..3),
     ) {
-        let repository = check_out_repository(changes.project_agents_file)
-            .map_err(to_case_error)?;
+        let repository =
+            commit_left_changes(&changes).map_err(to_case_error)?;
         let worktree = &repository.worktree;
-        leave_changes(worktree, &changes).map_err(to_case_error)?;
-
-        commit_with_runtime(worktree, SUBJECT)
-            .map_err(to_case_error)?
-            .map_err(to_case_error)?;
 
         let committed =
             committed_agents_file(worktree).map_err(to_case_error)?;
@@ -154,14 +160,9 @@ proptest! {
     fn test_commit_uncommitted_changes_property_commits_as_the_runner(
         changes in leftover_changes(1..3),
     ) {
-        let repository = check_out_repository(changes.project_agents_file)
-            .map_err(to_case_error)?;
+        let repository =
+            commit_left_changes(&changes).map_err(to_case_error)?;
         let worktree = &repository.worktree;
-        leave_changes(worktree, &changes).map_err(to_case_error)?;
-
-        commit_with_runtime(worktree, SUBJECT)
-            .map_err(to_case_error)?
-            .map_err(to_case_error)?;
 
         let identities = run_git(worktree, &["log", "-1", IDENTITY_FORMAT])
             .map_err(to_case_error)?;

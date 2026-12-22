@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/device_inputs.dart';
+import 'support/picked_device_repositories.dart';
 
 const int _largestPairingCount = 4;
 
@@ -84,23 +85,22 @@ void main() {
     final Random random = seededRandom(64304);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedDevices counted = buildCountedDeviceRepository(random);
-      final Device? target = pickActiveOtherDevice(random, counted.seeds);
-      if (target == null) {
+      final RevokedPick? revoking = await revokeRandomActiveOtherDevice(
+        random,
+      );
+      if (revoking == null) {
         continue;
       }
+      final PickedDevice picked = revoking.picked;
 
-      final Device revoked = await counted.repository.revokeDevice(target.id);
-
-      expect(revoked.revoked, isTrue);
-      expect(revoked.workspaces, target.workspaces);
-      expect(revoked.name, target.name);
+      expectRevokedKeepingWorkspaces(revoking);
+      expect(revoking.revoked.name, picked.device.name);
       expectOtherDevicesUnchanged(
-        counted.seeds,
-        counted.repository.listDevices(),
-        changedId: target.id,
+        picked.seeds,
+        picked.repository.listDevices(),
+        changedId: picked.device.id,
       );
-      expect(counted.notifications.count, 1);
+      expect(picked.notifications.count, 1);
     }
   });
 

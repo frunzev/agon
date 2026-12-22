@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -19,8 +18,6 @@ AppDependencies removeApprovals(AppDependencies base) {
     base,
     approvalRepository: FakeApprovalRepository(
       approvals: const <ApprovalRequest>[],
-      clock: base.clock,
-      currentDeviceId: GalleryDeviceIds.airLaptop,
     ),
   );
 }

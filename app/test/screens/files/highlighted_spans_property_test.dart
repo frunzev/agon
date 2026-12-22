@@ -34,21 +34,36 @@ String _readPlainText(List<InlineSpan> spans) {
   return TextSpan(children: spans).toPlainText();
 }
 
+typedef _HighlightedCode = ({
+  List<String> lines,
+  List<List<InlineSpan>> spansByLine,
+});
+
+_HighlightedCode _highlightRandomCode(
+  Random random, {
+  required SyntaxLanguage? language,
+}) {
+  final List<String> lines = splitTextLines(randomCode(random));
+  final List<List<InlineSpan>> spansByLine = highlightLineSpans(
+    lines: lines,
+    language: language,
+  );
+  return (lines: lines, spansByLine: spansByLine);
+}
+
 void main() {
   test('test_highlight_line_spans_property_each_line_reads_back_whole', () {
     final Random random = seededRandom(77001);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<String> lines = splitTextLines(randomCode(random));
-
-      final List<List<InlineSpan>> spansByLine = highlightLineSpans(
-        lines: lines,
+      final _HighlightedCode code = _highlightRandomCode(
+        random,
         language: _randomLanguage(random),
       );
 
-      expect(spansByLine, hasLength(lines.length));
-      for (int index = 0; index < lines.length; index += 1) {
-        expect(_readPlainText(spansByLine[index]), lines[index]);
+      expect(code.spansByLine, hasLength(code.lines.length));
+      for (int index = 0; index < code.lines.length; index += 1) {
+        expect(_readPlainText(code.spansByLine[index]), code.lines[index]);
       }
     }
   });
@@ -57,15 +72,13 @@ void main() {
     final Random random = seededRandom(77002);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<String> lines = splitTextLines(randomCode(random));
-
-      final List<List<InlineSpan>> spansByLine = highlightLineSpans(
-        lines: lines,
+      final _HighlightedCode code = _highlightRandomCode(
+        random,
         language: null,
       );
 
-      for (int index = 0; index < lines.length; index += 1) {
-        final List<InlineSpan> spans = spansByLine[index];
+      for (int index = 0; index < code.lines.length; index += 1) {
+        final List<InlineSpan> spans = code.spansByLine[index];
         expect(spans, hasLength(1));
         expect(spans.single.style, isNull);
       }

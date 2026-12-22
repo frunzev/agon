@@ -2,23 +2,22 @@ import 'package:agent_orchestration/bridge/codecs/drafting_task_views.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
-import 'package:agent_orchestration/bridge/commands/deletion_commands.dart'
-    as node;
-import 'package:agent_orchestration/bridge/commands/drafting_commands.dart'
-    as node;
-import 'package:agent_orchestration/bridge/commands/node_command.dart' as node;
-import 'package:agent_orchestration/bridge/commands/run_commands.dart' as node;
+import 'package:agent_orchestration/bridge/commands/deletion_commands.dart';
+import 'package:agent_orchestration/bridge/commands/drafting_commands.dart';
+import 'package:agent_orchestration/bridge/commands/node_command.dart';
+import 'package:agent_orchestration/bridge/commands/run_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/models/workflow_draft.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:agent_orchestration/data/node_backed/drafting_run_cancellation.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 
 typedef DraftedWorkflowStore = Workflow Function(node.WorkflowView drafted);
 
-typedef WorkflowAgentCommand = node.NodeCommand<node.WorkflowAgentTaskView>;
+typedef WorkflowAgentCommand = NodeCommand<node.WorkflowAgentTaskView>;
 
 final class _RunningDraft {
   const _RunningDraft(this.start);
@@ -40,7 +39,7 @@ final class NodeWorkflowDrafting {
 
   Stream<WorkflowDraftProgress> streamDraftProgress({
     required WorkflowDraft draft,
-    required node.DraftWorkflowCommand command,
+    required DraftWorkflowCommand command,
     required DraftedWorkflowStore storeDrafted,
   }) async* {
     if (_runningDrafts.containsKey(draft)) {
@@ -76,23 +75,15 @@ final class NodeWorkflowDrafting {
     }
 
     final node.WorkflowAgentTaskView started = await running.start;
-    final List<node.Run> runs = await executeNodeCommand(
-      _channel,
-      node.ListRunsCommand(taskId: started.taskId),
-    );
-    final node.Run? draftingRun = findLatestRun(runs);
-    if (draftingRun == null) {
-      throw PeopleFacingRefusal('The workflow draft has no run to stop');
-    }
-
-    await executeNodeCommand(
-      _channel,
-      node.CancelRunCommand(runId: draftingRun.id),
+    await cancelLatestDraftingRun(
+      channel: _channel,
+      draftingTaskId: started.taskId,
+      noRunProblem: 'The workflow draft has no run to stop',
     );
     _runningDrafts.remove(draft);
     await executeNodeCommand(
       _channel,
-      node.DeleteTaskCommand(taskId: started.taskId),
+      DeleteTaskCommand(taskId: started.taskId),
     );
   }
 
@@ -127,12 +118,12 @@ final class NodeWorkflowDrafting {
     final Workflow draftShell = buildDraftShell(
       workflowId: started.workflowId,
     );
-    final AgentKind drafterKind = mapAgentKindFromNode(started.drafter);
+    final AgentKind drafterKind = started.drafter;
 
     while (_isStillRunning(draft, running)) {
       final List<node.Run> runs = await executeNodeCommand(
         _channel,
-        node.ListRunsCommand(taskId: started.taskId),
+        ListRunsCommand(taskId: started.taskId),
       );
       final node.DraftStatus status;
       try {
@@ -175,7 +166,7 @@ final class NodeWorkflowDrafting {
   ) {
     return executeNodeCommand(
       _channel,
-      node.WorkflowDraftStatusCommand(
+      WorkflowDraftStatusCommand(
         workspaceId: workspaceId,
         taskId: started.taskId,
         workflowId: started.workflowId,

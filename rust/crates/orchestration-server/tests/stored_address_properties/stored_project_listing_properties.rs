@@ -3,11 +3,13 @@ use orchestration_core::repository_address::parse_repository_address;
 use orchestration_core::workspace::Project;
 use proptest::prelude::*;
 
-use crate::fixtures::{Account, create_account, create_project};
+use crate::fixtures::Account;
 use crate::stored_address_properties::old_stored_addresses::{
     OldAddress, distinct_old_addresses, list_addresses,
-    list_canonical_addresses, list_stored_addresses,
-    restart_with_stored_addresses,
+    list_canonical_addresses,
+};
+use crate::stored_address_properties::restarted_project::{
+    RestartedProject, restart_project_with_old_addresses,
 };
 use crate::test_client::{TestServer, block_on};
 
@@ -29,15 +31,10 @@ async fn list_project_addresses(
 fn list_after_restart(old_addresses: &[OldAddress]) -> Vec<String> {
     let test = TestServer::start();
     block_on(async {
-        let account = create_account(&test).await;
-        let project = create_project(&test, &account).await;
-        let stored_addresses = list_stored_addresses(old_addresses);
-        let restarted = restart_with_stored_addresses(
-            &test,
-            project.id,
-            &stored_addresses,
-        );
-        list_project_addresses(&restarted, &account).await
+        let RestartedProject {
+            server, account, ..
+        } = restart_project_with_old_addresses(&test, old_addresses).await;
+        list_project_addresses(&server, &account).await
     })
 }
 
@@ -74,17 +71,13 @@ proptest! {
     ) {
         let test = TestServer::start();
         let (first_listing, second_listing) = block_on(async {
-            let account = create_account(&test).await;
-            let project = create_project(&test, &account).await;
-            let stored_addresses = list_stored_addresses(&old_addresses);
-            let restarted = restart_with_stored_addresses(
-                &test,
-                project.id,
-                &stored_addresses,
-            );
+            let RestartedProject {
+                server, account, ..
+            } = restart_project_with_old_addresses(&test, &old_addresses)
+                .await;
             let first_listing =
-                list_project_addresses(&restarted, &account).await;
-            let restarted_again = restarted.restart();
+                list_project_addresses(&server, &account).await;
+            let restarted_again = server.restart();
             let second_listing =
                 list_project_addresses(&restarted_again, &account).await;
             (first_listing, second_listing)

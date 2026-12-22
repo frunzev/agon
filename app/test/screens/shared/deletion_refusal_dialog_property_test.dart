@@ -9,8 +9,8 @@ import 'package:agent_orchestration/screens/shared/deletion_refusal_dialog.dart'
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_dialog.dart';
 
+import '../../support/fresh_app_pumps.dart';
 import '../../support/random_inputs.dart';
-import '../../support/widget_harness.dart';
 import 'support/deletion_review_harness.dart';
 
 const String _openDialogLabel = 'Show the refusal';
@@ -46,18 +46,10 @@ Future<void> _openRandomRefusal(
   required DeletionPrompt prompt,
   required String explanation,
 }) async {
-  final double width = randomWidth(
-    random,
-    least: narrowestWidth,
-    most: widestWidth,
-  );
-  useViewSize(tester, Size(width, desktopHeight));
-  await tester.pumpWidget(const SizedBox.shrink());
-  await tester.pumpWidget(
-    wrapInApp(
-      _RefusalOpener(prompt: prompt, explanation: explanation),
-      platform: platformMeantByWidth(width),
-    ),
+  await pumpInFreshAppAtRandomWidth(
+    tester,
+    random: random,
+    child: _RefusalOpener(prompt: prompt, explanation: explanation),
   );
   await tapAppButton(tester, _openDialogLabel);
 }

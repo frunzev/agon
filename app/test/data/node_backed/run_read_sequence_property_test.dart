@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/node_backed/run_read_sequence.dart';
 
 import '../../bridge/support/random_run_json.dart';
@@ -18,7 +17,7 @@ Run _buildRun(Random random, {required String runId, required String taskId}) {
   final Map<String, Object?> wire = randomRunJson(random);
   wire['id'] = runId;
   wire['task_id'] = taskId;
-  return mapRunFromNode(node.Run.fromJson(wire));
+  return node.decodeRun(wire);
 }
 
 List<Run> _randomRuns(Random random) {

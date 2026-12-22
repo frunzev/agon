@@ -11,39 +11,11 @@ import 'package:agent_orchestration/theme/app_spacing.dart';
 
 import '../support/random_inputs.dart';
 import 'support/random_icon_paths.dart';
+import 'support/recording_canvas.dart';
 
 const double _largestSide = 400;
 const double _boundsTolerance = 1e-3;
 const int _colorSpan = 1 << 32;
-
-final class _RecordingCanvas extends Fake implements Canvas {
-  final List<String> calls = <String>[];
-  final List<Path> paths = <Path>[];
-  final List<Paint> paints = <Paint>[];
-  final List<double> scales = <double>[];
-
-  @override
-  void save() => calls.add('save');
-
-  @override
-  void restore() => calls.add('restore');
-
-  @override
-  void scale(double horizontal, [double? vertical]) {
-    calls.add('scale');
-    scales.add(horizontal);
-    if (vertical != null && vertical != horizontal) {
-      throw StateError('the icon must keep its proportions');
-    }
-  }
-
-  @override
-  void drawPath(Path path, Paint paint) {
-    calls.add('drawPath');
-    paths.add(path);
-    paints.add(paint);
-  }
-}
 
 Color _randomColor(Random random) => Color(random.nextInt(_colorSpan));
 
@@ -54,13 +26,27 @@ Size _randomSize(Random random) {
   );
 }
 
-_RecordingCanvas _paintIcon(AppIconPainter painter, Size size) {
-  final _RecordingCanvas canvas = _RecordingCanvas();
+RecordingCanvas _paintIcon(AppIconPainter painter, Size size) {
+  final RecordingCanvas canvas = RecordingCanvas();
   painter.paint(canvas, size);
   return canvas;
 }
 
-List<String> _describeShapes(_RecordingCanvas canvas) {
+typedef _PaintedIcon = ({
+  AppIconKind kind,
+  Color color,
+  RecordingCanvas canvas,
+});
+
+_PaintedIcon _paintRandomIcon(Random random) {
+  final AppIconKind kind = pickOne(random, AppIconKind.values);
+  final Color color = _randomColor(random);
+  final AppIconPainter painter = AppIconPainter(kind: kind, color: color);
+  final RecordingCanvas canvas = _paintIcon(painter, _randomSize(random));
+  return (kind: kind, color: color, canvas: canvas);
+}
+
+List<String> _describeShapes(RecordingCanvas canvas) {
   final List<String> descriptions = <String>[];
   for (final Path path in canvas.paths) {
     descriptions.add(describePathGeometry(path));
@@ -104,19 +90,17 @@ void main() {
     final Random random = seededRandom(90703);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final AppIconKind kind = pickOne(random, AppIconKind.values);
-      final AppIconPainter painter = AppIconPainter(
-        kind: kind,
-        color: _randomColor(random),
-      );
-
-      final _RecordingCanvas canvas = _paintIcon(painter, _randomSize(random));
+      final _PaintedIcon painted = _paintRandomIcon(random);
 
       final List<String> expectedShapes = <String>[];
-      for (final IconShape shape in kind.shapes) {
+      for (final IconShape shape in painted.kind.shapes) {
         expectedShapes.add(describePathGeometry(buildIconShapePath(shape)));
       }
-      expect(_describeShapes(canvas), expectedShapes, reason: kind.name);
+      expect(
+        _describeShapes(painted.canvas),
+        expectedShapes,
+        reason: painted.kind.name,
+      );
     }
   });
 
@@ -124,15 +108,16 @@ void main() {
     final Random random = seededRandom(90704);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final AppIconKind kind = pickOne(random, AppIconKind.values);
-      final Color color = _randomColor(random);
-      final AppIconPainter painter = AppIconPainter(kind: kind, color: color);
+      final _PaintedIcon painted = _paintRandomIcon(random);
+      final AppIconKind kind = painted.kind;
 
-      final _RecordingCanvas canvas = _paintIcon(painter, _randomSize(random));
-
-      expect(canvas.paths.length, kind.shapes.length, reason: kind.name);
-      for (final Paint paint in canvas.paints) {
-        expect(paint.color.toARGB32(), color.toARGB32());
+      expect(
+        painted.canvas.paths.length,
+        kind.shapes.length,
+        reason: kind.name,
+      );
+      for (final Paint paint in painted.canvas.paints) {
+        expect(paint.color.toARGB32(), painted.color.toARGB32());
         expect(paint.style, PaintingStyle.stroke);
         expect(paint.strokeWidth, AppSizes.iconStroke);
         expect(paint.strokeCap, StrokeCap.round);
@@ -153,7 +138,7 @@ void main() {
         color: _randomColor(random),
       );
 
-      final _RecordingCanvas canvas = _paintIcon(painter, size);
+      final RecordingCanvas canvas = _paintIcon(painter, size);
 
       final double scale = size.shortestSide / AppSizes.iconViewBox;
       expect(canvas.calls.first, 'save');
@@ -189,11 +174,11 @@ void main() {
         color: _randomColor(random),
       );
 
-      final _RecordingCanvas firstCanvas = _paintIcon(
+      final RecordingCanvas firstCanvas = _paintIcon(
         first,
         _randomSize(random),
       );
-      final _RecordingCanvas secondCanvas = _paintIcon(
+      final RecordingCanvas secondCanvas = _paintIcon(
         second,
         _randomSize(random),
       );

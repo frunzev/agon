@@ -8,14 +8,31 @@ use proptest::prelude::*;
 
 use crate::protection_and_paths_properties::hook_running::to_case_error;
 use crate::protection_and_paths_properties::repository_copies::{
-    MAIN_BRANCH, REPOSITORY_CASES, any_file_tree, create_empty_folder,
-    create_repository, list_direct_children, list_main_folder, read_main_file,
+    CaseResult, FileTree, MAIN_BRANCH, REPOSITORY_CASES, RepositoryCopy,
+    any_file_tree, create_empty_folder, create_repository,
+    list_direct_children, list_main_folder, read_main_file,
 };
 
 const SPELLING_NOISE: [&str; 3] = ["./", "/", ""];
 
 fn any_folder_choice() -> impl Strategy<Value = &'static str> {
     prop_oneof![Just(""), Just("src"), Just("docs"), Just("Assets")]
+}
+
+fn open_committed_reader(
+    files: &FileTree,
+) -> CaseResult<(RepositoryCopy, RepositoryReader)> {
+    let copy = create_repository()?;
+    copy.commit_tree(files)?;
+    let reader = copy.open_reader()?;
+    Ok((copy, reader))
+}
+
+fn any_tree_and_file() -> impl Strategy<Value = (FileTree, String)> {
+    any_file_tree().prop_flat_map(|files| {
+        let paths: Vec<String> = files.keys().cloned().collect();
+        (Just(files), proptest::sample::select(paths))
+    })
 }
 
 proptest! {
@@ -84,9 +101,7 @@ proptest! {
         files in any_file_tree(),
         folder in any_folder_choice(),
     ) {
-        let copy = create_repository()?;
-        copy.commit_tree(&files)?;
-        let reader = copy.open_reader()?;
+        let (_copy, reader) = open_committed_reader(&files)?;
         let expected = list_direct_children(&files, folder);
         prop_assume!(folder.is_empty() || !expected.is_empty());
 
@@ -106,9 +121,7 @@ proptest! {
     fn test_list_folder_property_folders_first_then_names_ignoring_case(
         files in any_file_tree(),
     ) {
-        let copy = create_repository()?;
-        copy.commit_tree(&files)?;
-        let reader = copy.open_reader()?;
+        let (_copy, reader) = open_committed_reader(&files)?;
 
         let entries = list_main_folder(&reader, "")?;
 
@@ -128,9 +141,7 @@ proptest! {
         before in prop::sample::select(SPELLING_NOISE.to_vec()),
         after in prop::sample::select(SPELLING_NOISE.to_vec()),
     ) {
-        let copy = create_repository()?;
-        copy.commit_tree(&files)?;
-        let reader = copy.open_reader()?;
+        let (_copy, reader) = open_committed_reader(&files)?;
         let spelled = format!("{before}{folder}/{after}");
         prop_assume!(!spelled.starts_with('/'));
 
@@ -142,16 +153,11 @@ proptest! {
 
     #[test]
     fn test_read_tree_property_a_file_is_not_a_folder(
-        files in any_file_tree(),
-        chosen in any::<prop::sample::Index>(),
+        (files, file_path) in any_tree_and_file(),
     ) {
-        let copy = create_repository()?;
-        copy.commit_tree(&files)?;
-        let reader = copy.open_reader()?;
-        let paths: Vec<&String> = files.keys().collect();
-        let file_path = chosen.get(&paths);
+        let (_copy, reader) = open_committed_reader(&files)?;
 
-        let listing = reader.list_folder(MAIN_BRANCH, file_path);
+        let listing = reader.list_folder(MAIN_BRANCH, &file_path);
         let inside = reader.read_file(MAIN_BRANCH, &format!("{file_path}/x"));
 
         let is_not_folder =
@@ -164,19 +170,14 @@ proptest! {
 
     #[test]
     fn test_read_file_property_text_comes_back_whole(
-        files in any_file_tree(),
-        chosen in any::<prop::sample::Index>(),
+        (files, file_path) in any_tree_and_file(),
     ) {
-        let copy = create_repository()?;
-        copy.commit_tree(&files)?;
-        let reader = copy.open_reader()?;
-        let paths: Vec<&String> = files.keys().collect();
-        let file_path = chosen.get(&paths);
-        let content = &files[*file_path];
+        let (_copy, reader) = open_committed_reader(&files)?;
+        let content = &files[&file_path];
 
-        let file = read_main_file(&reader, file_path)?;
+        let file = read_main_file(&reader, &file_path)?;
 
-        prop_assert_eq!(&file.path, *file_path);
+        prop_assert_eq!(&file.path, &file_path);
         prop_assert_eq!(file.size, content.len() as u64);
         let text = String::from_utf8_lossy(content).into_owned();
         prop_assert_eq!(file.preview, FilePreview::Text { text });
@@ -187,9 +188,7 @@ proptest! {
         files in any_file_tree(),
         missing in "[a-z]{1,6}\\.missing",
     ) {
-        let copy = create_repository()?;
-        copy.commit_tree(&files)?;
-        let reader = copy.open_reader()?;
+        let (_copy, reader) = open_committed_reader(&files)?;
         let folders = list_direct_children(&files, "");
 
         let missing_file = reader.read_file(MAIN_BRANCH, &missing);

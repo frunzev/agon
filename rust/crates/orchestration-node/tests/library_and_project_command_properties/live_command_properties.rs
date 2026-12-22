@@ -2,6 +2,7 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
+use crate::support::command_builders::PreparedWorkspace;
 use crate::support::folder_checks::prepared_or_panic;
 use crate::support::runner_access::started_task_command;
 use crate::support::test_device::{fail, read_text};
@@ -9,6 +10,8 @@ use crate::support::test_device::{fail, read_text};
 const LIVE_CASES: u32 = 3;
 const MOST_COMMANDS: usize = 3;
 const UNREACHABLE_LINK: &str = "unreachable";
+
+type LiveOutcome = Result<(), TestCaseError>;
 
 fn run_id_strategy() -> impl Strategy<Value = String> {
     "[0-9a-f]{8}"
@@ -19,13 +22,24 @@ fn live_command(name: &str, run_id: &str) -> Value {
     json!({ "command": name, "run_id": run_id })
 }
 
-#[test]
-fn test_handle_live_command_property_stopping_a_watch_is_always_quiet() {
+fn check_on_unknown_runs<Check>(check: Check)
+where
+    Check: Fn(&PreparedWorkspace, String, usize) -> LiveOutcome,
+{
     let prepared = prepared_or_panic();
     let mut runner = TestRunner::new(Config::with_cases(LIVE_CASES));
     let drawn = (run_id_strategy(), 1..=MOST_COMMANDS);
 
-    let outcome = runner.run(&drawn, |(run_id, stop_count)| {
+    let outcome = runner.run(&drawn, |(run_id, command_count)| {
+        check(&prepared, run_id, command_count)
+    });
+
+    assert!(outcome.is_ok(), "{outcome:?}");
+}
+
+#[test]
+fn test_handle_live_command_property_stopping_a_watch_is_always_quiet() {
+    check_on_unknown_runs(|prepared, run_id, stop_count| {
         for _ in 0..stop_count {
             let stopped = prepared
                 .device
@@ -34,17 +48,11 @@ fn test_handle_live_command_property_stopping_a_watch_is_always_quiet() {
         }
         Ok(())
     });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
 }
 
 #[test]
 fn test_handle_live_command_property_an_unknown_run_starts_no_watch() {
-    let prepared = prepared_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(LIVE_CASES));
-    let drawn = (run_id_strategy(), 1..=MOST_COMMANDS);
-
-    let outcome = runner.run(&drawn, |(run_id, watch_count)| {
+    check_on_unknown_runs(|prepared, run_id, watch_count| {
         let mut refusals = Vec::new();
         for _ in 0..watch_count {
             let watched =
@@ -58,8 +66,6 @@ fn test_handle_live_command_property_an_unknown_run_starts_no_watch() {
         }
         Ok(())
     });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
 }
 
 #[test]

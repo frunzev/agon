@@ -3,14 +3,15 @@ use orchestration_core::workflow_layout::lay_out_workflow;
 use proptest::prelude::*;
 
 use crate::fork_lane_layout_properties::dag_strategies::{
-    FIRST_LANE_HEAD, forked_dag_workflow, reported_example, shuffle_storage,
+    forked_dag_workflow, reported_example, shuffle_storage,
 };
 use crate::fork_lane_layout_properties::layout_checks::{
     find_bound_violation, find_collision, find_free_row_centre_violation,
     find_left_edge_violation,
 };
+use crate::fork_lane_layout_properties::open_lane_columns::do_both_lanes_keep_their_columns;
 use crate::fork_lane_layout_properties::side_chain_families::{
-    list_chain, share_one_column, side_chain_family, two_side_chain_family,
+    side_chain_family, two_side_chain_family,
 };
 use crate::fork_lane_layout_properties::tree_layout_table::read_tree_cases;
 use crate::workflow_graph_properties::layout_reading::{
@@ -92,11 +93,8 @@ proptest! {
     ) {
         let laid_out = lay_out_workflow(&workflow);
 
-        let left_lane = list_chain(FIRST_LANE_HEAD, lane_length);
-        let right_lane =
-            list_chain(FIRST_LANE_HEAD + lane_length, lane_length);
-        prop_assert!(share_one_column(&laid_out, &left_lane));
-        prop_assert!(share_one_column(&laid_out, &right_lane));
+        let do_keep = do_both_lanes_keep_their_columns(&laid_out, lane_length);
+        prop_assert!(do_keep);
     }
 
     #[test]

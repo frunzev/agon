@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/random_race_steps.dart';
 import 'support/rule_reply_race.dart';
 
 const int _raceIterations = 40;
@@ -86,12 +87,13 @@ Future<void> _expectRaceEndsLikeAReload(
 ) async {
   for (int i = 0; i < _raceIterations; i += 1) {
     final RuleReplyRace race = await openRuleReplyRace(random);
-    final int stepCount = 1 + random.nextInt(_longestRace);
-
-    for (int step = 0; step < stepCount; step += 1) {
-      _takeStep(random, race, pickOne(random, steps));
-      await pumpEventQueue();
-    }
+    await takeRandomRaceSteps(
+      random,
+      race: race,
+      steps: steps,
+      longestRace: _longestRace,
+      takeStep: _takeStep,
+    );
 
     final List<String> shown = await finishRuleReplyRace(race);
     expect(shown, await reloadRulesFrom(race.node.channel, race.workspaces));

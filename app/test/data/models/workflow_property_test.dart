@@ -4,12 +4,9 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/bridge/codecs/workflow_values.dart'
-    as node;
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../bridge/support/list_copy_properties.dart';
@@ -100,26 +97,6 @@ void main() {
     choices: AgentKind.values,
     readLabel: (AgentKind kind) => kind.label,
   );
-
-  const NodeEnumMapping<AgentKind, node.AgentKind> agentKindMapping =
-      NodeEnumMapping<AgentKind, node.AgentKind>(
-        testNamePrefix: 'test_agent_kind_values_property',
-        choices: AgentKind.values,
-        nodeChoices: node.AgentKind.values,
-        mapFromNode: mapAgentKindFromNode,
-      );
-  testNodeEnumMappingProperties(agentKindMapping);
-  testNodeEnumRoundTripProperty(agentKindMapping, mapAgentKindToNode);
-
-  const NodeEnumMapping<StepKind, node.StepKind> stepKindMapping =
-      NodeEnumMapping<StepKind, node.StepKind>(
-        testNamePrefix: 'test_step_kind_values_property',
-        choices: StepKind.values,
-        nodeChoices: node.StepKind.values,
-        mapFromNode: mapStepKindFromNode,
-      );
-  testNodeEnumMappingProperties(stepKindMapping);
-  testNodeEnumRoundTripProperty(stepKindMapping, mapStepKindToNode);
 
   testNodeEnumMappingProperties(
     const NodeEnumMapping<SignatureState, node.SignatureState>(

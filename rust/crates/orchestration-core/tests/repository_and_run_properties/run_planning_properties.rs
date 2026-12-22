@@ -4,6 +4,7 @@ use orchestration_core::device::RunnerLink;
 use orchestration_core::run::{Run, RunStatus, StepStatus};
 use orchestration_core::run_lifecycle::{RunProblem, derive_run_status};
 use orchestration_core::task::{Task, TaskDoer};
+use orchestration_core::workflow::Workflow;
 use orchestration_core::workflow_graph::agents_in_order;
 use proptest::prelude::*;
 
@@ -32,6 +33,29 @@ fn planned_run() -> impl Strategy<Value = Run> {
                 create_test_run(&task, Some(&workflow), started_at).ok()
             });
     prop_oneof![one_agent_run, workflow_run]
+}
+
+fn check_another_workflow_is_refused(
+    workflow: &Workflow,
+    expected_number: u128,
+    task: Task,
+) -> Result<(), TestCaseError> {
+    let expected = workflow_id_from(expected_number);
+    prop_assume!(expected != workflow.id);
+    let started_at = task.created_at;
+    let workflow_task = Task {
+        doer: TaskDoer::Workflow {
+            workflow_id: expected,
+        },
+        ..task
+    };
+
+    let run = create_test_run(&workflow_task, Some(workflow), started_at);
+
+    let given = workflow.id;
+    let problem = RunProblem::WrongWorkflow { expected, given };
+    prop_assert_eq!(run, Err(problem));
+    Ok(())
 }
 
 proptest! {
@@ -132,19 +156,7 @@ proptest! {
         expected_number in any::<u128>(),
         task in task_with_doer(one_agent_doer()),
     ) {
-        let expected = workflow_id_from(expected_number);
-        prop_assume!(expected != workflow.id);
-        let workflow_task = Task {
-            doer: TaskDoer::Workflow { workflow_id: expected },
-            ..task
-        };
-
-        let started_at = task.created_at;
-        let run = create_test_run(&workflow_task, Some(&workflow), started_at);
-
-        let given = workflow.id;
-        let problem = RunProblem::WrongWorkflow { expected, given };
-        prop_assert_eq!(run, Err(problem));
+        check_another_workflow_is_refused(&workflow, expected_number, task)?;
     }
 
     #[test]
@@ -153,19 +165,7 @@ proptest! {
         expected_number in any::<u128>(),
         task in task_with_doer(one_agent_doer()),
     ) {
-        let expected = workflow_id_from(expected_number);
-        prop_assume!(expected != workflow.id);
-        let workflow_task = Task {
-            doer: TaskDoer::Workflow { workflow_id: expected },
-            ..task
-        };
-
-        let started_at = task.created_at;
-        let run = create_test_run(&workflow_task, Some(&workflow), started_at);
-
-        let given = workflow.id;
-        let problem = RunProblem::WrongWorkflow { expected, given };
-        prop_assert_eq!(run, Err(problem));
+        check_another_workflow_is_refused(&workflow, expected_number, task)?;
     }
 
     #[test]

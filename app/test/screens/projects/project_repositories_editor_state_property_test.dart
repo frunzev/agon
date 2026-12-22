@@ -7,6 +7,7 @@ import 'package:agent_orchestration/data/models/project.dart';
 import '../../support/fixed_folder_picker.dart';
 import '../../support/random_inputs.dart';
 import 'project_repositories_editor_inputs.dart';
+import 'project_repositories_editor_subjects.dart';
 
 const int _stepsPerRound = 12;
 const int _rounds = 40;
@@ -153,10 +154,7 @@ void main() {
     final Random random = seededRandom(1050206);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final EditorUnderTest subject = buildEditorUnderTest(
-        initialRepositories: randomInitialDrafts(random),
-        folderPicker: null,
-      );
+      final EditorUnderTest subject = buildRandomEditorWithoutPicker(random);
       final RepositoryDraft extra = RepositoryDraft(
         address: randomCanonicalHostedAddress(random),
         defaultBranch: 'main',
@@ -247,11 +245,8 @@ void main() {
     final Random random = seededRandom(1050212);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<RepositoryDraft> drafts = randomInitialDrafts(random);
-      final EditorUnderTest subject = buildEditorUnderTest(
-        initialRepositories: drafts,
-        folderPicker: null,
-      );
+      final (:List<RepositoryDraft> drafts, :EditorUnderTest subject) =
+          buildRandomEditorWithDrafts(random);
 
       for (final RepositoryDraft draft in drafts.reversed) {
         expect(subject.editor.hasNoRepository, isFalse);

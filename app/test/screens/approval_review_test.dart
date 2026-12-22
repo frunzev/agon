@@ -15,6 +15,7 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 
 import '../support/app_harness.dart';
+import '../support/approval_lookup.dart';
 import '../support/random_inputs.dart';
 
 const ApprovalId _runlessApprovalId = ApprovalId('runless-approval');
@@ -58,8 +59,6 @@ AppDependencies _buildDependencies({required ApprovalAction action}) {
     base,
     approvalRepository: FakeApprovalRepository(
       approvals: <ApprovalRequest>[runless],
-      clock: base.clock,
-      currentDeviceId: GalleryDeviceIds.airLaptop,
     ),
   );
 }

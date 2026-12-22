@@ -36,10 +36,11 @@ WorkflowAgent findAgentNamed(Workflow workflow, String name) {
   );
 }
 
-Future<AppNavigation> openPipelineBuilder(
+Future<AppNavigation> openPipelineBuilderAs(
   WidgetTester tester, {
   required Size size,
   required AppDependencies dependencies,
+  required BuilderOpening opening,
 }) async {
   final AppNavigation navigation = await pumpApp(
     tester,
@@ -47,14 +48,22 @@ Future<AppNavigation> openPipelineBuilder(
     route: workflowsSectionRoute,
     dependencies: dependencies,
   );
-  navigation.openRoute(
-    const WorkflowBuilderRoute(
-      pipelineId,
-      opening: BuilderOpening.afterDrafting,
-    ),
-  );
+  navigation.openRoute(WorkflowBuilderRoute(pipelineId, opening: opening));
   await pumpFrames(tester);
   return navigation;
+}
+
+Future<AppNavigation> openPipelineBuilder(
+  WidgetTester tester, {
+  required Size size,
+  required AppDependencies dependencies,
+}) {
+  return openPipelineBuilderAs(
+    tester,
+    size: size,
+    dependencies: dependencies,
+    opening: BuilderOpening.afterDrafting,
+  );
 }
 
 Future<void> selectDiagramNode(WidgetTester tester, String name) async {

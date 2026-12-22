@@ -17,6 +17,7 @@ import '../../support/rule_title_white_space_table.dart';
 import '../../support/sample_scopes.dart';
 import '../../support/widget_harness.dart';
 import 'rule_form_probe.dart';
+import 'support/typed_rule_form_pumps.dart';
 
 void _ignoreDraft(RuleDraft draft) {}
 
@@ -143,16 +144,7 @@ void main() {
     final Random random = seededRandom(107205);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await pumpRuleFormAtRandomWidth(
-        tester,
-        random,
-        initialRule: randomInitialRuleDraft(random, table),
-      );
-      await enterFieldText(
-        tester,
-        label: ruleTitleLabel,
-        text: randomText(random),
-      );
+      await pumpRandomRuleFormWithTypedTitle(tester, random, table);
       final RuleDraft nextRule = randomInitialRuleDraft(random, table);
 
       await pumpRuleFormAtRandomWidth(tester, random, initialRule: nextRule);

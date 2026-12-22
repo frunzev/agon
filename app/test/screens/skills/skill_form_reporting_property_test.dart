@@ -41,6 +41,17 @@ Future<SkillFormProbe> _pumpRandomProbe(
   return probe;
 }
 
+Future<ExplainedRefusal> _saveWithPlannedRefusal(
+  WidgetTester tester,
+  Random random,
+  SkillFormProbe probe,
+) async {
+  final ExplainedRefusal planned = randomExplainedRefusal(random);
+  probe.refusal.problem = planned.problem;
+  await tapSaveSkill(tester);
+  return planned;
+}
+
 void main() {
   testWidgets('test_report_skill_property_every_edit_reports_the_whole_'
       'current_skill', (WidgetTester tester) async {
@@ -132,10 +143,11 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final SkillFormProbe probe = await _pumpRandomProbe(tester, random);
-      final ExplainedRefusal planned = randomExplainedRefusal(random);
-      probe.refusal.problem = planned.problem;
-
-      await tapSaveSkill(tester);
+      final ExplainedRefusal planned = await _saveWithPlannedRefusal(
+        tester,
+        random,
+        probe,
+      );
 
       expect(tester.takeException(), isNull);
       expect(find.text(_refusalTitle), findsOneWidget);
@@ -151,9 +163,11 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final SkillFormProbe probe = await _pumpRandomProbe(tester, random);
-      final ExplainedRefusal planned = randomExplainedRefusal(random);
-      probe.refusal.problem = planned.problem;
-      await tapSaveSkill(tester);
+      final ExplainedRefusal planned = await _saveWithPlannedRefusal(
+        tester,
+        random,
+        probe,
+      );
       final bool isNextSaveBlocked = random.nextBool();
       probe.refusal.problem = null;
       if (isNextSaveBlocked) {

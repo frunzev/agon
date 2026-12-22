@@ -79,6 +79,39 @@ String _randomTypedTime(WidgetTester tester, Random random) {
   return typed;
 }
 
+Future<TaskFormScene> _retypeTitleOfBrokenForm(
+  WidgetTester tester, {
+  required Random random,
+  required RuleTitleWhiteSpaceTable table,
+}) async {
+  final TaskFormScene scene = await _pumpBrokenForm(
+    tester,
+    random: random,
+    table: table,
+  );
+
+  await enterFieldText(
+    tester,
+    label: taskFormTitleLabel,
+    text: _randomTypedTitle(tester, random: random, table: table),
+  );
+  return scene;
+}
+
+Future<void> _retypeTimeOfBrokenForm(
+  WidgetTester tester, {
+  required Random random,
+  required RuleTitleWhiteSpaceTable table,
+}) async {
+  await _pumpBrokenForm(tester, random: random, table: table);
+
+  await enterFieldText(
+    tester,
+    label: taskFormTimeLabel,
+    text: _randomTypedTime(tester, random),
+  );
+}
+
 void main() {
   late RuleTitleWhiteSpaceTable table;
 
@@ -91,13 +124,7 @@ void main() {
   ) async {
     final Random random = seededRandom(1131501);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await _pumpBrokenForm(tester, random: random, table: table);
-
-      await enterFieldText(
-        tester,
-        label: taskFormTitleLabel,
-        text: _randomTypedTitle(tester, random: random, table: table),
-      );
+      await _retypeTitleOfBrokenForm(tester, random: random, table: table);
 
       expect(find.text(taskFormTitleProblem), findsNothing);
     }
@@ -108,16 +135,10 @@ void main() {
   ) async {
     final Random random = seededRandom(1131502);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TaskFormScene scene = await _pumpBrokenForm(
+      final TaskFormScene scene = await _retypeTitleOfBrokenForm(
         tester,
         random: random,
         table: table,
-      );
-
-      await enterFieldText(
-        tester,
-        label: taskFormTitleLabel,
-        text: _randomTypedTitle(tester, random: random, table: table),
       );
 
       final String shown = readFieldText(tester, taskFormTitleLabel);
@@ -131,13 +152,7 @@ void main() {
   ) async {
     final Random random = seededRandom(1131503);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await _pumpBrokenForm(tester, random: random, table: table);
-
-      await enterFieldText(
-        tester,
-        label: taskFormTitleLabel,
-        text: _randomTypedTitle(tester, random: random, table: table),
-      );
+      await _retypeTitleOfBrokenForm(tester, random: random, table: table);
 
       expect(find.text(taskFormTimeProblem), findsOneWidget);
     }
@@ -148,13 +163,7 @@ void main() {
   ) async {
     final Random random = seededRandom(1131504);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await _pumpBrokenForm(tester, random: random, table: table);
-
-      await enterFieldText(
-        tester,
-        label: taskFormTimeLabel,
-        text: _randomTypedTime(tester, random),
-      );
+      await _retypeTimeOfBrokenForm(tester, random: random, table: table);
 
       expect(find.text(taskFormTimeProblem), findsNothing);
     }
@@ -186,13 +195,7 @@ void main() {
   ) async {
     final Random random = seededRandom(1131506);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await _pumpBrokenForm(tester, random: random, table: table);
-
-      await enterFieldText(
-        tester,
-        label: taskFormTimeLabel,
-        text: _randomTypedTime(tester, random),
-      );
+      await _retypeTimeOfBrokenForm(tester, random: random, table: table);
 
       expect(find.text(taskFormTitleProblem), findsOneWidget);
     }

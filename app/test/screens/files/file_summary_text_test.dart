@@ -51,6 +51,15 @@ List<String> _randomBranches(Random random, String prefix) {
   ];
 }
 
+FilesFromRunner _randomRunnerSource(Random random) {
+  return FilesFromRunner(
+    runnerId: const DeviceId('runner'),
+    runnerName: 'office-server',
+    branches: _randomBranches(random, ''),
+    taskBranches: _randomBranches(random, 'task/'),
+  );
+}
+
 void main() {
   test('test_describe_file_details_property_matches_the_design_samples', () {
     final String redirect = List<String>.filled(37, 'x').join('\n');
@@ -159,12 +168,7 @@ void main() {
     final Random random = seededRandom(9304);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FilesFromRunner source = FilesFromRunner(
-        runnerId: const DeviceId('runner'),
-        runnerName: 'office-server',
-        branches: _randomBranches(random, ''),
-        taskBranches: _randomBranches(random, 'task/'),
-      );
+      final FilesFromRunner source = _randomRunnerSource(random);
       final List<String> all = <String>[
         ...source.branches,
         ...source.taskBranches,
@@ -199,12 +203,7 @@ void main() {
     final Random random = seededRandom(9305);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FilesFromRunner source = FilesFromRunner(
-        runnerId: const DeviceId('runner'),
-        runnerName: 'office-server',
-        branches: _randomBranches(random, ''),
-        taskBranches: _randomBranches(random, 'task/'),
-      );
+      final FilesFromRunner source = _randomRunnerSource(random);
       final List<SelectEntry<String>> entries = buildBranchEntries(source);
       final List<String> headings = <String>[
         for (final SelectEntry<String> entry in entries)

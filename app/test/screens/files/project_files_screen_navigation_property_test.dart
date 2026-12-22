@@ -18,6 +18,7 @@ import 'files_screen_pumps.dart';
 import 'files_screen_repositories.dart';
 import 'files_screen_scenarios.dart';
 import 'project_files_screen_steps.dart';
+import 'support/opened_files_screens.dart';
 
 const int _largestTryCount = 4;
 
@@ -28,24 +29,20 @@ void main() {
     final Random random = seededRandom(738001);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilesScreenScenario scenario = randomOfflineScenario(random);
-      final (
-        AppNavigation _,
-        ScreenFileRepository files,
-      ) = await openProjectFiles(
+      final OpenedFilesScreen opened = await openRandomFilesScreen(
         tester,
-        scenario: scenario,
-        size: randomScreenSize(random),
+        random,
+        randomOfflineScenario,
       );
       await tester.ensureVisible(find.text(tryAgainLabel));
       await tester.tap(find.text(tryAgainLabel));
       await settleFilesScreen(tester);
 
       final List<Object?> preferred = <Object?>[
-        scenario.route.preferredRunnerId,
-        scenario.route.preferredRunnerId,
+        opened.scenario.route.preferredRunnerId,
+        opened.scenario.route.preferredRunnerId,
       ];
-      expect(files.preferredRunners, preferred);
+      expect(opened.files.preferredRunners, preferred);
       expect(find.byType(NoRunnerView), findsOneWidget);
     }
   });
@@ -91,14 +88,10 @@ void main() {
     final Random random = seededRandom(738003);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilesScreenScenario scenario = randomOfflineScenario(random);
-      final (
-        AppNavigation _,
-        ScreenFileRepository files,
-      ) = await openProjectFiles(
+      final OpenedFilesScreen opened = await openRandomFilesScreen(
         tester,
-        scenario: scenario,
-        size: randomScreenSize(random),
+        random,
+        randomOfflineScenario,
       );
       final int tryCount = 1 + random.nextInt(_largestTryCount);
       for (int attempt = 0; attempt < tryCount; attempt += 1) {
@@ -106,7 +99,7 @@ void main() {
         await settleFilesScreen(tester);
       }
 
-      expect(files.preferredRunners.length, tryCount + 1);
+      expect(opened.files.preferredRunners.length, tryCount + 1);
       expect(find.byType(NoRunnerView), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
@@ -118,25 +111,21 @@ void main() {
     final Random random = seededRandom(738010);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilesScreenScenario scenario = randomFilePageScenario(random);
-      final (
-        AppNavigation navigation,
-        ScreenFileRepository _,
-      ) = await openProjectFiles(
+      final OpenedFilesScreen opened = await openRandomFilesScreen(
         tester,
-        scenario: scenario,
-        size: randomScreenSize(random),
+        random,
+        randomFilePageScenario,
       );
       final String path = randomFilePath(random);
       tester.widget<FileTreeView>(find.byType(FileTreeView)).onOpenFile(path);
 
       final RepositoryFileRoute route =
-          navigation.currentRoute as RepositoryFileRoute;
-      expect(navigation.routes.length, 3);
-      expect(route.filesRoute, scenario.route);
-      expect(route.branch, predictInitialBranch(scenario));
+          opened.navigation.currentRoute as RepositoryFileRoute;
+      expect(opened.navigation.routes.length, 3);
+      expect(route.filesRoute, opened.scenario.route);
+      expect(route.branch, predictInitialBranch(opened.scenario));
       expect(route.path, path);
-      expect(identical(route.source, scenario.source), isTrue);
+      expect(identical(route.source, opened.scenario.source), isTrue);
     }
   });
 
@@ -146,14 +135,10 @@ void main() {
     final Random random = seededRandom(738011);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilesScreenScenario scenario = randomFilePageScenario(random);
-      final (
-        AppNavigation navigation,
-        ScreenFileRepository _,
-      ) = await openProjectFiles(
+      final OpenedFilesScreen opened = await openRandomFilesScreen(
         tester,
-        scenario: scenario,
-        size: randomScreenSize(random),
+        random,
+        randomFilePageScenario,
       );
       final Finder fileRows = find.byWidgetPredicate(
         (Widget widget) =>
@@ -169,7 +154,7 @@ void main() {
       await settleFilesScreen(tester);
 
       final RepositoryFileRoute route =
-          navigation.currentRoute as RepositoryFileRoute;
+          opened.navigation.currentRoute as RepositoryFileRoute;
       expect(route.path, row.name);
     }
   });
@@ -180,14 +165,10 @@ void main() {
     final Random random = seededRandom(738012);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilesScreenScenario scenario = randomFilePageScenario(random);
-      final (
-        AppNavigation navigation,
-        ScreenFileRepository _,
-      ) = await openProjectFiles(
+      final OpenedFilesScreen opened = await openRandomFilesScreen(
         tester,
-        scenario: scenario,
-        size: randomScreenSize(random),
+        random,
+        randomFilePageScenario,
       );
       final List<String> paths = <String>[
         randomHostileText(random),
@@ -198,11 +179,11 @@ void main() {
       );
       paths.forEach(fileTree.onOpenFile);
 
-      final List<String> opened = <String>[
-        for (final AppRoute route in navigation.routes.skip(2))
+      final List<String> openedPaths = <String>[
+        for (final AppRoute route in opened.navigation.routes.skip(2))
           (route as RepositoryFileRoute).path,
       ];
-      expect(opened, paths);
+      expect(openedPaths, paths);
     }
   });
 }

@@ -9,19 +9,15 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/notification_counter.dart';
+import 'support/random_workflow_subjects.dart';
 import 'support/workflow_inputs.dart';
 
 void main() {
   test('test_delete_workflow_property_removes_only_that_one', () async {
     final Random random = seededRandom(67307);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final SeededWorkflows? seeded = seedRandomWorkflows(random);
-      if (seeded == null) {
-        continue;
-      }
-      final Workflow deleted = pickOne(random, seeded.workflows);
-
+    for (final (:SeededWorkflows seeded, workflow: Workflow deleted)
+        in pickSeededWorkflows(random)) {
       await seeded.repository.deleteWorkflow(deleted.id);
 
       final List<Workflow> expected = <Workflow>[
@@ -60,12 +56,8 @@ void main() {
   test('test_delete_workflow_property_deleted_twice_is_not_found', () async {
     final Random random = seededRandom(67309);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final SeededWorkflows? seeded = seedRandomWorkflows(random);
-      if (seeded == null) {
-        continue;
-      }
-      final Workflow deleted = pickOne(random, seeded.workflows);
+    for (final (:SeededWorkflows seeded, workflow: Workflow deleted)
+        in pickSeededWorkflows(random)) {
       final NotificationCounter notifications = NotificationCounter();
       seeded.repository.addListener(notifications.record);
 
@@ -111,11 +103,7 @@ void main() {
     final Random random = seededRandom(67311);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow signed = randomValidWorkflow(
-        random,
-        index: i,
-        signature: buildSampleSignature(),
-      );
+      final Workflow signed = randomSignedWorkflow(random, index: i);
       final FakeWorkflowRepository repository = buildWorkflowRepository(
         workflows: <Workflow>[signed],
         changes: <WorkflowChange>[buildSampleChange(signed.id)],

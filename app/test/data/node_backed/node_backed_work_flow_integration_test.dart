@@ -4,51 +4,25 @@ import 'package:agent_orchestration/bridge/codecs/approval_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
-import 'package:agent_orchestration/bridge/commands/approval_commands.dart'
-    as node;
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 
+import '../../bridge/support/test_side_node_commands.dart' as node;
 import '../../support/memory_workspace_choice_store.dart';
 import 'support/host_account_harness.dart';
+import 'support/host_answer_waits.dart';
+import 'support/small_task_drafts.dart';
 
 const Duration _retryDelay = Duration(milliseconds: 200);
-const Duration _waitStep = Duration(milliseconds: 100);
-const Duration _waitLimit = Duration(seconds: 20);
+const String _footerTaskTitle = 'Fix the footer';
+const String _lateAnswerProblem = 'the change feed did not deliver in time';
 const Timeout _integrationTimeout = Timeout(Duration(minutes: 3));
 const String _chatText = 'Please also check the header.';
 const String _deployTarget = 'staging';
-
-Future<void> _waitUntil(bool Function() isReached) async {
-  final DateTime deadline = DateTime.now().add(_waitLimit);
-  while (!isReached()) {
-    if (DateTime.now().isAfter(deadline)) {
-      throw StateError('the change feed did not deliver in time');
-    }
-    await Future<void>.delayed(_waitStep);
-  }
-}
-
-TaskDraft _buildFooterTask(ProjectId projectId) {
-  return TaskDraft(
-    title: 'Fix the footer',
-    details: 'Keep it small.',
-    projectId: projectId,
-    doer: const OneAgentDoer(AgentKind.claudeCode),
-    runsOn: const AnyFreeRunner(),
-    agentPlace: AgentPlace.localProcess,
-    skills: const <SkillId>[],
-    usesAutomaticSkills: false,
-    approvalPolicy: ApprovalPolicy.askBeforeRiskyActions,
-  );
-}
 
 void main() {
   final String? skipReason = findHostLibrarySkipReason();
@@ -102,7 +76,7 @@ void main() {
       expect(tasks.listTasks(), isEmpty);
 
       final Task created = await tasks.createTask(
-        _buildFooterTask(project.id),
+        buildSmallTaskDraft(projectId: project.id, title: _footerTaskTitle),
       );
       expect(tasks.listTasks().single.id, created.id);
       expect(tasks.findTask(created.id).status, TaskStatus.toDo);
@@ -123,7 +97,10 @@ void main() {
           action: node.Deploy(target: _deployTarget),
         ),
       );
-      await _waitUntil(() => approvals.listPendingApprovals().isNotEmpty);
+      await waitUntilTheHostAnswers(
+        () => approvals.listPendingApprovals().isNotEmpty,
+        lateAnswerProblem: _lateAnswerProblem,
+      );
       final ApprovalRequest pending = approvals.listPendingApprovals().single;
       expect(pending.runId, isNull);
       expect((pending.action as DeployAction).target, _deployTarget);

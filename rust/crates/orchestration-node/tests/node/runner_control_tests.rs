@@ -10,11 +10,13 @@ use serde_json::{Value, json};
 use crate::support::command_builders::{
     PreparedWorkspace, create_task_command, prepare_workspace,
 };
-use crate::support::git_origin::LOCAL_REPOSITORY_ADDRESS;
 use crate::support::runner_access::{
     open_runner, sample_heartbeat, started_task_command, test_runtime,
 };
-use crate::support::test_device::{describe, fail, read_text};
+use crate::support::task_runs::{
+    PUSHING_ACCESS, create_local_project, create_task_starting_now,
+};
+use crate::support::test_device::{describe, fail};
 use crate::support::two_nodes::{TwoNodes, start_two_nodes_or_panic};
 use crate::support::waiting::wait_for;
 
@@ -76,30 +78,18 @@ fn wait_for_run_status(
 }
 
 fn start_failing_task(nodes: &TwoNodes) -> Result<(String, String), String> {
-    let project = nodes.client.run(&json!({
-        "command": "create_project",
-        "workspace_id": nodes.workspace_id,
-        "name": "acme-app",
-        "repositories": [{
-            "address": LOCAL_REPOSITORY_ADDRESS,
-            "default_branch": "main",
-            "agent_access": "push_after_approval",
-        }],
-    }))?;
-    let project_id = read_text(&project, "/id")?;
-    let mut task = create_task_command(
+    let project_id = create_local_project(
+        &nodes.client,
+        &nodes.workspace_id,
+        PUSHING_ACCESS,
+    )?;
+    let task = create_task_command(
         &nodes.workspace_id,
         &project_id,
         FAIL_ONCE_DETAILS,
     );
-    task["start"] = json!("now");
-    let created = nodes.client.run(&task)?;
-    let task_id = read_text(&created, "/id")?;
-    let runs = nodes.client.run(&json!({
-        "command": "list_runs",
-        "task_id": task_id,
-    }))?;
-    Ok((task_id, read_text(&runs, "/0/id")?))
+    let started = create_task_starting_now(&nodes.client, &task)?;
+    Ok((started.task_id, started.run_id))
 }
 
 fn read_record(nodes: &TwoNodes, name: &str) -> Result<String, String> {

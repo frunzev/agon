@@ -61,9 +61,23 @@ void testModelledCommandRows(List<ModelledCommandRow> rows, int firstSeed) {
 }
 
 void _testArgumentsProperties(ModelledCommandRow row, int seed) {
-  final String testPrefix = 'test_${row.typeName}_arguments_property';
+  testArgumentsSendExactlyTheNodeFields(row, seed);
 
-  test('${testPrefix}_sends_exactly_the_node_fields', () {
+  test('${_describeArgumentsProperty(row)}_survives_json_text', () {
+    final Random random = seededRandom(seed + 1);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final JsonObject arguments = row.build(random).command.arguments;
+
+      expect(rereadThroughWire(arguments), equals(arguments));
+    }
+  });
+
+  testArgumentsAreFreshOnEveryRead(row, seed + 2);
+}
+
+void testArgumentsSendExactlyTheNodeFields(ModelledCommandRow row, int seed) {
+  test('${_describeArgumentsProperty(row)}_sends_exactly_the_node_fields', () {
     final Random random = seededRandom(seed);
 
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -75,19 +89,11 @@ void _testArgumentsProperties(ModelledCommandRow row, int seed) {
       expect(rereadArguments, equals(modelled.expectedArguments));
     }
   });
+}
 
-  test('${testPrefix}_survives_json_text', () {
-    final Random random = seededRandom(seed + 1);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonObject arguments = row.build(random).command.arguments;
-
-      expect(rereadThroughWire(arguments), equals(arguments));
-    }
-  });
-
-  test('${testPrefix}_is_fresh_on_every_read', () {
-    final Random random = seededRandom(seed + 2);
+void testArgumentsAreFreshOnEveryRead(ModelledCommandRow row, int seed) {
+  test('${_describeArgumentsProperty(row)}_is_fresh_on_every_read', () {
+    final Random random = seededRandom(seed);
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final ModelledCommand modelled = row.build(random);
@@ -101,4 +107,8 @@ void _testArgumentsProperties(ModelledCommandRow row, int seed) {
       );
     }
   });
+}
+
+String _describeArgumentsProperty(ModelledCommandRow row) {
+  return 'test_${row.typeName}_arguments_property';
 }

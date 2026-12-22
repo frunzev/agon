@@ -55,6 +55,23 @@ bool _isHeader(WidgetTester tester, String plainText) {
   return headers.evaluate().isNotEmpty;
 }
 
+typedef _CodeLineMaker = String Function(Random random);
+
+String _randomIndentedWord(Random random) {
+  return '${' ' * random.nextInt(3)}${randomPlainWord(random)}';
+}
+
+List<String> _randomCodeLines(Random random, _CodeLineMaker makeLine) {
+  return <String>[
+    for (
+      int index = 0;
+      index < 1 + random.nextInt(_largestCodeLineCount);
+      index += 1
+    )
+      makeLine(random),
+  ];
+}
+
 void main() {
   testWidgets('test_add_paragraph_property_block_documents_add_no_empty_'
       'texts', (WidgetTester tester) async {
@@ -198,14 +215,7 @@ void main() {
     final Random random = seededRandom(100527);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<String> lines = <String>[
-        for (
-          int index = 0;
-          index < 1 + random.nextInt(_largestCodeLineCount);
-          index += 1
-        )
-          _randomCodeLine(random),
-      ];
+      final List<String> lines = _randomCodeLines(random, _randomCodeLine);
 
       await pumpMarkdown(tester, random, '```\n${lines.join('\n')}\n```');
 
@@ -233,14 +243,7 @@ void main() {
     final Random random = seededRandom(100529);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<String> lines = <String>[
-        for (
-          int index = 0;
-          index < 1 + random.nextInt(_largestCodeLineCount);
-          index += 1
-        )
-          '${' ' * random.nextInt(3)}${randomPlainWord(random)}',
-      ];
+      final List<String> lines = _randomCodeLines(random, _randomIndentedWord);
       final String text = <String>[
         for (final String line in lines) '    $line',
       ].join('\n');

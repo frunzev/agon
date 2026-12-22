@@ -39,9 +39,14 @@ void testListCopyProperties<Value, Element>(ListCopy<Value, Element> copy) {
     final Random random = seededRandom(copy.seed + 1);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Element> givenElements = _buildElements(random, copy);
-      final Value value = copy.construct(random, givenElements);
-      final Element extraElement = copy.buildElement(random);
+      final (
+        :List<Element> givenElements,
+        :Value value,
+        :Element extraElement,
+      ) = _buildCopyWithExtra(
+        random,
+        copy,
+      );
 
       expectListIgnoresCallerChanges(
         givenElements,
@@ -55,9 +60,14 @@ void testListCopyProperties<Value, Element>(ListCopy<Value, Element> copy) {
     final Random random = seededRandom(copy.seed + 2);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Element> givenElements = _buildElements(random, copy);
-      final Value value = copy.construct(random, givenElements);
-      final Element extraElement = copy.buildElement(random);
+      final (
+        :List<Element> givenElements,
+        :Value value,
+        :Element extraElement,
+      ) = _buildCopyWithExtra(
+        random,
+        copy,
+      );
 
       expectListRefusesChanges(copy.readList(value), extraElement);
       expect(copy.readList(value), orderedEquals(givenElements));
@@ -93,6 +103,26 @@ void expectListRefusesChanges<Element>(List<Element> keptList, Element extra) {
   }
 
   expect(keptList, orderedEquals(elementsBefore));
+}
+
+typedef _CopyWithExtra<Value, Element> = ({
+  List<Element> givenElements,
+  Value value,
+  Element extraElement,
+});
+
+_CopyWithExtra<Value, Element> _buildCopyWithExtra<Value, Element>(
+  Random random,
+  ListCopy<Value, Element> copy,
+) {
+  final List<Element> givenElements = _buildElements(random, copy);
+  final Value value = copy.construct(random, givenElements);
+  final Element extraElement = copy.buildElement(random);
+  return (
+    givenElements: givenElements,
+    value: value,
+    extraElement: extraElement,
+  );
 }
 
 List<Element> _buildElements<Value, Element>(

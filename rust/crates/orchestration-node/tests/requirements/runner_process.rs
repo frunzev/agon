@@ -14,7 +14,7 @@ const FAKE_AGENT_FOLDER: &str = concat!(
 const RECORDS_VARIABLE: &str = "AGENT_RECORDS";
 const SEARCH_PATH_VARIABLE: &str = "PATH";
 const HOME_VARIABLE: &str = "HOME";
-const RUNNER_LABEL: &str = "mac";
+pub const STANDARD_RUNNER_LABEL: &str = "mac";
 
 #[derive(Clone, Copy, Debug)]
 pub struct RunnerFolders<'folders> {
@@ -32,7 +32,10 @@ pub struct RunnerProcess {
 }
 
 impl RunnerProcess {
-    pub fn start(folders: RunnerFolders<'_>) -> Result<Self, String> {
+    pub fn start(
+        folders: RunnerFolders<'_>,
+        labels: &[String],
+    ) -> Result<Self, String> {
         let inherited_path =
             std::env::var(SEARCH_PATH_VARIABLE).map_err(describe)?;
         let search_path = format!("{FAKE_AGENT_FOLDER}:{inherited_path}");
@@ -51,7 +54,7 @@ impl RunnerProcess {
             commands,
             replies: BufReader::new(replies),
         };
-        let started = process.send(&describe_runner_start(folders))?;
+        let started = process.send(&describe_runner_start(folders, labels))?;
         read_success(&started)?;
         Ok(process)
     }
@@ -85,7 +88,10 @@ impl Drop for RunnerProcess {
     }
 }
 
-fn describe_runner_start(folders: RunnerFolders<'_>) -> Value {
+fn describe_runner_start(
+    folders: RunnerFolders<'_>,
+    labels: &[String],
+) -> Value {
     let clone_template =
         format!("file://{}/{{address}}", folders.origin_root.display());
     json!({
@@ -93,7 +99,7 @@ fn describe_runner_start(folders: RunnerFolders<'_>) -> Value {
         "identity_store": "file",
         "peer_relay": "disabled",
         "runner": {
-            "labels": [RUNNER_LABEL],
+            "labels": labels,
             "slot_capacity": 1,
             "sandbox": { "kind": "local_process" },
             "clone_url_template": clone_template,

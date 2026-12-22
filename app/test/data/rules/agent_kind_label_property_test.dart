@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/rules/agent_kind_label.dart';
 
 import '../../support/random_inputs.dart';
@@ -50,7 +49,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final AgentKind kind = pickOne(random, AgentKind.values);
-      final String wireName = mapAgentKindToNode(kind).wireName;
+      final String wireName = kind.wireName;
 
       expect(labelAgentKind(kind), wireName.replaceAll('_', '-'));
     }

@@ -10,7 +10,9 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../support/fake_task_work_links.dart';
 import '../../support/random_inputs.dart';
+import 'support/rule_change_checks.dart';
 import 'support/rule_inputs.dart';
+import 'support/seeded_rule_picks.dart';
 
 const String _typePrefix = 'test_fake_rule_repository';
 
@@ -166,19 +168,15 @@ void main() {
   test('${_typePrefix}_find_rule_property_sees_the_latest_version', () async {
     final Random random = seededRandom(66008);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Rule> seeded = randomSeededRules(random);
-      if (seeded.isEmpty) {
-        continue;
-      }
-      final CountedRules counted = buildCountedRules(random, seeded);
-      final RuleId picked = pickOne(random, seeded).id;
+    for (final SeededRulePick pick in generateSeededRulePicks(random)) {
+      final FakeRuleRepository repository = pick.counted.repository;
+      final RuleId picked = pick.rule.id;
 
       final Rule switched = random.nextBool()
-          ? await counted.repository.turnRuleOn(picked)
-          : await counted.repository.turnRuleOff(picked);
+          ? await repository.turnRuleOn(picked)
+          : await repository.turnRuleOff(picked);
 
-      expect(identical(counted.repository.findRule(picked), switched), isTrue);
+      expect(identical(repository.findRule(picked), switched), isTrue);
     }
   });
 
@@ -202,19 +200,15 @@ void main() {
       'rule', () async {
     final Random random = seededRandom(66010);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Rule> seeded = randomSeededRules(random);
-      if (seeded.isEmpty) {
-        continue;
-      }
-      final CountedRules counted = buildCountedRules(random, seeded);
-      final Rule deleted = pickOne(random, seeded);
+    for (final SeededRulePick pick in generateSeededRulePicks(random)) {
+      final CountedRules counted = pick.counted;
+      final RuleId deletedId = pick.rule.id;
 
-      await counted.repository.deleteRule(deleted.id);
+      await counted.repository.deleteRule(deletedId);
 
       expect(counted.repository.listRules(), <Rule>[
-        for (final Rule rule in seeded)
-          if (rule.id != deleted.id) rule,
+        for (final Rule rule in counted.seeded)
+          if (rule.id != deletedId) rule,
       ]);
       expect(counted.notifications.count, 1);
     }
@@ -234,34 +228,29 @@ void main() {
         throwsA(_isRuleNotFound(missing)),
       );
 
-      expect(counted.repository.listRules(), orderedEquals(seeded));
-      expect(counted.notifications.count, 0);
+      expectRulesUntouched(counted);
     }
   });
 
   test('${_typePrefix}_delete_rule_property_a_deleted_rule_is_gone', () async {
     final Random random = seededRandom(66012);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Rule> seeded = randomSeededRules(random);
-      if (seeded.isEmpty) {
-        continue;
-      }
-      final CountedRules counted = buildCountedRules(random, seeded);
-      final RuleId deleted = pickOne(random, seeded).id;
+    for (final SeededRulePick pick in generateSeededRulePicks(random)) {
+      final FakeRuleRepository repository = pick.counted.repository;
+      final RuleId deleted = pick.rule.id;
 
-      await counted.repository.deleteRule(deleted);
+      await repository.deleteRule(deleted);
 
       expect(
-        () => counted.repository.findRule(deleted),
+        () => repository.findRule(deleted),
         throwsA(_isRuleNotFound(deleted)),
       );
       await expectLater(
-        counted.repository.turnRuleOn(deleted),
+        repository.turnRuleOn(deleted),
         throwsA(isA<RecordNotFound>()),
       );
       await expectLater(
-        counted.repository.deleteRule(deleted),
+        repository.deleteRule(deleted),
         throwsA(isA<RecordNotFound>()),
       );
     }

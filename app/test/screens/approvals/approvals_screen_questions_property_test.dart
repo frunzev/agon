@@ -30,6 +30,21 @@ List<double> _rowTops(
   return tops;
 }
 
+Future<AppDependencies> _pumpWithApprovals(
+  WidgetTester tester, {
+  required Random random,
+  required AppDependencies base,
+  required List<ApprovalRequest> approvals,
+}) async {
+  final AppDependencies dependencies = replaceApprovals(base, approvals);
+  await pumpApprovalsScreen(
+    tester,
+    random: random,
+    dependencies: dependencies,
+  );
+  return dependencies;
+}
+
 void main() {
   testWidgets('test_build_questions_property_section_only_with_questions', (
     WidgetTester tester,
@@ -37,15 +52,13 @@ void main() {
     final Random random = seededRandom(616407);
     for (int i = 0; i < _screenIterations; i += 1) {
       final bool hasQuestion = random.nextBool();
-      final AppDependencies dependencies = replaceApprovals(
-        hasQuestion ? buildQuestionDependencies() : buildGalleryDependencies(),
-        pickApprovals(random),
-      );
-
-      await pumpApprovalsScreen(
+      await _pumpWithApprovals(
         tester,
         random: random,
-        dependencies: dependencies,
+        base: hasQuestion
+            ? buildQuestionDependencies()
+            : buildGalleryDependencies(),
+        approvals: pickApprovals(random),
       );
 
       expect(
@@ -61,15 +74,11 @@ void main() {
     final Random random = seededRandom(616408);
     for (int i = 0; i < _screenIterations; i += 1) {
       final List<ApprovalRequest> pending = listPending(approvalPool);
-      final AppDependencies dependencies = replaceApprovals(
-        buildQuestionDependencies(),
-        pending,
-      );
-
-      await pumpApprovalsScreen(
+      await _pumpWithApprovals(
         tester,
         random: random,
-        dependencies: dependencies,
+        base: buildQuestionDependencies(),
+        approvals: pending,
       );
 
       final double questionsTop = findTopOf(tester, questionsSectionTitle);
@@ -83,15 +92,11 @@ void main() {
     final Random random = seededRandom(616409);
     for (int i = 0; i < _screenIterations; i += 1) {
       final List<ApprovalRequest> pending = listPending(pickApprovals(random));
-      final AppDependencies dependencies = replaceApprovals(
-        buildQuestionDependencies(),
-        pending,
-      );
-
-      await pumpApprovalsScreen(
+      final AppDependencies dependencies = await _pumpWithApprovals(
         tester,
         random: random,
-        dependencies: dependencies,
+        base: buildQuestionDependencies(),
+        approvals: pending,
       );
 
       expectNoProblem(tester);
@@ -109,17 +114,13 @@ void main() {
     final Random random = seededRandom(617001);
     for (int i = 0; i < _screenIterations; i += 1) {
       final List<ApprovalRequest> pending = listPending(pickApprovals(random));
-      final AppDependencies dependencies = replaceApprovals(
-        random.nextBool()
-            ? buildQuestionDependencies()
-            : buildGalleryDependencies(),
-        pending,
-      );
-
-      await pumpApprovalsScreen(
+      await _pumpWithApprovals(
         tester,
         random: random,
-        dependencies: dependencies,
+        base: random.nextBool()
+            ? buildQuestionDependencies()
+            : buildGalleryDependencies(),
+        approvals: pending,
       );
 
       expect(find.text(reviewLabel), findsNWidgets(pending.length));
@@ -133,14 +134,11 @@ void main() {
     for (int i = 0; i < _screenIterations; i += 1) {
       final List<ApprovalRequest> pending = listPending(approvalPool);
       pending.shuffle(random);
-      final AppDependencies dependencies = replaceApprovals(
-        buildGalleryDependencies(),
-        pending,
-      );
-      await pumpApprovalsScreen(
+      final AppDependencies dependencies = await _pumpWithApprovals(
         tester,
         random: random,
-        dependencies: dependencies,
+        base: buildGalleryDependencies(),
+        approvals: pending,
       );
 
       final List<double> tops = _rowTops(tester, dependencies, pending);
@@ -156,14 +154,11 @@ void main() {
     final Random random = seededRandom(617003);
     for (int i = 0; i < _screenIterations; i += 1) {
       final List<ApprovalRequest> pending = listPending(approvalPool);
-      final AppDependencies dependencies = replaceApprovals(
-        buildQuestionDependencies(),
-        pending,
-      );
-      await pumpApprovalsScreen(
+      final AppDependencies dependencies = await _pumpWithApprovals(
         tester,
         random: random,
-        dependencies: dependencies,
+        base: buildQuestionDependencies(),
+        approvals: pending,
       );
 
       final double titleTop = findTopOf(tester, approvalsSectionTitle);

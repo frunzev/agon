@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/agent_login.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/agent_login_repository.dart';
@@ -12,18 +11,26 @@ import 'package:agent_orchestration/screens/runners/login_terminal_panel.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
+import '../../support/scripted_agent_login_repository.dart';
 import '../../support/widget_harness.dart';
 import '../support/planned_refusal.dart';
+import '../support/planned_refusal_agent_login_repository.dart';
 
-final class RecordingAgentLoginRepository extends ChangeNotifier
-    implements AgentLoginRepository {
+final class RecordingAgentLoginRepository
+    extends PlannedRefusalAgentLoginRepository
+    with ChangeNotifier {
   RecordingAgentLoginRepository({required this.stored}) {
     stored.addListener(notifyListeners);
   }
 
-  final FakeAgentLoginRepository stored;
+  @override
+  final ScriptedAgentLoginRepository stored;
+
+  @override
   final PlannedRefusal refusal = PlannedRefusal();
+
   int statusChecks = 0;
   int terminalCloses = 0;
   bool isStatusHidden = false;
@@ -42,38 +49,15 @@ final class RecordingAgentLoginRepository extends ChangeNotifier
   }
 
   @override
-  LoginTerminal? findTerminal() => stored.findTerminal();
-
-  @override
   Future<void> checkStatus() {
     statusChecks += 1;
     return stored.checkStatus();
   }
 
   @override
-  Future<void> openTerminal(AgentPlace place) {
-    return refusal.refuseOr(() => stored.openTerminal(place));
-  }
-
-  @override
-  Future<void> typeIntoTerminal(String keys) {
-    return refusal.refuseOr(() => stored.typeIntoTerminal(keys));
-  }
-
-  @override
   Future<void> closeTerminal() {
     terminalCloses += 1;
-    return refusal.refuseOr(stored.closeTerminal);
-  }
-
-  @override
-  Future<void> saveApiKey(String apiKey) {
-    return refusal.refuseOr(() => stored.saveApiKey(apiKey));
-  }
-
-  @override
-  Future<void> forgetCredential() {
-    return refusal.refuseOr(stored.forgetCredential);
+    return super.closeTerminal();
   }
 }
 
@@ -88,8 +72,46 @@ AgentLoginStatus randomLoginStatus(Random random) {
 
 RecordingAgentLoginRepository buildLoginRepository(AgentLoginStatus status) {
   return RecordingAgentLoginRepository(
-    stored: FakeAgentLoginRepository(status: status),
+    stored: ScriptedAgentLoginRepository(status: status),
   );
+}
+
+typedef LoginSectionCase = ({AgentPlace place, AgentLoginStatus status});
+
+AgentLoginStatus randomStatusWithContainerCredential(Random random) {
+  return AgentLoginStatus(
+    claudeLogin: pickOne(random, ClaudeLogin.values),
+    containerCredential: pickOne(random, AgentCredentialKind.values),
+  );
+}
+
+Future<RecordingAgentLoginRepository> pumpLoginSectionCase(
+  WidgetTester tester,
+  Random random,
+  LoginSectionCase sectionCase,
+) async {
+  final RecordingAgentLoginRepository repository = buildLoginRepository(
+    sectionCase.status,
+  );
+  await pumpLoginSections(
+    tester,
+    random,
+    places: <AgentPlace>[sectionCase.place],
+    repository: repository,
+  );
+  return repository;
+}
+
+Future<LoginSectionCase> pumpRandomLoginSection(
+  WidgetTester tester,
+  Random random,
+) async {
+  final LoginSectionCase sectionCase = (
+    place: pickOne(random, AgentPlace.values),
+    status: randomLoginStatus(random),
+  );
+  await pumpLoginSectionCase(tester, random, sectionCase);
+  return sectionCase;
 }
 
 Future<void> pumpLoginSections(
@@ -116,10 +138,7 @@ Future<void> pumpLoginSections(
 }
 
 Future<void> tapLoginButton(WidgetTester tester, String label) async {
-  final Finder button = find.widgetWithText(AppButton, label).last;
-  await tester.ensureVisible(button);
-  await tester.pump();
-  await tester.tap(button);
+  await tapVisible(tester, find.widgetWithText(AppButton, label).last);
   await pumpFrames(tester);
 }
 

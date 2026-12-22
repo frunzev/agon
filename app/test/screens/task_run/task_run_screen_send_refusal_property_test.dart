@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/gallery/gallery_chat.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/repository/chat_repository.dart';
@@ -10,6 +9,7 @@ import 'package:agent_orchestration/screens/chat/chat_composer.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/gallery_conversations.dart';
 import '../support/refused_action_properties.dart';
 import '../support/refusing_work_repositories.dart';
 

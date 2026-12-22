@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/bridge/codecs/schedule_values.dart'
     as node;
 import 'package:agent_orchestration/data/models/schedule.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
@@ -18,13 +17,11 @@ int _randomMinute(Random random) => random.nextInt(Duration.minutesPerHour);
 int _randomHour(Random random) => random.nextInt(Duration.hoursPerDay);
 
 Schedule _roundTripThroughNodeJson(Schedule schedule) {
-  final String wireText = jsonEncode(mapScheduleToNode(schedule).toJson());
+  final String wireText = jsonEncode(node.encodeSchedule(schedule));
 
-  final node.Schedule wireSchedule = node.Schedule.fromJson(
-    jsonDecode(wireText),
-  );
+  final node.Schedule wireSchedule = node.decodeSchedule(jsonDecode(wireText));
 
-  return mapScheduleFromNode(wireSchedule);
+  return wireSchedule;
 }
 
 List<int> _readClock(ScheduleTime time) => <int>[time.hour, time.minute];

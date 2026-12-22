@@ -15,6 +15,7 @@ const String _cancelLabel = 'Cancel';
 const String _cameraHint =
     'Point the camera at the QR code on your other device.';
 const int _largestScanCount = 5;
+const Duration _pageTransition = Duration(seconds: 1);
 
 final class _ScanRecord {
   final List<String?> results = <String?>[];
@@ -48,6 +49,32 @@ Future<void> _pumpScanner(
         )
       : button;
   await tester.pumpWidget(wrapInApp(body, platform: phonePlatform));
+}
+
+Future<_ScanRecord> _pumpCameraScanner(
+  WidgetTester tester,
+  Random random,
+) async {
+  final _ScanRecord record = _ScanRecord();
+  await _pumpScanner(
+    tester,
+    const CameraQrCodeScanner(),
+    record,
+    isNested: random.nextBool(),
+  );
+  return record;
+}
+
+Future<void> _openCameraPage(WidgetTester tester) async {
+  await tester.tap(find.text(_scanButtonLabel));
+  await tester.pump();
+  await tester.pump(_pageTransition);
+}
+
+Future<void> _cancelCameraPage(WidgetTester tester) async {
+  await tester.tap(find.text(_cancelLabel));
+  await tester.pump();
+  await tester.pump(_pageTransition);
 }
 
 String? _randomScannedText(Random random) {
@@ -124,20 +151,10 @@ void main() {
     (WidgetTester tester) async {
       final Random random = seededRandom(85504);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final _ScanRecord record = _ScanRecord();
-        await _pumpScanner(
-          tester,
-          const CameraQrCodeScanner(),
-          record,
-          isNested: random.nextBool(),
-        );
+        final _ScanRecord record = await _pumpCameraScanner(tester, random);
 
-        await tester.tap(find.text(_scanButtonLabel));
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 1));
-        await tester.tap(find.text(_cancelLabel));
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 1));
+        await _openCameraPage(tester);
+        await _cancelCameraPage(tester);
 
         expect(record.results, <String?>[null]);
       }
@@ -148,26 +165,16 @@ void main() {
       'whole_app_while_scanning', (WidgetTester tester) async {
     final Random random = seededRandom(85505);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _ScanRecord record = _ScanRecord();
-      await _pumpScanner(
-        tester,
-        const CameraQrCodeScanner(),
-        record,
-        isNested: random.nextBool(),
-      );
+      await _pumpCameraScanner(tester, random);
 
-      await tester.tap(find.text(_scanButtonLabel));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
+      await _openCameraPage(tester);
 
       expect(find.text(_cameraHint), findsOneWidget);
       expect(find.text(_scanButtonLabel), findsNothing);
       final Rect hint = tester.getRect(find.text(_cameraHint));
       expect(hint.left, greaterThanOrEqualTo(0));
       expect(hint.right, lessThanOrEqualTo(phoneWidth));
-      await tester.tap(find.text(_cancelLabel));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
+      await _cancelCameraPage(tester);
     }
   });
 
@@ -175,22 +182,12 @@ void main() {
       'returns_to_the_caller', (WidgetTester tester) async {
     final Random random = seededRandom(85506);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _ScanRecord record = _ScanRecord();
-      await _pumpScanner(
-        tester,
-        const CameraQrCodeScanner(),
-        record,
-        isNested: random.nextBool(),
-      );
+      final _ScanRecord record = await _pumpCameraScanner(tester, random);
       final int scanCount = 1 + random.nextInt(3);
 
       for (int scan = 0; scan < scanCount; scan += 1) {
-        await tester.tap(find.text(_scanButtonLabel));
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 1));
-        await tester.tap(find.text(_cancelLabel));
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 1));
+        await _openCameraPage(tester);
+        await _cancelCameraPage(tester);
       }
 
       expect(find.text(_cameraHint), findsNothing);

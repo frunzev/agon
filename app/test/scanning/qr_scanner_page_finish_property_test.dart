@@ -6,6 +6,7 @@ import 'package:agent_orchestration/scanning/qr_scanner_page.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 
 import '../support/random_inputs.dart';
+import 'support/random_scanner_callers.dart';
 import 'support/scanner_page_scene.dart';
 
 const int _largestDetectionCount = 5;
@@ -24,12 +25,10 @@ void main() {
     final Random random = seededRandom(96210);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScanRecord record = await pumpScannerCaller(
+      final ScanRecord record = await openScannerFromRandomCaller(
         tester,
-        size: randomScannerWindowSize(random),
-        place: pickOne(random, ScannerCallerPlace.values),
+        random,
       );
-      await openScannerPage(tester);
       final String scannedText = randomScannedText(random);
 
       detectBarcodes(tester, <String?>[
@@ -50,20 +49,17 @@ void main() {
     final Random random = seededRandom(96211);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScanRecord record = await pumpScannerCaller(
+      final ScanRecord record = await openScannerFromRandomCaller(
         tester,
-        size: randomScannerWindowSize(random),
-        place: pickOne(random, ScannerCallerPlace.values),
+        random,
       );
-      await openScannerPage(tester);
 
       detectBarcodes(tester, randomBlankValues(random));
       await settleRoutes(tester);
 
       expect(record.results, isEmpty);
       expect(find.byType(QrScannerPage), findsOneWidget);
-      await tester.tap(find.text(cancelLabel));
-      await settleRoutes(tester);
+      await cancelScanner(tester);
       expect(record.results, <String?>[null]);
     }
   });
@@ -73,12 +69,10 @@ void main() {
     final Random random = seededRandom(96212);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScanRecord record = await pumpScannerCaller(
+      final ScanRecord record = await openScannerFromRandomCaller(
         tester,
-        size: randomScannerWindowSize(random),
-        place: pickOne(random, ScannerCallerPlace.values),
+        random,
       );
-      await openScannerPage(tester);
       final String firstText = randomScannedText(random);
       final int detectionCount = 1 + random.nextInt(_largestDetectionCount);
 
@@ -99,12 +93,10 @@ void main() {
     final Random random = seededRandom(96214);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScanRecord record = await pumpScannerCaller(
+      final ScanRecord record = await openScannerFromRandomCaller(
         tester,
-        size: randomScannerWindowSize(random),
-        place: pickOne(random, ScannerCallerPlace.values),
+        random,
       );
-      await openScannerPage(tester);
 
       _pressCancelAtOnce(tester);
       detectBarcodes(tester, <String?>[randomScannedText(random)]);
@@ -122,12 +114,10 @@ void main() {
     final Random random = seededRandom(96215);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScanRecord record = await pumpScannerCaller(
+      final ScanRecord record = await openScannerFromRandomCaller(
         tester,
-        size: randomScannerWindowSize(random),
-        place: pickOne(random, ScannerCallerPlace.values),
+        random,
       );
-      await openScannerPage(tester);
       final String scannedText = randomScannedText(random);
 
       detectBarcodes(tester, <String?>[scannedText]);
@@ -146,12 +136,10 @@ void main() {
     final Random random = seededRandom(96216);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScanRecord record = await pumpScannerCaller(
+      final ScanRecord record = await openScannerFromRandomCaller(
         tester,
-        size: randomScannerWindowSize(random),
-        place: pickOne(random, ScannerCallerPlace.values),
+        random,
       );
-      await openScannerPage(tester);
       final int cancelCount = 1 + random.nextInt(_largestCancelCount);
 
       for (int cancel = 0; cancel < cancelCount; cancel += 1) {

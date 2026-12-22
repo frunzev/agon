@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/world_project_listings.dart';
 import 'support/project_work_inputs.dart';
 import 'support/workspace_world_inputs.dart';
 import 'support/workspace_world_models.dart';
@@ -38,19 +39,6 @@ _Deletion _planDeletion(Random random) {
     removedProjects: removedProjects,
     isRunning: isRunningLikeServer(world.work, removedProjects),
   );
-}
-
-List<ProjectId> _listProjectIds(WorkspaceWorld world) {
-  final List<ProjectId> projectIds = <ProjectId>[];
-  for (final Project project in world.projects) {
-    final List<Project> listed = world.projectRepository.listProjects(
-      project.workspaceId,
-    );
-    if (listed.any((Project stored) => stored.id == project.id)) {
-      projectIds.add(project.id);
-    }
-  }
-  return projectIds;
 }
 
 Future<_Deletion> _deleteIdle(Random random) async {
@@ -88,7 +76,7 @@ void main() {
         listWorldWorkspaceIds(world.workspaceRepository),
         workspacesBefore,
       );
-      expect(_listProjectIds(world), <ProjectId>[
+      expect(listStoredWorldProjectIds(world), <ProjectId>[
         for (final Project project in world.projects) project.id,
       ]);
       expect(listWorkIds(world.taskRepository), <TaskId>[
@@ -115,7 +103,7 @@ void main() {
         isNot(contains(deletion.deleted)),
       );
       expect(
-        _listProjectIds(world),
+        listStoredWorldProjectIds(world),
         expectProjectsAfterDeleting(world, deletion.deleted),
       );
       expect(

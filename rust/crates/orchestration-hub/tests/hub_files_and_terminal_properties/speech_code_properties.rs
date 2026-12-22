@@ -1,9 +1,5 @@
-use std::path::Path;
-
 use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_event::AgentEvent;
-use orchestration_hub::agent_output::AgentOutputReader;
-use orchestration_hub::workspace_mounts::CONTAINER_WORKSPACE_DIRECTORY;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::json;
@@ -13,6 +9,7 @@ use crate::agent_streams::gemini_lines::{
 };
 use crate::agent_streams::stream_support::{strip_tool_calls, used_tool};
 use crate::hub_files_and_terminal_properties::gemini_reading::read_gemini;
+use crate::hub_files_and_terminal_properties::whole_output::read_events;
 
 const TERMINAL_CODES: [&str; 5] = [
     "\u{1b}[31m",
@@ -66,19 +63,6 @@ fn split_at_characters(text: &str, cut_points: &[usize]) -> Vec<String> {
     parts
 }
 
-fn read_until_the_end(lines: &[String]) -> Vec<AgentEvent> {
-    let task_folder = Path::new(CONTAINER_WORKSPACE_DIRECTORY);
-    let mut reader = AgentOutputReader::new(AgentKind::GeminiCli, task_folder);
-    let mut agent_events = Vec::new();
-    for line in lines {
-        let (next_reader, line_events) = reader.read_line(line);
-        reader = next_reader;
-        agent_events.extend(line_events);
-    }
-    agent_events.extend(reader.read_end_of_output());
-    agent_events
-}
-
 fn said(text: &str) -> Vec<AgentEvent> {
     vec![AgentEvent::Said(text.trim().to_owned())]
 }
@@ -109,7 +93,8 @@ proptest! {
         let cut_code: String = code.chars().take(kept_length).collect();
         let parts = vec![plain.clone(), cut_code];
 
-        let agent_events = read_until_the_end(&speech_lines(&parts));
+        let agent_events =
+            read_events(AgentKind::GeminiCli, &speech_lines(&parts));
 
         prop_assert_eq!(agent_events, said(&plain));
     }
@@ -123,7 +108,7 @@ proptest! {
         let mut finished_lines = speech_lines(&parts);
         finished_lines.push(finished_line());
 
-        let ended = read_until_the_end(&speech_lines(&parts));
+        let ended = read_events(AgentKind::GeminiCli, &speech_lines(&parts));
         let finished = read_gemini(&finished_lines);
 
         let mut expected = ended;

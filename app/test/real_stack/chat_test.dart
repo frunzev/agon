@@ -44,6 +44,29 @@ Future<bool> _hasSentMessage(RealStack stack) async {
   return false;
 }
 
+Future<void> _expectAgentRepliesAfterResuming(
+  WidgetTester tester, {
+  required RealStack stack,
+  required RunnerDevice runner,
+  required String title,
+}) async {
+  await waitUntilTrue(
+    tester,
+    description: 'the agent to resume with the message',
+    isReached: () => runner.hasRecord(resumedFileName),
+  );
+  await waitUntilShown(tester, find.text(_followUpReply));
+  await waitUntilRunStatus(
+    tester,
+    stack: stack,
+    title: title,
+    status: node.RunStatus.done,
+  );
+
+  expect(runner.readRecord(resumedFileName), contains(_followUpMessage));
+  expect(find.text(agentFinishedReply), findsOneWidget);
+}
+
 void main() {
   testWidgets(
     'test_chat_property_sent_message_reaches_the_agent_and_it_replies',
@@ -78,21 +101,12 @@ void main() {
       );
 
       runner.releaseAgent();
-      await waitUntilTrue(
-        tester,
-        description: 'the agent to resume with the message',
-        isReached: () => runner.hasRecord(resumedFileName),
-      );
-      await waitUntilShown(tester, find.text(_followUpReply));
-      await waitUntilRunStatus(
+      await _expectAgentRepliesAfterResuming(
         tester,
         stack: stack,
+        runner: runner,
         title: _chattingTitle,
-        status: node.RunStatus.done,
       );
-
-      expect(runner.readRecord(resumedFileName), contains(_followUpMessage));
-      expect(find.text(agentFinishedReply), findsOneWidget);
       await stack.close(tester);
     },
     skip: findRealStackSkipReason() != null,
@@ -123,21 +137,12 @@ void main() {
       await waitUntilShown(tester, find.text(agentFinishedReply));
       await _sendThroughComposer(tester, _followUpMessage);
       await waitUntilShown(tester, find.text(_followUpMessage));
-      await waitUntilTrue(
-        tester,
-        description: 'the agent to resume with the message',
-        isReached: () => runner.hasRecord(resumedFileName),
-      );
-      await waitUntilShown(tester, find.text(_followUpReply));
-      await waitUntilRunStatus(
+      await _expectAgentRepliesAfterResuming(
         tester,
         stack: stack,
+        runner: runner,
         title: _finishedTitle,
-        status: node.RunStatus.done,
       );
-
-      expect(runner.readRecord(resumedFileName), contains(_followUpMessage));
-      expect(find.text(agentFinishedReply), findsOneWidget);
       await stack.close(tester);
     },
     skip: findRealStackSkipReason() != null,

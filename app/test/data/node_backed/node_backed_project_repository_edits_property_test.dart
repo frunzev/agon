@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
-import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../support/people_facing_refusal_matchers.dart';
@@ -13,6 +12,8 @@ import '../../support/random_inputs.dart';
 import '../fakes/support/project_inputs.dart';
 import 'support/catalog_repository_rigs.dart';
 import 'support/project_reply_race.dart';
+import 'support/project_rig_listings.dart';
+import 'support/random_refusal_matchers.dart';
 
 const int _rigIterations = 40;
 const List<String> _blankOrInvalidNames = <String>[
@@ -22,16 +23,6 @@ const List<String> _blankOrInvalidNames = <String>[
   'spaces inside',
   'name-longer-than-forty-characters-is-refused',
 ];
-
-Future<List<String>> _reload(ProjectRig rig) {
-  return reloadProjectsFrom(rig.node.channel, rig.workspaces);
-}
-
-List<String> _describeShown(ProjectRig rig) {
-  return describeSortedProjects(
-    listEveryProject(rig.projects, rig.workspaces),
-  );
-}
 
 ProjectDraft _randomDraft(Random random, ProjectRig rig) {
   return ProjectDraft(
@@ -54,20 +45,6 @@ Project? _pickProjectWithRepository(Random random, ProjectRig rig) {
     return null;
   }
   return pickOne(random, candidates);
-}
-
-Matcher _isRefusal(RandomRefusal refusal) {
-  return isA<AppServerRefusal>()
-      .having(
-        (AppServerRefusal shown) => shown.status,
-        'status',
-        refusal.status,
-      )
-      .having(
-        (AppServerRefusal shown) => shown.message,
-        'reason',
-        refusal.reason,
-      );
 }
 
 void main() {
@@ -101,16 +78,16 @@ void main() {
     final Random random = seededRandom(80782);
     for (int i = 0; i < _rigIterations; i += 1) {
       final ProjectRig rig = await openProjectRig(random);
-      final List<String> before = _describeShown(rig);
+      final List<String> before = describeShownProjects(rig);
       final RandomRefusal refusal = randomRefusal(random);
       rig.node.refusals['create_project'] = refusal.nodeMessage;
 
       await expectLater(
         rig.projects.createProject(_randomDraft(random, rig)),
-        throwsA(_isRefusal(refusal)),
+        throwsA(matchesRandomRefusal(refusal)),
       );
 
-      expect(_describeShown(rig), before);
+      expect(describeShownProjects(rig), before);
       expect(rig.notifications.count, 0);
       closeProjectRig(rig);
     }
@@ -126,7 +103,7 @@ void main() {
         _randomDraft(random, rig),
       );
 
-      expect(_describeShown(rig), await _reload(rig));
+      expect(describeShownProjects(rig), await reloadProjectRig(rig));
       expect(rig.projects.findProject(created.id).name, created.name);
       expect(rig.notifications.count, 1);
       closeProjectRig(rig);
@@ -141,7 +118,7 @@ void main() {
       final Project created = await rig.projects.createProject(
         _randomDraft(random, rig),
       );
-      final List<String> before = _describeShown(rig);
+      final List<String> before = describeShownProjects(rig);
       final RandomRefusal refusal = randomRefusal(random);
       rig.node.refusals['create_repository'] = refusal.nodeMessage;
 
@@ -150,10 +127,10 @@ void main() {
           created.id,
           randomRepositoryAt(random, randomCanonicalAddress(random)),
         ),
-        throwsA(_isRefusal(refusal)),
+        throwsA(matchesRandomRefusal(refusal)),
       );
 
-      expect(_describeShown(rig), before);
+      expect(describeShownProjects(rig), before);
       closeProjectRig(rig);
     }
   });
@@ -179,7 +156,7 @@ void main() {
         updated.repositories.map((Repository kept) => kept.address),
         isNot(contains(removed.address)),
       );
-      expect(_describeShown(rig), await _reload(rig));
+      expect(describeShownProjects(rig), await reloadProjectRig(rig));
       closeProjectRig(rig);
     }
   });
@@ -218,7 +195,7 @@ void main() {
 
       await rig.projects.deleteProject(created.id);
 
-      expect(_describeShown(rig), await _reload(rig));
+      expect(describeShownProjects(rig), await reloadProjectRig(rig));
       expect(
         () => rig.projects.findProject(created.id),
         throwsA(isA<RecordNotFound>()),
@@ -232,7 +209,7 @@ void main() {
     final Random random = seededRandom(80788);
     for (int i = 0; i < _rigIterations; i += 1) {
       final ProjectRig rig = await openProjectRig(random);
-      final List<String> before = _describeShown(rig);
+      final List<String> before = describeShownProjects(rig);
 
       await expectLater(
         rig.projects.deleteProject(
@@ -241,7 +218,7 @@ void main() {
         throwsA(isA<RecordNotFound>()),
       );
 
-      expect(_describeShown(rig), before);
+      expect(describeShownProjects(rig), before);
       expect(rig.notifications.count, 0);
       closeProjectRig(rig);
     }
@@ -262,7 +239,7 @@ void main() {
       }
 
       expect(rig.notifications.count, listed.length);
-      expect(_describeShown(rig), isEmpty);
+      expect(describeShownProjects(rig), isEmpty);
       closeProjectRig(rig);
     }
   });

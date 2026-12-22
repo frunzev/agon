@@ -16,7 +16,7 @@ final class DeviceView implements JsonEncodable {
   factory DeviceView.fromJson(Object? json) {
     final JsonObject fields = decodeObject(json);
     return DeviceView(
-      device: readField(fields, 'device', Device.fromJson),
+      device: readField(fields, 'device', decodeDevice),
       isThisDevice: readField(fields, 'is_this_device', decodeFlag),
       workspaceNames: readListField(fields, 'workspace_names', decodeText),
       peerAddressVerified: readField(
@@ -35,7 +35,7 @@ final class DeviceView implements JsonEncodable {
   @override
   JsonObject toJson() {
     return <String, Object?>{
-      'device': device.toJson(),
+      'device': encodeDevice(device),
       'is_this_device': isThisDevice,
       'workspace_names': workspaceNames,
       _peerAddressVerifiedField: peerAddressVerified,
@@ -144,7 +144,7 @@ final class RunnerView implements JsonEncodable {
   factory RunnerView.fromJson(Object? json) {
     final JsonObject fields = decodeObject(json);
     return RunnerView(
-      runner: readField(fields, 'runner', Runner.fromJson),
+      runner: readField(fields, 'runner', decodeRunner),
       deviceName: readField(fields, 'device_name', decodeText),
       freeSlots: readField(fields, 'free_slots', decodeCount),
       peerAddressVerified: readField(
@@ -163,7 +163,7 @@ final class RunnerView implements JsonEncodable {
   @override
   JsonObject toJson() {
     return <String, Object?>{
-      'runner': runner.toJson(),
+      'runner': encodeRunner(runner),
       'device_name': deviceName,
       'free_slots': freeSlots,
       _peerAddressVerifiedField: peerAddressVerified,

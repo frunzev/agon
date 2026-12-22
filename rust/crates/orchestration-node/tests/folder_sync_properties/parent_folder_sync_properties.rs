@@ -33,6 +33,19 @@ fn save_in_unlistable_folder(
     Ok(saved)
 }
 
+fn open_desk_after_failed_replace(
+    old_identity: &DeviceIdentity,
+    new_identity: &DeviceIdentity,
+) -> Result<FileDesk, TestCaseError> {
+    let desk = open_file_desk()?;
+    desk.store.save_identity(old_identity).map_err(fail)?;
+
+    let saved = save_in_unlistable_folder(&desk, new_identity)?;
+
+    prop_assert!(saved.is_err(), "{:?}", saved);
+    Ok(desk)
+}
+
 fn read_stored_secret(
     desk: &FileDesk,
 ) -> Result<Option<Vec<u8>>, TestCaseError> {
@@ -62,12 +75,9 @@ proptest! {
         old_identity in identity_strategy(),
         new_identity in identity_strategy(),
     ) {
-        let desk = open_file_desk()?;
-        desk.store.save_identity(&old_identity).map_err(fail)?;
+        let desk =
+            open_desk_after_failed_replace(&old_identity, &new_identity)?;
 
-        let saved = save_in_unlistable_folder(&desk, &new_identity)?;
-
-        prop_assert!(saved.is_err(), "{:?}", saved);
         let names = list_file_names(desk.folder.path())?;
         prop_assert_eq!(names, vec![IDENTITY_FILE_NAME.to_owned()]);
     }
@@ -77,12 +87,9 @@ proptest! {
         old_identity in identity_strategy(),
         new_identity in identity_strategy(),
     ) {
-        let desk = open_file_desk()?;
-        desk.store.save_identity(&old_identity).map_err(fail)?;
+        let desk =
+            open_desk_after_failed_replace(&old_identity, &new_identity)?;
 
-        let saved = save_in_unlistable_folder(&desk, &new_identity)?;
-
-        prop_assert!(saved.is_err(), "{:?}", saved);
         let stored_secret = read_stored_secret(&desk)?;
         let whole_secrets = [
             Some(old_identity.secret_bytes().to_vec()),

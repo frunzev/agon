@@ -9,17 +9,9 @@ import 'package:agent_orchestration/screens/new_items/draft_review.dart';
 import 'package:agent_orchestration/screens/new_items/new_item_texts.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
-import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
-import '../../support/scripted_item_draft_repository.dart';
-import 'new_item_harness.dart';
 import 'new_item_screen_flow.dart';
-
-typedef _ReviewScene = ({
-  ScriptedItemDraftRepository drafts,
-  RecordedNewItemPage page,
-  ItemDraft draft,
-});
+import 'support/opened_draft_reviews.dart';
 
 final class _Finisher {
   int finishCount = 0;
@@ -34,31 +26,14 @@ final class _Finisher {
   }
 }
 
-Future<_ReviewScene> _openReview(WidgetTester tester, Random random) async {
-  final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-  final RecordedNewItemPage page = await openDraftingPage(
-    tester,
-    random: random,
-    dependencies: buildNewItemDependencies(drafts),
-  );
-  final ItemDraft draft = randomItemDraft(random, page.kind, 0);
-  await reportDraftProgress(
-    tester,
-    drafts: drafts,
-    progress: DraftFinished(draft),
-  );
-  return (drafts: drafts, page: page, draft: draft);
-}
-
-Future<void> _approveShown(WidgetTester tester, _ReviewScene scene) async {
+Future<void> _approveShown(WidgetTester tester, DraftReviewScene scene) async {
   final DraftedItem shown = scene.page.review.builtItems.last;
-  await scene.page.review.latestCallbacks.onApproved(shown);
-  await pumpFrames(tester);
+  await approveReviewedItem(tester, scene, shown);
 }
 
 Future<_Finisher> _leaveUnfinished(
   WidgetTester tester,
-  _ReviewScene scene,
+  DraftReviewScene scene,
   String message,
 ) async {
   final _Finisher finisher = _Finisher();
@@ -77,7 +52,10 @@ void main() {
   ) async {
     final Random random = seededRandom(53701);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _ReviewScene scene = await _openReview(tester, random);
+      final DraftReviewScene scene = await openFinishedDraftReview(
+        tester,
+        random,
+      );
       final List<AppRoute> routesBefore = scene.page.navigation.routes;
       final String message = 'Created, not started $i';
 
@@ -95,7 +73,10 @@ void main() {
   ) async {
     final Random random = seededRandom(53702);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _ReviewScene scene = await _openReview(tester, random);
+      final DraftReviewScene scene = await openFinishedDraftReview(
+        tester,
+        random,
+      );
       final _Finisher finisher = await _leaveUnfinished(tester, scene, 'x$i');
       finisher.refusalsLeft = random.nextInt(3);
       final int approvalCount = finisher.refusalsLeft + 1;
@@ -115,7 +96,10 @@ void main() {
   ) async {
     final Random random = seededRandom(53703);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _ReviewScene scene = await _openReview(tester, random);
+      final DraftReviewScene scene = await openFinishedDraftReview(
+        tester,
+        random,
+      );
       final _Finisher finisher = await _leaveUnfinished(tester, scene, 'y$i');
       await sendChangeNote(tester, 'Change $i');
       final ItemDraft changed = randomItemDraft(random, scene.page.kind, 1);
@@ -140,7 +124,10 @@ void main() {
   ) async {
     final Random random = seededRandom(53704);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _ReviewScene scene = await _openReview(tester, random);
+      final DraftReviewScene scene = await openFinishedDraftReview(
+        tester,
+        random,
+      );
       scene.page.review.approvalProblem = PeopleFacingRefusal('No $i');
 
       await _approveShown(tester, scene);
@@ -156,7 +143,10 @@ void main() {
   ) async {
     final Random random = seededRandom(53705);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _ReviewScene scene = await _openReview(tester, random);
+      final DraftReviewScene scene = await openFinishedDraftReview(
+        tester,
+        random,
+      );
       await _leaveUnfinished(tester, scene, 'z$i');
 
       await _approveShown(tester, scene);
@@ -172,7 +162,10 @@ void main() {
   ) async {
     final Random random = seededRandom(53706);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _ReviewScene scene = await _openReview(tester, random);
+      final DraftReviewScene scene = await openFinishedDraftReview(
+        tester,
+        random,
+      );
       await _leaveUnfinished(tester, scene, 'w$i');
       final Runner runner = pickOne(
         random,

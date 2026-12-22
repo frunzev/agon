@@ -2,7 +2,9 @@ mod encrypted_file_identity_store;
 mod file_identity_store;
 mod keychain_identity_store;
 mod platform_keychain;
+mod secret_file_paths;
 mod secret_files;
+mod secret_slots;
 
 use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::peer_addresses::PeerSecret;

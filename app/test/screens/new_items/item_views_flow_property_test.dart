@@ -11,14 +11,13 @@ import 'package:agent_orchestration/screens/new_items/item_drafting_view.dart';
 import 'package:agent_orchestration/screens/new_items/item_request_view.dart';
 import 'package:agent_orchestration/screens/new_items/item_review_view.dart';
 import 'package:agent_orchestration/screens/new_items/new_item_texts.dart';
-import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import '../../support/scripted_item_draft_repository.dart';
 import '../support/random_page_windows.dart';
 import 'new_item_harness.dart';
+import 'support/new_item_windows.dart';
 
 enum _Phase { request, drafting, failed, review }
 
@@ -35,26 +34,6 @@ final class _FlowModel {
   void leaveDrafting() {
     phase = hasDraft ? _Phase.review : _Phase.request;
   }
-}
-
-Future<AppNavigation> _openNewItemInRandomWindow(
-  WidgetTester tester,
-  Random random,
-  DraftKind kind,
-  ScriptedItemDraftRepository drafts,
-) async {
-  final DraftableFormRoute formRoute = newItemRoutes[kind]!;
-  await tester.pumpWidget(const SizedBox.shrink());
-  final AppNavigation navigation = await pumpApp(
-    tester,
-    size: randomPageWindowSize(random),
-    route: SectionRoute(formRoute.section),
-    dependencies: buildNewItemDependencies(drafts),
-  );
-  navigation.openRoute(formRoute);
-  navigation.openRoute(ItemDraftingRoute(formRoute));
-  await pumpFrames(tester);
-  return navigation;
 }
 
 Finder _findComposerField(NewItemTexts texts) {
@@ -187,7 +166,12 @@ void main() {
       final NewItemTexts texts = describeNewItem(kind);
       final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
       final _FlowModel model = _FlowModel();
-      await _openNewItemInRandomWindow(tester, random, kind, drafts);
+      await openNewItemInRandomWindow(
+        tester,
+        random: random,
+        kind: kind,
+        dependencies: buildNewItemDependencies(drafts),
+      );
 
       final int stepCount = random.nextInt(_mostFlowSteps);
       for (int step = 0; step < stepCount; step += 1) {
@@ -223,7 +207,12 @@ void main() {
       final NewItemTexts texts = describeNewItem(kind);
       final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
       final String note = ' Note ${randomWordPhrase(random)} ';
-      await _openNewItemInRandomWindow(tester, random, kind, drafts);
+      await openNewItemInRandomWindow(
+        tester,
+        random: random,
+        kind: kind,
+        dependencies: buildNewItemDependencies(drafts),
+      );
       await startNewItemDraft(tester, texts.draftLabel);
       final ItemDraft draft = findGalleryItemDraft(kind);
       await finishNewItemDraft(tester, drafts, draft);

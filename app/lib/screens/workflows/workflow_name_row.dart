@@ -17,6 +17,7 @@ class WorkflowNameRow extends StatelessWidget {
     required this.onChanged,
     required this.onAgentAdded,
     required this.onPersonStepAdded,
+    required this.labelAction,
     super.key,
   });
 
@@ -25,6 +26,7 @@ class WorkflowNameRow extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final VoidCallback onAgentAdded;
   final VoidCallback onPersonStepAdded;
+  final Widget labelAction;
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +55,7 @@ class WorkflowNameRow extends StatelessWidget {
         children: <Widget>[
           FormFieldBlock(
             label: workflowNameLabel,
+            labelAction: labelAction,
             children: <Widget>[nameField],
           ),
           const SizedBox(height: AppSpacing.space4),
@@ -63,6 +66,7 @@ class WorkflowNameRow extends StatelessWidget {
 
     return FormFieldBlock(
       label: workflowNameLabel,
+      labelAction: labelAction,
       children: <Widget>[
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,

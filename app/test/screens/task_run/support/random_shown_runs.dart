@@ -210,7 +210,6 @@ Run buildShownRun(
     finishedAt: isFinished
         ? _randomMomentBetween(random, startedAt, now)
         : null,
-    loopRounds: const <LoopRounds>[],
     notes: randomRunNotes(random, now),
   );
 }

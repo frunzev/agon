@@ -13,19 +13,25 @@ import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
+import '../support/refused_action_properties.dart';
 import 'project_screen_inputs.dart';
 
 const SectionRoute _projectsRoute = SectionRoute(AppSection.projects);
 
-Future<void> _tapButton(WidgetTester tester, String label) async {
-  final Finder button = find.widgetWithText(AppButton, label).last;
-  await tester.ensureVisible(button);
-  await tester.tap(button);
-  await pumpFrames(tester);
+Future<ShownProjectPage?> _browseFilesOfRandomProject(
+  WidgetTester tester,
+  Random random,
+) async {
+  final ShownProjectPage page = await pumpRandomProjectPage(tester, random);
+  if (page.project.repositories.isEmpty) {
+    return null;
+  }
+
+  await tapButtonLabelled(tester, 'Browse files');
+  return page;
 }
 
 bool _hasRunningTask(ShownProjectPage page) {
@@ -102,15 +108,13 @@ void main() {
     final Random random = seededRandom(1051102);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ShownProjectPage page = await pumpRandomProjectPage(
+      final ShownProjectPage? page = await _browseFilesOfRandomProject(
         tester,
         random,
       );
-      if (page.project.repositories.isEmpty) {
+      if (page == null) {
         continue;
       }
-
-      await _tapButton(tester, 'Browse files');
 
       expect(
         page.navigation.currentRoute,
@@ -128,15 +132,13 @@ void main() {
     final Random random = seededRandom(1051103);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ShownProjectPage page = await pumpRandomProjectPage(
+      final ShownProjectPage? page = await _browseFilesOfRandomProject(
         tester,
         random,
       );
-      if (page.project.repositories.isEmpty) {
+      if (page == null) {
         continue;
       }
-
-      await _tapButton(tester, 'Browse files');
 
       expect(page.navigation.routes, hasLength(2));
       expect(page.navigation.routes.first, ProjectRoute(page.project.id));
@@ -154,9 +156,9 @@ void main() {
         random,
       );
 
-      await _tapButton(tester, 'Delete');
+      await tapButtonLabelled(tester, 'Delete');
       expect(find.text('Delete ${page.project.name}?'), findsOneWidget);
-      await _tapButton(tester, 'Keep project');
+      await tapButtonLabelled(tester, 'Keep project');
 
       expect(_isStored(page), isTrue);
       expect(page.navigation.currentRoute, ProjectRoute(page.project.id));
@@ -176,8 +178,8 @@ void main() {
       );
       final bool isRunning = _hasRunningTask(page);
 
-      await _tapButton(tester, 'Delete');
-      await _tapButton(tester, 'Delete project');
+      await tapButtonLabelled(tester, 'Delete');
+      await tapButtonLabelled(tester, 'Delete project');
 
       expect(tester.takeException(), isNull);
       expect(_isStored(page), isRunning);
@@ -206,9 +208,9 @@ void main() {
         continue;
       }
 
-      await _tapButton(tester, 'Delete');
-      await _tapButton(tester, 'Delete project');
-      await _tapButton(tester, 'Keep project');
+      await tapButtonLabelled(tester, 'Delete');
+      await tapButtonLabelled(tester, 'Delete project');
+      await tapButtonLabelled(tester, 'Keep project');
 
       expect(find.textContaining('cancel its run first'), findsNothing);
       expect(find.text(page.project.name), findsWidgets);

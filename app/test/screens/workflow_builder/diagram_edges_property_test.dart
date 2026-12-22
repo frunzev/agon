@@ -12,6 +12,7 @@ import '../../support/random_inputs.dart';
 import 'support/edge_distance_model.dart';
 import 'support/random_canvas_points.dart';
 import 'support/random_diagram_layouts.dart';
+import 'support/routed_diagram_edges.dart';
 
 const double _hugeReach = 1000000000;
 const double _onPathTolerance = 1e-6;
@@ -129,24 +130,19 @@ void main() {
   test('test_find_label_centre_property_loop_label_sits_on_its_path', () {
     final Random random = seededRandom(118405);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomDiagramWorkflow(random);
+    for (final RoutedEdge<LoopRoute> loop in generateRoutedEdges<LoopRoute>(
+      random,
+    )) {
+      final Offset centre = findLabelCentre(loop.route);
 
-      for (final DiagramEdge edge in describeSavedEdges(workflow)) {
-        final EdgeRoute route = edge.route;
-        if (route is! LoopRoute) {
-          continue;
-        }
-        final Offset centre = findLabelCentre(route);
-        final Rect source = findAgentRect(workflow, edge.connection.from);
-        final Rect target = findAgentRect(workflow, edge.connection.to);
-
-        expect(
-          measureReferenceDistanceToPoints(route.corners, centre),
-          lessThan(_onPathTolerance),
-        );
-        expect(centre.dx, greaterThan(max(source.right, target.right)));
-      }
+      expect(
+        measureReferenceDistanceToPoints(loop.route.corners, centre),
+        lessThan(_onPathTolerance),
+      );
+      expect(
+        centre.dx,
+        greaterThan(max(loop.source.right, loop.target.right)),
+      );
     }
   });
 

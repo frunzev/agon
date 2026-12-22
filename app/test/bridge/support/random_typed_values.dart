@@ -50,18 +50,44 @@ List<SkillId> randomSkillIds(Random random) {
   return skillIds;
 }
 
-TaskArguments randomTaskArguments(Random random) {
-  return TaskArguments(
-    workspaceId: randomWorkspaceId(random),
-    projectId: randomProjectId(random),
-    title: randomText(random),
-    details: randomText(random),
-    doer: TaskDoer.fromJson(randomTaskDoerJson(random)),
-    runsOn: RunnerTarget.fromJson(randomRunnerTargetJson(random)),
+typedef RandomWorkSettings = ({
+  TaskDoer doer,
+  RunnerTarget runsOn,
+  AgentPlace agentPlace,
+  List<SkillId> skills,
+  bool usesAutomaticSkills,
+  ApprovalPolicy? approvalPolicy,
+});
+
+RandomWorkSettings randomWorkSettings(Random random) {
+  return (
+    doer: decodeTaskDoer(randomTaskDoerJson(random)),
+    runsOn: decodeRunnerTarget(randomRunnerTargetJson(random)),
     agentPlace: pickOne(random, AgentPlace.values),
     skills: randomSkillIds(random),
     usesAutomaticSkills: random.nextBool(),
     approvalPolicy: randomOptionalApprovalPolicy(random),
+  );
+}
+
+TaskArguments randomTaskArguments(Random random) {
+  final WorkspaceId workspaceId = randomWorkspaceId(random);
+  final ProjectId projectId = randomProjectId(random);
+  final String title = randomText(random);
+  final String details = randomText(random);
+  final RandomWorkSettings settings = randomWorkSettings(random);
+
+  return TaskArguments(
+    workspaceId: workspaceId,
+    projectId: projectId,
+    title: title,
+    details: details,
+    doer: settings.doer,
+    runsOn: settings.runsOn,
+    agentPlace: settings.agentPlace,
+    skills: settings.skills,
+    usesAutomaticSkills: settings.usesAutomaticSkills,
+    approvalPolicy: settings.approvalPolicy,
   );
 }
 

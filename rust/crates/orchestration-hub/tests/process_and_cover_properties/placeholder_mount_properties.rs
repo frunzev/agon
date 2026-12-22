@@ -117,19 +117,31 @@ fn is_refused_cover(mounts: &WorkspaceMounts) -> bool {
     matches!(wrapped, Err(SandboxError::UnsafeCoveredPath(_)))
 }
 
+fn list_covered_paths(places: &[CoverPlace]) -> Vec<PathBuf> {
+    let mut covered_paths = Vec::new();
+    for (_, covered_path) in places {
+        covered_paths.push(covered_path.clone());
+    }
+    covered_paths
+}
+
+fn mount_values_for_places(
+    task_folder: &Path,
+    places: &[CoverPlace],
+) -> Result<Vec<String>, TestCaseError> {
+    let covered_paths = list_covered_paths(places);
+    let mounts = covering(task_folder, &covered_paths);
+    mount_values_for(&mounts)
+}
+
 proptest! {
     #[test]
     fn test_describe_placeholder_mounts_property_one_read_only_mount_each(
         (task_folder, places) in any_cover_place(),
     ) {
-        let covered: Vec<PathBuf> =
-            places.iter().map(|(_, covered)| covered.clone()).collect();
+        let mount_values = mount_values_for_places(&task_folder, &places)?;
 
-        let mounts = covering(&task_folder, &covered);
-
-        let mount_values = mount_values_for(&mounts)?;
-
-        prop_assert_eq!(mount_values.len(), covered.len() + 1);
+        prop_assert_eq!(mount_values.len(), places.len() + 1);
         prop_assert!(!mount_values[0].ends_with(READ_ONLY_ENDING));
         for mount_value in &mount_values[1..] {
             prop_assert!(mount_value.ends_with(READ_ONLY_ENDING));
@@ -140,12 +152,7 @@ proptest! {
     fn test_describe_placeholder_mounts_property_mounts_the_placeholders(
         (task_folder, places) in any_cover_place(),
     ) {
-        let covered: Vec<PathBuf> =
-            places.iter().map(|(_, covered)| covered.clone()).collect();
-
-        let mounts = covering(&task_folder, &covered);
-
-        let mount_values = mount_values_for(&mounts)?;
+        let mount_values = mount_values_for_places(&task_folder, &places)?;
 
         let source = format!("source={PLACEHOLDER_FILE},");
         for mount_value in &mount_values[1..] {
@@ -159,8 +166,7 @@ proptest! {
         outside in any_folder(),
     ) {
         prop_assume!(!outside.starts_with(&task_folder));
-        let mut covered: Vec<PathBuf> =
-            places.iter().map(|(_, covered)| covered.clone()).collect();
+        let mut covered = list_covered_paths(&places);
         covered.push(outside);
 
         prop_assert!(is_refused_cover(&covering(&task_folder, &covered)));
@@ -170,12 +176,7 @@ proptest! {
     fn test_describe_covered_target_property_maps_into_the_workspace(
         (task_folder, places) in any_cover_place(),
     ) {
-        let covered: Vec<PathBuf> =
-            places.iter().map(|(_, covered)| covered.clone()).collect();
-
-        let mounts = covering(&task_folder, &covered);
-
-        let mount_values = mount_values_for(&mounts)?;
+        let mount_values = mount_values_for_places(&task_folder, &places)?;
 
         for ((relative_cover, _), mount_value) in
             places.iter().zip(&mount_values[1..])
@@ -214,8 +215,7 @@ proptest! {
         (task_folder, places) in any_cover_place(),
         breaking_name in any_breaking_name(),
     ) {
-        let mut covered: Vec<PathBuf> =
-            places.iter().map(|(_, covered)| covered.clone()).collect();
+        let mut covered = list_covered_paths(&places);
         covered.push(task_folder.join(&breaking_name).join(PROTECTED_NAME));
 
         let wrapped = wrap_in_container(&covering(&task_folder, &covered));

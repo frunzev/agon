@@ -2,16 +2,15 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
-use orchestration_node::server_address::ServerAddress;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
 use crate::hosting_properties::hosting_desk::{
     heavy_cases, host_a_server, hosting_configuration,
     read_hosted_peer_address, shared_hosting, stop_and_keep_data,
-    use_server_within,
 };
-use crate::hosting_properties::start_problem_reading::read_hosting_problem_after_start;
+use crate::hosting_properties::shared_peer_link::check_health_on_shared_link;
+use crate::hosting_properties::start_problem_reading;
 use crate::support::hosting_steps::{HostingDevice, hosted_server_files};
 use crate::support::test_device::{TestDevice, fail};
 
@@ -44,19 +43,7 @@ proptest! {
     fn test_bind_hosted_endpoint_property_the_peer_link_answers_health(
         request_count in 1_usize..5,
     ) {
-        let hosting = shared_hosting().map_err(fail)?;
-        let peer_address =
-            read_hosted_peer_address(&hosting.device).map_err(fail)?;
-
-        let answered = use_server_within(
-            &ServerAddress::Peer(peer_address),
-            async |server| {
-                for _ in 0..request_count {
-                    server.check_health().await?;
-                }
-                Ok(())
-            },
-        );
+        let answered = check_health_on_shared_link(request_count);
 
         prop_assert_eq!(answered, Ok(()));
     }
@@ -134,7 +121,10 @@ proptest! {
         fs::write(&secret_path, &damaged_secret).map_err(fail)?;
 
         let configuration = hosting_configuration(data_directory.path(), port);
-        let started = read_hosting_problem_after_start(&configuration);
+        let started =
+            start_problem_reading::read_hosting_problem_after_start(
+                &configuration,
+            );
         let secret_after = fs::read(&secret_path).map_err(fail)?;
 
         let Ok(problem) = started else {

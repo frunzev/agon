@@ -1,30 +1,54 @@
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/skill_change.dart';
+import 'package:agent_orchestration/data/models/wire_named.dart';
 
-enum SkillUsage {
-  automatic('Automatic'),
-  whenChosen('When chosen');
+enum SkillUsage implements WireNamed {
+  automatic('automatic', 'Automatic'),
+  whenChosen('when_chosen', 'When chosen');
 
-  SkillUsage(this.label);
+  SkillUsage(this.wireName, this.label);
 
+  @override
+  final String wireName;
   final String label;
+
+  static SkillUsage decode(Object? json) => decodeWireName(values, json);
 }
 
-enum SkillSource { builtIn, created }
+enum SkillSource implements WireNamed {
+  builtIn('built_in'),
+  created('created');
 
-enum SkillImprovement {
-  never('Never', 'Agents never change this skill.'),
+  SkillSource(this.wireName);
+
+  @override
+  final String wireName;
+
+  static SkillSource decode(Object? json) => decodeWireName(values, json);
+}
+
+enum SkillImprovement implements WireNamed {
+  never('never', 'Never', 'Agents never change this skill.'),
   askMe(
+    'ask_me',
     'Ask me',
     'An agent that used it may propose a better version for you to approve.',
   ),
-  auto('Auto', "An agent's better version is saved at once. You can undo it.");
+  auto(
+    'auto',
+    'Auto',
+    "An agent's better version is saved at once. You can undo it.",
+  );
 
-  SkillImprovement(this.label, this.explanation);
+  SkillImprovement(this.wireName, this.label, this.explanation);
 
+  @override
+  final String wireName;
   final String label;
   final String explanation;
+
+  static SkillImprovement decode(Object? json) => decodeWireName(values, json);
 }
 
 final class Skill {

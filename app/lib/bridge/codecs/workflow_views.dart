@@ -1,37 +1,16 @@
 import 'package:agent_orchestration/bridge/codecs/identifier_codecs.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workflow_values.dart';
+import 'package:agent_orchestration/data/models/diff_line.dart'
+    show DiffLineChange;
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/signature_state.dart'
+    show SignatureState;
 
-enum SignatureState implements WireNamed {
-  signed('signed'),
-  notSignedYet('not_signed_yet'),
-  changedNotSigned('changed_not_signed');
-
-  SignatureState(this.wireName);
-
-  @override
-  final String wireName;
-
-  static SignatureState decode(Object? json) {
-    return decodeWireName(values, json);
-  }
-}
-
-enum DiffLineChange implements WireNamed {
-  unchanged('unchanged'),
-  added('added'),
-  removed('removed');
-
-  DiffLineChange(this.wireName);
-
-  @override
-  final String wireName;
-
-  static DiffLineChange decode(Object? json) {
-    return decodeWireName(values, json);
-  }
-}
+export 'package:agent_orchestration/data/models/diff_line.dart'
+    show DiffLineChange;
+export 'package:agent_orchestration/data/models/signature_state.dart'
+    show SignatureState;
 
 final class DiffLine implements JsonEncodable {
   const DiffLine({required this.change, required this.text});
@@ -72,7 +51,7 @@ final class WorkflowView implements JsonEncodable {
   factory WorkflowView.fromJson(Object? json) {
     final JsonObject fields = decodeObject(json);
     return WorkflowView(
-      workflow: readField(fields, 'workflow', Workflow.fromJson),
+      workflow: readField(fields, 'workflow', decodeWorkflow),
       agentNames: readListField(fields, 'agent_names', decodeText),
       document: readField(fields, 'document', decodeText),
       signatureState: readField(
@@ -101,7 +80,7 @@ final class WorkflowView implements JsonEncodable {
   @override
   JsonObject toJson() {
     return <String, Object?>{
-      'workflow': workflow.toJson(),
+      'workflow': encodeWorkflow(workflow),
       'agent_names': agentNames,
       'document': document,
       'signature_state': signatureState.wireName,

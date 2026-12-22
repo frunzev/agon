@@ -6,6 +6,7 @@ import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
 import 'package:agent_orchestration/screens/workflows/workflow_quick_start.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 
+import 'support/drafted_workflows.dart';
 import 'support/real_stack.dart';
 import 'support/stack_catalog.dart';
 import 'support/stack_navigation.dart';
@@ -20,32 +21,35 @@ const String _useInTaskLabel = 'Use in a task';
 const String _projectName = 'site';
 const String _repositoryAddress = 'github.com/example/site';
 
+Future<node.WorkflowView> _openSignedWorkflow(
+  WidgetTester tester, {
+  required RealStack stack,
+  required Finder expected,
+}) async {
+  final SignedDraft signedDraft = await draftAndSignWorkflowOnNewStage(
+    tester,
+    stack: stack,
+    workflowName: _workflowName,
+  );
+
+  await openWorkflowsSection(tester);
+  await openWorkflowRow(
+    tester,
+    workflowName: _workflowName,
+    signatureLabel: signedLabel,
+    expected: expected,
+  );
+  return signedDraft.drafted;
+}
+
 void main() {
   testWidgets(
     'test_workflow_detail_property_shows_the_signed_node_version',
     (WidgetTester tester) async {
       final RealStack stack = await RealStack.openWithAccount(tester);
-      final DraftingStage stage = await prepareDraftingStage(
+      final node.WorkflowView drafted = await _openSignedWorkflow(
         tester,
         stack: stack,
-      );
-      final node.WorkflowView drafted = await draftWorkflowOnNode(
-        tester,
-        stack: stack,
-        stage: stage,
-        workflowName: _workflowName,
-      );
-      await signWorkflowOnNode(
-        tester,
-        stack: stack,
-        workflowId: drafted.workflow.id,
-      );
-
-      await openWorkflowsSection(tester);
-      await openWorkflowRow(
-        tester,
-        workflowName: _workflowName,
-        signatureLabel: signedLabel,
         expected: find.text(_editDiagramLabel),
       );
       await waitUntilGone(tester, findPageTitle(workflowsTitle));
@@ -83,26 +87,9 @@ void main() {
         projectName: _projectName,
         repositoryAddress: _repositoryAddress,
       );
-      final DraftingStage stage = await prepareDraftingStage(
+      final node.WorkflowView drafted = await _openSignedWorkflow(
         tester,
         stack: stack,
-      );
-      final node.WorkflowView drafted = await draftWorkflowOnNode(
-        tester,
-        stack: stack,
-        stage: stage,
-        workflowName: _workflowName,
-      );
-      await signWorkflowOnNode(
-        tester,
-        stack: stack,
-        workflowId: drafted.workflow.id,
-      );
-      await openWorkflowsSection(tester);
-      await openWorkflowRow(
-        tester,
-        workflowName: _workflowName,
-        signatureLabel: signedLabel,
         expected: find.text(startNowLabel),
       );
       const String startedTitle = '$quickStartTitleStart$_workflowName';

@@ -7,6 +7,7 @@ import 'package:agent_orchestration/data/models/runner.dart';
 import '../../support/random_inputs.dart';
 import 'support/agent_login_contract_rigs.dart';
 import 'support/contract_step_failures.dart';
+import 'support/opened_login_terminals.dart';
 
 const String _typePrefix = 'test_agent_login_repository';
 const int _terminalIterations = 40;
@@ -41,22 +42,16 @@ void main() {
       'for_its_place', () async {
     final Random random = seededRandom(84608);
     for (int i = 0; i < _terminalIterations; i += 1) {
-      final List<NamedAgentLoginRepository> implementations =
-          await buildRandomAgentLoginRepositories(random);
-      final AgentPlace place = pickOne(random, AgentPlace.values);
+      final OpenedLoginTerminals opened = await openTerminalOnEach(random);
       final int typingCount = 1 + random.nextInt(_longestSequence);
 
-      for (final NamedAgentLoginRepository implementation in implementations) {
-        await implementation.repository.openTerminal(place);
+      for (final NamedAgentLoginRepository implementation
+          in opened.implementations) {
         for (int typing = 0; typing < typingCount; typing += 1) {
           await typeRandomKeys(random, implementation.repository);
         }
 
-        expect(
-          projectTerminal(implementation.repository.findTerminal()),
-          describeOpenTerminal(place),
-          reason: implementation.name,
-        );
+        expectTerminalOpenFor(implementation, opened.place);
       }
     }
   });
@@ -65,12 +60,10 @@ void main() {
       'status', () async {
     final Random random = seededRandom(84609);
     for (int i = 0; i < _terminalIterations; i += 1) {
-      final List<NamedAgentLoginRepository> implementations =
-          await buildRandomAgentLoginRepositories(random);
-      final AgentPlace place = pickOne(random, AgentPlace.values);
+      final OpenedLoginTerminals opened = await openTerminalOnEach(random);
 
-      for (final NamedAgentLoginRepository implementation in implementations) {
-        await implementation.repository.openTerminal(place);
+      for (final NamedAgentLoginRepository implementation
+          in opened.implementations) {
         final StatusProjection? before = projectStatus(
           implementation.repository.findStatus(),
         );
@@ -115,9 +108,7 @@ void main() {
           await buildRandomAgentLoginRepositories(random);
 
       for (final NamedAgentLoginRepository implementation in implementations) {
-        await implementation.repository.openTerminal(
-          pickOne(random, AgentPlace.values),
-        );
+        await openTerminalAtRandomPlace(random, implementation);
         await implementation.repository.closeTerminal();
         final int notificationsBefore = implementation.notifications.count;
 
@@ -141,9 +132,7 @@ void main() {
           await buildRandomAgentLoginRepositories(random);
 
       for (final NamedAgentLoginRepository implementation in implementations) {
-        await implementation.repository.openTerminal(
-          pickOne(random, AgentPlace.values),
-        );
+        await openTerminalAtRandomPlace(random, implementation);
         final StatusProjection? before = projectStatus(
           implementation.repository.findStatus(),
         );

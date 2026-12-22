@@ -1,10 +1,46 @@
 import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/models/wire_named.dart';
 
-enum ClaudeLogin { loggedIn, notLoggedIn, notInstalled, unknown }
+enum ClaudeLogin implements WireNamed {
+  loggedIn('logged_in'),
+  notLoggedIn('not_logged_in'),
+  notInstalled('not_installed'),
+  unknown('unknown');
 
-enum AgentCredentialKind { longLivedToken, apiKey }
+  ClaudeLogin(this.wireName);
 
-enum LoginTerminalState { running, finished, failed }
+  @override
+  final String wireName;
+
+  static ClaudeLogin decode(Object? json) => decodeWireName(values, json);
+}
+
+enum AgentCredentialKind implements WireNamed {
+  longLivedToken('long_lived_token'),
+  apiKey('api_key');
+
+  AgentCredentialKind(this.wireName);
+
+  @override
+  final String wireName;
+
+  static AgentCredentialKind decode(Object? json) =>
+      decodeWireName(values, json);
+}
+
+enum LoginTerminalState implements WireNamed {
+  running('running'),
+  finished('finished'),
+  failed('failed');
+
+  LoginTerminalState(this.wireName);
+
+  @override
+  final String wireName;
+
+  static LoginTerminalState decode(Object? json) =>
+      decodeWireName(values, json);
+}
 
 final class AgentLoginStatus {
   const AgentLoginStatus({

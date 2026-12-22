@@ -24,6 +24,15 @@ fn check_task(context: &DraftingContext, work: WorkDraft) -> CheckedDraft {
     check_item_draft(context, &ItemDraft::Task(work))
 }
 
+fn check_task_without_project(
+    context: &DraftingContext,
+    words: &str,
+) -> CheckedDraft {
+    let mut work = valid_work_draft(context, words, words);
+    work.project_id = None;
+    check_task(context, work)
+}
+
 fn read_project_id(checked: &CheckedDraft) -> Option<ProjectId> {
     match &checked.draft {
         ItemDraft::Task(work) | ItemDraft::Job(work) => work.project_id,
@@ -61,6 +70,12 @@ fn with_extra_projects(
             .push(sample_project(index, &name, &address));
     }
     widened
+}
+
+fn widened_context_strategy() -> impl Strategy<Value = DraftingContext> {
+    (context_strategy(), 1..MOST_EXTRA_PROJECTS).prop_map(
+        |(context, extra_count)| with_extra_projects(&context, extra_count),
+    )
 }
 
 proptest! {
@@ -130,10 +145,8 @@ proptest! {
     ) {
         let mut context = context;
         context.projects.truncate(1);
-        let mut work = valid_work_draft(&context, &words, &words);
-        work.project_id = None;
 
-        let checked = check_task(&context, work);
+        let checked = check_task_without_project(&context, &words);
 
         let only_project_id = context.projects[0].id;
         prop_assert_eq!(read_project_id(&checked), Some(only_project_id));
@@ -142,15 +155,10 @@ proptest! {
 
     #[test]
     fn test_find_only_project_id_property_several_projects_stay_unchosen(
-        context in context_strategy(),
+        widened in widened_context_strategy(),
         words in secret_text_strategy(),
-        extra_count in 1..MOST_EXTRA_PROJECTS,
     ) {
-        let widened = with_extra_projects(&context, extra_count);
-        let mut work = valid_work_draft(&widened, &words, &words);
-        work.project_id = None;
-
-        let checked = check_task(&widened, work);
+        let checked = check_task_without_project(&widened, &words);
 
         prop_assert_eq!(read_project_id(&checked), None);
         let expected = vec![missing_project_sentence(&widened)];
@@ -177,15 +185,10 @@ proptest! {
 
     #[test]
     fn test_list_project_names_property_names_every_project_in_order(
-        context in context_strategy(),
+        widened in widened_context_strategy(),
         words in secret_text_strategy(),
-        extra_count in 1..MOST_EXTRA_PROJECTS,
     ) {
-        let widened = with_extra_projects(&context, extra_count);
-        let mut work = valid_work_draft(&widened, &words, &words);
-        work.project_id = None;
-
-        let checked = check_task(&widened, work);
+        let checked = check_task_without_project(&widened, &words);
 
         let problem = checked.problems.first().cloned().unwrap_or_default();
         prop_assert!(problem.starts_with(PROJECT_LABEL), "{}", problem);

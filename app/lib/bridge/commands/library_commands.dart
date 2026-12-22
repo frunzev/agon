@@ -1,5 +1,6 @@
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/library_values.dart';
+import 'package:agent_orchestration/bridge/codecs/skill_content_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -19,28 +20,15 @@ final class ListSkillsCommand implements NodeCommand<List<Skill>> {
 
   @override
   List<Skill> decodeReply(Object? okValue) {
-    return decodeList(okValue, Skill.fromJson);
+    return decodeList(okValue, decodeSkill);
   }
 }
 
 final class CreateSkillCommand implements NodeCommand<Skill> {
-  const CreateSkillCommand({
-    required this.workspaceId,
-    required this.skillName,
-    required this.summary,
-    required this.instructions,
-    required this.scope,
-    required this.usage,
-    required this.improvement,
-  });
+  const CreateSkillCommand({required this.workspaceId, required this.content});
 
   final WorkspaceId workspaceId;
-  final String skillName;
-  final String summary;
-  final String instructions;
-  final Scope scope;
-  final SkillUsage usage;
-  final SkillImprovement improvement;
+  final SkillContent content;
 
   @override
   String get name => 'create_skill';
@@ -49,39 +37,24 @@ final class CreateSkillCommand implements NodeCommand<Skill> {
   JsonObject get arguments {
     return <String, Object?>{
       'workspace_id': workspaceId.value,
-      'name': skillName,
-      'summary': summary,
-      'instructions': instructions,
-      'scope': scope.toJson(),
-      'usage': usage.wireName,
-      'improvement': improvement.wireName,
+      ...content.toJson(),
     };
   }
 
   @override
-  Skill decodeReply(Object? okValue) => Skill.fromJson(okValue);
+  Skill decodeReply(Object? okValue) => decodeSkill(okValue);
 }
 
 final class UpdateSkillCommand implements NodeCommand<Skill> {
   const UpdateSkillCommand({
     required this.workspaceId,
     required this.skillId,
-    required this.skillName,
-    required this.summary,
-    required this.instructions,
-    required this.scope,
-    required this.usage,
-    required this.improvement,
+    required this.content,
   });
 
   final WorkspaceId workspaceId;
   final SkillId skillId;
-  final String skillName;
-  final String summary;
-  final String instructions;
-  final Scope scope;
-  final SkillUsage usage;
-  final SkillImprovement improvement;
+  final SkillContent content;
 
   @override
   String get name => 'update_skill';
@@ -91,17 +64,12 @@ final class UpdateSkillCommand implements NodeCommand<Skill> {
     return <String, Object?>{
       'workspace_id': workspaceId.value,
       'skill_id': skillId.value,
-      'name': skillName,
-      'summary': summary,
-      'instructions': instructions,
-      'scope': scope.toJson(),
-      'usage': usage.wireName,
-      'improvement': improvement.wireName,
+      ...content.toJson(),
     };
   }
 
   @override
-  Skill decodeReply(Object? okValue) => Skill.fromJson(okValue);
+  Skill decodeReply(Object? okValue) => decodeSkill(okValue);
 }
 
 final class DeleteSkillCommand implements NodeCommand<void> {
@@ -131,7 +99,7 @@ final class UndoSkillChangeCommand implements NodeCommand<Skill> {
   JsonObject get arguments => <String, Object?>{'skill_id': skillId.value};
 
   @override
-  Skill decodeReply(Object? okValue) => Skill.fromJson(okValue);
+  Skill decodeReply(Object? okValue) => decodeSkill(okValue);
 }
 
 final class ListRulesCommand implements NodeCommand<List<Rule>> {
@@ -149,7 +117,7 @@ final class ListRulesCommand implements NodeCommand<List<Rule>> {
 
   @override
   List<Rule> decodeReply(Object? okValue) {
-    return decodeList(okValue, Rule.fromJson);
+    return decodeList(okValue, decodeRule);
   }
 }
 
@@ -175,12 +143,12 @@ final class CreateRuleCommand implements NodeCommand<Rule> {
       'workspace_id': workspaceId.value,
       'title': title,
       'details': details,
-      'scope': scope.toJson(),
+      'scope': encodeScope(scope),
     };
   }
 
   @override
-  Rule decodeReply(Object? okValue) => Rule.fromJson(okValue);
+  Rule decodeReply(Object? okValue) => decodeRule(okValue);
 }
 
 final class UpdateRuleCommand implements NodeCommand<Rule> {
@@ -208,12 +176,12 @@ final class UpdateRuleCommand implements NodeCommand<Rule> {
       'rule_id': ruleId.value,
       'title': title,
       'details': details,
-      'scope': scope.toJson(),
+      'scope': encodeScope(scope),
     };
   }
 
   @override
-  Rule decodeReply(Object? okValue) => Rule.fromJson(okValue);
+  Rule decodeReply(Object? okValue) => decodeRule(okValue);
 }
 
 final class DeleteRuleCommand implements NodeCommand<void> {
@@ -247,31 +215,4 @@ final class SetRuleEnabledCommand implements NodeCommand<void> {
 
   @override
   void decodeReply(Object? okValue) => decodeNothing(okValue);
-}
-
-final class ShowAgentsMarkdownCommand
-    implements NodeCommand<AgentsMarkdownView> {
-  const ShowAgentsMarkdownCommand({
-    required this.workspaceId,
-    required this.projectId,
-  });
-
-  final WorkspaceId workspaceId;
-  final ProjectId projectId;
-
-  @override
-  String get name => 'show_agents_markdown';
-
-  @override
-  JsonObject get arguments {
-    return <String, Object?>{
-      'workspace_id': workspaceId.value,
-      'project_id': projectId.value,
-    };
-  }
-
-  @override
-  AgentsMarkdownView decodeReply(Object? okValue) {
-    return AgentsMarkdownView.fromJson(okValue);
-  }
 }

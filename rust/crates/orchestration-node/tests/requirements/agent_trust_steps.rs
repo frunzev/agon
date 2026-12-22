@@ -10,6 +10,7 @@ use crate::communication_world::{
 use crate::fleet_text::read_text;
 use crate::fleet_work::{CLAIM_LIMIT, ask_agent_to_log, show_run};
 use crate::runners_steps::captured;
+use crate::stored_runs::read_stored_run;
 use crate::waiting::wait_for;
 use crate::watched_runs::start_run_on;
 
@@ -71,12 +72,7 @@ fn check_log_sealed(
     _table: &DataTable,
 ) -> Result<(), String> {
     let (run_id, _log_text) = written_run(world)?;
-    let stored_state = world.fleet()?.server.read_stored_state()?;
-    let stored_run = stored_state
-        .runs
-        .values()
-        .find(|record| record.run.id.0.to_string() == run_id)
-        .ok_or("the app server holds no such run")?;
+    let stored_run = read_stored_run(&world.fleet()?.server, &run_id)?;
     let log = &stored_run.run.log;
     if log.is_empty() {
         return Err("the app server holds no log".to_owned());

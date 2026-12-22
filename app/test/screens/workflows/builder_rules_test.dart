@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/rules/naming.dart';
 import 'package:agent_orchestration/data/rules/workflow_edits.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 
+import '../../support/picked_acyclic_agents.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_workflows.dart';
@@ -17,11 +18,12 @@ void main() {
     final Random random = seededRandom(8901);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomAcyclicWorkflow(random);
-      if (workflow.agents.isEmpty) {
+      final PickedWorkflowAgent? picked = pickRandomAcyclicAgent(random);
+      if (picked == null) {
         continue;
       }
-      final WorkflowAgent agent = pickOne(random, workflow.agents);
+      final Workflow workflow = picked.workflow;
+      final WorkflowAgent agent = picked.agent;
       final String name = random.nextBool()
           ? pickOne(random, workflow.agents).name
           : randomWordPhrase(random).replaceAll(' ', '-');

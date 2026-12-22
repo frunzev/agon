@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:agent_orchestration/data/folder_picker.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
-import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/repository/rule_repository.dart';
@@ -14,11 +13,11 @@ import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
-import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/screens/shared/deletion_prompts.dart';
 import 'package:agent_orchestration/screens/shared/deletion_review.dart';
 import 'package:agent_orchestration/screens/shared/muted_note.dart';
+import 'package:agent_orchestration/screens/shared/scope_catalog_lookup.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -157,7 +156,10 @@ class ProjectScreen extends StatelessWidget {
         ProjectRulesSection(
           project: project,
           rules: ruleRepository.listRules(),
-          catalog: _buildCatalog(),
+          catalog: collectScopeCatalog(
+            workspaceRepository: workspaceRepository,
+            projectRepository: projectRepository,
+          ),
           navigation: navigation,
         ),
       ],
@@ -181,16 +183,6 @@ class ProjectScreen extends StatelessWidget {
         repositoryAddress: repository.address,
       ),
     );
-  }
-
-  ScopeCatalog _buildCatalog() {
-    final List<Workspace> workspaces = workspaceRepository.listWorkspaces();
-    final List<Project> projects = <Project>[
-      for (final Workspace workspace in workspaces)
-        ...projectRepository.listProjects(workspace.id),
-    ];
-
-    return ScopeCatalog(workspaces: workspaces, projects: projects);
   }
 
   ListRowData _buildRepositoryRow({

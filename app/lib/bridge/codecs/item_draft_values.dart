@@ -1,27 +1,21 @@
-import 'package:agent_orchestration/bridge/codecs/approval_values.dart';
 import 'package:agent_orchestration/bridge/codecs/device_values.dart';
-import 'package:agent_orchestration/bridge/codecs/identifier_codecs.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/library_values.dart';
 import 'package:agent_orchestration/bridge/codecs/schedule_values.dart';
 import 'package:agent_orchestration/bridge/codecs/task_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart';
-import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/item_draft.dart';
+import 'package:agent_orchestration/data/models/library.dart';
 
-enum DraftKind implements WireNamed {
-  task('task'),
-  job('job'),
-  skill('skill'),
-  rule('rule');
-
-  DraftKind(this.wireName);
-
-  @override
-  final String wireName;
-
-  static DraftKind decode(Object? json) => decodeWireName(values, json);
-}
+export 'package:agent_orchestration/data/models/item_draft.dart'
+    show
+        DraftKind,
+        DraftedItem,
+        DraftedRule,
+        DraftedSkill,
+        DraftedWork,
+        ItemDraftChange;
 
 const String _kindField = 'kind';
 const Set<DraftKind> _workDraftKinds = <DraftKind>{
@@ -36,161 +30,87 @@ DraftKind _requireWorkKind(DraftKind kind) {
   return kind;
 }
 
-sealed class ItemDraft implements JsonEncodable {
-  const ItemDraft();
-
-  factory ItemDraft.fromJson(Object? json) {
-    final JsonObject fields = decodeObject(json);
-    final DraftKind kind = readField(fields, _kindField, DraftKind.decode);
-    return switch (kind) {
-      DraftKind.task ||
-      DraftKind.job => WorkItemDraft.fromFields(kind, fields),
-      DraftKind.skill => SkillItemDraft.fromFields(fields),
-      DraftKind.rule => RuleItemDraft.fromFields(fields),
-    };
+DraftKind _requireKind(DraftKind kind, DraftKind expectedKind) {
+  if (kind != expectedKind) {
+    throw ArgumentError.value(kind, 'kind', 'does not match the drafted item');
   }
+  return kind;
 }
 
-final class WorkItemDraft extends ItemDraft {
-  WorkItemDraft({
-    required DraftKind kind,
-    required this.title,
-    required this.details,
-    required this.projectId,
-    required this.doer,
-    required this.runsOn,
-    required this.agentPlace,
-    required List<SkillId> skills,
-    required this.usesAutomaticSkills,
-    required this.approvalPolicy,
-    required this.schedule,
-  }) : kind = _requireWorkKind(kind),
-       skills = List<SkillId>.unmodifiable(skills);
+DraftedItem decodeDraftedItem(Object? json) {
+  final JsonObject fields = decodeObject(json);
+  final DraftKind kind = readDraftKind(fields);
 
-  factory WorkItemDraft.fromFields(DraftKind kind, JsonObject fields) {
-    return WorkItemDraft(
-      kind: kind,
-      title: readField(fields, 'title', decodeText),
-      details: readField(fields, 'details', decodeText),
-      projectId: readOptionalField(fields, 'project_id', decodeProjectId),
-      doer: readField(fields, 'doer', TaskDoer.fromJson),
-      runsOn: readField(fields, 'runs_on', RunnerTarget.fromJson),
-      agentPlace: readField(fields, 'agent_place', AgentPlace.decode),
-      skills: readListField(fields, 'skills', decodeSkillId),
-      usesAutomaticSkills: readField(
-        fields,
-        'uses_automatic_skills',
-        decodeFlag,
+  return switch (kind) {
+    DraftKind.task || DraftKind.job => readDraftedWorkFields(fields),
+    DraftKind.skill => DraftedSkill(readSkillDraftFields(fields)),
+    DraftKind.rule => DraftedRule(
+      RuleDraft(
+        title: readField(fields, 'title', decodeText),
+        details: readField(fields, 'details', decodeText),
+        scope: readField(fields, 'scope', decodeScope),
       ),
-      approvalPolicy: readOptionalField(
-        fields,
-        'approval_policy',
-        ApprovalPolicy.decode,
-      ),
-      schedule: readOptionalField(fields, 'schedule', Schedule.fromJson),
-    );
-  }
-
-  final DraftKind kind;
-  final String title;
-  final String details;
-  final ProjectId? projectId;
-  final TaskDoer doer;
-  final RunnerTarget runsOn;
-  final AgentPlace agentPlace;
-  final List<SkillId> skills;
-  final bool usesAutomaticSkills;
-  final ApprovalPolicy? approvalPolicy;
-  final Schedule? schedule;
-
-  @override
-  JsonObject toJson() {
-    return <String, Object?>{
-      _kindField: kind.wireName,
-      'title': title,
-      'details': details,
-      'project_id': projectId?.value,
-      'doer': doer.toJson(),
-      'runs_on': runsOn.toJson(),
-      'agent_place': agentPlace.wireName,
-      'skills': <String>[for (final SkillId skill in skills) skill.value],
-      'uses_automatic_skills': usesAutomaticSkills,
-      'approval_policy': approvalPolicy?.wireName,
-      'schedule': schedule?.toJson(),
-    };
-  }
+    ),
+  };
 }
 
-final class SkillItemDraft extends ItemDraft {
-  const SkillItemDraft({
-    required this.name,
-    required this.summary,
-    required this.instructions,
-    required this.scope,
-    required this.usage,
-    required this.improvement,
-  });
-
-  factory SkillItemDraft.fromFields(JsonObject fields) {
-    return SkillItemDraft(
-      name: readField(fields, 'name', decodeText),
-      summary: readField(fields, 'summary', decodeText),
-      instructions: readField(fields, 'instructions', decodeText),
-      scope: readField(fields, 'scope', Scope.fromJson),
-      usage: readField(fields, 'usage', SkillUsage.decode),
-      improvement: readField(fields, 'improvement', SkillImprovement.decode),
-    );
-  }
-
-  final String name;
-  final String summary;
-  final String instructions;
-  final Scope scope;
-  final SkillUsage usage;
-  final SkillImprovement improvement;
-
-  @override
-  JsonObject toJson() {
-    return <String, Object?>{
-      _kindField: DraftKind.skill.wireName,
-      'name': name,
-      'summary': summary,
-      'instructions': instructions,
-      'scope': scope.toJson(),
-      'usage': usage.wireName,
-      'improvement': improvement.wireName,
-    };
-  }
+JsonObject encodeDraftedItem(DraftedItem item, DraftKind kind) {
+  return switch (item) {
+    DraftedWork() => _encodeDraftedWork(item, _requireWorkKind(kind)),
+    DraftedSkill(:final SkillDraft skill) => _encodeSkillDraft(
+      skill,
+      _requireKind(kind, DraftKind.skill),
+    ),
+    DraftedRule(:final RuleDraft rule) => _encodeRuleDraft(
+      rule,
+      _requireKind(kind, DraftKind.rule),
+    ),
+  };
 }
 
-final class RuleItemDraft extends ItemDraft {
-  const RuleItemDraft({
-    required this.title,
-    required this.details,
-    required this.scope,
-  });
+JsonObject encodeItemDraftChange(ItemDraftChange change, DraftKind kind) {
+  return <String, Object?>{
+    'draft': encodeDraftedItem(change.draft, kind),
+    'note': change.note,
+  };
+}
 
-  factory RuleItemDraft.fromFields(JsonObject fields) {
-    return RuleItemDraft(
-      title: readField(fields, 'title', decodeText),
-      details: readField(fields, 'details', decodeText),
-      scope: readField(fields, 'scope', Scope.fromJson),
-    );
-  }
+JsonObject _encodeDraftedWork(DraftedWork work, DraftKind kind) {
+  final Schedule? schedule = work.schedule;
+  return <String, Object?>{
+    _kindField: kind.wireName,
+    'title': work.title,
+    'details': work.details,
+    'project_id': work.projectId?.value,
+    'doer': encodeTaskDoer(work.doer),
+    'runs_on': encodeRunnerTarget(work.runsOn),
+    'agent_place': work.agentPlace.wireName,
+    'skills': <String>[for (final SkillId skill in work.skills) skill.value],
+    'uses_automatic_skills': work.usesAutomaticSkills,
+    'approval_policy': work.approvalPolicy?.wireName,
+    'schedule': schedule == null ? null : encodeSchedule(schedule),
+  };
+}
 
-  final String title;
-  final String details;
-  final Scope scope;
+JsonObject _encodeSkillDraft(SkillDraft skill, DraftKind kind) {
+  return <String, Object?>{
+    _kindField: kind.wireName,
+    'name': skill.name,
+    'summary': skill.summary,
+    'instructions': skill.instructions,
+    'scope': encodeScope(skill.scope),
+    'usage': skill.usage.wireName,
+    'improvement': skill.improvement.wireName,
+  };
+}
 
-  @override
-  JsonObject toJson() {
-    return <String, Object?>{
-      _kindField: DraftKind.rule.wireName,
-      'title': title,
-      'details': details,
-      'scope': scope.toJson(),
-    };
-  }
+JsonObject _encodeRuleDraft(RuleDraft rule, DraftKind kind) {
+  return <String, Object?>{
+    _kindField: kind.wireName,
+    'title': rule.title,
+    'details': rule.details,
+    'scope': encodeScope(rule.scope),
+  };
 }
 
 sealed class ItemDraftStatus implements JsonEncodable {
@@ -202,12 +122,17 @@ sealed class ItemDraftStatus implements JsonEncodable {
     return switch (state) {
       ItemDraftWorking.state => const ItemDraftWorking(),
       ItemDraftDone.state => ItemDraftDone(
-        draft: readField(fields, 'draft', ItemDraft.fromJson),
+        kind: readField(fields, 'draft', readDraftKind),
+        draft: readField(fields, 'draft', decodeDraftedItem),
         problems: readListField(fields, 'problems', decodeText),
       ),
       _ => throw FormatException('unknown item draft state $state'),
     };
   }
+}
+
+DraftKind readDraftKind(Object? json) {
+  return readField(decodeObject(json), _kindField, DraftKind.decode);
 }
 
 final class ItemDraftWorking extends ItemDraftStatus {
@@ -220,19 +145,23 @@ final class ItemDraftWorking extends ItemDraftStatus {
 }
 
 final class ItemDraftDone extends ItemDraftStatus {
-  ItemDraftDone({required this.draft, required List<String> problems})
-    : problems = List<String>.unmodifiable(problems);
+  ItemDraftDone({
+    required this.kind,
+    required this.draft,
+    required List<String> problems,
+  }) : problems = List<String>.unmodifiable(problems);
 
   static const String state = 'done';
 
-  final ItemDraft draft;
+  final DraftKind kind;
+  final DraftedItem draft;
   final List<String> problems;
 
   @override
   JsonObject toJson() {
     return <String, Object?>{
       'state': state,
-      'draft': draft.toJson(),
+      'draft': encodeDraftedItem(draft, kind),
       'problems': problems,
     };
   }

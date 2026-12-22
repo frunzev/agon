@@ -8,10 +8,10 @@ import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
+import 'package:agent_orchestration/data/repository/project_lookups.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
-import 'package:agent_orchestration/data/rules/naming.dart';
 import 'package:agent_orchestration/data/rules/repository_address.dart';
+import 'package:agent_orchestration/data/rules/trimmed_names.dart';
 import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
 
 const String _projectKind = 'project';
@@ -63,6 +63,7 @@ List<Repository> _checkRepositories(List<Repository> repositories) {
 }
 
 final class FakeProjectRepository extends ChangeNotifier
+    with ProjectLookups
     implements ProjectRepository {
   FakeProjectRepository({
     required List<Project> projects,
@@ -92,29 +93,11 @@ final class FakeProjectRepository extends ChangeNotifier
   }
 
   @override
-  List<Project> listProjects(WorkspaceId workspaceId) {
-    return List<Project>.unmodifiable(
-      _projects.where((Project project) => project.workspaceId == workspaceId),
-    );
-  }
-
-  @override
-  Project findProject(ProjectId projectId) {
-    return findRecord(
-      _projects,
-      matches: (Project project) => project.id == projectId,
-      kind: _projectKind,
-      identifier: projectId.value,
-    );
-  }
+  List<Project> get storedProjects => _projects;
 
   @override
   Future<Project> createProject(ProjectDraft draft) async {
-    final String name = draft.name.trim();
-    final String? nameProblem = describeNameProblem(name);
-    if (nameProblem != null) {
-      throw PeopleFacingRefusal(nameProblem);
-    }
+    final String name = requireValidTrimmedName(draft.name);
     final List<Repository> repositories = _checkRepositories(
       draft.repositories,
     );

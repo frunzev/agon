@@ -28,9 +28,7 @@ pub async fn save_rule(
     State(server): State<SharedServer>,
     request: SignedRequest,
 ) -> Result<Json<Rule>, ServerError> {
-    request.caller.require_client()?;
-    let save_request: SaveRuleRequest = parse_json_body(&request.body)?;
-    validate_rule_title(&save_request.rule.title)?;
+    let save_request = read_rule_request(&request)?;
     let rule = server.apply(&request.caller.device_id, |state, _now| {
         Ok(store_rule(state, &save_request.rule))
     })?;
@@ -56,9 +54,7 @@ pub async fn update_rule(
     PathValue(rule_uuid): PathValue<Uuid>,
     request: SignedRequest,
 ) -> Result<Json<Rule>, ServerError> {
-    request.caller.require_client()?;
-    let save_request: SaveRuleRequest = parse_json_body(&request.body)?;
-    validate_rule_title(&save_request.rule.title)?;
+    let save_request = read_rule_request(&request)?;
     let rule_id = RuleId(rule_uuid);
     let rule = server.apply(&request.caller.device_id, |state, _now| {
         replace_rule(state, rule_id, &save_request.rule)
@@ -77,6 +73,15 @@ pub async fn delete_rule(
         remove_rule(state, rule_id)
     })?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+fn read_rule_request(
+    request: &SignedRequest,
+) -> Result<SaveRuleRequest, ServerError> {
+    request.caller.require_client()?;
+    let save_request: SaveRuleRequest = parse_json_body(&request.body)?;
+    validate_rule_title(&save_request.rule.title)?;
+    Ok(save_request)
 }
 
 fn store_rule(state: &mut StoredState, rule: &Rule) -> Change<Rule> {

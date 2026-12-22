@@ -8,6 +8,7 @@ import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/node/runner_settings.dart' as node;
 
+import 'support/local_project_files.dart';
 import 'support/real_stack.dart';
 import 'support/stack_files.dart';
 import 'support/stack_folders.dart';
@@ -76,17 +77,7 @@ void main() {
       );
       expect(isOfferedAtOnce, isTrue);
 
-      await openRailSection(tester, label: 'Projects', pageTitle: 'Projects');
-      await tapAndWait(
-        tester,
-        find.text(localProjectName),
-        expected: findPageTitle(localProjectName),
-      );
-      await tapAndWait(
-        tester,
-        find.text('Browse files'),
-        expected: findPageTitle('Files'),
-      );
+      await openLocalProjectFiles(tester);
       await waitUntilShown(tester, find.text(_readmeName));
       await tapAndWait(
         tester,

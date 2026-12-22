@@ -1,12 +1,8 @@
-use std::fmt;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use mdns_sd::{Receiver, ResolvedService, ServiceDaemon, ServiceEvent};
+use mdns_sd::ResolvedService;
 
-use crate::local_network_properties::announcing::{
-    APP_SERVER_SERVICE_TYPE, SERVER_ADDRESS_PROPERTY,
-};
-use crate::support::test_device::describe;
+use crate::local_network_properties::service_browser::ServiceBrowser;
 
 const NOT_ANNOUNCED: &str = "the wanted server was not announced in time";
 
@@ -20,9 +16,9 @@ pub struct WatchedAnnouncement {
     pub properties: Vec<AnnouncedText>,
 }
 
+#[derive(Debug)]
 pub struct AnnouncementBrowser {
-    daemon: ServiceDaemon,
-    events: Receiver<ServiceEvent>,
+    browser: ServiceBrowser,
 }
 
 fn describe_resolved(service: &ResolvedService) -> WatchedAnnouncement {
@@ -41,10 +37,8 @@ fn describe_resolved(service: &ResolvedService) -> WatchedAnnouncement {
 
 impl AnnouncementBrowser {
     pub fn start() -> Result<Self, String> {
-        let daemon = ServiceDaemon::new().map_err(describe)?;
-        let events =
-            daemon.browse(APP_SERVER_SERVICE_TYPE).map_err(describe)?;
-        Ok(Self { daemon, events })
+        let browser = ServiceBrowser::start()?;
+        Ok(Self { browser })
     }
 
     pub fn wait_for_announcement(
@@ -52,35 +46,11 @@ impl AnnouncementBrowser {
         wanted_address: &str,
         limit: Duration,
     ) -> Result<WatchedAnnouncement, String> {
-        let deadline = Instant::now() + limit;
-        loop {
-            let remaining = deadline.saturating_duration_since(Instant::now());
-            let event = self
-                .events
-                .recv_timeout(remaining)
-                .map_err(|_| NOT_ANNOUNCED.to_owned())?;
-            let ServiceEvent::ServiceResolved(service) = event else {
-                continue;
-            };
-            let announced =
-                service.get_property_val_str(SERVER_ADDRESS_PROPERTY);
-            if announced == Some(wanted_address) {
-                return Ok(describe_resolved(&service));
-            }
-        }
-    }
-}
-
-impl fmt::Debug for AnnouncementBrowser {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter
-            .debug_struct("AnnouncementBrowser")
-            .finish_non_exhaustive()
-    }
-}
-
-impl Drop for AnnouncementBrowser {
-    fn drop(&mut self) {
-        let _stopping = self.daemon.shutdown();
+        self.browser.wait_for_resolved(
+            wanted_address,
+            limit,
+            NOT_ANNOUNCED,
+            describe_resolved,
+        )
     }
 }

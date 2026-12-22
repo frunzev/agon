@@ -11,9 +11,9 @@ use orchestration_node::identity_store::{FileIdentityStore, IdentityStore};
 use orchestration_p2p::peer_address::PeerAddress;
 use serde_json::{Value, json};
 
-use crate::support::command_builders::create_task_command;
 use crate::support::git_origin::{LOCAL_REPOSITORY_ADDRESS, run_git};
 use crate::support::runner_address::wait_for_runner_address;
+use crate::support::task_runs::run_planning_task;
 use crate::support::test_device::{describe, read_text};
 use crate::support::two_nodes::{TwoNodes, start_two_nodes_or_panic};
 use crate::support::waiting::wait_for;
@@ -58,7 +58,8 @@ pub fn file_host() -> Result<&'static FileHost, String> {
 fn prepare_file_host() -> Result<FileHost, String> {
     let nodes = start_two_nodes_or_panic();
     add_crafted_files(nodes.origin_root.path())?;
-    let project_id = run_one_task(&nodes)?;
+    let project_id =
+        run_planning_task(&nodes.client, &nodes.workspace_id, FILES_LIMIT)?;
     let source = wait_for_source(&nodes, &project_id)?;
     let runner_id = read_text(&source, "/runner/device_id")?;
     let runner_address = wait_for_runner_address(&nodes);
@@ -110,34 +111,6 @@ fn add_odd_branch(work: &Path) -> Result<(), String> {
     run_git(work, &["commit", "--quiet", "--message", "Odd names"])?;
     run_git(work, &["push", "--quiet", "origin", ODD_BRANCH])?;
     Ok(())
-}
-
-fn run_one_task(nodes: &TwoNodes) -> Result<String, String> {
-    let project = nodes.client.run(&json!({
-        "command": "create_project",
-        "workspace_id": nodes.workspace_id,
-        "name": "acme-app",
-        "repositories": [{
-            "address": LOCAL_REPOSITORY_ADDRESS,
-            "default_branch": MAIN_BRANCH,
-            "agent_access": "read_only",
-        }],
-    }))?;
-    let project_id = read_text(&project, "/id")?;
-    let task = create_task_command(&nodes.workspace_id, &project_id, "plan");
-    let created = nodes.client.run(&task)?;
-    let run = nodes.client.run(&json!({
-        "command": "start_task",
-        "task_id": read_text(&created, "/id")?,
-    }))?;
-    let run_id = read_text(&run, "/id")?;
-    wait_for(FILES_LIMIT, "the run to finish", || {
-        let shown = nodes
-            .client
-            .run(&json!({ "command": "show_run", "run_id": run_id }))?;
-        Ok((shown["run"]["status"] == "done").then_some(()))
-    })?;
-    Ok(project_id)
 }
 
 fn wait_for_source(

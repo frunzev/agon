@@ -7,6 +7,7 @@ import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/held_reply_workflow_rigs.dart';
 import 'support/out_of_order_replies.dart';
 import 'support/workflow_workspace_rig.dart';
 
@@ -189,31 +190,20 @@ void main() {
       'late_replies_ends_on_the_last_workspace', () async {
     final Random random = seededRandom(90608);
     for (int i = 0; i < _iterations; i += 1) {
-      final WorkflowWorkspaceRig rig = openWorkflowWorkspaceRig(random);
-      final OutOfOrderReplyTransport transport = OutOfOrderReplyTransport(
-        answer: rig.simulated.answer,
-        random: random,
-      );
-      final NodeBackedWorkflowRepository repository =
-          buildWorkflowRepositoryOver(
-            transport: transport,
-            workspaces: rig.workspaces,
-          );
-      await repository.load();
-      transport.isHoldingReplies = true;
+      final HeldReplyWorkflowRig held = await openHeldReplyWorkflowRig(random);
       final int switchCount = 1 + random.nextInt(_longestSwitchRun);
 
       for (int step = 0; step < switchCount; step += 1) {
-        await rig.workspaces.repository.switchWorkspace(
-          pickOne(random, rig.workspaceIds),
+        await held.rig.workspaces.repository.switchWorkspace(
+          pickOne(random, held.rig.workspaceIds),
         );
       }
-      await releaseEveryReplyInRandomOrder(transport);
+      await releaseEveryReplyInRandomOrder(held.transport);
       await pumpEventQueue();
 
-      _expectListingMatchesCurrentWorkspace(repository, rig);
-      repository.dispose();
-      rig.repository.dispose();
+      _expectListingMatchesCurrentWorkspace(held.repository, held.rig);
+      held.repository.dispose();
+      held.rig.repository.dispose();
     }
   });
 

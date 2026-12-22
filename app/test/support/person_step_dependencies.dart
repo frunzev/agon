@@ -18,7 +18,6 @@ const List<String> questionChoices = <String>['approved', 'changes'];
 final OpenPersonStep galleryOpenQuestion = OpenPersonStep(
   runId: GalleryRunIds.release42,
   taskId: GalleryTaskIds.shipRelease24,
-  workspaceId: GalleryWorkspaceIds.acme,
   stepName: questionStepName,
   question: questionText,
   choices: questionChoices,
@@ -86,7 +85,6 @@ Run buildRunWaitingForYou({required List<RunNote> notes}) {
     startedBy: base.startedBy,
     startedAt: base.startedAt,
     finishedAt: null,
-    loopRounds: const <LoopRounds>[],
     notes: notes,
   );
 }

@@ -8,6 +8,7 @@ import 'package:agent_orchestration/screens/files/repository_file_paths.dart';
 import 'package:agent_orchestration/screens/files/text_lines.dart';
 
 import '../../support/random_inputs.dart';
+import 'parent_folder_paths.dart';
 
 const int _kilobyte = 1024;
 const int _gigabyte = 1024 * 1024 * 1024;

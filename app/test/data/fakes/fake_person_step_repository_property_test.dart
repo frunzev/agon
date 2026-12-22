@@ -10,10 +10,10 @@ import 'package:agent_orchestration/data/repository/person_step_repository.dart'
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../support/random_inputs.dart';
-import '../node_backed/support/simulated_node_replies.dart';
-import '../node_backed/support/simulated_person_step_node.dart';
+import 'support/asked_person_step_nodes.dart';
 import 'support/person_step_inputs.dart';
 import 'support/person_step_runs.dart';
+import 'support/twin_step_sequences.dart';
 
 const String _typePrefix = 'test_fake_person_step_repository';
 const int _sequenceIterations = 40;
@@ -38,17 +38,11 @@ List<_StepKey> _describeSteps(List<OpenPersonStep> openSteps) {
 }
 
 Future<_Pair> _buildPair(Random random) async {
-  final SimulatedPersonStepNode simulated = SimulatedPersonStepNode();
-  final int count = random.nextInt(_largestNodeStepCount);
-  for (int i = 0; i < count; i += 1) {
-    simulated.askFromElsewhere(random);
-    simulated.openSteps.last['choices'] = randomStepChoices(random);
-  }
-  final NodeBackedPersonStepRepository nodeBacked =
-      NodeBackedPersonStepRepository(
-        channel: buildSimulatedChannel(simulated.answer),
-      );
-  await nodeBacked.load();
+  final AskedPersonStepNode asked = await loadNodeAskingSteps(
+    random,
+    askedCount: random.nextInt(_largestNodeStepCount),
+  );
+  final NodeBackedPersonStepRepository nodeBacked = asked.nodeBacked;
   final List<OpenPersonStep> listed = nodeBacked.listOpenPersonSteps();
   final FakePersonStepRepository fake = FakePersonStepRepository(
     openSteps: listed,
@@ -88,6 +82,32 @@ _AskedAnswer _pickAsked(Random random, List<OpenPersonStep> listed) {
   }
   return (asked: asked, answer: pickOne(random, picked.choices));
 }
+
+Future<void> _answerOnBothAndCompare(Random random, _Pair pair) async {
+  final _AskedAnswer asked = _pickAsked(
+    random,
+    pair.nodeBacked.listOpenPersonSteps(),
+  );
+
+  final RecordNotFound? fakeRefusal = await _findRefusal(pair.fake, asked);
+  final RecordNotFound? nodeRefusal = await _findRefusal(
+    pair.nodeBacked,
+    asked,
+  );
+
+  expect(fakeRefusal?.kind, nodeRefusal?.kind);
+  expect(fakeRefusal?.identifier, nodeRefusal?.identifier);
+  expect(
+    _describeSteps(pair.fake.listOpenPersonSteps()),
+    orderedEquals(_describeSteps(pair.nodeBacked.listOpenPersonSteps())),
+  );
+}
+
+const TwinSequences<_Pair> _sequences = TwinSequences<_Pair>(
+  sequenceCount: _sequenceIterations,
+  longestSequence: _longestSequence,
+  buildPair: _buildPair,
+);
 
 void main() {
   test('${_typePrefix}_constructor_property_keeps_every_step_in_'
@@ -188,34 +208,6 @@ void main() {
 
   test('${_typePrefix}_list_open_person_steps_property_agrees_with_the_'
       'node_backed_repository', () async {
-    final Random random = seededRandom(65506);
-
-    for (int i = 0; i < _sequenceIterations; i += 1) {
-      final _Pair pair = await _buildPair(random);
-      final int stepCount = 1 + random.nextInt(_longestSequence);
-
-      for (int step = 0; step < stepCount; step += 1) {
-        final _AskedAnswer asked = _pickAsked(
-          random,
-          pair.nodeBacked.listOpenPersonSteps(),
-        );
-
-        final RecordNotFound? fakeRefusal = await _findRefusal(
-          pair.fake,
-          asked,
-        );
-        final RecordNotFound? nodeRefusal = await _findRefusal(
-          pair.nodeBacked,
-          asked,
-        );
-
-        expect(fakeRefusal?.kind, nodeRefusal?.kind);
-        expect(fakeRefusal?.identifier, nodeRefusal?.identifier);
-        expect(
-          _describeSteps(pair.fake.listOpenPersonSteps()),
-          orderedEquals(_describeSteps(pair.nodeBacked.listOpenPersonSteps())),
-        );
-      }
-    }
+    await _sequences.run(seed: 65506, runStep: _answerOnBothAndCompare);
   });
 }

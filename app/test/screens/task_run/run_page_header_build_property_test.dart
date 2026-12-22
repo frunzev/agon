@@ -10,6 +10,7 @@ import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/random_run_page_openings.dart';
 import 'support/run_page_header_pages.dart';
 import 'support/run_page_retry_harness.dart';
 
@@ -52,20 +53,15 @@ void main() {
     final Random random = seededRandom(1141501);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RunPageCase page = randomRunPageCase(random);
-
-      await openRunPageInMainWindow(
+      final OpenedRunPage opened = await openRandomRunPageInMainWindow(
         tester,
-        random: random,
-        page: page,
-        routesBelow: randomRoutesBelowRun(random),
-        opener: null,
+        random,
       );
 
       expect(tester.takeException(), isNull);
       final PageHeader header = _readHeader(tester);
-      expect(header.title, page.runLabel);
-      expect(header.title, endsWith('#${page.run.number}'));
+      expect(header.title, opened.page.runLabel);
+      expect(header.title, endsWith('#${opened.page.run.number}'));
       expect(header.summary, isNotEmpty);
     }
   });
@@ -75,20 +71,15 @@ void main() {
     final Random random = seededRandom(1141502);
 
     for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
-      final RunPageCase page = randomRunPageCase(random);
-
-      await openRunPageInMainWindow(
+      final OpenedRunPage opened = await openRandomRunPageInMainWindow(
         tester,
-        random: random,
-        page: page,
-        routesBelow: randomRoutesBelowRun(random),
-        opener: null,
+        random,
       );
 
       expect(
         _readActionLabels(tester),
-        _expectedActionLabels(page.run, canLeave: true),
-        reason: page.run.status.name,
+        _expectedActionLabels(opened.page.run, canLeave: true),
+        reason: opened.page.run.status.name,
       );
     }
   });
@@ -98,9 +89,10 @@ void main() {
     final Random random = seededRandom(1141503);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RunPageCase page = randomRunPageCase(random);
-
-      await openRunPageInRunWindow(tester, page: page);
+      final RunPageCase page = await openRandomRunPageInRunWindow(
+        tester,
+        random,
+      );
 
       expect(tester.takeException(), isNull);
       expect(
@@ -117,15 +109,7 @@ void main() {
     final Random random = seededRandom(1141507);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RunPageCase page = randomRunPageCase(random);
-
-      await openRunPageInMainWindow(
-        tester,
-        random: random,
-        page: page,
-        routesBelow: randomRoutesBelowRun(random),
-        opener: null,
-      );
+      await openRandomRunPageInMainWindow(tester, random);
 
       expect(_readActionLabels(tester), isNot(contains(_chatLabel)));
       expect(_readActionLabels(tester), isNot(contains(_askLabel)));

@@ -4,14 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 
 import '../../presentation/support/plain_shown_text.dart';
-import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
+import '../support/random_diagram_edges.dart';
 import '../support/random_page_windows.dart';
 
 const String _designPage = 'workflow-builder';
@@ -35,20 +34,6 @@ Future<_StepCounters> _pumpStepButtons(
     ),
   );
   return counters;
-}
-
-DiagramEdge? _randomEdge(Random random) {
-  final Workflow workflow = randomBranchingWorkflow(random);
-  final List<DiagramEdge> edges = describeDiagramEdges(
-    agents: workflow.agents,
-    connections: workflow.connections,
-    selected: null,
-    drawnLoop: null,
-  );
-  if (edges.isEmpty || random.nextBool()) {
-    return null;
-  }
-  return pickOne(random, edges);
 }
 
 CanvasHit _randomAgentHit(Random random) {
@@ -138,7 +123,7 @@ void main() {
     final Random random = seededRandom(1162604);
     for (int i = 0; i < propertyIterations; i += 1) {
       final CanvasHit hit = _randomAgentHit(random);
-      final DiagramEdge? edge = _randomEdge(random);
+      final DiagramEdge? edge = pickRandomEdgeOrNothing(random);
 
       expect(
         chooseCanvasCursor(agentHit: hit, edgeHit: edge),
@@ -150,7 +135,7 @@ void main() {
   test('test_choose_canvas_cursor_property_ids_and_sides_never_matter', () {
     final Random random = seededRandom(1162605);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final DiagramEdge? edge = _randomEdge(random);
+      final DiagramEdge? edge = pickRandomEdgeOrNothing(random);
       final WorkflowAgentId first = WorkflowAgentId(randomText(random));
       final WorkflowAgentId second = WorkflowAgentId(randomText(random));
 

@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -14,6 +13,7 @@ import '../../support/random_inputs.dart';
 import '../node_backed/support/simulated_approval_node.dart';
 import '../node_backed/support/simulated_node_replies.dart';
 import 'support/refusals.dart';
+import 'support/twin_step_sequences.dart';
 
 const String _typePrefix = 'test_fake_approval_repository';
 const String _thisDeviceText = 'this-device';
@@ -26,11 +26,7 @@ typedef _Pair = ({
   NodeBackedApprovalRepository nodeBacked,
 });
 
-typedef _DecisionView = ({
-  ApprovalId id,
-  ApprovalDecision? decision,
-  DeviceId? decidedBy,
-});
+typedef _DecisionView = ({ApprovalId id, ApprovalDecision? decision});
 
 Future<_Pair> _buildPair(Random random) async {
   final SimulatedApprovalNode simulated = SimulatedApprovalNode(
@@ -46,8 +42,6 @@ Future<_Pair> _buildPair(Random random) async {
   await nodeBacked.load();
   final FakeApprovalRepository fake = FakeApprovalRepository(
     approvals: nodeBacked.listApprovals(),
-    clock: FixedClock(randomUtcMoment(random)),
-    currentDeviceId: const DeviceId(_thisDeviceText),
   );
   return (fake: fake, nodeBacked: nodeBacked);
 }
@@ -67,11 +61,7 @@ bool _isDecisionRefusal(Object error) {
 List<_DecisionView> _describeDecisions(List<ApprovalRequest> approvals) {
   final List<_DecisionView> views = <_DecisionView>[];
   for (final ApprovalRequest approval in approvals) {
-    views.add((
-      id: approval.id,
-      decision: approval.decision?.decision,
-      decidedBy: approval.decision?.decidedBy,
-    ));
+    views.add((id: approval.id, decision: approval.decision?.decision));
   }
   return views;
 }
@@ -92,69 +82,61 @@ Future<void> _decideOnBoth(Random random, _Pair pair) async {
   expect(isFakeRefused, isNodeRefused, reason: approvalId.value);
 }
 
+Future<void> _decideAndCompareDecisions(Random random, _Pair pair) async {
+  await _decideOnBoth(random, pair);
+
+  expect(
+    _describeDecisions(pair.fake.listApprovals()),
+    orderedEquals(_describeDecisions(pair.nodeBacked.listApprovals())),
+  );
+}
+
+void _expectSamePendingApprovals(Random random, _Pair pair) {
+  expect(
+    _describeDecisions(pair.fake.listPendingApprovals()),
+    orderedEquals(_describeDecisions(pair.nodeBacked.listPendingApprovals())),
+  );
+}
+
+void _expectSameFoundApprovals(Random random, _Pair pair) {
+  for (final ApprovalRequest listed in pair.nodeBacked.listApprovals()) {
+    final ApprovalRequest fromFake = pair.fake.findApproval(listed.id);
+    final ApprovalRequest fromNode = pair.nodeBacked.findApproval(listed.id);
+
+    expect(
+      _describeDecisions(<ApprovalRequest>[fromFake]),
+      orderedEquals(_describeDecisions(<ApprovalRequest>[fromNode])),
+    );
+  }
+}
+
+const TwinSequences<_Pair> _sequences = TwinSequences<_Pair>(
+  sequenceCount: _sequenceIterations,
+  longestSequence: _longestSequence,
+  buildPair: _buildPair,
+);
+
 void main() {
   test('${_typePrefix}_decide_approval_property_agrees_with_the_node_'
       'backed_repository', () async {
-    final Random random = seededRandom(63801);
-
-    for (int i = 0; i < _sequenceIterations; i += 1) {
-      final _Pair pair = await _buildPair(random);
-      final int stepCount = 1 + random.nextInt(_longestSequence);
-
-      for (int step = 0; step < stepCount; step += 1) {
-        await _decideOnBoth(random, pair);
-
-        expect(
-          _describeDecisions(pair.fake.listApprovals()),
-          orderedEquals(_describeDecisions(pair.nodeBacked.listApprovals())),
-        );
-      }
-    }
+    await _sequences.run(seed: 63801, runStep: _decideAndCompareDecisions);
   });
 
   test('${_typePrefix}_list_pending_approvals_property_agrees_with_the_'
       'node_backed_repository', () async {
-    final Random random = seededRandom(63802);
-
-    for (int i = 0; i < _sequenceIterations; i += 1) {
-      final _Pair pair = await _buildPair(random);
-      final int stepCount = random.nextInt(_longestSequence);
-
-      for (int step = 0; step < stepCount; step += 1) {
-        await _decideOnBoth(random, pair);
-      }
-
-      expect(
-        _describeDecisions(pair.fake.listPendingApprovals()),
-        orderedEquals(
-          _describeDecisions(pair.nodeBacked.listPendingApprovals()),
-        ),
-      );
-    }
+    await _sequences.runPossiblyEmptyThenCheck(
+      seed: 63802,
+      runStep: _decideOnBoth,
+      checkAfterSequence: _expectSamePendingApprovals,
+    );
   });
 
   test('${_typePrefix}_find_approval_property_agrees_with_the_node_'
       'backed_repository', () async {
-    final Random random = seededRandom(63803);
-
-    for (int i = 0; i < _sequenceIterations; i += 1) {
-      final _Pair pair = await _buildPair(random);
-      final int stepCount = random.nextInt(_longestSequence);
-      for (int step = 0; step < stepCount; step += 1) {
-        await _decideOnBoth(random, pair);
-      }
-
-      for (final ApprovalRequest listed in pair.nodeBacked.listApprovals()) {
-        final ApprovalRequest fromFake = pair.fake.findApproval(listed.id);
-        final ApprovalRequest fromNode = pair.nodeBacked.findApproval(
-          listed.id,
-        );
-
-        expect(
-          _describeDecisions(<ApprovalRequest>[fromFake]),
-          orderedEquals(_describeDecisions(<ApprovalRequest>[fromNode])),
-        );
-      }
-    }
+    await _sequences.runPossiblyEmptyThenCheck(
+      seed: 63803,
+      runStep: _decideOnBoth,
+      checkAfterSequence: _expectSameFoundApprovals,
+    );
   });
 }

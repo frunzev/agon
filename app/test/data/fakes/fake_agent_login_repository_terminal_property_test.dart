@@ -9,7 +9,7 @@ import 'package:agent_orchestration/data/models/runner.dart';
 import '../../support/random_inputs.dart';
 import '../node_backed/support/simulated_agent_login_node.dart';
 import 'support/agent_login_inputs.dart';
-import 'support/agent_login_steps.dart';
+import 'support/counted_login_starts.dart';
 
 const String _typePrefix = 'test_fake_agent_login_repository';
 const String _commandProgram = 'claude ';
@@ -43,13 +43,8 @@ void main() {
       final Random random = seededRandom(63502);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final CountedRepository counted = buildCountedRepository(
-          randomAgentLoginStatus(random),
-        );
-        await counted.repository.openTerminal(
-          pickOne(random, AgentPlace.values),
-        );
-        await typeRandomLoginLines(random, counted.repository);
+        final CountedRepository counted =
+            await buildCountedRepositoryWithTypedLines(random);
         final LoginTerminal? running = counted.repository.findTerminal();
         final int notificationsBefore = counted.notifications.count;
 
@@ -60,27 +55,6 @@ void main() {
 
         expect(identical(counted.repository.findTerminal(), running), isTrue);
         expect(counted.notifications.count, notificationsBefore);
-      }
-    },
-  );
-
-  test(
-    '${_typePrefix}_open_terminal_property_replaces_an_ended_login',
-    () async {
-      final Random random = seededRandom(63503);
-
-      for (int i = 0; i < propertyIterations; i += 1) {
-        final FakeAgentLoginRepository repository =
-            await buildRepositoryWithFailedLogin(random);
-        final AgentPlace place = pickOne(random, AgentPlace.values);
-
-        await repository.openTerminal(place);
-
-        final LoginTerminal? terminal = repository.findTerminal();
-        expect(terminal?.place, place);
-        expect(terminal?.state, LoginTerminalState.running);
-        expect(terminal?.problem, isNull);
-        expect(terminal?.lines, orderedEquals(<String>[loginPrompt]));
       }
     },
   );
@@ -120,8 +94,9 @@ void main() {
       final Random random = seededRandom(63504);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final FakeAgentLoginRepository repository =
-            await buildRepositoryWithFailedLogin(random);
+        final FakeAgentLoginRepository repository = FakeAgentLoginRepository(
+          status: randomAgentLoginStatus(random),
+        );
         await repository.openTerminal(pickOne(random, AgentPlace.values));
         final String command = repository.findTerminal()!.command;
 

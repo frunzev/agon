@@ -38,7 +38,7 @@ AppNavigation buildNewWorkflowNavigation() {
 Future<double> pumpNewWorkflowScreen(
   WidgetTester tester,
   Random random,
-  NewWorkflowScreen screen,
+  Widget screen,
 ) async {
   final double width = randomWidth(
     random,

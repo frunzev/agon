@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/workflow_edits.dart';
 
+import '../../support/picked_branching_connections.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
 
@@ -58,24 +59,24 @@ void main() {
     final Random random = seededRandom(9603);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-      if (workflow.connections.isEmpty) {
+      final PickedBranchingConnection? picked = pickRandomBranchingConnection(
+        random,
+      );
+      if (picked == null) {
         continue;
       }
-      final AgentConnection original = pickOne(random, workflow.connections);
-      final AgentConnection replacement = original.withCondition(
+      final AgentConnection replacement = picked.connection.withCondition(
         pickOne(random, sampleOutcomes),
       );
 
-      final Workflow changed = replaceConnection(workflow, replacement);
+      final Workflow changed = replaceConnection(picked.workflow, replacement);
 
-      expect(changed.connections.length, workflow.connections.length);
+      expect(changed.connections.length, picked.workflow.connections.length);
       for (int index = 0; index < changed.connections.length; index += 1) {
-        final AgentConnection before = workflow.connections[index];
+        final AgentConnection before = picked.workflow.connections[index];
         final AgentConnection after = changed.connections[index];
-        final AgentConnection expected = before.joinsSameSteps(original)
-            ? replacement
-            : before;
+        final AgentConnection expected =
+            before.joinsSameSteps(picked.connection) ? replacement : before;
         expect(after, expected);
       }
     }
@@ -85,20 +86,24 @@ void main() {
     final Random random = seededRandom(9604);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-      if (workflow.connections.isEmpty) {
+      final PickedBranchingConnection? picked = pickRandomBranchingConnection(
+        random,
+      );
+      if (picked == null) {
         continue;
       }
-      final AgentConnection removed = pickOne(random, workflow.connections);
 
-      final Workflow changed = removeConnection(workflow, removed);
+      final Workflow changed = removeConnection(
+        picked.workflow,
+        picked.connection,
+      );
 
-      expect(changed.connections, isNot(contains(removed)));
+      expect(changed.connections, isNot(contains(picked.connection)));
       for (final AgentConnection connection in changed.connections) {
-        expect(workflow.connections, contains(connection));
+        expect(picked.workflow.connections, contains(connection));
       }
-      for (final AgentConnection connection in workflow.connections) {
-        if (connection != removed && !connection.isLoop) {
+      for (final AgentConnection connection in picked.workflow.connections) {
+        if (connection != picked.connection && !connection.isLoop) {
           expect(changed.connections, contains(connection));
         }
       }

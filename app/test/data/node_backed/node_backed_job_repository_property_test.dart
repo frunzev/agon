@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../support/random_inputs.dart';
 import '../fakes/support/notification_counter.dart';
+import '../fakes/support/random_workspace_switches.dart';
 import '../fakes/support/workspace_work_checks.dart';
 import '../fakes/support/workspace_work_rig.dart';
 import 'support/job_repository_fixtures.dart';
@@ -61,13 +62,8 @@ void main() {
         final WorkspaceWorkRig rig = await buildWorkspaceWorkRig(random);
         final NotificationCounter counter = NotificationCounter();
         rig.workspaces.addListener(counter.record);
-        final int switches = 1 + random.nextInt(4);
 
-        for (int step = 0; step < switches; step += 1) {
-          await rig.workspaces.switchWorkspace(
-            pickOne(random, rig.workspaceIds),
-          );
-        }
+        final int switches = await switchWorkspaceRandomTimes(random, rig);
 
         expect(counter.count, switches);
         await closeWorkspaceWorkRig(rig);

@@ -7,6 +7,7 @@ import 'package:agent_orchestration/widgets/forms/check_choice_list_field.dart';
 
 import '../../support/random_inputs.dart';
 import 'agent_offers_probe.dart';
+import 'tapped_random_offers.dart';
 
 Map<AgentPlace, String?> _readShownProblems(WidgetTester tester) {
   return <AgentPlace, String?>{
@@ -62,24 +63,19 @@ void main() {
     final Random random = seededRandom(108203);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<PlaceOffer> offers = randomNodeOffers(random);
-      final OffersProbe probe = await pumpOffersSection(
+      final TappedOffers tapped = await tapRandomPlaceOfRandomOffers(
         tester,
         random,
-        offers,
       );
-      final AgentPlace place = pickOne(random, AgentPlace.values);
-
-      await tapOfferedPlace(tester, place);
 
       final Set<AgentPlace>? expected = modelToggledPlaces(
-        listOfferedPlaces(offers),
-        place,
+        listOfferedPlaces(tapped.offers),
+        tapped.place,
       );
       if (expected == null) {
-        expect(probe.emitted, isEmpty);
+        expect(tapped.probe.emitted, isEmpty);
       } else {
-        expect(probe.emitted.single.toSet(), expected);
+        expect(tapped.probe.emitted.single.toSet(), expected);
       }
     }
   });

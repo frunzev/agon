@@ -19,20 +19,24 @@ DateTime _randomAskedAt(Random random) {
   );
 }
 
+Future<Device> _openStrangerReview(WidgetTester tester, Random random) async {
+  final Device stranger = randomDeviceRecord(random, approvedBy: null);
+  await openReview(
+    tester,
+    random,
+    requester: stranger,
+    requestedAt: _randomAskedAt(random),
+  );
+  return stranger;
+}
+
 void main() {
   testWidgets('test_ask_for_decision_property_an_unknown_requester_never_'
       'crashes', (WidgetTester tester) async {
     final Random random = seededRandom(5312101);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Device stranger = randomDeviceRecord(random, approvedBy: null);
-
-      await openReview(
-        tester,
-        random,
-        requester: stranger,
-        requestedAt: _randomAskedAt(random),
-      );
+      await _openStrangerReview(tester, random);
 
       expect(tester.takeException(), isNull);
     }
@@ -43,14 +47,7 @@ void main() {
     final Random random = seededRandom(5312102);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Device stranger = randomDeviceRecord(random, approvedBy: null);
-
-      await openReview(
-        tester,
-        random,
-        requester: stranger,
-        requestedAt: _randomAskedAt(random),
-      );
+      final Device stranger = await _openStrangerReview(tester, random);
 
       final String shortName = shortenIdentifier(stranger.id.value);
       expect(find.textContaining('Agent on $shortName, '), findsOneWidget);

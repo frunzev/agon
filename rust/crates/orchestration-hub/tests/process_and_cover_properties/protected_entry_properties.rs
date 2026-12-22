@@ -10,6 +10,7 @@ use crate::process_and_cover_properties::cover_support::{
     cover_or_fail, covered_relative_paths, join_relative, make_task_tree,
     protect,
 };
+use crate::process_and_cover_properties::key_file_covers::cover_key_files;
 use crate::process_and_cover_properties::process_support::{
     CaseOutcome, finish_within_time_limit,
 };
@@ -39,14 +40,10 @@ proptest! {
     fn test_describe_agent_path_property_unicode_names_match_patterns(
         files in btree_set(any_unicode_key_file(), 1..5),
     ) {
-        let file_list: Vec<String> = files.into_iter().collect();
-        let tree = make_task_tree(&file_list, &[])?;
+        let key_covers = cover_key_files(files)?;
 
-        let protected = protect(&[KEY_PATTERN]);
-
-        let covered = cover_or_fail(&tree.task_folder, &protected)?;
-
-        prop_assert_eq!(covered_relative_paths(&covered)?, file_list);
+        let covered_paths = covered_relative_paths(&key_covers.covered)?;
+        prop_assert_eq!(covered_paths, key_covers.file_list);
     }
 
     #[test]

@@ -4,7 +4,9 @@ use std::time::Duration;
 use orchestration_core::approval::ApprovalDecision;
 use proptest::prelude::*;
 
-use crate::runner_bridge_properties::approval_desk::open_approval_desk;
+use crate::runner_bridge_properties::approval_desk::{
+    ApprovalDesk, DecisionWait, open_approval_desk,
+};
 use crate::runner_bridge_properties::approval_forging_server::ApprovalForgery;
 use crate::support::test_device::fail;
 
@@ -25,14 +27,50 @@ fn decision_strategy()
     ])
 }
 
+fn start_one_wait(
+    desk: &ApprovalDesk,
+    branch: &str,
+) -> Result<(DecisionWait, String), TestCaseError> {
+    let waiting = desk.start_waiting(desk.push_request(branch));
+    let approval_id = desk.wait_for_branch_approval(branch).map_err(fail)?;
+    Ok((waiting, approval_id))
+}
+
+struct TwoWaits {
+    desk: ApprovalDesk,
+    first: DecisionWait,
+    second: DecisionWait,
+    first_id: String,
+    second_id: String,
+}
+
+fn start_two_waits(
+    first_branch: &str,
+    second_branch: &str,
+) -> Result<TwoWaits, TestCaseError> {
+    let desk = open_approval_desk().map_err(fail)?;
+    let first = desk.start_waiting(desk.push_request(first_branch));
+    let second = desk.start_waiting(desk.push_request(second_branch));
+    let first_id =
+        desk.wait_for_branch_approval(first_branch).map_err(fail)?;
+    let second_id =
+        desk.wait_for_branch_approval(second_branch).map_err(fail)?;
+    Ok(TwoWaits {
+        desk,
+        first,
+        second,
+        first_id,
+        second_id,
+    })
+}
+
 fn refusal_of(
     forgery: ApprovalForgery,
     branch: &str,
 ) -> Result<String, TestCaseError> {
     let desk = open_approval_desk().map_err(fail)?;
     desk.server.forge(forgery);
-    let waiting = desk.start_waiting(desk.push_request(branch));
-    let approval_id = desk.wait_for_branch_approval(branch).map_err(fail)?;
+    let (waiting, approval_id) = start_one_wait(&desk, branch)?;
     desk.decide(&approval_id, "approved").map_err(fail)?;
 
     let finished = desk.finish_waiting(waiting).map_err(fail)?;
@@ -52,9 +90,7 @@ proptest! {
         (decision_name, decision) in decision_strategy(),
     ) {
         let desk = open_approval_desk().map_err(fail)?;
-        let waiting = desk.start_waiting(desk.push_request(&branch));
-        let approval_id =
-            desk.wait_for_branch_approval(&branch).map_err(fail)?;
+        let (waiting, approval_id) = start_one_wait(&desk, &branch)?;
 
         desk.decide(&approval_id, decision_name).map_err(fail)?;
         let finished = desk.finish_waiting(waiting).map_err(fail)?;
@@ -67,8 +103,7 @@ proptest! {
         branch in BRANCH_PATTERN,
     ) {
         let desk = open_approval_desk().map_err(fail)?;
-        let waiting = desk.start_waiting(desk.push_request(&branch));
-        desk.wait_for_branch_approval(&branch).map_err(fail)?;
+        let (waiting, _approval_id) = start_one_wait(&desk, &branch)?;
 
         thread::sleep(UNDECIDED_WAIT);
 
@@ -81,8 +116,7 @@ proptest! {
         branch in BRANCH_PATTERN,
     ) {
         let desk = open_approval_desk().map_err(fail)?;
-        let waiting = desk.start_waiting(desk.push_request(&branch));
-        desk.wait_for_branch_approval(&branch).map_err(fail)?;
+        let (waiting, _approval_id) = start_one_wait(&desk, &branch)?;
 
         waiting.abort();
         let _ended = desk.runtime.block_on(waiting);
@@ -107,13 +141,13 @@ proptest! {
         second_branch in BRANCH_PATTERN,
     ) {
         prop_assume!(first_branch != second_branch);
-        let desk = open_approval_desk().map_err(fail)?;
-        let first = desk.start_waiting(desk.push_request(&first_branch));
-        let second = desk.start_waiting(desk.push_request(&second_branch));
-        let first_id =
-            desk.wait_for_branch_approval(&first_branch).map_err(fail)?;
-        let second_id =
-            desk.wait_for_branch_approval(&second_branch).map_err(fail)?;
+        let TwoWaits {
+            desk,
+            first,
+            second,
+            first_id,
+            second_id,
+        } = start_two_waits(&first_branch, &second_branch)?;
 
         desk.decide(&second_id, "denied").map_err(fail)?;
         desk.decide(&first_id, "approved").map_err(fail)?;
@@ -132,21 +166,18 @@ proptest! {
         second_branch in BRANCH_PATTERN,
     ) {
         prop_assume!(first_branch != second_branch);
-        let desk = open_approval_desk().map_err(fail)?;
-        let first = desk.start_waiting(desk.push_request(&first_branch));
-        let second = desk.start_waiting(desk.push_request(&second_branch));
-        desk.wait_for_branch_approval(&first_branch).map_err(fail)?;
-        let second_id =
-            desk.wait_for_branch_approval(&second_branch).map_err(fail)?;
+        let waits = start_two_waits(&first_branch, &second_branch)?;
+        let desk = &waits.desk;
 
-        desk.decide(&second_id, "approved").map_err(fail)?;
-        let second_decision = desk.finish_waiting(second).map_err(fail)?;
+        desk.decide(&waits.second_id, "approved").map_err(fail)?;
+        let second_decision =
+            desk.finish_waiting(waits.second).map_err(fail)?;
         thread::sleep(UNDECIDED_WAIT);
 
         let second_decision = second_decision.map_err(fail)?;
         prop_assert_eq!(second_decision, ApprovalDecision::Approved);
-        prop_assert!(!first.is_finished());
-        first.abort();
+        prop_assert!(!waits.first.is_finished());
+        waits.first.abort();
     }
 
     #[test]
@@ -154,8 +185,7 @@ proptest! {
         branch in BRANCH_PATTERN,
     ) {
         let desk = open_approval_desk().map_err(fail)?;
-        let waiting = desk.start_waiting(desk.push_request(&branch));
-        desk.wait_for_branch_approval(&branch).map_err(fail)?;
+        let (waiting, _approval_id) = start_one_wait(&desk, &branch)?;
 
         desk.server.forge(ApprovalForgery::RemovedApproval);
         let finished = desk.finish_waiting(waiting).map_err(fail)?;

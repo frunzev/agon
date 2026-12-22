@@ -9,19 +9,27 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
+import 'support/picked_stored_workflows.dart';
 import 'support/workflow_inputs.dart';
 
 const List<String> _blankRequests = <String>['', ' ', '\t\n', '  '];
 
-FakeWorkflowRepository? _seedRandomly(Random random) {
-  final List<Workflow> workflows = randomSeededWorkflows(random);
-  if (workflows.isEmpty) {
+typedef _ChosenAgent = ({
+  FakeWorkflowRepository repository,
+  Workflow workflow,
+  WorkflowAgent chosen,
+});
+
+Future<_ChosenAgent?> _pickAgentAfterAddingBlankStep(Random random) async {
+  final StoredWorkflowPick? picked = pickRandomStoredWorkflow(random);
+  if (picked == null) {
     return null;
   }
-  return buildWorkflowRepository(
-    workflows: workflows,
-    changes: randomChangesFor(random, workflows),
+  final Workflow workflow = await picked.repository.saveWorkflow(
+    addBlankStep(picked.stored),
   );
+  final WorkflowAgent chosen = pickOne(random, workflow.agents);
+  return (repository: picked.repository, workflow: workflow, chosen: chosen);
 }
 
 SignatureState _expectedStateAfterEdit(SignatureState before) {
@@ -36,14 +44,14 @@ void main() {
     final Random random = seededRandom(67501);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeWorkflowRepository? repository = _seedRandomly(random);
-      if (repository == null) {
+      final StoredWorkflowPick? picked = pickRandomStoredWorkflow(random);
+      if (picked == null) {
         continue;
       }
-      final Workflow workflow = pickOne(random, repository.listWorkflows());
+      final Workflow workflow = picked.stored;
 
       await expectLater(
-        repository.changeWorkflow(
+        picked.repository.changeWorkflow(
           workflow.id,
           pickOne(random, _blankRequests),
           pickOne(random, AgentKind.values),
@@ -51,14 +59,14 @@ void main() {
         throwsPeopleFacingRefusal,
       );
       await expectLater(
-        repository.changeWorkflow(
+        picked.repository.changeWorkflow(
           WorkflowId('missing-$i'),
           'Add a review step',
           pickOne(random, AgentKind.values),
         ),
         throwsA(isA<RecordNotFound>()),
       );
-      expect(repository.findWorkflow(workflow.id), same(workflow));
+      expect(picked.repository.findWorkflow(workflow.id), same(workflow));
     }
   });
 
@@ -66,14 +74,14 @@ void main() {
     final Random random = seededRandom(67502);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeWorkflowRepository? repository = _seedRandomly(random);
-      if (repository == null) {
+      final StoredWorkflowPick? picked = pickRandomStoredWorkflow(random);
+      if (picked == null) {
         continue;
       }
-      final Workflow workflow = pickOne(random, repository.listWorkflows());
+      final Workflow workflow = picked.stored;
       final String request = '  Add ${randomText(random)}x ';
 
-      final Workflow changed = await repository.changeWorkflow(
+      final Workflow changed = await picked.repository.changeWorkflow(
         workflow.id,
         request,
         pickOne(random, AgentKind.values),
@@ -83,7 +91,7 @@ void main() {
       expect(changed.agents.take(workflow.agents.length), workflow.agents);
       expect(changed.agents.last.task, request.trim());
       expect(describeUploadProblem(changed), isNull);
-      expect(repository.findWorkflow(workflow.id), same(changed));
+      expect(picked.repository.findWorkflow(workflow.id), same(changed));
     }
   });
 
@@ -91,15 +99,14 @@ void main() {
     final Random random = seededRandom(67503);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeWorkflowRepository? repository = _seedRandomly(random);
-      if (repository == null) {
+      final StoredWorkflowState? picked = pickRandomStoredWorkflowState(
+        random,
+      );
+      if (picked == null) {
         continue;
       }
-      final Workflow workflow = pickOne(random, repository.listWorkflows());
-      final SignatureState before = readSignatureState(
-        repository,
-        workflow.id,
-      );
+      final FakeWorkflowRepository repository = picked.repository;
+      final Workflow workflow = picked.stored;
 
       final Workflow changed = await repository.changeWorkflow(
         workflow.id,
@@ -110,7 +117,7 @@ void main() {
       expect(changed.signature, same(workflow.signature));
       expect(
         readSignatureState(repository, workflow.id),
-        _expectedStateAfterEdit(before),
+        _expectedStateAfterEdit(picked.signatureState),
       );
     }
   });
@@ -119,11 +126,12 @@ void main() {
     final Random random = seededRandom(67504);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeWorkflowRepository? repository = _seedRandomly(random);
-      if (repository == null) {
+      final StoredWorkflowPick? picked = pickRandomStoredWorkflow(random);
+      if (picked == null) {
         continue;
       }
-      final Workflow workflow = pickOne(random, repository.listWorkflows());
+      final Workflow workflow = picked.stored;
+      final FakeWorkflowRepository repository = picked.repository;
       final WorkflowAgentId unknownAgent = WorkflowAgentId(
         'missing ${randomText(random)}',
       );
@@ -144,31 +152,30 @@ void main() {
     final Random random = seededRandom(67505);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeWorkflowRepository? repository = _seedRandomly(random);
-      if (repository == null) {
+      final _ChosenAgent? picked = await _pickAgentAfterAddingBlankStep(
+        random,
+      );
+      if (picked == null) {
         continue;
       }
-      final Workflow workflow = await repository.saveWorkflow(
-        addBlankStep(pickOne(random, repository.listWorkflows())),
-      );
-      final WorkflowAgent chosen = pickOne(random, workflow.agents);
 
-      final Workflow filled = await repository.fillAgentSettings(
-        workflow.id,
-        chosen.id,
+      final Workflow filled = await picked.repository.fillAgentSettings(
+        picked.workflow.id,
+        picked.chosen.id,
       );
 
+      final WorkflowAgent chosen = picked.chosen;
       final WorkflowAgent result = filled.findAgent(chosen.id);
       expect(result.kind, isNotNull);
       expect(result.task.trim(), isNotEmpty);
       expect(result.name, chosen.name);
       expect(result.position, chosen.position);
-      for (final WorkflowAgent other in workflow.agents) {
+      for (final WorkflowAgent other in picked.workflow.agents) {
         if (other.id != chosen.id) {
           expect(filled.findAgent(other.id), other);
         }
       }
-      expect(filled.connections, workflow.connections);
+      expect(filled.connections, picked.workflow.connections);
     }
   });
 
@@ -176,29 +183,29 @@ void main() {
     final Random random = seededRandom(67506);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeWorkflowRepository? repository = _seedRandomly(random);
-      if (repository == null) {
+      final _ChosenAgent? picked = await _pickAgentAfterAddingBlankStep(
+        random,
+      );
+      if (picked == null) {
         continue;
       }
-      final Workflow workflow = await repository.saveWorkflow(
-        addBlankStep(pickOne(random, repository.listWorkflows())),
-      );
-      final WorkflowAgent chosen = pickOne(random, workflow.agents);
 
+      final FakeWorkflowRepository repository = picked.repository;
+      final WorkflowId workflowId = picked.workflow.id;
       final Workflow once = await repository.fillAgentSettings(
-        workflow.id,
-        chosen.id,
+        workflowId,
+        picked.chosen.id,
       );
       final WorkflowChange? changeAfterOnce = repository.findPendingChange(
-        workflow.id,
+        workflowId,
       );
       final Workflow twice = await repository.fillAgentSettings(
-        workflow.id,
-        chosen.id,
+        workflowId,
+        picked.chosen.id,
       );
 
       expect(twice.agents, once.agents);
-      expect(repository.findPendingChange(workflow.id), same(changeAfterOnce));
+      expect(repository.findPendingChange(workflowId), same(changeAfterOnce));
     }
   });
 

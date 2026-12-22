@@ -59,6 +59,19 @@ ShownRecord _describeFailure(RunFailure? failure) {
   ];
 }
 
+typedef _ChangedStep = ({Run run, String stepName, Run applied});
+
+_ChangedStep _changeRandomStepStatus(Random random) {
+  final Run run = _runWithSteps(random);
+  final String stepName = pickOne(random, run.steps).name;
+  final node.StepStatus status = pickOne(random, node.StepStatus.values);
+
+  final Run applied = _applyEvents(random, run, <node.RunEvent>[
+    _statusEvent(stepName, status),
+  ]);
+  return (run: run, stepName: stepName, applied: applied);
+}
+
 void main() {
   test(
     'test_change_step_status_property_other_steps_move_only_on_failure',
@@ -66,13 +79,9 @@ void main() {
       final Random random = seededRandom(72121);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final Run run = _runWithSteps(random);
-        final String stepName = pickOne(random, run.steps).name;
-        final node.StepStatus status = pickOne(random, node.StepStatus.values);
-
-        final Run applied = _applyEvents(random, run, <node.RunEvent>[
-          _statusEvent(stepName, status),
-        ]);
+        final _ChangedStep changed = _changeRandomStepStatus(random);
+        final Run run = changed.run;
+        final Run applied = changed.applied;
 
         expect(applied.steps.length, run.steps.length);
         for (int index = 0; index < run.steps.length; index += 1) {
@@ -82,7 +91,7 @@ void main() {
               applied.status == RunStatus.failed &&
               !isStepFinished(before.status);
           expect(after.name, before.name);
-          if (before.name != stepName && !isSkippedByFailure) {
+          if (before.name != changed.stepName && !isSkippedByFailure) {
             expect(after.status, before.status);
           }
         }
@@ -94,13 +103,9 @@ void main() {
     final Random random = seededRandom(72122);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Run run = _runWithSteps(random);
-      final String stepName = pickOne(random, run.steps).name;
-      final node.StepStatus status = pickOne(random, node.StepStatus.values);
-
-      final Run applied = _applyEvents(random, run, <node.RunEvent>[
-        _statusEvent(stepName, status),
-      ]);
+      final _ChangedStep changed = _changeRandomStepStatus(random);
+      final Run run = changed.run;
+      final Run applied = changed.applied;
 
       for (int index = 0; index < run.steps.length; index += 1) {
         final ShownRecord before = describeStepBesidesStatus(run.steps[index]);
@@ -203,7 +208,6 @@ void main() {
       expect(applied.number, run.number);
       expect(applied.startedBy, run.startedBy);
       expect(applied.startedAt, run.startedAt);
-      expect(applied.loopRounds, orderedEquals(run.loopRounds));
       expect(applied.notes, orderedEquals(run.notes));
     }
   });
@@ -232,7 +236,7 @@ void main() {
             expectedBranch = event.branch;
           }
           if (event is node.RunFailed) {
-            final RunFailure reported = mapRunFailureFromNode(event.failure);
+            final RunFailure reported = event.failure;
             final List<RunStep> named = stepsNamed(run, reported.stepName);
             possibleFailures.add(
               _describeFailure(

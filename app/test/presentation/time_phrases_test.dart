@@ -7,7 +7,6 @@ import 'package:agent_orchestration/presentation/time_phrases.dart';
 import '../support/random_inputs.dart';
 
 final RegExp _clockPattern = RegExp(r'^\d{2}:\d{2}$');
-final RegExp _logClockPattern = RegExp(r'^\d{2}:\d{2}:\d{2}$');
 final RegExp _sincePattern = RegExp(
   r'^(Just now|\d+ min ago|\d+ h ago|Yesterday \d{2}:\d{2}|\d+ days ago)$',
 );
@@ -107,18 +106,6 @@ void main() {
     }
   });
 
-  test('test_format_log_time_property_extends_clock_time', () {
-    final Random random = seededRandom(45);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final DateTime moment = randomLocalMoment(random);
-      final String logTime = formatLogTime(moment);
-
-      expect(_logClockPattern.hasMatch(logTime), isTrue);
-      expect(logTime, startsWith(formatClockTime(moment)));
-    }
-  });
-
   test('test_time_phrases_property_utc_moments_read_as_local_time', () {
     final Random random = seededRandom(47);
 
@@ -128,7 +115,6 @@ void main() {
       final DateTime sameMomentInUtc = moment.toUtc();
 
       expect(formatClockTime(sameMomentInUtc), formatClockTime(moment));
-      expect(formatLogTime(sameMomentInUtc), formatLogTime(moment));
       expect(formatCalendarDate(sameMomentInUtc), formatCalendarDate(moment));
       expect(
         describeTimeSince(sameMomentInUtc, now),

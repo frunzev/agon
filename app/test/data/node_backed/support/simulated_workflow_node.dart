@@ -2,25 +2,11 @@ import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 
 import 'simulated_deletions.dart';
 import 'simulated_node_replies.dart';
+import 'simulated_pending_draft.dart';
+import 'simulated_workflow_states.dart';
 import 'simulated_workflow_views.dart';
 
-const String simulatedDrafterId = 'simulated-drafter';
-const String simulatedSignerId = 'simulated-signer';
-const String signedState = 'signed';
-const String changedState = 'changed_not_signed';
-const String unsignedState = 'not_signed_yet';
-const String simulatedCancelledDraftProblem = 'the drafting run was cancelled';
-
-final class _PendingDraft {
-  _PendingDraft({required this.workflow, required this.pollsLeft});
-
-  final Map<String, Object?> workflow;
-  int pollsLeft;
-  bool isDone = false;
-  bool isCancelled = false;
-}
-
-String _runIdOf(Object? taskId) => 'run-of-$taskId';
+export 'simulated_workflow_states.dart';
 
 final class SimulatedWorkflowNode {
   SimulatedWorkflowNode({required this.pollsBeforeDraftIsDone});
@@ -34,7 +20,8 @@ final class SimulatedWorkflowNode {
   final List<Object?> deletedTaskIds = <Object?>[];
   final Map<String, Map<String, Object?>> tasks =
       <String, Map<String, Object?>>{};
-  final Map<String, _PendingDraft> _drafts = <String, _PendingDraft>{};
+  final Map<String, PendingSimulatedDraft> _drafts =
+      <String, PendingSimulatedDraft>{};
   final Map<Object?, Map<String, Object?>> _signedWorkflows =
       <Object?, Map<String, Object?>>{};
   int draftStatusPollCount = 0;
@@ -102,14 +89,14 @@ final class SimulatedWorkflowNode {
   }
 
   Map<String, Object?> _findView(Object? workflowId) {
-    for (final Map<String, Object?> view in views) {
-      final Map<String, Object?> workflow =
-          view['workflow']! as Map<String, Object?>;
-      if (workflow['id'] == workflowId) {
-        return view;
-      }
+    final Map<String, Object?>? view = findSimulatedWorkflowView(
+      views,
+      workflowId,
+    );
+    if (view == null) {
+      throw SimulatedNodeFailure('workflow $workflowId was not found');
     }
-    throw SimulatedNodeFailure('workflow $workflowId was not found');
+    return view;
   }
 
   Map<String, Object?> _storeWorkflow(Map<String, Object?> workflow) {
@@ -236,7 +223,7 @@ final class SimulatedWorkflowNode {
 
   Map<String, Object?> _queueDraft(Map<String, Object?> workflow) {
     final String taskId = _nextIdentifier('task');
-    _drafts[taskId] = _PendingDraft(
+    _drafts[taskId] = PendingSimulatedDraft(
       workflow: workflow,
       pollsLeft: pollsBeforeDraftIsDone,
     );
@@ -249,7 +236,7 @@ final class SimulatedWorkflowNode {
 
   Object? _readDraftStatus(SimulatedCommand command) {
     draftStatusPollCount += 1;
-    final _PendingDraft? draft = _drafts[command['task_id']];
+    final PendingSimulatedDraft? draft = _drafts[command['task_id']];
     if (draft == null) {
       throw SimulatedNodeFailure('task ${command['task_id']} was not found');
     }
@@ -270,9 +257,10 @@ final class SimulatedWorkflowNode {
 
   Object? _cancelRun(SimulatedCommand command) {
     final Object? runId = command['run_id'];
-    for (final MapEntry<String, _PendingDraft> entry in _drafts.entries) {
-      final _PendingDraft draft = entry.value;
-      if (_runIdOf(entry.key) != runId) {
+    for (final MapEntry<String, PendingSimulatedDraft> entry
+        in _drafts.entries) {
+      final PendingSimulatedDraft draft = entry.value;
+      if (runIdOfTask(entry.key) != runId) {
         continue;
       }
       if (draft.isDone || draft.isCancelled) {
@@ -287,7 +275,7 @@ final class SimulatedWorkflowNode {
 
   Object? _deleteTask(SimulatedCommand command) {
     final Object? taskId = command['task_id'];
-    final _PendingDraft? removed = _drafts.remove(taskId);
+    final PendingSimulatedDraft? removed = _drafts.remove(taskId);
     if (removed == null) {
       throw SimulatedNodeFailure('task $taskId was not found');
     }
@@ -300,6 +288,6 @@ final class SimulatedWorkflowNode {
     if (!_drafts.containsKey(taskId)) {
       return <Object?>[];
     }
-    return <Object?>[buildSimulatedDraftRunJson(taskId, _runIdOf(taskId))];
+    return <Object?>[buildSimulatedDraftRunJson(taskId, runIdOfTask(taskId))];
   }
 }

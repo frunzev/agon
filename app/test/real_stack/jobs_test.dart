@@ -76,7 +76,7 @@ node.Schedule _expectedDailySchedule() {
     hour: _dailyHour,
     minute: _dailyMinute,
   );
-  return node.EveryDay(at: _readScheduleTime(utcMoment));
+  return node.DailySchedule(at: _readScheduleTime(utcMoment));
 }
 
 node.Schedule _expectedWeeklySchedule() {
@@ -86,7 +86,7 @@ node.Schedule _expectedWeeklySchedule() {
     minute: _weeklyMinute,
   );
   final node.Weekday utcDay = node.Weekday.values[utcMoment.weekday - 1];
-  return node.EveryWeek(on: utcDay, at: _readScheduleTime(utcMoment));
+  return node.WeeklySchedule(on: utcDay, at: _readScheduleTime(utcMoment));
 }
 
 Future<node.JobView> _readOnlyJob(WidgetTester tester, RealStack stack) async {
@@ -144,6 +144,13 @@ Future<void> _editIntoWeeklyJob(WidgetTester tester) async {
   await waitUntilShown(tester, find.text(_editedJobTitle));
 }
 
+Object? _encodeOptionalSchedule(node.Schedule? schedule) {
+  if (schedule == null) {
+    return null;
+  }
+  return node.encodeSchedule(schedule);
+}
+
 void main() {
   testWidgets(
     'test_save_job_property_created_and_edited_job_reach_the_node',
@@ -170,8 +177,8 @@ void main() {
       expect(created.task.title, _jobTitle);
       expect(created.task.projectId, docs.id);
       expect(
-        created.task.schedule?.toJson(),
-        _expectedDailySchedule().toJson(),
+        _encodeOptionalSchedule(created.task.schedule),
+        node.encodeSchedule(_expectedDailySchedule()),
       );
 
       await _editIntoWeeklyJob(tester);
@@ -182,8 +189,8 @@ void main() {
       expect(edited.task.title, _editedJobTitle);
       expect(edited.task.projectId, docs.id);
       expect(
-        edited.task.schedule?.toJson(),
-        _expectedWeeklySchedule().toJson(),
+        _encodeOptionalSchedule(edited.task.schedule),
+        node.encodeSchedule(_expectedWeeklySchedule()),
       );
       await stack.close(tester);
     },

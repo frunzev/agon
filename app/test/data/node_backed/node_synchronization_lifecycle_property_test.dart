@@ -3,12 +3,12 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/random_synchronization_runs.dart';
 import 'support/synchronization_rig.dart';
 import 'support/synchronization_steps.dart';
 
 const int _firstSeed = 7311000;
 const int _sequenceIterations = 25;
-const int _largestStepCount = 12;
 const int _largestRepeatedStops = 3;
 const Duration _timedRetryDelay = Duration(milliseconds: 30);
 const int _retryDelaysToWait = 4;
@@ -34,8 +34,6 @@ const List<SynchronizationStep> _feedAnswerSteps = <SynchronizationStep>[
   SynchronizationStep.sendMalformedEvents,
 ];
 
-int _randomStepCount(Random random) => 1 + random.nextInt(_largestStepCount);
-
 Future<void> _expectFollowingFromLastKnownSequence(
   SynchronizationRig rig,
 ) async {
@@ -54,91 +52,47 @@ Future<void> _ignoreStep(SynchronizationRig rig) async {}
 
 void main() {
   test('test_start_property_random_lifecycles_match_the_model', () async {
-    final Random random = seededRandom(_firstSeed);
-
-    for (int i = 0; i < _sequenceIterations; i += 1) {
-      final SynchronizationRig rig = SynchronizationRig.build(
-        random,
-        retryDelay: Duration.zero,
-      );
-      await rig.start();
-
-      await performRandomSteps(
-        rig,
-        steps: SynchronizationStep.values,
-        stepCount: _randomStepCount(random),
-        afterEachStep: expectRigMatchesModel,
-      );
-      await rig.stop();
-    }
+    await runRandomStepSequences(
+      _firstSeed,
+      firstStep: SynchronizationStep.restart,
+      steps: SynchronizationStep.values,
+      afterEachStep: expectRigMatchesModel,
+    );
   });
 
   test(
     'test_start_property_restart_follows_from_the_new_start_sequence',
     () async {
-      final Random random = seededRandom(_firstSeed + 1);
-
-      for (int i = 0; i < _sequenceIterations; i += 1) {
-        final SynchronizationRig rig = SynchronizationRig.build(
-          random,
-          retryDelay: Duration.zero,
-        );
-        await rig.start();
-
-        await performRandomSteps(
-          rig,
-          steps: SynchronizationStep.values,
-          stepCount: _randomStepCount(random),
-          afterEachStep: _expectFollowingFromLastKnownSequence,
-        );
-        await rig.stop();
-      }
+      await runRandomStepSequences(
+        _firstSeed + 1,
+        firstStep: SynchronizationStep.restart,
+        steps: SynchronizationStep.values,
+        afterEachStep: _expectFollowingFromLastKnownSequence,
+      );
     },
   );
 
   test(
     'test_start_property_concurrent_starts_leave_one_subscription',
     () async {
-      final Random random = seededRandom(_firstSeed + 2);
-
-      for (int i = 0; i < _sequenceIterations; i += 1) {
-        final SynchronizationRig rig = SynchronizationRig.build(
-          random,
-          retryDelay: Duration.zero,
-        );
-        await rig.startTwiceAtOnce();
-
-        await performRandomSteps(
-          rig,
-          steps: _concurrentStartSteps,
-          stepCount: _randomStepCount(random),
-          afterEachStep: _expectOneFeedAndTheModel,
-        );
-        await rig.stop();
-      }
+      await runRandomStepSequences(
+        _firstSeed + 2,
+        firstStep: SynchronizationStep.startTwiceAtOnce,
+        steps: _concurrentStartSteps,
+        afterEachStep: _expectOneFeedAndTheModel,
+      );
     },
   );
 
   test(
     'test_start_property_stop_during_start_never_follows_changes',
     () async {
-      final Random random = seededRandom(_firstSeed + 3);
-
-      for (int i = 0; i < _sequenceIterations; i += 1) {
-        final SynchronizationRig rig = SynchronizationRig.build(
-          random,
-          retryDelay: Duration.zero,
-        );
-        await rig.stopDuringStart();
-
-        await performRandomSteps(
-          rig,
-          steps: _stopDuringStartSteps,
-          stepCount: _randomStepCount(random),
-          afterEachStep: _expectOneFeedAndTheModel,
-        );
-        await rig.stop();
-      }
+      await runRandomStepSequences(
+        _firstSeed + 3,
+        firstStep: SynchronizationStep.stopDuringStart,
+        steps: _stopDuringStartSteps,
+        afterEachStep: _expectOneFeedAndTheModel,
+      );
     },
   );
 
@@ -146,15 +100,10 @@ void main() {
     final Random random = seededRandom(_firstSeed + 4);
 
     for (int i = 0; i < _sequenceIterations; i += 1) {
-      final SynchronizationRig rig = SynchronizationRig.build(
+      final SynchronizationRig rig = await startRigWithRandomSteps(
         random,
-        retryDelay: Duration.zero,
-      );
-      await rig.start();
-      await performRandomSteps(
-        rig,
+        firstStep: SynchronizationStep.restart,
         steps: SynchronizationStep.values,
-        stepCount: _randomStepCount(random),
         afterEachStep: _ignoreStep,
       );
       await rig.stop();
@@ -164,7 +113,7 @@ void main() {
       await performRandomSteps(
         rig,
         steps: _feedAnswerSteps,
-        stepCount: _randomStepCount(random),
+        stepCount: pickRandomStepCount(random),
         afterEachStep: expectRigMatchesModel,
       );
 
@@ -177,15 +126,10 @@ void main() {
     final Random random = seededRandom(_firstSeed + 5);
 
     for (int i = 0; i < _sequenceIterations; i += 1) {
-      final SynchronizationRig rig = SynchronizationRig.build(
+      final SynchronizationRig rig = await startRigWithRandomSteps(
         random,
-        retryDelay: Duration.zero,
-      );
-      await rig.start();
-      await performRandomSteps(
-        rig,
+        firstStep: SynchronizationStep.restart,
         steps: SynchronizationStep.values,
-        stepCount: _randomStepCount(random),
         afterEachStep: _ignoreStep,
       );
 

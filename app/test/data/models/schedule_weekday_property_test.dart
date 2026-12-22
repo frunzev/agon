@@ -2,10 +2,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/bridge/codecs/schedule_values.dart'
-    as node;
 import 'package:agent_orchestration/data/models/schedule.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/domain_model_properties.dart';
@@ -22,16 +19,6 @@ void main() {
     choices: Weekday.values,
     readLabel: (Weekday weekday) => weekday.label,
   );
-
-  const NodeEnumMapping<Weekday, node.Weekday> weekdayMapping =
-      NodeEnumMapping<Weekday, node.Weekday>(
-        testNamePrefix: 'test_weekday_values_property',
-        choices: Weekday.values,
-        nodeChoices: node.Weekday.values,
-        mapFromNode: mapWeekdayFromNode,
-      );
-  testNodeEnumMappingProperties(weekdayMapping);
-  testNodeEnumRoundTripProperty(weekdayMapping, mapWeekdayToNode);
 
   test('test_weekday_iso_number_property_matches_the_calendar', () {
     final Random random = seededRandom(703101);

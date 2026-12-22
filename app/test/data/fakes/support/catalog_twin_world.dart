@@ -4,7 +4,6 @@ import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/fakes/fake_task_work.dart';
 import 'package:agent_orchestration/data/fakes/fake_workspace_contents.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/device.dart';
@@ -118,8 +117,6 @@ FakeWorkflowRepository _buildFakeWorkflows(
     taskWork: taskWork,
     approvalRepository: FakeApprovalRepository(
       approvals: const <ApprovalRequest>[],
-      clock: FixedClock(galleryNow),
-      currentDeviceId: GalleryDeviceIds.airLaptop,
     ),
   );
   return workflows;

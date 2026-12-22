@@ -14,8 +14,8 @@ import 'package:agent_orchestration/shell/app_section.dart';
 import '../../support/app_harness.dart';
 import '../support/planned_refusal.dart';
 import '../support/refused_action_properties.dart';
-import '../support/refusing_library_action_repositories.dart';
 import '../support/refusing_work_repositories.dart';
+import '../support/refusing_workflow_apps.dart';
 
 const WorkflowId _changedWorkflowId = GalleryWorkflowIds.trainRanker;
 const SectionRoute _workflowsRoute = SectionRoute(AppSection.workflows);
@@ -29,22 +29,15 @@ final class _WorkflowPage {
     required Size size,
     required PlannedRefusal refusal,
   }) async {
-    final AppDependencies gallery = buildGalleryDependencies();
-    workflowRepository = RefusingWorkflowRepository(
-      stored: gallery.workflowRepository,
-      refusal: refusal,
-    );
-    navigation = await pumpApp(
+    final RefusingWorkflowApp app = await openRouteWithRefusingWorkflows(
       tester,
       size: size,
-      route: _workflowsRoute,
-      dependencies: replaceRepositories(
-        gallery,
-        workflowRepository: workflowRepository,
-      ),
+      refusal: refusal,
+      gallery: buildGalleryDependencies(),
+      route: const WorkflowChangeRoute(_changedWorkflowId),
     );
-    navigation.openRoute(const WorkflowChangeRoute(_changedWorkflowId));
-    await pumpFrames(tester);
+    workflowRepository = app.workflowRepository;
+    navigation = app.navigation;
   }
 
   Future<void> openDetail(

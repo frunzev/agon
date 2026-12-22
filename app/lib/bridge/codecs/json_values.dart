@@ -1,6 +1,10 @@
+export 'package:agent_orchestration/data/models/wire_named.dart'
+    show WireNamed, decodeWireName;
+
 typedef JsonObject = Map<String, Object?>;
 
 typedef JsonValueDecoder<Value> = Value Function(Object? json);
+typedef JsonValueEncoder<Value> = Object? Function(Value value);
 
 const int _largestByte = 255;
 
@@ -12,10 +16,6 @@ final RegExp _rfc3339Moment = RegExp(
 
 abstract interface class JsonEncodable {
   Object? toJson();
-}
-
-abstract interface class WireNamed {
-  String get wireName;
 }
 
 JsonObject decodeObject(Object? json) {
@@ -135,26 +135,22 @@ List<Value> decodeList<Value>(
   return List<Value>.unmodifiable(values);
 }
 
-List<Object?> encodeList(List<JsonEncodable> values) {
+List<Object?> encodeEach<Value>(
+  List<Value> values,
+  JsonValueEncoder<Value> encode,
+) {
   final List<Object?> encodedValues = <Object?>[];
-  for (final JsonEncodable value in values) {
-    encodedValues.add(value.toJson());
+  for (final Value value in values) {
+    encodedValues.add(encode(value));
   }
   return encodedValues;
 }
 
-Choice decodeWireName<Choice extends WireNamed>(
-  List<Choice> choices,
-  Object? json,
-) {
-  final String wireName = decodeText(json);
-  for (final Choice choice in choices) {
-    if (choice.wireName == wireName) {
-      return choice;
-    }
-  }
-  throw FormatException('unknown value $wireName');
+List<Object?> encodeList(List<JsonEncodable> values) {
+  return encodeEach<JsonEncodable>(values, _encodeEncodable);
 }
+
+Object? _encodeEncodable(JsonEncodable value) => value.toJson();
 
 Value readField<Value>(
   JsonObject fields,

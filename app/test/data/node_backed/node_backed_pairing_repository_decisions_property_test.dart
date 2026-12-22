@@ -8,13 +8,13 @@ import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/node_backed_pairing_rig.dart';
+import 'support/restarted_pairing_rigs.dart';
 import 'support/simulated_node_replies.dart';
 
 const String _typePrefix = 'test_node_backed_pairing_repository';
 const int _iterations = 15;
 const int _neverJoins = 1000000;
 const int _quietPolls = 5;
-const int _largestRestarts = 3;
 const String _noDeviceWaiting = 'No device is waiting to be paired';
 const List<WorkspaceId> _homeWorkspaces = <WorkspaceId>[WorkspaceId('home')];
 
@@ -146,11 +146,7 @@ void main() {
     final Random random = seededRandom(78206);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final PairingRig rig = buildPairingRig(pollsBeforeJoin: 0);
-      final int restarts = 1 + random.nextInt(_largestRestarts);
-      for (int start = 0; start < restarts; start += 1) {
-        await startAndWaitForRequest(rig);
-      }
+      final PairingRig rig = await openPairingRigAfterRestarts(random);
 
       await _decide(rig, pickOne(random, _Decision.values));
 

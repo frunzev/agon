@@ -6,6 +6,7 @@ import 'package:agent_orchestration/screens/files/syntax_highlighting.dart';
 import 'package:agent_orchestration/screens/files/syntax_languages.dart';
 
 import '../../support/random_inputs.dart';
+import 'single_line_highlighting.dart';
 import 'syntax_highlighting_inputs.dart';
 
 const List<String> _slashExtensions = <String>['ts', 'dart', 'go', 'c', 'rs'];
@@ -38,6 +39,13 @@ List<SyntaxKind> _listKinds(List<SyntaxToken> tokens) {
 
 SyntaxLanguage _randomSlashLanguage(Random random) {
   return findEverySyntaxLanguage(pickOne(random, _slashExtensions));
+}
+
+void _expectSecondAndThirdLinesAreStrings(
+  List<List<SyntaxToken>> highlighted,
+) {
+  expect(_listKinds(highlighted[1]), <SyntaxKind>[SyntaxKind.string]);
+  expect(_listKinds(highlighted[2]), <SyntaxKind>[SyntaxKind.string]);
 }
 
 void main() {
@@ -107,8 +115,7 @@ void main() {
         'c',
       ], language);
 
-      expect(_listKinds(highlighted[1]), <SyntaxKind>[SyntaxKind.string]);
-      expect(_listKinds(highlighted[2]), <SyntaxKind>[SyntaxKind.string]);
+      _expectSecondAndThirdLinesAreStrings(highlighted);
     }
   });
 
@@ -146,8 +153,7 @@ void main() {
         _randomCode(random),
       ], language);
 
-      expect(_listKinds(highlighted[1]), <SyntaxKind>[SyntaxKind.string]);
-      expect(_listKinds(highlighted[2]), <SyntaxKind>[SyntaxKind.string]);
+      _expectSecondAndThirdLinesAreStrings(highlighted);
     }
   });
 

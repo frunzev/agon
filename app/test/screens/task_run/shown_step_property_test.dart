@@ -6,30 +6,19 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/screens/task_run/shown_step.dart';
 
 import '../../bridge/support/hostile_texts.dart';
-import '../../data/rules/support/random_progress_runs.dart';
 import '../../support/random_inputs.dart';
+import '../../support/run_step_status_change.dart';
+import 'support/random_runs_with_steps.dart';
 import 'support/timed_run_steps.dart';
 
 const String _unknownStepName = '\u0000no such step';
-
-Run _randomRunWithSteps(Random random) {
-  final List<RunStep> steps = randomProgressSteps(random);
-  if (steps.isEmpty) {
-    return _randomRunWithSteps(random);
-  }
-  return buildProgressRun(
-    random,
-    status: pickOne(random, RunStatus.values),
-    steps: steps,
-  );
-}
 
 Run _randomRunWithout(Random random, StepStatus leftOut) {
   final List<StepStatus> statuses = <StepStatus>[
     for (final StepStatus status in StepStatus.values)
       if (status != leftOut) status,
   ];
-  final Run run = _randomRunWithSteps(random);
+  final Run run = randomRunWithSteps(random);
   final List<RunStep> steps = <RunStep>[
     for (final RunStep step in run.steps)
       if (step.status == leftOut)
@@ -49,7 +38,7 @@ void main() {
     final Random random = seededRandom(79001);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Run run = _randomRunWithSteps(random);
+      final Run run = randomRunWithSteps(random);
       final List<RunStep> running = <RunStep>[
         for (final RunStep step in run.steps)
           if (step.status == StepStatus.running) step,
@@ -119,7 +108,7 @@ void main() {
       final Random random = seededRandom(79004);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final Run run = _randomRunWithSteps(random);
+        final Run run = randomRunWithSteps(random);
 
         expect(_isKnownStep(run, chooseDefaultShownStep(run)), isTrue);
       }
@@ -130,7 +119,7 @@ void main() {
     final Random random = seededRandom(79005);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Run run = _randomRunWithSteps(random);
+      final Run run = randomRunWithSteps(random);
       final RunStep chosen = pickOne(random, run.steps);
 
       final RunStep shown = findShownStep(
@@ -146,7 +135,7 @@ void main() {
     final Random random = seededRandom(79006);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Run run = _randomRunWithSteps(random);
+      final Run run = randomRunWithSteps(random);
       final String? choice = pickOne(random, <String?>[
         null,
         _unknownStepName,
@@ -163,7 +152,7 @@ void main() {
     final Random random = seededRandom(79007);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Run run = _randomRunWithSteps(random);
+      final Run run = randomRunWithSteps(random);
       final String? choice = random.nextBool()
           ? null
           : randomHostileText(random);

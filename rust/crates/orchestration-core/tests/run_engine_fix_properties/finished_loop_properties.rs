@@ -10,12 +10,13 @@ use orchestration_core::step_results::record_step_result;
 use orchestration_core::workflow::Workflow;
 use proptest::prelude::*;
 
+use crate::core_rules_properties::loop_round_support::run_until_loop_source;
 use crate::core_rules_properties::loop_support::{
     LOOP_OUTCOME, LoopPlan, build_loop_workflow, count_loop_rounds, loop_plan,
     step_name,
 };
 use crate::entity_strategies::ordinary_timestamp;
-use crate::routing_fixtures::{finish_step, fresh_run, step_named};
+use crate::routing_fixtures::{fresh_run, step_named};
 
 const STOPPED_RUN_STATUSES: [RunStatus; 2] =
     [RunStatus::Failed, RunStatus::Cancelled];
@@ -126,11 +127,7 @@ proptest! {
         stopped_status in prop::sample::select(&STOPPED_RUN_STATUSES[..]),
         at in ordinary_timestamp(),
     ) {
-        let workflow = build_loop_workflow(plan);
-        let mut run = fresh_run(&workflow);
-        for number in 0..plan.source {
-            run = finish_step(&run, &workflow, &step_name(number), None);
-        }
+        let (workflow, mut run) = run_until_loop_source(plan);
         let source = step_name(plan.source);
         for step in &mut run.steps {
             if step.name == source {

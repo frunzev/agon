@@ -1,21 +1,15 @@
 use std::fs;
 
-use orchestration_node::identity_store::{FileIdentityStore, IdentityStore};
+use orchestration_node::identity_store::IdentityStore;
 use proptest::prelude::*;
-use tempfile::TempDir;
 
+use crate::support::temporary_identity_store::{
+    IDENTITY_FILE_NAME, temporary_store,
+};
 use crate::support::test_device::fail;
 
-const IDENTITY_FILE_NAME: &str = "device-identity.key";
 const PEER_SECRET_FILE_NAME: &str = "peer-secret.key";
 const PEER_SECRET_LENGTH: usize = 32;
-
-fn temporary_store() -> Result<(TempDir, FileIdentityStore), TestCaseError> {
-    let directory = TempDir::new().map_err(fail)?;
-    let store =
-        FileIdentityStore::new(directory.path().join(IDENTITY_FILE_NAME));
-    Ok((directory, store))
-}
 
 #[test]
 fn a_new_store_has_no_peer_secret() {

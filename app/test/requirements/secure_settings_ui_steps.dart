@@ -41,7 +41,6 @@ const List<String> _turnOffWords = <String>[
 
 bool _isSettingControl(Widget widget) {
   return widget is CheckField ||
-      widget is SwitchField ||
       widget is SwitchToggle ||
       widget is CheckChoiceListField ||
       widget is ChoiceListField ||

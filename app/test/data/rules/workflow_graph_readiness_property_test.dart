@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/workflow_graph.dart';
 
+import '../../support/picked_acyclic_agents.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_workflows.dart';
 
@@ -141,20 +142,20 @@ void main() {
     final Random random = seededRandom(52205);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomAcyclicWorkflow(random);
-      if (workflow.agents.isEmpty) {
+      final PickedWorkflowAgent? picked = pickRandomAcyclicAgent(random);
+      if (picked == null) {
         continue;
       }
-      final WorkflowAgent agent = pickOne(random, workflow.agents);
+      final List<AgentConnection> connections = picked.workflow.connections;
       final Set<WorkflowAgentId> orderedIds = <WorkflowAgentId>{
-        ..._listInputs(agent, workflow.connections),
-        ..._randomOrderedIds(random, workflow),
+        ..._listInputs(picked.agent, connections),
+        ..._randomOrderedIds(random, picked.workflow),
       };
 
       final int? readyIndex = findReadyIndex(
-        <WorkflowAgent>[agent],
+        <WorkflowAgent>[picked.agent],
         orderedIds,
-        workflow.connections,
+        connections,
       );
 
       expect(readyIndex, 0);

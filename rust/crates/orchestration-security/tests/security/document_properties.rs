@@ -4,6 +4,7 @@ use orchestration_security::documents::{sign_document, signature_state};
 use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
+use crate::signer_support::open_signer;
 use crate::support::{
     distinct_secrets_strategy, flip_bit, message_strategy, secret_strategy,
 };
@@ -14,15 +15,17 @@ proptest! {
         secret in secret_strategy(),
         document in any::<String>(),
     ) {
-        let identity = DeviceIdentity::from_secret_bytes(&secret)?;
-        let signer_key = identity.public_identity().signing_public_key;
+        let signer = open_signer(&secret)?;
 
-        let signature = sign_document(&identity, &document);
+        let signature = sign_document(&signer.identity, &document);
 
-        prop_assert_eq!(&signature.signed_by, &identity.device_id());
+        prop_assert_eq!(&signature.signed_by, &signer.identity.device_id());
         prop_assert_eq!(&signature.signed_document, &document);
-        let state =
-            signature_state(Some(&signature), &document, Some(&signer_key));
+        let state = signature_state(
+            Some(&signature),
+            &document,
+            Some(&signer.signer_key),
+        );
         prop_assert_eq!(state, SignatureState::Signed);
     }
 
@@ -43,14 +46,13 @@ proptest! {
         current_document in any::<String>(),
     ) {
         prop_assume!(document != current_document);
-        let identity = DeviceIdentity::from_secret_bytes(&secret)?;
-        let signer_key = identity.public_identity().signing_public_key;
-        let signature = sign_document(&identity, &document);
+        let signer = open_signer(&secret)?;
+        let signature = sign_document(&signer.identity, &document);
 
         let state = signature_state(
             Some(&signature),
             &current_document,
-            Some(&signer_key),
+            Some(&signer.signer_key),
         );
 
         prop_assert_eq!(state, SignatureState::ChangedNotSigned);
@@ -63,13 +65,15 @@ proptest! {
         position in any::<usize>(),
         bit in any::<u8>(),
     ) {
-        let identity = DeviceIdentity::from_secret_bytes(&secret)?;
-        let signer_key = identity.public_identity().signing_public_key;
-        let mut signature = sign_document(&identity, &document);
+        let signer = open_signer(&secret)?;
+        let mut signature = sign_document(&signer.identity, &document);
         signature.signature = flip_bit(&signature.signature, position, bit);
 
-        let state =
-            signature_state(Some(&signature), &document, Some(&signer_key));
+        let state = signature_state(
+            Some(&signature),
+            &document,
+            Some(&signer.signer_key),
+        );
 
         prop_assert_eq!(state, SignatureState::ChangedNotSigned);
     }
@@ -96,14 +100,16 @@ proptest! {
         document in any::<String>(),
         claimed_signer in any::<String>(),
     ) {
-        let identity = DeviceIdentity::from_secret_bytes(&secret)?;
-        let signer_key = identity.public_identity().signing_public_key;
-        let mut signature = sign_document(&identity, &document);
+        let signer = open_signer(&secret)?;
+        let mut signature = sign_document(&signer.identity, &document);
         prop_assume!(claimed_signer != signature.signed_by.0);
         signature.signed_by = DeviceId(claimed_signer);
 
-        let state =
-            signature_state(Some(&signature), &document, Some(&signer_key));
+        let state = signature_state(
+            Some(&signature),
+            &document,
+            Some(&signer.signer_key),
+        );
 
         prop_assert_eq!(state, SignatureState::ChangedNotSigned);
     }

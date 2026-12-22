@@ -13,11 +13,13 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 
 import '../../support/random_inputs.dart';
 import 'command_shape.dart';
+import 'model_reply_encoders.dart';
 import 'node_json_primitives.dart';
 import 'random_catalog_json.dart';
 import 'random_run_json.dart';
 import 'random_typed_values.dart';
 import 'random_work_json.dart';
+import 'test_side_node_commands.dart';
 
 const Set<String> _runOnlyFields = <String>{'run_id'};
 
@@ -34,7 +36,7 @@ const List<CommandShape> workCommandShapes = <CommandShape>[
     argumentFields: <String>{'task', 'start'},
     buildCommand: _buildCreateTask,
     buildReplyJson: randomTaskJson,
-    encodeReply: encodeValueReply,
+    encodeReply: encodeTaskReply,
   ),
   CommandShape(
     commandName: 'list_jobs',
@@ -48,21 +50,21 @@ const List<CommandShape> workCommandShapes = <CommandShape>[
     argumentFields: <String>{'task', 'schedule'},
     buildCommand: _buildCreateJob,
     buildReplyJson: randomTaskJson,
-    encodeReply: encodeValueReply,
+    encodeReply: encodeTaskReply,
   ),
   CommandShape(
     commandName: 'start_task',
     argumentFields: <String>{'task_id'},
     buildCommand: _buildStartTask,
     buildReplyJson: randomRunJson,
-    encodeReply: encodeValueReply,
+    encodeReply: encodeRunReply,
   ),
   CommandShape(
     commandName: 'list_runs',
     argumentFields: <String>{'task_id'},
     buildCommand: _buildListRuns,
     buildReplyJson: _randomRunsJson,
-    encodeReply: encodeListReply,
+    encodeReply: encodeRunListReply,
   ),
   CommandShape(
     commandName: 'show_run',
@@ -90,7 +92,7 @@ const List<CommandShape> workCommandShapes = <CommandShape>[
     argumentFields: <String>{'workspace_id', 'run_id', 'text'},
     buildCommand: _buildSendChatMessage,
     buildReplyJson: randomChatMessageJson,
-    encodeReply: encodeValueReply,
+    encodeReply: encodeChatMessageReply,
   ),
   CommandShape(
     commandName: 'list_approvals',
@@ -161,7 +163,7 @@ NodeCommand<Object?> _buildListJobs(Random random) {
 NodeCommand<Object?> _buildCreateJob(Random random) {
   return CreateJobCommand(
     task: randomTaskArguments(random),
-    schedule: Schedule.fromJson(randomScheduleJson(random)),
+    schedule: decodeSchedule(randomScheduleJson(random)),
   );
 }
 

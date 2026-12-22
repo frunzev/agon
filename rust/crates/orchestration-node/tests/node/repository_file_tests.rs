@@ -3,18 +3,16 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use orchestration_node::live_link_messages::{
-    ClientMessage, FileRequest, RepositoryReference, RunnerMessage,
-    decode_link_message, encode_link_message,
+    ClientMessage, FileRequest, RepositoryReference,
 };
-use orchestration_p2p::peer_configuration::{PeerConfiguration, RelayChoice};
-use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use serde_json::{Value, json};
 
-use crate::support::command_builders::create_task_command;
+use crate::support::branch_listing::entry_names;
 use crate::support::git_origin::{LOCAL_REPOSITORY_ADDRESS, run_git};
-use crate::support::runner_access::test_runtime;
 use crate::support::runner_address::wait_for_runner_address;
-use crate::support::test_device::{describe, read_text};
+use crate::support::stranger_link::assert_stranger_is_refused;
+use crate::support::task_runs::run_planning_task;
+use crate::support::test_device::describe;
 use crate::support::two_nodes::{TwoNodes, start_two_nodes_or_panic};
 use crate::support::waiting::wait_for;
 
@@ -52,34 +50,6 @@ fn add_origin_files(nodes: &TwoNodes) -> Result<(), String> {
     run_git(&work, &["commit", "--message", "Add the app"])?;
     run_git(&work, &["push", "origin", "main"])?;
     Ok(())
-}
-
-fn run_one_task(nodes: &TwoNodes) -> Result<String, String> {
-    let project = nodes.client.run(&json!({
-        "command": "create_project",
-        "workspace_id": nodes.workspace_id,
-        "name": "acme-app",
-        "repositories": [{
-            "address": LOCAL_REPOSITORY_ADDRESS,
-            "default_branch": "main",
-            "agent_access": "read_only",
-        }],
-    }))?;
-    let project_id = read_text(&project, "/id")?;
-    let task = create_task_command(&nodes.workspace_id, &project_id, "plan");
-    let created = nodes.client.run(&task)?;
-    let run = nodes.client.run(&json!({
-        "command": "start_task",
-        "task_id": read_text(&created, "/id")?,
-    }))?;
-    let run_id = read_text(&run, "/id")?;
-    wait_for(FILES_LIMIT, "the run to finish", || {
-        let shown = nodes
-            .client
-            .run(&json!({ "command": "show_run", "run_id": run_id }))?;
-        Ok((shown["run"]["status"] == "done").then_some(()))
-    })?;
-    Ok(project_id)
 }
 
 fn find_task_worktree(nodes: &TwoNodes) -> Result<PathBuf, String> {
@@ -136,20 +106,13 @@ fn with_field(location: &Value, field: &str, text: &str) -> Value {
     arguments
 }
 
-fn entry_names(reply: &Value) -> Vec<String> {
-    let entries = reply["ok"]["entries"].as_array().cloned();
-    entries
-        .unwrap_or_default()
-        .iter()
-        .filter_map(|entry| entry["name"].as_str().map(str::to_owned))
-        .collect()
-}
-
 #[test]
 fn a_client_reads_files_from_a_paired_runner_over_the_peer_link() {
     let nodes = start_two_nodes_or_panic();
     let prepared = add_origin_files(&nodes)
-        .and_then(|()| run_one_task(&nodes))
+        .and_then(|()| {
+            run_planning_task(&nodes.client, &nodes.workspace_id, FILES_LIMIT)
+        })
         .and_then(|project_id| {
             commit_on_task_branch(&nodes)?;
             Ok(project_id)
@@ -221,42 +184,23 @@ fn a_client_reads_files_from_a_paired_runner_over_the_peer_link() {
 #[test]
 fn a_peer_key_of_no_client_cannot_read_files() {
     let nodes = start_two_nodes_or_panic();
-    let Ok(project_id) = run_one_task(&nodes) else {
+    let planned =
+        run_planning_task(&nodes.client, &nodes.workspace_id, FILES_LIMIT);
+    let Ok(project_id) = planned else {
         panic!("the runner worked on the repository");
     };
     let address = wait_for_runner_address(&nodes);
-    let Ok(runtime) = test_runtime() else {
-        panic!("a runtime starts");
+    let Ok(project_uuid) = serde_json::from_value(json!(project_id)) else {
+        panic!("the project id is a uuid: {project_id}");
     };
-
-    let answer = runtime.block_on(async {
-        let stranger = PeerEndpoint::bind(PeerConfiguration {
-            secret_key: STRANGER_SECRET,
-            relay: RelayChoice::Disabled,
-        })
-        .await
-        .map_err(describe)?;
-        let mut link = stranger.connect(&address).await.map_err(describe)?;
-        let project_id =
-            serde_json::from_value(json!(project_id)).map_err(describe)?;
-        let request = ClientMessage::Browse {
-            request: FileRequest::ListBranches {
-                repository: RepositoryReference {
-                    project_id,
-                    address: LOCAL_REPOSITORY_ADDRESS.to_owned(),
-                },
+    let request = ClientMessage::Browse {
+        request: FileRequest::ListBranches {
+            repository: RepositoryReference {
+                project_id: project_uuid,
+                address: LOCAL_REPOSITORY_ADDRESS.to_owned(),
             },
-        };
-        let frame = encode_link_message(&request).map_err(describe)?;
-        link.sender.send_frame(&frame).await.map_err(describe)?;
-        let reply = link.receiver.receive_frame().await.map_err(describe)?;
-        stranger.close().await;
-        let reply = reply.ok_or_else(|| "the runner hung up".to_owned())?;
-        decode_link_message::<RunnerMessage>(&reply).map_err(describe)
-    });
-
-    let Ok(RunnerMessage::Refused { reason }) = answer else {
-        panic!("the stranger is refused: {answer:?}");
+        },
     };
-    assert!(reason.contains("trusted"), "{reason}");
+
+    assert_stranger_is_refused(&address, STRANGER_SECRET, &request);
 }

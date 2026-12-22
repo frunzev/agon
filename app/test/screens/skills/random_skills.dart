@@ -10,6 +10,7 @@ import 'package:agent_orchestration/data/rules/naming.dart';
 import 'package:agent_orchestration/data/rules/scope_rules.dart';
 
 import '../../bridge/support/hostile_texts.dart';
+import '../../support/random_character_texts.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_nowhere_scopes.dart';
 import '../../support/random_unknown_scope_places.dart';
@@ -30,12 +31,11 @@ const List<RunId> _knownRunIds = <RunId>[
 ];
 
 String randomValidSkillName(Random random) {
-  final int length = 1 + random.nextInt(nameMaximumLength);
-  final StringBuffer name = StringBuffer();
-  for (int i = 0; i < length; i += 1) {
-    name.write(_nameCharacters[random.nextInt(_nameCharacters.length)]);
-  }
-  return name.toString();
+  return randomTextOfCharacters(
+    random,
+    characters: _nameCharacters,
+    longest: nameMaximumLength,
+  );
 }
 
 String randomUniqueSkillName(Random random, int index) {

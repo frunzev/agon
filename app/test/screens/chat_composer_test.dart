@@ -5,12 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/gallery/gallery_chat.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../support/app_harness.dart';
 import '../support/chat_composer_harness.dart';
+import '../support/gallery_conversations.dart';
 import '../support/message_keys.dart';
 import '../support/random_inputs.dart';
 import '../support/widget_harness.dart';
@@ -31,6 +31,45 @@ int _countMessages(AppDependencies dependencies) {
       .length;
 }
 
+Future<TargetPlatform> _pumpComposerOnRandomPlatform(
+  WidgetTester tester, {
+  required Random random,
+  required List<TargetPlatform> platforms,
+  required double width,
+  required List<String> sentMessages,
+}) async {
+  final TargetPlatform platform = pickOne(random, platforms);
+  await pumpComposer(
+    tester,
+    platform: platform,
+    width: width,
+    sentMessages: sentMessages,
+  );
+  return platform;
+}
+
+Future<String> _typeRandomMessage(WidgetTester tester, Random random) async {
+  final String typedMessage = _randomTypedMessage(random);
+  await tester.enterText(findComposerField(), typedMessage);
+  return typedMessage;
+}
+
+void _expectMessageKeptUnsent(
+  WidgetTester tester, {
+  required bool isHandled,
+  required List<String> sentMessages,
+  required String typedMessage,
+  required String reason,
+}) {
+  expect(isHandled, isFalse, reason: reason);
+  expect(sentMessages, isEmpty, reason: reason);
+  expect(
+    readComposerInput(tester).controller.text,
+    typedMessage,
+    reason: reason,
+  );
+}
+
 void main() {
   testWidgets('test_chat_composer_property_enter_sends_trimmed_text', (
     WidgetTester tester,
@@ -39,15 +78,14 @@ void main() {
     final List<String> sentMessages = <String>[];
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TargetPlatform platform = pickOne(random, computerPlatformList);
-      await pumpComposer(
+      final TargetPlatform platform = await _pumpComposerOnRandomPlatform(
         tester,
-        platform: platform,
+        random: random,
+        platforms: computerPlatformList,
         width: desktopWidth,
         sentMessages: sentMessages,
       );
-      final String typedMessage = _randomTypedMessage(random);
-      await tester.enterText(findComposerField(), typedMessage);
+      final String typedMessage = await _typeRandomMessage(tester, random);
       sentMessages.clear();
 
       final bool isHandled = await pressEnter(tester);
@@ -74,25 +112,23 @@ void main() {
     final List<String> sentMessages = <String>[];
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TargetPlatform platform = pickOne(random, computerPlatformList);
-      await pumpComposer(
+      final TargetPlatform platform = await _pumpComposerOnRandomPlatform(
         tester,
-        platform: platform,
+        random: random,
+        platforms: computerPlatformList,
         width: desktopWidth,
         sentMessages: sentMessages,
       );
-      final String typedMessage = _randomTypedMessage(random);
-      await tester.enterText(findComposerField(), typedMessage);
+      final String typedMessage = await _typeRandomMessage(tester, random);
 
       final bool isHandled = await pressShiftEnter(tester);
 
-      final String reason = '$platform "$typedMessage"';
-      expect(isHandled, isFalse, reason: reason);
-      expect(sentMessages, isEmpty, reason: reason);
-      expect(
-        readComposerInput(tester).controller.text,
-        typedMessage,
-        reason: reason,
+      _expectMessageKeptUnsent(
+        tester,
+        isHandled: isHandled,
+        sentMessages: sentMessages,
+        typedMessage: typedMessage,
+        reason: '$platform "$typedMessage"',
       );
     }
   });
@@ -104,25 +140,23 @@ void main() {
       final List<String> sentMessages = <String>[];
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final TargetPlatform platform = pickOne(random, phonePlatformList);
-        await pumpComposer(
+        final TargetPlatform platform = await _pumpComposerOnRandomPlatform(
           tester,
-          platform: platform,
+          random: random,
+          platforms: phonePlatformList,
           width: phoneWidth,
           sentMessages: sentMessages,
         );
-        final String typedMessage = _randomTypedMessage(random);
-        await tester.enterText(findComposerField(), typedMessage);
+        final String typedMessage = await _typeRandomMessage(tester, random);
 
         final bool isHandled = await pressEnter(tester);
 
-        final String reason = '$platform "$typedMessage"';
-        expect(isHandled, isFalse, reason: reason);
-        expect(sentMessages, isEmpty, reason: reason);
-        expect(
-          readComposerInput(tester).controller.text,
-          typedMessage,
-          reason: reason,
+        _expectMessageKeptUnsent(
+          tester,
+          isHandled: isHandled,
+          sentMessages: sentMessages,
+          typedMessage: typedMessage,
+          reason: '$platform "$typedMessage"',
         );
       }
     },
@@ -135,10 +169,10 @@ void main() {
     final List<String> sentMessages = <String>[];
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TargetPlatform platform = pickOne(random, computerPlatformList);
-      await pumpComposer(
+      final TargetPlatform platform = await _pumpComposerOnRandomPlatform(
         tester,
-        platform: platform,
+        random: random,
+        platforms: computerPlatformList,
         width: desktopWidth,
         sentMessages: sentMessages,
       );

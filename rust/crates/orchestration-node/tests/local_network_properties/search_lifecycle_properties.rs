@@ -5,6 +5,9 @@ use proptest::prelude::*;
 
 use crate::local_network_properties::announcing::Announcer;
 use crate::local_network_properties::counting_peer_server::CountingPeerServer;
+use crate::local_network_properties::new_device_search::{
+    check_new_device_asks_at_most_once, search_from_new_device,
+};
 use crate::local_network_properties::search_joining::{
     check_asked_at_most_once, count_asks_until_asked, create_fresh_code,
     join_once, search_cases,
@@ -26,19 +29,12 @@ fn announce_plainly(
     Ok(announcer)
 }
 
-fn join_from_new_device(
-    server: &CountingPeerServer,
-) -> Result<Vec<Vec<usize>>, String> {
-    let joining = TestDevice::start()?;
-    count_asks_until_asked(&joining, &[server])
-}
-
 fn join_from_two_devices_at_once(
     server: &CountingPeerServer,
 ) -> Result<Vec<Vec<Vec<usize>>>, String> {
     thread::scope(|scope| {
-        let first = scope.spawn(|| join_from_new_device(server));
-        let second = scope.spawn(|| join_from_new_device(server));
+        let first = scope.spawn(|| search_from_new_device(&[server]));
+        let second = scope.spawn(|| search_from_new_device(&[server]));
         let mut counts_per_device = Vec::new();
         for joining in [first, second] {
             let joined = joining.join().map_err(|_| DEVICE_THREAD_FAILED)?;
@@ -57,12 +53,8 @@ proptest! {
     ) {
         let server = CountingPeerServer::start().map_err(fail)?;
         let _announcer = announce_plainly(&server)?;
-        let joining = TestDevice::start().map_err(fail)?;
 
-        let counts = count_asks_until_asked(&joining, &[&server])
-            .map_err(fail)?;
-
-        check_asked_at_most_once(&counts)?;
+        check_new_device_asks_at_most_once(&[&server])?;
     }
 
     #[test]
@@ -131,8 +123,7 @@ proptest! {
         let _announcer = announce_plainly(&server)?;
 
         for _ in 0..device_count {
-            let counts = join_from_new_device(&server).map_err(fail)?;
-            check_asked_at_most_once(&counts)?;
+            check_new_device_asks_at_most_once(&[&server])?;
         }
     }
 }

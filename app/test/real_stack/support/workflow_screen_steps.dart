@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
-import 'package:agent_orchestration/widgets/forms/removable_tag.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 
@@ -76,17 +75,6 @@ Finder findDiagramAgentOfKind(String agentName, String kindText) {
         widget.name == agentName &&
         widget.kindText == kindText,
   );
-}
-
-Future<void> removeShownTag(WidgetTester tester, {required String tag}) async {
-  final Finder removeButton = find.descendant(
-    of: find.byWidgetPredicate(
-      (Widget widget) => widget is RemovableTag && widget.label == tag,
-    ),
-    matching: find.byType(InkWell),
-  );
-  await tapWhenShown(tester, removeButton);
-  await waitUntilGone(tester, removeButton);
 }
 
 Future<void> chooseFieldOption(

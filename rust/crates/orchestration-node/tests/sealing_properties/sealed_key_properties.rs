@@ -5,7 +5,7 @@ use orchestration_node::content_sealing::{
 use orchestration_node::node_error::NodeError;
 use orchestration_security::error::SecurityError;
 use orchestration_security::identity::DeviceIdentity;
-use orchestration_security::sealing::{open_sealed, seal_for, seal_text};
+use orchestration_security::sealing::{open_sealed, seal_for};
 use proptest::prelude::*;
 use proptest::sample::Index;
 
@@ -13,6 +13,7 @@ use crate::sealing_properties::sealing_samples::{
     SEALING_CASES, SampleKeys, generate_sample_keys, hostile_text_strategy,
     workspace_number,
 };
+use crate::sealing_properties::workspace_keyring_properties::check_keyring_holds_every_key;
 use crate::support::test_device::{describe, fail};
 
 const MOST_SAMPLE_KEYS: usize = 4;
@@ -57,15 +58,7 @@ proptest! {
             WorkspaceKeyring::open_sealed_keys(&identity, &sealed_keys)
                 .map_err(fail)?;
 
-        for (workspace_id, key) in
-            sample_keys.workspace_ids.iter().zip(&sample_keys.keys)
-        {
-            let opened_key = keyring.key_for(*workspace_id).map_err(fail)?;
-            prop_assert_eq!(opened_key.to_bytes(), key.to_bytes());
-            let sealed_text = seal_text(key, &text).map_err(fail)?;
-            let opened_text = keyring.open_text(&sealed_text).map_err(fail)?;
-            prop_assert_eq!(&opened_text, &text);
-        }
+        check_keyring_holds_every_key(&keyring, &sample_keys, &text)?;
     }
 
     #[test]

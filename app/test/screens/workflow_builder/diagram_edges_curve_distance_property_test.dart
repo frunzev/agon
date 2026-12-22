@@ -60,6 +60,21 @@ LoopRoute _randomLoopRoute(Random random) {
   }
 }
 
+EdgeCurve _randomModelCurve(Random random) {
+  return randomDrawnCurve(random, reach: _modelCurveReach);
+}
+
+Offset _randomPointNearCurve(Random random, EdgeCurve curve) {
+  final Offset onCurve = findCurvePoint(curve, random.nextDouble());
+  final Offset offset = randomCanvasPoint(random, reach: 2 * edgeHitDistance);
+  return onCurve + offset;
+}
+
+bool _isNearTheHitEdge(EdgeCurve curve, Offset point) {
+  final double distance = measureReferenceDistanceToRoute(curve, point);
+  return (distance - edgeHitDistance).abs() < _modelBand;
+}
+
 void main() {
   test('test_measure_distance_to_curve_property_long_curves_hit_anywhere', () {
     final Random random = seededRandom(118201);
@@ -76,18 +91,13 @@ void main() {
     final Random random = seededRandom(118202);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final EdgeCurve curve = randomDrawnCurve(
-        random,
-        reach: _modelCurveReach,
-      );
-      final Offset point =
-          findCurvePoint(curve, random.nextDouble()) +
-          randomCanvasPoint(random, reach: 2 * edgeHitDistance);
-      final double distance = measureReferenceDistanceToRoute(curve, point);
-      if ((distance - edgeHitDistance).abs() < _modelBand) {
+      final EdgeCurve curve = _randomModelCurve(random);
+      final Offset point = _randomPointNearCurve(random, curve);
+      if (_isNearTheHitEdge(curve, point)) {
         continue;
       }
 
+      final double distance = measureReferenceDistanceToRoute(curve, point);
       expect(_isHit(curve, point), distance < edgeHitDistance);
     }
   });
@@ -96,16 +106,10 @@ void main() {
     final Random random = seededRandom(118203);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final EdgeCurve curve = randomDrawnCurve(
-        random,
-        reach: _modelCurveReach,
-      );
+      final EdgeCurve curve = _randomModelCurve(random);
       final Offset shift = randomCanvasPoint(random, reach: _hugeShiftReach);
-      final Offset point =
-          findCurvePoint(curve, random.nextDouble()) +
-          randomCanvasPoint(random, reach: 2 * edgeHitDistance);
-      final double distance = measureReferenceDistanceToRoute(curve, point);
-      if ((distance - edgeHitDistance).abs() < _modelBand) {
+      final Offset point = _randomPointNearCurve(random, curve);
+      if (_isNearTheHitEdge(curve, point)) {
         continue;
       }
 

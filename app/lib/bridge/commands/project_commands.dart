@@ -54,25 +54,6 @@ final class CreateProjectCommand implements NodeCommand<Project> {
   Project decodeReply(Object? okValue) => Project.fromJson(okValue);
 }
 
-final class ListRepositoriesCommand implements NodeCommand<List<Repository>> {
-  const ListRepositoriesCommand({required this.projectId});
-
-  final ProjectId projectId;
-
-  @override
-  String get name => 'list_repositories';
-
-  @override
-  JsonObject get arguments {
-    return <String, Object?>{'project_id': projectId.value};
-  }
-
-  @override
-  List<Repository> decodeReply(Object? okValue) {
-    return decodeList(okValue, Repository.fromJson);
-  }
-}
-
 final class CreateRepositoryCommand implements NodeCommand<Repository> {
   const CreateRepositoryCommand({
     required this.projectId,

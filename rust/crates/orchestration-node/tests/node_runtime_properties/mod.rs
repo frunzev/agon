@@ -1,8 +1,10 @@
 mod address_trust_properties;
+pub(crate) mod announcement_steps;
 mod announcer_properties;
 mod approval_title_properties;
 mod configuration_properties;
 mod configuration_samples;
+pub(crate) mod damage_reports;
 mod damaged_server_record_properties;
 pub(crate) mod damaged_server_records;
 mod device_record_properties;
@@ -17,6 +19,7 @@ mod node_identity_properties;
 mod node_session_properties;
 mod pairing_accessor_properties;
 pub(crate) mod peer_publishing;
+pub(crate) mod refusal_desk;
 mod runtime_lifecycle_properties;
 mod runtime_relay_properties;
 mod server_keeping_properties;

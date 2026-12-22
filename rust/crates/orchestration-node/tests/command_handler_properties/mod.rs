@@ -20,6 +20,7 @@ mod git_desk;
 mod git_problem_properties;
 mod git_repository_properties;
 mod git_start_properties;
+mod guarded_starts;
 pub(crate) mod handler_desk;
 mod local_search_bound;
 mod name_checks;

@@ -3,12 +3,41 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:agent_orchestration/data/folder_picker.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/fixed_folder_picker.dart';
 import '../../support/random_inputs.dart';
 import 'project_repositories_editor_inputs.dart';
+
+EditorUnderTest _buildRandomlyFilledEditor(
+  Random random,
+  FolderPicker? folderPicker,
+) {
+  return buildEditorUnderTest(
+    initialRepositories: randomInitialDrafts(random),
+    folderPicker: folderPicker,
+  );
+}
+
+typedef _HeldPickEditor = ({HeldFolderPicker picker, EditorUnderTest subject});
+
+_HeldPickEditor _buildEditorWithHeldPicker(Random random) {
+  final HeldFolderPicker picker = HeldFolderPicker();
+  return (picker: picker, subject: _buildRandomlyFilledEditor(random, picker));
+}
+
+Future<void> _answerPickAfterClosing(
+  Random random,
+  _HeldPickEditor held, {
+  required Future<void> choosing,
+  required int round,
+}) async {
+  held.subject.editor.dispose();
+  held.picker.chosenPath.complete(randomFolderPath(random, round));
+  await choosing;
+}
 
 void main() {
   test('test_choose_folder_property_picked_folder_joins_once', () async {
@@ -17,9 +46,9 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final String path = randomFolderPath(random, i);
       final FixedFolderPicker picker = FixedFolderPicker(path);
-      final EditorUnderTest subject = buildEditorUnderTest(
-        initialRepositories: randomInitialDrafts(random),
-        folderPicker: picker,
+      final EditorUnderTest subject = _buildRandomlyFilledEditor(
+        random,
+        picker,
       );
       final List<String> before = subject.listAddresses();
 
@@ -40,9 +69,9 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final FixedFolderPicker picker = FixedFolderPicker(null);
-      final EditorUnderTest subject = buildEditorUnderTest(
-        initialRepositories: randomInitialDrafts(random),
-        folderPicker: picker,
+      final EditorUnderTest subject = _buildRandomlyFilledEditor(
+        random,
+        picker,
       );
       final List<String> before = subject.listAddresses();
 
@@ -62,9 +91,9 @@ void main() {
       final FixedFolderPicker picker = FixedFolderPicker(
         randomFolderPath(random, i),
       );
-      final EditorUnderTest subject = buildEditorUnderTest(
-        initialRepositories: randomInitialDrafts(random),
-        folderPicker: picker,
+      final EditorUnderTest subject = _buildRandomlyFilledEditor(
+        random,
+        picker,
       );
       final List<String> before = subject.listAddresses();
       subject.devices.refusal = PeopleFacingRefusal(message);
@@ -81,18 +110,19 @@ void main() {
     final Random random = seededRandom(1050104);
 
     for (int i = 0; i < propertyIterations ~/ 10; i += 1) {
-      final HeldFolderPicker picker = HeldFolderPicker();
-      final EditorUnderTest subject = buildEditorUnderTest(
-        initialRepositories: randomInitialDrafts(random),
-        folderPicker: picker,
+      final _HeldPickEditor held = _buildEditorWithHeldPicker(random);
+
+      final Future<void> choosing = held.subject.editor.chooseFolder(
+        held.picker,
+      );
+      await _answerPickAfterClosing(
+        random,
+        held,
+        choosing: choosing,
+        round: i,
       );
 
-      final Future<void> choosing = subject.editor.chooseFolder(picker);
-      subject.editor.dispose();
-      picker.chosenPath.complete(randomFolderPath(random, i));
-      await choosing;
-
-      expect(subject.devices.checkedPaths, isEmpty);
+      expect(held.subject.devices.checkedPaths, isEmpty);
     }
   });
 
@@ -104,9 +134,9 @@ void main() {
       for (int i = 0; i < propertyIterations; i += 1) {
         final String parent = randomFolderPath(random, i);
         final FixedFolderPicker picker = FixedFolderPicker(parent);
-        final EditorUnderTest subject = buildEditorUnderTest(
-          initialRepositories: randomInitialDrafts(random),
-          folderPicker: picker,
+        final EditorUnderTest subject = _buildRandomlyFilledEditor(
+          random,
+          picker,
         );
         final List<String> before = subject.listAddresses();
 
@@ -127,9 +157,9 @@ void main() {
 
       for (int i = 0; i < propertyIterations; i += 1) {
         final FixedFolderPicker picker = FixedFolderPicker(null);
-        final EditorUnderTest subject = buildEditorUnderTest(
-          initialRepositories: randomInitialDrafts(random),
-          folderPicker: picker,
+        final EditorUnderTest subject = _buildRandomlyFilledEditor(
+          random,
+          picker,
         );
         final String? planned = random.nextBool()
             ? randomFolderPath(random, i)
@@ -151,21 +181,20 @@ void main() {
       final Random random = seededRandom(1050107);
 
       for (int i = 0; i < propertyIterations ~/ 10; i += 1) {
-        final HeldFolderPicker picker = HeldFolderPicker();
-        final EditorUnderTest subject = buildEditorUnderTest(
-          initialRepositories: randomInitialDrafts(random),
-          folderPicker: picker,
+        final _HeldPickEditor held = _buildEditorWithHeldPicker(random);
+
+        final Future<void> choosing = held.subject.editor.chooseNewFolderPlace(
+          held.picker,
+        );
+        await _answerPickAfterClosing(
+          random,
+          held,
+          choosing: choosing,
+          round: i,
         );
 
-        final Future<void> choosing = subject.editor.chooseNewFolderPlace(
-          picker,
-        );
-        subject.editor.dispose();
-        picker.chosenPath.complete(randomFolderPath(random, i));
-        await choosing;
-
-        expect(subject.editor.newFolderParent, isNull);
-        expect(subject.notificationCount, 0);
+        expect(held.subject.editor.newFolderParent, isNull);
+        expect(held.subject.notificationCount, 0);
       }
     },
   );
@@ -175,9 +204,9 @@ void main() {
     final Random random = seededRandom(1050108);
 
     for (int i = 0; i < propertyIterations ~/ 10; i += 1) {
-      final EditorUnderTest subject = buildEditorUnderTest(
-        initialRepositories: randomInitialDrafts(random),
-        folderPicker: FixedFolderPicker(null),
+      final EditorUnderTest subject = _buildRandomlyFilledEditor(
+        random,
+        FixedFolderPicker(null),
       );
       final List<String> before = subject.listAddresses();
       subject.devices.heldAnswer = Completer<void>();
@@ -202,10 +231,7 @@ void main() {
     final Random random = seededRandom(1050109);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final EditorUnderTest subject = buildEditorUnderTest(
-        initialRepositories: randomInitialDrafts(random),
-        folderPicker: null,
-      );
+      final EditorUnderTest subject = _buildRandomlyFilledEditor(random, null);
       subject.editor.addressController.text = randomHostileText(random);
 
       subject.editor.dispose();
@@ -223,10 +249,7 @@ void main() {
     final Random random = seededRandom(1050110);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final EditorUnderTest subject = buildEditorUnderTest(
-        initialRepositories: randomInitialDrafts(random),
-        folderPicker: null,
-      );
+      final EditorUnderTest subject = _buildRandomlyFilledEditor(random, null);
       await subject.typeAndAdd(randomCanonicalHostedAddress(random));
       final List<String> before = subject.listAddresses();
 

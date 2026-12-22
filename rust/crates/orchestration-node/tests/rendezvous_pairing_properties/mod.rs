@@ -1,6 +1,8 @@
 pub(crate) mod approver_desk;
 pub(crate) mod at_once;
 mod board_address_properties;
+pub(crate) mod board_failure_checks;
+pub(crate) mod board_proxy;
 mod board_refusal;
 mod board_refusal_properties;
 pub(crate) mod command_device;
@@ -10,6 +12,7 @@ mod lock_pairings_properties;
 mod lock_state_properties;
 pub(crate) mod meddling_server;
 mod pairing_actions;
+mod pairing_code_opening_properties;
 mod pin_transcript_properties;
 mod problem_properties;
 mod publish_announcement_properties;

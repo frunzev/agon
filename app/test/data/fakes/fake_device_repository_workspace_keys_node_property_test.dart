@@ -5,51 +5,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../bridge/support/node_json_primitives.dart';
-import '../../bridge/support/random_catalog_json.dart';
 import '../../support/random_inputs.dart';
-import '../node_backed/support/simulated_device_node.dart';
-import '../node_backed/support/simulated_node_replies.dart';
+import 'support/fake_and_node_device_pairs.dart';
 
 const String _typePrefix = 'test_fake_device_repository';
-const String _thisDeviceText = 'this-device';
 const int _iterations = 60;
-const int _largestOtherDeviceCount = 4;
 const int _longestSequence = 8;
-
-typedef _Pair = ({
-  FakeDeviceRepository fake,
-  NodeBackedDeviceRepository nodeBacked,
-});
-
-Future<_Pair> _buildPair(Random random) async {
-  final SimulatedDeviceNode simulated = SimulatedDeviceNode(
-    thisDeviceId: _thisDeviceText,
-  );
-  final Map<String, Object?> thisDevice = randomDeviceJson(random);
-  thisDevice['id'] = _thisDeviceText;
-  thisDevice['revoked'] = false;
-  simulated.devices[_thisDeviceText] = thisDevice;
-  final int otherCount = random.nextInt(_largestOtherDeviceCount + 1);
-  for (int i = 0; i < otherCount; i += 1) {
-    simulated.addDeviceFromElsewhere(random);
-  }
-  final NodeBackedDeviceRepository nodeBacked = NodeBackedDeviceRepository(
-    channel: buildSimulatedChannel(simulated.answer),
-  );
-  await nodeBacked.load();
-  final FakeDeviceRepository fake = FakeDeviceRepository(
-    devices: nodeBacked.listDevices(),
-    currentDeviceId: const DeviceId(_thisDeviceText),
-    peerAddressProblem: null,
-    gitlessFolderPaths: const <String>{},
-  );
-  return (fake: fake, nodeBacked: nodeBacked);
-}
 
 String _describeJoined(Device joined) => 'joined ${joined.workspaces.length}';
 
@@ -112,7 +77,8 @@ void main() {
     final Random random = seededRandom(92501);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final _Pair pair = await _buildPair(random);
+      final FakeAndNodeDevicePair pair =
+          await buildFakeAndNodeDevicePairWithoutPeerProblem(random);
       final Device target = pickOne(random, pair.fake.listDevices());
       final WorkspaceId foreign = WorkspaceId(randomUuidText(random));
 
@@ -138,7 +104,8 @@ void main() {
     final Set<String> seenKinds = <String>{};
 
     for (int i = 0; i < _iterations; i += 1) {
-      final _Pair pair = await _buildPair(random);
+      final FakeAndNodeDevicePair pair =
+          await buildFakeAndNodeDevicePairWithoutPeerProblem(random);
       final int stepCount = 1 + random.nextInt(_longestSequence);
 
       for (int step = 0; step < stepCount; step += 1) {
@@ -170,7 +137,8 @@ void main() {
     final Random random = seededRandom(92503);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final _Pair pair = await _buildPair(random);
+      final FakeAndNodeDevicePair pair =
+          await buildFakeAndNodeDevicePairWithoutPeerProblem(random);
       final DeviceId unknown = DeviceId('unknown-${randomUuidText(random)}');
       final WorkspaceId workspaceId = _pickKeyedOrForeign(random, pair.fake);
 

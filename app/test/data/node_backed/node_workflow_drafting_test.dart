@@ -63,6 +63,26 @@ Future<void> _waitForProgress(
   }
 }
 
+typedef _StreamingDraft = ({
+  List<node.WorkflowView> stored,
+  List<WorkflowDraftProgress> received,
+  Future<void> streaming,
+});
+
+_StreamingDraft _startStreamingDraft(
+  NodeWorkflowDrafting drafting,
+  WorkflowDraft draft,
+) {
+  final List<node.WorkflowView> stored = <node.WorkflowView>[];
+  final List<WorkflowDraftProgress> received = <WorkflowDraftProgress>[];
+  final Future<void> streaming = _streamDraft(
+    drafting: drafting,
+    draft: draft,
+    stored: stored,
+  ).forEach(received.add);
+  return (stored: stored, received: received, streaming: streaming);
+}
+
 void main() {
   test('test_stream_draft_progress_property_finishes_once_stored', () async {
     final Random random = seededRandom(9951);
@@ -101,13 +121,14 @@ void main() {
         );
         final NodeWorkflowDrafting drafting = _buildDrafting(simulated);
         final WorkflowDraft draft = _buildDraft('stopped-$i');
-        final List<node.WorkflowView> stored = <node.WorkflowView>[];
-        final List<WorkflowDraftProgress> received = <WorkflowDraftProgress>[];
-        final Future<void> streaming = _streamDraft(
-          drafting: drafting,
-          draft: draft,
-          stored: stored,
-        ).forEach(received.add);
+        final (
+          :List<node.WorkflowView> stored,
+          :List<WorkflowDraftProgress> received,
+          :Future<void> streaming,
+        ) = _startStreamingDraft(
+          drafting,
+          draft,
+        );
         await _waitForProgress(received, random.nextInt(4));
 
         await drafting.stopDrafting(draft);
@@ -137,13 +158,14 @@ void main() {
       simulated.failingCommands.add('cancel_run');
       final NodeWorkflowDrafting drafting = _buildDrafting(simulated);
       final WorkflowDraft draft = _buildDraft('kept-$i');
-      final List<node.WorkflowView> stored = <node.WorkflowView>[];
-      final List<WorkflowDraftProgress> received = <WorkflowDraftProgress>[];
-      final Future<void> streaming = _streamDraft(
-        drafting: drafting,
-        draft: draft,
-        stored: stored,
-      ).forEach(received.add);
+      final (
+        :List<node.WorkflowView> stored,
+        :List<WorkflowDraftProgress> received,
+        :Future<void> streaming,
+      ) = _startStreamingDraft(
+        drafting,
+        draft,
+      );
       await _waitForProgress(received, 1);
 
       await expectLater(drafting.stopDrafting(draft), throwsStateError);

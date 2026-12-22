@@ -15,8 +15,10 @@ import '../../support/random_inputs.dart';
 import '../../support/sample_scopes.dart';
 import '../../support/widget_harness.dart';
 import '../support/planned_refusal.dart';
+import '../support/removed_form_saves.dart';
 import 'random_skills.dart';
 import 'skill_form_probe.dart';
+import 'support/started_skill_form_probes.dart';
 
 const List<String> _choiceTitles = <String>[
   'Automatic',
@@ -120,11 +122,11 @@ void main() {
     final Random random = seededRandom(1120503);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SkillFormProbe probe = SkillFormProbe(
-        initialSkill: randomValidSkillDraft(random),
-        otherSkills: const <Skill>[],
+      final SkillFormProbe probe = await pumpSkillFormStartingFrom(
+        tester,
+        random,
+        randomValidSkillDraft(random),
       );
-      await pumpSkillFormProbe(tester, random, probe);
 
       expect(_readButtonLabels(tester), <String>[
         cancelSkillLabel,
@@ -143,11 +145,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final SkillDraft initial = randomValidSkillDraft(random);
-      final SkillFormProbe probe = SkillFormProbe(
-        initialSkill: initial,
-        otherSkills: const <Skill>[],
-      );
-      await pumpSkillFormProbe(tester, random, probe);
+      await pumpSkillFormStartingFrom(tester, random, initial);
 
       expect(_readShownFieldTexts(tester), <String>[
         initial.name,
@@ -174,11 +172,11 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final SkillDraft initial = randomValidSkillDraft(random);
-      final SkillFormProbe probe = SkillFormProbe(
-        initialSkill: initial,
-        otherSkills: const <Skill>[],
+      final SkillFormProbe probe = await pumpSkillFormStartingFrom(
+        tester,
+        random,
+        initial,
       );
-      await pumpSkillFormProbe(tester, random, probe);
       await showEveryFieldProblem(tester);
 
       await pumpSkillFormProbe(tester, random, probe);
@@ -194,11 +192,11 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final SkillDraft initial = randomValidSkillDraft(random);
-      final SkillFormProbe probe = SkillFormProbe(
-        initialSkill: initial,
-        otherSkills: const <Skill>[],
+      final SkillFormProbe probe = await pumpSkillFormStartingFrom(
+        tester,
+        random,
+        initial,
       );
-      await pumpSkillFormProbe(tester, random, probe);
 
       await tapSaveSkill(tester);
 
@@ -227,11 +225,7 @@ void main() {
       await pumpSkillFormProbe(tester, random, probe);
       await tapSaveSkill(tester);
 
-      await tester.pumpWidget(const SizedBox.shrink());
-      pending.complete();
-      await tester.pump();
-
-      expect(tester.takeException(), isNull);
+      await finishSaveAfterRemovingForm(tester, pending);
       expect(probe.submitted, hasLength(1));
     }
   });
@@ -241,11 +235,11 @@ void main() {
     final Random random = seededRandom(1120508);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SkillFormProbe probe = SkillFormProbe(
-        initialSkill: randomValidSkillDraft(random),
-        otherSkills: const <Skill>[],
+      final SkillFormProbe probe = await pumpSkillFormStartingFrom(
+        tester,
+        random,
+        randomValidSkillDraft(random),
       );
-      await pumpSkillFormProbe(tester, random, probe);
       await showEveryFieldProblem(tester);
 
       await tester.pumpWidget(const SizedBox.shrink());

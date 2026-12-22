@@ -168,25 +168,37 @@ proptest! {
     }
 }
 
+async fn claim_first_of_two_steps(
+    test: &TestServer,
+    runner_count: u8,
+) -> (Vec<DeviceIdentity>, RunAssignment) {
+    let account = create_account(test).await;
+    let project = create_project(test, &account).await;
+    let runners =
+        pair_runners(test, &account, runner_count, RUNNER_SLOTS).await;
+    let generated = workflow_with_connections(2, &[(0, 1)]);
+    let workflow = create_signed_workflow(test, &account, generated).await;
+    let task = workflow_task(project.id, workflow.id);
+    save_task(test, &account, task, TaskStart::Now).await;
+    let first = claim(test, &runners[0]).await.assignment;
+    let first = first.expect("the first step is given");
+    (runners, first)
+}
+
+fn first_step_result(first: &RunAssignment) -> RunEvent {
+    RunEvent::StepResultRecorded {
+        step_name: first.step_name.clone(),
+        result: RECORDED_RESULT.to_owned(),
+        outcome: None,
+    }
+}
+
 #[test]
 fn a_recorded_step_result_reaches_the_downstream_assignment() {
     let test = TestServer::start();
     let downstream = block_on(async {
-        let account = create_account(&test).await;
-        let project = create_project(&test, &account).await;
-        let runners = pair_runners(&test, &account, 1, RUNNER_SLOTS).await;
-        let generated = workflow_with_connections(2, &[(0, 1)]);
-        let workflow =
-            create_signed_workflow(&test, &account, generated).await;
-        let task = workflow_task(project.id, workflow.id);
-        save_task(&test, &account, task, TaskStart::Now).await;
-        let first = claim(&test, &runners[0]).await.assignment;
-        let first = first.expect("the first step is given");
-        let recorded = RunEvent::StepResultRecorded {
-            step_name: first.step_name.clone(),
-            result: RECORDED_RESULT.to_owned(),
-            outcome: None,
-        };
+        let (runners, first) = claim_first_of_two_steps(&test, 1).await;
+        let recorded = first_step_result(&first);
         let (status, _run) =
             post_events(&test, &runners[0], &first.run, vec![recorded]).await;
         assert_eq!(status, StatusCode::OK);
@@ -204,21 +216,8 @@ fn a_recorded_step_result_reaches_the_downstream_assignment() {
 fn a_runner_cannot_record_a_result_for_a_step_it_does_not_hold() {
     let test = TestServer::start();
     let status = block_on(async {
-        let account = create_account(&test).await;
-        let project = create_project(&test, &account).await;
-        let runners = pair_runners(&test, &account, 2, RUNNER_SLOTS).await;
-        let generated = workflow_with_connections(2, &[(0, 1)]);
-        let workflow =
-            create_signed_workflow(&test, &account, generated).await;
-        let task = workflow_task(project.id, workflow.id);
-        save_task(&test, &account, task, TaskStart::Now).await;
-        let first = claim(&test, &runners[0]).await.assignment;
-        let first = first.expect("the first step is given");
-        let recorded = RunEvent::StepResultRecorded {
-            step_name: first.step_name.clone(),
-            result: RECORDED_RESULT.to_owned(),
-            outcome: None,
-        };
+        let (runners, first) = claim_first_of_two_steps(&test, 2).await;
+        let recorded = first_step_result(&first);
         let (status, _run) =
             post_events(&test, &runners[1], &first.run, vec![recorded]).await;
         status

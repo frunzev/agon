@@ -14,9 +14,8 @@ import '../../support/decoding_outcome.dart';
 import '../../support/hostile_texts.dart';
 import '../../support/node_json_primitives.dart';
 import '../../support/wire_json_edits.dart';
+import 'command_reply_loops.dart';
 import 'modelled_command_properties.dart';
-
-typedef ReplyObjectBuilder = JsonObject Function(Random random);
 
 const int seedsPerReplyRow = 10;
 const int _wholeNumberSpan = 1 << 31;
@@ -142,6 +141,58 @@ void testObjectReplyRows(List<ReplyRow> rows, int firstSeed) {
   }
 }
 
+void _expectEveryReplyFieldNeeded(Random random, CommandReply reply) {
+  final List<Object?> nonObjectReplies = <Object?>[];
+  for (final Object? candidate in listRepliesOfAnotherKind(
+    random,
+    reply.replyJson,
+  )) {
+    if (candidate is! JsonObject) {
+      nonObjectReplies.add(candidate);
+    }
+  }
+  final Object? nonObjectReply = pickOne(random, nonObjectReplies);
+
+  for (final String field in reply.replyJson.keys) {
+    final JsonObject shortened = removeWireField(reply.replyJson, field);
+    expect(
+      () => reply.command.decodeReply(shortened),
+      throwsFormatException,
+      reason: field,
+    );
+  }
+  expect(
+    () => reply.command.decodeReply(nonObjectReply),
+    throwsFormatException,
+    reason: '$nonObjectReply',
+  );
+}
+
+void _expectMissingOrWrongKindRejected(
+  Random random,
+  CommandReply reply,
+  List<String> requiredFields,
+) {
+  final JsonObject replyJson = reply.replyJson;
+  final NodeCommand<Object?> command = reply.command;
+  final Object? wrongKindReply = pickOne(
+    random,
+    listRepliesOfAnotherKind(random, replyJson),
+  );
+
+  for (final String field in requiredFields) {
+    final JsonObject shortened = removeWireField(replyJson, field);
+    final JsonObject nulled = replaceWireField(replyJson, field, null);
+    expect(() => command.decodeReply(shortened), throwsFormatException);
+    expect(() => command.decodeReply(nulled), throwsFormatException);
+  }
+  expect(
+    () => command.decodeReply(wrongKindReply),
+    throwsFormatException,
+    reason: '$wrongKindReply',
+  );
+}
+
 void _testShapeReplyProperties(String typeName, CommandShape shape, int seed) {
   final String testPrefix = 'test_${typeName}_decode_reply_property';
 
@@ -153,36 +204,11 @@ void _testShapeReplyProperties(String typeName, CommandShape shape, int seed) {
   );
 
   test('${testPrefix}_needs_every_reply_field', () {
-    final Random random = seededRandom(seed + 1);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final NodeCommand<Object?> command = shape.buildCommand(random);
-      final JsonObject replyJson = decodeObject(shape.buildReplyJson(random));
-      final List<Object?> nonObjectReplies = <Object?>[];
-      for (final Object? reply in listRepliesOfAnotherKind(
-        random,
-        replyJson,
-      )) {
-        if (reply is! JsonObject) {
-          nonObjectReplies.add(reply);
-        }
-      }
-      final Object? nonObjectReply = pickOne(random, nonObjectReplies);
-
-      for (final String field in replyJson.keys) {
-        final JsonObject shortened = removeWireField(replyJson, field);
-        expect(
-          () => command.decodeReply(shortened),
-          throwsFormatException,
-          reason: field,
-        );
-      }
-      expect(
-        () => command.decodeReply(nonObjectReply),
-        throwsFormatException,
-        reason: '$nonObjectReply',
-      );
-    }
+    checkEachDecodedShapeReply(
+      seed: seed + 1,
+      shape: shape,
+      check: _expectEveryReplyFieldNeeded,
+    );
   });
 
   _testHostileReplyProperty(
@@ -220,28 +246,13 @@ void _testObjectReplyProperties(ReplyRow row, int seed) {
   );
 
   test('${testPrefix}_rejects_a_missing_or_wrong_kind_reply', () {
-    final Random random = seededRandom(seed + 1);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final NodeCommand<Object?> command = shape.buildCommand(random);
-      final JsonObject replyJson = row.buildObjectJson(random);
-      final Object? wrongKindReply = pickOne(
-        random,
-        listRepliesOfAnotherKind(random, replyJson),
-      );
-
-      for (final String field in row.requiredFields) {
-        final JsonObject shortened = removeWireField(replyJson, field);
-        final JsonObject nulled = replaceWireField(replyJson, field, null);
-        expect(() => command.decodeReply(shortened), throwsFormatException);
-        expect(() => command.decodeReply(nulled), throwsFormatException);
-      }
-      expect(
-        () => command.decodeReply(wrongKindReply),
-        throwsFormatException,
-        reason: '$wrongKindReply',
-      );
-    }
+    checkEachCommandReply(
+      seed: seed + 1,
+      shape: shape,
+      buildReplyObject: row.buildObjectJson,
+      check: (Random random, CommandReply reply) =>
+          _expectMissingOrWrongKindRejected(random, reply, row.requiredFields),
+    );
   });
 
   _testHostileReplyProperty(

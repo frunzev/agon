@@ -1,6 +1,5 @@
 use std::fs;
 use std::path::PathBuf;
-use std::sync::Arc;
 
 use orchestration_core::identifiers::SkillId;
 use orchestration_core::library::{
@@ -10,16 +9,15 @@ use orchestration_core::scope::Scope;
 use orchestration_core::task::Task;
 use orchestration_runner::run_executor::RunOutcome;
 use proptest::prelude::*;
-use tokio::runtime::Runtime;
 use uuid::Uuid;
 
 use crate::assignments::{claude_task, workspace_assignment_for};
-use crate::executor_support::{RUN_NUMBER, execute_with_git_pusher};
+use crate::executor_support::RUN_NUMBER;
 use crate::fake_agent::{
     AgentFolders, local_configuration, prepare_agent_folders, read_prompt,
     read_working_folders,
 };
-use crate::fake_server::FakeServer;
+use crate::quiet_server_execution::{QuietRun, execute_on_quiet_server};
 use crate::support::{TestResult, to_case_error};
 
 const WORKSPACE_RUN_CASES: u32 = 6;
@@ -59,14 +57,8 @@ fn run_in_workspace(details: &str) -> TestResult<WorkspaceRunReport> {
     };
     let mut assignment = workspace_assignment_for(task, RUN_NUMBER)?;
     assignment.skills = vec![automatic_skill()];
-    let server = Arc::new(FakeServer::with_queue(Vec::new()));
-    let runtime = Runtime::new()?;
-
-    let outcome = runtime.block_on(execute_with_git_pusher(
-        &server,
-        &configuration,
-        assignment,
-    ))?;
+    let QuietRun { server, outcome } =
+        execute_on_quiet_server(&configuration, assignment)?;
 
     Ok(WorkspaceRunReport {
         outcome,

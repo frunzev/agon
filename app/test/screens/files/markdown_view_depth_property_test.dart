@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/random_inputs.dart';
 import 'markdown_nesting_inputs.dart';
 import 'markdown_view_inputs.dart';
+import 'support/random_nested_lists.dart';
 
 void main() {
   testWidgets('test_build_flow_property_nesting_of_any_depth_never_'
@@ -13,14 +14,10 @@ void main() {
     final Random random = seededRandom(105701);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final int depth = 1 + random.nextInt(deepestNesting);
-      final String text = nestMarkdownList(
-        randomListMarkers(random, depth),
-        isLoose: random.nextBool(),
-      );
+      final RandomNestedList nested = randomNestedList(random);
 
-      await pumpMarkdownAtNarrowestWidth(tester, text);
-      await pumpMarkdown(tester, random, text);
+      await pumpMarkdownAtNarrowestWidth(tester, nested.text);
+      await pumpMarkdown(tester, random, nested.text);
     }
   });
 
@@ -55,16 +52,12 @@ void main() {
     final Random random = seededRandom(105703);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final int depth = 1 + random.nextInt(deepestNesting);
-      final String text = nestMarkdownList(
-        randomListMarkers(random, depth),
-        isLoose: random.nextBool(),
-      );
+      final RandomNestedList nested = randomNestedList(random);
 
-      await pumpMarkdown(tester, random, text);
+      await pumpMarkdown(tester, random, nested.text);
 
       double previousTop = double.negativeInfinity;
-      for (int level = 0; level < depth; level += 1) {
+      for (int level = 0; level < nested.depth; level += 1) {
         expect(findNestedItem(level), findsOneWidget, reason: 'level $level');
         final double top = tester.getTopLeft(findNestedItem(level)).dy;
         expect(top, greaterThan(previousTop), reason: 'level $level');
@@ -79,16 +72,14 @@ void main() {
     final Random random = seededRandom(105704);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final int depth = 1 + random.nextInt(deepestNesting);
-      final List<String> markers = randomListMarkers(random, depth);
-
-      await pumpMarkdown(
-        tester,
+      final List<String> markers = randomListMarkersUpTo(
         random,
-        nestMarkdownList(markers, isLoose: false),
+        deepestNesting,
       );
 
-      for (int level = 0; level < depth; level += 1) {
+      await pumpTightMarkdownList(tester, random, markers);
+
+      for (int level = 0; level < markers.length; level += 1) {
         final String marker = describeShownMarker(markers[level]);
         final Text item = tester.widget(findNestedItem(level));
         if (level >= deepestIndentedLevel) {

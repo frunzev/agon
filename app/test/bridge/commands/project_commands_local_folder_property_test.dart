@@ -3,19 +3,15 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
 
 import '../../support/random_inputs.dart';
-import '../support/all_command_shapes.dart';
-import '../support/wire_json_edits.dart';
+import 'support/command_member_properties.dart';
 import 'support/local_folder_command_rows.dart';
 import 'support/modelled_command_properties.dart';
 
 const int _firstSeed = 6064000;
 const int _seedsPerRow = 10;
-const String _strayField = 'stray';
-final RegExp _snakeCaseName = RegExp(r'^[a-z]+(_[a-z]+)*$');
 
 void main() {
   for (int i = 0; i < localFolderCommandRows.length; i += 1) {
@@ -56,74 +52,31 @@ void _testConstructorProperties(ModelledCommandRow row, int seed) {
     }
   });
 
-  test('${testPrefix}_survives_a_json_round_trip', () {
-    final Random random = seededRandom(seed + 2);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final NodeCommand<Object?> command = row.build(random).command;
-      final JsonObject wireCommand = encodeNodeCommand(command);
-
-      expect(rereadThroughWire(wireCommand), equals(wireCommand));
-    }
-  });
+  testConstructorRoundTrip(row.memberRow, testPrefix, seed + 2);
 }
 
 void _testNameProperties(ModelledCommandRow row, int seed) {
   final String testPrefix = 'test_${row.typeName}_name_property';
 
   test('${testPrefix}_is_the_rust_command_tag', () {
-    final Random random = seededRandom(seed);
+    final List<NodeCommand<Object?>> commands = constructCommands(
+      row.memberRow,
+      seed,
+    );
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      expect(row.build(random).command.name, row.commandName);
+    for (final NodeCommand<Object?> command in commands) {
+      expect(command.name, row.commandName);
     }
   });
 
-  test('${testPrefix}_is_listed_once_in_snake_case', () {
-    final Random random = seededRandom(seed + 1);
-    final String commandName = row.build(random).command.name;
-    final List<String> sameNames = <String>[];
-    for (final String nodeCommandName in nodeCommandNames) {
-      if (nodeCommandName == commandName) {
-        sameNames.add(nodeCommandName);
-      }
-    }
-
-    expect(sameNames, hasLength(1));
-    expect(_snakeCaseName.hasMatch(commandName), isTrue);
-    expect(commandName, isNot(commandNameField));
-  });
-
-  test('${testPrefix}_leads_every_wire_command', () {
-    final Random random = seededRandom(seed + 2);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final NodeCommand<Object?> command = row.build(random).command;
-      final Object? wireCommand = rereadThroughWire(
-        encodeNodeCommand(command),
-      );
-
-      expect(command.arguments.containsKey(commandNameField), isFalse);
-      expect(wireCommand, containsPair(commandNameField, row.commandName));
-    }
-  });
+  testNameIsListedOnceInSnakeCase(row.memberRow, seed + 1);
+  testNameLeadsEveryWireCommand(row.memberRow, seed + 2);
 }
 
 void _testArgumentsProperties(ModelledCommandRow row, int seed) {
   final String testPrefix = 'test_${row.typeName}_arguments_property';
 
-  test('${testPrefix}_sends_exactly_the_node_fields', () {
-    final Random random = seededRandom(seed);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final ModelledCommand modelled = row.build(random);
-
-      expect(
-        rereadThroughWire(modelled.command.arguments),
-        equals(modelled.expectedArguments),
-      );
-    }
-  });
+  testArgumentsSendExactlyTheNodeFields(row, seed);
 
   test('${testPrefix}_never_trims_or_rewrites_the_texts', () {
     final Random random = seededRandom(seed + 1);
@@ -137,16 +90,5 @@ void _testArgumentsProperties(ModelledCommandRow row, int seed) {
     }
   });
 
-  test('${testPrefix}_is_fresh_on_every_read', () {
-    final Random random = seededRandom(seed + 2);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final ModelledCommand modelled = row.build(random);
-      final JsonObject firstRead = modelled.command.arguments;
-      firstRead[_strayField] = randomText(random);
-      firstRead.remove(pickOne(random, firstRead.keys.toList()));
-
-      expect(modelled.command.arguments, equals(modelled.expectedArguments));
-    }
-  });
+  testArgumentsAreFreshOnEveryRead(row, seed + 2);
 }

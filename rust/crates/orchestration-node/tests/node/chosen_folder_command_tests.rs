@@ -4,10 +4,10 @@ use tempfile::TempDir;
 
 use crate::support::command_builders::PreparedWorkspace;
 use crate::support::drafting_desk::{DraftingDesk, open_desk_or_panic};
+use crate::support::finished_project_draft::finish_project_draft;
 use crate::support::git_folders::create_git_folder;
 use crate::support::item_drafting_desk::{
-    draft_item_command, drafted_project_answer, finish_item_draft,
-    item_draft_status, read_device_id, start_item_draft,
+    draft_item_command, item_draft_status, read_device_id,
 };
 use crate::support::test_device::fail;
 
@@ -117,9 +117,8 @@ proptest! {
         let address = format!("local:{device_id}:{path}");
         let chosen = json!([chosen_folder(&address, &branch)]);
         let command = draft_with_folders(&desk.prepared, "project", chosen);
-        let draft = start_item_draft(&desk, &command).map_err(fail)?;
-        let answer = drafted_project_answer(AGENT_ADDRESS).to_string();
-        finish_item_draft(&desk, &draft, &answer).map_err(fail)?;
+        let draft = finish_project_draft(&desk, &command, AGENT_ADDRESS)
+            .map_err(fail)?;
 
         let status = item_draft_status(&desk, &draft);
 

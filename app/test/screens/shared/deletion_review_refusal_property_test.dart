@@ -11,6 +11,8 @@ import '../../support/widget_harness.dart';
 import '../support/planned_refusal.dart';
 import 'support/deletion_review_harness.dart';
 
+const Duration _refusalShowingTime = Duration(seconds: 1);
+
 final class _RefusedDeletion {
   _RefusedDeletion(Random random) : refusal = randomExplainedRefusal(random);
 
@@ -42,6 +44,18 @@ Future<(DeletionReviewRig, _RefusedDeletion)> _confirmRefusedDeletion(
   return (rig, deletion);
 }
 
+Future<(DeletionReviewRig, _RefusedDeletion)> _showDeletionRefusal(
+  WidgetTester tester,
+  Random random,
+) async {
+  final (DeletionReviewRig rig, _RefusedDeletion deletion) =
+      await _confirmRefusedDeletion(tester, random);
+  deletion.pendingAnswer.complete();
+  await tester.pump();
+  await tester.pump(_refusalShowingTime);
+  return (rig, deletion);
+}
+
 void main() {
   testWidgets('test_show_refusal_property_names_the_prompt_and_the_'
       'reason', (WidgetTester tester) async {
@@ -49,11 +63,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final (DeletionReviewRig rig, _RefusedDeletion deletion) =
-          await _confirmRefusedDeletion(tester, random);
-
-      deletion.pendingAnswer.complete();
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
+          await _showDeletionRefusal(tester, random);
 
       expect(tester.takeException(), isNull);
       expect(find.byType(DeletionRefusalDialog), findsOneWidget);
@@ -68,11 +78,10 @@ void main() {
     final Random random = seededRandom(111702);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final (DeletionReviewRig rig, _RefusedDeletion deletion) =
-          await _confirmRefusedDeletion(tester, random);
-      deletion.pendingAnswer.complete();
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
+      final (DeletionReviewRig rig, _) = await _showDeletionRefusal(
+        tester,
+        random,
+      );
 
       await tapAppButton(tester, rig.prompt.keepLabel);
 

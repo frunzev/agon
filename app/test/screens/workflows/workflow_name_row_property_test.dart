@@ -33,6 +33,7 @@ WorkflowNameRow _buildRow({
     onChanged: calls.typedTexts.add,
     onAgentAdded: () => calls.agentTaps += 1,
     onPersonStepAdded: () => calls.personStepTaps += 1,
+    labelAction: const SizedBox.shrink(),
   );
 }
 
@@ -45,6 +46,24 @@ String? _randomProblem(Random random) {
 
 double _randomRowWidth(Random random) {
   return randomWidth(random, least: narrowestWidth, most: widestWidth);
+}
+
+typedef _PumpedRow = ({TextEditingController controller, _RowCalls calls});
+
+Future<_PumpedRow> _pumpRowWithoutProblem(
+  WidgetTester tester,
+  Random random,
+) async {
+  final TextEditingController controller = TextEditingController();
+  addTearDown(controller.dispose);
+  final _RowCalls calls = _RowCalls();
+  await pumpScrollableOnPlatform(
+    tester,
+    width: _randomRowWidth(random),
+    platform: pickOne(random, _platforms),
+    child: _buildRow(controller: controller, problem: null, calls: calls),
+  );
+  return (controller: controller, calls: calls);
 }
 
 void main() {
@@ -234,15 +253,8 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final String typed = randomText(random);
-      final TextEditingController controller = TextEditingController();
-      addTearDown(controller.dispose);
-      final _RowCalls calls = _RowCalls();
-      await pumpScrollableOnPlatform(
-        tester,
-        width: _randomRowWidth(random),
-        platform: pickOne(random, _platforms),
-        child: _buildRow(controller: controller, problem: null, calls: calls),
-      );
+      final (:TextEditingController controller, :_RowCalls calls) =
+          await _pumpRowWithoutProblem(tester, random);
 
       await tester.enterText(findFieldInput(workflowNameLabel), typed);
       await tester.pump();
@@ -258,14 +270,9 @@ void main() {
     final Random random = seededRandom(1220109);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TextEditingController controller = TextEditingController();
-      addTearDown(controller.dispose);
-      final _RowCalls calls = _RowCalls();
-      await pumpScrollableOnPlatform(
+      final (controller: _, :_RowCalls calls) = await _pumpRowWithoutProblem(
         tester,
-        width: _randomRowWidth(random),
-        platform: pickOne(random, _platforms),
-        child: _buildRow(controller: controller, problem: null, calls: calls),
+        random,
       );
       final int agentTaps = random.nextInt(3);
       final int personStepTaps = random.nextInt(3);

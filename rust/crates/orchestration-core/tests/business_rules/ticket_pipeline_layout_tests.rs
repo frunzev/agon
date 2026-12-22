@@ -6,12 +6,12 @@ use orchestration_core::workflow_graph::{
 };
 use orchestration_core::workflow_layout::lay_out_workflow;
 
+use crate::drawn_step_overlap::do_steps_overlap;
 use crate::routing_fixtures::{connect, routing_workflow};
 use crate::workflow_strategies::agent_identifier;
 
 const TICKET_PIPELINE_STEP_COUNT: u128 = 21;
 const DRAWN_STEP_WIDTH: f64 = 160.0;
-const DRAWN_STEP_HEIGHT: f64 = 88.0;
 const PICK_TICKET: u128 = 0;
 const READ_TICKET: u128 = 1;
 const RESEARCH_STEPS: [u128; 5] = [2, 3, 4, 5, 6];
@@ -94,13 +94,6 @@ fn find_lane_columns(workflow: &Workflow, lane: &[u128]) -> (f64, f64) {
         rightmost = rightmost.max(horizontal);
     }
     (leftmost, rightmost)
-}
-
-fn do_steps_overlap(first: CanvasPosition, second: CanvasPosition) -> bool {
-    let horizontal_distance = (first.horizontal - second.horizontal).abs();
-    let vertical_distance = (first.vertical - second.vertical).abs();
-    horizontal_distance < DRAWN_STEP_WIDTH
-        && vertical_distance < DRAWN_STEP_HEIGHT
 }
 
 #[test]

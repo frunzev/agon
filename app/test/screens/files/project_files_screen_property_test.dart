@@ -131,11 +131,10 @@ void main() {
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final FilesScreenScenario scenario = randomFilesScreenScenario(random);
-        final ScreenFileRepository files = scenario.buildFileRepository();
-        await pumpFilesScreen(
+        final ScreenFileRepository files = await pumpProjectFilesAt(
           tester,
+          scenario: scenario,
           size: randomScreenSize(random),
-          screen: buildProjectFilesScreenFor(scenario, files),
         );
         await closeFilesScreen(tester);
         await pumpFilesScreen(

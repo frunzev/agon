@@ -9,13 +9,24 @@ import 'package:agent_orchestration/screens/workflow_builder.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/editable_diagram_scene.dart';
+import 'support/opened_diagram_targets.dart';
 import 'support/random_diagram_layouts.dart';
 
 const double _tolerance = 1e-6;
+const Offset _shiftWhileOthersStay = Offset(60, 50);
+const Offset _shiftBeforeTheDrop = Offset(70, 45);
 
 List<String> _listNodeNames(WorkflowDiagram diagram) {
   return <String>[for (final DiagramNode node in diagram.nodes) node.name];
 }
+
+typedef _WorkflowWithLoop = ({Workflow workflow, AgentConnection loop});
+
+typedef _MovingStep = ({
+  Workflow workflow,
+  ReachableAgent grabbed,
+  TestGesture gesture,
+});
 
 AgentConnection _randomLoopBetween(Random random, Workflow workflow) {
   final WorkflowAgent from = pickOne(random, workflow.agents);
@@ -28,18 +39,29 @@ AgentConnection _randomLoopBetween(Random random, Workflow workflow) {
   );
 }
 
-Future<ReachableAgent?> _startMovingAStep(
+_WorkflowWithLoop? _randomLaidOutWorkflowWithLoop(Random random) {
+  final Workflow workflow = randomLaidOutWorkflow(random);
+  if (workflow.agents.isEmpty) {
+    return null;
+  }
+  final AgentConnection loop = _randomLoopBetween(random, workflow);
+  return (workflow: workflow, loop: loop);
+}
+
+Future<_MovingStep?> _startMovingAStep(
   WidgetTester tester,
   Random random,
-  Workflow workflow,
 ) async {
-  await pumpEditableDiagram(tester, random: random, workflow: workflow);
-  return pickReachableAgent(
+  final DiagramAtAgent? target = await openDiagramAtReachableStep(
     tester,
-    random: random,
-    workflow: workflow,
-    findPoint: findNodeCentre,
+    random,
   );
+  if (target == null) {
+    return null;
+  }
+  final ReachableAgent grabbed = target.agent;
+  final TestGesture gesture = await tester.startGesture(grabbed.global);
+  return (workflow: target.open.workflow, grabbed: grabbed, gesture: gesture);
 }
 
 CanvasPosition _findShownPosition(WidgetTester tester, String name) {
@@ -122,22 +144,23 @@ void main() {
       'dashed_edge', (WidgetTester tester) async {
     final Random random = seededRandom(1191404);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Workflow workflow = randomLaidOutWorkflow(random);
-      if (workflow.agents.isEmpty) {
+      final _WorkflowWithLoop? withLoop = _randomLaidOutWorkflowWithLoop(
+        random,
+      );
+      if (withLoop == null) {
         continue;
       }
-      final AgentConnection loop = _randomLoopBetween(random, workflow);
 
       await pumpEditableDiagram(
         tester,
         random: random,
-        workflow: workflow,
-        selection: DrawnLoop(loop),
+        workflow: withLoop.workflow,
+        selection: DrawnLoop(withLoop.loop),
       );
 
       final List<DiagramEdge> edges = readShownDiagram(tester).edges;
-      expect(edges, hasLength(workflow.connections.length + 1));
-      expect(edges.last.connection, loop);
+      expect(edges, hasLength(withLoop.workflow.connections.length + 1));
+      expect(edges.last.connection, withLoop.loop);
       expect(edges.last.line, EdgeLine.dashed);
       expect(edges.last.look, EdgeLook.selected);
     }
@@ -147,15 +170,17 @@ void main() {
       'is_not_drawn', (WidgetTester tester) async {
     final Random random = seededRandom(1191405);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Workflow workflow = randomLaidOutWorkflow(random);
-      if (workflow.agents.isEmpty) {
+      final _WorkflowWithLoop? withLoop = _randomLaidOutWorkflowWithLoop(
+        random,
+      );
+      if (withLoop == null) {
         continue;
       }
-      final AgentConnection loop = _randomLoopBetween(random, workflow);
+      final AgentConnection loop = withLoop.loop;
       final WorkflowAgentId removedId = random.nextBool()
           ? loop.from
           : loop.to;
-      final Workflow without = removeAgent(workflow, removedId);
+      final Workflow without = removeAgent(withLoop.workflow, removedId);
 
       await pumpEditableDiagram(
         tester,
@@ -199,18 +224,14 @@ void main() {
       'dragged', (WidgetTester tester) async {
     final Random random = seededRandom(1191407);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Workflow workflow = randomLaidOutWorkflow(random);
-      final ReachableAgent? grabbed = await _startMovingAStep(
-        tester,
-        random,
-        workflow,
-      );
-      if (grabbed == null) {
+      final _MovingStep? moving = await _startMovingAStep(tester, random);
+      if (moving == null) {
         continue;
       }
+      final ReachableAgent grabbed = moving.grabbed;
+      final TestGesture gesture = moving.gesture;
       final Offset shift = Offset(30 + random.nextDouble() * 80, 40);
       final double scale = readCanvasScale(tester);
-      final TestGesture gesture = await tester.startGesture(grabbed.global);
       await gesture.moveBy(shift);
       await tester.pump();
 
@@ -234,25 +255,19 @@ void main() {
   ) async {
     final Random random = seededRandom(1191408);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Workflow workflow = randomLaidOutWorkflow(random);
-      final ReachableAgent? grabbed = await _startMovingAStep(
-        tester,
-        random,
-        workflow,
-      );
-      if (grabbed == null) {
+      final _MovingStep? moving = await _startMovingAStep(tester, random);
+      if (moving == null) {
         continue;
       }
-      final TestGesture gesture = await tester.startGesture(grabbed.global);
-      await gesture.moveBy(const Offset(60, 50));
+      await moving.gesture.moveBy(_shiftWhileOthersStay);
       await tester.pump();
 
-      for (final WorkflowAgent agent in workflow.agents) {
-        if (agent.id != grabbed.agent.id) {
+      for (final WorkflowAgent agent in moving.workflow.agents) {
+        if (agent.id != moving.grabbed.agent.id) {
           expect(_findShownPosition(tester, agent.name), agent.position);
         }
       }
-      await gesture.up();
+      await moving.gesture.up();
       await tester.pump();
     }
   });
@@ -261,22 +276,16 @@ void main() {
       'show', (WidgetTester tester) async {
     final Random random = seededRandom(1191409);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Workflow workflow = randomLaidOutWorkflow(random);
-      final ReachableAgent? grabbed = await _startMovingAStep(
-        tester,
-        random,
-        workflow,
-      );
-      if (grabbed == null) {
+      final _MovingStep? moving = await _startMovingAStep(tester, random);
+      if (moving == null) {
         continue;
       }
-      final TestGesture gesture = await tester.startGesture(grabbed.global);
-      await gesture.moveBy(const Offset(70, 45));
+      await moving.gesture.moveBy(_shiftBeforeTheDrop);
       await tester.pump();
-      await gesture.up();
+      await moving.gesture.up();
       await tester.pump();
 
-      for (final WorkflowAgent agent in workflow.agents) {
+      for (final WorkflowAgent agent in moving.workflow.agents) {
         expect(_findShownPosition(tester, agent.name), agent.position);
       }
     }

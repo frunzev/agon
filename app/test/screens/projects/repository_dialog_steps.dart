@@ -17,6 +17,7 @@ import '../../support/fixed_folder_picker.dart';
 import '../../support/form_finders.dart';
 import '../../support/list_harness.dart';
 import '../../support/random_inputs.dart';
+import '../support/forwarding_project_repository.dart';
 import '../support/random_page_windows.dart';
 import 'project_repositories_editor_inputs.dart';
 import 'project_screen_inputs.dart';
@@ -36,34 +37,13 @@ final class DialogClosing {
   }
 }
 
-final class HeldChangesProjectRepository implements ProjectRepository {
-  HeldChangesProjectRepository(this.stored);
+final class HeldChangesProjectRepository extends ForwardingProjectRepository {
+  HeldChangesProjectRepository(ProjectRepository stored)
+    : super(stored: stored);
 
-  final ProjectRepository stored;
   final Completer<void> release = Completer<void>();
   int addCount = 0;
   int removalCount = 0;
-
-  @override
-  void addListener(VoidCallback listener) => stored.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) {
-    stored.removeListener(listener);
-  }
-
-  @override
-  List<Project> listProjects(WorkspaceId workspaceId) {
-    return stored.listProjects(workspaceId);
-  }
-
-  @override
-  Project findProject(ProjectId projectId) => stored.findProject(projectId);
-
-  @override
-  Future<Project> createProject(ProjectDraft draft) {
-    return stored.createProject(draft);
-  }
 
   @override
   Future<Project> addRepository(
@@ -80,11 +60,6 @@ final class HeldChangesProjectRepository implements ProjectRepository {
     removalCount += 1;
     await release.future;
     return await stored.removeRepository(projectId, address);
-  }
-
-  @override
-  Future<void> deleteProject(ProjectId projectId) {
-    return stored.deleteProject(projectId);
   }
 }
 

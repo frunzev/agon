@@ -4,18 +4,15 @@ import 'dart:math';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/workflow_draft.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
-import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 
 import '../../support/random_inputs.dart';
-import '../../support/widget_harness.dart';
-import 'workflow_drafting_scene.dart';
+import 'support/drafting_screen_pumps.dart';
+import 'support/random_draft_progress.dart';
 
 const SectionRoute flowWorkflowsRoute = SectionRoute(AppSection.workflows);
 
@@ -67,7 +64,6 @@ Future<DraftingFlowScene> openDraftingFlow(
   WidgetTester tester,
   Random random,
 ) async {
-  final AppDependencies dependencies = buildGalleryDependencies();
   final HeldStopRepository workflows = HeldStopRepository();
   addTearDown(workflows.dispose);
   final WorkflowDraft draft = WorkflowDraft(
@@ -79,26 +75,13 @@ Future<DraftingFlowScene> openDraftingFlow(
   navigation.openRoute(const NewWorkflowRoute());
   navigation.openRoute(const WorkflowRequestRoute());
   navigation.openRoute(WorkflowDraftingRoute(draft));
-  final double width = randomWidth(
+  await pumpDraftingScreenAtRandomWidth(
+    tester,
     random,
-    least: narrowestWidth,
-    most: widestWidth,
+    draft: draft,
+    workflows: workflows,
+    navigation: navigation,
   );
-  useViewSize(tester, Size(width, desktopHeight));
-  await tester.pumpWidget(
-    wrapInApp(
-      WorkflowDraftingScreen(
-        key: UniqueKey(),
-        draft: draft,
-        workflowRepository: workflows,
-        deviceRepository: dependencies.deviceRepository,
-        skillRepository: dependencies.skillRepository,
-        navigation: navigation,
-      ),
-      platform: platformMeantByWidth(width),
-    ),
-  );
-  await tester.pump();
   return (workflows: workflows, draft: draft, navigation: navigation);
 }
 
@@ -107,10 +90,5 @@ Future<void> addRandomDraftProgress(
   Random random,
   DraftingFlowScene scene,
 ) async {
-  for (int step = 0; step < random.nextInt(3); step += 1) {
-    scene.workflows.progress.add(
-      buildWorkflowDraftProgress(random, pending: 1 + random.nextInt(3)),
-    );
-    await tester.pump();
-  }
+  await pushRandomDraftProgress(tester, random, scene.workflows.progress);
 }

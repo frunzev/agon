@@ -5,10 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
-import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/data/rules/run_step_progress.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/retryable_runs.dart';
 import 'support/task_inputs.dart';
 import 'support/task_rigs.dart';
 
@@ -18,28 +18,29 @@ const Set<StepStatus> _requeuedStepStatuses = <StepStatus>{
   StepStatus.skipped,
 };
 
-Future<Run?> _startRandomTask(Random random, TaskRig rig) async {
+typedef _StartedRun = ({TaskRig rig, Run started});
+
+typedef _RetriedRun = ({TaskRig rig, Run stopped, Run retried});
+
+Future<_StartedRun?> _startTaskOnRandomRig(Random random) async {
+  final TaskRig rig = buildTaskRig(randomTaskSeed(random));
   final List<Task> startable = listStartableTasks(rig);
   if (startable.isEmpty) {
     return null;
   }
-  return await rig.repository.startTask(pickOne(random, startable).id);
+  final Run started = await rig.repository.startTask(
+    pickOne(random, startable).id,
+  );
+  return (rig: rig, started: started);
 }
 
-Run? _pickRetryableRun(Random random, TaskRig rig) {
-  final List<Run> retryable = <Run>[
-    for (final Run run in listRunsWithStatus(
-      rig.repository,
-      stoppedRunStatuses,
-    ))
-      if (!rig.repository.listRuns(run.taskId).any(isRunActive) &&
-          rig.repository.listRuns(run.taskId).first.id == run.id)
-        run,
-  ];
-  if (retryable.isEmpty) {
+Future<_RetriedRun?> _retryRunOnRandomRig(Random random) async {
+  final RetryableRun? pick = pickRetryableRunOnRandomRig(random);
+  if (pick == null) {
     return null;
   }
-  return pickOne(random, retryable);
+  final Run retried = await pick.rig.repository.retryRun(pick.stopped.id);
+  return (rig: pick.rig, stopped: pick.stopped, retried: retried);
 }
 
 void main() {
@@ -47,15 +48,20 @@ void main() {
       'runner', () async {
     final Random random = seededRandom(90411);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskRig rig = buildTaskRig(randomTaskSeed(random));
-      final Run? started = await _startRandomTask(random, rig);
-      if (started == null) {
+      final _StartedRun? start = await _startTaskOnRandomRig(random);
+      if (start == null) {
         continue;
       }
 
-      expect(started.status, RunStatus.queued);
-      expect(rig.repository.findRun(started.id).status, RunStatus.queued);
-      expect(rig.repository.listRuns(started.taskId).first.id, started.id);
+      expect(start.started.status, RunStatus.queued);
+      expect(
+        start.rig.repository.findRun(start.started.id).status,
+        RunStatus.queued,
+      );
+      expect(
+        start.rig.repository.listRuns(start.started.taskId).first.id,
+        start.started.id,
+      );
     }
   });
 
@@ -63,14 +69,13 @@ void main() {
       'claims_it', () async {
     final Random random = seededRandom(90412);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskRig rig = buildTaskRig(randomTaskSeed(random));
-      final Run? started = await _startRandomTask(random, rig);
-      if (started == null) {
+      final _StartedRun? start = await _startTaskOnRandomRig(random);
+      if (start == null) {
         continue;
       }
 
-      expect(started.steps, isNotEmpty);
-      for (final RunStep step in started.steps) {
+      expect(start.started.steps, isNotEmpty);
+      for (final RunStep step in start.started.steps) {
         expect(step.status, StepStatus.waiting);
         expect(step.startedAt, isNull);
       }
@@ -81,18 +86,17 @@ void main() {
       'work', () async {
     final Random random = seededRandom(90413);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskRig rig = buildTaskRig(randomTaskSeed(random));
-      final Run? started = await _startRandomTask(random, rig);
-      if (started == null) {
+      final _StartedRun? start = await _startTaskOnRandomRig(random);
+      if (start == null) {
         continue;
       }
 
       expect(
-        rig.repository.findTask(started.taskId).status,
+        start.rig.repository.findTask(start.started.taskId).status,
         TaskStatus.running,
       );
       await expectLater(
-        rig.repository.startTask(started.taskId),
+        start.rig.repository.startTask(start.started.taskId),
         throwsA(isA<AppServerRefusal>()),
       );
     }
@@ -102,16 +106,16 @@ void main() {
       'steps', () async {
     final Random random = seededRandom(90414);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskRig rig = buildTaskRig(randomTaskSeed(random));
-      final Run? stopped = _pickRetryableRun(random, rig);
-      if (stopped == null) {
+      final _RetriedRun? retry = await _retryRunOnRandomRig(random);
+      if (retry == null) {
         continue;
       }
 
-      final Run retried = await rig.repository.retryRun(stopped.id);
-
-      expect(retried.status, deriveRunStatus(retried.steps));
-      expect(rig.repository.findRun(stopped.id).status, retried.status);
+      expect(retry.retried.status, deriveRunStatus(retry.retried.steps));
+      expect(
+        retry.rig.repository.findRun(retry.stopped.id).status,
+        retry.retried.status,
+      );
     }
   });
 
@@ -119,17 +123,14 @@ void main() {
       'wait_again', () async {
     final Random random = seededRandom(90415);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskRig rig = buildTaskRig(randomTaskSeed(random));
-      final Run? stopped = _pickRetryableRun(random, rig);
-      if (stopped == null) {
+      final _RetriedRun? retry = await _retryRunOnRandomRig(random);
+      if (retry == null) {
         continue;
       }
 
-      final Run retried = await rig.repository.retryRun(stopped.id);
-
-      for (int index = 0; index < stopped.steps.length; index += 1) {
-        final StepStatus before = stopped.steps[index].status;
-        final StepStatus after = retried.steps[index].status;
+      for (int index = 0; index < retry.stopped.steps.length; index += 1) {
+        final StepStatus before = retry.stopped.steps[index].status;
+        final StepStatus after = retry.retried.steps[index].status;
         if (_requeuedStepStatuses.contains(before)) {
           expect(after, StepStatus.waiting);
         } else {
@@ -143,18 +144,19 @@ void main() {
       'queued', () async {
     final Random random = seededRandom(90416);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskRig rig = buildTaskRig(randomTaskSeed(random));
-      final Run? started = await _startRandomTask(random, rig);
-      if (started == null) {
+      final _StartedRun? start = await _startTaskOnRandomRig(random);
+      if (start == null) {
         continue;
       }
-      await rig.repository.cancelRun(started.id);
+      await start.rig.repository.cancelRun(start.started.id);
 
-      final Run retried = await rig.repository.retryRun(started.id);
+      final Run retried = await start.rig.repository.retryRun(
+        start.started.id,
+      );
 
       expect(retried.status, RunStatus.queued);
       expect(
-        rig.repository.findTask(started.taskId).status,
+        start.rig.repository.findTask(start.started.taskId).status,
         TaskStatus.running,
       );
     }

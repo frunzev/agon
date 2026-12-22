@@ -10,6 +10,8 @@ use orchestration_node::runner_settings::{
 use proptest::prelude::*;
 use proptest::sample::select;
 
+use crate::runner_host_properties::image_probe_samples::any_probe_outcome;
+
 const VALID_IMAGE_PATTERN: &str = "[a-z][a-z0-9./-]{0,20}:[a-z0-9.]{1,8}";
 const DOCKER_NAME: &str = "Docker";
 const PODMAN_NAME: &str = "Podman";
@@ -19,15 +21,6 @@ fn any_engine() -> impl Strategy<Value = ContainerEngineChoice> {
         ContainerEngineChoice::Docker,
         ContainerEngineChoice::Podman,
     ])
-}
-
-fn any_outcome() -> impl Strategy<Value = ImageProbeOutcome> {
-    prop_oneof![
-        Just(ImageProbeOutcome::Present),
-        Just(ImageProbeOutcome::Missing),
-        Just(ImageProbeOutcome::EngineStopped),
-        "\\PC{1,20}".prop_map(ImageProbeOutcome::EngineFailed),
-    ]
 }
 
 fn engine_trouble() -> impl Strategy<Value = ImageProbeOutcome> {
@@ -92,7 +85,7 @@ proptest! {
     fn test_describe_image_problem_property_refused_names_are_never_probed(
         engine in any_engine(),
         image in refused_image(),
-        outcome in any_outcome(),
+        outcome in any_probe_outcome(),
     ) {
         let (problem, asked_programs) =
             probe_and_record(engine, &image, &outcome);
@@ -135,7 +128,7 @@ proptest! {
     fn test_name_engine_program_property_probes_the_chosen_engine_once(
         engine in any_engine(),
         image in VALID_IMAGE_PATTERN,
-        outcome in any_outcome(),
+        outcome in any_probe_outcome(),
     ) {
         let (_problem, asked_programs) =
             probe_and_record(engine, &image, &outcome);
@@ -147,7 +140,7 @@ proptest! {
     #[test]
     fn test_name_engine_program_property_engines_use_their_own_program(
         image in VALID_IMAGE_PATTERN,
-        outcome in any_outcome(),
+        outcome in any_probe_outcome(),
     ) {
         let (_docker_problem, docker_programs) = probe_and_record(
             ContainerEngineChoice::Docker,

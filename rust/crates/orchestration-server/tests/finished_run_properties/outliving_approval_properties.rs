@@ -7,6 +7,9 @@ use crate::finished_run_properties::approval_ending_support::{
     SUMMARY_PATTERN, ask_during, ask_while_running, choose_decision,
     decide_approval, end_run, find_listed, list_approvals, run_ending,
 };
+use crate::finished_run_properties::owner_decisions::{
+    decide_as_owner, read_signed_decision,
+};
 use crate::skill_improvement_fixtures::{propose, start_with_skill};
 use crate::test_client::{TestServer, block_on};
 
@@ -23,16 +26,13 @@ proptest! {
 
         let (status, shown_decision) = block_on(async {
             let (claimed, approval) = ask_while_running(&test, &summary).await;
-            let owner = &claimed.account.owner;
-            let decision = choose_decision(is_approved);
             let status =
-                decide_approval(&test, owner, &approval, decision).await;
+                decide_as_owner(&test, &claimed, &approval, is_approved).await;
             end_run(&test, &claimed, ending).await;
+            let owner = &claimed.account.owner;
             let to_person = list_approvals(&test, owner).await;
             let shown = find_listed(&to_person, &approval);
-            let shown_decision = shown
-                .and_then(|listed| listed.decision.as_ref())
-                .map(|signed| signed.decision);
+            let shown_decision = read_signed_decision(shown);
             (status, shown_decision)
         });
 

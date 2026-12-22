@@ -59,8 +59,8 @@ void main() {
   testWireNameDecodeProperties(
     const WireNameFamily(
       typeName: 'login_state',
-      choices: LoginState.values,
-      decode: LoginState.decode,
+      choices: LoginTerminalState.values,
+      decode: LoginTerminalState.decode,
       nodeNames: <String>['running', 'finished', 'failed'],
     ),
     49240,
@@ -135,7 +135,7 @@ AgentLoginView _buildAgentLoginView(Random random, List<String> lines) {
     place: pickOne(random, AgentPlace.values),
     command: randomText(random),
     lines: lines,
-    state: pickOne(random, LoginState.values),
+    state: pickOne(random, LoginTerminalState.values),
     problem: null,
   );
 }

@@ -63,7 +63,7 @@ void main() {
         for (final WorkflowAgent agent in crowded.agents)
           agent.copyWith(
             name: 'twin',
-            position: const CanvasPosition(horizontal: 3, vertical: 3),
+            position: CanvasPosition(horizontal: 3, vertical: 3),
           ),
       ];
       final Workflow workflow = shuffleStorageOrder(

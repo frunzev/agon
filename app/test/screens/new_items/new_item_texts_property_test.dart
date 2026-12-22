@@ -5,18 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/screens/new_items/new_item_texts.dart';
-import 'package:agent_orchestration/shell/app_section.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../presentation/support/plain_shown_text.dart';
+import '../../support/draft_kind_sections.dart';
 import '../../support/random_inputs.dart';
-
-const Map<DraftKind, AppSection> _kindSections = <DraftKind, AppSection>{
-  DraftKind.task: AppSection.tasks,
-  DraftKind.job: AppSection.jobs,
-  DraftKind.skill: AppSection.skills,
-  DraftKind.rule: AppSection.rules,
-};
 
 const String _designFolder = '../docs/design';
 
@@ -127,7 +120,7 @@ void main() {
       final NewItemTexts second = describeNewItem(kind);
 
       expect(first.kindName, kind.name);
-      expect(first.sectionLabel, _kindSections[kind]!.label);
+      expect(first.sectionLabel, draftKindSections[kind]!.label);
       expect(second.question, first.question);
       expect(second.changeExample, first.changeExample);
       expect(first.question, endsWith('?'));

@@ -95,7 +95,6 @@ void main() {
         final PairingSession started = await implementation.repository
             .startPairing();
         expect(started.expiresAt.isAfter(world.clock.now()), isTrue);
-        expect(started.expiresAt.isAfter(started.createdAt), isTrue);
         expect(started.code.trim(), isNotEmpty, reason: implementation.name);
       }
       closePairingWorld(world);

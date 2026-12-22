@@ -11,6 +11,7 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/run_text.dart';
 
 import '../support/random_inputs.dart';
+import '../support/run_step_status_change.dart';
 
 const List<StepStatus> _currentStatuses = <StepStatus>[
   StepStatus.running,
@@ -67,7 +68,6 @@ Run _withNumber(Run base, int number) {
     startedBy: base.startedBy,
     startedAt: base.startedAt,
     finishedAt: base.finishedAt,
-    loopRounds: base.loopRounds,
     notes: base.notes,
   );
 }

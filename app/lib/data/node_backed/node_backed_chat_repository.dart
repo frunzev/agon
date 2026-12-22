@@ -2,13 +2,12 @@ import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/bridge/codecs/run_chat_values.dart'
     as node;
-import 'package:agent_orchestration/bridge/commands/run_commands.dart' as node;
+import 'package:agent_orchestration/bridge/commands/run_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/chat_repository.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
@@ -54,13 +53,13 @@ final class NodeBackedChatRepository implements ChatRepository {
 
     final node.ChatMessage sent = await executeNodeCommand(
       _channel,
-      node.SendChatMessageCommand(
+      SendChatMessageCommand(
         workspaceId: _workspaceRepository.currentWorkspace().id,
         runId: runId,
         text: trimmedText,
       ),
     );
     await runLoggingNodeFailures(() => _runSource.refreshRun(runId));
-    return mapChatMessageFromNode(sent);
+    return sent;
   }
 }

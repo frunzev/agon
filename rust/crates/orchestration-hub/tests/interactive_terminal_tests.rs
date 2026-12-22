@@ -11,9 +11,13 @@ use orchestration_hub::terminal_screen::{TerminalScreen, TerminalSize};
 use orchestration_hub::utf8_chunks::drain_complete_text;
 use proptest::prelude::*;
 
+use crate::shell_support::shell_command;
+
+#[path = "shell_support/mod.rs"]
+mod shell_support;
+
 type TestResult = Result<(), Box<dyn Error>>;
 
-const SHELL: &str = "/bin/sh";
 const OUTPUT_LIMIT: Duration = Duration::from_secs(10);
 const POLL_PAUSE: Duration = Duration::from_millis(20);
 const TERMINAL_SIZE: TerminalSize = TerminalSize {
@@ -23,16 +27,11 @@ const TERMINAL_SIZE: TerminalSize = TerminalSize {
 const TERMINAL_CASES: u32 = 12;
 const LONGEST_UTF8_SEQUENCE: usize = 4;
 
-fn shell_command(script: &str, arguments: &[String]) -> CommandSpecification {
-    let mut shell_arguments =
-        vec!["-c".to_owned(), script.to_owned(), "sh".to_owned()];
-    shell_arguments.extend(arguments.iter().cloned());
-    CommandSpecification {
-        program: SHELL.to_owned(),
-        arguments: shell_arguments,
-        environment: BTreeMap::new(),
-        working_directory: None,
-    }
+fn plain_shell_command(
+    script: &str,
+    arguments: &[String],
+) -> CommandSpecification {
+    shell_command(script, arguments, BTreeMap::new(), None)
 }
 
 fn read_until(
@@ -84,7 +83,7 @@ fn typed_keys_reach_the_program_like_in_a_terminal() -> TestResult {
     let script =
         "printf 'code? '; read answer; printf 'got %s\\n' \"$answer\"";
     let mut terminal = start_interactive_terminal(
-        &shell_command(script, &[]),
+        &plain_shell_command(script, &[]),
         TERMINAL_SIZE,
     )?;
     let mut screen = TerminalScreen::new(TERMINAL_SIZE);
@@ -102,7 +101,7 @@ fn typed_keys_reach_the_program_like_in_a_terminal() -> TestResult {
 #[test]
 fn stopping_ends_a_program_that_waits() -> TestResult {
     let mut terminal = start_interactive_terminal(
-        &shell_command("sleep 30", &[]),
+        &plain_shell_command("sleep 30", &[]),
         TERMINAL_SIZE,
     )?;
 
@@ -117,7 +116,7 @@ fn stopping_ends_a_program_that_waits() -> TestResult {
 #[test]
 fn the_exit_code_is_reported() -> TestResult {
     let mut terminal = start_interactive_terminal(
-        &shell_command("exit 3", &[]),
+        &plain_shell_command("exit 3", &[]),
         TERMINAL_SIZE,
     )?;
 
@@ -131,7 +130,7 @@ fn the_exit_code_is_reported() -> TestResult {
 #[test]
 fn the_program_sees_the_requested_terminal_size() -> TestResult {
     let mut terminal = start_interactive_terminal(
-        &shell_command("stty size", &[]),
+        &plain_shell_command("stty size", &[]),
         TERMINAL_SIZE,
     )?;
 
@@ -163,7 +162,7 @@ proptest! {
         text in "[ -~é✓]{1,200}",
     ) {
         let arguments = std::slice::from_ref(&text);
-        let command = shell_command("printf '%s' \"$1\"", arguments);
+        let command = plain_shell_command("printf '%s' \"$1\"", arguments);
         let started = start_interactive_terminal(&command, TERMINAL_SIZE);
         let Ok(mut terminal) = started else {
             return Err(TestCaseError::fail(format!("{started:?}")));

@@ -14,6 +14,7 @@ import 'package:agent_orchestration/widgets/page_header.dart';
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
 import 'new_workflow_scene.dart';
+import 'support/opened_new_workflow_screens.dart';
 
 void main() {
   testWidgets('test_new_workflow_screen_build_property_never_overflows', (
@@ -75,11 +76,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final AppNavigation navigation = buildNewWorkflowNavigation();
-      await pumpNewWorkflowScreen(
-        tester,
-        random,
-        NewWorkflowScreen(navigation: navigation),
-      );
+      await pumpNewWorkflowScreenFor(tester, random, navigation);
 
       if (random.nextBool()) {
         await tapVisible(tester, find.byType(BackLinkButton));
@@ -138,11 +135,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final AppNavigation navigation = buildNewWorkflowNavigation();
-      await pumpNewWorkflowScreen(
-        tester,
-        random,
-        NewWorkflowScreen(navigation: navigation),
-      );
+      await pumpNewWorkflowScreenFor(tester, random, navigation);
       final int taps = 1 + random.nextInt(3);
 
       for (int tap = 0; tap < taps; tap += 1) {
@@ -162,13 +155,11 @@ void main() {
     final Random random = seededRandom(1220813);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppNavigation navigation = buildNewWorkflowNavigation();
-      final List<AppRoute> routesBefore = navigation.routes;
-      await pumpNewWorkflowScreen(
+      final OpenedNewWorkflowScreen opened = await openNewWorkflowScreen(
         tester,
         random,
-        NewWorkflowScreen(navigation: navigation),
       );
+      final AppNavigation navigation = opened.navigation;
       await tester.enterText(
         findWorkflowDescription(),
         randomDescriptionWhiteSpace(random),
@@ -176,7 +167,7 @@ void main() {
 
       await tapNewWorkflowLabel(tester, draftWorkflowLabel);
 
-      expect(navigation.routes, routesBefore);
+      expect(navigation.routes, opened.routesBefore);
       expect(find.text(blankWorkflowDescriptionProblem), findsOneWidget);
       await tester.enterText(findWorkflowDescription(), 'x');
       await tester.pump();
@@ -190,11 +181,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final AppNavigation navigation = buildNewWorkflowNavigation();
-      await pumpNewWorkflowScreen(
-        tester,
-        random,
-        NewWorkflowScreen(navigation: navigation),
-      );
+      await pumpNewWorkflowScreenFor(tester, random, navigation);
       final String words = 'Ship ${randomWordPhrase(random)} $i';
       final String leading = randomDescriptionWhiteSpace(random);
       final String trailing = randomDescriptionWhiteSpace(random);
@@ -219,11 +206,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final AppNavigation navigation = buildNewWorkflowNavigation();
-      await pumpNewWorkflowScreen(
-        tester,
-        random,
-        NewWorkflowScreen(navigation: navigation),
-      );
+      await pumpNewWorkflowScreenFor(tester, random, navigation);
       await tester.enterText(findWorkflowDescription(), 'Draft it $i');
 
       await tapNewWorkflowLabel(tester, draftWorkflowLabel);

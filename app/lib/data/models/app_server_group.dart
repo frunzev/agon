@@ -1,8 +1,31 @@
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/wire_named.dart';
 
-enum ServerStanding { active, backup }
+enum ServerStanding implements WireNamed {
+  active('active'),
+  backup('backup');
 
-enum ThisDeviceStanding { active, backup, none }
+  ServerStanding(this.wireName);
+
+  @override
+  final String wireName;
+
+  static ServerStanding decode(Object? json) => decodeWireName(values, json);
+}
+
+enum ThisDeviceStanding implements WireNamed {
+  active('active'),
+  backup('backup'),
+  none('none');
+
+  ThisDeviceStanding(this.wireName);
+
+  @override
+  final String wireName;
+
+  static ThisDeviceStanding decode(Object? json) =>
+      decodeWireName(values, json);
+}
 
 final class BackupCopy {
   const BackupCopy({required this.changesBehind, required this.verifiedAt});

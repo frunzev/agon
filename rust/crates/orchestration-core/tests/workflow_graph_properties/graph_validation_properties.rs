@@ -85,6 +85,32 @@ fn outcome_for(position: usize) -> String {
     format!("outcome {position}")
 }
 
+type Verdict = Result<(), WorkflowProblem>;
+
+fn validate_with_an_extra_agent(
+    agent_count: u128,
+    extra_agent: WorkflowAgent,
+) -> Verdict {
+    let mut agents = routing_workflow(agent_count, Vec::new()).agents;
+    agents.push(extra_agent);
+    let workflow = workflow_from_parts(agents, Vec::new());
+    validate_workflow(&workflow)
+}
+
+fn repeated_id_problem(repeated: u128) -> Verdict {
+    Err(WorkflowProblem::DuplicateAgentId {
+        agent_id: agent_identifier(repeated),
+    })
+}
+
+fn validate_drawn_graph(
+    agent_count: u128,
+    connections: Vec<AgentConnection>,
+) -> Verdict {
+    let workflow = routing_workflow(agent_count, connections);
+    validate_workflow(&workflow)
+}
+
 fn agent_named(number: u128, name: &str) -> WorkflowAgent {
     WorkflowAgent {
         name: name.to_owned(),
@@ -99,18 +125,11 @@ proptest! {
         repeated in 0..LARGEST_AGENT_COUNT,
     ) {
         let repeated = repeated % agent_count;
-        let mut agents = routing_workflow(agent_count, Vec::new()).agents;
-        agents.push(agent_named(repeated, "a copy with its own name"));
+        let copy = agent_named(repeated, "a copy with its own name");
 
-        let workflow = workflow_from_parts(agents, Vec::new());
-        let verdict = validate_workflow(&workflow);
+        let verdict = validate_with_an_extra_agent(agent_count, copy);
 
-        prop_assert_eq!(
-            verdict,
-            Err(WorkflowProblem::DuplicateAgentId {
-                agent_id: agent_identifier(repeated),
-            })
-        );
+        prop_assert_eq!(verdict, repeated_id_problem(repeated));
     }
 
     #[test]
@@ -143,18 +162,11 @@ proptest! {
         repeated in 0..LARGEST_AGENT_COUNT,
     ) {
         let repeated = repeated % agent_count;
-        let mut agents = routing_workflow(agent_count, Vec::new()).agents;
-        agents.push(routing_agent(repeated, StepKind::Agent));
+        let full_copy = routing_agent(repeated, StepKind::Agent);
 
-        let workflow = workflow_from_parts(agents, Vec::new());
-        let verdict = validate_workflow(&workflow);
+        let verdict = validate_with_an_extra_agent(agent_count, full_copy);
 
-        prop_assert_eq!(
-            verdict,
-            Err(WorkflowProblem::DuplicateAgentId {
-                agent_id: agent_identifier(repeated),
-            })
-        );
+        prop_assert_eq!(verdict, repeated_id_problem(repeated));
     }
 
     #[test]
@@ -228,14 +240,13 @@ proptest! {
         for (from, to) in &edges {
             connections.push(connect(*from, *to, None, None));
         }
-        let workflow = routing_workflow(agent_count, connections);
 
-        let is_cycle =
-            validate_workflow(&workflow) == Err(WorkflowProblem::Cycle);
+        let verdict = validate_drawn_graph(agent_count, connections);
 
+        let is_cycle = verdict == Err(WorkflowProblem::Cycle);
         let expected = has_cycle_by_depth_search(agent_count, &edges);
         prop_assert_eq!(is_cycle, expected);
-        prop_assert_eq!(validate_workflow(&workflow).is_ok(), !is_cycle);
+        prop_assert_eq!(verdict.is_ok(), !is_cycle);
     }
 
     #[test]
@@ -247,10 +258,9 @@ proptest! {
             let outcome = outcome_for(position);
             connections.push(connect(*from, *to, Some(&outcome), None));
         }
-        let workflow = routing_workflow(agent_count, connections);
 
-        let is_cycle =
-            validate_workflow(&workflow) == Err(WorkflowProblem::Cycle);
+        let is_cycle = validate_drawn_graph(agent_count, connections)
+            == Err(WorkflowProblem::Cycle);
 
         let expected = has_cycle_by_depth_search(agent_count, &edges);
         prop_assert_eq!(is_cycle, expected);

@@ -18,6 +18,7 @@ import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/startup/forgotten_device_problem.dart';
 
 import '../support/random_inputs.dart';
+import 'node/support/peer_relay_choices.dart';
 import 'support/host_node_files.dart';
 
 const String _noAccountMessage = 'this device has no account yet';
@@ -76,7 +77,7 @@ void main() {
         configuration: NodeStartConfiguration(
           dataDirectory: '${workingDirectory.path}/node',
           identityStore: const FileIdentityStore(),
-          peerRelay: PeerRelayChoice.disabled,
+          peerRelay: const DisabledPeerRelay(),
           runner: const NoRunner(),
         ),
       );

@@ -9,14 +9,12 @@ import 'package:agent_orchestration/screens/projects.dart';
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
 import 'project_repositories_editor_inputs.dart';
+import 'project_repositories_editor_subjects.dart';
 
 const List<String> _folderNames = <String>['billing', 'site-2', 'a b', 'é'];
 
 EditorUnderTest _buildPlannedEditor(Random random, String parent) {
-  final EditorUnderTest subject = buildEditorUnderTest(
-    initialRepositories: randomInitialDrafts(random),
-    folderPicker: null,
-  );
+  final EditorUnderTest subject = buildRandomEditorWithoutPicker(random);
   subject.editor.planNewFolder(parent);
   return subject;
 }
@@ -26,10 +24,7 @@ void main() {
     final Random random = seededRandom(1050401);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final EditorUnderTest subject = buildEditorUnderTest(
-        initialRepositories: randomInitialDrafts(random),
-        folderPicker: null,
-      );
+      final EditorUnderTest subject = buildRandomEditorWithoutPicker(random);
       final List<String> before = subject.listAddresses();
 
       final bool isReady = await subject.editor.createNewFolder(
@@ -115,10 +110,7 @@ void main() {
     final Random random = seededRandom(1050405);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final EditorUnderTest subject = buildEditorUnderTest(
-        initialRepositories: randomInitialDrafts(random),
-        folderPicker: null,
-      );
+      final EditorUnderTest subject = buildRandomEditorWithoutPicker(random);
       String? expected;
       for (int step = 0; step < random.nextInt(6); step += 1) {
         if (random.nextBool()) {
@@ -163,10 +155,7 @@ void main() {
     final Random random = seededRandom(1050408);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final EditorUnderTest subject = buildEditorUnderTest(
-        initialRepositories: randomInitialDrafts(random),
-        folderPicker: null,
-      );
+      final EditorUnderTest subject = buildRandomEditorWithoutPicker(random);
       final int calls = 1 + random.nextInt(4);
 
       for (int call = 0; call < calls; call += 1) {

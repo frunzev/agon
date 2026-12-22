@@ -56,7 +56,6 @@ typedef PairingPage = ({
 PairingSession buildLiveSession({required String? problem}) {
   return PairingSession(
     code: galleryPairingSession.code,
-    createdAt: galleryNow,
     expiresAt: galleryNow.add(pairingLifetime),
     rendezvousProblem: problem,
   );

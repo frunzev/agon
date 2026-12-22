@@ -19,6 +19,7 @@ import '../support/form_finders.dart';
 import '../support/random_inputs.dart';
 import '../support/server_group_repositories.dart';
 import '../support/workspace_device_finders.dart';
+import 'support/devices_section_pumps.dart';
 
 const String _serverDownNotice =
     'Runners on this network still work. Runs for gpu-box wait until the '
@@ -28,25 +29,12 @@ Finder _findAcmeDevice(String deviceName) {
   return findWorkspaceDevice(workspaceName: 'acme', deviceName: deviceName);
 }
 
-Future<AppNavigation> _pumpDevices(
-  WidgetTester tester, {
-  required Size size,
-  required AppDependencies dependencies,
-}) {
-  return pumpApp(
-    tester,
-    size: size,
-    route: const SectionRoute(AppSection.devices),
-    dependencies: dependencies,
-  );
-}
-
 void main() {
   for (final Size size in <Size>[phoneSize, desktopSize]) {
     testWidgets('devices show runner info at ${size.width}', (
       WidgetTester tester,
     ) async {
-      await _pumpDevices(
+      await pumpDevicesSection(
         tester,
         size: size,
         dependencies: buildGalleryDependencies(),
@@ -82,7 +70,7 @@ void main() {
   testWidgets('the server-down devices page matches the gallery', (
     WidgetTester tester,
   ) async {
-    await _pumpDevices(
+    await pumpDevicesSection(
       tester,
       size: desktopSize,
       dependencies: buildDependenciesWithServerDown(),
@@ -111,7 +99,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final AppDependencies dependencies = buildGalleryDependencies();
-    final AppNavigation navigation = await _pumpDevices(
+    final AppNavigation navigation = await pumpDevicesSection(
       tester,
       size: desktopSize,
       dependencies: dependencies,
@@ -161,7 +149,7 @@ void main() {
   testWidgets('the runner back link returns to devices', (
     WidgetTester tester,
   ) async {
-    final AppNavigation navigation = await _pumpDevices(
+    final AppNavigation navigation = await pumpDevicesSection(
       tester,
       size: desktopSize,
       dependencies: buildGalleryDependencies(),
@@ -182,7 +170,7 @@ void main() {
   testWidgets('rows of devices that run nothing open nothing', (
     WidgetTester tester,
   ) async {
-    final AppNavigation navigation = await _pumpDevices(
+    final AppNavigation navigation = await pumpDevicesSection(
       tester,
       size: desktopSize,
       dependencies: buildGalleryDependencies(),
@@ -203,7 +191,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final Runner runner = pickOne(random, runners);
-      final AppNavigation navigation = await _pumpDevices(
+      final AppNavigation navigation = await pumpDevicesSection(
         tester,
         size: pickOne(random, <Size>[phoneSize, desktopSize]),
         dependencies: dependencies,

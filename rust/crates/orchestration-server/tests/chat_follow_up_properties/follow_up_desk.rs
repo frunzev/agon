@@ -1,11 +1,9 @@
 use axum::http::StatusCode;
-use orchestration_api::routes::TASKS;
 use orchestration_api::work::{RunEvent, SendChatMessageRequest, TaskStart};
 use orchestration_core::device::{DeviceRole, RunnerTarget};
 use orchestration_core::identifiers::TaskId;
-use orchestration_core::run::{Run, RunFailure, RunStatus, StepStatus};
-use orchestration_core::run_lifecycle::is_run_finished;
-use orchestration_core::task::{Task, TaskStatus};
+use orchestration_core::run::{Run, RunFailure, StepStatus};
+use orchestration_core::task::Task;
 use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
@@ -16,6 +14,8 @@ use crate::fixtures::{
 };
 use crate::follow_up_fixtures::{RunEnding, person_message};
 use crate::run_fixtures::{claim_by, post_events, run_path};
+use crate::run_requests::{list_task_runs, read_saved_task, retry_run};
+pub use crate::run_status_summary::{count_active_runs, status_shown_for};
 use crate::test_client::{TestResponse, TestServer};
 
 const RUNNER_SEED: u8 = 150;
@@ -39,26 +39,6 @@ pub fn run_endings_strategy() -> impl Strategy<Value = Vec<RunEnding>> {
         Just(RunEnding::Cancelled),
     ];
     proptest::collection::vec(ending, FEWEST_RUNS..=MOST_RUNS)
-}
-
-pub fn status_shown_for(run_status: RunStatus) -> TaskStatus {
-    match run_status {
-        RunStatus::Queued | RunStatus::Running => TaskStatus::Running,
-        RunStatus::WaitingForApproval => TaskStatus::WaitingForApproval,
-        RunStatus::Failed => TaskStatus::Failed,
-        RunStatus::Cancelled => TaskStatus::ToDo,
-        RunStatus::Done => TaskStatus::Done,
-    }
-}
-
-pub fn count_active_runs(runs: &[Run]) -> usize {
-    let mut active_count = 0;
-    for run in runs {
-        if !is_run_finished(run.status) {
-            active_count += 1;
-        }
-    }
-    active_count
 }
 
 pub fn find_latest_run(runs: &[Run]) -> Option<&Run> {
@@ -169,8 +149,7 @@ impl FollowUpDesk {
     }
 
     pub async fn retry(&self, run: &Run) -> TestResponse {
-        let path = format!("{}/retry", run_path(run));
-        self.test.post_empty(&self.account.owner, &path).await
+        retry_run(&self.test, &self.account, run).await
     }
 
     pub async fn read_run(&self, run: &Run) -> Run {
@@ -180,19 +159,10 @@ impl FollowUpDesk {
     }
 
     pub async fn list_runs(&self) -> Vec<Run> {
-        let path = format!("/tasks/{}/runs", self.task_id.0);
-        let response = self.test.get(&self.account.owner, &path).await;
-        let mut runs: Vec<Run> = response.json();
-        runs.sort_by_key(|run| run.number);
-        runs
+        list_task_runs(&self.test, &self.account, self.task_id).await
     }
 
     pub async fn read_task(&self) -> Task {
-        let tasks: Vec<Task> =
-            self.test.get(&self.account.owner, TASKS).await.json();
-        tasks
-            .into_iter()
-            .find(|task| task.id == self.task_id)
-            .expect("the desk task stays saved")
+        read_saved_task(&self.test, &self.account, self.task_id).await
     }
 }

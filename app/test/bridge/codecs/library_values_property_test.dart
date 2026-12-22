@@ -7,6 +7,7 @@ import 'package:agent_orchestration/bridge/codecs/library_values.dart';
 import 'package:agent_orchestration/bridge/codecs/skill_change_values.dart';
 
 import '../../support/random_inputs.dart';
+import '../../support/skill_histories.dart';
 import '../support/node_json_primitives.dart';
 import '../support/node_wire_names.dart';
 import '../support/random_catalog_json.dart';
@@ -34,21 +35,7 @@ List<SkillChange> _randomHistory(Random random) {
     random,
     randomSkillChangeJson,
   );
-  return List<SkillChange>.of(decodeList(historyJson, SkillChange.fromJson));
-}
-
-Skill _skillWithHistory(Skill skill, List<SkillChange> history) {
-  return Skill(
-    id: skill.id,
-    name: skill.name,
-    summary: skill.summary,
-    instructions: skill.instructions,
-    scope: skill.scope,
-    usage: skill.usage,
-    source: skill.source,
-    improvement: skill.improvement,
-    history: history,
-  );
+  return List<SkillChange>.of(decodeList(historyJson, decodeSkillChange));
 }
 
 void _testChoiceFamily(_LibraryChoiceFamily family, int seed) {
@@ -110,10 +97,10 @@ void main() {
     final Random random = seededRandom(5231);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Skill skill = Skill.fromJson(randomSkillJson(random));
+      final Skill skill = decodeSkill(randomSkillJson(random));
       final List<SkillChange> extraHistory = _randomHistory(random);
 
-      final Skill rebuilt = _skillWithHistory(skill, _randomHistory(random));
+      final Skill rebuilt = replaceSkillHistory(skill, _randomHistory(random));
 
       expect(
         () => rebuilt.history.addAll(extraHistory),
@@ -127,11 +114,11 @@ void main() {
     final Random random = seededRandom(5232);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Skill skill = Skill.fromJson(randomSkillJson(random));
+      final Skill skill = decodeSkill(randomSkillJson(random));
       final List<SkillChange> history = _randomHistory(random);
       final List<SkillChange> snapshot = List<SkillChange>.of(history);
 
-      final Skill rebuilt = _skillWithHistory(skill, history);
+      final Skill rebuilt = replaceSkillHistory(skill, history);
       history.addAll(_randomHistory(random));
       history.removeRange(0, snapshot.length ~/ 2);
 
@@ -143,10 +130,10 @@ void main() {
     final Random random = seededRandom(5233);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Skill skill = Skill.fromJson(randomSkillJson(random));
+      final Skill skill = decodeSkill(randomSkillJson(random));
       final List<SkillChange> history = _randomHistory(random);
 
-      final Skill rebuilt = _skillWithHistory(skill, history);
+      final Skill rebuilt = replaceSkillHistory(skill, history);
 
       expect(rebuilt.history.length, history.length);
       for (int j = 0; j < history.length; j += 1) {

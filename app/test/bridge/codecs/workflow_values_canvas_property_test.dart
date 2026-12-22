@@ -51,9 +51,10 @@ void main() {
       final num horizontal = _randomWireNumber(random);
       final num vertical = _randomWireNumber(random);
 
-      final CanvasPosition position = CanvasPosition.fromJson(
-        <String, Object?>{'horizontal': horizontal, 'vertical': vertical},
-      );
+      final CanvasPosition position = decodeCanvasPosition(<String, Object?>{
+        'horizontal': horizontal,
+        'vertical': vertical,
+      });
 
       expect(position.horizontal, horizontal.toDouble());
       expect(position.vertical, vertical.toDouble());
@@ -75,7 +76,7 @@ void main() {
         replacement,
       );
 
-      expect(() => CanvasPosition.fromJson(brokenJson), throwsFormatException);
+      expect(() => decodeCanvasPosition(brokenJson), throwsFormatException);
     }
   });
 
@@ -89,10 +90,7 @@ void main() {
         field,
       );
 
-      expect(
-        () => CanvasPosition.fromJson(shortenedJson),
-        throwsFormatException,
-      );
+      expect(() => decodeCanvasPosition(shortenedJson), throwsFormatException);
     }
   });
 
@@ -103,9 +101,12 @@ void main() {
       final JsonObject wireJson = randomCanvasPositionJson(random);
       final JsonObject widenedJson = addUnknownWireFields(random, wireJson);
 
-      final CanvasPosition position = CanvasPosition.fromJson(widenedJson);
+      final CanvasPosition position = decodeCanvasPosition(widenedJson);
 
-      expect(reencodeAsJsonText(position), equals(wireJson));
+      expect(
+        rereadThroughWire(encodeCanvasPosition(position)),
+        equals(wireJson),
+      );
     }
   });
 
@@ -119,8 +120,8 @@ void main() {
         vertical: _randomFiniteCoordinate(random),
       );
 
-      final CanvasPosition decodedAgain = CanvasPosition.fromJson(
-        reencodeAsJsonText(position),
+      final CanvasPosition decodedAgain = decodeCanvasPosition(
+        rereadThroughWire(encodeCanvasPosition(position)),
       );
 
       expect(decodedAgain.horizontal, position.horizontal);
@@ -140,7 +141,7 @@ void main() {
         vertical: vertical,
       );
 
-      final JsonObject positionJson = position.toJson();
+      final JsonObject positionJson = encodeCanvasPosition(position);
 
       expect(positionJson.keys, unorderedEquals(_coordinateFields));
       expect(positionJson['horizontal'], horizontal);
@@ -162,8 +163,8 @@ void main() {
         vertical: position.horizontal,
       );
 
-      final JsonObject positionJson = position.toJson();
-      final JsonObject mirroredJson = mirrored.toJson();
+      final JsonObject positionJson = encodeCanvasPosition(position);
+      final JsonObject mirroredJson = encodeCanvasPosition(mirrored);
 
       expect(positionJson['horizontal'], mirroredJson['vertical']);
       expect(positionJson['vertical'], mirroredJson['horizontal']);

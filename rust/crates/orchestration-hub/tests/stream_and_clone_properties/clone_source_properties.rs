@@ -1,11 +1,12 @@
 use orchestration_core::identifiers::DeviceId;
-use orchestration_core::local_folders::{LocalFolder, render_local_address};
 use orchestration_core::repository_address::parse_repository_address;
 use orchestration_hub::clone_source::{
     ADDRESS_PLACEHOLDER, CloneSource, CloneSourceProblem,
     STANDARD_CLONE_TEMPLATE,
 };
 use proptest::prelude::*;
+
+use crate::stream_and_clone_properties::local_address::local_address;
 
 fn any_canonical_address() -> impl Strategy<Value = String> {
     "[a-z][a-z0-9-]{0,7}\\.[a-z]{2,4}/[a-zA-Z0-9_-]{1,10}/[a-zA-Z0-9_.-]{1,12}"
@@ -33,18 +34,6 @@ fn any_template() -> impl Strategy<Value = String> {
 
 fn any_text() -> impl Strategy<Value = String> {
     prop_oneof![any::<String>(), "[a-z{}\n\t\" ]{0,20}"]
-}
-
-fn local_address(
-    device_id: &DeviceId,
-    path: &str,
-) -> Result<String, TestCaseError> {
-    let folder = LocalFolder {
-        device_id: device_id.clone(),
-        path: path.to_owned(),
-    };
-    render_local_address(&folder)
-        .map_err(|problem| TestCaseError::fail(problem.to_string()))
 }
 
 fn source_from(template: &str) -> Result<CloneSource, TestCaseError> {

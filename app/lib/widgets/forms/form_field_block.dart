@@ -10,15 +10,19 @@ class FormFieldBlock extends StatelessWidget {
     required this.children,
     super.key,
     this.hint,
+    this.labelAction,
   });
 
   final String label;
   final List<Widget> children;
   final String? hint;
+  final Widget? labelAction;
 
   @override
   Widget build(BuildContext context) {
     final String? hintText = hint;
+    final Widget? action = labelAction;
+    final Widget labelText = Text(label, style: AppTextStyles.bodyBold);
 
     return Semantics(
       label: label,
@@ -26,7 +30,16 @@ class FormFieldBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: spaceVertically(<Widget>[
-          Text(label, style: AppTextStyles.bodyBold),
+          if (action == null) labelText,
+          if (action != null)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              spacing: AppSpacing.space3,
+              children: <Widget>[
+                Flexible(child: labelText),
+                Flexible(child: action),
+              ],
+            ),
           ...children,
           if (hintText != null)
             Text(hintText, style: AppTextStyles.smallMuted),

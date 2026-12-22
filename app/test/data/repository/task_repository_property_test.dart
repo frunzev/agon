@@ -100,6 +100,20 @@ Future<void> _expectEveryListedRunIsFound(
   }
 }
 
+Future<void> _expectKeyNotFoundEverywhere(
+  TaskContractWorld world,
+  _KeyLookup find,
+  String key,
+) async {
+  for (final ContractTaskImplementation implementation
+      in world.implementations) {
+    final Object? failure = await findStepFailure(
+      () => find(implementation, key),
+    );
+    expect(failure, isA<RecordNotFound>(), reason: implementation.name);
+  }
+}
+
 Future<void> _expectMissingNotFound(int seed, _KeyLookup find) async {
   final Random random = seededRandom(seed);
   for (int i = 0; i < contractSequenceIterations; i += 1) {
@@ -107,13 +121,7 @@ Future<void> _expectMissingNotFound(int seed, _KeyLookup find) async {
       random,
     );
     final String key = missingWorkKey(random);
-    for (final ContractTaskImplementation implementation
-        in world.implementations) {
-      final Object? failure = await findStepFailure(
-        () => find(implementation, key),
-      );
-      expect(failure, isA<RecordNotFound>(), reason: implementation.name);
-    }
+    await _expectKeyNotFoundEverywhere(world, find, key);
     closeTaskContractWorld(world);
   }
 }
@@ -178,13 +186,7 @@ Future<void> _expectDeletedIdleTaskForgotten(
     expect(isTaskStepRefused(outcomes), isFalse);
     deletedCount += 1;
     for (final String key in lookedUp) {
-      for (final ContractTaskImplementation implementation
-          in world.implementations) {
-        final Object? failure = await findStepFailure(
-          () => find(implementation, key),
-        );
-        expect(failure, isA<RecordNotFound>(), reason: implementation.name);
-      }
+      await _expectKeyNotFoundEverywhere(world, find, key);
     }
     closeTaskContractWorld(world);
   }

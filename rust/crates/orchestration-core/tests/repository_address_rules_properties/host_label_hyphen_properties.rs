@@ -3,6 +3,7 @@ use orchestration_core::repository_address::{
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
+use proptest::sample::Index;
 
 use crate::repository_and_run_properties::address_strategies::{
     host_label, path_part,
@@ -17,6 +18,52 @@ fn invalid_host(host: &str) -> Result<String, AddressProblem> {
     Err(AddressProblem::InvalidHost {
         host: host.to_owned(),
     })
+}
+
+#[derive(Clone, Debug)]
+struct HostWithHyphens {
+    labels: Vec<String>,
+    position: usize,
+    hyphens: String,
+}
+
+type HostWithHyphensParts = (Vec<String>, Index, usize);
+
+fn assemble_host_with_hyphens(parts: HostWithHyphensParts) -> HostWithHyphens {
+    let (labels, tainted_position, hyphen_count) = parts;
+    let position = tainted_position.index(labels.len());
+    HostWithHyphens {
+        labels,
+        position,
+        hyphens: HYPHEN.repeat(hyphen_count),
+    }
+}
+
+fn host_with_hyphens() -> impl Strategy<Value = HostWithHyphens> {
+    (
+        vec(host_label(), 2..MAXIMUM_LABELS),
+        any::<Index>(),
+        1..=MAXIMUM_EDGE_HYPHENS,
+    )
+        .prop_map(assemble_host_with_hyphens)
+}
+
+fn join_with_tainted_label(
+    host: &HostWithHyphens,
+    tainted_label: String,
+) -> String {
+    let mut tainted_labels = host.labels.clone();
+    tainted_labels[host.position] = tainted_label;
+    tainted_labels.join(".")
+}
+
+fn parse_at_host(
+    host: &str,
+    owner: &str,
+    repository: &str,
+) -> Result<String, AddressProblem> {
+    let address = format!("{host}/{owner}/{repository}");
+    parse_repository_address(&address)
 }
 
 fn follows_dns_label_rule(label: &str) -> bool {
@@ -35,40 +82,30 @@ fn follows_dns_label_rule(label: &str) -> bool {
 proptest! {
     #[test]
     fn test_is_host_label_property_refuses_a_leading_hyphen(
-        labels in vec(host_label(), 2..MAXIMUM_LABELS),
-        tainted_position in any::<prop::sample::Index>(),
-        hyphen_count in 1..=MAXIMUM_EDGE_HYPHENS,
+        host in host_with_hyphens(),
         owner in path_part(),
         repository in path_part(),
     ) {
-        let position = tainted_position.index(labels.len());
-        let hyphens = HYPHEN.repeat(hyphen_count);
-        let mut tainted_labels = labels.clone();
-        tainted_labels[position] = format!("{hyphens}{}", labels[position]);
-        let tainted_host = tainted_labels.join(".");
-        let address = format!("{tainted_host}/{owner}/{repository}");
+        let label = &host.labels[host.position];
+        let tainted_label = format!("{}{label}", host.hyphens);
+        let tainted_host = join_with_tainted_label(&host, tainted_label);
 
-        let parsed = parse_repository_address(&address);
+        let parsed = parse_at_host(&tainted_host, &owner, &repository);
 
         prop_assert_eq!(parsed, invalid_host(&tainted_host));
     }
 
     #[test]
     fn test_is_host_label_property_refuses_a_trailing_hyphen(
-        labels in vec(host_label(), 2..MAXIMUM_LABELS),
-        tainted_position in any::<prop::sample::Index>(),
-        hyphen_count in 1..=MAXIMUM_EDGE_HYPHENS,
+        host in host_with_hyphens(),
         owner in path_part(),
         repository in path_part(),
     ) {
-        let position = tainted_position.index(labels.len());
-        let hyphens = HYPHEN.repeat(hyphen_count);
-        let mut tainted_labels = labels.clone();
-        tainted_labels[position] = format!("{}{hyphens}", labels[position]);
-        let tainted_host = tainted_labels.join(".");
-        let address = format!("{tainted_host}/{owner}/{repository}");
+        let label = &host.labels[host.position];
+        let tainted_label = format!("{label}{}", host.hyphens);
+        let tainted_host = join_with_tainted_label(&host, tainted_label);
 
-        let parsed = parse_repository_address(&address);
+        let parsed = parse_at_host(&tainted_host, &owner, &repository);
 
         prop_assert_eq!(parsed, invalid_host(&tainted_host));
     }

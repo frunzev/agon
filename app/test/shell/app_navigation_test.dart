@@ -26,6 +26,23 @@ List<AppRoute> sampleRoutes(Random random) {
   ];
 }
 
+typedef _RoutePages = ({List<AppRoute> routes, List<Page<Object?>> pages});
+
+_RoutePages _buildRandomTaskRunPages(Random random) {
+  final List<AppRoute> routes = <AppRoute>[
+    const SectionRoute(AppSection.tasks),
+    for (int index = 0; index < random.nextInt(4); index += 1)
+      const TaskRunRoute(GalleryRunIds.release42),
+  ];
+  final List<Page<Object?>> pages = buildRoutePages(
+    routes: routes,
+    dependencies: buildGalleryDependencies(),
+    navigation: AppNavigation(initialRoute: routes.first),
+    runWindowOpener: null,
+  );
+  return (routes: routes, pages: pages);
+}
+
 void main() {
   test('test_open_route_property_stack_grows_and_top_is_newest', () {
     final Random random = seededRandom(3001);
@@ -155,20 +172,13 @@ void main() {
     final Random random = seededRandom(3008);
 
     for (int i = 0; i < propertyIterations ~/ 10; i += 1) {
-      final List<AppRoute> routes = <AppRoute>[
-        const SectionRoute(AppSection.tasks),
-        for (int index = 0; index < random.nextInt(4); index += 1)
-          const TaskRunRoute(GalleryRunIds.release42),
-      ];
-      final pages = buildRoutePages(
-        routes: routes,
-        dependencies: buildGalleryDependencies(),
-        navigation: AppNavigation(initialRoute: routes.first),
-        runWindowOpener: null,
-      );
+      final _RoutePages built = _buildRandomTaskRunPages(random);
+      final Set<LocalKey?> keys = <LocalKey?>{
+        for (final Page<Object?> page in built.pages) page.key,
+      };
 
-      expect(pages.length, routes.length);
-      expect(pages.map((page) => page.key).toSet().length, routes.length);
+      expect(built.pages.length, built.routes.length);
+      expect(keys.length, built.routes.length);
     }
   });
 
@@ -180,17 +190,8 @@ void main() {
       final BuildContext context = tester.element(find.byType(SizedBox));
 
       for (int i = 0; i < propertyIterations ~/ 10; i += 1) {
-        final List<AppRoute> routes = <AppRoute>[
-          const SectionRoute(AppSection.tasks),
-          for (int index = 0; index < random.nextInt(4); index += 1)
-            const TaskRunRoute(GalleryRunIds.release42),
-        ];
-        final List<Page<Object?>> pages = buildRoutePages(
-          routes: routes,
-          dependencies: buildGalleryDependencies(),
-          navigation: AppNavigation(initialRoute: routes.first),
-          runWindowOpener: null,
-        );
+        final List<Page<Object?>> pages = _buildRandomTaskRunPages(random)
+            .pages;
 
         for (final Page<Object?> page in pages) {
           final Route<Object?> route = page.createRoute(context);

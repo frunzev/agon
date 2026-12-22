@@ -39,8 +39,6 @@ final class LiveWatchNode implements NodeTransport {
   int largestPollsInFlightForOneRun = 0;
   bool isHoldingPolls = false;
 
-  int get heldPollCount => _heldPolls.length;
-
   void releaseHeldPolls() {
     isHoldingPolls = false;
     for (final Completer<void> held in _heldPolls) {

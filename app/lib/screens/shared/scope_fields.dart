@@ -3,20 +3,17 @@ import 'package:flutter/widgets.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
-import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/rules/scope_rules.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/screens/shared/scope_selection.dart';
+import 'package:agent_orchestration/screens/shared/workspace_scope_field.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 import 'package:agent_orchestration/widgets/forms/tag_input_field.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 
-const String _allWorkspacesHint = 'All workspaces unless you add some.';
 const String _allProjectsHint =
     'All projects unless you add some, from the workspaces above.';
-const String _noWorkspaceLeftHint =
-    'Nowhere: its workspaces are gone. It stays off until you add one.';
 const String _noProjectLeftHint =
     'Nowhere: its projects are gone. It stays off until you add one.';
 
@@ -39,9 +36,6 @@ class ScopeFields extends StatelessWidget {
     );
     final Scope knownScope = catalog.keepKnownPlaces(selection.toScope());
     final ScopeSelection shownSelection = ScopeSelection.fromScope(knownScope);
-    final String workspacesHint = listsNoWorkspace(knownScope.workspaces)
-        ? _noWorkspaceLeftHint
-        : _allWorkspacesHint;
     final String projectsHint = listsNoProject(knownScope.projects)
         ? _noProjectLeftHint
         : _allProjectsHint;
@@ -49,25 +43,10 @@ class ScopeFields extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: spaceVertically(<Widget>[
-        FormFieldBlock(
-          label: 'Workspaces',
-          hint: workspacesHint,
-          children: <Widget>[
-            TagInputField(
-              tags: <String>[
-                for (final WorkspaceId workspaceId
-                    in shownSelection.workspaceIds)
-                  catalog.nameOfWorkspace(workspaceId),
-              ],
-              suggestions: <String>[
-                for (final Workspace workspace in catalog.workspaces)
-                  workspace.name,
-              ],
-              placeholder: 'Add a workspace',
-              onTagAdded: _addWorkspace,
-              onTagRemoved: _removeWorkspace,
-            ),
-          ],
+        WorkspaceScopeField(
+          catalog: catalog,
+          selection: selection,
+          onChanged: onChanged,
         ),
         FormFieldBlock(
           label: 'Projects',
@@ -89,18 +68,6 @@ class ScopeFields extends StatelessWidget {
         ),
       ], AppSpacing.space5),
     );
-  }
-
-  void _addWorkspace(String workspaceName) {
-    final WorkspaceId workspaceId = catalog.findWorkspaceId(workspaceName);
-
-    onChanged(selection.withWorkspace(workspaceId, catalog));
-  }
-
-  void _removeWorkspace(String workspaceName) {
-    final WorkspaceId workspaceId = catalog.findWorkspaceId(workspaceName);
-
-    onChanged(selection.withoutWorkspace(workspaceId, catalog));
   }
 
   void _addProject(String projectName) {

@@ -2,10 +2,8 @@ import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
-import 'package:agent_orchestration/bridge/commands/runner_commands.dart'
-    as node;
+import 'package:agent_orchestration/bridge/commands/runner_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
-import 'package:agent_orchestration/bridge/node/runner_settings.dart' as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
@@ -81,10 +79,7 @@ final class NodeBackedRunnerRepository extends ChangeNotifier
   @override
   Future<Runner> pauseRunner(DeviceId deviceId) async {
     findRunner(deviceId);
-    await executeNodeCommand(
-      _channel,
-      node.PauseRunnerCommand(deviceId: deviceId),
-    );
+    await executeNodeCommand(_channel, PauseRunnerCommand(deviceId: deviceId));
     await load();
     return findRunner(deviceId);
   }
@@ -94,7 +89,7 @@ final class NodeBackedRunnerRepository extends ChangeNotifier
     findRunner(deviceId);
     await executeNodeCommand(
       _channel,
-      node.ResumeRunnerCommand(deviceId: deviceId),
+      ResumeRunnerCommand(deviceId: deviceId),
     );
     await load();
     return findRunner(deviceId);
@@ -102,12 +97,9 @@ final class NodeBackedRunnerRepository extends ChangeNotifier
 
   @override
   Future<void> chooseAgentOffers(List<AgentPlace> offers) async {
-    final List<node.AgentPlace> wireOffers = <node.AgentPlace>[
-      for (final AgentPlace offer in offers) mapAgentPlaceToNode(offer),
-    ];
     await executeNodeCommand(
       _channel,
-      node.ChooseAgentOffersCommand(offers: wireOffers),
+      ChooseAgentOffersCommand(offers: offers),
     );
     await load();
   }
@@ -132,7 +124,7 @@ final class NodeBackedRunnerRepository extends ChangeNotifier
 
     return await executeNodeCommand(
       _channel,
-      node.ListRunnersCommand(workspaceId: workspaceId),
+      ListRunnersCommand(workspaceId: workspaceId),
     );
   }
 }
@@ -143,8 +135,7 @@ List<Runner> _mapRunners(node.RunnersView? view) {
   }
 
   final List<Runner> runners = <Runner>[
-    for (final node.RunnerView runnerView in view.runners)
-      mapRunnerFromNode(runnerView.runner),
+    for (final node.RunnerView runnerView in view.runners) runnerView.runner,
   ];
   return List<Runner>.unmodifiable(runners);
 }

@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -8,7 +7,6 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import '../../../support/random_inputs.dart';
 import 'notification_counter.dart';
 
-const DeviceId approvalTestDevice = DeviceId('this-device');
 const String _identifierPrefix = 'approval-';
 const int _largestApprovalCount = 6;
 const int _longestSequence = 8;
@@ -17,14 +15,11 @@ const int _listedIdentifierSpan = 1 << 32;
 typedef CountedApprovals = ({
   FakeApprovalRepository repository,
   NotificationCounter notifications,
-  DateTime moment,
 });
 
 SignedDecision randomSignedDecision(Random random) {
   return SignedDecision(
     decision: pickOne(random, ApprovalDecision.values),
-    decidedBy: DeviceId(randomText(random)),
-    decidedAt: randomUtcMoment(random),
     signature: const <int>[1, 2, 3],
   );
 }
@@ -68,34 +63,13 @@ List<ApprovalRequest> randomApprovals(Random random) {
   return approvals;
 }
 
-FakeApprovalRepository buildApprovalRepository(
-  Random random,
-  List<ApprovalRequest> approvals,
-) {
-  return FakeApprovalRepository(
-    approvals: approvals,
-    clock: FixedClock(randomUtcMoment(random)),
-    currentDeviceId: approvalTestDevice,
-  );
-}
-
-CountedApprovals buildCountedApprovals(
-  Random random,
-  List<ApprovalRequest> approvals,
-) {
-  final DateTime moment = randomUtcMoment(random);
+CountedApprovals buildCountedApprovals(List<ApprovalRequest> approvals) {
   final FakeApprovalRepository repository = FakeApprovalRepository(
     approvals: approvals,
-    clock: FixedClock(moment),
-    currentDeviceId: approvalTestDevice,
   );
   final NotificationCounter notifications = NotificationCounter();
   repository.addListener(notifications.record);
-  return (
-    repository: repository,
-    notifications: notifications,
-    moment: moment,
-  );
+  return (repository: repository, notifications: notifications);
 }
 
 Future<void> decideRandomPendingApprovals(

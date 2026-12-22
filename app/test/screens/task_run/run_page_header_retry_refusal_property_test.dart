@@ -9,9 +9,6 @@ import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
-import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -20,6 +17,7 @@ import 'package:agent_orchestration/shell/app_section.dart';
 import '../../support/app_harness.dart';
 import '../../support/random_app_server_refusals.dart';
 import '../../support/random_inputs.dart';
+import '../support/planned_refusal.dart';
 import 'support/retry_refusing_task_repository.dart';
 import 'support/run_page_retry_harness.dart';
 
@@ -29,23 +27,13 @@ const String _recordKind = 'run';
 const int _largestRetryRounds = 3;
 const SectionRoute _tasksRoute = SectionRoute(AppSection.tasks);
 
-typedef _Refusal = ({Object problem, String explanation});
+typedef _PromptlyRefusingRetries = ({
+  ExplainedRefusal refusal,
+  AppDependencies dependencies,
+});
 
-_Refusal _randomRefusal(Random random) {
-  final String reason = randomRefusalReason(random);
-  final RandomRefusal serverRefusal = randomRefusalWithReason(random, reason);
-  final List<_Refusal> refusals = <_Refusal>[
-    (problem: PeopleFacingRefusal(reason), explanation: reason),
-    (
-      problem: AppServerRefusal(status: serverRefusal.status, reason: reason),
-      explanation: reason,
-    ),
-    (
-      problem: RecordNotFound(kind: _recordKind, identifier: reason),
-      explanation: 'No $_recordKind with id $reason',
-    ),
-  ];
-  return pickOne(random, refusals);
+ExplainedRefusal _randomRefusal(Random random) {
+  return randomExplainedRefusalAbout(random, recordKind: _recordKind);
 }
 
 AppDependencies _buildRefusingDependencies({
@@ -61,6 +49,15 @@ AppDependencies _buildRefusingDependencies({
   return replaceRepositories(gallery, taskRepository: refusing);
 }
 
+_PromptlyRefusingRetries _buildPromptlyRefusingRetries(Random random) {
+  final ExplainedRefusal refusal = _randomRefusal(random);
+  final AppDependencies dependencies = _buildRefusingDependencies(
+    refusal: refusal.problem,
+    refusalArrival: Future<void>.value(),
+  );
+  return (refusal: refusal, dependencies: dependencies);
+}
+
 void _expectRefusalShown(String explanation) {
   expect(find.text(_shownRunLabel), findsWidgets);
   expect(find.text(retryRefusalTitle), findsOneWidget);
@@ -74,11 +71,8 @@ void main() {
     final Random random = seededRandom(78201);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _Refusal refusal = _randomRefusal(random);
-      final AppDependencies dependencies = _buildRefusingDependencies(
-        refusal: refusal.problem,
-        refusalArrival: Future<void>.value(),
-      );
+      final (:ExplainedRefusal refusal, :AppDependencies dependencies) =
+          _buildPromptlyRefusingRetries(random);
       final TaskRepository tasks = dependencies.taskRepository;
       final AppNavigation navigation = await openRunPage(
         tester,
@@ -104,11 +98,8 @@ void main() {
     final Random random = seededRandom(78202);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _Refusal refusal = _randomRefusal(random);
-      final AppDependencies dependencies = _buildRefusingDependencies(
-        refusal: refusal.problem,
-        refusalArrival: Future<void>.value(),
-      );
+      final (refusal: _, :AppDependencies dependencies) =
+          _buildPromptlyRefusingRetries(random);
       final RetryRefusingTaskRepository tasks =
           dependencies.taskRepository as RetryRefusingTaskRepository;
       await openRunPage(
@@ -165,7 +156,7 @@ void main() {
     final Random random = seededRandom(78204);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _Refusal refusal = _randomRefusal(random);
+      final ExplainedRefusal refusal = _randomRefusal(random);
       final Completer<void> arrival = Completer<void>();
       final AppDependencies dependencies = _buildRefusingDependencies(
         refusal: refusal.problem,

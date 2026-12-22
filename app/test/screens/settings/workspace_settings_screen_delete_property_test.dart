@@ -40,10 +40,58 @@ Future<_DeletionPage> _openSettingsOnCreatedWorkspace(
   return (dependencies: dependencies, navigation: navigation, doomed: doomed);
 }
 
-Workspace _findFirstOther(List<Workspace> workspaces, Workspace doomed) {
+Workspace _findNextWorkspace(_DeletionPage page) {
+  final List<Workspace> workspaces = page.dependencies.workspaceRepository
+      .listWorkspaces();
   return workspaces.firstWhere(
-    (Workspace workspace) => workspace.id != doomed.id,
+    (Workspace workspace) => workspace.id != page.doomed.id,
   );
+}
+
+typedef _DeletionPromptCheck = Future<void> Function(
+  WidgetTester tester,
+  _DeletionPage page,
+  Workspace next,
+);
+
+Future<void> _checkEachDeletionPrompt(
+  WidgetTester tester, {
+  required int seed,
+  required _DeletionPromptCheck check,
+}) async {
+  final Random random = seededRandom(seed);
+  for (int i = 0; i < widgetPropertyIterations; i += 1) {
+    final _DeletionPage page = await _openSettingsOnCreatedWorkspace(
+      tester,
+      random,
+      i,
+    );
+    final Workspace next = _findNextWorkspace(page);
+
+    await tapLastButton(tester, deleteWorkspaceLabel);
+    await check(tester, page, next);
+  }
+}
+
+Future<void> _expectPromptNamesNextWorkspace(
+  WidgetTester tester,
+  _DeletionPage page,
+  Workspace next,
+) async {
+  expect(find.textContaining('You switch to ${next.name}.'), findsOne);
+  await tapLastButton(tester, keepWorkspaceLabel);
+}
+
+Future<void> _expectDeletionSwitchesToNextWorkspace(
+  WidgetTester tester,
+  _DeletionPage page,
+  Workspace next,
+) async {
+  await tapLastButton(tester, deleteWorkspaceLabel);
+
+  final Workspace current = page.dependencies.workspaceRepository
+      .currentWorkspace();
+  expect(current.id, next.id);
 }
 
 void main() {
@@ -162,47 +210,21 @@ void main() {
   testWidgets('test_find_next_workspace_property_prompt_names_first_other', (
     WidgetTester tester,
   ) async {
-    final Random random = seededRandom(311085);
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _DeletionPage page = await _openSettingsOnCreatedWorkspace(
-        tester,
-        random,
-        i,
-      );
-      final Workspace next = _findFirstOther(
-        page.dependencies.workspaceRepository.listWorkspaces(),
-        page.doomed,
-      );
-
-      await tapLastButton(tester, deleteWorkspaceLabel);
-
-      expect(find.textContaining('You switch to ${next.name}.'), findsOne);
-      await tapLastButton(tester, keepWorkspaceLabel);
-    }
+    await _checkEachDeletionPrompt(
+      tester,
+      seed: 311085,
+      check: _expectPromptNamesNextWorkspace,
+    );
   });
 
   testWidgets('test_find_next_workspace_property_prompt_matches_the_outcome', (
     WidgetTester tester,
   ) async {
-    final Random random = seededRandom(311086);
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _DeletionPage page = await _openSettingsOnCreatedWorkspace(
-        tester,
-        random,
-        i,
-      );
-      final Workspace next = _findFirstOther(
-        page.dependencies.workspaceRepository.listWorkspaces(),
-        page.doomed,
-      );
-
-      await tapLastButton(tester, deleteWorkspaceLabel);
-      await tapLastButton(tester, deleteWorkspaceLabel);
-
-      final Workspace current = page.dependencies.workspaceRepository
-          .currentWorkspace();
-      expect(current.id, next.id);
-    }
+    await _checkEachDeletionPrompt(
+      tester,
+      seed: 311086,
+      check: _expectDeletionSwitchesToNextWorkspace,
+    );
   });
 
   testWidgets('test_find_next_workspace_property_never_names_the_doomed_one', (

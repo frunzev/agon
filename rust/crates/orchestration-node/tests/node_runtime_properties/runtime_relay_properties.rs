@@ -38,6 +38,12 @@ fn start_with_relay(
         .map_err(|problem| problem.to_string())
 }
 
+fn start_without_relay(
+    data_directory: &TempDir,
+) -> Result<NodeRuntime, TestCaseError> {
+    start_with_relay(data_directory, &json!("disabled")).map_err(fail)
+}
+
 fn free_udp_port() -> Result<u16, TestCaseError> {
     let socket = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).map_err(fail)?;
     Ok(socket.local_addr().map_err(fail)?.port())
@@ -94,8 +100,7 @@ proptest! {
         let data_directory = TempDir::new().map_err(fail)?;
 
         for _ in 0..restart_count {
-            let runtime = start_with_relay(&data_directory, &json!("disabled"))
-                .map_err(fail)?;
+            let runtime = start_without_relay(&data_directory)?;
             let status = read_status_on(&runtime).map_err(fail)?;
             prop_assert!(status["peer"].is_object(), "{}", status);
         }
@@ -138,8 +143,7 @@ proptest! {
         let data_directory = TempDir::new().map_err(fail)?;
 
         for _ in 0..restart_count {
-            let runtime = start_with_relay(&data_directory, &json!("disabled"))
-                .map_err(fail)?;
+            let runtime = start_without_relay(&data_directory)?;
             let stopping_time = measure_drop(runtime);
             prop_assert!(stopping_time < DROP_LIMIT, "{:?}", stopping_time);
         }
@@ -155,8 +159,7 @@ proptest! {
     ) {
         let data_directory = TempDir::new().map_err(fail)?;
         write_silent_peer_server(&data_directory)?;
-        let runtime = start_with_relay(&data_directory, &json!("disabled"))
-            .map_err(fail)?;
+        let runtime = start_without_relay(&data_directory)?;
 
         let checking_started = Instant::now();
         let status = read_status_on(&runtime).map_err(fail)?;

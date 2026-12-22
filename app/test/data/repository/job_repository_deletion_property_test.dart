@@ -11,69 +11,87 @@ import 'support/job_contract_rigs.dart';
 
 const String _typePrefix = 'test_job_repository';
 
+typedef _ListedJobCheck = Future<void> Function(
+  WorkspaceWorkRig rig,
+  TaskId fakeId,
+);
+
+Future<void> _checkEachRigWithAListedJob({
+  required int seed,
+  required _ListedJobCheck check,
+}) async {
+  final Random random = seededRandom(seed);
+  for (int i = 0; i < jobSequenceIterations; i += 1) {
+    final WorkspaceWorkRig rig = await buildJobRigAfterRandomSteps(random);
+    final TaskId? fakeId = pickListedJobId(random, rig);
+    if (fakeId == null) {
+      await closeWorkspaceWorkRig(rig);
+      continue;
+    }
+    await check(rig, fakeId);
+    await closeWorkspaceWorkRig(rig);
+  }
+}
+
+Future<void> _checkDeletionRemovesExactlyThatJob(
+  WorkspaceWorkRig rig,
+  TaskId fakeId,
+) async {
+  for (final NamedJobRepository implementation in listJobImplementations(
+    rig,
+  )) {
+    final TaskId jobId = implementation.translate(fakeId);
+    final List<String> before = listJobIdentifiers(implementation.repository);
+    await implementation.repository.deleteJob(jobId);
+    final List<String> expected = <String>[
+      for (final String identifier in before)
+        if (identifier != jobId.value) identifier,
+    ];
+    expect(
+      listJobIdentifiers(implementation.repository),
+      unorderedEquals(expected),
+      reason: implementation.name,
+    );
+  }
+  expectJobListingsAgree(rig);
+}
+
+Future<void> _checkADeletedJobCannotBeDeletedAgain(
+  WorkspaceWorkRig rig,
+  TaskId fakeId,
+) async {
+  await runOnEveryJobRepository(
+    rig,
+    (NamedJobRepository implementation) =>
+        implementation.repository.deleteJob(implementation.translate(fakeId)),
+  );
+  final List<JobStepOutcome> again = await runOnEveryJobRepository(
+    rig,
+    (NamedJobRepository implementation) =>
+        implementation.repository.deleteJob(implementation.translate(fakeId)),
+  );
+
+  for (final JobStepOutcome outcome in again) {
+    expect(outcome.failure, isA<RecordNotFound>(), reason: outcome.name);
+  }
+  expectJobListingsAgree(rig);
+}
+
 void main() {
   test('${_typePrefix}_delete_job_property_removes_exactly_that_'
       'job', () async {
-    final Random random = seededRandom(85217);
-    for (int i = 0; i < jobSequenceIterations; i += 1) {
-      final WorkspaceWorkRig rig = await buildJobRigAfterRandomSteps(random);
-      final TaskId? fakeId = pickListedJobId(random, rig);
-      if (fakeId == null) {
-        await closeWorkspaceWorkRig(rig);
-        continue;
-      }
-
-      for (final NamedJobRepository implementation in listJobImplementations(
-        rig,
-      )) {
-        final TaskId jobId = implementation.translate(fakeId);
-        final List<String> before = listJobIdentifiers(
-          implementation.repository,
-        );
-        await implementation.repository.deleteJob(jobId);
-        final List<String> expected = <String>[
-          for (final String identifier in before)
-            if (identifier != jobId.value) identifier,
-        ];
-        expect(
-          listJobIdentifiers(implementation.repository),
-          unorderedEquals(expected),
-          reason: implementation.name,
-        );
-      }
-      expectJobListingsAgree(rig);
-      await closeWorkspaceWorkRig(rig);
-    }
+    await _checkEachRigWithAListedJob(
+      seed: 85217,
+      check: _checkDeletionRemovesExactlyThatJob,
+    );
   });
 
   test('${_typePrefix}_delete_job_property_a_deleted_job_cannot_be_'
       'deleted_again', () async {
-    final Random random = seededRandom(85218);
-    for (int i = 0; i < jobSequenceIterations; i += 1) {
-      final WorkspaceWorkRig rig = await buildJobRigAfterRandomSteps(random);
-      final TaskId? fakeId = pickListedJobId(random, rig);
-      if (fakeId == null) {
-        await closeWorkspaceWorkRig(rig);
-        continue;
-      }
-
-      await runOnEveryJobRepository(
-        rig,
-        (NamedJobRepository implementation) => implementation.repository
-            .deleteJob(implementation.translate(fakeId)),
-      );
-      final List<JobStepOutcome> again = await runOnEveryJobRepository(
-        rig,
-        (NamedJobRepository implementation) => implementation.repository
-            .deleteJob(implementation.translate(fakeId)),
-      );
-
-      for (final JobStepOutcome outcome in again) {
-        expect(outcome.failure, isA<RecordNotFound>(), reason: outcome.name);
-      }
-      expectJobListingsAgree(rig);
-      await closeWorkspaceWorkRig(rig);
-    }
+    await _checkEachRigWithAListedJob(
+      seed: 85218,
+      check: _checkADeletedJobCannotBeDeletedAgain,
+    );
   });
 
   test('${_typePrefix}_delete_job_property_plain_tasks_are_not_deleted_'

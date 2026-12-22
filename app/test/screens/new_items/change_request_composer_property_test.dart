@@ -10,6 +10,7 @@ import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
 import '../support/random_page_windows.dart';
 import 'change_request_composer_steps.dart';
+import 'support/composer_pages.dart';
 
 void main() {
   test('test_change_request_composer_constructor_property_keeps_example_'
@@ -90,13 +91,7 @@ void main() {
     final Random random = seededRandom(1020804);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await pumpPageInRandomWindow(
-        tester,
-        random: random,
-        page: buildComposerPage(
-          ChangeRequestComposer(example: 'Example', onSend: <String>[].add),
-        ),
-      );
+      await pumpComposerIgnoringSends(tester, random, example: 'Example');
       await typeChangeNote(tester, randomChangeNote(random));
 
       await tester.pumpWidget(const SizedBox.shrink());
@@ -112,13 +107,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final String example = 'For example: ${randomHostileText(random)}';
-      await pumpPageInRandomWindow(
-        tester,
-        random: random,
-        page: buildComposerPage(
-          ChangeRequestComposer(example: example, onSend: <String>[].add),
-        ),
-      );
+      await pumpComposerIgnoringSends(tester, random, example: example);
 
       final TextField field = tester.widget(find.byType(TextField));
       expect(tester.takeException(), isNull);
@@ -141,13 +130,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final String note = randomChangeNote(random);
-      await pumpPageInRandomWindow(
-        tester,
-        random: random,
-        page: buildComposerPage(
-          ChangeRequestComposer(example: 'First', onSend: <String>[].add),
-        ),
-      );
+      await pumpComposerIgnoringSends(tester, random, example: 'First');
       await typeChangeNote(tester, note);
 
       await tester.pumpWidget(

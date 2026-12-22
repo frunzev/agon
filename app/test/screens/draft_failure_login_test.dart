@@ -3,21 +3,15 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/item_draft.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
-import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../support/app_harness.dart';
-import '../support/form_finders.dart';
 import '../support/random_inputs.dart';
-import '../support/runner_memberships.dart';
-import '../support/sample_runners.dart';
+import 'support/login_failure_checks.dart';
 import '../support/scripted_item_draft_repository.dart';
 import 'new_items/new_item_harness.dart';
 
@@ -38,16 +32,7 @@ Future<AppNavigation> _failDraftOn(
     kind: DraftKind.task,
     dependencies: replaceRepositories(
       buildNewItemDependencies(drafts),
-      runnerRepository: buildMemberRunnerRepository(
-        runners: <Runner>[
-          ...galleryRunners,
-          buildOnlineRunnerOn(_thisDeviceId),
-        ],
-        offers: const <PlaceOffer>[
-          PlaceOffer(place: AgentPlace.container, problem: null),
-        ],
-        problem: null,
-      ),
+      runnerRepository: buildGalleryRunnersWithOnline(_thisDeviceId),
     ),
   );
   await startNewItemDraft(tester, 'Draft task');
@@ -74,13 +59,9 @@ void main() {
         problem: _loginFailure,
       );
 
-      final String hint = isThisDevice
-          ? thisComputerLoginHint
-          : describeOtherRunnerLoginHint(_otherRunnerName);
-      expect(find.text(hint), findsOneWidget);
-      expect(
-        find.text(connectClaudeCodeLabel),
-        isThisDevice ? findsOneWidget : findsNothing,
+      expectLoginHintPointsToRunner(
+        isThisDevice: isThisDevice,
+        otherRunnerName: _otherRunnerName,
       );
     }
   });
@@ -96,8 +77,7 @@ void main() {
         problem: 'the agent broke ${randomWordPhrase(random)}',
       );
 
-      expect(find.text(thisComputerLoginHint), findsNothing);
-      expect(find.text(connectClaudeCodeLabel), findsNothing);
+      expectNoLoginHint();
     }
   });
 
@@ -110,11 +90,10 @@ void main() {
       problem: _loginFailure,
     );
 
-    await tapVisible(tester, find.text(connectClaudeCodeLabel));
-    await pumpFrames(tester);
-
-    final AppRoute shown = navigation.currentRoute;
-    expect(shown, isA<RunnerDetailRoute>());
-    expect((shown as RunnerDetailRoute).deviceId, _thisDeviceId);
+    await expectConnectOpensRunner(
+      tester,
+      navigation: navigation,
+      runnerDeviceId: _thisDeviceId,
+    );
   });
 }

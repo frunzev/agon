@@ -37,10 +37,10 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject older = _withoutPolicy(randomTaskJson(random));
 
-      final Task task = Task.fromJson(older);
+      final Task task = decodeTask(older);
 
       expect(task.approvalPolicy, isNull);
-      expect(task.toJson(), _withPolicy(older, null));
+      expect(encodeTask(task), _withPolicy(older, null));
     }
   });
 
@@ -50,7 +50,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject json = _withPolicy(randomTaskJson(random), null);
 
-      expect(Task.fromJson(json).toJson(), json);
+      expect(encodeTask(decodeTask(json)), json);
     }
   });
 
@@ -60,10 +60,10 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject older = _withoutPolicy(randomWorkflowAgentJson(random));
 
-      final WorkflowAgent agent = WorkflowAgent.fromJson(older);
+      final WorkflowAgent agent = decodeWorkflowAgent(older);
 
       expect(agent.approvalPolicy, isNull);
-      expect(agent.toJson(), _withPolicy(older, null));
+      expect(encodeWorkflowAgent(agent), _withPolicy(older, null));
     }
   });
 
@@ -77,9 +77,13 @@ void main() {
       }
       final JsonObject older = _withoutPolicy(json);
 
-      final ItemDraft draft = ItemDraft.fromJson(older);
+      final DraftedItem draft = decodeDraftedItem(older);
+      final JsonObject reencoded = encodeDraftedItem(
+        draft,
+        readDraftKind(older),
+      );
 
-      expect(draft.toJson(), _withPolicy(older, null));
+      expect(reencoded, _withPolicy(older, null));
     }
   });
 

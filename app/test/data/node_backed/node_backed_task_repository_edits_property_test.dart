@@ -19,6 +19,7 @@ import '../../support/random_inputs.dart';
 import 'support/node_backed_harness.dart';
 import 'support/simulated_node_replies.dart';
 import 'support/simulated_work_node.dart';
+import 'support/picked_task_rigs.dart';
 import 'support/task_repository_rig.dart';
 
 const int _rigIterations = 20;
@@ -231,25 +232,23 @@ void main() {
       'tasks_runs', () async {
     final Random random = seededRandom(51506);
     for (int i = 0; i < _rigIterations; i += 1) {
-      final TaskRepositoryRig rig = await openSeededTaskRepositoryRig(random);
-      final List<Task> listed = rig.tasks.listTasks();
-      if (listed.isEmpty) {
-        closeTaskRepositoryRig(rig);
+      final RigWithPickedTask? picked = await openRigWithRandomTask(random);
+      if (picked == null) {
         continue;
       }
-      final Task doomed = pickOne(random, listed);
-      for (final Run run in rig.tasks.listRuns(doomed.id)) {
+      final TaskRepositoryRig rig = picked.rig;
+      for (final Run run in rig.tasks.listRuns(picked.task.id)) {
         rig.node.runs[run.id.value]!['status'] = 'done';
       }
-      final List<Run> doomedRuns = rig.tasks.listRuns(doomed.id);
+      final List<Run> doomedRuns = rig.tasks.listRuns(picked.task.id);
       final List<Run> keptRuns = <Run>[
         for (final Run run in listEveryListedRun(rig.tasks))
-          if (run.taskId != doomed.id) run,
+          if (run.taskId != picked.task.id) run,
       ];
 
-      await rig.tasks.deleteTask(doomed.id);
+      await rig.tasks.deleteTask(picked.task.id);
 
-      expect(rig.tasks.listRuns(doomed.id), isEmpty);
+      expect(rig.tasks.listRuns(picked.task.id), isEmpty);
       for (final Run run in doomedRuns) {
         expect(
           () => rig.tasks.findRun(run.id),

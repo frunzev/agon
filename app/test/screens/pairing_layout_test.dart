@@ -1,15 +1,13 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/fact_list.dart';
 
-import '../support/app_harness.dart';
 import '../support/random_inputs.dart';
-import '../support/widget_harness.dart';
+import '../support/random_windows.dart';
 
 const List<String> _requestTerms = <String>[
   'Role',
@@ -24,19 +22,18 @@ void main() {
     final Random random = seededRandom(7801);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final double width = randomWidth(
-        random,
-        least: narrowestWidth,
-        most: widestWidth,
-      );
-      await pumpApp(
+      final AppAtWidth app = await pumpAppAtRandomWidth(
         tester,
-        size: Size(width, desktopHeight),
+        random: random,
         route: const PairingApprovalRoute(),
         dependencies: buildGalleryDependencies(),
       );
 
-      expect(find.byType(FactRow), findsOneWidget, reason: 'width $width');
+      expect(
+        find.byType(FactRow),
+        findsOneWidget,
+        reason: 'width ${app.width}',
+      );
       final double rowWidth = tester.getSize(find.byType(FactRow)).width;
       final int columns = countFactColumns(
         width: rowWidth,
@@ -45,7 +42,11 @@ void main() {
       final double firstTop = tester.getRect(find.text(_requestTerms[0])).top;
       for (int index = 0; index < columns; index += 1) {
         final double top = tester.getRect(find.text(_requestTerms[index])).top;
-        expect(top, firstTop, reason: 'width $width, ${_requestTerms[index]}');
+        expect(
+          top,
+          firstTop,
+          reason: 'width ${app.width}, ${_requestTerms[index]}',
+        );
       }
     }
   });

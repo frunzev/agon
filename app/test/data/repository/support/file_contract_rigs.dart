@@ -247,6 +247,6 @@ Future<List<EntryProjection>?> listFolderOn(
 List<String> _describeHolders(List<RepositoryHolder> holders) {
   return <String>[
     for (final RepositoryHolder holder in holders)
-      '${holder.deviceId.value} ${holder.name} ${holder.lastSeen}',
+      '${holder.name} ${holder.lastSeen}',
   ];
 }

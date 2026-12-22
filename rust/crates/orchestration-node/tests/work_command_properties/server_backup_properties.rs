@@ -67,6 +67,22 @@ fn list_server_ids(app_servers: &Value) -> Vec<Value> {
     device_ids
 }
 
+fn check_stop_refused_without_requests(
+    server: &TestServer,
+    device: &TestDevice,
+    attempts: usize,
+) -> CheckOutcome {
+    let requests_before = server.recorded_requests().len();
+
+    for _ in 0..attempts {
+        let refused = stop_server_backup(device);
+        prop_assert_eq!(refused, Err(NOT_KEEPING_REFUSAL.to_owned()));
+    }
+
+    prop_assert_eq!(server.recorded_requests().len(), requests_before);
+    Ok(())
+}
+
 #[test]
 fn test_start_server_backup_property_a_runner_device_is_refused_at_once() {
     check_attempts(Some("runner"), |server, device, attempts| {
@@ -113,17 +129,7 @@ fn test_start_server_backup_property_a_device_without_account_is_refused() {
 
 #[test]
 fn test_stop_server_backup_property_keeping_nothing_sends_nothing() {
-    check_attempts(Some("client"), |server, device, attempts| {
-        let requests_before = server.recorded_requests().len();
-
-        for _ in 0..attempts {
-            let refused = stop_server_backup(device);
-            prop_assert_eq!(refused, Err(NOT_KEEPING_REFUSAL.to_owned()));
-        }
-
-        prop_assert_eq!(server.recorded_requests().len(), requests_before);
-        Ok(())
-    });
+    check_attempts(Some("client"), check_stop_refused_without_requests);
 }
 
 #[test]
@@ -141,17 +147,7 @@ fn test_stop_server_backup_property_a_device_without_account_is_refused() {
 
 #[test]
 fn test_stop_server_backup_property_a_runner_device_keeps_nothing() {
-    check_attempts(Some("runner"), |server, device, attempts| {
-        let requests_before = server.recorded_requests().len();
-
-        for _ in 0..attempts {
-            let refused = stop_server_backup(device);
-            prop_assert_eq!(refused, Err(NOT_KEEPING_REFUSAL.to_owned()));
-        }
-
-        prop_assert_eq!(server.recorded_requests().len(), requests_before);
-        Ok(())
-    });
+    check_attempts(Some("runner"), check_stop_refused_without_requests);
 }
 
 struct BackupPair {

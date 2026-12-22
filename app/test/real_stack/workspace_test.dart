@@ -1,8 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart' as node;
-import 'package:agent_orchestration/bridge/commands/device_commands.dart'
-    as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 
@@ -11,7 +9,9 @@ import 'support/real_stack.dart';
 import 'support/stack_navigation.dart';
 import 'support/stack_node_reads.dart';
 import 'support/stack_pairing.dart';
+import 'support/stack_second_workspaces.dart';
 import 'support/stack_waiting.dart';
+import 'support/stack_workspace_listings.dart';
 import 'support/stack_workspaces.dart';
 
 const String _secondWorkspaceName = 'lab';
@@ -27,34 +27,18 @@ Future<bool> _isRunnerInWorkspace({
   return runner.device.workspaces.contains(workspaceId);
 }
 
-Future<List<node.WorkspaceView>> _listNodeWorkspaces(
-  WidgetTester tester, {
-  required RealStack stack,
-}) {
-  return askNode(
-    tester,
-    () => stack.channel.execute(const node.ListWorkspacesCommand()),
-  );
-}
-
 void main() {
   final bool isStackMissing = findRealStackSkipReason() != null;
 
   testWidgets(
     'test_workspace_switcher_property_created_workspace_can_be_switched',
     (WidgetTester tester) async {
-      final RealStack stack = await RealStack.openWithAccount(tester);
-      await waitUntilShown(tester, findRailWorkspaceName(homeWorkspaceName));
-
-      await createWorkspaceThroughSwitcher(
+      final RealStack stack = await openStackWithSecondWorkspace(
         tester,
         workspaceName: _secondWorkspaceName,
       );
-      await waitUntilShown(
-        tester,
-        findRailWorkspaceName(_secondWorkspaceName),
-      );
-      final List<node.WorkspaceView> workspaces = await _listNodeWorkspaces(
+
+      final List<node.WorkspaceView> workspaces = await listNodeWorkspaces(
         tester,
         stack: stack,
       );
@@ -80,7 +64,7 @@ void main() {
         workspaceName: homeWorkspaceName,
       );
       await waitUntilShown(tester, findRailWorkspaceName(homeWorkspaceName));
-      final List<node.WorkspaceView> afterSwitch = await _listNodeWorkspaces(
+      final List<node.WorkspaceView> afterSwitch = await listNodeWorkspaces(
         tester,
         stack: stack,
       );

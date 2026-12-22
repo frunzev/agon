@@ -9,7 +9,9 @@ use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
 use crate::support::test_device::{TestDevice, describe, fail, read_text};
-use crate::work_command_properties::stalling_account_server::StallingAccountServer;
+use crate::work_command_properties::race_desk::{
+    RaceDesk, create_workspace_command, open_race_desk,
+};
 
 const CONCURRENT_CASES: u32 = 4;
 const WORKSPACE_NAME_PATTERN: &str = "[a-z]{3,10}";
@@ -27,11 +29,6 @@ struct StalledRace {
     late_start: Duration,
 }
 
-struct RaceDesk {
-    server: StallingAccountServer,
-    device: TestDevice,
-}
-
 fn stalled_races() -> impl Strategy<Value = StalledRace> {
     let names = btree_set(
         WORKSPACE_NAME_PATTERN,
@@ -44,17 +41,6 @@ fn stalled_races() -> impl Strategy<Value = StalledRace> {
             late_start: Duration::from_millis(late_start),
         },
     )
-}
-
-fn create_workspace_command(name: &str) -> Value {
-    json!({ "command": "create_workspace", "name": name })
-}
-
-fn open_race_desk() -> Result<RaceDesk, String> {
-    let server = StallingAccountServer::start()?;
-    let device = TestDevice::start()?;
-    server.create_account(&device)?;
-    Ok(RaceDesk { server, device })
 }
 
 fn run_stalled_race(

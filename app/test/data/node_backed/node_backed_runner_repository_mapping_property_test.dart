@@ -7,6 +7,7 @@ import 'package:agent_orchestration/data/models/runner.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
+import 'support/loaded_runner_rigs.dart';
 import 'support/runner_repository_rig.dart';
 import 'support/simulated_work_node.dart' show WireRecord;
 
@@ -44,10 +45,7 @@ void main() {
     final Random random = seededRandom(81227);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final RunnerRig rig = buildRunnerRig(random);
-      rig.node.addRunnerIn(random, rig.workspaces.currentWorkspace().id);
-
-      await rig.repository.load();
+      final RunnerRig rig = await loadRunnerRigWithCurrentRunner(random);
 
       for (final Runner runner in rig.repository.listRunners()) {
         _expectRunnerMatchesWire(
@@ -65,10 +63,7 @@ void main() {
 
     for (int i = 0; i < _iterations; i += 1) {
       final RunnerRig rig = buildRunnerRig(random);
-      final String deviceId = rig.node.addRunnerIn(
-        random,
-        rig.workspaces.currentWorkspace().id,
-      );
+      final String deviceId = addRunnerToCurrentWorkspace(random, rig);
       await rig.repository.load();
       final Runner before = rig.repository.findRunner(DeviceId(deviceId));
       final List<String> labelsBefore = List<String>.of(before.labels);
@@ -91,10 +86,7 @@ void main() {
 
     for (int i = 0; i < _iterations; i += 1) {
       final RunnerRig rig = buildRunnerRig(random);
-      final String deviceId = rig.node.addRunnerIn(
-        random,
-        rig.workspaces.currentWorkspace().id,
-      );
+      final String deviceId = addRunnerToCurrentWorkspace(random, rig);
       final List<String> labels = randomHostileTexts(random);
       final List<String> hosts = randomHostileTexts(random);
       rig.node.device.runners[deviceId]!['labels'] = labels;

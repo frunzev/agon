@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:agent_orchestration/bridge/codecs/task_values.dart' as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/node_backed/mapping/task_mapping.dart';
 
 const String _fixtureFolder =
     '../rust/crates/orchestration-core/tests/fixtures/';
@@ -63,7 +62,7 @@ List<TaskStatus> _readStatuses(_JsonObject entry) {
   final List<Object?> names = _readField<List<Object?>>(entry, 'statuses');
   final List<TaskStatus> statuses = <TaskStatus>[];
   for (final Object? name in names) {
-    statuses.add(mapTaskStatusFromNode(node.TaskStatus.decode(name)));
+    statuses.add(node.TaskStatus.decode(name));
   }
   return statuses;
 }

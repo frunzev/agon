@@ -8,6 +8,7 @@ import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import '../../../support/random_inputs.dart';
 import '../../support/node_json_primitives.dart';
 import '../../support/simple_command_properties.dart';
+import '../../support/test_side_node_commands.dart';
 import 'command_member_row.dart';
 
 const List<CommandMemberRow> accountFieldlessCommandRows = <CommandMemberRow>[

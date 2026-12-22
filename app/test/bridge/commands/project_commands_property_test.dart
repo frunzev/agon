@@ -7,6 +7,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 
 import '../support/hostile_texts.dart';
 import '../support/random_catalog_json.dart';
+import '../support/test_side_node_commands.dart';
 import 'support/command_reply_properties.dart';
 import 'support/list_reply_properties.dart';
 import 'support/modelled_command_properties.dart';

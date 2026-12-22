@@ -4,10 +4,9 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
-import 'package:agent_orchestration/data/clock.dart';
+import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
+    show encodeWorkspaceScope;
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -24,8 +23,9 @@ import '../../support/workflow_repositories.dart';
 import '../node_backed/support/simulated_workflow_node.dart';
 import 'support/refusals.dart';
 import 'support/task_inputs.dart';
+import 'support/twin_step_sequences.dart';
 import 'support/workflow_inputs.dart';
-import 'support/workspace_inputs.dart';
+import 'support/workflow_nodes_over_workspaces.dart';
 import 'support/workspace_scope_inputs.dart';
 import 'support/workspace_workflow_inputs.dart';
 
@@ -65,8 +65,7 @@ Workflow _seedWorkflow(
   final Map<String, Object?> workflow =
       view['workflow']! as Map<String, Object?>;
   workflow['availability'] = _encodeWire(
-    mapWorkspaceScopeToNode(randomWorkspaceScopeOver(random, workspaceIds))
-        .toJson(),
+    encodeWorkspaceScope(randomWorkspaceScopeOver(random, workspaceIds)),
   );
   return mapWorkflowFromNode(node.WorkflowView.fromJson(_encodeWire(view)));
 }
@@ -82,17 +81,19 @@ List<Task> _seedUsingTasks(
       continue;
     }
     final Task seeded = randomSeededTask(random, tasks.length);
-    final Task task = Task(
+    final Task task = Task.fromDraft(
       id: seeded.id,
-      title: seeded.title,
-      details: seeded.details,
-      projectId: seeded.projectId,
-      doer: WorkflowDoer(workflow.id),
-      runsOn: seeded.runsOn,
-      agentPlace: seeded.agentPlace,
-      skills: seeded.skills,
-      usesAutomaticSkills: seeded.usesAutomaticSkills,
-      approvalPolicy: seeded.approvalPolicy,
+      draft: TaskDraft(
+        title: seeded.title,
+        details: seeded.details,
+        projectId: seeded.projectId,
+        doer: WorkflowDoer(workflow.id),
+        runsOn: seeded.runsOn,
+        agentPlace: seeded.agentPlace,
+        skills: seeded.skills,
+        usesAutomaticSkills: seeded.usesAutomaticSkills,
+        approvalPolicy: seeded.approvalPolicy,
+      ),
       schedule: seeded.schedule,
       status: seeded.status,
       createdAt: seeded.createdAt,
@@ -128,42 +129,42 @@ FakeWorkflowRepository _buildFake(
     taskWork: buildTaskWorkOver(taskRepository),
     approvalRepository: FakeApprovalRepository(
       approvals: const <ApprovalRequest>[],
-      clock: FixedClock(galleryNow),
-      currentDeviceId: GalleryDeviceIds.airLaptop,
     ),
   );
   return fake;
 }
 
 Future<_Pair> _buildPair(Random random) async {
-  final SeededWorkspaces seeded = seedRandomWorkspaces(random);
-  final List<WorkspaceId> workspaceIds = listWorkspaceIds(seeded.workspaces);
-  final SimulatedWorkflowNode simulated = SimulatedWorkflowNode(
-    pollsBeforeDraftIsDone: 1,
-  );
-  final int count = random.nextInt(_largestSeededCount + 1);
+  final WorkflowNodeOverWorkspaces opened =
+      openWorkflowNodeOverRandomWorkspaces(
+        random,
+        largestSeededCount: _largestSeededCount,
+      );
   final List<Workflow> workflows = <Workflow>[
-    for (int index = 0; index < count; index += 1)
-      _seedWorkflow(random, simulated, workspaceIds, index),
+    for (int index = 0; index < opened.seededCount; index += 1)
+      _seedWorkflow(random, opened.simulated, opened.workspaceIds, index),
   ];
-  final List<Task> tasks = _seedUsingTasks(random, simulated, workflows);
+  final List<Task> tasks = _seedUsingTasks(
+    random,
+    opened.simulated,
+    workflows,
+  );
   final NodeBackedWorkflowRepository nodeBacked = NodeBackedWorkflowRepository(
-    channel: simulated.channel,
-    workspaceRepository: seeded.repository,
+    channel: opened.simulated.channel,
+    workspaceRepository: opened.workspaces,
     draftPollInterval: Duration.zero,
   );
   await nodeBacked.load();
   return (
-    fake: _buildFake(workflows, tasks, seeded.repository),
+    fake: _buildFake(workflows, tasks, opened.workspaces),
     nodeBacked: nodeBacked,
-    workspaces: seeded.repository,
-    workspaceIds: workspaceIds,
+    workspaces: opened.workspaces,
+    workspaceIds: opened.workspaceIds,
   );
 }
 
 String _describeWorkflow(Workflow workflow) {
-  final Object? availability = mapWorkspaceScopeToNode(workflow.availability)
-      .toJson();
+  final Object availability = encodeWorkspaceScope(workflow.availability);
   return '${workflow.id.value} ${workflow.name} $availability';
 }
 
@@ -223,25 +224,38 @@ Future<void> _runStep(Random random, _Pair pair, _Operation focus) async {
   expect(isFakeRefused, isNodeRefused, reason: '$operation $at');
 }
 
-Future<void> _checkAgreement(_Operation focus, int seed) async {
-  final Random random = seededRandom(seed);
+Future<void> _runStepAndCompareListings(
+  Random random,
+  _Pair pair,
+  _Operation focus,
+) async {
+  await _runStep(random, pair, focus);
 
-  for (int i = 0; i < _sequenceIterations; i += 1) {
-    final _Pair pair = await _buildPair(random);
-    final int stepCount = 1 + random.nextInt(_longestSequence);
+  await pair.nodeBacked.load();
+  expect(
+    _describeListing(pair.fake),
+    orderedEquals(_describeListing(pair.nodeBacked)),
+  );
+}
 
-    for (int step = 0; step < stepCount; step += 1) {
-      await _runStep(random, pair, focus);
+void _disposeBoth(Random random, _Pair pair) {
+  pair.nodeBacked.dispose();
+  pair.fake.dispose();
+}
 
-      await pair.nodeBacked.load();
-      expect(
-        _describeListing(pair.fake),
-        orderedEquals(_describeListing(pair.nodeBacked)),
-      );
-    }
-    pair.nodeBacked.dispose();
-    pair.fake.dispose();
-  }
+const TwinSequences<_Pair> _sequences = TwinSequences<_Pair>(
+  sequenceCount: _sequenceIterations,
+  longestSequence: _longestSequence,
+  buildPair: _buildPair,
+);
+
+Future<void> _checkAgreement(_Operation focus, int seed) {
+  return _sequences.runThenCheck(
+    seed: seed,
+    runStep: (Random random, _Pair pair) =>
+        _runStepAndCompareListings(random, pair, focus),
+    checkAfterSequence: _disposeBoth,
+  );
 }
 
 void main() {

@@ -9,6 +9,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/hostile_texts.dart';
+import '../support/repeated_hostile_patterns.dart';
 import '../support/simple_command_properties.dart';
 
 enum _PatternEdit { append, remove, replace, clear, reverse }
@@ -16,14 +17,6 @@ enum _PatternEdit { append, remove, replace, clear, reverse }
 const String _workspaceIdField = 'workspace_id';
 const String _patternsField = 'patterns';
 const int _largestEditCount = 6;
-
-List<String> _randomPatternsWithRepeats(Random random) {
-  final List<String> patterns = randomHostileTexts(random);
-  if (patterns.isNotEmpty && random.nextBool()) {
-    patterns.add(pickOne(random, patterns));
-  }
-  return patterns;
-}
 
 List<String> _randomlyShapedCopy(Random random, List<String> patterns) {
   final List<List<String>> shapes = <List<String>>[
@@ -58,7 +51,7 @@ void _applyRandomEdit(Random random, List<String> patterns) {
 SetProtectedFilesCommand _randomCommand(Random random) {
   return SetProtectedFilesCommand(
     workspaceId: WorkspaceId(randomHostileText(random)),
-    patterns: _randomPatternsWithRepeats(random),
+    patterns: randomHostilePatternsWithRepeats(random),
   );
 }
 
@@ -68,7 +61,7 @@ void main() {
     final Random random = seededRandom(56601);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<String> patterns = _randomPatternsWithRepeats(random);
+      final List<String> patterns = randomHostilePatternsWithRepeats(random);
 
       final SetProtectedFilesCommand command = SetProtectedFilesCommand(
         workspaceId: WorkspaceId(randomHostileText(random)),
@@ -88,7 +81,7 @@ void main() {
     final Random random = seededRandom(56602);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<String> patterns = _randomPatternsWithRepeats(random);
+      final List<String> patterns = randomHostilePatternsWithRepeats(random);
       final List<String> patternsBefore = List<String>.of(patterns);
       final SetProtectedFilesCommand command = SetProtectedFilesCommand(
         workspaceId: WorkspaceId(randomHostileText(random)),
@@ -111,7 +104,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final WorkspaceId workspaceId = WorkspaceId(randomHostileText(random));
-      final List<String> patterns = _randomPatternsWithRepeats(random);
+      final List<String> patterns = randomHostilePatternsWithRepeats(random);
 
       final JsonObject arguments = SetProtectedFilesCommand(
         workspaceId: workspaceId,

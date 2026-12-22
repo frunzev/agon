@@ -10,6 +10,32 @@ use crate::protection_and_paths_properties::path_spelling::{
     any_hostile_spelling, any_path_filling, respell_path, spell_protected_path,
 };
 
+struct ReadVerdicts {
+    is_core_protected: bool,
+    is_read_refused: bool,
+}
+
+impl ReadVerdicts {
+    const fn is_core_protection_enforced(&self) -> bool {
+        !self.is_core_protected || self.is_read_refused
+    }
+}
+
+fn compare_read_verdicts(
+    patterns: &[String],
+    hook: &str,
+    home: &str,
+    path: &str,
+) -> Result<ReadVerdicts, TestCaseError> {
+    let protected = protect(patterns);
+    let is_core_protected = is_protected_path(&protected, path, home);
+    let is_read_refused = decide_read(hook, home, path)?;
+    Ok(ReadVerdicts {
+        is_core_protected,
+        is_read_refused,
+    })
+}
+
 fn any_spaceless_pattern() -> impl Strategy<Value = String> {
     any_valid_pattern()
         .prop_filter("names hold no spaces", |pattern| !pattern.contains(' '))
@@ -32,13 +58,12 @@ proptest! {
     ) {
         let pattern = chosen.get(&patterns);
         let path = spell_protected_path(pattern, &home, &filling);
-        let protected = protect(&patterns);
         let hook = hook_for(&patterns);
 
-        let is_core_protected = is_protected_path(&protected, &path, &home);
-        let is_read_refused = decide_read(&hook, &home, &path)?;
+        let verdicts =
+            compare_read_verdicts(&patterns, &hook, &home, &path)?;
 
-        prop_assert!(!is_core_protected || is_read_refused, "{}", path);
+        prop_assert!(verdicts.is_core_protection_enforced(), "{}", path);
     }
 
     #[test]
@@ -52,16 +77,17 @@ proptest! {
         let patterns = vec![pattern.clone()];
         let plain_path = spell_protected_path(&pattern, &home, &filling);
         let path = respell_path(&plain_path, spelling, position);
-        let protected = protect(&patterns);
         let hook = hook_for(&patterns);
 
-        let is_core_protected = is_protected_path(&protected, &path, &home);
-        let is_read_refused = decide_read(&hook, &home, &path)?;
+        let verdicts =
+            compare_read_verdicts(&patterns, &hook, &home, &path)?;
         let command = format!("cat '{path}'");
         let is_command_refused = decide_command(&hook, &home, &command)?;
 
-        prop_assert!(!is_core_protected || is_read_refused, "{}", path);
-        prop_assert!(!is_core_protected || is_command_refused, "{}", path);
+        prop_assert!(verdicts.is_core_protection_enforced(), "{}", path);
+        let is_command_protection_enforced =
+            !verdicts.is_core_protected || is_command_refused;
+        prop_assert!(is_command_protection_enforced, "{}", path);
     }
 
     #[test]
@@ -77,13 +103,17 @@ proptest! {
         } else {
             plain_path
         };
-        let protected = protect(&patterns);
         let hook = hook_for(&patterns);
 
-        let is_core_protected = is_protected_path(&protected, &path, &home);
-        let is_read_refused = decide_read(&hook, &home, &path)?;
+        let verdicts =
+            compare_read_verdicts(&patterns, &hook, &home, &path)?;
 
-        prop_assert_eq!(is_read_refused, is_core_protected, "{}", path);
+        prop_assert_eq!(
+            verdicts.is_read_refused,
+            verdicts.is_core_protected,
+            "{}",
+            path
+        );
     }
 
     #[test]

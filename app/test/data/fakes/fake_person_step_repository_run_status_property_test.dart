@@ -11,12 +11,32 @@ import '../../support/random_inputs.dart';
 import 'support/person_step_inputs.dart';
 import 'support/person_step_rigs.dart';
 import 'support/person_step_run_statuses.dart';
+import 'support/person_step_seedings.dart';
 import 'support/task_inputs.dart';
 
 const String _typePrefix = 'test_fake_person_step_repository';
 const String _otherTaskPrefix = 'other-';
 const String _unrelatedRunPrefix = 'unrelated-';
 const String _runningStatus = 'running';
+
+Future<void> _checkListsStepsOnlyWhileTheirRunIsActive(
+  Random random,
+  List<OpenPersonStep> seeded,
+  PersonStepRig rig,
+) async {
+  final int toggleCount = 1 + random.nextInt(seeded.length * 2);
+  final StepRunToggler toggler = StepRunToggler(seeded: seeded, rig: rig);
+
+  for (int toggle = 0; toggle < toggleCount; toggle += 1) {
+    await toggler.toggle(random);
+
+    expect(
+      rig.repository.listOpenPersonSteps(),
+      orderedEquals(keepStepsOutsideRuns(seeded, toggler.cancelled)),
+    );
+  }
+  expect(rig.notifications.count, toggleCount);
+}
 
 void main() {
   test('test_is_run_still_active_property_lists_exactly_the_active_'
@@ -101,53 +121,25 @@ void main() {
     final Random random = seededRandom(67104);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<OpenPersonStep> seeded = randomOpenSteps(random);
-      final PersonStepRig rig = buildPersonStepRig(random, seeded);
-      final Set<RunId> cancelled = pickRandomRuns(
+      final CancelledStepRig seededRig = await seedRigWithCancelledRuns(
         random,
-        listStepRunIds(seeded),
       );
-
-      for (final RunId runId in cancelled) {
-        await rig.taskRepository.cancelRun(runId);
-      }
+      final Set<RunId> cancelled = seededRig.cancelled;
 
       expect(
-        rig.repository.listOpenPersonSteps(),
-        orderedEquals(keepStepsOutsideRuns(seeded, cancelled)),
+        seededRig.rig.repository.listOpenPersonSteps(),
+        orderedEquals(keepStepsOutsideRuns(seededRig.seeded, cancelled)),
       );
-      expect(rig.notifications.count, cancelled.length);
+      expect(seededRig.rig.notifications.count, cancelled.length);
     }
   });
 
   test('${_typePrefix}_list_open_person_steps_property_lists_steps_only_'
       'while_their_run_is_active', () async {
-    final Random random = seededRandom(67105);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<OpenPersonStep> seeded = randomOpenSteps(random);
-      if (seeded.isEmpty) {
-        continue;
-      }
-      final PersonStepRig rig = buildPersonStepRig(random, seeded);
-      final int toggleCount = 1 + random.nextInt(seeded.length * 2);
-      Set<RunId> cancelled = <RunId>{};
-
-      for (int toggle = 0; toggle < toggleCount; toggle += 1) {
-        cancelled = await toggleRandomRun(
-          random: random,
-          taskRepository: rig.taskRepository,
-          runIds: listStepRunIds(seeded),
-          cancelledRunIds: cancelled,
-        );
-
-        expect(
-          rig.repository.listOpenPersonSteps(),
-          orderedEquals(keepStepsOutsideRuns(seeded, cancelled)),
-        );
-      }
-      expect(rig.notifications.count, toggleCount);
-    }
+    await checkEachNonEmptyStepSeeding(
+      seed: 67105,
+      check: _checkListsStepsOnlyWhileTheirRunIsActive,
+    );
   });
 
   test('${_typePrefix}_list_open_person_steps_property_answered_steps_'

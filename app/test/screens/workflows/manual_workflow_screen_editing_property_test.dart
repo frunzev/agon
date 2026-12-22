@@ -9,6 +9,7 @@ import 'package:agent_orchestration/screens/workflow_builder.dart';
 import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
 import 'manual_workflow_scene.dart';
+import 'manual_workflow_step_picks.dart';
 
 void main() {
   testWidgets('test_manual_workflow_screen_build_panel_property_panel_'
@@ -16,10 +17,8 @@ void main() {
     final Random random = seededRandom(1221001);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Workflow workflow = await openManualSceneWithSteps(tester, random);
-      final WorkflowAgent chosen = pickOne(random, workflow.agents);
-
-      await selectManualStep(tester, chosen.id);
+      final (workflow: _, :WorkflowAgent chosen) =
+          await selectRandomManualStep(tester, random);
 
       final bool isPerson = chosen.stepKind == StepKind.person;
       expect(
@@ -74,10 +73,8 @@ void main() {
     final Random random = seededRandom(1221004);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Workflow workflow = await openManualSceneWithSteps(tester, random);
-      final WorkflowAgent chosen = pickOne(random, workflow.agents);
-
-      await selectManualStep(tester, chosen.id);
+      final (workflow: _, :WorkflowAgent chosen) =
+          await selectRandomManualStep(tester, random);
 
       final BuilderSelection? selection = readManualDiagram(tester).selection;
       expect((selection! as SelectedStep).agentId, chosen.id);
@@ -190,9 +187,8 @@ void main() {
     final Random random = seededRandom(1221010);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Workflow workflow = await openManualSceneWithSteps(tester, random);
-      final WorkflowAgent chosen = pickOne(random, workflow.agents);
-      await selectManualStep(tester, chosen.id);
+      final (workflow: _, :WorkflowAgent chosen) =
+          await selectRandomManualStep(tester, random);
       final WorkflowAgent changed = chosen.copyWith(
         task: randomText(random),
         kind: pickOne(random, AgentKind.values),
@@ -210,9 +206,8 @@ void main() {
     final Random random = seededRandom(1221011);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Workflow workflow = await openManualSceneWithSteps(tester, random);
-      final WorkflowAgent chosen = pickOne(random, workflow.agents);
-      await selectManualStep(tester, chosen.id);
+      final (:Workflow workflow, :WorkflowAgent chosen) =
+          await selectRandomManualStep(tester, random);
 
       await changeSelectedStep(tester, chosen.copyWith(task: 'Changed $i'));
 

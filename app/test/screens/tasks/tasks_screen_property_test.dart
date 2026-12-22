@@ -15,6 +15,7 @@ import 'package:agent_orchestration/theme/layout_size.dart';
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import '../shared/support/watch_counting_task_repository.dart';
+import '../support/work_screen_dependency_checks.dart';
 import 'random_listed_tasks.dart';
 import 'tasks_screen_scene.dart';
 
@@ -92,27 +93,15 @@ void main() {
       final AppDependencies dependencies = buildGalleryDependencies();
       final TasksScreen screen = _buildScreen(dependencies, key: null);
 
-      expect(
-        identical(screen.taskRepository, dependencies.taskRepository),
-        isTrue,
+      expectKeepsWorkDependencies(
+        dependencies,
+        taskRepository: screen.taskRepository,
+        workflowRepository: screen.workflowRepository,
+        projectRepository: screen.projectRepository,
+        deviceRepository: screen.deviceRepository,
+        approvalRepository: screen.approvalRepository,
+        clock: screen.clock,
       );
-      expect(
-        identical(screen.workflowRepository, dependencies.workflowRepository),
-        isTrue,
-      );
-      expect(
-        identical(screen.projectRepository, dependencies.projectRepository),
-        isTrue,
-      );
-      expect(
-        identical(screen.deviceRepository, dependencies.deviceRepository),
-        isTrue,
-      );
-      expect(
-        identical(screen.approvalRepository, dependencies.approvalRepository),
-        isTrue,
-      );
-      expect(identical(screen.clock, dependencies.clock), isTrue);
     }
   });
 

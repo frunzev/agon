@@ -18,7 +18,6 @@ import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 const String _rootFolder = '';
 const double _expandedTurns = 0.25;
 const double _collapsedTurns = 0;
-const String _emptyNoteKeySuffix = '/(empty)';
 
 sealed class _TreeLine {
   const _TreeLine({required this.depth});
@@ -112,8 +111,7 @@ class FileTreeView extends StatelessWidget {
     final bool isBranchRoot = line.folder == _rootFolder;
 
     return EmptyFolderNote(
-      key: ValueKey<String>('${line.folder}$_emptyNoteKeySuffix'),
-      folder: line.folder,
+      key: ValueKey<String>('${line.folder}$emptyFolderNoteKeySuffix'),
       depth: line.depth,
       message: isBranchRoot ? emptyBranchText : emptyFolderText,
     );

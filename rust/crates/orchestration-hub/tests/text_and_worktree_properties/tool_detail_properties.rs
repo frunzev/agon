@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use orchestration_core::workflow::AgentKind;
-use orchestration_hub::agent_event::{AgentEvent, ToolUse};
+use orchestration_hub::agent_event::AgentEvent;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
@@ -14,6 +14,7 @@ use crate::agent_streams::stream_support::{
     read_container_events, strip_tool_calls, used_tool,
 };
 use crate::claude_lines::assistant_line;
+use crate::text_and_worktree_properties::tool_events::read_first_description;
 
 const LONGEST_DETAIL: usize = 100;
 const SHORTENED_MARKER: char = '…';
@@ -142,11 +143,7 @@ proptest! {
         let agent_events =
             strip_tool_calls(read_container_events(AgentKind::Codex, &lines));
 
-        let Some(AgentEvent::UsedTool(ToolUse { description, .. })) =
-            agent_events.first()
-        else {
-            return Err(TestCaseError::fail(format!("{agent_events:?}")));
-        };
+        let description = read_first_description(&agent_events)?;
         let shown = description
             .strip_prefix("Searched the web for ")
             .unwrap_or_default();
@@ -188,11 +185,7 @@ proptest! {
         let agent_events =
             strip_tool_calls(read_container_events(AgentKind::Codex, &lines));
 
-        let Some(AgentEvent::UsedTool(ToolUse { description, .. })) =
-            agent_events.first()
-        else {
-            return Err(TestCaseError::fail(format!("{agent_events:?}")));
-        };
+        let description = read_first_description(&agent_events)?;
         let prefix = format!("Edited {SHORTENED_MARKER}");
         let kept = description.strip_prefix(&prefix).unwrap_or_default();
         prop_assert!(path.ends_with(kept), "{}", description);
@@ -265,11 +258,7 @@ proptest! {
     ) {
         let agent_events = read_edits(&task_folder, file_path.trim());
 
-        let Some(AgentEvent::UsedTool(ToolUse { description, .. })) =
-            agent_events.first()
-        else {
-            return Err(TestCaseError::fail(format!("{agent_events:?}")));
-        };
+        let description = read_first_description(&agent_events)?;
         let shown = description.strip_prefix("Edited ").unwrap_or_default();
         let kept = shown.strip_prefix(SHORTENED_MARKER).unwrap_or(shown);
         prop_assert!(file_path.trim().ends_with(kept), "{}", description);

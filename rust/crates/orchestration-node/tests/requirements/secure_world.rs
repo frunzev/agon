@@ -2,6 +2,7 @@ use std::collections::BTreeSet;
 use std::net::TcpListener;
 
 use crate::fleet::Fleet;
+use crate::fleet_on_demand::FleetOnDemand;
 use crate::fleet_work::PlannedStep;
 use crate::watched_runs::WatchedRun;
 
@@ -28,7 +29,7 @@ pub struct PrintedSecret {
 
 #[derive(Debug, Default)]
 pub struct SecureWorld {
-    fleet: Option<Fleet>,
+    fleet: FleetOnDemand,
     pub machines_with_secure_hardware: BTreeSet<String>,
     pub paired_runner: Option<String>,
     pub fresh_runner: Option<String>,
@@ -49,12 +50,7 @@ impl SecureWorld {
     }
 
     pub fn fleet(&mut self) -> Result<&mut Fleet, String> {
-        if self.fleet.is_none() {
-            self.fleet = Some(Fleet::start()?);
-        }
-        self.fleet
-            .as_mut()
-            .ok_or_else(|| "the fleet is missing".into())
+        self.fleet.get_or_start(Fleet::start)
     }
 
     pub fn plan_step(&mut self) -> PlannedStep {

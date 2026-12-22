@@ -3,13 +3,12 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/recorded_canvas_calls.dart';
-import 'support/random_diagram_layouts.dart';
+import 'support/routed_diagram_edges.dart';
 
 const Size _anyCanvasSize = Size(800, 600);
 const double _designDash = AppSpacing.space2;
@@ -17,22 +16,7 @@ const double _designGap = AppSpacing.space1;
 const double _boundsTolerance = 0.05;
 
 List<DiagramEdge> _randomDashedEdges(Random random) {
-  final Workflow workflow = randomDiagramWorkflow(random);
-  final List<WorkflowAgent> agents = workflow.agents;
-  final AgentConnection? drawnLoop = agents.length < 2
-      ? null
-      : AgentConnection(
-          from: agents.last.id,
-          to: agents.first.id,
-          condition: null,
-          roundLimit: null,
-        );
-  final List<DiagramEdge> edges = describeDiagramEdges(
-    agents: agents,
-    connections: workflow.connections,
-    selected: null,
-    drawnLoop: drawnLoop,
-  );
+  final List<DiagramEdge> edges = describeRandomEdgesWithDrawnLoop(random);
   return <DiagramEdge>[
     for (final DiagramEdge edge in edges)
       if (edge.line == EdgeLine.dashed) edge,

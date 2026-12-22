@@ -13,6 +13,23 @@ import 'support/random_devices_page.dart';
 const String _serverDownTitle = "Can't reach the app server";
 const String _tryNowLabel = 'Try now';
 
+Future<AppDependencies?> _pumpPageShowingServerDownBanner(
+  WidgetTester tester,
+  Random random,
+) async {
+  final AppDependencies dependencies = await pumpRandomDevicesPage(
+    tester,
+    random,
+  );
+  final bool showsBanner =
+      isAppServerDown(dependencies) &&
+      dependencies.runnerRepository.listRunners().isNotEmpty;
+  if (!showsBanner) {
+    return null;
+  }
+  return dependencies;
+}
+
 void main() {
   testWidgets('test_build_server_down_banner_property_names_relay_runners', (
     WidgetTester tester,
@@ -20,15 +37,13 @@ void main() {
     final Random random = seededRandom(73509);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = await pumpRandomDevicesPage(
-        tester,
-        random,
-      );
-      final List<Runner> runners = dependencies.runnerRepository.listRunners();
-      if (!isAppServerDown(dependencies) || runners.isEmpty) {
+      final AppDependencies? dependencies =
+          await _pumpPageShowingServerDownBanner(tester, random);
+      if (dependencies == null) {
         continue;
       }
 
+      final List<Runner> runners = dependencies.runnerRepository.listRunners();
       final List<String> waitingNames = <String>[
         for (final Runner runner in runners)
           if (runner.online && runner.link == RunnerLink.relay)
@@ -45,12 +60,9 @@ void main() {
     final Random random = seededRandom(73510);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = await pumpRandomDevicesPage(
-        tester,
-        random,
-      );
-      final List<Runner> runners = dependencies.runnerRepository.listRunners();
-      if (!isAppServerDown(dependencies) || runners.isEmpty) {
+      final AppDependencies? dependencies =
+          await _pumpPageShowingServerDownBanner(tester, random);
+      if (dependencies == null) {
         continue;
       }
 
@@ -68,14 +80,9 @@ void main() {
     final Random random = seededRandom(73511);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = await pumpRandomDevicesPage(
-        tester,
-        random,
-      );
-      final bool showsBanner =
-          isAppServerDown(dependencies) &&
-          dependencies.runnerRepository.listRunners().isNotEmpty;
-      if (!showsBanner) {
+      final AppDependencies? dependencies =
+          await _pumpPageShowingServerDownBanner(tester, random);
+      if (dependencies == null) {
         continue;
       }
 

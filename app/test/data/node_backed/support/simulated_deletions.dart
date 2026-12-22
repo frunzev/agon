@@ -57,7 +57,10 @@ Object? deleteSimulatedWorkflow({
   required SimulatedCommand command,
 }) {
   final Object? workflowId = command['workflow_id'];
-  final Map<String, Object?>? view = _findWorkflowView(views, workflowId);
+  final Map<String, Object?>? view = findSimulatedWorkflowView(
+    views,
+    workflowId,
+  );
   if (view == null) {
     throw SimulatedNodeFailure('workflow $workflowId was not found');
   }
@@ -75,7 +78,7 @@ Object? deleteSimulatedWorkflow({
   return null;
 }
 
-Map<String, Object?>? _findWorkflowView(
+Map<String, Object?>? findSimulatedWorkflowView(
   List<Map<String, Object?>> views,
   Object? workflowId,
 ) {

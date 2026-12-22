@@ -2,21 +2,18 @@ import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/library_values.dart' as node;
-import 'package:agent_orchestration/bridge/commands/library_commands.dart'
-    as node;
+import 'package:agent_orchestration/bridge/commands/library_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
+import 'package:agent_orchestration/data/node_backed/mapping/skill_content_mapping.dart';
 import 'package:agent_orchestration/data/node_backed/workspace_listing.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/skill_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
-import 'package:agent_orchestration/data/rules/skill_names.dart';
+import 'package:agent_orchestration/data/rules/skill_records.dart';
 
-const String _skillKind = 'skill';
 const Set<node.ChangeArea> _skillAreas = <node.ChangeArea>{
   node.ChangeArea.skills,
 };
@@ -63,60 +60,38 @@ final class NodeBackedSkillRepository extends ChangeNotifier
 
   @override
   Skill findSkill(SkillId skillId) {
-    return findRecord(
-      _skills,
-      matches: (Skill skill) => skill.id == skillId,
-      kind: _skillKind,
-      identifier: skillId.value,
-    );
+    return findSkillById(_skills, skillId);
   }
 
   @override
   Future<Skill> createSkill(SkillDraft draft) async {
-    requireValidSkillName(draft.name);
-    requireFreeSkillName(name: draft.name, otherSkills: _skills);
+    requireCreatableSkillName(name: draft.name, existingSkills: _skills);
 
     final int change = _fetches.startLocalChange();
     final node.Skill created = await executeNodeCommand(
       _channel,
-      node.CreateSkillCommand(
+      CreateSkillCommand(
         workspaceId: _workspaceRepository.currentWorkspace().id,
-        skillName: draft.name,
-        summary: draft.summary,
-        instructions: draft.instructions,
-        scope: mapScopeToNode(draft.scope),
-        usage: mapSkillUsageToNode(draft.usage),
-        improvement: mapSkillImprovementToNode(draft.improvement),
+        content: mapSkillDraftToNode(draft),
       ),
     );
-    return _storeSkill(mapSkillFromNode(created), change);
+    return _storeSkill(created, change);
   }
 
   @override
   Future<Skill> updateSkill(SkillId skillId, SkillDraft draft) async {
-    requireValidSkillName(draft.name);
-    findSkill(skillId);
-    final List<Skill> otherSkills = removeRecord(
-      _skills,
-      matches: (Skill skill) => skill.id == skillId,
-    );
-    requireFreeSkillName(name: draft.name, otherSkills: otherSkills);
+    requireUpdatableSkill(skillId: skillId, name: draft.name, skills: _skills);
 
     final int change = _fetches.startLocalChange();
     final node.Skill updated = await executeNodeCommand(
       _channel,
-      node.UpdateSkillCommand(
+      UpdateSkillCommand(
         workspaceId: _workspaceRepository.currentWorkspace().id,
         skillId: skillId,
-        skillName: draft.name,
-        summary: draft.summary,
-        instructions: draft.instructions,
-        scope: mapScopeToNode(draft.scope),
-        usage: mapSkillUsageToNode(draft.usage),
-        improvement: mapSkillImprovementToNode(draft.improvement),
+        content: mapSkillDraftToNode(draft),
       ),
     );
-    return _storeSkill(mapSkillFromNode(updated), change);
+    return _storeSkill(updated, change);
   }
 
   @override
@@ -125,19 +100,16 @@ final class NodeBackedSkillRepository extends ChangeNotifier
     final int change = _fetches.startLocalChange();
     final node.Skill restored = await executeNodeCommand(
       _channel,
-      node.UndoSkillChangeCommand(skillId: skillId),
+      UndoSkillChangeCommand(skillId: skillId),
     );
-    return _storeSkill(mapSkillFromNode(restored), change);
+    return _storeSkill(restored, change);
   }
 
   @override
   Future<void> deleteSkill(SkillId skillId) async {
     findSkill(skillId);
     final int change = _fetches.startLocalChange();
-    await executeNodeCommand(
-      _channel,
-      node.DeleteSkillCommand(skillId: skillId),
-    );
+    await executeNodeCommand(_channel, DeleteSkillCommand(skillId: skillId));
 
     _fetches.finishLocalChange(change, reloadWhenOvertaken: load);
     _skills = removeRecord(
@@ -180,10 +152,10 @@ final class NodeBackedSkillRepository extends ChangeNotifier
 
     final List<node.Skill> skills = await executeNodeCommand(
       _channel,
-      node.ListSkillsCommand(workspaceId: workspaceId),
+      ListSkillsCommand(workspaceId: workspaceId),
     );
     return List<Skill>.unmodifiable(<Skill>[
-      for (final node.Skill skill in skills) mapSkillFromNode(skill),
+      for (final node.Skill skill in skills) skill,
     ]);
   }
 }

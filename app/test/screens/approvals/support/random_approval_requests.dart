@@ -9,16 +9,13 @@ import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/diff_line.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
-import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/rules/local_folder_address.dart';
 
 import '../../../support/app_harness.dart';
-import '../../../support/random_app_server_refusals.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/sample_folder_paths.dart';
 import '../../../support/widget_harness.dart';
+import '../../support/planned_refusal.dart';
 
 typedef OpenFromContext = Future<void> Function(BuildContext context);
 
@@ -107,7 +104,6 @@ ImproveSkillAction randomSkillChangeAction(Random random) {
     lines: randomDiffLines(random),
   );
   return ImproveSkillAction(
-    skillId: GallerySkillIds.changelogEntries,
     summary: _randomLabelText(random, 'Change'),
     preview: random.nextInt(3) == 0 ? null : preview,
   );
@@ -172,20 +168,7 @@ Size randomApprovalWindowSize(Random random) {
 }
 
 PeopleFacingProblem randomPeopleFacingProblem(Random random) {
-  final String reason = randomRefusalReason(random);
-  final RandomRefusal serverRefusal = randomRefusalWithReason(random, reason);
-  final List<PeopleFacingProblem> problems = <PeopleFacingProblem>[
-    (problem: PeopleFacingRefusal(reason), explanation: reason),
-    (
-      problem: AppServerRefusal(status: serverRefusal.status, reason: reason),
-      explanation: reason,
-    ),
-    (
-      problem: RecordNotFound(kind: _recordKind, identifier: reason),
-      explanation: 'No $_recordKind with id $reason',
-    ),
-  ];
-  return pickOne(random, problems);
+  return randomExplainedRefusalAbout(random, recordKind: _recordKind);
 }
 
 Future<void> pumpApprovalOpener(

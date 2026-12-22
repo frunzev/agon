@@ -10,6 +10,7 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/gallery_item_drafting.dart';
 import 'support/item_draft_inputs.dart';
 
 const List<String> _blankWishes = <String>[
@@ -167,21 +168,16 @@ void main() {
     'test_draft_item_property_the_same_running_request_is_refused',
     () async {
       final Random random = seededRandom(64807);
-      final FakeItemDraftRepository repository = buildItemDraftRepository(
-        buildGalleryItemDrafts(),
-        drafterDeviceId: const DeviceId('drafter'),
-      );
+      final FakeItemDraftRepository repository =
+          buildGalleryItemDraftRepository();
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final ItemDraftRequest request = randomItemDraftRequest(
-          random,
-          kind: pickOne(random, DraftKind.values),
-        );
+        final ItemDraftRequest request = randomRequestOfAnyKind(random);
         final Future<List<ItemDraftProgress>> first = draftItemToTheEnd(
           repository,
           request,
         );
-        await Future<void>.delayed(Duration.zero);
+        await letDraftingRun();
 
         await expectLater(
           repository.draftItem(request),

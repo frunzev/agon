@@ -79,15 +79,28 @@ Future<SkillRig> _openLoadedRig(Random random) async {
   return rig;
 }
 
+typedef _QuietRig = ({SkillRig rig, List<Skill> before, int notified});
+
+Future<_QuietRig> _openLoadedRigNotingListing(Random random) async {
+  final SkillRig rig = await _openLoadedRig(random);
+  final List<Skill> before = rig.skills.listSkills();
+  final int notified = rig.notifications.count;
+  return (rig: rig, before: before, notified: notified);
+}
+
+void _expectListingUnchanged(_QuietRig quiet) {
+  expect(identical(quiet.rig.skills.listSkills(), quiet.before), isTrue);
+  expect(quiet.rig.notifications.count, quiet.notified);
+}
+
 void main() {
   test('${_typePrefix}_create_skill_property_bad_names_send_'
       'nothing', () async {
     final Random random = seededRandom(81341);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final SkillRig rig = await _openLoadedRig(random);
-      final List<Skill> before = rig.skills.listSkills();
-      final int notified = rig.notifications.count;
+      final _QuietRig quiet = await _openLoadedRigNotingListing(random);
+      final SkillRig rig = quiet.rig;
       final String name = randomInvalidSkillName(random);
 
       await expectLater(
@@ -96,8 +109,7 @@ void main() {
       );
 
       expect(rig.node.countCommands(createSkillCommand), 0);
-      expect(identical(rig.skills.listSkills(), before), isTrue);
-      expect(rig.notifications.count, notified);
+      _expectListingUnchanged(quiet);
       closeSkillRig(rig);
     }
   });
@@ -161,9 +173,8 @@ void main() {
     final Random random = seededRandom(81344);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final SkillRig rig = await _openLoadedRig(random);
-      final List<Skill> before = rig.skills.listSkills();
-      final int notified = rig.notifications.count;
+      final _QuietRig quiet = await _openLoadedRigNotingListing(random);
+      final SkillRig rig = quiet.rig;
       final SkillId unknown = SkillId('skill-gone-${random.nextInt(1 << 20)}');
 
       await expectLater(
@@ -179,8 +190,7 @@ void main() {
         ),
       );
 
-      expect(identical(rig.skills.listSkills(), before), isTrue);
-      expect(rig.notifications.count, notified);
+      _expectListingUnchanged(quiet);
       closeSkillRig(rig);
     }
   });

@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/clock.dart';
@@ -17,7 +16,6 @@ import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/widgets/lists/stacked_list_row.dart';
 
 import '../../data/fakes/support/task_inputs.dart';
 import '../../data/fakes/support/workflow_usage_inputs.dart';
@@ -25,6 +23,7 @@ import '../../support/fake_task_work_links.dart';
 import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
 import '../support/random_page_windows.dart';
+import '../support/row_texts.dart';
 import 'random_workflow_records.dart';
 
 const SectionRoute workflowsSectionRoute = SectionRoute(AppSection.workflows);
@@ -168,6 +167,20 @@ Future<WorkflowsScene> pumpRandomWorkflowsScene(
   return scene;
 }
 
+typedef SceneWithPickedWorkflow = ({WorkflowsScene scene, Workflow picked});
+
+Future<SceneWithPickedWorkflow?> pumpSceneAndPickWorkflow(
+  WidgetTester tester,
+  Random random,
+) async {
+  final WorkflowsScene scene = await pumpRandomWorkflowsScene(tester, random);
+  final List<Workflow> listed = scene.workflows.listWorkflows();
+  if (listed.isEmpty) {
+    return null;
+  }
+  return (scene: scene, picked: pickOne(random, listed));
+}
+
 DateTime? findExpectedLastUse(WorkflowsScene scene, WorkflowId workflowId) {
   return findLastWorkflowUse(
     workflowId: workflowId,
@@ -187,31 +200,6 @@ Finder findWorkflowName(Workflow workflow) {
   return find.text(workflow.name, findRichText: true);
 }
 
-bool _isRowBox(Widget widget) {
-  return widget is StackedListRow || widget is TableRowInkWell;
-}
-
-Rect _findGlobalRect(Element element) {
-  final RenderBox box = element.renderObject! as RenderBox;
-  return box.localToGlobal(Offset.zero) & box.size;
-}
-
 List<String> readWorkflowRowTexts(Workflow workflow) {
-  final Finder rowBox = find
-      .ancestor(
-        of: findWorkflowName(workflow),
-        matching: find.byWidgetPredicate(_isRowBox),
-      )
-      .first;
-  final Rect band = _findGlobalRect(rowBox.evaluate().single);
-  final List<String> texts = <String>[];
-  for (final Element element in find.byType(RichText).evaluate()) {
-    final double top = _findGlobalRect(element).top;
-    final bool isInRow = top >= band.top - 1 && top < band.bottom;
-    if (isInRow) {
-      final RichText shown = element.widget as RichText;
-      texts.add(shown.text.toPlainText());
-    }
-  }
-  return texts;
+  return readRowTextsAround(findWorkflowName(workflow));
 }

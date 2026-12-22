@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
@@ -16,10 +15,10 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/task_route_screens.dart';
-import 'package:agent_orchestration/widgets/lists/stacked_list_row.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
+import '../support/row_texts.dart';
 
 const AppRoute jobsRoute = SectionRoute(AppSection.jobs);
 const int _mostRandomJobs = 5;
@@ -141,32 +140,8 @@ DateTime? _findExistingLocalTime(
   return slot;
 }
 
-bool _isRowBox(Widget widget) {
-  return widget is StackedListRow || widget is TableRowInkWell;
-}
-
-Rect _findGlobalRect(Element element) {
-  final RenderBox box = element.renderObject! as RenderBox;
-  return box.localToGlobal(Offset.zero) & box.size;
-}
-
 List<String> readJobRowTexts(Task job) {
-  final Finder rowBox = find
-      .ancestor(
-        of: find.text(job.title),
-        matching: find.byWidgetPredicate(_isRowBox),
-      )
-      .first;
-  final Rect band = _findGlobalRect(rowBox.evaluate().single);
-  final List<String> texts = <String>[];
-  for (final Element element in find.byType(RichText).evaluate()) {
-    final double top = _findGlobalRect(element).top;
-    final bool isInRow = top >= band.top - 1 && top < band.bottom;
-    if (isInRow) {
-      texts.add((element.widget as RichText).text.toPlainText());
-    }
-  }
-  return texts;
+  return readRowTextsAround(find.text(job.title));
 }
 
 JobFormScreen buildJobForm({

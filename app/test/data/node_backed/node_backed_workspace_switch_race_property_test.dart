@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/other_workspace_picks.dart';
 import 'support/slow_listing_race.dart';
 
 const int _sequenceIterations = 60;
@@ -83,12 +84,11 @@ Future<void> _switchToAnotherWorkspace(
   Random random,
   SlowListingRace race,
 ) async {
-  final WorkspaceId currentWorkspaceId = race.workspaces.currentWorkspace().id;
-  final List<Workspace> others = <Workspace>[
-    for (final Workspace workspace in race.workspaces.listWorkspaces())
-      if (workspace.id != currentWorkspaceId) workspace,
-  ];
-  await race.workspaces.switchWorkspace(pickOne(random, others).id);
+  final WorkspaceId otherWorkspaceId = pickAnotherWorkspaceId(
+    random,
+    race.workspaces,
+  );
+  await race.workspaces.switchWorkspace(otherWorkspaceId);
 }
 
 Future<void> _takeStep(Random random, SlowListingRace race, int step) async {

@@ -20,11 +20,13 @@ import 'package:agent_orchestration/bridge/node/node_start_configuration.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 
 import '../support/random_inputs.dart';
+import 'node/support/peer_relay_choices.dart';
 import 'support/all_command_shapes.dart';
 import 'support/command_shape.dart';
 import 'support/host_node_files.dart';
 import 'support/local_orchestration_server.dart';
 import 'support/node_catalog_flow.dart';
+import 'support/test_side_node_commands.dart';
 
 const int _contractIterations = 4;
 const String _notStartedMessage = 'the node has not started';
@@ -84,7 +86,7 @@ void main() {
         configuration: NodeStartConfiguration(
           dataDirectory: '${workingDirectory.path}/node',
           identityStore: const FileIdentityStore(),
-          peerRelay: PeerRelayChoice.disabled,
+          peerRelay: const DisabledPeerRelay(),
           runner: const NoRunner(),
         ),
       );
@@ -128,7 +130,7 @@ void main() {
         configuration: NodeStartConfiguration(
           dataDirectory: '${workingDirectory.path}/node',
           identityStore: const FileIdentityStore(),
-          peerRelay: PeerRelayChoice.disabled,
+          peerRelay: const DisabledPeerRelay(),
           runner: const NoRunner(),
         ),
       );
@@ -185,7 +187,7 @@ void main() {
       configuration: NodeStartConfiguration(
         dataDirectory: '${workingDirectory.path}/node',
         identityStore: const FileIdentityStore(),
-        peerRelay: PeerRelayChoice.disabled,
+        peerRelay: const DisabledPeerRelay(),
         runner: RunnerSettings(
           labels: const <String>['mac'],
           slotCapacity: 1,

@@ -8,6 +8,7 @@ import 'package:agent_orchestration/screens/workflow_builder.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/random_canvas_points.dart';
+import 'support/random_cubic_curves.dart';
 import 'support/random_diagram_layouts.dart';
 
 const double _curveReach = 2000;
@@ -43,19 +44,29 @@ Offset? _findFinalHeading(EdgeRoute route) {
   return line.getTangentForOffset(line.length)!.vector;
 }
 
+typedef _HeadedArrowhead = ({Offset heading, Path arrowhead, Offset tip});
+
+List<_HeadedArrowhead> _randomHeadedArrowheads(Random random) {
+  final List<_HeadedArrowhead> arrowheads = <_HeadedArrowhead>[];
+  for (final EdgeRoute route in _randomRoutes(random)) {
+    final Offset? heading = _findFinalHeading(route);
+    if (heading == null) {
+      continue;
+    }
+    final Path arrowhead = buildArrowhead(route);
+    final Offset tip = _findRouteEnd(route);
+    arrowheads.add((heading: heading, arrowhead: arrowhead, tip: tip));
+  }
+  return arrowheads;
+}
+
 void main() {
   test('test_build_arrowhead_property_points_along_the_line_end', () {
     final Random random = seededRandom(119101);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      for (final EdgeRoute route in _randomRoutes(random)) {
-        final Offset? heading = _findFinalHeading(route);
-        if (heading == null) {
-          continue;
-        }
-        final Path arrowhead = buildArrowhead(route);
-        final Offset tip = _findRouteEnd(route);
-
+      for (final (:Offset heading, :Path arrowhead, :Offset tip)
+          in _randomHeadedArrowheads(random)) {
         expect(
           arrowhead.contains(tip - heading * _probeStep),
           isTrue,
@@ -121,13 +132,8 @@ void main() {
     final Random random = seededRandom(119105);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      for (final EdgeRoute route in _randomRoutes(random)) {
-        final Offset? heading = _findFinalHeading(route);
-        if (heading == null) {
-          continue;
-        }
-        final Path arrowhead = buildArrowhead(route);
-        final Offset tip = _findRouteEnd(route);
+      for (final (:Offset heading, :Path arrowhead, :Offset tip)
+          in _randomHeadedArrowheads(random)) {
         final Offset baseMiddle = tip - heading * CanvasMetrics.arrowLength;
 
         expect(arrowhead.contains(baseMiddle + heading * _probeStep), isTrue);
@@ -182,12 +188,7 @@ void main() {
     final Random random = seededRandom(119108);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final EdgeCurve curve = EdgeCurve(
-        start: randomCanvasPoint(random, reach: _curveReach),
-        controlStart: randomCanvasPoint(random, reach: _curveReach),
-        controlEnd: randomCanvasPoint(random, reach: _curveReach),
-        end: randomCanvasPoint(random, reach: _curveReach),
-      );
+      final EdgeCurve curve = randomCubicCurve(random, reach: _curveReach);
       final Offset heading = _findFinalHeading(curve)!;
 
       final Path arrowhead = buildArrowhead(curve);

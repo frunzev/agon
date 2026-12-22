@@ -3,13 +3,10 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/run_conversation.dart';
@@ -17,8 +14,8 @@ import 'package:agent_orchestration/data/rules/run_conversation.dart';
 import '../../bridge/support/random_run_json.dart';
 import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
+import 'support/instant_polling_repositories.dart';
 import 'support/node_backed_harness.dart';
-import 'support/simulated_node_replies.dart';
 import 'support/simulated_work_node.dart';
 
 const int _sequenceIterations = 20;
@@ -33,28 +30,12 @@ typedef _Fixture = ({
 _Fixture _buildFixture() {
   final SimulatedWorkNode simulated = SimulatedWorkNode(thisDeviceId: 'me');
   final WorkspaceRepository workspaces = buildSingleWorkspaceRepository();
-  final NodeBackedTaskRepository tasks = NodeBackedTaskRepository(
-    clock: const SystemClock(),
-    channel: buildSimulatedChannel(simulated.answer),
-    workspaceRepository: workspaces,
-    livePollInterval: Duration.zero,
-    jobRepository: NodeBackedJobRepository(
-      channel: buildSimulatedChannel(simulated.answer),
-      workspaceRepository: workspaces,
-      clock: const SystemClock(),
-    ),
-  );
-  final NodeBackedChatRepository chat = NodeBackedChatRepository(
-    channel: buildSimulatedChannel(simulated.answer),
-    runSource: tasks,
-    workspaceRepository: workspaces,
-  );
-  return (node: simulated, tasks: tasks, chat: chat);
-}
-
-Future<Run> _startRandomRun(Random random, _Fixture fixture) async {
-  final Task task = await fixture.tasks.createTask(randomTaskDraft(random));
-  return await fixture.tasks.startTask(task.id);
+  final TaskChatRepositories repositories =
+      buildInstantPollingTaskChatRepositories(
+        answer: simulated.answer,
+        workspaces: workspaces,
+      );
+  return (node: simulated, tasks: repositories.tasks, chat: repositories.chat);
 }
 
 String _randomMessageText(Random random) => 'message ${randomText(random)}';
@@ -64,7 +45,7 @@ void main() {
     final Random random = seededRandom(9921);
     for (int i = 0; i < _sequenceIterations; i += 1) {
       final _Fixture fixture = _buildFixture();
-      final Run run = await _startRandomRun(random, fixture);
+      final Run run = await startRandomTaskRun(random, fixture.tasks);
       final List<String> sentTexts = <String>[];
 
       for (int message = 0; message < _messagesPerRun; message += 1) {
@@ -88,7 +69,7 @@ void main() {
   test('test_send_message_property_blank_text_is_refused_locally', () async {
     final Random random = seededRandom(9922);
     final _Fixture fixture = _buildFixture();
-    final Run run = await _startRandomRun(random, fixture);
+    final Run run = await startRandomTaskRun(random, fixture.tasks);
     final int commandsBefore = fixture.node.receivedCommands.length;
     for (int i = 0; i < _sequenceIterations; i += 1) {
       final String blank = ' ' * random.nextInt(_messagesPerRun);
@@ -103,7 +84,7 @@ void main() {
   test('test_send_message_property_notifies_chat_listeners', () async {
     final Random random = seededRandom(9923);
     final _Fixture fixture = _buildFixture();
-    final Run run = await _startRandomRun(random, fixture);
+    final Run run = await startRandomTaskRun(random, fixture.tasks);
     int notifications = 0;
     fixture.chat.addListener(() => notifications += 1);
 
@@ -117,7 +98,7 @@ void main() {
   test('test_build_conversation_from_run_property_keeps_chat_and_link', () {
     final Random random = seededRandom(9924);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Run run = mapRunFromNode(node.Run.fromJson(randomRunJson(random)));
+      final Run run = node.decodeRun(randomRunJson(random));
       final Conversation conversation = buildConversationFromRun(run);
 
       expect(conversation.runId, run.id);
@@ -132,9 +113,7 @@ void main() {
     () {
       final Random random = seededRandom(9926);
       for (int i = 0; i < propertyIterations; i += 1) {
-        final Run run = mapRunFromNode(
-          node.Run.fromJson(randomRunJson(random)),
-        );
+        final Run run = node.decodeRun(randomRunJson(random));
         final bool hasRunningStep = run.steps.any(
           (RunStep step) => step.status == StepStatus.running,
         );

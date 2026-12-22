@@ -16,6 +16,7 @@ import 'package:agent_orchestration/widgets/forms/switch_field.dart';
 import '../support/app_harness.dart';
 import '../support/form_finders.dart';
 import '../support/random_inputs.dart';
+import 'support/library_item_pages.dart';
 
 const List<String> _galleryRuleTexts = <String>[
   "Each run's AGENTS.md gets the rules for its project.",
@@ -62,11 +63,10 @@ void main() {
   ) async {
     final Random random = seededRandom(9702);
     final AppDependencies dependencies = buildGalleryDependencies();
-    await pumpApp(
+    await pumpDesktopSection(
       tester,
-      size: desktopSize,
-      route: const SectionRoute(AppSection.rules),
       dependencies: dependencies,
+      section: AppSection.rules,
     );
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {

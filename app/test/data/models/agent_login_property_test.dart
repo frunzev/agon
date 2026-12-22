@@ -65,7 +65,7 @@ AgentCredentialKind _mapCredentialThroughStatus(
   return mapAgentLoginStatusFromNode(view).containerCredential!;
 }
 
-LoginTerminalState _mapStateThroughTerminal(node.LoginState state) {
+LoginTerminalState _mapStateThroughTerminal(node.LoginTerminalState state) {
   final node.AgentLoginView view = node.AgentLoginView(
     place: node.AgentPlace.container,
     command: '',
@@ -141,10 +141,10 @@ void main() {
   );
 
   testNodeEnumMappingProperties(
-    const NodeEnumMapping<LoginTerminalState, node.LoginState>(
+    const NodeEnumMapping<LoginTerminalState, node.LoginTerminalState>(
       testNamePrefix: 'test_login_terminal_state_values_property',
       choices: LoginTerminalState.values,
-      nodeChoices: node.LoginState.values,
+      nodeChoices: node.LoginTerminalState.values,
       mapFromNode: _mapStateThroughTerminal,
     ),
   );

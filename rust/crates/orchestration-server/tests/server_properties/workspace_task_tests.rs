@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use axum::http::StatusCode;
 use orchestration_api::routes::TASKS;
-use orchestration_api::work::{RunAssignment, SaveTaskRequest, TaskStart};
+use orchestration_api::work::{SaveTaskRequest, TaskStart};
 use orchestration_core::device::DeviceRole;
 use orchestration_core::identifiers::{DeviceId, WorkspaceId};
 use orchestration_core::scope::Scope;
@@ -10,7 +10,7 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use uuid::Uuid;
 
-use crate::claim_fixtures::{claim, pair_runners};
+use crate::claim_fixtures::pair_runners;
 use crate::deletion_fixtures::{
     assert_deleted, create_workspace, list_task_ids, save_rule_with_scope,
     workspace_path,
@@ -18,6 +18,7 @@ use crate::deletion_fixtures::{
 use crate::fixtures::{
     create_account, identity_from_seed, pair_device, save_task, workspace_task,
 };
+use crate::ordered_claims::claim_in_order_then_by_all;
 use crate::test_client::{TestServer, block_on};
 
 const WORKSPACE_TASK_CASES: u32 = 12;
@@ -61,15 +62,9 @@ proptest! {
             let task = workspace_task(account.workspace_id);
             save_task(&test, &account, task, TaskStart::Now).await;
 
-            let mut claimers = Vec::new();
-            for runner_position in claim_order {
-                claimers.push(&runners[runner_position % runners.len()]);
-            }
-            claimers.extend(&runners);
-            let mut assignments: Vec<RunAssignment> = Vec::new();
-            for runner in claimers {
-                assignments.extend(claim(&test, runner).await.assignment);
-            }
+            let assignments =
+                claim_in_order_then_by_all(&test, &runners, &claim_order)
+                    .await;
             (account.workspace_id, members, assignments)
         });
 

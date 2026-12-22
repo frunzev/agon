@@ -6,6 +6,7 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 
+import '../skills/random_skills.dart';
 import '../support/random_page_windows.dart';
 import 'draft_record_fields.dart';
 
@@ -51,14 +52,8 @@ List<Object?> describeSkillDraft(SkillDraft skill) {
 }
 
 List<Object?> describeSkill(Skill skill) {
-  return describeSkillFields(
-    name: skill.name,
-    summary: skill.summary,
-    instructions: skill.instructions,
-    scope: skill.scope,
-    usage: skill.usage,
-    improvement: skill.improvement,
-  );
+  final SkillDraft draft = describeSkillAsDraft(skill);
+  return describeSkillDraft(draft);
 }
 
 List<Object?> describeRuleDraft(RuleDraft rule) {

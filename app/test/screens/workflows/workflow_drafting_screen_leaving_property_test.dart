@@ -24,6 +24,34 @@ bool _isStopEnabled(WidgetTester tester) {
   return button.onPressed != null;
 }
 
+typedef _HeldStopFlow = ({DraftingFlowScene scene, Completer<void> hold});
+
+Future<_HeldStopFlow> _openDraftingFlowWithHeldStop(
+  WidgetTester tester,
+  Random random,
+) async {
+  final DraftingFlowScene scene = await openDraftingFlow(tester, random);
+  final Completer<void> hold = Completer<void>();
+  scene.workflows.stopHold = hold;
+  return (scene: scene, hold: hold);
+}
+
+Future<void> _tapStopDrafting(WidgetTester tester) async {
+  await tapVisible(tester, find.text(stopDraftingLabel));
+  await tester.pump();
+}
+
+Future<DraftingFlowScene> _openFlowAndTapRefusedStop(
+  WidgetTester tester,
+  Random random, {
+  required String refusal,
+}) async {
+  final DraftingFlowScene scene = await openDraftingFlow(tester, random);
+  scene.workflows.stopRefusal = PeopleFacingRefusal(refusal);
+  await _tapStopDrafting(tester);
+  return scene;
+}
+
 void main() {
   testWidgets('test_workflow_drafting_screen_open_workflows_property_back_'
       'after_a_failure_opens_only_workflows', (WidgetTester tester) async {
@@ -83,9 +111,11 @@ void main() {
     final Random random = seededRandom(1220711);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final DraftingFlowScene scene = await openDraftingFlow(tester, random);
-      final Completer<void> hold = Completer<void>();
-      scene.workflows.stopHold = hold;
+      final _HeldStopFlow held = await _openDraftingFlowWithHeldStop(
+        tester,
+        random,
+      );
+      final DraftingFlowScene scene = held.scene;
       final String first = random.nextBool()
           ? stopDraftingLabel
           : workflowsBackLabel;
@@ -97,7 +127,7 @@ void main() {
       await tester.pump(_betweenTwoTaps);
       await tester.tap(find.text(second), warnIfMissed: false);
       await tester.pump(_betweenTwoTaps);
-      hold.complete();
+      held.hold.complete();
       await tester.pump();
 
       expect(tester.takeException(), isNull);
@@ -116,8 +146,7 @@ void main() {
       final DraftingFlowScene scene = await openDraftingFlow(tester, random);
       await addRandomDraftProgress(tester, random, scene);
 
-      await tapVisible(tester, find.text(stopDraftingLabel));
-      await tester.pump();
+      await _tapStopDrafting(tester);
 
       expect(scene.navigation.routes, const <AppRoute>[
         flowWorkflowsRoute,
@@ -159,15 +188,15 @@ void main() {
     final Random random = seededRandom(1221501);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final DraftingFlowScene scene = await openDraftingFlow(tester, random);
-      final Completer<void> hold = Completer<void>();
-      scene.workflows.stopHold = hold;
+      final _HeldStopFlow held = await _openDraftingFlowWithHeldStop(
+        tester,
+        random,
+      );
 
-      await tapVisible(tester, find.text(stopDraftingLabel));
-      await tester.pump();
+      await _tapStopDrafting(tester);
 
       expect(_isStopEnabled(tester), isFalse);
-      hold.complete();
+      held.hold.complete();
       await tester.pump();
     }
   });
@@ -177,11 +206,7 @@ void main() {
     final Random random = seededRandom(1221502);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final DraftingFlowScene scene = await openDraftingFlow(tester, random);
-      scene.workflows.stopRefusal = PeopleFacingRefusal('Stuck $i');
-
-      await tapVisible(tester, find.text(stopDraftingLabel));
-      await tester.pump();
+      await _openFlowAndTapRefusedStop(tester, random, refusal: 'Stuck $i');
 
       expect(_isStopEnabled(tester), isTrue);
       expect(find.text('Stuck $i'), findsOneWidget);
@@ -193,14 +218,14 @@ void main() {
     final Random random = seededRandom(1221503);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final DraftingFlowScene scene = await openDraftingFlow(tester, random);
-      scene.workflows.stopRefusal = PeopleFacingRefusal('Stuck $i');
-      await tapVisible(tester, find.text(stopDraftingLabel));
-      await tester.pump();
+      final DraftingFlowScene scene = await _openFlowAndTapRefusedStop(
+        tester,
+        random,
+        refusal: 'Stuck $i',
+      );
       scene.workflows.stopRefusal = null;
 
-      await tapVisible(tester, find.text(stopDraftingLabel));
-      await tester.pump();
+      await _tapStopDrafting(tester);
 
       expect(scene.workflows.stoppedDrafts, <WorkflowDraft>[
         scene.draft,

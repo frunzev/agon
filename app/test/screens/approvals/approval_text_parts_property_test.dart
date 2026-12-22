@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/rules/local_folder_address.dart';
@@ -28,11 +27,7 @@ String _joinSegments(List<TextSegment> segments) {
 }
 
 ImproveSkillAction _skillChangeWithSummary(String summary) {
-  return ImproveSkillAction(
-    skillId: GallerySkillIds.changelogEntries,
-    summary: summary,
-    preview: null,
-  );
+  return ImproveSkillAction(summary: summary, preview: null);
 }
 
 void main() {

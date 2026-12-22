@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/held_workflows.dart';
 import 'support/workflow_inputs.dart';
 
 const String _typePrefix = 'test_fake_workflow_repository';
@@ -101,11 +102,7 @@ void main() {
     final Random random = seededRandom(67104);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Workflow> seeded = randomSeededWorkflows(random);
-      final FakeWorkflowRepository repository = buildWorkflowRepository(
-        workflows: seeded,
-        changes: const <WorkflowChange>[],
-      );
+      final HeldWorkflows held = holdRandomSeededWorkflows(random);
       final Workflow extra = randomValidWorkflow(
         random,
         index: 50,
@@ -113,10 +110,13 @@ void main() {
       );
 
       expect(
-        () => repository.listWorkflows().add(extra),
+        () => held.repository.listWorkflows().add(extra),
         throwsUnsupportedError,
       );
-      expect(repository.listWorkflows(), hasLength(seeded.length));
+      expect(
+        held.repository.listWorkflows(),
+        hasLength(held.workflows.length),
+      );
     }
   });
 
@@ -190,14 +190,10 @@ void main() {
     final Random random = seededRandom(67107);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Workflow> seeded = randomSeededWorkflows(random);
-      final FakeWorkflowRepository repository = buildWorkflowRepository(
-        workflows: seeded,
-        changes: const <WorkflowChange>[],
-      );
+      final HeldWorkflows held = holdRandomSeededWorkflows(random);
 
-      for (final Workflow listed in repository.listWorkflows()) {
-        expect(repository.findWorkflow(listed.id), same(listed));
+      for (final Workflow listed in held.repository.listWorkflows()) {
+        expect(held.repository.findWorkflow(listed.id), same(listed));
       }
     }
   });

@@ -80,34 +80,52 @@ List<_ListedRecord> _withoutIdentifier(
   ];
 }
 
+typedef _RandomPlacement = ({
+  _ListedRecord record,
+  WorkspaceScope recordWorkspaces,
+  WorkspaceId listedWorkspaceId,
+  List<_ListedRecord> placed,
+});
+
+_RandomPlacement _placeRandomRecord(Random random) {
+  final _ListedRecord record = _randomRecord(random);
+  final WorkspaceScope recordWorkspaces = _randomWorkspaces(random);
+  final WorkspaceId listedWorkspaceId = pickOne(random, _workspaceIds);
+
+  final List<_ListedRecord> placed = _placeRecord(
+    _randomListing(random, leastLength: 0),
+    record: record,
+    recordWorkspaces: recordWorkspaces,
+    listedWorkspaceId: listedWorkspaceId,
+  );
+  return (
+    record: record,
+    recordWorkspaces: recordWorkspaces,
+    listedWorkspaceId: listedWorkspaceId,
+    placed: placed,
+  );
+}
+
 void main() {
   test('test_place_in_workspace_listing_property_listed_only_when_its_'
       'scope_includes_the_workspace', () {
     final Random random = seededRandom(71401);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _ListedRecord record = _randomRecord(random);
-      final WorkspaceScope recordWorkspaces = _randomWorkspaces(random);
-      final WorkspaceId listedWorkspaceId = pickOne(random, _workspaceIds);
-
-      final List<_ListedRecord> placed = _placeRecord(
-        _randomListing(random, leastLength: 0),
-        record: record,
-        recordWorkspaces: recordWorkspaces,
-        listedWorkspaceId: listedWorkspaceId,
-      );
+      final _RandomPlacement placement = _placeRandomRecord(random);
 
       final bool isIncluded = includesWorkspace(
-        recordWorkspaces,
-        listedWorkspaceId,
+        placement.recordWorkspaces,
+        placement.listedWorkspaceId,
       );
-      final int matchCount = placed
+      final int matchCount = placement.placed
           .where(
-            (_ListedRecord listed) => listed.identifier == record.identifier,
+            (_ListedRecord listed) =>
+                listed.identifier == placement.record.identifier,
           )
           .length;
       expect(matchCount, isIncluded ? 1 : 0);
-      expect(placed.contains(record), isIncluded);
+      expect(placement.placed.contains(placement.record), isIncluded);
     }
   });
 
@@ -141,21 +159,14 @@ void main() {
     final Random random = seededRandom(71403);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _ListedRecord record = _randomRecord(random);
-      final WorkspaceScope recordWorkspaces = _randomWorkspaces(random);
-      final WorkspaceId listedWorkspaceId = pickOne(random, _workspaceIds);
+      final _RandomPlacement placement = _placeRandomRecord(random);
+      final List<_ListedRecord> placedOnce = placement.placed;
 
-      final List<_ListedRecord> placedOnce = _placeRecord(
-        _randomListing(random, leastLength: 0),
-        record: record,
-        recordWorkspaces: recordWorkspaces,
-        listedWorkspaceId: listedWorkspaceId,
-      );
       final List<_ListedRecord> placedTwice = _placeRecord(
         placedOnce,
-        record: record,
-        recordWorkspaces: recordWorkspaces,
-        listedWorkspaceId: listedWorkspaceId,
+        record: placement.record,
+        recordWorkspaces: placement.recordWorkspaces,
+        listedWorkspaceId: placement.listedWorkspaceId,
       );
 
       expect(placedTwice, placedOnce);

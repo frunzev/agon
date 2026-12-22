@@ -49,18 +49,28 @@ Future<void> _tapNewWorkflow(WidgetTester tester) async {
   await tester.pump();
 }
 
+typedef _RandomWorkflowRoute = ({
+  WorkflowId workflowId,
+  SignatureState state,
+  AppRoute route,
+});
+
+_RandomWorkflowRoute _randomWorkflowRoute(Random random) {
+  final WorkflowId workflowId = _randomWorkflowId(random);
+  final SignatureState state = pickOne(random, SignatureState.values);
+  final AppRoute route = findWorkflowRoute(workflowId, state);
+  return (workflowId: workflowId, state: state, route: route);
+}
+
 void main() {
   test('test_find_workflow_route_property_route_names_its_workflow', () {
     final Random random = seededRandom(12351);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final WorkflowId workflowId = _randomWorkflowId(random);
-      final SignatureState state = pickOne(random, SignatureState.values);
+      final _RandomWorkflowRoute found = _randomWorkflowRoute(random);
 
-      final AppRoute route = findWorkflowRoute(workflowId, state);
-
-      expect(_readRouteWorkflowId(route), workflowId);
-      expect(route.section, AppSection.workflows);
+      expect(_readRouteWorkflowId(found.route), found.workflowId);
+      expect(found.route.section, AppSection.workflows);
     }
   });
 
@@ -68,10 +78,10 @@ void main() {
     final Random random = seededRandom(12352);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final WorkflowId workflowId = _randomWorkflowId(random);
-      final SignatureState state = pickOne(random, SignatureState.values);
-
-      final AppRoute route = findWorkflowRoute(workflowId, state);
+      final _RandomWorkflowRoute found = _randomWorkflowRoute(random);
+      final WorkflowId workflowId = found.workflowId;
+      final SignatureState state = found.state;
+      final AppRoute route = found.route;
 
       expect(route, findWorkflowRoute(workflowId, state));
       if (state == SignatureState.notSignedYet) {
@@ -168,17 +178,16 @@ void main() {
     final Random random = seededRandom(12357);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final WorkflowsScene scene = await pumpRandomWorkflowsScene(
+      final SceneWithPickedWorkflow? shown = await pumpSceneAndPickWorkflow(
         tester,
         random,
       );
-      final List<Workflow> listed = scene.workflows.listWorkflows();
-      if (listed.isEmpty) {
+      if (shown == null) {
         continue;
       }
-      final Workflow removed = pickOne(random, listed);
+      final Workflow removed = shown.picked;
 
-      await scene.workflows.deleteWorkflow(removed.id);
+      await shown.scene.workflows.deleteWorkflow(removed.id);
       await tester.pump();
 
       expect(findWorkflowName(removed), findsNothing);

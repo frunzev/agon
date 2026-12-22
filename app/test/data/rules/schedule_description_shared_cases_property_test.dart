@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/bridge/codecs/schedule_values.dart'
     as node;
 import 'package:agent_orchestration/data/models/schedule.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/rules/schedule_rules.dart';
 
 import '../../support/random_inputs.dart';
@@ -51,9 +50,7 @@ void main() {
 
     expect(cases, isNotEmpty);
     for (final SharedDescriptionCase sharedCase in cases) {
-      final Schedule schedule = mapScheduleFromNode(
-        node.Schedule.fromJson(sharedCase['schedule']),
-      );
+      final Schedule schedule = node.decodeSchedule(sharedCase['schedule']);
 
       expect(
         describeSchedule(schedule),

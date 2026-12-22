@@ -39,6 +39,17 @@ fn is_undecodable(bytes: &[u8]) -> bool {
     decode_link_message::<ClientMessage>(bytes).is_err()
 }
 
+fn check_every_run_is_unclaimed(
+    replies: &[RunnerMessage],
+    numbers: &[u128],
+) -> Result<(), TestCaseError> {
+    prop_assert_eq!(replies.len(), numbers.len());
+    for (reply, number) in replies.iter().zip(numbers) {
+        prop_assert_eq!(reply, &unclaimed_refusal(*number));
+    }
+    Ok(())
+}
+
 async fn ask_each_in_turn(
     side: &LinkSide,
     numbers: &[u128],
@@ -116,10 +127,7 @@ proptest! {
             .block_on(ask_each_in_turn(side, &numbers))
             .map_err(fail)?;
 
-        prop_assert_eq!(replies.len(), numbers.len());
-        for (reply, number) in replies.iter().zip(&numbers) {
-            prop_assert_eq!(reply, &unclaimed_refusal(*number));
-        }
+        check_every_run_is_unclaimed(&replies, &numbers)?;
     }
 
     #[test]
@@ -133,10 +141,7 @@ proptest! {
             .block_on(ask_all_at_once(side, &numbers))
             .map_err(fail)?;
 
-        prop_assert_eq!(replies.len(), numbers.len());
-        for (reply, number) in replies.iter().zip(&numbers) {
-            prop_assert_eq!(reply, &unclaimed_refusal(*number));
-        }
+        check_every_run_is_unclaimed(&replies, &numbers)?;
     }
 
     #[test]

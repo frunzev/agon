@@ -58,9 +58,8 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<ApprovalRequest> seeded = _randomApprovals(random);
-      final FakeApprovalRepository repository = buildApprovalRepository(
-        random,
-        seeded,
+      final FakeApprovalRepository repository = FakeApprovalRepository(
+        approvals: seeded,
       );
       final Set<RunId> removedRunIds = _randomRunIds(random);
 
@@ -79,9 +78,8 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<ApprovalRequest> seeded = _randomApprovals(random);
-      final FakeApprovalRepository repository = buildApprovalRepository(
-        random,
-        seeded,
+      final FakeApprovalRepository repository = FakeApprovalRepository(
+        approvals: seeded,
       );
 
       repository.forgetRunApprovals(_runPool.toSet());
@@ -103,9 +101,8 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<ApprovalRequest> seeded = _randomApprovals(random);
-      final FakeApprovalRepository repository = buildApprovalRepository(
-        random,
-        seeded,
+      final FakeApprovalRepository repository = FakeApprovalRepository(
+        approvals: seeded,
       );
       final Set<RunId> removedRunIds = _randomRunIds(random);
 

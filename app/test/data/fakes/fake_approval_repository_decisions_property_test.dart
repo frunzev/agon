@@ -19,9 +19,8 @@ void main() {
     final Random random = seededRandom(63708);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeApprovalRepository repository = buildApprovalRepository(
-        random,
-        randomApprovals(random),
+      final FakeApprovalRepository repository = FakeApprovalRepository(
+        approvals: randomApprovals(random),
       );
       await decideRandomPendingApprovals(random, repository);
 
@@ -38,9 +37,8 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<ApprovalRequest> seeded = randomApprovals(random);
-      final FakeApprovalRepository repository = buildApprovalRepository(
-        random,
-        seeded,
+      final FakeApprovalRepository repository = FakeApprovalRepository(
+        approvals: seeded,
       );
       final String unknownText = 'unknown ${randomText(random)}';
 
@@ -59,16 +57,16 @@ void main() {
     }
   });
 
-  test('${_typePrefix}_decide_approval_property_signs_with_this_device_'
-      'at_the_clock_moment', () async {
+  test('${_typePrefix}_decide_approval_property_stores_the_decision_'
+      'and_keeps_the_request', () async {
     final Random random = seededRandom(63710);
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final ApprovalRequest pending = randomPendingApproval(random);
-      final CountedApprovals counted = buildCountedApprovals(
-        random,
-        <ApprovalRequest>[...randomApprovals(random), pending],
-      );
+      final CountedApprovals counted = buildCountedApprovals(<ApprovalRequest>[
+        ...randomApprovals(random),
+        pending,
+      ]);
       final ApprovalDecision decision = pickOne(
         random,
         ApprovalDecision.values,
@@ -83,8 +81,6 @@ void main() {
         pending.id,
       );
       expect(decided.decision?.decision, decision);
-      expect(decided.decision?.decidedBy, approvalTestDevice);
-      expect(decided.decision?.decidedAt, counted.moment);
       expect(decided.id, pending.id);
       expect(decided.runId, pending.runId);
       expect(identical(decided.action, pending.action), isTrue);
@@ -101,7 +97,6 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final CountedApprovals counted = buildCountedApprovals(
-        random,
         randomApprovals(random),
       );
       await decideRandomPendingApprovals(random, counted.repository);

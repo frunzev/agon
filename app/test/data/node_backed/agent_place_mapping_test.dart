@@ -17,31 +17,6 @@ String? _randomProblem(Random random) {
 }
 
 void main() {
-  test('test_map_agent_place_from_node_property_keeps_the_place', () {
-    final Random random = seededRandom(10101);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final node.AgentPlace wire = pickOne(random, node.AgentPlace.values);
-
-      final AgentPlace place = mapAgentPlaceFromNode(wire);
-
-      expect(mapAgentPlaceToNode(place), wire);
-      expect(place.name, wire.name);
-    }
-  });
-
-  test('test_map_agent_place_to_node_property_round_trips', () {
-    final Random random = seededRandom(10102);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final AgentPlace place = pickOne(random, AgentPlace.values);
-
-      final node.AgentPlace wire = mapAgentPlaceToNode(place);
-      final node.AgentPlace decoded = node.AgentPlace.decode(wire.wireName);
-
-      expect(decoded, wire);
-      expect(mapAgentPlaceFromNode(decoded), place);
-    }
-  });
-
   test(
     'test_map_place_offers_from_node_property_keeps_order_and_problems',
     () {

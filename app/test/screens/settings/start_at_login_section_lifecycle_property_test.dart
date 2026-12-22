@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/widgets.dart';
@@ -11,6 +10,7 @@ import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import '../../support/recording_runner_presence.dart';
 import '../../support/widget_harness.dart';
+import 'support/counted_start_at_login_pumps.dart';
 import 'support/start_at_login_harness.dart';
 
 void main() {
@@ -99,26 +99,19 @@ void main() {
     (WidgetTester tester) async {
       final Random random = seededRandom(310983);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final CountingChoiceStore store = CountingChoiceStore(
-          isStartAtLoginChosen: random.nextBool(),
-        );
-        final RunnerPresence presence = buildPresence(
-          loginItem: RecordingLoginItem(),
-          store: store,
-        );
-        final double width = randomStartAtLoginWidth(random);
-        await pumpStartAtLogin(tester, width: width, presence: presence);
+        final CountedStartAtLogin counted =
+            await pumpStartAtLoginOverRandomStore(tester, random);
 
         await pumpScrollableAtWidth(
           tester,
-          width: width,
-          child: StartAtLoginSection(runnerPresence: presence),
+          width: counted.width,
+          child: StartAtLoginSection(runnerPresence: counted.presence),
         );
 
-        expect(store.readCount, 1);
+        expect(counted.store.readCount, 1);
         expect(
           readStartAtLoginToggle(tester).value,
-          store.isStartAtLoginChosen,
+          counted.store.isStartAtLoginChosen,
         );
       }
     },
@@ -129,31 +122,25 @@ void main() {
     (WidgetTester tester) async {
       final Random random = seededRandom(310984);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final CountingChoiceStore store = CountingChoiceStore(
-          isStartAtLoginChosen: random.nextBool(),
-        );
-        final RunnerPresence presence = buildPresence(
-          loginItem: RecordingLoginItem(),
-          store: store,
-        );
-        final double width = randomStartAtLoginWidth(random);
-        await pumpStartAtLogin(tester, width: width, presence: presence);
-        store.isStartAtLoginChosen = !store.isStartAtLoginChosen;
+        final CountedStartAtLogin counted =
+            await pumpStartAtLoginOverRandomStore(tester, random);
+        counted.store.isStartAtLoginChosen =
+            !counted.store.isStartAtLoginChosen;
 
         await pumpScrollableAtWidth(
           tester,
-          width: width,
+          width: counted.width,
           child: StartAtLoginSection(
             key: ValueKey<int>(i),
-            runnerPresence: presence,
+            runnerPresence: counted.presence,
           ),
         );
         await tester.pump();
 
-        expect(store.readCount, 2);
+        expect(counted.store.readCount, 2);
         expect(
           readStartAtLoginToggle(tester).value,
-          store.isStartAtLoginChosen,
+          counted.store.isStartAtLoginChosen,
         );
       }
     },
@@ -164,21 +151,20 @@ void main() {
   ) async {
     final Random random = seededRandom(310985);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final CountingChoiceStore store = CountingChoiceStore(
-        isStartAtLoginChosen: random.nextBool(),
-      )..heldRead = Completer<void>();
-      await pumpStartAtLogin(
+      final CountedStartAtLogin counted = await pumpStartAtLoginOverHeldStore(
         tester,
-        width: randomStartAtLoginWidth(random),
-        presence: buildPresence(loginItem: RecordingLoginItem(), store: store),
+        random,
       );
 
       expect(findStartAtLoginToggle(), findsNothing);
       expect(find.text(thisComputerTitle), findsNothing);
 
-      store.heldRead!.complete();
+      counted.store.heldRead!.complete();
       await pumpFrames(tester);
-      expect(readStartAtLoginToggle(tester).value, store.isStartAtLoginChosen);
+      expect(
+        readStartAtLoginToggle(tester).value,
+        counted.store.isStartAtLoginChosen,
+      );
     }
   });
 
@@ -187,21 +173,15 @@ void main() {
   ) async {
     final Random random = seededRandom(310986);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final CountingChoiceStore store = CountingChoiceStore(
-        isStartAtLoginChosen: random.nextBool(),
-      );
-      await pumpStartAtLogin(
-        tester,
-        width: randomStartAtLoginWidth(random),
-        presence: buildPresence(loginItem: RecordingLoginItem(), store: store),
-      );
+      final CountedStartAtLogin counted =
+          await pumpStartAtLoginOverRandomStore(tester, random);
 
       final int frameCount = 1 + random.nextInt(4);
       for (int frame = 0; frame < frameCount; frame += 1) {
         await tester.pump();
       }
 
-      expect(store.readCount, 1);
+      expect(counted.store.readCount, 1);
     }
   });
 
@@ -210,17 +190,13 @@ void main() {
   ) async {
     final Random random = seededRandom(310987);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final CountingChoiceStore store = CountingChoiceStore(
-        isStartAtLoginChosen: random.nextBool(),
-      )..heldRead = Completer<void>();
-      await pumpStartAtLogin(
+      final CountedStartAtLogin counted = await pumpStartAtLoginOverHeldStore(
         tester,
-        width: randomStartAtLoginWidth(random),
-        presence: buildPresence(loginItem: RecordingLoginItem(), store: store),
+        random,
       );
 
       await tester.pumpWidget(const SizedBox.shrink());
-      store.heldRead!.complete();
+      counted.store.heldRead!.complete();
       await tester.pump();
 
       expect(tester.takeException(), isNull);

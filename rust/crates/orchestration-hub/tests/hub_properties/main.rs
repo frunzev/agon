@@ -12,6 +12,8 @@ mod agent_streams;
 mod claude_lines;
 #[path = "../claude_tool_results/mod.rs"]
 mod claude_tool_results;
+#[path = "../container_cases/mod.rs"]
+mod container_cases;
 #[path = "../git_support/mod.rs"]
 mod git_support;
 #[path = "../hub_files_and_terminal_properties/mod.rs"]
@@ -26,6 +28,8 @@ mod protection_and_paths_properties;
 mod sandbox_and_screen_properties;
 #[path = "../sandbox_support/mod.rs"]
 mod sandbox_support;
+#[path = "../shell_support/mod.rs"]
+mod shell_support;
 #[path = "../stream_and_clone_properties/mod.rs"]
 mod stream_and_clone_properties;
 #[path = "../task_branch_table_properties/mod.rs"]

@@ -17,6 +17,7 @@ import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
 import '../../support/rule_title_white_space_table.dart';
 import 'project_form_steps.dart';
+import 'support/random_new_project_pages.dart';
 
 const List<String> _badNames = <String>[
   '',
@@ -28,13 +29,6 @@ const List<String> _badNames = <String>[
 ];
 final RuleTitleWhiteSpaceTable _whiteSpaceTable =
     readRuleTitleWhiteSpaceTable();
-
-TargetPlatform _randomPlatform(Random random) {
-  return pickOne(random, <TargetPlatform>[
-    ...computerPlatforms,
-    ...phonePlatforms,
-  ]);
-}
 
 Future<String> _addFirstRepository(
   WidgetTester tester,
@@ -62,11 +56,9 @@ void main() {
     final Random random = seededRandom(105601);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NewProjectPage page = await openNewProjectPage(
+      final NewProjectPage page = await openRandomNewProjectPage(
         tester,
-        size: randomProjectWindow(random),
-        platform: _randomPlatform(random),
-        projectRepository: null,
+        random,
       );
 
       final String firstName = await _addFirstRepository(tester, page, random);
@@ -86,11 +78,9 @@ void main() {
     final Random random = seededRandom(105602);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NewProjectPage page = await openNewProjectPage(
+      final NewProjectPage page = await openRandomNewProjectPage(
         tester,
-        size: randomProjectWindow(random),
-        platform: _randomPlatform(random),
-        projectRepository: null,
+        random,
       );
       final String typed = pickOne(random, <String>['mine', 'Not Valid', 'x']);
       await enterSettledText(tester, label: nameLabel, text: typed);
@@ -107,11 +97,9 @@ void main() {
     final Random random = seededRandom(105603);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NewProjectPage page = await openNewProjectPage(
+      final NewProjectPage page = await openRandomNewProjectPage(
         tester,
-        size: randomProjectWindow(random),
-        platform: _randomPlatform(random),
-        projectRepository: null,
+        random,
       );
       final String blank =
           '${pickOne(random, _whiteSpaceTable.whiteSpace)}'
@@ -130,15 +118,9 @@ void main() {
     final Random random = seededRandom(105604);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NewProjectPage page = await openNewProjectPage(
+      final NewProjectPage page = await openRandomNewProjectPageWithRepository(
         tester,
-        size: randomProjectWindow(random),
-        platform: _randomPlatform(random),
-        projectRepository: null,
-      );
-      await addTypedRepository(
-        tester,
-        randomTypedGitHubRepository(random).typed,
+        random,
       );
       final String name = pickOne(random, _badNames);
 
@@ -164,7 +146,7 @@ void main() {
       await openNewProjectPage(
         tester,
         size: randomProjectWindow(random),
-        platform: _randomPlatform(random),
+        platform: randomProjectPlatform(random),
         projectRepository: held,
       );
       await addTypedRepository(
@@ -189,12 +171,7 @@ void main() {
     final Random random = seededRandom(105606);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await openNewProjectPage(
-        tester,
-        size: randomProjectWindow(random),
-        platform: _randomPlatform(random),
-        projectRepository: null,
-      );
+      await openRandomNewProjectPage(tester, random);
       await createWithName(tester, pickOne(random, _badNames));
 
       await enterSettledText(tester, label: nameLabel, text: 'good-name');

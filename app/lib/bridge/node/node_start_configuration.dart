@@ -55,14 +55,15 @@ final class EncryptedFileIdentityStore extends IdentityStoreSettings {
   }
 }
 
-enum PeerRelayChoice implements WireNamed {
-  defaultRelay('default'),
-  disabled('disabled');
+abstract interface class PeerRelayChoice implements JsonEncodable;
 
-  PeerRelayChoice(this.wireName);
+final class DefaultPeerRelay implements PeerRelayChoice {
+  const DefaultPeerRelay();
+
+  static const String wireName = 'default';
 
   @override
-  final String wireName;
+  Object? toJson() => wireName;
 }
 
 final class NodeStartConfiguration implements JsonEncodable {
@@ -103,7 +104,7 @@ final class NodeStartConfiguration implements JsonEncodable {
       'data_directory': dataDirectory,
       'identity_store': identityStore.toJson(),
       'runner': runner.toJson(),
-      'peer_relay': peerRelay.wireName,
+      'peer_relay': peerRelay.toJson(),
       'app_server_port': ?appServerPort,
     };
   }

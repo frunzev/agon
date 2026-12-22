@@ -34,7 +34,6 @@ Run _buildRun(Random random, TaskId taskId, int number) {
     startedBy: template.startedBy,
     startedAt: randomUtcMoment(random),
     finishedAt: null,
-    loopRounds: const <LoopRounds>[],
     notes: const <RunNote>[],
   );
 }

@@ -45,6 +45,16 @@ RunChatLayout _randomLayout(Random random) {
   );
 }
 
+Future<Size> _pumpRandomLayout(WidgetTester tester, Random random) async {
+  final Size size = _randomWindow(random);
+  await pumpChatWidget(tester, size: size, child: _randomLayout(random));
+  return size;
+}
+
+Rect _findConversation(WidgetTester tester) {
+  return tester.getRect(find.byKey(_conversationKey));
+}
+
 Rect _findTopArea(WidgetTester tester) {
   final Finder scroll = find.ancestor(
     of: find.byKey(_topItemKey),
@@ -60,11 +70,9 @@ void main() {
     final Random random = seededRandom(82001);
 
     for (int i = 0; i < widgetPropertyIterations * 3; i += 1) {
-      final Size size = _randomWindow(random);
+      final Size size = await _pumpRandomLayout(tester, random);
 
-      await pumpChatWidget(tester, size: size, child: _randomLayout(random));
-
-      final Rect conversation = tester.getRect(find.byKey(_conversationKey));
+      final Rect conversation = _findConversation(tester);
       expect(tester.takeException(), isNull, reason: 'size $size');
       expect(conversation.top, greaterThanOrEqualTo(-_tolerance));
       expect(conversation.bottom, lessThanOrEqualTo(size.height + _tolerance));
@@ -78,11 +86,9 @@ void main() {
     final Random random = seededRandom(82002);
 
     for (int i = 0; i < widgetPropertyIterations * 3; i += 1) {
-      final Size size = _randomWindow(random);
+      final Size size = await _pumpRandomLayout(tester, random);
 
-      await pumpChatWidget(tester, size: size, child: _randomLayout(random));
-
-      final Rect conversation = tester.getRect(find.byKey(_conversationKey));
+      final Rect conversation = _findConversation(tester);
       final Rect steps = tester.getRect(find.byKey(_stepsKey));
       final Rect topArea = _findTopArea(tester);
       if (LayoutSize.forWidth(size.width).isCompact) {
@@ -101,9 +107,7 @@ void main() {
     final Random random = seededRandom(82003);
 
     for (int i = 0; i < widgetPropertyIterations * 3; i += 1) {
-      final Size size = _randomWindow(random);
-
-      await pumpChatWidget(tester, size: size, child: _randomLayout(random));
+      final Size size = await _pumpRandomLayout(tester, random);
 
       final Rect topArea = _findTopArea(tester);
       expect(
@@ -127,7 +131,7 @@ void main() {
 
       await pumpChatWidget(tester, size: size, child: _randomLayout(random));
 
-      final Rect conversation = tester.getRect(find.byKey(_conversationKey));
+      final Rect conversation = _findConversation(tester);
       final Rect steps = tester.getRect(find.byKey(_stepsKey));
       expect(
         steps.width,

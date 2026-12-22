@@ -4,6 +4,10 @@ use serde_json::{Value, json};
 
 use crate::support::command_builders::create_task_command;
 use crate::support::git_origin::LOCAL_REPOSITORY_ADDRESS;
+use crate::support::task_runs::{
+    READ_ONLY_ACCESS, create_local_project, start_created_task,
+    wait_for_done_run,
+};
 use crate::support::test_device::read_text;
 use crate::support::two_runners::{
     FIRST_RUNNER_NAME, PairedRunner, SECOND_RUNNER_NAME, TwoRunners,
@@ -21,17 +25,7 @@ struct TaskBranches {
 }
 
 fn create_project(nodes: &TwoRunners) -> Result<String, String> {
-    let project = nodes.client.run(&json!({
-        "command": "create_project",
-        "workspace_id": nodes.workspace_id,
-        "name": "acme-app",
-        "repositories": [{
-            "address": LOCAL_REPOSITORY_ADDRESS,
-            "default_branch": "main",
-            "agent_access": "read_only",
-        }],
-    }))?;
-    read_text(&project, "/id")
+    create_local_project(&nodes.client, &nodes.workspace_id, READ_ONLY_ACCESS)
 }
 
 fn run_task_on(
@@ -45,19 +39,8 @@ fn run_task_on(
         "kind": "specific_runner",
         "device_id": runner.device_id,
     });
-    let created = nodes.client.run(&task)?;
-    let run = nodes.client.run(&json!({
-        "command": "start_task",
-        "task_id": read_text(&created, "/id")?,
-    }))?;
-    let run_id = read_text(&run, "/id")?;
-    let finished = wait_for(FILES_LIMIT, "the run to finish", || {
-        let shown = nodes
-            .client
-            .run(&json!({ "command": "show_run", "run_id": run_id }))?;
-        let is_done = shown["run"]["status"] == "done";
-        Ok(is_done.then_some(shown))
-    })?;
+    let run_id = start_created_task(&nodes.client, &task)?;
+    let finished = wait_for_done_run(&nodes.client, &run_id, FILES_LIMIT)?;
     read_text(&finished, "/run/worktree_branch")
 }
 

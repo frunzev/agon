@@ -7,26 +7,11 @@ import 'package:agent_orchestration/bridge/codecs/task_views.dart';
 
 import '../../support/random_run_json.dart';
 import '../../support/random_work_json.dart';
+import '../../support/wire_encoded_schedules.dart';
+import '../../support/wire_encoded_tasks.dart';
 import 'codec_rows.dart';
 
 const List<ConstructorRow> taskConstructorRows = <ConstructorRow>[
-  ConstructorRow(encodable: taskDoerRow, rebuild: _rebuildTaskDoer),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'one_agent',
-      buildJson: randomOneAgentJson,
-      decode: TaskDoer.fromJson,
-    ),
-    rebuild: _rebuildTaskDoer,
-  ),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'workflow_doer',
-      buildJson: randomWorkflowDoerJson,
-      decode: TaskDoer.fromJson,
-    ),
-    rebuild: _rebuildTaskDoer,
-  ),
   ConstructorRow(
     encodable: EncodableRow(
       typeName: 'task_summary',
@@ -51,58 +36,57 @@ const List<ConstructorRow> taskConstructorRows = <ConstructorRow>[
     ),
     rebuild: _rebuildJobView,
   ),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'schedule_time',
-      buildJson: randomScheduleTimeJson,
-      decode: ScheduleTime.fromJson,
-    ),
-    rebuild: _rebuildScheduleTime,
-  ),
-  ConstructorRow(encodable: scheduleRow, rebuild: _rebuildSchedule),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'every_hour',
-      buildJson: randomEveryHourJson,
-      decode: Schedule.fromJson,
-    ),
-    rebuild: _rebuildSchedule,
-  ),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'every_day',
-      buildJson: randomEveryDayJson,
-      decode: Schedule.fromJson,
-    ),
-    rebuild: _rebuildSchedule,
-  ),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'every_week',
-      buildJson: randomEveryWeekJson,
-      decode: Schedule.fromJson,
-    ),
-    rebuild: _rebuildSchedule,
-  ),
 ];
 
 const EncodableRow taskDoerRow = EncodableRow(
   typeName: 'task_doer',
   buildJson: randomTaskDoerJson,
-  decode: TaskDoer.fromJson,
+  decode: decodeWireEncodedTaskDoer,
 );
 
 const EncodableRow scheduleRow = EncodableRow(
   typeName: 'schedule',
   buildJson: randomScheduleJson,
-  decode: Schedule.fromJson,
+  decode: decodeWireEncodedSchedule,
 );
 
 const List<EncodableRow> taskEncodableRows = <EncodableRow>[
   EncodableRow(
+    typeName: 'one_agent',
+    buildJson: randomOneAgentJson,
+    decode: decodeWireEncodedTaskDoer,
+  ),
+  EncodableRow(
+    typeName: 'workflow_doer',
+    buildJson: randomWorkflowDoerJson,
+    decode: decodeWireEncodedTaskDoer,
+  ),
+  EncodableRow(
+    typeName: 'schedule_time',
+    buildJson: randomScheduleTimeJson,
+    decode: decodeWireEncodedScheduleTime,
+  ),
+  EncodableRow(
+    typeName: 'every_hour',
+    buildJson: randomEveryHourJson,
+    decode: decodeWireEncodedSchedule,
+  ),
+  EncodableRow(
+    typeName: 'every_day',
+    buildJson: randomEveryDayJson,
+    decode: decodeWireEncodedSchedule,
+  ),
+  EncodableRow(
+    typeName: 'every_week',
+    buildJson: randomEveryWeekJson,
+    decode: decodeWireEncodedSchedule,
+  ),
+  taskDoerRow,
+  scheduleRow,
+  EncodableRow(
     typeName: 'task',
     buildJson: randomTaskJson,
-    decode: Task.fromJson,
+    decode: decodeWireEncodedTask,
   ),
   EncodableRow(
     typeName: 'tasks_view',
@@ -112,10 +96,10 @@ const List<EncodableRow> taskEncodableRows = <EncodableRow>[
 ];
 
 Object? randomOneAgentJson(Random random) {
-  return randomJsonOfKind<OneAgent>(
+  return randomJsonOfKind<OneAgentDoer>(
     random: random,
     buildJson: randomTaskDoerJson,
-    decode: TaskDoer.fromJson,
+    decode: decodeTaskDoer,
   );
 }
 
@@ -123,40 +107,32 @@ Object? randomWorkflowDoerJson(Random random) {
   return randomJsonOfKind<WorkflowDoer>(
     random: random,
     buildJson: randomTaskDoerJson,
-    decode: TaskDoer.fromJson,
+    decode: decodeTaskDoer,
   );
 }
 
 Object? randomEveryHourJson(Random random) {
-  return randomJsonOfKind<EveryHour>(
+  return randomJsonOfKind<HourlySchedule>(
     random: random,
     buildJson: randomScheduleJson,
-    decode: Schedule.fromJson,
+    decode: decodeSchedule,
   );
 }
 
 Object? randomEveryDayJson(Random random) {
-  return randomJsonOfKind<EveryDay>(
+  return randomJsonOfKind<DailySchedule>(
     random: random,
     buildJson: randomScheduleJson,
-    decode: Schedule.fromJson,
+    decode: decodeSchedule,
   );
 }
 
 Object? randomEveryWeekJson(Random random) {
-  return randomJsonOfKind<EveryWeek>(
+  return randomJsonOfKind<WeeklySchedule>(
     random: random,
     buildJson: randomScheduleJson,
-    decode: Schedule.fromJson,
+    decode: decodeSchedule,
   );
-}
-
-JsonEncodable _rebuildTaskDoer(JsonEncodable value) {
-  final TaskDoer doer = value as TaskDoer;
-  return switch (doer) {
-    OneAgent(:final agent) => OneAgent(agent: agent),
-    WorkflowDoer(:final workflowId) => WorkflowDoer(workflowId: workflowId),
-  };
 }
 
 JsonEncodable _rebuildTaskSummary(JsonEncodable value) {
@@ -188,18 +164,4 @@ JsonEncodable _rebuildJobView(JsonEncodable value) {
     nextRunAt: view.nextRunAt,
     latestRun: view.latestRun,
   );
-}
-
-JsonEncodable _rebuildScheduleTime(JsonEncodable value) {
-  final ScheduleTime time = value as ScheduleTime;
-  return ScheduleTime(hour: time.hour, minute: time.minute);
-}
-
-JsonEncodable _rebuildSchedule(JsonEncodable value) {
-  final Schedule schedule = value as Schedule;
-  return switch (schedule) {
-    EveryHour(:final minute) => EveryHour(minute: minute),
-    EveryDay(:final at) => EveryDay(at: at),
-    EveryWeek(:final on, :final at) => EveryWeek(on: on, at: at),
-  };
 }

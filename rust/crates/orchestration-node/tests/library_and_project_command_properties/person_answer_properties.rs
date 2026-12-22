@@ -7,7 +7,11 @@ use crate::library_and_project_command_properties::person_step_desk::{
     ASK_STEP_NAME, answer_step, find_open_step, list_open_steps,
     start_question_run, wait_for_open_step,
 };
+use crate::support::command_builders::PreparedWorkspace;
 use crate::support::folder_checks::prepared_or_panic;
+use crate::support::prepared_workspace_checks::{
+    CheckOutcome, check_on_prepared_workspace,
+};
 use crate::support::test_device::fail;
 
 const ANSWER_CASES: u32 = 3;
@@ -18,6 +22,7 @@ const APPROVAL_WORDS: [&str; 2] = ["approve", "approved"];
 const UNMATCHED_START: &str = "the answer names none of the choices: ";
 const FIRST_CHOICE: &str = "shipped";
 const SECOND_CHOICE: &str = "again";
+const SHIP_QUESTION: &str = "Ship?";
 
 fn two_choices() -> Vec<String> {
     vec![FIRST_CHOICE.to_owned(), SECOND_CHOICE.to_owned()]
@@ -36,24 +41,47 @@ fn spelling_strategy() -> impl Strategy<Value = String> {
     )
 }
 
+fn open_ship_question(
+    prepared: &PreparedWorkspace,
+) -> Result<String, TestCaseError> {
+    let run_id = start_question_run(prepared, SHIP_QUESTION, &two_choices())
+        .map_err(fail)?;
+    wait_for_open_step(prepared, &run_id).map_err(fail)?;
+    Ok(run_id)
+}
+
+fn check_refused_and_kept_open(
+    prepared: &PreparedWorkspace,
+    run_id: &str,
+    answer: &str,
+    expected_refusal: String,
+) -> CheckOutcome {
+    let refused = answer_step(prepared, run_id, ASK_STEP_NAME, answer);
+    let steps = list_open_steps(prepared).map_err(fail)?;
+
+    prop_assert_eq!(refused, Err(expected_refusal));
+    prop_assert!(find_open_step(&steps, run_id).is_some());
+    Ok(())
+}
+
 #[test]
 fn test_list_open_person_steps_property_questions_are_opened() {
-    let prepared = prepared_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(ANSWER_CASES));
+    check_on_prepared_workspace(
+        ANSWER_CASES,
+        &QUESTION_PATTERN,
+        |prepared, question| {
+            let run_id =
+                start_question_run(prepared, &question, &two_choices())
+                    .map_err(fail)?;
+            let open_step =
+                wait_for_open_step(prepared, &run_id).map_err(fail)?;
 
-    let outcome = runner.run(&QUESTION_PATTERN, |question| {
-        let run_id = start_question_run(&prepared, &question, &two_choices())
-            .map_err(fail)?;
-        let open_step =
-            wait_for_open_step(&prepared, &run_id).map_err(fail)?;
-
-        prop_assert_eq!(&open_step["question"], &json!(question));
-        prop_assert_eq!(&open_step["step_name"], &json!(ASK_STEP_NAME));
-        prop_assert_eq!(&open_step["choices"], &json!(two_choices()));
-        Ok(())
-    });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
+            prop_assert_eq!(&open_step["question"], &json!(question));
+            prop_assert_eq!(&open_step["step_name"], &json!(ASK_STEP_NAME));
+            prop_assert_eq!(&open_step["choices"], &json!(two_choices()));
+            Ok(())
+        },
+    );
 }
 
 #[test]
@@ -86,161 +114,145 @@ fn test_list_open_person_steps_property_each_run_lists_one_question() {
 
 #[test]
 fn test_list_open_person_steps_property_an_answered_step_closes() {
-    let prepared = prepared_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(ANSWER_CASES));
+    check_on_prepared_workspace(
+        ANSWER_CASES,
+        &QUESTION_PATTERN,
+        |prepared, question| {
+            let run_id =
+                start_question_run(prepared, &question, &two_choices())
+                    .map_err(fail)?;
+            wait_for_open_step(prepared, &run_id).map_err(fail)?;
+            answer_step(prepared, &run_id, ASK_STEP_NAME, FIRST_CHOICE)
+                .map_err(fail)?;
+            let steps = list_open_steps(prepared).map_err(fail)?;
 
-    let outcome = runner.run(&QUESTION_PATTERN, |question| {
-        let run_id = start_question_run(&prepared, &question, &two_choices())
-            .map_err(fail)?;
-        wait_for_open_step(&prepared, &run_id).map_err(fail)?;
-        answer_step(&prepared, &run_id, ASK_STEP_NAME, FIRST_CHOICE)
-            .map_err(fail)?;
-        let steps = list_open_steps(&prepared).map_err(fail)?;
-
-        prop_assert!(find_open_step(&steps, &run_id).is_none(), "{:?}", steps);
-        Ok(())
-    });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
+            prop_assert!(
+                find_open_step(&steps, &run_id).is_none(),
+                "{:?}",
+                steps
+            );
+            Ok(())
+        },
+    );
 }
 
 #[test]
 fn test_answer_person_step_property_a_blank_answer_keeps_the_step_open() {
-    let prepared = prepared_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(ANSWER_CASES));
+    check_on_prepared_workspace(
+        ANSWER_CASES,
+        &BLANK_PATTERN,
+        |prepared, blank| {
+            let run_id = open_ship_question(prepared)?;
+            let expected = "the answer cannot be empty".to_owned();
 
-    let outcome = runner.run(&BLANK_PATTERN, |blank| {
-        let run_id = start_question_run(&prepared, "Ship?", &two_choices())
-            .map_err(fail)?;
-        wait_for_open_step(&prepared, &run_id).map_err(fail)?;
-        let refused = answer_step(&prepared, &run_id, ASK_STEP_NAME, &blank);
-        let steps = list_open_steps(&prepared).map_err(fail)?;
-
-        let expected = "the answer cannot be empty".to_owned();
-        prop_assert_eq!(refused, Err(expected));
-        prop_assert!(find_open_step(&steps, &run_id).is_some());
-        Ok(())
-    });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
+            check_refused_and_kept_open(prepared, &run_id, &blank, expected)
+        },
+    );
 }
 
 #[test]
 fn test_answer_person_step_property_an_unknown_step_is_not_found() {
-    let prepared = prepared_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(ANSWER_CASES));
+    check_on_prepared_workspace(
+        ANSWER_CASES,
+        &"[a-z]{3,10}",
+        |prepared, step_name| {
+            prop_assume!(step_name != ASK_STEP_NAME);
+            let run_id = open_ship_question(prepared)?;
+            let refused =
+                answer_step(prepared, &run_id, &step_name, FIRST_CHOICE);
 
-    let outcome = runner.run(&"[a-z]{3,10}", |step_name| {
-        prop_assume!(step_name != ASK_STEP_NAME);
-        let run_id = start_question_run(&prepared, "Ship?", &two_choices())
-            .map_err(fail)?;
-        wait_for_open_step(&prepared, &run_id).map_err(fail)?;
-        let refused =
-            answer_step(&prepared, &run_id, &step_name, FIRST_CHOICE);
-
-        let expected = format!("open person step {step_name} was not found");
-        prop_assert_eq!(refused, Err(expected));
-        Ok(())
-    });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
+            let expected =
+                format!("open person step {step_name} was not found");
+            prop_assert_eq!(refused, Err(expected));
+            Ok(())
+        },
+    );
 }
 
 #[test]
 fn test_answer_person_step_property_any_spelling_of_a_choice_is_taken() {
-    let prepared = prepared_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(ANSWER_CASES));
+    check_on_prepared_workspace(
+        ANSWER_CASES,
+        &spelling_strategy(),
+        |prepared, spelled_answer| {
+            let run_id = open_ship_question(prepared)?;
+            let answered =
+                answer_step(prepared, &run_id, ASK_STEP_NAME, &spelled_answer)
+                    .map_err(fail)?;
 
-    let outcome = runner.run(&spelling_strategy(), |spelled_answer| {
-        let run_id = start_question_run(&prepared, "Ship?", &two_choices())
-            .map_err(fail)?;
-        wait_for_open_step(&prepared, &run_id).map_err(fail)?;
-        let answered =
-            answer_step(&prepared, &run_id, ASK_STEP_NAME, &spelled_answer)
-                .map_err(fail)?;
-
-        prop_assert_eq!(&answered["id"], &json!(run_id));
-        let again =
-            answer_step(&prepared, &run_id, ASK_STEP_NAME, &spelled_answer);
-        prop_assert!(again.is_err(), "{:?}", again);
-        Ok(())
-    });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
+            prop_assert_eq!(&answered["id"], &json!(run_id));
+            let again =
+                answer_step(prepared, &run_id, ASK_STEP_NAME, &spelled_answer);
+            prop_assert!(again.is_err(), "{:?}", again);
+            Ok(())
+        },
+    );
 }
 
 #[test]
 fn test_choose_answer_property_an_unmatched_answer_lists_the_choices() {
-    let prepared = prepared_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(ANSWER_CASES));
+    check_on_prepared_workspace(
+        ANSWER_CASES,
+        &"[a-z]{3,10}",
+        |prepared, answer| {
+            prop_assume!(answer != FIRST_CHOICE && answer != SECOND_CHOICE);
+            prop_assume!(!APPROVAL_WORDS.contains(&answer.as_str()));
+            let run_id = open_ship_question(prepared)?;
+            let expected =
+                format!("{UNMATCHED_START}{FIRST_CHOICE}, {SECOND_CHOICE}");
 
-    let outcome = runner.run(&"[a-z]{3,10}", |answer| {
-        prop_assume!(answer != FIRST_CHOICE && answer != SECOND_CHOICE);
-        prop_assume!(!APPROVAL_WORDS.contains(&answer.as_str()));
-        let run_id = start_question_run(&prepared, "Ship?", &two_choices())
-            .map_err(fail)?;
-        wait_for_open_step(&prepared, &run_id).map_err(fail)?;
-        let refused = answer_step(&prepared, &run_id, ASK_STEP_NAME, &answer);
-        let steps = list_open_steps(&prepared).map_err(fail)?;
-
-        let expected =
-            format!("{UNMATCHED_START}{FIRST_CHOICE}, {SECOND_CHOICE}");
-        prop_assert_eq!(refused, Err(expected));
-        prop_assert!(find_open_step(&steps, &run_id).is_some());
-        Ok(())
-    });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
+            check_refused_and_kept_open(prepared, &run_id, &answer, expected)
+        },
+    );
 }
 
 #[test]
 fn test_choose_answer_property_without_choices_any_words_are_taken() {
-    let prepared = prepared_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(ANSWER_CASES));
+    check_on_prepared_workspace(
+        ANSWER_CASES,
+        &"[A-Za-z][a-z ]{0,30}",
+        |prepared, answer| {
+            let run_id = start_question_run(prepared, SHIP_QUESTION, &[])
+                .map_err(fail)?;
+            let open_step =
+                wait_for_open_step(prepared, &run_id).map_err(fail)?;
+            let answered =
+                answer_step(prepared, &run_id, ASK_STEP_NAME, &answer);
 
-    let outcome = runner.run(&"[A-Za-z][a-z ]{0,30}", |answer| {
-        let run_id =
-            start_question_run(&prepared, "Ship?", &[]).map_err(fail)?;
-        let open_step =
-            wait_for_open_step(&prepared, &run_id).map_err(fail)?;
-        let answered = answer_step(&prepared, &run_id, ASK_STEP_NAME, &answer);
-
-        prop_assert_eq!(&open_step["choices"], &json!([]));
-        prop_assert!(answered.is_ok(), "{:?}", answered);
-        Ok(())
-    });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
+            prop_assert_eq!(&open_step["choices"], &json!([]));
+            prop_assert!(answered.is_ok(), "{:?}", answered);
+            Ok(())
+        },
+    );
 }
 
 #[test]
 fn test_choose_answer_property_the_second_choice_is_not_mistaken() {
-    let prepared = prepared_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(ANSWER_CASES));
+    check_on_prepared_workspace(
+        ANSWER_CASES,
+        &any::<bool>(),
+        |prepared, is_shouted| {
+            let run_id = open_ship_question(prepared)?;
+            let answer = if is_shouted {
+                SECOND_CHOICE.to_uppercase()
+            } else {
+                SECOND_CHOICE.to_owned()
+            };
+            let answered =
+                answer_step(prepared, &run_id, ASK_STEP_NAME, &answer)
+                    .map_err(fail)?;
 
-    let outcome = runner.run(&any::<bool>(), |is_shouted| {
-        let run_id = start_question_run(&prepared, "Ship?", &two_choices())
-            .map_err(fail)?;
-        wait_for_open_step(&prepared, &run_id).map_err(fail)?;
-        let answer = if is_shouted {
-            SECOND_CHOICE.to_uppercase()
-        } else {
-            SECOND_CHOICE.to_owned()
-        };
-        let answered = answer_step(&prepared, &run_id, ASK_STEP_NAME, &answer)
-            .map_err(fail)?;
-
-        let steps = answered["steps"].as_array().cloned().unwrap_or_default();
-        let ask_step = steps
-            .iter()
-            .find(|step| step["name"] == json!(ASK_STEP_NAME))
-            .cloned()
-            .unwrap_or_default();
-        let shown = ask_step.to_string();
-        prop_assert!(shown.contains(SECOND_CHOICE), "{}", shown);
-        prop_assert!(!shown.contains(FIRST_CHOICE), "{}", shown);
-        Ok(())
-    });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
+            let steps =
+                answered["steps"].as_array().cloned().unwrap_or_default();
+            let ask_step = steps
+                .iter()
+                .find(|step| step["name"] == json!(ASK_STEP_NAME))
+                .cloned()
+                .unwrap_or_default();
+            let shown = ask_step.to_string();
+            prop_assert!(shown.contains(SECOND_CHOICE), "{}", shown);
+            prop_assert!(!shown.contains(FIRST_CHOICE), "{}", shown);
+            Ok(())
+        },
+    );
 }

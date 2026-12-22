@@ -6,6 +6,8 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 
 import '../../../support/random_inputs.dart';
+import '../../fakes/support/blank_task_titles.dart';
+import '../../fakes/support/startable_drafts.dart';
 import '../../node_backed/support/node_backed_harness.dart';
 import 'task_contract_rigs.dart';
 
@@ -57,17 +59,10 @@ String pickKey(Random random, List<String> keys) {
 TaskDraft randomContractTaskDraft(Random random) {
   final TaskDraft draft = randomTaskDraft(random);
   final bool isBlank = random.nextInt(4) == 0;
-  return TaskDraft(
-    title: isBlank ? pickOne(random, _blankTitles) : draft.title,
-    details: draft.details,
-    projectId: draft.projectId,
-    doer: OneAgentDoer(pickOne(random, AgentKind.values)),
-    runsOn: draft.runsOn,
-    agentPlace: draft.agentPlace,
-    skills: draft.skills,
-    usesAutomaticSkills: draft.usesAutomaticSkills,
-    approvalPolicy: draft.approvalPolicy,
-  );
+  final String title = isBlank ? pickOne(random, _blankTitles) : draft.title;
+  final AgentKind agent = pickOne(random, AgentKind.values);
+  final TaskDraft titled = replaceDraftTitle(draft, title);
+  return replaceDraftDoer(titled, OneAgentDoer(agent));
 }
 
 String _nextKey(TaskContractWorld world, String prefix) {

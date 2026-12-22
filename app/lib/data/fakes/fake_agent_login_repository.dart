@@ -45,7 +45,7 @@ final class FakeAgentLoginRepository extends ChangeNotifier
 
   @override
   Future<void> openTerminal(AgentPlace place) async {
-    if (_terminal?.state == LoginTerminalState.running) {
+    if (_terminal != null) {
       throw PeopleFacingRefusal(_openLoginProblem);
     }
 
@@ -62,7 +62,7 @@ final class FakeAgentLoginRepository extends ChangeNotifier
   @override
   Future<void> typeIntoTerminal(String keys) async {
     final LoginTerminal? terminal = _terminal;
-    if (terminal == null || terminal.state != LoginTerminalState.running) {
+    if (terminal == null) {
       throw PeopleFacingRefusal(_noLoginProblem);
     }
 
@@ -100,49 +100,12 @@ final class FakeAgentLoginRepository extends ChangeNotifier
     _keepContainerCredential(null);
   }
 
-  void endTerminal({required String? problem}) {
-    final LoginTerminal? terminal = _terminal;
-    if (terminal == null || terminal.state != LoginTerminalState.running) {
-      throw PeopleFacingRefusal(_noLoginProblem);
-    }
-
-    if (problem != null) {
-      _terminal = LoginTerminal(
-        place: terminal.place,
-        command: terminal.command,
-        lines: terminal.lines,
-        state: LoginTerminalState.failed,
-        problem: problem,
-      );
-      notifyListeners();
-      return;
-    }
-
-    _terminal = null;
-    if (terminal.place == AgentPlace.container) {
-      _keepContainerCredential(AgentCredentialKind.longLivedToken);
-      return;
-    }
-    _markClaudeLoggedIn();
-  }
-
   void _keepContainerCredential(AgentCredentialKind? credential) {
     final AgentLoginStatus? knownStatus = _status;
     if (knownStatus != null) {
       _status = AgentLoginStatus(
         claudeLogin: knownStatus.claudeLogin,
         containerCredential: credential,
-      );
-    }
-    notifyListeners();
-  }
-
-  void _markClaudeLoggedIn() {
-    final AgentLoginStatus? knownStatus = _status;
-    if (knownStatus != null) {
-      _status = AgentLoginStatus(
-        claudeLogin: ClaudeLogin.loggedIn,
-        containerCredential: knownStatus.containerCredential,
       );
     }
     notifyListeners();

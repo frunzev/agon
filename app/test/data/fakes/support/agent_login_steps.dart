@@ -13,7 +13,7 @@ import 'refusals.dart';
 const int _longestSequence = 8;
 const int _longestTyping = 6;
 
-enum _LoginStep { open, type, close, saveKey, forget, finish, fail, check }
+enum _LoginStep { open, type, close, saveKey, forget, check }
 
 Future<void> _attempt(Future<void> Function() step) async {
   await isRefused(step, isRefusal: refusesWithStateError);
@@ -37,11 +37,6 @@ Future<void> _runRandomStep(
       await repository.saveApiKey(randomValidApiKey(random));
     case _LoginStep.forget:
       await repository.forgetCredential();
-    case _LoginStep.finish:
-      await _attempt(() async => repository.endTerminal(problem: null));
-    case _LoginStep.fail:
-      final String problem = randomText(random);
-      await _attempt(() async => repository.endTerminal(problem: problem));
     case _LoginStep.check:
       await repository.checkStatus();
   }
@@ -65,17 +60,6 @@ Future<void> typeRandomLoginLines(
   for (int typing = 0; typing < typingCount; typing += 1) {
     await repository.typeIntoTerminal('${randomText(random)}$enterKey');
   }
-}
-
-Future<FakeAgentLoginRepository> buildRepositoryWithFailedLogin(
-  Random random,
-) async {
-  final FakeAgentLoginRepository repository = FakeAgentLoginRepository(
-    status: randomAgentLoginStatus(random),
-  );
-  await repository.openTerminal(pickOne(random, AgentPlace.values));
-  repository.endTerminal(problem: randomText(random));
-  return repository;
 }
 
 void expectSameLoginStatus(

@@ -1,15 +1,21 @@
-enum Weekday {
-  monday('Monday'),
-  tuesday('Tuesday'),
-  wednesday('Wednesday'),
-  thursday('Thursday'),
-  friday('Friday'),
-  saturday('Saturday'),
-  sunday('Sunday');
+import 'package:agent_orchestration/data/models/wire_named.dart';
 
-  Weekday(this.label);
+enum Weekday implements WireNamed {
+  monday('Mon', 'Monday'),
+  tuesday('Tue', 'Tuesday'),
+  wednesday('Wed', 'Wednesday'),
+  thursday('Thu', 'Thursday'),
+  friday('Fri', 'Friday'),
+  saturday('Sat', 'Saturday'),
+  sunday('Sun', 'Sunday');
 
+  Weekday(this.wireName, this.label);
+
+  @override
+  final String wireName;
   final String label;
+
+  static Weekday decode(Object? json) => decodeWireName(values, json);
 
   int get isoNumber => index + 1;
 

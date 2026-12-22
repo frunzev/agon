@@ -8,7 +8,7 @@ use crate::chat_follow_up_properties::follow_up_desk::{
     status_shown_for,
 };
 use crate::chat_follow_up_properties::run_history_properties::{
-    history_strategy, observe_history,
+    check_status_follows_latest_run, history_strategy, observe_history,
 };
 use crate::follow_up_fixtures::numbered_text;
 use crate::run_fixtures::post_events;
@@ -74,12 +74,6 @@ proptest! {
     ) {
         let observed = observe_history(&actions);
 
-        for step in &observed {
-            let Some(latest) = find_latest_run(&step.runs) else {
-                continue;
-            };
-            let shown = status_shown_for(latest.status);
-            prop_assert_eq!(step.task.status, shown, "{:?}", step);
-        }
+        check_status_follows_latest_run(&observed)?;
     }
 }

@@ -31,12 +31,60 @@ const List<RunId> _doneRunIds = <RunId>[
 
 enum _RunMove { startTask, cancelActiveRun, tapRetry }
 
-Future<RunId> _stopRandomRun(Random random, TaskRepository tasks) async {
+typedef _ShownRunScene = ({
+  AppDependencies dependencies,
+  TaskRepository tasks,
+  RunId shownRunId,
+  TaskId taskId,
+});
+
+_ShownRunScene _describeShownRun(AppDependencies dependencies, RunId runId) {
+  final TaskRepository tasks = dependencies.taskRepository;
+  return (
+    dependencies: dependencies,
+    tasks: tasks,
+    shownRunId: runId,
+    taskId: tasks.findRun(runId).taskId,
+  );
+}
+
+Future<_ShownRunScene> _prepareStoppedRun(Random random) async {
+  final AppDependencies dependencies = removeApprovals(
+    buildGalleryDependencies(),
+  );
+  final TaskRepository tasks = dependencies.taskRepository;
   final RunId shownRunId = pickOne(random, _stoppableRunIds);
   if (isRunActive(tasks.findRun(shownRunId))) {
     await tasks.cancelRun(shownRunId);
   }
-  return shownRunId;
+  return _describeShownRun(dependencies, shownRunId);
+}
+
+Future<AppNavigation> _openRun(
+  WidgetTester tester, {
+  required Random random,
+  required _ShownRunScene scene,
+  required RunId runId,
+}) {
+  return openRunPage(
+    tester,
+    random: random,
+    dependencies: scene.dependencies,
+    runId: runId,
+  );
+}
+
+Future<AppNavigation> _openShownRun(
+  WidgetTester tester, {
+  required Random random,
+  required _ShownRunScene scene,
+}) {
+  return _openRun(
+    tester,
+    random: random,
+    scene: scene,
+    runId: scene.shownRunId,
+  );
 }
 
 Future<void> _cancelActiveRuns(TaskRepository tasks, TaskId taskId) async {
@@ -68,39 +116,37 @@ Future<void> _makeMove(
   await pumpFrames(tester);
 }
 
+Future<void> _makeRandomMove(
+  WidgetTester tester, {
+  required Random random,
+  required _ShownRunScene scene,
+}) {
+  return _makeMove(
+    tester,
+    move: pickOne(random, _RunMove.values),
+    tasks: scene.tasks,
+    taskId: scene.taskId,
+  );
+}
+
 void main() {
   testWidgets('test_build_actions_property_retry_is_off_exactly_while_the_'
       'task_runs', (WidgetTester tester) async {
     final Random random = seededRandom(78101);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = removeApprovals(
-        buildGalleryDependencies(),
-      );
-      final TaskRepository tasks = dependencies.taskRepository;
-      final RunId shownRunId = await _stopRandomRun(random, tasks);
-      final TaskId taskId = tasks.findRun(shownRunId).taskId;
-      await openRunPage(
-        tester,
-        random: random,
-        dependencies: dependencies,
-        runId: shownRunId,
-      );
+      final _ShownRunScene scene = await _prepareStoppedRun(random);
+      await _openShownRun(tester, random: random, scene: scene);
       final int moveCount = 1 + random.nextInt(_longestMoveSequence);
 
       for (int move = 0; move < moveCount; move += 1) {
-        await _makeMove(
-          tester,
-          move: pickOne(random, _RunMove.values),
-          tasks: tasks,
-          taskId: taskId,
-        );
+        await _makeRandomMove(tester, random: random, scene: scene);
 
         expect(tester.takeException(), isNull);
         expectRetryFollowsTheTask(
           tester,
-          taskRepository: tasks,
-          shownRunId: shownRunId,
+          taskRepository: scene.tasks,
+          shownRunId: scene.shownRunId,
         );
       }
     }
@@ -112,33 +158,21 @@ void main() {
     final Random random = seededRandom(78102);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = removeApprovals(
-        buildGalleryDependencies(),
+      final _ShownRunScene scene = _describeShownRun(
+        removeApprovals(buildGalleryDependencies()),
+        pickOne(random, _doneRunIds),
       );
-      final TaskRepository tasks = dependencies.taskRepository;
-      final RunId shownRunId = pickOne(random, _doneRunIds);
-      final TaskId taskId = tasks.findRun(shownRunId).taskId;
-      await openRunPage(
-        tester,
-        random: random,
-        dependencies: dependencies,
-        runId: shownRunId,
-      );
+      await _openShownRun(tester, random: random, scene: scene);
       final int moveCount = random.nextInt(_longestMoveSequence);
 
       for (int move = 0; move < moveCount; move += 1) {
-        await _makeMove(
-          tester,
-          move: pickOne(random, _RunMove.values),
-          tasks: tasks,
-          taskId: taskId,
-        );
+        await _makeRandomMove(tester, random: random, scene: scene);
 
         expect(tester.takeException(), isNull);
         expect(findAppButton(retryButtonLabel), findsNothing);
         expect(findAppButton(_askTheAgentLabel), findsNothing);
       }
-      expect(tasks.findRun(shownRunId).status, RunStatus.done);
+      expect(scene.tasks.findRun(scene.shownRunId).status, RunStatus.done);
     }
   });
 
@@ -147,18 +181,13 @@ void main() {
     final Random random = seededRandom(78103);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = removeApprovals(
-        buildGalleryDependencies(),
-      );
-      final TaskRepository tasks = dependencies.taskRepository;
-      final RunId stoppedRunId = await _stopRandomRun(random, tasks);
-      final TaskId taskId = tasks.findRun(stoppedRunId).taskId;
-      final Run startedRun = await tasks.startTask(taskId);
+      final _ShownRunScene scene = await _prepareStoppedRun(random);
+      final Run startedRun = await scene.tasks.startTask(scene.taskId);
 
-      await openRunPage(
+      await _openRun(
         tester,
         random: random,
-        dependencies: dependencies,
+        scene: scene,
         runId: startedRun.id,
       );
 
@@ -174,22 +203,16 @@ void main() {
     final Random random = seededRandom(78104);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = removeApprovals(
-        buildGalleryDependencies(),
-      );
-      final TaskRepository tasks = dependencies.taskRepository;
-      final RunId shownRunId = await _stopRandomRun(random, tasks);
-      final TaskId taskId = tasks.findRun(shownRunId).taskId;
-      await tasks.startTask(taskId);
-      final AppNavigation navigation = await openRunPage(
+      final _ShownRunScene scene = await _prepareStoppedRun(random);
+      await scene.tasks.startTask(scene.taskId);
+      final AppNavigation navigation = await _openShownRun(
         tester,
         random: random,
-        dependencies: dependencies,
-        runId: shownRunId,
+        scene: scene,
       );
       final RunStatusSnapshot statusesBefore = snapshotRunStatuses(
-        tasks,
-        taskId,
+        scene.tasks,
+        scene.taskId,
       );
       final int tapCount = 1 + random.nextInt(_longestMoveSequence);
 
@@ -199,9 +222,9 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(isRetryOffered(tester), isFalse);
-      expect(snapshotRunStatuses(tasks, taskId), statusesBefore);
+      expect(snapshotRunStatuses(scene.tasks, scene.taskId), statusesBefore);
       expect(find.text(retryRefusalTitle), findsNothing);
-      expect(navigation.routes, <AppRoute>[TaskRunRoute(shownRunId)]);
+      expect(navigation.routes, <AppRoute>[TaskRunRoute(scene.shownRunId)]);
     }
   });
 
@@ -210,37 +233,23 @@ void main() {
     final Random random = seededRandom(78105);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = removeApprovals(
-        buildGalleryDependencies(),
-      );
-      final TaskRepository tasks = dependencies.taskRepository;
-      final RunId shownRunId = await _stopRandomRun(random, tasks);
-      final RunStatus shownStatus = tasks.findRun(shownRunId).status;
-      final TaskId taskId = tasks.findRun(shownRunId).taskId;
-      final Run otherRun = await tasks.startTask(taskId);
-      await openRunPage(
-        tester,
-        random: random,
-        dependencies: dependencies,
-        runId: shownRunId,
-      );
+      final _ShownRunScene scene = await _prepareStoppedRun(random);
+      final TaskRepository tasks = scene.tasks;
+      final RunStatus shownStatus = tasks.findRun(scene.shownRunId).status;
+      final Run otherRun = await tasks.startTask(scene.taskId);
+      await _openShownRun(tester, random: random, scene: scene);
       expect(isRetryOffered(tester), isFalse);
 
       await tasks.cancelRun(otherRun.id);
       await pumpFrames(tester);
       expect(isRetryOffered(tester), isFalse);
-      await openRunPage(
-        tester,
-        random: random,
-        dependencies: dependencies,
-        runId: otherRun.id,
-      );
+      await _openRun(tester, random: random, scene: scene, runId: otherRun.id);
       expect(isRetryOffered(tester), isTrue);
       await tapAppButton(tester, retryButtonLabel);
 
       expect(tester.takeException(), isNull);
       expect(isRunActive(tasks.findRun(otherRun.id)), isTrue);
-      expect(tasks.findRun(shownRunId).status, shownStatus);
+      expect(tasks.findRun(scene.shownRunId).status, shownStatus);
       expect(findAppButton(cancelRunButtonLabel), findsOneWidget);
     }
   });
@@ -250,23 +259,16 @@ void main() {
     final Random random = seededRandom(78106);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = removeApprovals(
-        buildGalleryDependencies(),
-      );
-      final TaskRepository tasks = dependencies.taskRepository;
-      final RunId shownRunId = await _stopRandomRun(random, tasks);
-      final TaskId shownTaskId = tasks.findRun(shownRunId).taskId;
+      final _ShownRunScene scene = await _prepareStoppedRun(random);
+      final TaskRepository tasks = scene.tasks;
       final RunId otherTaskRunId = pickOne(
         random,
-        _stoppableRunIds.where((RunId runId) => runId != shownRunId).toList(),
+        _stoppableRunIds
+            .where((RunId runId) => runId != scene.shownRunId)
+            .toList(),
       );
       final TaskId otherTaskId = tasks.findRun(otherTaskRunId).taskId;
-      await openRunPage(
-        tester,
-        random: random,
-        dependencies: dependencies,
-        runId: shownRunId,
-      );
+      await _openShownRun(tester, random: random, scene: scene);
       final int moveCount = 1 + random.nextInt(_longestMoveSequence);
 
       for (int move = 0; move < moveCount; move += 1) {
@@ -282,7 +284,7 @@ void main() {
         );
 
         expect(tester.takeException(), isNull);
-        expect(hasActiveRun(tasks, shownTaskId), isFalse);
+        expect(hasActiveRun(tasks, scene.taskId), isFalse);
         expect(isRetryOffered(tester), isTrue);
       }
     }

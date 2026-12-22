@@ -5,6 +5,7 @@ import 'package:agent_orchestration/bridge/commands/account_commands.dart'
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 
 import '../../bridge/support/local_orchestration_server.dart';
+import '../../bridge/support/test_side_node_commands.dart' as node;
 
 const String appDeviceName = 'laptop';
 const String homeWorkspaceName = 'home';

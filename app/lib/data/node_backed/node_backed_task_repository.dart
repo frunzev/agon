@@ -8,11 +8,9 @@ import 'package:agent_orchestration/bridge/codecs/run_progress_values.dart'
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/task_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/task_views.dart' as node;
-import 'package:agent_orchestration/bridge/commands/deletion_commands.dart'
-    as node;
-import 'package:agent_orchestration/bridge/commands/run_commands.dart' as node;
-import 'package:agent_orchestration/bridge/commands/task_commands.dart'
-    as node;
+import 'package:agent_orchestration/bridge/commands/deletion_commands.dart';
+import 'package:agent_orchestration/bridge/commands/run_commands.dart';
+import 'package:agent_orchestration/bridge/commands/task_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -143,7 +141,7 @@ final class NodeBackedTaskRepository extends ChangeNotifier
 
   @override
   Future<Task> createTask(TaskDraft draft) async {
-    final node.CreateTaskCommand command = node.CreateTaskCommand(
+    final CreateTaskCommand command = CreateTaskCommand(
       task: mapTaskDraftToNode(
         draft: draft,
         workspaceId: _workspaceRepository.currentWorkspace().id,
@@ -153,12 +151,12 @@ final class NodeBackedTaskRepository extends ChangeNotifier
     final node.Task created = await executeNodeCommand(_channel, command);
 
     await _reloadTasks();
-    return mapTaskFromNode(created);
+    return created;
   }
 
   @override
   Future<Task> updateTask(TaskId taskId, TaskDraft draft) async {
-    final node.UpdateTaskCommand command = node.UpdateTaskCommand(
+    final UpdateTaskCommand command = UpdateTaskCommand(
       taskId: taskId,
       task: mapTaskDraftToNode(
         draft: draft,
@@ -168,7 +166,7 @@ final class NodeBackedTaskRepository extends ChangeNotifier
     final node.Task updated = await executeNodeCommand(_channel, command);
 
     await _reloadTasks();
-    return mapTaskFromNode(updated);
+    return updated;
   }
 
   @override
@@ -176,9 +174,9 @@ final class NodeBackedTaskRepository extends ChangeNotifier
     final int runRead = _runReads.startRead();
     final node.Run started = await executeNodeCommand(
       _channel,
-      node.StartTaskCommand(taskId: taskId),
+      StartTaskCommand(taskId: taskId),
     );
-    final Run run = mapRunFromNode(started);
+    final Run run = started;
 
     _storeRunIfNewest(run, runRead);
     await _reloadTasks();
@@ -187,19 +185,19 @@ final class NodeBackedTaskRepository extends ChangeNotifier
 
   @override
   Future<Run> cancelRun(RunId runId) async {
-    await executeNodeCommand(_channel, node.CancelRunCommand(runId: runId));
+    await executeNodeCommand(_channel, CancelRunCommand(runId: runId));
     return await _refreshRunAndTasks(runId);
   }
 
   @override
   Future<Run> retryRun(RunId runId) async {
-    await executeNodeCommand(_channel, node.RetryRunCommand(runId: runId));
+    await executeNodeCommand(_channel, RetryRunCommand(runId: runId));
     return await _refreshRunAndTasks(runId);
   }
 
   @override
   Future<void> deleteTask(TaskId taskId) async {
-    await executeNodeCommand(_channel, node.DeleteTaskCommand(taskId: taskId));
+    await executeNodeCommand(_channel, DeleteTaskCommand(taskId: taskId));
 
     _forgetRunsOfTask(taskId);
     notifyListeners();
@@ -211,7 +209,7 @@ final class NodeBackedTaskRepository extends ChangeNotifier
     final int runRead = _runReads.startRead();
     final node.RunView view = await executeNodeCommand(
       _channel,
-      node.ShowRunCommand(runId: runId),
+      ShowRunCommand(runId: runId),
     );
 
     _storeRunIfNewest(mapRunViewFromNode(view), runRead);

@@ -20,10 +20,6 @@ final class CanvasView {
   Offset findCanvasPoint(Offset viewportPoint) {
     return (viewportPoint - offset) / scale;
   }
-
-  Offset findViewportPoint(Offset canvasPoint) {
-    return canvasPoint * scale + offset;
-  }
 }
 
 const CanvasView startingCanvasView = CanvasView(

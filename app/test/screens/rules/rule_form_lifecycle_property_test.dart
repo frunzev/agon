@@ -12,7 +12,9 @@ import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
 import '../../support/rule_title_white_space_table.dart';
 import '../support/planned_refusal.dart';
+import '../support/removed_form_saves.dart';
 import 'rule_form_probe.dart';
+import 'support/typed_rule_form_pumps.dart';
 
 const String _detailsHint =
     'Agents read the rule and its details in AGENTS.md.';
@@ -34,16 +36,7 @@ void main() {
     final Random random = seededRandom(107207);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await pumpRuleFormAtRandomWidth(
-        tester,
-        random,
-        initialRule: randomInitialRuleDraft(random, table),
-      );
-      await enterFieldText(
-        tester,
-        label: ruleTitleLabel,
-        text: randomText(random),
-      );
+      await pumpRandomRuleFormWithTypedTitle(tester, random, table);
 
       await tester.pumpWidget(const SizedBox.shrink());
 
@@ -73,11 +66,7 @@ void main() {
           : null;
       await submitRuleForm(tester);
 
-      await tester.pumpWidget(const SizedBox.shrink());
-      pending.complete();
-      await tester.pump();
-
-      expect(tester.takeException(), isNull);
+      await finishSaveAfterRemovingForm(tester, pending);
       expect(probe.submitted, hasLength(1));
     }
   });
@@ -88,15 +77,10 @@ void main() {
     final Random random = seededRandom(107209);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RuleFormProbe probe = await pumpRuleFormAtRandomWidth(
+      final RuleFormProbe probe = await pumpRandomRuleFormWithTypedTitle(
         tester,
         random,
-        initialRule: randomInitialRuleDraft(random, table),
-      );
-      await enterFieldText(
-        tester,
-        label: ruleTitleLabel,
-        text: randomText(random),
+        table,
       );
       final int reportsBeforeRemoval = probe.reported.length;
 

@@ -3,25 +3,12 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
-
 import '../../data/rules/support/protected_pattern_inputs.dart';
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import 'support/protected_files_section_harness.dart';
-
-const String _workspaceKind = 'workspace';
-
-List<VoidCallback?> _readButtonActions(WidgetTester tester) {
-  final Iterable<AppButton> buttons = tester.widgetList<AppButton>(
-    findInProtectedFiles(find.byType(AppButton)),
-  );
-  return <VoidCallback?>[
-    for (final AppButton button in buttons) button.onPressed,
-  ];
-}
+import 'support/protected_files_section_steps.dart';
+import 'support/random_protected_files_changes.dart';
 
 TextField _readEntryField(WidgetTester tester) {
   return tester.widget<TextField>(
@@ -29,42 +16,30 @@ TextField _readEntryField(WidgetTester tester) {
   );
 }
 
-Future<void> _startRandomChange(WidgetTester tester, Random random) async {
-  final Finder remove = findPatternButton(removePatternLabel);
-  final int choice = random.nextInt(3);
-  if (choice == 0) {
-    await typeAndAddPattern(tester, 'held-${randomPatternName(random)}');
-    return;
-  }
-  if (choice == 1 && remove.evaluate().isNotEmpty) {
-    await tapPatternButton(tester, remove.first);
-    return;
-  }
-  await tapPatternButton(tester, findPatternButton(resetPatternsLabel));
-}
-
-Object _randomExplainedRefusal(Random random, int position) {
-  final String reason = 'reason $position ${randomWordPhrase(random)}x';
-  final List<Object> refusals = <Object>[
-    PeopleFacingRefusal(reason),
-    RecordNotFound(kind: _workspaceKind, identifier: reason),
-  ];
-  return pickOne(random, refusals);
-}
-
 Future<HeldProtectedFilesRepository> _pumpHeldSection(
   WidgetTester tester,
   Random random,
-) async {
-  final HeldProtectedFilesRepository repository = HeldProtectedFilesRepository(
-    inner: await buildRepositoryWithPatterns(randomDistinctPatterns(random)),
-  );
-  await pumpProtectedFiles(
+) {
+  return pumpHeldSectionWithPatterns(
     tester,
-    width: randomSectionWidth(random),
-    repository: repository,
+    random: random,
+    patterns: randomDistinctPatterns(random),
   );
-  return repository;
+}
+
+Future<void> _addPatternToRefusingSection(
+  WidgetTester tester,
+  Random random,
+  int position,
+) async {
+  final Object refusal = randomExplainedRefusal(random, position);
+  await pumpFailingSection(
+    tester,
+    random: random,
+    inner: await buildRepositoryWithPatterns(const <String>[]),
+    failure: refusal,
+  );
+  await typeAndAddPattern(tester, randomValidPattern(random));
 }
 
 void main() {
@@ -77,7 +52,7 @@ void main() {
         tester,
         random,
       );
-      await _startRandomChange(tester, random);
+      await startRandomPatternChange(tester, random);
 
       await tester.pumpWidget(const SizedBox.shrink());
       repository.releaseChanges();
@@ -136,9 +111,9 @@ void main() {
         random,
       );
 
-      await _startRandomChange(tester, random);
+      await startRandomPatternChange(tester, random);
 
-      for (final VoidCallback? action in _readButtonActions(tester)) {
+      for (final VoidCallback? action in readSectionButtonActions(tester)) {
         expect(action, isNull);
       }
       expect(_readEntryField(tester).onSubmitted, isNull);
@@ -156,12 +131,12 @@ void main() {
         tester,
         random,
       );
-      await _startRandomChange(tester, random);
+      await startRandomPatternChange(tester, random);
 
       repository.releaseChanges();
       await pumpFrames(tester);
 
-      for (final VoidCallback? action in _readButtonActions(tester)) {
+      for (final VoidCallback? action in readSectionButtonActions(tester)) {
         expect(action, isNotNull);
       }
       expect(_readEntryField(tester).onSubmitted, isNotNull);
@@ -177,12 +152,12 @@ void main() {
         tester,
         random,
       );
-      await _startRandomChange(tester, random);
+      await startRandomPatternChange(tester, random);
       final int changesBefore = repository.saveCount + repository.resetCount;
 
       final int extraTapCount = 1 + random.nextInt(3);
       for (int tap = 0; tap < extraTapCount; tap += 1) {
-        await _startRandomChange(tester, random);
+        await startRandomPatternChange(tester, random);
       }
 
       expect(repository.saveCount + repository.resetCount, changesBefore);
@@ -197,16 +172,7 @@ void main() {
   ) async {
     final Random random = seededRandom(310967);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Object refusal = _randomExplainedRefusal(random, i);
-      await pumpProtectedFiles(
-        tester,
-        width: randomSectionWidth(random),
-        repository: FailingProtectedFilesRepository(
-          inner: await buildRepositoryWithPatterns(const <String>[]),
-          failure: refusal,
-        ),
-      );
-      await typeAndAddPattern(tester, randomValidPattern(random));
+      await _addPatternToRefusingSection(tester, random, i);
       expect(readShownProblem(tester), isNotNull);
 
       await typeIntoPatternEntry(tester, randomText(random));
@@ -220,16 +186,7 @@ void main() {
   ) async {
     final Random random = seededRandom(310968);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Object refusal = _randomExplainedRefusal(random, i);
-      await pumpProtectedFiles(
-        tester,
-        width: randomSectionWidth(random),
-        repository: FailingProtectedFilesRepository(
-          inner: await buildRepositoryWithPatterns(const <String>[]),
-          failure: refusal,
-        ),
-      );
-      await typeAndAddPattern(tester, randomValidPattern(random));
+      await _addPatternToRefusingSection(tester, random, i);
       final String? shown = readShownProblem(tester);
 
       await pumpFrames(tester);

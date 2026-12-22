@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/widgets.dart';
@@ -20,17 +19,24 @@ import 'workflow_change_scene.dart';
 
 const List<String> _actions = <String>[discardChangeLabel, signChangeLabel];
 
-Future<void> _refuseOnce(
+Future<SettlePage> _openPageAfterOneRefusal(
   WidgetTester tester,
-  PlannedRefusal refusal,
-  String action,
-  int round,
-) async {
+  Random random, {
+  required PlannedRefusal refusal,
+  required int round,
+}) async {
+  final SettlePage page = await openSettlePage(
+    tester,
+    random,
+    refusal: refusal,
+  );
+
   refusal.problem = PeopleFacingRefusal('Refused $round');
-  await tapChangeAction(tester, action);
+  await tapChangeAction(tester, pickOne(random, _actions));
   await pumpFrames(tester);
   await tapButtonLabelled(tester, refusalCloseLabel);
   refusal.problem = null;
+  return page;
 }
 
 void main() {
@@ -91,13 +97,7 @@ void main() {
     final Random random = seededRandom(1221304);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SettlePage page = await openSettlePage(
-        tester,
-        random,
-        refusal: null,
-      );
-      final Completer<void> hold = Completer<void>();
-      page.saveHold.hold = hold;
+      final HeldSettlePage held = await openHeldSettlePage(tester, random);
 
       await tapChangeAction(tester, pickOne(random, _actions));
       await tester.pump();
@@ -105,7 +105,7 @@ void main() {
       for (final String action in _actions) {
         expect(isChangeActionEnabled(tester, action), isFalse);
       }
-      hold.complete();
+      held.hold.complete();
       await pumpFrames(tester);
     }
   });
@@ -116,13 +116,12 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final PlannedRefusal refusal = PlannedRefusal();
-      final SettlePage page = await openSettlePage(
+      final SettlePage page = await _openPageAfterOneRefusal(
         tester,
         random,
         refusal: refusal,
+        round: i,
       );
-
-      await _refuseOnce(tester, refusal, pickOne(random, _actions), i);
 
       for (final String action in _actions) {
         expect(isChangeActionEnabled(tester, action), isTrue);
@@ -137,12 +136,12 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final PlannedRefusal refusal = PlannedRefusal();
-      final SettlePage page = await openSettlePage(
+      final SettlePage page = await _openPageAfterOneRefusal(
         tester,
         random,
         refusal: refusal,
+        round: i,
       );
-      await _refuseOnce(tester, refusal, pickOne(random, _actions), i);
       refusal.attempts = 0;
 
       await tapChangeAction(tester, pickOne(random, _actions));

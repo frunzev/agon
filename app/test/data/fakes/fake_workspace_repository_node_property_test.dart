@@ -2,35 +2,26 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
-import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 
-import '../../support/memory_workspace_choice_store.dart';
 import '../../support/random_inputs.dart';
 import '../node_backed/support/simulated_catalog_node.dart';
-import 'support/refusals.dart';
+import 'support/twin_refusals.dart';
+import 'support/twin_step_sequences.dart';
 import 'support/workspace_inputs.dart';
+import 'support/workspace_twins.dart';
 
 const int _sequenceIterations = 30;
 const int _longestSequence = 8;
 const int _largestSeededCount = 3;
 const int _skippedNodeIdentifiers = 100;
 const String _seededIdentifierPrefix = 'a-seeded-';
-const Duration _retryInterval = Duration(seconds: 30);
 const WorkspaceId _missingWorkspaceId = WorkspaceId('workspace-missing');
-
-typedef _Pair = ({
-  FakeWorkspaceRepository fake,
-  NodeBackedWorkspaceRepository nodeBacked,
-});
 
 enum _Operation { create, switchTo, delete, policy, protect, backup }
 
@@ -59,7 +50,7 @@ List<String> _describe(WorkspaceRepository repository) {
   ];
 }
 
-Future<_Pair> _buildPair(Random random) async {
+Future<WorkspaceRepositoryTwin> _buildPair(Random random) {
   final SimulatedCatalogNode simulated = SimulatedCatalogNode(
     hasAccount: true,
   );
@@ -74,23 +65,7 @@ Future<_Pair> _buildPair(Random random) async {
   if (random.nextBool()) {
     simulated.serverGroup.foundGroup();
   }
-  final NodeBackedWorkspaceRepository nodeBacked =
-      NodeBackedWorkspaceRepository(
-        channel: simulated.channel,
-        clock: FixedClock(galleryNow),
-        retryInterval: _retryInterval,
-        choiceStore: MemoryWorkspaceChoiceStore(chosenWorkspaceId: null),
-      );
-  await nodeBacked.load();
-  final FakeWorkspaceRepository fake = FakeWorkspaceRepository(
-    workspaces: nodeBacked.listWorkspaces(),
-    currentWorkspaceId: nodeBacked.currentWorkspace().id,
-    appServerStatus: nodeBacked.findAppServerStatus(),
-    appServerGroup: nodeBacked.findAppServerGroup(),
-    currentDeviceId: const DeviceId(simulatedDeviceId),
-    clock: FixedClock(galleryNow),
-  );
-  return (fake: fake, nodeBacked: nodeBacked);
+  return loadWorkspaceTwin(simulated);
 }
 
 WorkspaceId _pickWorkspaceId(WorkspaceRepository repository, int at) {
@@ -101,7 +76,11 @@ WorkspaceId _pickWorkspaceId(WorkspaceRepository repository, int at) {
   return listed[at].id;
 }
 
-_PlannedStep _planStep(Random random, _Pair pair, _Operation focus) {
+_PlannedStep _planStep(
+  Random random,
+  WorkspaceRepositoryTwin pair,
+  _Operation focus,
+) {
   final int at = random.nextInt(pair.fake.listWorkspaces().length + 1);
   final _Operation operation = random.nextInt(3) == 0
       ? pickOne(random, _Operation.values)
@@ -143,35 +122,40 @@ Future<Object?> _applyStep(WorkspaceRepository target, _PlannedStep step) {
   };
 }
 
-Future<void> _checkAgreement({
-  required _Operation focus,
-  required int seed,
-}) async {
-  final Random random = seededRandom(seed);
+Future<void> _runStepOnBoth(
+  Random random,
+  WorkspaceRepositoryTwin pair,
+  _Operation focus,
+) async {
+  final _PlannedStep step = _planStep(random, pair, focus);
 
-  for (int i = 0; i < _sequenceIterations; i += 1) {
-    final _Pair pair = await _buildPair(random);
-    final int stepCount = 1 + random.nextInt(_longestSequence);
+  await expectBothRefuseAlike<WorkspaceRepository>(
+    apply: (WorkspaceRepository target) => _applyStep(target, step),
+    fake: pair.fake,
+    nodeBacked: pair.nodeBacked,
+    isRefusal: _isWorkspaceRefusal,
+    reason: '$step',
+  );
+  expect(
+    _describe(pair.fake),
+    orderedEquals(_describe(pair.nodeBacked)),
+    reason: '$step',
+  );
+}
 
-    for (int stepIndex = 0; stepIndex < stepCount; stepIndex += 1) {
-      final _PlannedStep step = _planStep(random, pair, focus);
-      final bool isFakeRefused = await isRefused(
-        () => _applyStep(pair.fake, step),
-        isRefusal: _isWorkspaceRefusal,
-      );
-      final bool isNodeRefused = await isRefused(
-        () => _applyStep(pair.nodeBacked, step),
-        isRefusal: _isWorkspaceRefusal,
-      );
+const TwinSequences<WorkspaceRepositoryTwin> _sequences =
+    TwinSequences<WorkspaceRepositoryTwin>(
+      sequenceCount: _sequenceIterations,
+      longestSequence: _longestSequence,
+      buildPair: _buildPair,
+    );
 
-      expect(isFakeRefused, isNodeRefused, reason: '$step');
-      expect(
-        _describe(pair.fake),
-        orderedEquals(_describe(pair.nodeBacked)),
-        reason: '$step',
-      );
-    }
-  }
+Future<void> _checkAgreement({required _Operation focus, required int seed}) {
+  return _sequences.run(
+    seed: seed,
+    runStep: (Random random, WorkspaceRepositoryTwin pair) =>
+        _runStepOnBoth(random, pair, focus),
+  );
 }
 
 void main() {

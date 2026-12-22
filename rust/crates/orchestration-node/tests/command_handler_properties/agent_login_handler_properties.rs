@@ -47,6 +47,17 @@ fn read_credential(runner: &LoginRunner) -> Result<Value, TestCaseError> {
     Ok(status[CREDENTIAL_FIELD].clone())
 }
 
+fn read_status_after_saving(
+    api_key: Option<&str>,
+) -> Result<Value, TestCaseError> {
+    let runner = start_login_runner()?;
+    if let Some(api_key) = api_key {
+        save_api_key(&runner, api_key).map_err(fail)?;
+    }
+
+    runner.read_login_status().map_err(fail)
+}
+
 fn insert_breaking_character(api_key: &str, chosen: usize) -> String {
     let breaking = BREAKING_CHARACTERS[chosen % BREAKING_CHARACTERS.len()];
     let middle = api_key.len() / 2;
@@ -130,12 +141,7 @@ proptest! {
     fn test_agent_login_status_view_property_has_the_dart_fields(
         api_key in prop::option::of(API_KEY_PATTERN),
     ) {
-        let runner = start_login_runner()?;
-        if let Some(api_key) = &api_key {
-            save_api_key(&runner, api_key).map_err(fail)?;
-        }
-
-        let status = runner.read_login_status().map_err(fail)?;
+        let status = read_status_after_saving(api_key.as_deref())?;
 
         prop_assert_eq!(
             list_object_keys(&status),
@@ -147,12 +153,7 @@ proptest! {
     fn test_agent_login_status_view_property_names_known_dart_values(
         api_key in prop::option::of(API_KEY_PATTERN),
     ) {
-        let runner = start_login_runner()?;
-        if let Some(api_key) = &api_key {
-            save_api_key(&runner, api_key).map_err(fail)?;
-        }
-
-        let status = runner.read_login_status().map_err(fail)?;
+        let status = read_status_after_saving(api_key.as_deref())?;
 
         let claude_login = status[CLAUDE_LOGIN_FIELD].as_str().unwrap_or("");
         prop_assert!(DART_CLAUDE_LOGIN_NAMES.contains(&claude_login));

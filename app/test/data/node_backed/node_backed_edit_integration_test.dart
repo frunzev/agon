@@ -3,49 +3,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
 import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/models/approval.dart';
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 
 import '../../support/memory_workspace_choice_store.dart';
 import 'support/host_account_harness.dart';
+import 'support/host_answer_waits.dart';
+import 'support/small_task_drafts.dart';
 
 const Duration _pollInterval = Duration(milliseconds: 100);
-const Duration _waitStep = Duration(milliseconds: 100);
-const Duration _waitLimit = Duration(seconds: 20);
+const String _lateAnswerProblem = 'the node did not answer in time';
 const Timeout _integrationTimeout = Timeout(Duration(minutes: 3));
 const String _keptAddress = 'github.com/example/site';
 const String _removedAddress = 'github.com/example/docs';
-
-Future<void> _waitUntil(bool Function() isReached) async {
-  final DateTime deadline = DateTime.now().add(_waitLimit);
-  while (!isReached()) {
-    if (DateTime.now().isAfter(deadline)) {
-      throw StateError('the node did not answer in time');
-    }
-    await Future<void>.delayed(_waitStep);
-  }
-}
-
-TaskDraft _buildTask(ProjectId projectId, String title) {
-  return TaskDraft(
-    title: title,
-    details: 'Keep it small.',
-    projectId: projectId,
-    doer: const OneAgentDoer(AgentKind.claudeCode),
-    runsOn: const AnyFreeRunner(),
-    agentPlace: AgentPlace.localProcess,
-    skills: const <SkillId>[],
-    usesAutomaticSkills: false,
-    approvalPolicy: ApprovalPolicy.askBeforeRiskyActions,
-  );
-}
 
 node.Repository _buildRepository(String address) {
   return node.Repository(
@@ -95,25 +69,37 @@ void main() {
       await projects.load();
 
       final Task created = await tasks.createTask(
-        _buildTask(host.project.id, 'Fix the footer'),
+        buildSmallTaskDraft(
+          projectId: host.project.id,
+          title: 'Fix the footer',
+        ),
       );
       final Task renamed = await tasks.updateTask(
         created.id,
-        _buildTask(host.project.id, 'Fix the header'),
+        buildSmallTaskDraft(
+          projectId: host.project.id,
+          title: 'Fix the header',
+        ),
       );
       expect(renamed.id, created.id);
       expect(tasks.findTask(created.id).title, 'Fix the header');
 
       final Task job = await jobs.createJob(
         JobDraft(
-          task: _buildTask(host.project.id, 'Nightly checks'),
+          task: buildSmallTaskDraft(
+            projectId: host.project.id,
+            title: 'Nightly checks',
+          ),
           schedule: DailySchedule(at: ScheduleTime(hour: 2, minute: 0)),
         ),
       );
       final Task moved = await jobs.updateJob(
         job.id,
         JobDraft(
-          task: _buildTask(host.project.id, 'Weekly checks'),
+          task: buildSmallTaskDraft(
+            projectId: host.project.id,
+            title: 'Weekly checks',
+          ),
           schedule: WeeklySchedule(
             on: Weekday.monday,
             at: ScheduleTime(hour: 9, minute: 30),
@@ -134,8 +120,9 @@ void main() {
 
       final Run run = await tasks.startTask(created.id);
       tasks.watchRun(run.id);
-      await _waitUntil(
+      await waitUntilTheHostAnswers(
         () => tasks.findRun(run.id).link == RunnerLink.unreachable,
+        lateAnswerProblem: _lateAnswerProblem,
       );
       tasks.stopWatchingRun(run.id);
       expect(tasks.findRun(run.id).id, run.id);

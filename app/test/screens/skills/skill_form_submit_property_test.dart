@@ -1,60 +1,18 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/models/library.dart';
-import 'package:agent_orchestration/screens/skills/skill_form.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
-import 'package:agent_orchestration/widgets/forms/form_action.dart';
 
 import '../../support/app_harness.dart';
-import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_nowhere_scopes.dart';
-import '../../support/sample_scopes.dart';
-import '../../support/widget_harness.dart';
+import '../support/held_form_saves.dart';
 import '../support/planned_refusal.dart';
+import 'skill_form_probe.dart';
 
-const String _saveSkillLabel = 'Save skill';
-const String _cancelLabel = 'Cancel';
 const int _largestNameNumber = 100000;
-
-final class _SkillFormProbe {
-  _SkillFormProbe({required this.initialSkill});
-
-  final SkillDraft initialSkill;
-  final List<SkillDraft> submitted = <SkillDraft>[];
-  final PlannedRefusal refusal = PlannedRefusal();
-  Completer<void>? pendingSave;
-
-  Widget build() {
-    return SkillForm(
-      key: UniqueKey(),
-      initialSkill: initialSkill,
-      otherSkills: const <Skill>[],
-      catalog: galleryCatalog,
-      actions: <FormAction<SkillDraft>>[
-        LeaveFormAction<SkillDraft>(label: _cancelLabel, onPressed: () {}),
-        SubmitFormAction<SkillDraft>(
-          label: _saveSkillLabel,
-          tone: ButtonTone.primary,
-          onSubmitted: _save,
-        ),
-      ],
-    );
-  }
-
-  Future<void> _save(SkillDraft skill) async {
-    submitted.add(skill);
-    final Completer<void>? pending = pendingSave;
-    if (pending != null) {
-      await pending.future;
-    }
-    await refusal.refuseOr(Future<void>.value);
-  }
-}
 
 SkillDraft _randomValidSkill(Random random) {
   return SkillDraft(
@@ -67,35 +25,29 @@ SkillDraft _randomValidSkill(Random random) {
   );
 }
 
-Future<_SkillFormProbe> _pumpValidForm(
+Future<SkillFormProbe> _pumpValidForm(
   WidgetTester tester,
   Random random,
 ) async {
-  final _SkillFormProbe probe = _SkillFormProbe(
+  final SkillFormProbe probe = SkillFormProbe(
     initialSkill: _randomValidSkill(random),
+    otherSkills: const <Skill>[],
   );
-  final double width = randomWidth(
-    random,
-    least: narrowestWidth,
-    most: widestWidth,
-  );
-  await pumpScrollableAtWidth(tester, width: width, child: probe.build());
+  await pumpSkillFormProbe(tester, random, probe);
   await tester.pump(settleTime);
   return probe;
 }
 
-Finder _findSaveButton() {
-  return find.widgetWithText(AppButton, _saveSkillLabel);
-}
+typedef _HeldSkillSave = ({SkillFormProbe probe, Completer<void> pending});
 
-List<VoidCallback?> _readButtonCallbacks(WidgetTester tester) {
-  final List<VoidCallback?> callbacks = <VoidCallback?>[];
-  for (final AppButton button in tester.widgetList<AppButton>(
-    find.byType(AppButton),
-  )) {
-    callbacks.add(button.onPressed);
-  }
-  return callbacks;
+Future<_HeldSkillSave> _pumpValidFormHoldingSave(
+  WidgetTester tester,
+  Random random,
+) async {
+  final SkillFormProbe probe = await _pumpValidForm(tester, random);
+  final Completer<void> pending = Completer<void>();
+  probe.pendingSave = pending;
+  return (probe: probe, pending: pending);
 }
 
 List<Object?> _describeSkill(SkillDraft skill) {
@@ -115,19 +67,19 @@ void main() {
     final Random random = seededRandom(110301);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _SkillFormProbe probe = await _pumpValidForm(tester, random);
-      final Completer<void> pending = Completer<void>();
-      probe.pendingSave = pending;
-      await tester.ensureVisible(_findSaveButton());
-      await tester.pump();
+      final _HeldSkillSave held = await _pumpValidFormHoldingSave(
+        tester,
+        random,
+      );
 
-      await tester.tap(_findSaveButton());
-      await tester.tap(_findSaveButton());
-      pending.complete();
-      await tester.pump();
+      await doubleTapSaveWhileHeld(
+        tester,
+        saveButton: findSkillFormButton(saveSkillLabel),
+        heldSave: held.pending,
+      );
 
       expect(tester.takeException(), isNull);
-      expect(probe.submitted, hasLength(1));
+      expect(held.probe.submitted, hasLength(1));
     }
   });
 
@@ -137,19 +89,15 @@ void main() {
     final Random random = seededRandom(110302);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _SkillFormProbe probe = await _pumpValidForm(tester, random);
-      final Completer<void> pending = Completer<void>();
-      probe.pendingSave = pending;
+      final _HeldSkillSave held = await _pumpValidFormHoldingSave(
+        tester,
+        random,
+      );
 
-      await tapVisible(tester, _findSaveButton());
-      await tester.pump();
-      final List<VoidCallback?> whileSaving = _readButtonCallbacks(tester);
-      pending.complete();
-      await tester.pump();
+      await tapSaveSkill(tester);
 
-      expect(whileSaving, everyElement(isNull));
-      expect(_readButtonCallbacks(tester), everyElement(isNotNull));
-      expect(probe.submitted, hasLength(1));
+      await expectButtonsWaitForHeldSave(tester, held.pending);
+      expect(held.probe.submitted, hasLength(1));
     }
   });
 
@@ -158,16 +106,14 @@ void main() {
     final Random random = seededRandom(110303);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _SkillFormProbe probe = await _pumpValidForm(tester, random);
+      final SkillFormProbe probe = await _pumpValidForm(tester, random);
       final ExplainedRefusal planned = randomExplainedRefusal(random);
       probe.refusal.problem = planned.problem;
-      await tapVisible(tester, _findSaveButton());
-      await tester.pump();
+      await tapSaveSkill(tester);
       expect(find.text(planned.explanation), findsOneWidget);
       probe.refusal.problem = null;
 
-      await tapVisible(tester, _findSaveButton());
-      await tester.pump();
+      await tapSaveSkill(tester);
 
       expect(tester.takeException(), isNull);
       expect(probe.submitted, hasLength(2));

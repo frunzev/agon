@@ -157,7 +157,7 @@ void main() {
       json['paired_at'] = writeMomentWithRandomOffset(random, pairedAt);
       json['last_seen'] = writeMomentWithRandomOffset(random, lastSeen);
 
-      final Device device = Device.fromJson(json);
+      final Device device = decodeDevice(json);
 
       expect(device.pairedAt.isUtc, isTrue);
       expect(device.lastSeen.isUtc, isTrue);
@@ -179,8 +179,8 @@ void main() {
       withoutApprover.remove('approved_by');
       json.remove(missingField);
 
-      expect(() => Device.fromJson(json), throwsFormatException);
-      expect(Device.fromJson(withoutApprover).approvedBy, isNull);
+      expect(() => decodeDevice(json), throwsFormatException);
+      expect(decodeDevice(withoutApprover).approvedBy, isNull);
     }
   });
 
@@ -199,8 +199,8 @@ void main() {
       final JsonObject momentJson = randomDeviceJson(random);
       momentJson[pickOne(random, _momentFields)] = randomHostileText(random);
 
-      expect(() => Device.fromJson(listJson), throwsFormatException);
-      expect(() => Device.fromJson(momentJson), throwsFormatException);
+      expect(() => decodeDevice(listJson), throwsFormatException);
+      expect(() => decodeDevice(momentJson), throwsFormatException);
     }
   });
 
@@ -210,9 +210,9 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final Device device = randomDevice(random);
 
-      final String jsonText = jsonEncode(device.toJson());
+      final String jsonText = jsonEncode(encodeDevice(device));
 
-      expectSameDevice(Device.fromJson(jsonDecode(jsonText)), device);
+      expectSameDevice(decodeDevice(jsonDecode(jsonText)), device);
     }
   });
 
@@ -222,7 +222,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final Device device = randomDevice(random);
 
-      final JsonObject json = device.toJson();
+      final JsonObject json = encodeDevice(device);
 
       expect(json.keys.toSet(), equals(_nodeDeviceFields));
       expect(json['id'], device.id.value);
@@ -239,7 +239,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final Device device = randomDevice(random);
 
-      final JsonObject json = device.toJson();
+      final JsonObject json = encodeDevice(device);
       final String pairedAtText = json['paired_at']! as String;
       final String lastSeenText = json['last_seen']! as String;
 

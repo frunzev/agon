@@ -14,6 +14,7 @@ import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
 import 'random_skills.dart';
 import 'skill_history_harness.dart';
+import 'support/pumped_history_sections.dart';
 
 List<SkillChange> _randomAgentNewestHistory(Random random) {
   return <SkillChange>[
@@ -107,31 +108,20 @@ void main() {
     final Random random = seededRandom(1121803);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final UndoProbe probe = UndoProbe();
-      final Completer<void> held = Completer<void>();
-      probe.heldUndo = held;
-      await pumpHistorySection(
+      final HeldUndoSection section = await leaveSectionDuringHeldUndo(
         tester,
         random,
-        buildHistorySection(
-          history: _randomAgentNewestHistory(random),
-          probe: probe,
-        ),
+        history: _randomAgentNewestHistory(random),
       );
-      await tapUndo(tester);
 
-      await tester.pumpWidget(const SizedBox.shrink());
-      await pumpHistorySection(
+      await pumpUnwatchedHistorySection(
         tester,
         random,
-        buildHistorySection(
-          history: _randomAgentNewestHistory(random),
-          probe: UndoProbe(),
-        ),
+        _randomAgentNewestHistory(random),
       );
 
       expect(_readUndoAction(tester), isNotNull);
-      held.complete();
+      section.held.complete();
       await tester.pump();
       expect(tester.takeException(), isNull);
     }

@@ -8,8 +8,6 @@ abstract interface class ApprovalRepository implements Listenable {
 
   List<ApprovalRequest> listPendingApprovals();
 
-  ApprovalRequest findApproval(ApprovalId approvalId);
-
   Future<ApprovalRequest> decideApproval(
     ApprovalId approvalId,
     ApprovalDecision decision,

@@ -6,6 +6,7 @@ import 'package:agent_orchestration/screens/files/syntax_highlighting.dart';
 import 'package:agent_orchestration/screens/files/syntax_languages.dart';
 
 import '../../support/random_inputs.dart';
+import 'single_line_highlighting.dart';
 import 'syntax_highlighting_inputs.dart';
 
 const String _escape = r'\';

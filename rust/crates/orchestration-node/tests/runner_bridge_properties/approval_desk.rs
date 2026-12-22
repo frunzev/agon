@@ -13,6 +13,7 @@ use crate::runner_bridge_properties::approval_forging_server::ApprovalForgingSer
 use crate::support::command_builders::{
     create_project_command, create_task_command,
 };
+use crate::support::local_app_server::create_account_command;
 use crate::support::runner_access::{claim_next_assignment, test_runtime};
 use crate::support::test_device::{TestDevice, read_text};
 use crate::support::waiting::wait_for;
@@ -101,14 +102,9 @@ impl ApprovalDesk {
 pub fn open_approval_desk() -> Result<ApprovalDesk, String> {
     let server = ApprovalForgingServer::start()?;
     let device = TestDevice::start()?;
-    let account = device.run(&json!({
-        "command": "create_account",
-        "server_address": server.address,
-        "setup_code": server.read_setup_code()?,
-        "device_name": "air-laptop",
-        "role": "client_and_runner",
-        "workspace_name": "acme",
-    }))?;
+    let setup_code = server.read_setup_code()?;
+    let account =
+        device.run(&create_account_command(&server.address, &setup_code))?;
     let workspace_id = read_text(&account, "/workspaces/0/id")?;
     let project = device.run(&create_project_command(&workspace_id))?;
     let project_id = read_text(&project, "/id")?;

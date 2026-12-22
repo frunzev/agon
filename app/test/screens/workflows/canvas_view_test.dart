@@ -9,6 +9,8 @@ import 'package:agent_orchestration/screens/workflow_builder.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_workflows.dart';
+import '../workflow_builder/support/canvas_viewport_points.dart';
+import '../workflow_builder/support/random_diagram_layouts.dart';
 
 const double _tolerance = 1e-6;
 const double _largestOffset = 2000;
@@ -56,6 +58,30 @@ void _expectSamePoint(Offset actual, Offset expected) {
   expect(actual.dy, closeTo(expected.dy, _tolerance));
 }
 
+typedef _FittedNodes = ({
+  List<CanvasPosition> positions,
+  Rect nodesBounds,
+  Size viewport,
+  CanvasView fitted,
+});
+
+_FittedNodes _fitRandomNodes(Random random) {
+  final List<CanvasPosition> positions = _randomPositions(random);
+  final Rect nodesBounds = findNodesBounds(positions);
+  final Size viewport = _randomRoomyViewport(random, nodesBounds);
+
+  final CanvasView fitted = fitCanvasView(
+    diagramBounds: findNodesBounds(positions),
+    viewport: viewport,
+  );
+  return (
+    positions: positions,
+    nodesBounds: nodesBounds,
+    viewport: viewport,
+    fitted: fitted,
+  );
+}
+
 void main() {
   test('test_find_canvas_point_property_round_trips_viewport_points', () {
     final Random random = seededRandom(9101);
@@ -74,26 +100,6 @@ void main() {
 
       _expectSamePoint(backOnViewport, viewportPoint);
       _expectSamePoint(backOnCanvas, canvasPoint);
-    }
-  });
-
-  test('test_find_viewport_point_property_scales_canvas_distances', () {
-    final Random random = seededRandom(9102);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final CanvasView view = _randomView(random);
-      final Offset first = _randomOffset(random);
-      final Offset second = _randomOffset(random);
-
-      final double viewportDistance =
-          (view.findViewportPoint(first) - view.findViewportPoint(second))
-              .distance;
-      final double canvasDistance = (first - second).distance;
-
-      expect(
-        viewportDistance,
-        closeTo(canvasDistance * view.scale, _tolerance),
-      );
     }
   });
 
@@ -160,17 +166,12 @@ void main() {
     final Random random = seededRandom(9106);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<CanvasPosition> positions = _randomPositions(random);
-      final Rect nodesBounds = findNodesBounds(positions);
-      final Size viewport = _randomRoomyViewport(random, nodesBounds);
-
-      final CanvasView fitted = fitCanvasView(
-        diagramBounds: findNodesBounds(positions),
-        viewport: viewport,
-      );
+      final _FittedNodes fittedNodes = _fitRandomNodes(random);
+      final Size viewport = fittedNodes.viewport;
+      final CanvasView fitted = fittedNodes.fitted;
 
       final Rect visible = (Offset.zero & viewport).inflate(_tolerance);
-      for (final CanvasPosition position in positions) {
+      for (final CanvasPosition position in fittedNodes.positions) {
         final Rect node = findNodeRect(position);
         expect(visible.contains(fitted.findViewportPoint(node.topLeft)), true);
         expect(
@@ -204,18 +205,12 @@ void main() {
     final Random random = seededRandom(9108);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<CanvasPosition> positions = _randomPositions(random);
-      final Rect nodesBounds = findNodesBounds(positions);
-      final Size viewport = _randomRoomyViewport(random, nodesBounds);
-
-      final CanvasView fitted = fitCanvasView(
-        diagramBounds: findNodesBounds(positions),
-        viewport: viewport,
-      );
+      final _FittedNodes fittedNodes = _fitRandomNodes(random);
+      final CanvasView fitted = fittedNodes.fitted;
 
       _expectSamePoint(
-        fitted.findViewportPoint(nodesBounds.center),
-        viewport.center(Offset.zero),
+        fitted.findViewportPoint(fittedNodes.nodesBounds.center),
+        fittedNodes.viewport.center(Offset.zero),
       );
     }
   });
@@ -225,12 +220,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final Workflow workflow = randomBranchingWorkflow(random);
-      final List<DiagramEdge> edges = describeDiagramEdges(
-        agents: workflow.agents,
-        connections: workflow.connections,
-        selected: null,
-        drawnLoop: null,
-      );
+      final List<DiagramEdge> edges = describeSavedEdges(workflow);
       final Rect diagramBounds = findDiagramBounds(
         positions: <CanvasPosition>[
           for (final WorkflowAgent agent in workflow.agents) agent.position,

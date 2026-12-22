@@ -21,48 +21,14 @@ FindAgentPoint _choosePortFinder(PortSide side) {
   }
 }
 
-ReachableAgent? _pickReachablePort(
-  WidgetTester tester,
-  Random random,
+typedef _ShiftedGrab = ({
   Workflow workflow,
-  PortSide side,
-) {
-  return pickReachableAgent(
-    tester,
-    random: random,
-    workflow: workflow,
-    findPoint: _choosePortFinder(side),
-  );
-}
+  ReachableAgent grabbed,
+  TestGesture gesture,
+  Offset shift,
+});
 
-void _expectSamePoint(Offset actual, Offset expected) {
-  expect(actual.dx, closeTo(expected.dx, _pointTolerance));
-  expect(actual.dy, closeTo(expected.dy, _pointTolerance));
-}
-
-Future<TestGesture?> _startDrawingFrom(
-  WidgetTester tester,
-  Random random,
-  PortSide side,
-) async {
-  final Workflow workflow = randomLaidOutWorkflow(random);
-  await pumpEditableDiagram(tester, random: random, workflow: workflow);
-  final ReachableAgent? port = _pickReachablePort(
-    tester,
-    random,
-    workflow,
-    side,
-  );
-  if (port == null) {
-    return null;
-  }
-  final TestGesture gesture = await tester.startGesture(port.global);
-  await gesture.moveBy(randomDragShift(random));
-  await tester.pump();
-  return gesture;
-}
-
-Future<void> _finishAfterRemovingTheAgent(
+Future<_ShiftedGrab?> _grabAndShiftOnRandomDiagram(
   WidgetTester tester,
   Random random, {
   required FindAgentPoint findPoint,
@@ -76,18 +42,59 @@ Future<void> _finishAfterRemovingTheAgent(
     findPoint: findPoint,
   );
   if (grabbed == null) {
+    return null;
+  }
+
+  final TestGesture gesture = await tester.startGesture(grabbed.global);
+  final Offset shift = randomDragShift(random);
+  await gesture.moveBy(shift);
+  await tester.pump();
+  return (
+    workflow: workflow,
+    grabbed: grabbed,
+    gesture: gesture,
+    shift: shift,
+  );
+}
+
+void _expectSamePoint(Offset actual, Offset expected) {
+  expect(actual.dx, closeTo(expected.dx, _pointTolerance));
+  expect(actual.dy, closeTo(expected.dy, _pointTolerance));
+}
+
+Future<TestGesture?> _startDrawingFrom(
+  WidgetTester tester,
+  Random random,
+  PortSide side,
+) async {
+  final _ShiftedGrab? grab = await _grabAndShiftOnRandomDiagram(
+    tester,
+    random,
+    findPoint: _choosePortFinder(side),
+  );
+  return grab?.gesture;
+}
+
+Future<void> _finishAfterRemovingTheAgent(
+  WidgetTester tester,
+  Random random, {
+  required FindAgentPoint findPoint,
+}) async {
+  final _ShiftedGrab? grab = await _grabAndShiftOnRandomDiagram(
+    tester,
+    random,
+    findPoint: findPoint,
+  );
+  if (grab == null) {
     return;
   }
-  final TestGesture gesture = await tester.startGesture(grabbed.global);
-  await gesture.moveBy(randomDragShift(random));
-  await tester.pump();
 
   final EditableDiagramScene after = await repumpEditableDiagram(
     tester,
-    workflow: removeAgent(workflow, grabbed.agent.id),
+    workflow: removeAgent(grab.workflow, grab.grabbed.agent.id),
   );
-  await gesture.moveBy(randomDragShift(random));
-  await gesture.up();
+  await grab.gesture.moveBy(randomDragShift(random));
+  await grab.gesture.up();
   await tester.pump();
 
   expect(tester.takeException(), isNull);
@@ -100,29 +107,22 @@ void main() {
       'points_at_the_step', (WidgetTester tester) async {
     final Random random = seededRandom(1191201);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Workflow workflow = randomLaidOutWorkflow(random);
-      await pumpEditableDiagram(tester, random: random, workflow: workflow);
-      final ReachableAgent? port = _pickReachablePort(
+      final _ShiftedGrab? grab = await _grabAndShiftOnRandomDiagram(
         tester,
         random,
-        workflow,
-        PortSide.input,
+        findPoint: _choosePortFinder(PortSide.input),
       );
-      if (port == null) {
+      if (grab == null) {
         continue;
       }
-      final TestGesture gesture = await tester.startGesture(port.global);
-      final Offset shift = randomDragShift(random);
-      await gesture.moveBy(shift);
-      await tester.pump();
 
       final EdgeCurve drawn = readShownDiagram(tester).drawnEdge!;
-      _expectSamePoint(drawn.end, findInputPort(port.agent.position));
+      _expectSamePoint(drawn.end, findInputPort(grab.grabbed.agent.position));
       _expectSamePoint(
         drawn.start,
-        findCanvasPointAt(tester, port.global + shift),
+        findCanvasPointAt(tester, grab.grabbed.global + grab.shift),
       );
-      await gesture.up();
+      await grab.gesture.up();
       await tester.pump();
     }
   });
@@ -131,29 +131,25 @@ void main() {
       'follows_the_pointer', (WidgetTester tester) async {
     final Random random = seededRandom(1191202);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Workflow workflow = randomLaidOutWorkflow(random);
-      await pumpEditableDiagram(tester, random: random, workflow: workflow);
-      final ReachableAgent? port = _pickReachablePort(
+      final _ShiftedGrab? grab = await _grabAndShiftOnRandomDiagram(
         tester,
         random,
-        workflow,
-        PortSide.output,
+        findPoint: _choosePortFinder(PortSide.output),
       );
-      if (port == null) {
+      if (grab == null) {
         continue;
       }
-      final TestGesture gesture = await tester.startGesture(port.global);
-      final Offset shift = randomDragShift(random);
-      await gesture.moveBy(shift);
-      await tester.pump();
 
       final EdgeCurve drawn = readShownDiagram(tester).drawnEdge!;
-      _expectSamePoint(drawn.start, findOutputPort(port.agent.position));
+      _expectSamePoint(
+        drawn.start,
+        findOutputPort(grab.grabbed.agent.position),
+      );
       _expectSamePoint(
         drawn.end,
-        findCanvasPointAt(tester, port.global + shift),
+        findCanvasPointAt(tester, grab.grabbed.global + grab.shift),
       );
-      await gesture.up();
+      await grab.gesture.up();
       await tester.pump();
     }
   });

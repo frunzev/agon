@@ -1,6 +1,8 @@
 use orchestration_core::identifiers::RunId;
 use orchestration_core::library::{Skill, SkillChange, SkillChangeOrigin};
-use orchestration_node::content_sealing::{open_skill, seal_skill};
+use orchestration_node::content_sealing::{
+    WorkspaceKeyring, open_skill, seal_skill,
+};
 use proptest::prelude::*;
 use proptest::sample::Index;
 use uuid::Uuid;
@@ -30,6 +32,36 @@ fn skill_with_history(instructions: &str, replaced_texts: &[String]) -> Skill {
     skill
 }
 
+struct SealedSampleSkill {
+    keyring: WorkspaceKeyring,
+    skill: Skill,
+    sealed_skill: Skill,
+}
+
+fn seal_sample_skill(
+    instructions: &str,
+    replaced_texts: &[String],
+) -> Result<SealedSampleSkill, TestCaseError> {
+    let (workspace_key, keyring) =
+        sample_keyring(workspace_number(3)).map_err(fail)?;
+    let skill = skill_with_history(instructions, replaced_texts);
+    let sealed_skill = seal_skill(&workspace_key, &skill).map_err(fail)?;
+    Ok(SealedSampleSkill {
+        keyring,
+        skill,
+        sealed_skill,
+    })
+}
+
+fn check_refuses_to_open(
+    keyring: &WorkspaceKeyring,
+    sealed_skill: &Skill,
+) -> Result<(), TestCaseError> {
+    let outcome = open_skill(keyring, sealed_skill);
+    prop_assert!(is_unreadable(&outcome), "{:?}", outcome);
+    Ok(())
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(SEALING_CASES))]
 
@@ -38,11 +70,9 @@ proptest! {
         instructions in hostile_text_strategy(),
         replaced_texts in hostile_texts_strategy(),
     ) {
-        let (workspace_key, _) =
-            sample_keyring(workspace_number(3)).map_err(fail)?;
-        let skill = skill_with_history(&instructions, &replaced_texts);
-
-        let sealed_skill = seal_skill(&workspace_key, &skill).map_err(fail)?;
+        let sample = seal_sample_skill(&instructions, &replaced_texts)?;
+        let skill = &sample.skill;
+        let sealed_skill = &sample.sealed_skill;
 
         prop_assert_eq!(sealed_skill.history.len(), skill.history.len());
         for (sealed, plain) in sealed_skill.history.iter().zip(&skill.history)
@@ -63,14 +93,12 @@ proptest! {
         instructions in hostile_text_strategy(),
         replaced_texts in hostile_texts_strategy(),
     ) {
-        let (workspace_key, keyring) =
-            sample_keyring(workspace_number(3)).map_err(fail)?;
-        let skill = skill_with_history(&instructions, &replaced_texts);
+        let sample = seal_sample_skill(&instructions, &replaced_texts)?;
 
-        let sealed_skill = seal_skill(&workspace_key, &skill).map_err(fail)?;
-        let opened_skill = open_skill(&keyring, &sealed_skill).map_err(fail)?;
+        let opened_skill =
+            open_skill(&sample.keyring, &sample.sealed_skill).map_err(fail)?;
 
-        prop_assert_eq!(opened_skill, skill);
+        prop_assert_eq!(opened_skill, sample.skill);
     }
 
     #[test]
@@ -81,22 +109,17 @@ proptest! {
         position in any::<Index>(),
         shift in any::<u8>(),
     ) {
-        let (workspace_key, keyring) =
-            sample_keyring(workspace_number(3)).map_err(fail)?;
-        let skill = skill_with_history(&instructions, &replaced_texts);
-        let mut sealed_skill =
-            seal_skill(&workspace_key, &skill).map_err(fail)?;
-        let entry_position = entry.index(sealed_skill.history.len());
-        let tampered_change = &mut sealed_skill.history[entry_position];
+        let mut sample = seal_sample_skill(&instructions, &replaced_texts)?;
+        let history = &mut sample.sealed_skill.history;
+        let entry_position = entry.index(history.len());
+        let tampered_change = &mut history[entry_position];
         tampered_change.replaced_instructions = tamper_sealed_text(
             &tampered_change.replaced_instructions,
             position,
             shift,
         );
 
-        let outcome = open_skill(&keyring, &sealed_skill);
-
-        prop_assert!(is_unreadable(&outcome), "{:?}", outcome);
+        check_refuses_to_open(&sample.keyring, &sample.sealed_skill)?;
     }
 
     #[test]
@@ -104,15 +127,10 @@ proptest! {
         instructions in hostile_text_strategy(),
         replaced_texts in hostile_texts_strategy(),
     ) {
-        let (workspace_key, _) =
-            sample_keyring(workspace_number(3)).map_err(fail)?;
+        let sample = seal_sample_skill(&instructions, &replaced_texts)?;
         let other_keyring = foreign_keyring().map_err(fail)?;
-        let skill = skill_with_history(&instructions, &replaced_texts);
 
-        let sealed_skill = seal_skill(&workspace_key, &skill).map_err(fail)?;
-        let outcome = open_skill(&other_keyring, &sealed_skill);
-
-        prop_assert!(is_unreadable(&outcome), "{:?}", outcome);
+        check_refuses_to_open(&other_keyring, &sample.sealed_skill)?;
     }
 
     #[test]
@@ -121,18 +139,13 @@ proptest! {
         replaced_texts in hostile_texts_strategy(),
         entry in any::<Index>(),
     ) {
-        let (workspace_key, keyring) =
-            sample_keyring(workspace_number(3)).map_err(fail)?;
-        let skill = skill_with_history(&instructions, &replaced_texts);
-        let mut sealed_skill =
-            seal_skill(&workspace_key, &skill).map_err(fail)?;
-        let entry_position = entry.index(skill.history.len());
-        sealed_skill.history[entry_position]
+        let mut sample = seal_sample_skill(&instructions, &replaced_texts)?;
+        let entry_position = entry.index(sample.skill.history.len());
+        let plain_change = &sample.skill.history[entry_position];
+        sample.sealed_skill.history[entry_position]
             .replaced_instructions
-            .clone_from(&skill.history[entry_position].replaced_instructions);
+            .clone_from(&plain_change.replaced_instructions);
 
-        let outcome = open_skill(&keyring, &sealed_skill);
-
-        prop_assert!(is_unreadable(&outcome), "{:?}", outcome);
+        check_refuses_to_open(&sample.keyring, &sample.sealed_skill)?;
     }
 }

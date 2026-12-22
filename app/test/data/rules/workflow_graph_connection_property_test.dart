@@ -9,6 +9,7 @@ import 'package:agent_orchestration/data/rules/workflow_graph.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
 import 'support/connection_proposals.dart';
+import 'support/proposed_branching_connections.dart';
 
 const int _largestProposalCount = 12;
 
@@ -21,12 +22,35 @@ bool _hasAcyclicForwardGraph(Workflow workflow) {
   return true;
 }
 
-Workflow? _randomNonEmptyWorkflow(Random random) {
-  final Workflow workflow = randomBranchingWorkflow(random);
-  if (workflow.agents.isEmpty) {
-    return null;
+typedef _ConnectionJudge<Judgement> = Judgement Function(
+  Workflow workflow,
+  AgentConnection connection,
+);
+
+void _expectJudgementIgnoresConditionAndRounds<Judgement>({
+  required int seed,
+  required _ConnectionJudge<Judgement> judge,
+}) {
+  final Random random = seededRandom(seed);
+
+  for (int i = 0; i < propertyIterations; i += 1) {
+    final ProposedConnection? proposed = proposeRandomBranchingConnection(
+      random,
+    );
+    if (proposed == null) {
+      continue;
+    }
+    final AgentConnection plain = proposeConnection(
+      proposed.proposal.from,
+      proposed.proposal.to,
+      roundLimit: null,
+    );
+
+    expect(
+      judge(proposed.workflow, proposed.proposal),
+      judge(proposed.workflow, plain),
+    );
   }
-  return workflow;
 }
 
 void main() {
@@ -48,7 +72,7 @@ void main() {
     final Random random = seededRandom(52302);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow? workflow = _randomNonEmptyWorkflow(random);
+      final Workflow? workflow = randomNonEmptyBranchingWorkflow(random);
       if (workflow == null) {
         continue;
       }
@@ -70,7 +94,7 @@ void main() {
     final Random random = seededRandom(52303);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow? workflow = _randomNonEmptyWorkflow(random);
+      final Workflow? workflow = randomNonEmptyBranchingWorkflow(random);
       if (workflow == null) {
         continue;
       }
@@ -107,25 +131,7 @@ void main() {
   });
 
   test('test_points_back_property_ignores_condition_and_rounds', () {
-    final Random random = seededRandom(52305);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow? workflow = _randomNonEmptyWorkflow(random);
-      if (workflow == null) {
-        continue;
-      }
-      final AgentConnection proposal = randomConnectionProposal(
-        random,
-        workflow,
-      );
-      final AgentConnection plain = proposeConnection(
-        proposal.from,
-        proposal.to,
-        roundLimit: null,
-      );
-
-      expect(pointsBack(workflow, proposal), pointsBack(workflow, plain));
-    }
+    _expectJudgementIgnoresConditionAndRounds(seed: 52305, judge: pointsBack);
   });
 
   test('test_find_connection_problem_property_reversed_pair_is_new', () {
@@ -160,28 +166,10 @@ void main() {
   test(
     'test_find_connection_problem_property_ignores_condition_and_rounds',
     () {
-      final Random random = seededRandom(52307);
-
-      for (int i = 0; i < propertyIterations; i += 1) {
-        final Workflow? workflow = _randomNonEmptyWorkflow(random);
-        if (workflow == null) {
-          continue;
-        }
-        final AgentConnection proposal = randomConnectionProposal(
-          random,
-          workflow,
-        );
-        final AgentConnection plain = proposeConnection(
-          proposal.from,
-          proposal.to,
-          roundLimit: null,
-        );
-
-        expect(
-          findConnectionProblem(workflow, proposal),
-          findConnectionProblem(workflow, plain),
-        );
-      }
+      _expectJudgementIgnoresConditionAndRounds(
+        seed: 52307,
+        judge: findConnectionProblem,
+      );
     },
   );
 
@@ -189,26 +177,20 @@ void main() {
     final Random random = seededRandom(52311);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow? workflow = _randomNonEmptyWorkflow(random);
-      if (workflow == null) {
-        continue;
-      }
-      final AgentConnection proposal = randomConnectionProposal(
+      final AllowedConnection? allowed = connectRandomAllowedConnection(
         random,
-        workflow,
       );
-      if (isConnectionRefused(workflow, proposal)) {
+      if (allowed == null) {
         continue;
       }
+      final Workflow workflow = allowed.workflow;
 
-      final Workflow connected = connectAgents(workflow, proposal);
-
-      expect(connected.agents, workflow.agents);
-      expect(connected.connections, <AgentConnection>[
+      expect(allowed.connected.agents, workflow.agents);
+      expect(allowed.connected.connections, <AgentConnection>[
         ...workflow.connections,
-        proposal,
+        allowed.proposal,
       ]);
-      expect(connected.name, workflow.name);
+      expect(allowed.connected.name, workflow.name);
     }
   });
 

@@ -9,6 +9,7 @@ import 'package:agent_orchestration/data/rules/schedule_time_zone.dart';
 import '../../bridge/support/random_moments.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_schedules.dart';
+import '../../support/sample_records.dart';
 import 'support/local_clock_changes.dart';
 
 const int _widestDayShift = 14;
@@ -24,6 +25,29 @@ Duration _randomUtcOffset(Random random, List<DateTime> clockChanges) {
     ]);
   }
   return Duration(minutes: randomOffsetMinutes(random));
+}
+
+typedef _ConvertedSchedule = ({
+  Schedule utcSchedule,
+  Duration utcOffset,
+  Schedule localSchedule,
+});
+
+_ConvertedSchedule _convertRandomScheduleFromUtc(
+  Random random,
+  List<DateTime> clockChanges,
+) {
+  final Schedule utcSchedule = randomSchedule(random);
+  final Duration utcOffset = _randomUtcOffset(random, clockChanges);
+  final Schedule localSchedule = convertScheduleFromUtc(
+    utcSchedule,
+    utcOffset: utcOffset,
+  );
+  return (
+    utcSchedule: utcSchedule,
+    utcOffset: utcOffset,
+    localSchedule: localSchedule,
+  );
 }
 
 DateTime _wallClockOf(Weekday on, ScheduleTime at) {
@@ -98,16 +122,19 @@ void main() {
     final Random random = seededRandom(88403);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Schedule utcSchedule = randomSchedule(random);
-      final Duration utcOffset = _randomUtcOffset(random, clockChanges);
-
-      final Schedule localSchedule = convertScheduleFromUtc(
-        utcSchedule,
-        utcOffset: utcOffset,
+      final _ConvertedSchedule converted = _convertRandomScheduleFromUtc(
+        random,
+        clockChanges,
       );
 
-      final Schedule expected = _modelShift(utcSchedule, utcOffset);
-      expect(describeSchedule(localSchedule), describeSchedule(expected));
+      final Schedule expected = _modelShift(
+        converted.utcSchedule,
+        converted.utcOffset,
+      );
+      expect(
+        describeSchedule(converted.localSchedule),
+        describeSchedule(expected),
+      );
     }
   });
 
@@ -116,16 +143,14 @@ void main() {
     final Random random = seededRandom(88404);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Schedule utcSchedule = randomSchedule(random);
-      final Duration utcOffset = _randomUtcOffset(random, clockChanges);
-
-      final Schedule localSchedule = convertScheduleFromUtc(
-        utcSchedule,
-        utcOffset: utcOffset,
+      final _ConvertedSchedule converted = _convertRandomScheduleFromUtc(
+        random,
+        clockChanges,
       );
+      final Schedule utcSchedule = converted.utcSchedule;
       final Schedule backToUtc = convertScheduleToUtc(
-        localSchedule,
-        utcOffset: utcOffset,
+        converted.localSchedule,
+        utcOffset: converted.utcOffset,
       );
 
       expect(describeSchedule(backToUtc), describeSchedule(utcSchedule));
@@ -210,10 +235,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final Weekday on = pickOne(random, Weekday.values);
-      final ScheduleTime at = ScheduleTime(
-        hour: random.nextInt(Duration.hoursPerDay),
-        minute: random.nextInt(Duration.minutesPerHour),
-      );
+      final ScheduleTime at = randomScheduleTime(random);
       final int days =
           random.nextInt(2 * _widestDayShift + 1) - _widestDayShift;
 

@@ -12,6 +12,35 @@ import 'support/rust_repository_files_model.dart';
 
 const String _typePrefix = 'test_file_repository';
 const int _worldIterations = 60;
+typedef _ListedFolder = ({
+  NamedFileRepository implementation,
+  String address,
+  String folder,
+  List<EntryProjection>? entries,
+});
+
+Future<List<_ListedFolder>> _listRandomFolderEverywhere(Random random) async {
+  final FileContractWorld world = buildEveryFileRepository(random);
+  final String address = pickOne(random, fileContractAddresses);
+  final String folder = randomFolderSpelling(random, world);
+
+  final List<_ListedFolder> listings = <_ListedFolder>[];
+  for (final NamedFileRepository implementation in world.implementations) {
+    final List<EntryProjection>? entries = await listFolderOn(
+      implementation.repository,
+      address: address,
+      folder: folder,
+    );
+    listings.add((
+      implementation: implementation,
+      address: address,
+      folder: folder,
+      entries: entries,
+    ));
+  }
+  return listings;
+}
+
 void main() {
   test('${_typePrefix}_open_repository_property_every_implementation_'
       'opens_a_repository_alike', () async {
@@ -94,21 +123,16 @@ void main() {
       'folder_alike', () async {
     final Random random = seededRandom(85004);
     for (int i = 0; i < _worldIterations; i += 1) {
-      final FileContractWorld world = buildEveryFileRepository(random);
-      final String address = pickOne(random, fileContractAddresses);
-      final String folder = randomFolderSpelling(random, world);
+      final List<_ListedFolder> listings = await _listRandomFolderEverywhere(
+        random,
+      );
 
-      final List<List<EntryProjection>?> listed = <List<EntryProjection>?>[
-        for (final NamedFileRepository implementation in world.implementations)
-          await listFolderOn(
-            implementation.repository,
-            address: address,
-            folder: folder,
-          ),
-      ];
-
-      for (final List<EntryProjection>? entries in listed) {
-        expect(entries, listed.first, reason: 'folder "$folder"');
+      for (final _ListedFolder listing in listings) {
+        expect(
+          listing.entries,
+          listings.first.entries,
+          reason: 'folder "${listing.folder}"',
+        );
       }
     }
   });
@@ -117,16 +141,15 @@ void main() {
       'opened', () async {
     final Random random = seededRandom(85005);
     for (int i = 0; i < _worldIterations; i += 1) {
-      final FileContractWorld world = buildEveryFileRepository(random);
-      final String address = pickOne(random, fileContractAddresses);
-      final String folder = randomFolderSpelling(random, world);
+      final List<_ListedFolder> listings = await _listRandomFolderEverywhere(
+        random,
+      );
 
-      for (final NamedFileRepository implementation in world.implementations) {
-        final List<EntryProjection>? entries = await listFolderOn(
-          implementation.repository,
-          address: address,
-          folder: folder,
-        );
+      for (final _ListedFolder listing in listings) {
+        final NamedFileRepository implementation = listing.implementation;
+        final String address = listing.address;
+        final String folder = listing.folder;
+        final List<EntryProjection>? entries = listing.entries;
         if (entries == null) {
           continue;
         }
@@ -159,18 +182,13 @@ void main() {
       'are_unique', () async {
     final Random random = seededRandom(85006);
     for (int i = 0; i < _worldIterations; i += 1) {
-      final FileContractWorld world = buildEveryFileRepository(random);
-      final String address = pickOne(random, fileContractAddresses);
-      final String folder = randomFolderSpelling(random, world);
+      final List<_ListedFolder> listings = await _listRandomFolderEverywhere(
+        random,
+      );
 
-      for (final NamedFileRepository implementation in world.implementations) {
+      for (final _ListedFolder listing in listings) {
         final List<EntryProjection> entries =
-            await listFolderOn(
-              implementation.repository,
-              address: address,
-              folder: folder,
-            ) ??
-            <EntryProjection>[];
+            listing.entries ?? <EntryProjection>[];
         final List<bool> isFolder = <bool>[
           for (final EntryProjection entry in entries)
             entry.kind == RepositoryEntryKind.folder,
@@ -183,7 +201,7 @@ void main() {
         expect(
           entries.map((EntryProjection entry) => entry.name).toSet(),
           hasLength(entries.length),
-          reason: implementation.name,
+          reason: listing.implementation.name,
         );
       }
     }

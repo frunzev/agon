@@ -5,9 +5,14 @@ use proptest::prelude::*;
 
 use crate::branching_fixtures::read_run;
 use crate::finished_run_properties::finished_run_support::{
-    WORK_STATUSES, cancel_run, cancel_while_asking,
+    CancelledRun, WORK_STATUSES, cancel_run, cancel_while_asking,
 };
 use crate::test_client::{TestServer, block_on};
+
+fn cancel_on_fresh_server(work_status: StepStatus) -> CancelledRun {
+    let test = TestServer::start();
+    block_on(cancel_while_asking(&test, work_status))
+}
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(6))]
@@ -16,9 +21,7 @@ proptest! {
     fn test_cancel_run_record_property_every_skip_records_its_end(
         work_status in prop::sample::select(&WORK_STATUSES[..]),
     ) {
-        let test = TestServer::start();
-
-        let cancelled_run = block_on(cancel_while_asking(&test, work_status));
+        let cancelled_run = cancel_on_fresh_server(work_status);
 
         let cancelled = &cancelled_run.cancelled;
         prop_assert_eq!(cancelled.status, RunStatus::Cancelled);
@@ -38,9 +41,7 @@ proptest! {
     fn test_cancel_run_record_property_keeps_finished_steps(
         work_status in prop::sample::select(&WORK_STATUSES[..]),
     ) {
-        let test = TestServer::start();
-
-        let cancelled_run = block_on(cancel_while_asking(&test, work_status));
+        let cancelled_run = cancel_on_fresh_server(work_status);
 
         let cancelled = &cancelled_run.cancelled;
         let pairs = cancelled_run.before.steps.iter().zip(&cancelled.steps);

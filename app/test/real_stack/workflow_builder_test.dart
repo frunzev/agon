@@ -7,6 +7,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 
 import '../support/form_finders.dart';
+import 'support/drafted_workflows.dart';
 import 'support/real_stack.dart';
 import 'support/stack_navigation.dart';
 import 'support/stack_waiting.dart';
@@ -90,14 +91,9 @@ void main() {
     'test_sign_and_save_property_added_agent_and_edits_are_signed',
     (WidgetTester tester) async {
       final RealStack stack = await RealStack.openWithAccount(tester);
-      final DraftingStage stage = await prepareDraftingStage(
+      final node.WorkflowView drafted = await draftWorkflowOnNewStage(
         tester,
         stack: stack,
-      );
-      final node.WorkflowView drafted = await draftWorkflowOnNode(
-        tester,
-        stack: stack,
-        stage: stage,
         workflowName: _workflowName,
       );
       final WorkflowId workflowId = drafted.workflow.id;

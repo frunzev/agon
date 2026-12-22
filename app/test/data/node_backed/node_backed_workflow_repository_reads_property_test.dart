@@ -4,17 +4,18 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
+import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
+    show encodeWorkspaceScope;
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 
 import '../../support/random_inputs.dart';
+import '../fakes/support/fake_workflows_from_views.dart';
 import '../fakes/support/refusals.dart';
-import '../fakes/support/workflow_inputs.dart';
 import '../fakes/support/workspace_scope_inputs.dart';
 import '../fakes/support/workspace_workflow_inputs.dart';
 import 'support/workflow_workspace_rig.dart';
@@ -41,21 +42,15 @@ Future<_Pair> _openPair(Random random) async {
       node.WorkflowView.fromJson(jsonDecode(jsonEncode(view))),
   ];
   await rig.repository.load();
-  final FakeWorkflowRepository fake = buildWorkflowRepositoryIn(
-    workflows: <Workflow>[
-      for (final node.WorkflowView view in views) mapWorkflowFromNode(view),
-    ],
-    changes: <WorkflowChange>[
-      for (final node.WorkflowView view in views)
-        ?mapPendingChangeFromNode(view),
-    ],
+  final FakeWorkflowRepository fake = buildFakeWorkflowsFromViews(
+    views,
     workspaceRepository: rig.workspaces.repository,
   );
   return (rig: rig, fake: fake);
 }
 
 String _describeAvailability(Workflow workflow) {
-  return jsonEncode(mapWorkspaceScopeToNode(workflow.availability).toJson());
+  return jsonEncode(encodeWorkspaceScope(workflow.availability));
 }
 
 String _describeWorkflow(WorkflowRepository repository, Workflow workflow) {

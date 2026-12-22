@@ -54,6 +54,27 @@ Future<void> _confirmRefusedDeletion(
   await tapAppButton(tester, page.deleteLabel);
 }
 
+typedef _RefusedDeletion = ({
+  AppNavigation navigation,
+  List<AppRoute> pageRoutes,
+});
+
+Future<_RefusedDeletion> _refuseDeletionOnRandomOpening(
+  WidgetTester tester, {
+  required Random random,
+  required RefusedDeletionPage page,
+}) async {
+  final AppNavigation navigation = await _openRefusingPage(
+    tester,
+    random: random,
+    page: page,
+  );
+  final List<AppRoute> pageRoutes = navigation.routes;
+
+  await _confirmRefusedDeletion(tester, page: page);
+  return (navigation: navigation, pageRoutes: pageRoutes);
+}
+
 void main() {
   for (final RefusedDeletionPage page in refusedDeletionPages) {
     final String name = page.pageName;
@@ -63,17 +84,14 @@ void main() {
       final Random random = seededRandom(53001);
 
       for (int i = 0; i < _pageIterations; i += 1) {
-        final AppNavigation navigation = await _openRefusingPage(
+        final _RefusedDeletion refused = await _refuseDeletionOnRandomOpening(
           tester,
           random: random,
           page: page,
         );
-        final List<AppRoute> pageRoutes = navigation.routes;
-
-        await _confirmRefusedDeletion(tester, page: page);
 
         expect(tester.takeException(), isNull);
-        expect(navigation.routes, pageRoutes);
+        expect(refused.navigation.routes, refused.pageRoutes);
       }
     });
 
@@ -97,20 +115,18 @@ void main() {
       final Random random = seededRandom(53003);
 
       for (int i = 0; i < _pageIterations; i += 1) {
-        final AppNavigation navigation = await _openRefusingPage(
+        final _RefusedDeletion refused = await _refuseDeletionOnRandomOpening(
           tester,
           random: random,
           page: page,
         );
-        final List<AppRoute> pageRoutes = navigation.routes;
-        await _confirmRefusedDeletion(tester, page: page);
         await tapAppButton(tester, page.keepLabel);
 
         expect(find.text(page.refusal), findsNothing);
         await tapAppButton(tester, page.pageButtonLabel);
 
         expect(find.text(page.confirmationTitle), findsOneWidget);
-        expect(navigation.routes, pageRoutes);
+        expect(refused.navigation.routes, refused.pageRoutes);
         expect(tester.takeException(), isNull);
       }
     });

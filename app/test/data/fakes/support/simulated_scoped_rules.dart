@@ -1,9 +1,10 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
+    show encodeScope;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/rule_repository.dart';
 
 import '../../../support/random_inputs.dart';
@@ -24,7 +25,7 @@ Rule seedSimulatedRule({
     workspaceId: pickOne(random, workspaceIds).value,
     title: 'Seeded rule $index',
   );
-  record['scope'] = mapScopeToNode(scope).toJson();
+  record['scope'] = encodeScope(scope);
   record['enabled'] = enabled;
   return Rule(
     id: RuleId(record['id']! as String),

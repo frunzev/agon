@@ -6,9 +6,11 @@ use proptest::prelude::*;
 use crate::command_handler_properties::git_desk::{
     FolderFiles, GIT_CASES, GIT_FOLDER_NAME, GuardHistory, STARTED_BRANCH,
     check_chosen_folder, folder_files_strategy, folder_name_strategy,
-    guard_committed, guard_unborn, list_committed_files,
-    prepare_guarded_folder, read_guard_file, read_repository_state,
-    read_started_flag, write_files,
+    guard_committed, guard_unborn, prepare_guarded_folder, read_guard_file,
+    read_repository_state, read_started_flag, write_files,
+};
+use crate::command_handler_properties::guarded_starts::{
+    check_every_file_committed, guard_with_files, start_git_in_guarded,
 };
 use crate::support::git_origin::run_git;
 use crate::support::test_device::{describe, fail};
@@ -71,8 +73,7 @@ proptest! {
         name in folder_name_strategy(),
         files in folder_files_strategy(),
     ) {
-        let guarded = guard_committed(&name)?;
-        write_files(&guarded.chosen, &files).map_err(fail)?;
+        let guarded = guard_with_files(guard_committed, &name, &files)?;
 
         let first = check_chosen_folder(&guarded.chosen).map_err(fail)?;
         let state_after_first = read_repository_state(&guarded.chosen);
@@ -161,8 +162,7 @@ proptest! {
         files in folder_files_strategy(),
         branch in BRANCH_PATTERN,
     ) {
-        let guarded = guard_committed(&name)?;
-        write_files(&guarded.chosen, &files).map_err(fail)?;
+        let guarded = guard_with_files(guard_committed, &name, &files)?;
         let initial_branch = format!("--initial-branch={branch}");
         run_git(&guarded.chosen, &["init", "--quiet", &initial_branch])
             .map_err(fail)?;
@@ -204,14 +204,9 @@ proptest! {
         name in folder_name_strategy(),
         files in folder_files_strategy(),
     ) {
-        let guarded = guard_unborn(&name)?;
-        write_files(&guarded.chosen, &files).map_err(fail)?;
+        let guarded = start_git_in_guarded(guard_unborn, &name, &files)?;
 
-        check_chosen_folder(&guarded.chosen).map_err(fail)?;
-
-        let committed = list_committed_files(&guarded.chosen).map_err(fail)?;
-        let expected: Vec<String> = files.keys().cloned().collect();
-        prop_assert_eq!(committed, expected);
+        check_every_file_committed(&guarded.chosen, &files)?;
     }
 
     #[test]
@@ -219,10 +214,7 @@ proptest! {
         name in folder_name_strategy(),
         files in folder_files_strategy(),
     ) {
-        let guarded = guard_committed(&name)?;
-        write_files(&guarded.chosen, &files).map_err(fail)?;
-
-        check_chosen_folder(&guarded.chosen).map_err(fail)?;
+        let guarded = start_git_in_guarded(guard_committed, &name, &files)?;
 
         let subject = run_git(&guarded.chosen, &["log", "-1", "--format=%s"])
             .map_err(fail)?;
@@ -234,8 +226,7 @@ proptest! {
         name in folder_name_strategy(),
         files in folder_files_strategy(),
     ) {
-        let guarded = guard_committed(&name)?;
-        write_files(&guarded.chosen, &files).map_err(fail)?;
+        let guarded = guard_with_files(guard_committed, &name, &files)?;
 
         let checked = check_chosen_folder(&guarded.chosen).map_err(fail)?;
 

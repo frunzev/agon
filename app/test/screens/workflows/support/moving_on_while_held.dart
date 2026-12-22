@@ -1,0 +1,42 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:agent_orchestration/shell/app_navigation.dart';
+import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:agent_orchestration/shell/app_section.dart';
+
+import '../../../support/app_harness.dart';
+import '../../../support/random_inputs.dart';
+
+const List<AppRoute> _placesToMoveOn = <AppRoute>[
+  SectionRoute(AppSection.devices),
+  NewWorkflowRoute(),
+  NewProjectRoute(),
+];
+
+void _moveOn(AppNavigation navigation, AppRoute place) {
+  if (place is SectionRoute) {
+    navigation.openSection(place);
+  } else {
+    navigation.openRoute(place);
+  }
+}
+
+Future<void> checkMovingOnOutlastsHeldSave(
+  WidgetTester tester, {
+  required Random random,
+  required AppNavigation navigation,
+  required Completer<void> hold,
+}) async {
+  _moveOn(navigation, pickOne(random, _placesToMoveOn));
+  await pumpFrames(tester);
+  final List<AppRoute> wentTo = navigation.routes;
+
+  hold.complete();
+  await pumpFrames(tester);
+
+  expect(tester.takeException(), isNull);
+  expect(navigation.routes, wentTo);
+}

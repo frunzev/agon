@@ -5,6 +5,9 @@ use proptest::prelude::*;
 
 use crate::local_network_properties::announcing::Announcer;
 use crate::local_network_properties::counting_peer_server::CountingPeerServer;
+use crate::local_network_properties::new_device_search::{
+    check_new_device_asks_at_most_once, start_servers,
+};
 use crate::local_network_properties::search_joining::{
     check_asked_at_most_once, count_asks_until_asked, search_cases,
 };
@@ -12,16 +15,6 @@ use crate::support::test_device::{TestDevice, fail};
 
 const MOST_SERVERS: usize = 3;
 const LATE_ANNOUNCEMENT_PAUSE: Duration = Duration::from_secs(2);
-
-fn start_servers(
-    count: usize,
-) -> Result<Vec<CountingPeerServer>, TestCaseError> {
-    let mut servers = Vec::new();
-    for _ in 0..count {
-        servers.push(CountingPeerServer::start().map_err(fail)?);
-    }
-    Ok(servers)
-}
 
 fn announce_into(
     announcer: &mut Announcer,
@@ -50,15 +43,10 @@ proptest! {
         for server in &servers {
             announce_into(&mut announcer, server).map_err(fail)?;
         }
-        let joining = TestDevice::start().map_err(fail)?;
         let server_references: Vec<&CountingPeerServer> =
             servers.iter().collect();
 
-        let counts =
-            count_asks_until_asked(&joining, &server_references)
-                .map_err(fail)?;
-
-        check_asked_at_most_once(&counts)?;
+        check_new_device_asks_at_most_once(&server_references)?;
     }
 
     #[test]

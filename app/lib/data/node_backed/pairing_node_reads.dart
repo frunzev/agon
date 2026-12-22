@@ -1,10 +1,8 @@
 import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/pairing_values.dart' as node;
-import 'package:agent_orchestration/bridge/commands/device_commands.dart'
-    as node;
-import 'package:agent_orchestration/bridge/commands/pairing_commands.dart'
-    as node;
+import 'package:agent_orchestration/bridge/commands/device_commands.dart';
+import 'package:agent_orchestration/bridge/commands/pairing_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -21,7 +19,7 @@ Future<node.PairingRequestScreen?> readPairingRequestWhileCurrent({
 }) async {
   final node.PairingRequestScreen screen;
   try {
-    screen = await channel.execute(node.PairingRequestCommand(code: code));
+    screen = await channel.execute(PairingRequestCommand(code: code));
   } on NodeCommandFailure catch (failure, stackTrace) {
     if (!isCurrentCode(code)) {
       return null;
@@ -46,7 +44,7 @@ Future<String?> findApproverName({
 
   final List<node.DeviceView> devices = await executeNodeCommand(
     channel,
-    const node.ListDevicesCommand(),
+    const ListDevicesCommand(),
   );
   try {
     return findDeviceName(devices, approverId);
@@ -66,7 +64,7 @@ Future<PairingOutcome> waitForJoinAnswer({
     await Future<void>.delayed(pollInterval);
     final node.JoinStatusView status = await executeNodeCommand(
       channel,
-      const node.JoinStatusCommand(),
+      const JoinStatusCommand(),
     );
     switch (status) {
       case node.JoinWaiting():

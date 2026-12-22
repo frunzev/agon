@@ -12,6 +12,7 @@ import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
 import 'support/notification_counter.dart';
 import 'support/task_inputs.dart';
+import 'support/task_rig_picks.dart';
 
 void main() {
   test('test_store_task_property_new_tasks_come_first', () {
@@ -123,17 +124,13 @@ void main() {
   test('test_replace_task_property_leaves_other_tasks_alone', () async {
     final Random random = seededRandom(67115);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskSeed seed = randomTaskSeed(random);
-      if (seed.tasks.isEmpty) {
-        continue;
-      }
-      final FakeTaskRepository repository = buildSeededTaskRepository(seed);
-      final Task edited = pickOne(random, seed.tasks);
+    for (final SeededTaskPick pick in pickSeededTasks(random)) {
+      final FakeTaskRepository repository = pick.repository;
+      final Task edited = pick.task;
 
       await repository.updateTask(edited.id, randomTaskDraft(random));
 
-      for (final Task task in seed.tasks) {
+      for (final Task task in pick.seed.tasks) {
         if (task.id != edited.id) {
           expect(repository.findTask(task.id), same(task));
         }

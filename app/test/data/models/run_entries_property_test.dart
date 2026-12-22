@@ -1,11 +1,8 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/bridge/codecs/run_chat_values.dart'
-    as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/tool_activity.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../bridge/support/random_moments.dart';
@@ -14,31 +11,7 @@ import '../../support/random_inputs.dart';
 import 'support/domain_model_properties.dart';
 import 'support/random_tool_activities.dart';
 
-const int _largestSafeInteger = 9007199254740991;
-
 void main() {
-  testModelConstructorProperties(
-    ModelConstructor<LoopRounds>(
-      testNamePrefix: 'test_loop_rounds_constructor_property',
-      seed: 691801,
-      randomFieldValues: (Random random) => <Object?>[
-        randomHostileText(random),
-        randomHostileText(random),
-        pickOne(random, <int>[0, 1, _largestSafeInteger, random.nextInt(50)]),
-      ],
-      construct: (ModelFieldValues fieldValues) => LoopRounds(
-        from: fieldValues[0]! as String,
-        to: fieldValues[1]! as String,
-        rounds: fieldValues[2]! as int,
-      ),
-      readFieldValues: (LoopRounds loopRounds) => <Object?>[
-        loopRounds.from,
-        loopRounds.to,
-        loopRounds.rounds,
-      ],
-    ),
-  );
-
   testModelConstructorProperties(
     ModelConstructor<RunNote>(
       testNamePrefix: 'test_run_note_constructor_property',
@@ -133,15 +106,6 @@ void main() {
         failure.reason,
         failure.retryRunsOnSameRunner,
       ],
-    ),
-  );
-
-  testNodeEnumMappingProperties(
-    const NodeEnumMapping<ChatAuthor, node.ChatAuthor>(
-      testNamePrefix: 'test_chat_author_values_property',
-      choices: ChatAuthor.values,
-      nodeChoices: node.ChatAuthor.values,
-      mapFromNode: mapChatAuthorFromNode,
     ),
   );
 }

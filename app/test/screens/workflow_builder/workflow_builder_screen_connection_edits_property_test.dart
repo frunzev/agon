@@ -13,9 +13,9 @@ import 'package:agent_orchestration/data/rules/connection_rules.dart';
 import 'package:agent_orchestration/data/rules/workflow_edits.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 
-import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import '../support/refused_action_properties.dart';
+import 'support/diagram_edge_taps.dart';
 import 'support/held_builder_page.dart';
 
 const WorkflowId _builtWorkflowId = GalleryWorkflowIds.release;
@@ -42,27 +42,6 @@ Future<AgentConnection> _seedLoop(AppDependencies gallery) async {
   return loop;
 }
 
-Future<void> _tapLoopLabel(
-  WidgetTester tester,
-  Workflow workflow,
-  AgentConnection loop,
-) async {
-  final List<DiagramEdge> edges = describeDiagramEdges(
-    agents: workflow.agents,
-    connections: workflow.connections,
-    selected: null,
-    drawnLoop: null,
-  );
-  final DiagramEdge edge = edges.firstWhere(
-    (DiagramEdge candidate) => candidate.connection.joinsSameSteps(loop),
-  );
-  final RenderBox diagram = tester.renderObject<RenderBox>(
-    find.byType(WorkflowDiagram),
-  );
-  await tester.tapAt(diagram.localToGlobal(findLabelCentre(edge.route)));
-  await pumpFrames(tester);
-}
-
 Future<(HeldBuilderPage, AgentConnection)> _openOnLoop(
   WidgetTester tester,
   Random random,
@@ -76,7 +55,11 @@ Future<(HeldBuilderPage, AgentConnection)> _openOnLoop(
   await tester.pumpWidget(const SizedBox.shrink());
   await page.open(tester, size: randomActionWindowSize(random));
   await tapButtonLabelled(tester, fitLabel);
-  await _tapLoopLabel(tester, page.readSaved(), loop);
+  await tapDiagramEdgeLabel(
+    tester,
+    workflow: page.readSaved(),
+    connection: loop,
+  );
   expect(find.byType(ConnectionSettingsPanel), findsOneWidget);
   return (page, loop);
 }

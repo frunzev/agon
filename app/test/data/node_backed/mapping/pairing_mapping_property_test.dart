@@ -64,7 +64,6 @@ void main() {
 
       expect(withProblem.code, withoutProblem.code);
       expect(withProblem.code, screen.displayCode);
-      expect(withProblem.createdAt, withoutProblem.createdAt);
       expect(withProblem.expiresAt, withoutProblem.expiresAt);
     }
   });

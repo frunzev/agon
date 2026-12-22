@@ -1,106 +1,69 @@
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
+import 'package:agent_orchestration/data/models/tool_activity.dart';
+
+export 'package:agent_orchestration/data/models/tool_activity.dart';
 
 const String toolCallField = 'tool_call';
 const String toolOutputField = 'tool_output';
 
-sealed class ToolActivity implements JsonEncodable {
-  const ToolActivity();
+FileChange decodeFileChange(Object? json) {
+  final JsonObject fields = decodeObject(json);
+  return FileChange(
+    path: readField(fields, 'path', decodeText),
+    oldText: readField(fields, 'old_text', decodeText),
+    newText: readField(fields, 'new_text', decodeText),
+  );
 }
 
-final class FileChange implements JsonEncodable {
-  const FileChange({
-    required this.path,
-    required this.oldText,
-    required this.newText,
-  });
-
-  factory FileChange.fromJson(Object? json) {
-    final JsonObject fields = decodeObject(json);
-    return FileChange(
-      path: readField(fields, 'path', decodeText),
-      oldText: readField(fields, 'old_text', decodeText),
-      newText: readField(fields, 'new_text', decodeText),
-    );
-  }
-
-  final String path;
-  final String oldText;
-  final String newText;
-
-  @override
-  JsonObject toJson() {
-    return <String, Object?>{
-      'path': path,
-      'old_text': oldText,
-      'new_text': newText,
-    };
-  }
+JsonObject encodeFileChange(FileChange change) {
+  return <String, Object?>{
+    'path': change.path,
+    'old_text': change.oldText,
+    'new_text': change.newText,
+  };
 }
 
-final class ToolCall extends ToolActivity {
-  ToolCall({
-    required this.callId,
-    required this.toolName,
-    required this.input,
-    required List<FileChange> fileChanges,
-  }) : fileChanges = List<FileChange>.unmodifiable(fileChanges);
-
-  factory ToolCall.fromJson(Object? json) {
-    final JsonObject fields = decodeObject(json);
-    return ToolCall(
-      callId: readField(fields, 'call_id', decodeText),
-      toolName: readField(fields, 'tool', decodeText),
-      input: readField(fields, 'input', decodeText),
-      fileChanges: readListField(fields, 'file_changes', FileChange.fromJson),
-    );
-  }
-
-  final String callId;
-  final String toolName;
-  final String input;
-  final List<FileChange> fileChanges;
-
-  @override
-  JsonObject toJson() {
-    return <String, Object?>{
-      'call_id': callId,
-      'tool': toolName,
-      'input': input,
-      'file_changes': encodeList(fileChanges),
-    };
-  }
+ToolCall decodeToolCall(Object? json) {
+  final JsonObject fields = decodeObject(json);
+  return ToolCall(
+    callId: readField(fields, 'call_id', decodeText),
+    toolName: readField(fields, 'tool', decodeText),
+    input: readField(fields, 'input', decodeText),
+    fileChanges: readListField(fields, 'file_changes', decodeFileChange),
+  );
 }
 
-final class ToolOutput extends ToolActivity {
-  const ToolOutput({required this.callId, required this.text});
+JsonObject encodeToolCall(ToolCall call) {
+  return <String, Object?>{
+    'call_id': call.callId,
+    'tool': call.toolName,
+    'input': call.input,
+    'file_changes': encodeEach(call.fileChanges, encodeFileChange),
+  };
+}
 
-  factory ToolOutput.fromJson(Object? json) {
-    final JsonObject fields = decodeObject(json);
-    return ToolOutput(
-      callId: readField(fields, 'call_id', decodeText),
-      text: readField(fields, 'text', decodeText),
-    );
-  }
+ToolOutput decodeToolOutput(Object? json) {
+  final JsonObject fields = decodeObject(json);
+  return ToolOutput(
+    callId: readField(fields, 'call_id', decodeText),
+    text: readField(fields, 'text', decodeText),
+  );
+}
 
-  final String callId;
-  final String text;
-
-  @override
-  JsonObject toJson() {
-    return <String, Object?>{'call_id': callId, 'text': text};
-  }
+JsonObject encodeToolOutput(ToolOutput output) {
+  return <String, Object?>{'call_id': output.callId, 'text': output.text};
 }
 
 ToolActivity? readToolActivity(JsonObject fields) {
   final ToolCall? toolCall = readOptionalField(
     fields,
     toolCallField,
-    ToolCall.fromJson,
+    decodeToolCall,
   );
   final ToolOutput? toolOutput = readOptionalField(
     fields,
     toolOutputField,
-    ToolOutput.fromJson,
+    decodeToolOutput,
   );
   if (toolCall != null && toolOutput != null) {
     throw const FormatException(
@@ -112,7 +75,9 @@ ToolActivity? readToolActivity(JsonObject fields) {
 
 JsonObject writeToolActivity(ToolActivity? activity) {
   return <String, Object?>{
-    toolCallField: activity is ToolCall ? activity.toJson() : null,
-    toolOutputField: activity is ToolOutput ? activity.toJson() : null,
+    toolCallField: activity is ToolCall ? encodeToolCall(activity) : null,
+    toolOutputField: activity is ToolOutput
+        ? encodeToolOutput(activity)
+        : null,
   };
 }

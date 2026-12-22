@@ -15,6 +15,7 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
+import '../support/forwarding_project_repository.dart';
 import '../support/planned_refusal.dart';
 import '../support/refused_action_properties.dart';
 import 'project_repositories_editor_inputs.dart';
@@ -22,46 +23,17 @@ import 'repository_dialog_steps.dart';
 
 const String _typedAddress = 'github.com/acme/new-repo';
 
-final class _RefusingAddProjectRepository implements ProjectRepository {
-  _RefusingAddProjectRepository({required this.stored, required this.refusal});
+final class _RefusingAddProjectRepository extends ForwardingProjectRepository {
+  _RefusingAddProjectRepository({
+    required super.stored,
+    required this.refusal,
+  });
 
-  final ProjectRepository stored;
   final PlannedRefusal refusal;
-
-  @override
-  void addListener(VoidCallback listener) => stored.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) {
-    stored.removeListener(listener);
-  }
-
-  @override
-  List<Project> listProjects(WorkspaceId workspaceId) {
-    return stored.listProjects(workspaceId);
-  }
-
-  @override
-  Project findProject(ProjectId projectId) => stored.findProject(projectId);
-
-  @override
-  Future<Project> createProject(ProjectDraft draft) {
-    return stored.createProject(draft);
-  }
 
   @override
   Future<Project> addRepository(ProjectId projectId, Repository repository) {
     return refusal.refuseOr(() => stored.addRepository(projectId, repository));
-  }
-
-  @override
-  Future<Project> removeRepository(ProjectId projectId, String address) {
-    return stored.removeRepository(projectId, address);
-  }
-
-  @override
-  Future<void> deleteProject(ProjectId projectId) {
-    return stored.deleteProject(projectId);
   }
 }
 

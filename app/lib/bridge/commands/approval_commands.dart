@@ -19,29 +19,6 @@ final class ListApprovalsCommand implements NodeCommand<ApprovalsView> {
   }
 }
 
-final class CreateApprovalCommand implements NodeCommand<ApprovalRequest> {
-  const CreateApprovalCommand({required this.runId, required this.action});
-
-  final RunId? runId;
-  final ApprovalAction action;
-
-  @override
-  String get name => 'create_approval';
-
-  @override
-  JsonObject get arguments {
-    return <String, Object?>{
-      'run_id': runId?.value,
-      'action': action.toJson(),
-    };
-  }
-
-  @override
-  ApprovalRequest decodeReply(Object? okValue) {
-    return ApprovalRequest.fromJson(okValue);
-  }
-}
-
 final class DecideApprovalCommand implements NodeCommand<void> {
   const DecideApprovalCommand({
     required this.approvalId,

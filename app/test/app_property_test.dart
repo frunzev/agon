@@ -20,6 +20,7 @@ import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:agent_orchestration/windows/run_window_opener.dart';
 
 import 'support/app_harness.dart';
+import 'support/app_shell_inputs.dart';
 import 'support/random_inputs.dart';
 import 'support/widget_harness.dart';
 
@@ -96,14 +97,15 @@ void main() {
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final _PumpedApp app = await _pumpRandomApp(tester, random);
 
-        final AppShell shell = tester.widget<AppShell>(find.byType(AppShell));
+        expectShellGetsTheAppInputs(
+          tester,
+          dependencies: app.dependencies,
+          navigation: app.navigation,
+          runWindowOpener: app.runWindowOpener,
+        );
         final MaterialApp materialApp = tester.widget<MaterialApp>(
           find.byType(MaterialApp),
         );
-        expect(tester.takeException(), isNull);
-        expect(identical(shell.dependencies, app.dependencies), isTrue);
-        expect(identical(shell.navigation, app.navigation), isTrue);
-        expect(identical(shell.runWindowOpener, app.runWindowOpener), isTrue);
         expect(materialApp.title, productName);
         expect(find.byType(CheckedModeBanner), findsNothing);
       }

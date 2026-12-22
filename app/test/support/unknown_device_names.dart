@@ -8,6 +8,7 @@ import 'package:agent_orchestration/presentation/identifier_text.dart';
 
 import '../bridge/support/node_json_primitives.dart';
 import 'random_device_records.dart';
+import 'run_copies.dart';
 
 const String _unknownDevicePrefix = 'unknown-';
 
@@ -65,19 +66,7 @@ KnownDeviceNames randomKnownDeviceNames(Random random) {
 
 Run moveEveryStepTo(Run run, DeviceId runner) {
   final List<RunStep> movedSteps = <RunStep>[
-    for (final RunStep step in run.steps)
-      RunStep(
-        name: step.name,
-        agentId: step.agentId,
-        runner: runner,
-        status: step.status,
-        startedAt: step.startedAt,
-        finishedAt: step.finishedAt,
-        result: step.result,
-        outcome: step.outcome,
-        loopSource: step.loopSource,
-        earlierRounds: step.earlierRounds,
-      ),
+    for (final RunStep step in run.steps) placeStepOnRunner(step, runner),
   ];
   return run.withProgress(
     nextStatus: run.status,

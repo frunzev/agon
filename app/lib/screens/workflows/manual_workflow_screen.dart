@@ -17,7 +17,9 @@ import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
+import 'package:agent_orchestration/screens/workflow_builder/selectable_workflow_diagram.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
+import 'package:agent_orchestration/screens/workflows/workflow_availability_link.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -53,9 +55,7 @@ class _ManualWorkflowScreenState extends State<ManualWorkflowScreen> {
   late Workflow _workflow = Workflow(
     id: _unsavedWorkflowId,
     name: '',
-    availability: OnlyWorkspaces(<WorkspaceId>[
-      widget.workspaceRepository.currentWorkspace().id,
-    ]),
+    availability: const AllWorkspaces(),
     agents: const <WorkflowAgent>[],
     connections: const <AgentConnection>[],
     signature: null,
@@ -108,6 +108,11 @@ class _ManualWorkflowScreenState extends State<ManualWorkflowScreen> {
           onChanged: (String _) => setState(() => _nameProblem = null),
           onAgentAdded: () => _addStep(buildBlankAgent(_workflow)),
           onPersonStepAdded: () => _addStep(buildBlankPersonStep(_workflow)),
+          labelAction: WorkflowAvailabilityLink(
+            workspaces: widget.workspaceRepository.listWorkspaces(),
+            availability: _workflow.availability,
+            onChanged: _changeAvailability,
+          ),
         ),
         if (notice != null)
           StatusLabel(
@@ -128,15 +133,11 @@ class _ManualWorkflowScreenState extends State<ManualWorkflowScreen> {
       return EmptyWorkflowCanvas(onDraftingOpened: _openDrafting);
     }
 
-    return EditableWorkflowDiagram(
+    return SelectableWorkflowDiagram(
       workflow: _workflow,
       selection: _selection,
       deviceNames: deviceNames,
-      onAgentSelected: (WorkflowAgentId agentId) =>
-          _select(SelectedStep(agentId)),
-      onConnectionSelected: (AgentConnection connection) =>
-          _select(SelectedConnection(connection)),
-      onSelectionCleared: () => _select(null),
+      onSelected: _select,
       onAgentMoved: _moveAgent,
       onAgentsConnected: _connectAgents,
     );
@@ -179,6 +180,10 @@ class _ManualWorkflowScreenState extends State<ManualWorkflowScreen> {
       _selection = SelectedStep(blank.id);
       _notice = null;
     });
+  }
+
+  void _changeAvailability(WorkspaceScope availability) {
+    setState(() => _workflow = _workflow.withAvailability(availability));
   }
 
   void _changeAgent(WorkflowAgent agent) {

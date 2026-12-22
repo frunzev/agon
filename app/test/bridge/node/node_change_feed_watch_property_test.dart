@@ -8,6 +8,7 @@ import 'package:agent_orchestration/bridge/node/node_change_feed.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/feed_poll_transport.dart';
+import 'support/watched_random_feeds.dart';
 
 const int _firstSeed = 6276000;
 const int _sequenceIterations = 30;
@@ -88,29 +89,18 @@ void main() {
       final Random random = seededRandom(_firstSeed + 1);
 
       for (int i = 0; i < _sequenceIterations; i += 1) {
-        final RandomFeedPolls polls = RandomFeedPolls(
-          random: random,
-          kinds: FeedPollKind.values,
-          latestSequence: _feedStartSequence,
-        );
-        final FeedPollTransport transport = FeedPollTransport(
-          answer: polls.answer,
-        );
-        final StreamSubscription<ChangeNotification> subscription =
-            buildZeroRetryFeed(transport, onRecovered: ignoreFeedRecovery)
-                .watchChanges(afterSequence: _feedStartSequence)
-                .listen(null, onError: ignoreFeedProblem);
+        final WatchedRandomFeed feed = watchRandomFeed(random);
 
         await letFeedTurnsPass(random.nextInt(_largestRunningTurns));
         final int pauseCount = random.nextInt(_largestPauseCount);
         for (int pause = 0; pause < pauseCount; pause += 1) {
-          subscription.pause();
+          feed.subscription.pause();
         }
-        await subscription.cancel().timeout(_cancelPatience);
-        final int pollsAtCancel = transport.startedPolls;
+        await feed.subscription.cancel().timeout(_cancelPatience);
+        final int pollsAtCancel = feed.transport.startedPolls;
         await letFeedTurnsPass(_afterCancelTurns);
 
-        expect(transport.startedPolls, pollsAtCancel);
+        expect(feed.transport.startedPolls, pollsAtCancel);
       }
     },
   );
@@ -121,18 +111,9 @@ void main() {
       final Random random = seededRandom(_firstSeed + 2);
 
       for (int i = 0; i < _sequenceIterations; i += 1) {
-        final RandomFeedPolls polls = RandomFeedPolls(
-          random: random,
-          kinds: FeedPollKind.values,
-          latestSequence: _feedStartSequence,
-        );
+        final WatchedRandomFeed feed = watchRandomFeed(random);
         final StreamSubscription<ChangeNotification> subscription =
-            buildZeroRetryFeed(
-                  FeedPollTransport(answer: polls.answer),
-                  onRecovered: ignoreFeedRecovery,
-                )
-                .watchChanges(afterSequence: _feedStartSequence)
-                .listen(null, onError: ignoreFeedProblem);
+            feed.subscription;
 
         final int stepCount = 1 + random.nextInt(_largestStepCount);
         for (int step = 0; step < stepCount; step += 1) {
@@ -143,7 +124,10 @@ void main() {
         }
         await subscription.cancel();
 
-        expect(polls.polledAfter, polls.latestSequenceBeforeEachPoll);
+        expect(
+          feed.polls.polledAfter,
+          feed.polls.latestSequenceBeforeEachPoll,
+        );
       }
     },
   );

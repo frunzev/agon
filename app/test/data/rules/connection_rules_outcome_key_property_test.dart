@@ -9,6 +9,7 @@ import 'package:agent_orchestration/data/rules/connection_rules.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/random_workflows.dart';
+import '../../support/workflow_agent_ids.dart';
 
 const List<String> _outcomeWords = <String>[
   'ship',
@@ -22,18 +23,7 @@ const String _targetIdText = 'target';
 
 WorkflowAgent _agentWithId(Random random, int index, String idText) {
   final WorkflowAgent agent = randomAgent(random, index);
-  return WorkflowAgent(
-    id: WorkflowAgentId(idText),
-    name: agent.name,
-    stepKind: agent.stepKind,
-    kind: agent.kind,
-    task: agent.task,
-    runsOn: agent.runsOn,
-    skills: agent.skills,
-    usesAutomaticSkills: agent.usesAutomaticSkills,
-    approvalPolicy: agent.approvalPolicy,
-    position: agent.position,
-  );
+  return replaceAgentId(agent, WorkflowAgentId(idText));
 }
 
 AgentConnection _outcomeConnection(String fromIdText, String outcome) {

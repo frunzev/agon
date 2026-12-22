@@ -70,7 +70,6 @@ final class ScriptedPairingRepository extends ChangeNotifier
     await _waitWhileHeld('start');
     final PairingSession started = PairingSession(
       code: scriptedFreshCode,
-      createdAt: clock.now(),
       expiresAt: clock.now().add(pairingLifetime),
       rendezvousProblem: startedProblem,
     );

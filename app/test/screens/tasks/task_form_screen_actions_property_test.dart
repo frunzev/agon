@@ -35,6 +35,21 @@ bool _isStored(TaskFormScene scene, TaskId taskId) {
   return scene.tasks.stored.listTasks().any((Task task) => task.id == taskId);
 }
 
+typedef _OpenedTaskEdit = ({Task task, TaskFormScene scene});
+
+Future<_OpenedTaskEdit> _openIdleTaskEdit(
+  WidgetTester tester,
+  Random random,
+) async {
+  final Task task = pickOne(random, _listIdleGalleryTasks());
+  final TaskFormScene scene = await openTaskFormScene(
+    tester,
+    random: random,
+    formRoute: EditTaskRoute(task.id),
+  );
+  return (task: task, scene: scene);
+}
+
 void main() {
   testWidgets(
     'test_task_form_screen_review_deletion_property_confirm_leaves',
@@ -42,11 +57,9 @@ void main() {
       final Random random = seededRandom(116501);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final Task task = pickOne(random, _listIdleGalleryTasks());
-        final TaskFormScene scene = await openTaskFormScene(
+        final (:Task task, :TaskFormScene scene) = await _openIdleTaskEdit(
           tester,
-          random: random,
-          formRoute: EditTaskRoute(task.id),
+          random,
         );
 
         await _pressVisibleButton(tester, 'Delete');
@@ -93,11 +106,9 @@ void main() {
       final Random random = seededRandom(116503);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final Task task = pickOne(random, _listIdleGalleryTasks());
-        final TaskFormScene scene = await openTaskFormScene(
+        final (:Task task, :TaskFormScene scene) = await _openIdleTaskEdit(
           tester,
-          random: random,
-          formRoute: EditTaskRoute(task.id),
+          random,
         );
         await scene.tasks.stored.startTask(task.id);
         await pumpFrames(tester);
@@ -178,11 +189,9 @@ void main() {
       final Random random = seededRandom(116506);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final Task task = pickOne(random, _listIdleGalleryTasks());
-        final TaskFormScene scene = await openTaskFormScene(
+        final (:Task task, :TaskFormScene scene) = await _openIdleTaskEdit(
           tester,
-          random: random,
-          formRoute: EditTaskRoute(task.id),
+          random,
         );
 
         await scene.tasks.stored.deleteTask(task.id);
@@ -232,11 +241,9 @@ void main() {
       final Random random = seededRandom(116508);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final Task task = pickOne(random, _listIdleGalleryTasks());
-        final TaskFormScene scene = await openTaskFormScene(
+        final (:Task task, :TaskFormScene scene) = await _openIdleTaskEdit(
           tester,
-          random: random,
-          formRoute: EditTaskRoute(task.id),
+          random,
         );
         final int countBefore = scene.tasks.stored.listTasks().length;
         await typeTaskTitle(tester, 'Renamed $i');

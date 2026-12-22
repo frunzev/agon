@@ -14,6 +14,7 @@ import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
 import '../support/random_page_windows.dart';
+import 'savable_task_form_scenes.dart';
 import 'task_form_scene.dart';
 
 const Map<ApprovalPolicy?, String> _choiceTitles = <ApprovalPolicy?, String>{
@@ -76,16 +77,12 @@ void main() {
   ) async {
     final Random random = seededRandom(1131702);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TaskFormOptions options = buildRandomTaskFormOptions(random);
-      final TaskFormValues initial = randomSavableValues(random, options);
-      ApprovalPolicy? expected = initial.approvalPolicy;
-      final TaskFormScene scene = await pumpTaskFormScene(
+      final SavableTaskForm form = await pumpRandomSavableTaskForm(
         tester,
-        random: random,
-        initialValues: initial,
-        options: options,
-        answerSubmit: answerAtOnce,
+        random,
       );
+      ApprovalPolicy? expected = form.initial.approvalPolicy;
+      final TaskFormScene scene = form.scene;
       final int tapCount = 1 + random.nextInt(4);
 
       for (int tap = 0; tap < tapCount; tap += 1) {
@@ -107,15 +104,12 @@ void main() {
   ) async {
     final Random random = seededRandom(1131703);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TaskFormOptions options = buildRandomTaskFormOptions(random);
-      final TaskFormValues initial = randomSavableValues(random, options);
-      final TaskFormScene scene = await pumpTaskFormScene(
+      final SavableTaskForm form = await pumpRandomSavableTaskForm(
         tester,
-        random: random,
-        initialValues: initial,
-        options: options,
-        answerSubmit: answerAtOnce,
+        random,
       );
+      final TaskFormValues initial = form.initial;
+      final TaskFormScene scene = form.scene;
       await enterFieldText(
         tester,
         label: taskFormTitleLabel,

@@ -1,21 +1,16 @@
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/rules/local_folder_address.dart';
-import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../../support/app_harness.dart';
-import '../../support/fake_task_work_links.dart';
 import '../../support/fixed_folder_picker.dart';
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
+import 'support/new_project_pages.dart';
 
 const String _createProjectLabel = 'Create project';
 const String _noRepositoryProblem = 'Add at least one repo';
@@ -29,38 +24,6 @@ const List<TargetPlatform> _phonePlatforms = <TargetPlatform>[
   TargetPlatform.android,
   TargetPlatform.iOS,
 ];
-
-typedef _NewProjectPage = ({
-  AppDependencies dependencies,
-  FixedFolderPicker picker,
-});
-
-Future<_NewProjectPage> _pumpNewProject(WidgetTester tester) async {
-  final FixedFolderPicker picker = FixedFolderPicker(null);
-  final AppDependencies galleryBase = buildGalleryDependencies();
-  final AppDependencies dependencies = replaceRepositories(
-    galleryBase,
-    projectRepository: buildProjectRepositoryOver(
-      galleryBase,
-      const <Project>[],
-    ),
-    folderPicker: picker,
-  );
-  await tester.pumpWidget(const SizedBox.shrink());
-  await pumpApp(
-    tester,
-    size: desktopSize,
-    route: const NewProjectRoute(),
-    dependencies: dependencies,
-  );
-  return (dependencies: dependencies, picker: picker);
-}
-
-List<Project> _listCreatedProjects(_NewProjectPage page) {
-  return page.dependencies.projectRepository.listProjects(
-    GalleryWorkspaceIds.acme,
-  );
-}
 
 Future<void> _createWithName(WidgetTester tester, String name) async {
   await enterFieldText(tester, label: 'Name', text: name);
@@ -79,12 +42,15 @@ void main() {
           _computerPlatforms,
         );
         final String name = pickOne(random, _projectNames);
-        final _NewProjectPage page = await _pumpNewProject(tester);
+        final NewProjectPage page = await pumpNewProjectPage(
+          tester,
+          chosenPath: null,
+        );
 
         await _createWithName(tester, name);
 
         expect(find.text(_noRepositoryProblem), findsNothing);
-        final Project created = _listCreatedProjects(page).single;
+        final Project created = page.listCreatedProjects().single;
         expect(created.name, name);
         final String? repositoryPath = parseLocalFolderAddress(
           created.repositories.single.address,
@@ -108,14 +74,17 @@ void main() {
         final String name = pickOne(random, _projectNames);
         final String repositoryName = pickOne(random, _projectNames);
         final String address = 'github.com/acme/$repositoryName';
-        final _NewProjectPage page = await _pumpNewProject(tester);
+        final NewProjectPage page = await pumpNewProjectPage(
+          tester,
+          chosenPath: null,
+        );
         await enterFieldText(tester, label: 'Repos', text: address);
         await tapVisible(tester, find.text('Add repo'));
         await pumpFrames(tester);
 
         await _createWithName(tester, name);
 
-        final Project created = _listCreatedProjects(page).single;
+        final Project created = page.listCreatedProjects().single;
         expect(created.repositories.single.address, address);
         expect(page.picker.prepareCount, 0);
       }
@@ -130,12 +99,15 @@ void main() {
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         debugDefaultTargetPlatformOverride = pickOne(random, _phonePlatforms);
         final String name = pickOne(random, _projectNames);
-        final _NewProjectPage page = await _pumpNewProject(tester);
+        final NewProjectPage page = await pumpNewProjectPage(
+          tester,
+          chosenPath: null,
+        );
 
         await _createWithName(tester, name);
 
         expect(find.text(_noRepositoryProblem), findsOneWidget);
-        expect(_listCreatedProjects(page), isEmpty);
+        expect(page.listCreatedProjects(), isEmpty);
         expect(page.picker.prepareCount, 0);
       }
       debugDefaultTargetPlatformOverride = null;
@@ -151,12 +123,15 @@ void main() {
           random,
           _computerPlatforms,
         );
-        final _NewProjectPage page = await _pumpNewProject(tester);
+        final NewProjectPage page = await pumpNewProjectPage(
+          tester,
+          chosenPath: null,
+        );
 
         await _createWithName(tester, ' ' * random.nextInt(3));
 
         expect(find.text('Give it a name'), findsOneWidget);
-        expect(_listCreatedProjects(page), isEmpty);
+        expect(page.listCreatedProjects(), isEmpty);
         expect(page.picker.prepareCount, 0);
       }
       debugDefaultTargetPlatformOverride = null;

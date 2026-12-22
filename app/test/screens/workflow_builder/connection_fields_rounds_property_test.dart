@@ -7,6 +7,7 @@ import 'package:agent_orchestration/screens/workflow_builder.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
+import '../../support/random_windows.dart';
 import '../../support/widget_harness.dart';
 
 const List<int> _ruleRounds = <int>[1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -32,6 +33,24 @@ String _describeShownChoice(int? roundLimit) {
 Future<void> _openRoundsMenu(WidgetTester tester) async {
   await tester.tap(find.byType(DropdownButton<RoundLimitChoice>));
   await pumpFrames(tester);
+}
+
+Future<List<int>> _pumpFieldRecordingChoices(
+  WidgetTester tester, {
+  required Random random,
+  required int? roundLimit,
+}) async {
+  final List<int> chosen = <int>[];
+  await pumpScrollableAtWidth(
+    tester,
+    width: randomWindowWidth(random),
+    child: RoundLimitField(
+      roundLimit: roundLimit,
+      problem: null,
+      onChanged: chosen.add,
+    ),
+  );
+  return chosen;
 }
 
 void main() {
@@ -187,17 +206,12 @@ void main() {
     final Random random = seededRandom(118109);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<int> chosen = <int>[];
       final int? roundLimit = _randomLimit(random);
       final int picked = pickOne(random, _ruleRounds);
-      await pumpScrollableAtWidth(
+      final List<int> chosen = await _pumpFieldRecordingChoices(
         tester,
-        width: randomWidth(random, least: narrowestWidth, most: widestWidth),
-        child: RoundLimitField(
-          roundLimit: roundLimit,
-          problem: null,
-          onChanged: chosen.add,
-        ),
+        random: random,
+        roundLimit: roundLimit,
       );
 
       await _openRoundsMenu(tester);
@@ -214,15 +228,10 @@ void main() {
     final Random random = seededRandom(118110);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<int> chosen = <int>[];
-      await pumpScrollableAtWidth(
+      final List<int> chosen = await _pumpFieldRecordingChoices(
         tester,
-        width: randomWidth(random, least: narrowestWidth, most: widestWidth),
-        child: RoundLimitField(
-          roundLimit: null,
-          problem: null,
-          onChanged: chosen.add,
-        ),
+        random: random,
+        roundLimit: null,
       );
 
       await _openRoundsMenu(tester);
@@ -241,15 +250,10 @@ void main() {
     final Random random = seededRandom(118111);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<int> chosen = <int>[];
-      await pumpScrollableAtWidth(
+      final List<int> chosen = await _pumpFieldRecordingChoices(
         tester,
-        width: randomWidth(random, least: narrowestWidth, most: widestWidth),
-        child: RoundLimitField(
-          roundLimit: _randomLimit(random),
-          problem: null,
-          onChanged: chosen.add,
-        ),
+        random: random,
+        roundLimit: _randomLimit(random),
       );
 
       await _openRoundsMenu(tester);

@@ -4,13 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/screens/tasks/created_task_start.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/planned_refusal.dart';
+import '../support/shown_task_run_checks.dart';
+import 'start_refused_task_form.dart';
 import 'task_form_screen_scene.dart';
 
 void main() {
@@ -19,13 +20,14 @@ void main() {
   ) async {
     final Random random = seededRandom(53801);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TaskFormScene scene = await openTaskFormScene(
+      final (
+        :TaskFormScene scene,
+        :ExplainedRefusal refusal,
+      ) = await openStartRefusedTaskForm(
         tester,
         random: random,
         formRoute: const NewTaskRoute(),
       );
-      final ExplainedRefusal refusal = randomExplainedRefusal(random);
-      scene.tasks.startProblem = refusal.problem;
       final List<AppRoute> routesBefore = scene.navigation.routes;
       await typeTaskTitle(tester, 'Ship $i');
 
@@ -45,13 +47,11 @@ void main() {
   ) async {
     final Random random = seededRandom(53802);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TaskFormScene scene = await openTaskFormScene(
+      final TaskFormScene scene = await openTitledNewTaskFormRefusingStarts(
         tester,
         random: random,
-        formRoute: const NewTaskRoute(),
+        title: 'Ship $i',
       );
-      scene.tasks.startProblem = randomExplainedRefusal(random).problem;
-      await typeTaskTitle(tester, 'Ship $i');
       final int refusedCount = 1 + random.nextInt(3);
       for (int refused = 0; refused < refusedCount; refused += 1) {
         await pressFormButton(tester, startNowLabel);
@@ -64,10 +64,11 @@ void main() {
       expect(scene.tasks.startAttempts, <TaskId>[
         for (int attempt = 0; attempt <= refusedCount; attempt += 1) createdId,
       ]);
-      final AppRoute shown = scene.navigation.currentRoute;
-      expect(shown, isA<TaskRunRoute>());
-      final Run run = scene.tasks.findRun((shown as TaskRunRoute).runId);
-      expect(run.taskId, createdId);
+      expectShowsRunOfTask(
+        navigation: scene.navigation,
+        tasks: scene.tasks,
+        taskId: createdId,
+      );
     }
   });
 
@@ -76,13 +77,11 @@ void main() {
   ) async {
     final Random random = seededRandom(53803);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TaskFormScene scene = await openTaskFormScene(
+      final TaskFormScene scene = await openTitledNewTaskFormRefusingStarts(
         tester,
         random: random,
-        formRoute: const NewTaskRoute(),
+        title: 'First $i',
       );
-      scene.tasks.startProblem = randomExplainedRefusal(random).problem;
-      await typeTaskTitle(tester, 'First $i');
       await pressFormButton(tester, startNowLabel);
       final String changedTitle = 'Changed $i ${randomWordPhrase(random)}';
       await typeTaskTitle(tester, changedTitle);
@@ -130,13 +129,14 @@ void main() {
     final Random random = seededRandom(53805);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final Task existing = pickOne(random, galleryTasks);
-      final TaskFormScene scene = await openTaskFormScene(
+      final (
+        :TaskFormScene scene,
+        :ExplainedRefusal refusal,
+      ) = await openStartRefusedTaskForm(
         tester,
         random: random,
         formRoute: EditTaskRoute(existing.id),
       );
-      final ExplainedRefusal refusal = randomExplainedRefusal(random);
-      scene.tasks.startProblem = refusal.problem;
 
       await pressFormButton(tester, startNowLabel);
 

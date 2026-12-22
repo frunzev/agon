@@ -18,7 +18,7 @@ import '../../bridge/support/random_run_json.dart';
 import '../../support/random_inputs.dart';
 
 Run _randomRun(Random random) {
-  return mapRunFromNode(node.Run.fromJson(randomRunJson(random)));
+  return node.decodeRun(randomRunJson(random));
 }
 
 node.WatchView _randomWatchView(Random random) {

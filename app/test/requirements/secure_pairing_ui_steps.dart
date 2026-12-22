@@ -15,6 +15,7 @@ import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 
 import '../support/app_harness.dart';
 import '../support/form_finders.dart';
+import '../support/renamed_devices.dart';
 import '../support/widget_harness.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/step_pattern.dart';
@@ -42,23 +43,6 @@ Future<void> pairClient(
   world.clientName = captures.texts.single;
 }
 
-Device _renameDevice(Device device, String name) {
-  return Device(
-    id: device.id,
-    name: name,
-    role: device.role,
-    kind: device.kind,
-    keyKind: device.keyKind,
-    signingPublicKey: device.signingPublicKey,
-    sealingPublicKey: device.sealingPublicKey,
-    workspaces: device.workspaces,
-    pairedAt: device.pairedAt,
-    approvedBy: device.approvedBy,
-    lastSeen: device.lastSeen,
-    revoked: device.revoked,
-  );
-}
-
 FakeDeviceRepository _buildClientDevices(
   AppDependencies gallery,
   String clientName,
@@ -68,7 +52,7 @@ FakeDeviceRepository _buildClientDevices(
     devices: <Device>[
       for (final Device device in galleryDevices)
         if (device.id == client.id)
-          _renameDevice(device, clientName)
+          renameDevice(device, clientName)
         else
           device,
     ],

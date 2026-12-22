@@ -10,6 +10,7 @@ import 'package:agent_orchestration/screens/setup/pairing_code_entry_screen.dart
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
 import 'pairing_code_entry_probe.dart';
+import 'support/pumped_pairing_code_entries.dart';
 
 const String _scanLabel = 'Scan QR code';
 const int _largestKeyNumber = 1000;
@@ -22,6 +23,23 @@ WaitingJoin _randomWaitingJoin(Random random) {
       for (int i = 0; i < _fingerprintWordCount; i += 1)
         'word$i${random.nextInt(_largestKeyNumber)}',
     ],
+  );
+}
+
+void _expectOnlyGivenChoicesOffered(
+  WidgetTester tester,
+  PairingCodeEntryProbe probe,
+) {
+  expect(find.text('Enter the pairing code'), findsOneWidget);
+  expect(find.text(probe.pairLabel), findsOneWidget);
+  expect(find.text(_scanLabel), findsNWidgets(probe.offersScanning ? 1 : 0));
+  expect(
+    find.text(makeThisComputerTheServerLabel),
+    findsNWidgets(probe.offersHosting ? 1 : 0),
+  );
+  expect(
+    find.text(noOtherDevicesText),
+    findsNWidgets(probe.offersHosting ? 1 : 0),
   );
 }
 
@@ -142,28 +160,11 @@ void main() {
 
   testWidgets('test_pairing_code_entry_screen_build_property_offers_only_'
       'what_it_was_given', (WidgetTester tester) async {
-    final Random random = seededRandom(111010);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final PairingCodeEntryProbe probe = randomPairingCodeEntryProbe(random);
-      await pumpPairingCodeEntry(tester, random, probe);
-
-      expect(tester.takeException(), isNull);
-      expect(find.text('Enter the pairing code'), findsOneWidget);
-      expect(find.text(probe.pairLabel), findsOneWidget);
-      expect(
-        find.text(_scanLabel),
-        findsNWidgets(probe.offersScanning ? 1 : 0),
-      );
-      expect(
-        find.text(makeThisComputerTheServerLabel),
-        findsNWidgets(probe.offersHosting ? 1 : 0),
-      );
-      expect(
-        find.text(noOtherDevicesText),
-        findsNWidgets(probe.offersHosting ? 1 : 0),
-      );
-    }
+    await checkEachPumpedPairingCodeEntry(
+      tester,
+      seededRandom(111010),
+      _expectOnlyGivenChoicesOffered,
+    );
   });
 
   testWidgets('test_pairing_code_entry_screen_build_property_words_follow_'

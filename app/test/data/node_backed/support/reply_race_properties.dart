@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -70,12 +71,18 @@ List<ReplyRaceStep<Race>> _listRaceSteps<Race extends ReplyRace>(
   ];
 }
 
-Future<void> _expectRaceEndsLikeAReload<Race extends ReplyRace>(
+typedef _MidRaceCheck = void Function(ReplyRace race);
+
+typedef _SettledRaceCheck = FutureOr<void> Function(ReplyRace race);
+
+Future<void> _raceThroughRandomSteps<Race extends ReplyRace>(
   ReplyRaceOpening<Race> openRace,
-  ReplyRaceCase<Race> raceCase,
-) async {
-  final Random random = seededRandom(raceCase.seed);
-  final List<ReplyRaceStep<Race>> steps = _listRaceSteps(raceCase);
+  List<ReplyRaceStep<Race>> steps, {
+  required int seed,
+  required _MidRaceCheck checkAfterEachStep,
+  required _SettledRaceCheck checkAfterSettling,
+}) async {
+  final Random random = seededRandom(seed);
   for (int i = 0; i < _raceIterations; i += 1) {
     final Race race = await openRace(random);
     final int stepCount = 1 + random.nextInt(_longestRace);
@@ -83,12 +90,36 @@ Future<void> _expectRaceEndsLikeAReload<Race extends ReplyRace>(
     for (int step = 0; step < stepCount; step += 1) {
       pickOne(random, steps)(random, race);
       await pumpEventQueue();
+      checkAfterEachStep(race);
     }
     await race.settle();
 
-    expect(race.describeShown(), await race.describeReload());
+    await checkAfterSettling(race);
     race.close();
   }
+}
+
+void _checkNothingMidRace(ReplyRace race) {}
+
+Future<void> _expectShownMatchesAReload(ReplyRace race) async {
+  expect(race.describeShown(), await race.describeReload());
+}
+
+void _expectShownInIdentifierOrder(ReplyRace race) {
+  expect(isInIdentifierOrder(race.listShownIdentifiers()), isTrue);
+}
+
+Future<void> _expectRaceEndsLikeAReload<Race extends ReplyRace>(
+  ReplyRaceOpening<Race> openRace,
+  ReplyRaceCase<Race> raceCase,
+) {
+  return _raceThroughRandomSteps(
+    openRace,
+    _listRaceSteps(raceCase),
+    seed: raceCase.seed,
+    checkAfterEachStep: _checkNothingMidRace,
+    checkAfterSettling: _expectShownMatchesAReload,
+  );
 }
 
 Future<void> _expectInOrderRepliesMatchAReload<Race extends ReplyRace>(
@@ -105,7 +136,7 @@ Future<void> _expectInOrderRepliesMatchAReload<Race extends ReplyRace>(
       pickOne(random, raceCase.localSteps)(random, race);
       await race.pendingWork.finish();
 
-      expect(race.describeShown(), await race.describeReload());
+      await _expectShownMatchesAReload(race);
     }
     race.close();
   }
@@ -114,24 +145,14 @@ Future<void> _expectInOrderRepliesMatchAReload<Race extends ReplyRace>(
 Future<void> _expectListingStaysInIdentifierOrder<Race extends ReplyRace>(
   ReplyRaceOpening<Race> openRace,
   ReplyRaceCase<Race> raceCase,
-) async {
-  final Random random = seededRandom(raceCase.seed + 2);
-  final List<ReplyRaceStep<Race>> steps = _listRaceSteps(raceCase);
-  for (int i = 0; i < _raceIterations; i += 1) {
-    final Race race = await openRace(random);
-    final int stepCount = 1 + random.nextInt(_longestRace);
-
-    for (int step = 0; step < stepCount; step += 1) {
-      pickOne(random, steps)(random, race);
-      await pumpEventQueue();
-
-      expect(isInIdentifierOrder(race.listShownIdentifiers()), isTrue);
-    }
-    await race.settle();
-
-    expect(isInIdentifierOrder(race.listShownIdentifiers()), isTrue);
-    race.close();
-  }
+) {
+  return _raceThroughRandomSteps(
+    openRace,
+    _listRaceSteps(raceCase),
+    seed: raceCase.seed + 2,
+    checkAfterEachStep: _expectShownInIdentifierOrder,
+    checkAfterSettling: _expectShownInIdentifierOrder,
+  );
 }
 
 void registerReplyRaceProperties<Race extends ReplyRace>({

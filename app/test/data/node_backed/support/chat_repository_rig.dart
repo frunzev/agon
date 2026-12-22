@@ -10,7 +10,6 @@ import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../../bridge/support/random_run_json.dart';
@@ -69,7 +68,7 @@ typedef ChatRig = ({
 });
 
 Run randomMappedRun(Random random) {
-  return mapRunFromNode(node.Run.fromJson(randomRunJson(random)));
+  return node.decodeRun(randomRunJson(random));
 }
 
 ChatRig buildChatRig(Random random) {

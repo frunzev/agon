@@ -1,7 +1,7 @@
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{
     ApprovePairingRequest, JoiningDevice, PairingCommitment, PairingNonce,
-    SealedWorkspaceKey,
+    PairingRequestView, SealedWorkspaceKey,
 };
 use orchestration_core::device::{DeviceKind, DeviceRole, HardwareKeyKind};
 use orchestration_core::identifiers::WorkspaceId;
@@ -42,6 +42,13 @@ struct JoiningDeviceScreen {
     key_kind: HardwareKeyKind,
     sealing_public_key: Vec<u8>,
     fingerprint_words: Vec<String>,
+}
+
+struct OpenedPairingRequest {
+    session: DeviceSession,
+    pairing_code: PairingCode,
+    canonical: String,
+    request: PairingRequestView,
 }
 
 pub(super) async fn start_pairing(
@@ -88,10 +95,12 @@ pub(super) async fn read_pairing_request(
     node: &Node,
     code: &str,
 ) -> Result<PairingRequestScreen, NodeError> {
-    let session = node.open_session()?;
-    let pairing_code = PairingCode::parse(code)?;
-    let canonical = String::from(pairing_code.clone());
-    let request = session.client().read_pairing_request(&canonical).await?;
+    let OpenedPairingRequest {
+        session,
+        pairing_code,
+        canonical,
+        request,
+    } = open_pairing_request(node, code).await?;
 
     let mut joining_screen = None;
     if let Some(joining) = &request.joining {
@@ -116,10 +125,12 @@ pub(super) async fn approve_pairing(
     code: &str,
     workspace_ids: &[WorkspaceId],
 ) -> Result<(), NodeError> {
-    let session = node.open_session()?;
-    let pairing_code = PairingCode::parse(code)?;
-    let canonical = String::from(pairing_code.clone());
-    let request = session.client().read_pairing_request(&canonical).await?;
+    let OpenedPairingRequest {
+        session,
+        pairing_code,
+        canonical,
+        request,
+    } = open_pairing_request(node, code).await?;
     let joining = request.joining.ok_or(NodeError::NoJoiningDevice)?;
     let transcript =
         agree_on_transcript(node, &session, &pairing_code, &joining)
@@ -147,6 +158,22 @@ pub(super) async fn approve_pairing(
         .await?;
     end_pairing_here(node, &pairing_code).await;
     Ok(())
+}
+
+async fn open_pairing_request(
+    node: &Node,
+    code: &str,
+) -> Result<OpenedPairingRequest, NodeError> {
+    let session = node.open_session()?;
+    let pairing_code = PairingCode::parse(code)?;
+    let canonical = String::from(pairing_code.clone());
+    let request = session.client().read_pairing_request(&canonical).await?;
+    Ok(OpenedPairingRequest {
+        session,
+        pairing_code,
+        canonical,
+        request,
+    })
 }
 
 async fn agree_on_transcript(

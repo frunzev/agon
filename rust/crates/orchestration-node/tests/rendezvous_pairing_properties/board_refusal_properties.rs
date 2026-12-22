@@ -2,8 +2,11 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::rendezvous_pairing_properties::approver_desk::{
-    APPROVED_STATE, ApproverDesk, PairingEnding, read_approver_words,
-    read_join_state, read_joiner_words, read_status_problem, start_pairing,
+    ApproverDesk, PairingEnding, read_status_problem, start_pairing,
+};
+use crate::rendezvous_pairing_properties::board_failure_checks::{
+    RENDEZVOUS_PROBLEM_START, check_approval_after_word_reads,
+    read_reply_problem, start_pairing_and_read_problems,
 };
 use crate::rendezvous_pairing_properties::board_refusal::{
     ProxiedDevice, RefusingProxy, count_attempts_per_publish,
@@ -12,19 +15,12 @@ use crate::support::test_device::fail;
 
 const BOARD_CASES: u32 = 2;
 const MOST_STARTS: usize = 2;
-const RENDEZVOUS_PROBLEM_START: &str =
-    "the code could not be published or looked up: ";
 
 fn open_proxied_desk(
     proxy: &RefusingProxy,
 ) -> Result<ApproverDesk<ProxiedDevice>, String> {
     let device = ProxiedDevice::start(proxy)?;
     ApproverDesk::open_with(device)
-}
-
-fn read_reply_problem(session: &Value) -> String {
-    let reply_problem = session["rendezvous_problem"].as_str();
-    reply_problem.unwrap_or_default().to_owned()
 }
 
 proptest! {
@@ -58,17 +54,16 @@ proptest! {
         let desk = open_proxied_desk(&proxy).map_err(fail)?;
 
         for _ in 0..start_count {
-            let session = start_pairing(&desk.approver).map_err(fail)?;
-            let status_problem =
-                read_status_problem(&desk.approver).map_err(fail)?;
+            let problems =
+                start_pairing_and_read_problems(&desk.approver).map_err(fail)?;
 
-            let reply_problem = read_reply_problem(&session);
+            let reply_problem = problems.reply_problem;
             prop_assert!(
                 reply_problem.starts_with(RENDEZVOUS_PROBLEM_START),
                 "{}",
                 reply_problem
             );
-            prop_assert_eq!(status_problem, json!(reply_problem));
+            prop_assert_eq!(problems.status_problem, json!(reply_problem));
         }
     }
 
@@ -79,22 +74,14 @@ proptest! {
         let proxy = RefusingProxy::start().map_err(fail)?;
         let desk = open_proxied_desk(&proxy).map_err(fail)?;
         let joined = desk.start_and_join().map_err(fail)?;
-        let code = joined.session["code"].clone();
 
-        let mut approver_words = Value::Null;
-        for _ in 0..reads_before_approval {
-            approver_words =
-                read_approver_words(&desk.approver, &code).map_err(fail)?;
-        }
-        let joiner_words = read_joiner_words(&joined.joiner).map_err(fail)?;
-        let approved = desk.approve(&desk.approver, &code);
-        let join_state = read_join_state(&joined.joiner).map_err(fail)?;
-
+        check_approval_after_word_reads(
+            &desk,
+            &joined,
+            reads_before_approval,
+        )?;
         let reply_problem = read_reply_problem(&joined.session);
         prop_assert!(reply_problem.starts_with(RENDEZVOUS_PROBLEM_START));
-        prop_assert_eq!(approver_words, joiner_words);
-        prop_assert_eq!(approved, Ok(Value::Null));
-        prop_assert_eq!(join_state, json!(APPROVED_STATE));
     }
 
     #[test]

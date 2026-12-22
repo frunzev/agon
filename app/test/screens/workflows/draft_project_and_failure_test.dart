@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/workflow_draft.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -13,8 +12,8 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 
 import '../../support/app_harness.dart';
-import '../../support/fake_task_work_links.dart';
 import '../../support/form_finders.dart';
+import '../../support/gallery_without_projects.dart';
 import '../../support/random_inputs.dart';
 
 const SectionRoute _workflowsRoute = SectionRoute(AppSection.workflows);
@@ -45,14 +44,8 @@ void main() {
   ) async {
     final Random random = seededRandom(10041);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies galleryBase = buildGalleryDependencies();
-      final AppDependencies dependencies = replaceRepositories(
-        galleryBase,
-        projectRepository: buildProjectRepositoryOver(
-          galleryBase,
-          const <Project>[],
-        ),
-      );
+      final AppDependencies dependencies =
+          buildGalleryDependenciesWithoutProjects();
       final AppNavigation navigation = await _openWorkflowRequest(
         tester,
         dependencies,

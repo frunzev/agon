@@ -2,13 +2,13 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/screens/files/no_runner_text.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
+import '../task_run/support/run_steps_section_scenes.dart';
 
 const String _preface =
     "Files come from a runner's copy of the repository, so the app server "
@@ -23,7 +23,6 @@ List<RepositoryHolder> _randomHostileHolders(Random random, DateTime now) {
   return <RepositoryHolder>[
     for (int index = 0; index < count; index += 1)
       RepositoryHolder(
-        deviceId: DeviceId('device-$index'),
         name: randomHostileText(random),
         lastSeen: now.add(
           Duration(
@@ -34,14 +33,6 @@ List<RepositoryHolder> _randomHostileHolders(Random random, DateTime now) {
         ),
       ),
   ];
-}
-
-String _joinSegments(List<TextSegment> segments) {
-  final StringBuffer joined = StringBuffer();
-  for (final TextSegment segment in segments) {
-    joined.write(segment.text);
-  }
-  return joined.toString();
 }
 
 void main() {
@@ -96,7 +87,7 @@ void main() {
         now: now,
       );
 
-      final String sentence = _joinSegments(explanation);
+      final String sentence = joinSegments(explanation);
       expect(sentence, startsWith(_preface));
       expect(sentence, endsWith('.'));
       expect(sentence, contains(' a copy of $repositoryPath'));
@@ -115,7 +106,7 @@ void main() {
       );
       final String repositoryPath = randomWordPhrase(random);
 
-      final String sentence = _joinSegments(
+      final String sentence = joinSegments(
         describeNoRunnerExplanation(
           holders: holders,
           repositoryPath: repositoryPath,
@@ -149,7 +140,7 @@ void main() {
         now: now,
       );
 
-      final String sentence = _joinSegments(explanation);
+      final String sentence = joinSegments(explanation);
       expect(_preface.allMatches(sentence), hasLength(1));
       expect(explanation.first.face, TextFace.body);
       expect(explanation.first.text, startsWith(_preface));

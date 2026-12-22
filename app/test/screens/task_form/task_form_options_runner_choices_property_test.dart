@@ -2,8 +2,6 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -13,20 +11,13 @@ import 'package:agent_orchestration/screens/task_form/task_form_options.dart';
 import 'package:agent_orchestration/widgets/forms/select_entry.dart';
 
 import '../../support/random_inputs.dart';
-import '../../support/sample_runners.dart';
+import 'gallery_task_form_options.dart';
+import 'task_form_scene.dart';
 
 const String _offlineSuffix = ', offline';
 const int _unknownDeviceSpan = 4;
 
 final DeviceNames _galleryDeviceNames = DeviceNames(galleryDevices);
-
-List<Runner> _randomUniqueRunners(Random random) {
-  final Map<DeviceId, Runner> runnersByDevice = <DeviceId, Runner>{};
-  for (final Runner runner in randomRunners(random)) {
-    runnersByDevice[runner.deviceId] = runner;
-  }
-  return runnersByDevice.values.toList();
-}
 
 RunnerTarget _randomTarget(Random random) {
   final List<RunnerTarget> choices = <RunnerTarget>[
@@ -53,16 +44,9 @@ List<RunnerTarget> _listValues(List<SelectOption<RunnerTarget>> options) {
 }
 
 TaskFormOptions _buildRandomOptions(Random random, List<Runner> runners) {
-  final AppDependencies dependencies = buildGalleryDependencies();
-  return buildTaskFormOptions(
-    projects: dependencies.projectRepository.listProjects(
-      dependencies.workspaceRepository.currentWorkspace().id,
-    ),
-    workflows: dependencies.workflowRepository.listWorkflows(),
-    findPendingChange: dependencies.workflowRepository.findPendingChange,
+  return buildGalleryTaskFormOptions(
     runners: runners,
     deviceNames: _galleryDeviceNames,
-    skills: dependencies.skillRepository.listSkills(),
     chosenTarget: _randomTarget(random),
   );
 }
@@ -74,7 +58,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final TaskFormOptions options = _buildRandomOptions(
         random,
-        _randomUniqueRunners(random),
+        randomRunnersOnDistinctDevices(random),
       );
       final RunnerTarget shownTarget = _randomTarget(random);
 
@@ -97,7 +81,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final TaskFormOptions options = _buildRandomOptions(
         random,
-        _randomUniqueRunners(random),
+        randomRunnersOnDistinctDevices(random),
       );
       final RunnerTarget shownTarget = _randomTarget(random);
 
@@ -118,7 +102,7 @@ void main() {
     final Random random = seededRandom(53003);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Runner> runners = _randomUniqueRunners(random);
+      final List<Runner> runners = randomRunnersOnDistinctDevices(random);
       final TaskFormOptions options = _buildRandomOptions(random, runners);
       final Device device = pickOne(random, galleryDevices);
       final RunnerTarget shownTarget = SpecificRunner(device.id);
@@ -146,7 +130,7 @@ void main() {
     final Random random = seededRandom(53004);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Runner> runners = _randomUniqueRunners(random);
+      final List<Runner> runners = randomRunnersOnDistinctDevices(random);
       final Device device = pickOne(random, galleryDevices);
       final RunnerTarget chosenTarget = SpecificRunner(device.id);
 
@@ -172,7 +156,7 @@ void main() {
     final Random random = seededRandom(53005);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Runner> runners = _randomUniqueRunners(random);
+      final List<Runner> runners = randomRunnersOnDistinctDevices(random);
       final RunnerTarget chosenTarget = _randomTarget(random);
 
       final List<SelectOption<RunnerTarget>> options = buildRunnerOptions(
@@ -194,7 +178,7 @@ void main() {
     final Random random = seededRandom(53006);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Runner> runners = _randomUniqueRunners(random);
+      final List<Runner> runners = randomRunnersOnDistinctDevices(random);
       final RunnerTarget chosenTarget = _randomTarget(random);
 
       final List<RunnerTarget> values = _listValues(

@@ -10,6 +10,7 @@ import 'package:agent_orchestration/data/models/task.dart';
 import '../../support/random_inputs.dart';
 import 'support/node_backed_harness.dart';
 import 'support/task_listing_descriptions.dart';
+import 'support/picked_task_rigs.dart';
 import 'support/task_repository_rig.dart';
 
 const int _rigIterations = 20;
@@ -40,24 +41,25 @@ void main() {
       'under_its_task', () async {
     final Random random = seededRandom(51808);
     for (int i = 0; i < _rigIterations; i += 1) {
-      final TaskRepositoryRig rig = await openSeededTaskRepositoryRig(random);
-      final List<Task> listed = rig.tasks.listTasks();
-      if (listed.isEmpty) {
-        closeTaskRepositoryRig(rig);
+      final RigWithPickedTask? picked = await openRigWithRandomTask(random);
+      if (picked == null) {
         continue;
       }
-      final Task task = pickOne(random, listed);
-      final String runId = rig.node.addRunFromElsewhere(random, task.id.value);
+      final TaskRepositoryRig rig = picked.rig;
+      final String runId = rig.node.addRunFromElsewhere(
+        random,
+        picked.task.id.value,
+      );
 
       await rig.tasks.applyChange(node.RunChanged(runId: RunId(runId)));
 
       final Set<String> listedRunIds = <String>{
-        for (final Run run in rig.tasks.listRuns(task.id)) run.id.value,
+        for (final Run run in rig.tasks.listRuns(picked.task.id)) run.id.value,
       };
       expect(listedRunIds, contains(runId));
       expect(
-        rig.tasks.findTask(task.id).status,
-        findSimulatedTaskStatus(rig.node, task.id.value),
+        rig.tasks.findTask(picked.task.id).status,
+        findSimulatedTaskStatus(rig.node, picked.task.id.value),
       );
       closeTaskRepositoryRig(rig);
     }

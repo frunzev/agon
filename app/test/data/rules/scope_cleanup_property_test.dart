@@ -3,9 +3,10 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
+    show encodeScope;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/rules/scope_cleanup.dart';
 
 import '../../support/random_inputs.dart';
@@ -66,7 +67,7 @@ Set<WorkspaceId> _randomKnownIds(Random random) {
 }
 
 String _encodeScope(Scope scope) {
-  return jsonEncode(mapScopeToNode(scope).toJson());
+  return jsonEncode(encodeScope(scope));
 }
 
 void main() {

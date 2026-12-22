@@ -9,7 +9,6 @@ import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/rules/schedule_time_zone.dart';
 
 import '../../bridge/support/random_work_json.dart';
@@ -42,13 +41,13 @@ final class _ScheduleLessNode {
 }
 
 String _describeSchedule(Schedule schedule) {
-  return jsonEncode(mapScheduleToNode(schedule).toJson());
+  return jsonEncode(node.encodeSchedule(schedule));
 }
 
 void _expectValidWireSchedule(Object? wire) {
-  final node.Schedule schedule = node.Schedule.fromJson(wire);
-  final Schedule mapped = mapScheduleFromNode(schedule);
-  expect(_describeSchedule(mapped), jsonEncode(schedule.toJson()));
+  final node.Schedule schedule = node.decodeSchedule(wire);
+  final Schedule mapped = schedule;
+  expect(_describeSchedule(mapped), jsonEncode(node.encodeSchedule(schedule)));
 }
 
 void main() {

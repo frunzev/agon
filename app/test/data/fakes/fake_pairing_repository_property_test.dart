@@ -34,7 +34,6 @@ FakePairingRepository _buildRepository({
 PairingSession _sessionWithProblem(String problem) {
   return PairingSession(
     code: galleryPairingSession.code,
-    createdAt: galleryPairingSession.createdAt,
     expiresAt: galleryPairingSession.expiresAt,
     rendezvousProblem: problem,
   );

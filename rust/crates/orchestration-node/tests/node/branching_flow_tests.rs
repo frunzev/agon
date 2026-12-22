@@ -4,10 +4,14 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use crate::support::command_builders::create_task_command;
-use crate::support::git_origin::LOCAL_REPOSITORY_ADDRESS;
+use crate::support::task_runs::{
+    READ_ONLY_ACCESS, create_local_project, refuse_an_ended_run,
+    start_created_task,
+};
 use crate::support::test_device::read_text;
 use crate::support::two_nodes::{TwoNodes, start_two_nodes_or_panic};
 use crate::support::waiting::wait_for;
+use crate::support::workflow_step_builder::build_workflow_step;
 
 const FLOW_LIMIT: Duration = Duration::from_secs(120);
 const DRAFT_ID: &str = "00000000-0000-0000-0000-000000000031";
@@ -16,21 +20,6 @@ const SHIP_ID: &str = "00000000-0000-0000-0000-000000000033";
 const QUESTION: &str = "Approve the draft?";
 const LOOPED_IN: &str = "## Result from approve\nchanges";
 
-fn step(agent_id: &str, name: &str, step_kind: &str, task: &str) -> Value {
-    json!({
-        "id": agent_id,
-        "name": name,
-        "step_kind": step_kind,
-        "kind": "claude_code",
-        "task": task,
-        "runs_on": { "kind": "any_free_runner" },
-        "skills": [],
-        "uses_automatic_skills": false,
-        "approval_policy": "never_ask",
-        "position": { "horizontal": 0.0, "vertical": 0.0 },
-    })
-}
-
 fn create_review_workflow(nodes: &TwoNodes) -> Result<String, String> {
     let created = nodes.client.run(&json!({
         "command": "create_workflow",
@@ -38,9 +27,14 @@ fn create_review_workflow(nodes: &TwoNodes) -> Result<String, String> {
         "name": "review",
         "availability": { "kind": "all_workspaces" },
         "agents": [
-            step(DRAFT_ID, "draft", "agent", "Draft the change"),
-            step(APPROVE_ID, "approve", "person", QUESTION),
-            step(SHIP_ID, "ship", "agent", "Ship the change"),
+            build_workflow_step(
+                DRAFT_ID,
+                "draft",
+                "agent",
+                "Draft the change",
+            ),
+            build_workflow_step(APPROVE_ID, "approve", "person", QUESTION),
+            build_workflow_step(SHIP_ID, "ship", "agent", "Ship the change"),
         ],
         "connections": [
             { "from": DRAFT_ID, "to": APPROVE_ID },
@@ -62,38 +56,24 @@ fn create_review_workflow(nodes: &TwoNodes) -> Result<String, String> {
 }
 
 fn start_review_task(nodes: &TwoNodes) -> Result<String, String> {
-    let project = nodes.client.run(&json!({
-        "command": "create_project",
-        "workspace_id": nodes.workspace_id,
-        "name": "acme-app",
-        "repositories": [{
-            "address": LOCAL_REPOSITORY_ADDRESS,
-            "default_branch": "main",
-            "agent_access": "read_only",
-        }],
-    }))?;
-    let project_id = read_text(&project, "/id")?;
+    let project_id = create_local_project(
+        &nodes.client,
+        &nodes.workspace_id,
+        READ_ONLY_ACCESS,
+    )?;
     let workflow_id = create_review_workflow(nodes)?;
     let mut task =
         create_task_command(&nodes.workspace_id, &project_id, "details");
     task["task"]["doer"] =
         json!({ "kind": "workflow", "workflow_id": workflow_id });
-    let created_task = nodes.client.run(&task)?;
-    let run = nodes.client.run(&json!({
-        "command": "start_task",
-        "task_id": read_text(&created_task, "/id")?,
-    }))?;
-    read_text(&run, "/id")
+    start_created_task(&nodes.client, &task)
 }
 
 fn show_run(nodes: &TwoNodes, run_id: &str) -> Result<Value, String> {
     let shown = nodes
         .client
         .run(&json!({ "command": "show_run", "run_id": run_id }))?;
-    let status = &shown["run"]["status"];
-    if status == "failed" || status == "cancelled" {
-        return Err(format!("the run ended early: {}", shown["run"]));
-    }
+    refuse_an_ended_run(&shown)?;
     Ok(shown["run"].clone())
 }
 

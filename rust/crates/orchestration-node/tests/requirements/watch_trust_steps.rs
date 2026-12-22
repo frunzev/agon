@@ -13,6 +13,7 @@ use crate::link_endpoints::{bind_peer_endpoint, draw_endpoint_secret};
 use crate::link_steps::require_name;
 use crate::link_world::{ConnectionOutcome, LinkWorld};
 use crate::runners_steps::captured;
+use crate::scenario_client::require_scenario_client;
 use crate::trust_world::PairingAttempt;
 use crate::waiting::wait_for;
 use crate::watched_runs::{
@@ -68,8 +69,7 @@ fn connect_with_other_key(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let client_name = world.client_name.clone().unwrap_or_default();
-    require_name(&captured(captures, 0)?, &client_name)?;
+    require_scenario_client(world, captures)?;
     let watched = world.trust.watched_run.clone();
     let watched = watched.ok_or("no earlier connection was made")?;
     let fleet = world.fleet()?;

@@ -20,8 +20,8 @@ import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
 import '../../support/widget_harness.dart';
 import '../shared/support/watch_counting_task_repository.dart';
-import '../support/planned_refusal.dart';
 import 'task_form_screen_inputs.dart';
+import 'start_refused_task_form.dart';
 import 'task_form_screen_scene.dart';
 
 ItemDraftingRoute? _findOfferedDrafting(Task? existingTask) {
@@ -133,13 +133,11 @@ void main() {
       final Random random = seededRandom(116404);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final TaskFormScene scene = await openTaskFormScene(
+        final TaskFormScene scene = await openTitledNewTaskFormRefusingStarts(
           tester,
           random: random,
-          formRoute: const NewTaskRoute(),
+          title: 'First $i',
         );
-        scene.tasks.startProblem = randomExplainedRefusal(random).problem;
-        await typeTaskTitle(tester, 'First $i');
         await pressFormButton(tester, startNowLabel);
 
         await _leaveAndReopenNewForm(tester, scene);
@@ -185,13 +183,11 @@ void main() {
       final Random random = seededRandom(116406);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final TaskFormScene scene = await openTaskFormScene(
+        final TaskFormScene scene = await openTitledNewTaskFormRefusingStarts(
           tester,
           random: random,
-          formRoute: const NewTaskRoute(),
+          title: 'Resized $i',
         );
-        scene.tasks.startProblem = randomExplainedRefusal(random).problem;
-        await typeTaskTitle(tester, 'Resized $i');
         await pressFormButton(tester, startNowLabel);
 
         final double width = randomWidth(

@@ -1,19 +1,22 @@
-use orchestration_node::identity_store::{
-    IdentityStore, IdentityStoreError, KeychainIdentityStore,
-    PEER_SECRET_LENGTH,
-};
+use orchestration_node::identity_store::{IdentityStore, PEER_SECRET_LENGTH};
 use orchestration_security::identity::IDENTITY_SECRET_LENGTH;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
+use crate::identity_store_properties::save_and_load_contract::{
+    check_identity_load_is_damaged, check_identity_round_trip,
+    check_peer_secret_load_is_damaged, check_peer_secret_loads_as,
+    check_peer_secret_round_trip, check_saving_one_secret_keeps_the_others,
+};
+use crate::identity_store_properties::shared_keychain::open_service_stores;
 use crate::identity_store_properties::store_contract::{
     StoreSnapshot, fill_every_secret, full_snapshot_strategy, read_snapshot,
     secret_in,
 };
 use crate::identity_store_properties::store_desk::{
     SECRET_KINDS, STORE_CASE_COUNT, SecretKind, TEST_SERVICE_NAME,
-    identity_strategy, open_keychain_desk, open_mock_keychain,
-    peer_secret_strategy, service_name_strategy, wrong_length_strategy,
+    identity_strategy, open_keychain_desk, peer_secret_strategy,
+    service_name_strategy, wrong_length_strategy,
 };
 use crate::support::test_device::fail;
 
@@ -52,13 +55,8 @@ proptest! {
         secrets in full_snapshot_strategy(),
     ) {
         prop_assume!(first_service != second_service);
-        let credential_store = open_mock_keychain()?;
-        let first_store = KeychainIdentityStore::new(
-            &first_service,
-            credential_store.clone(),
-        );
-        let second_store =
-            KeychainIdentityStore::new(&second_service, credential_store);
+        let (first_store, second_store) =
+            open_service_stores(&first_service, &second_service)?;
 
         fill_every_secret(&first_store, &secrets)?;
 
@@ -96,11 +94,7 @@ proptest! {
     ) {
         let desk = open_keychain_desk(TEST_SERVICE_NAME)?;
 
-        desk.store.save_identity(&identity).map_err(fail)?;
-
-        let loaded = desk.store.load_identity().map_err(fail)?;
-        let loaded_secret = loaded.map(|found| *found.secret_bytes());
-        prop_assert_eq!(loaded_secret, Some(*identity.secret_bytes()));
+        check_identity_round_trip(&desk.store, &identity)?;
     }
 
     #[test]
@@ -123,15 +117,14 @@ proptest! {
         identity in identity_strategy(),
     ) {
         let desk = open_keychain_desk(TEST_SERVICE_NAME)?;
-        fill_every_secret(&desk.store, &secrets)?;
+        let identity_secret = identity.secret_bytes();
 
-        desk.store.save_identity(&identity).map_err(fail)?;
-
-        let expected = secrets.with_secret(
+        check_saving_one_secret_keeps_the_others(
+            &desk.store,
+            &secrets,
             SecretKind::Identity,
-            Some(identity.secret_bytes().to_vec()),
-        );
-        prop_assert_eq!(read_snapshot(&desk.store)?, expected);
+            identity_secret.as_slice(),
+        )?;
     }
 
     #[test]
@@ -154,11 +147,8 @@ proptest! {
         let desk = open_keychain_desk(TEST_SERVICE_NAME)?;
         desk.plant(SecretKind::Identity, &planted)?;
 
-        let loaded = desk.store.load_identity();
+        check_identity_load_is_damaged(&desk.store)?;
 
-        let is_damaged =
-            matches!(loaded, Err(IdentityStoreError::DamagedIdentity));
-        prop_assert!(is_damaged);
         let still_stored = desk.read_planted(SecretKind::Identity)?;
         prop_assert_eq!(still_stored, Some(planted));
     }
@@ -182,10 +172,7 @@ proptest! {
     ) {
         let desk = open_keychain_desk(TEST_SERVICE_NAME)?;
 
-        desk.store.save_peer_secret(&peer_secret).map_err(fail)?;
-
-        let loaded = desk.store.load_peer_secret().map_err(fail)?;
-        prop_assert_eq!(loaded.map(|found| *found), Some(peer_secret));
+        check_peer_secret_round_trip(&desk.store, &peer_secret)?;
     }
 
     #[test]
@@ -208,13 +195,13 @@ proptest! {
         peer_secret in peer_secret_strategy(),
     ) {
         let desk = open_keychain_desk(TEST_SERVICE_NAME)?;
-        fill_every_secret(&desk.store, &secrets)?;
 
-        desk.store.save_peer_secret(&peer_secret).map_err(fail)?;
-
-        let expected = secrets
-            .with_secret(SecretKind::PeerSecret, Some(peer_secret.to_vec()));
-        prop_assert_eq!(read_snapshot(&desk.store)?, expected);
+        check_saving_one_secret_keeps_the_others(
+            &desk.store,
+            &secrets,
+            SecretKind::PeerSecret,
+            &peer_secret,
+        )?;
     }
 
     #[test]
@@ -224,9 +211,7 @@ proptest! {
         let desk = open_keychain_desk(TEST_SERVICE_NAME)?;
         desk.plant(SecretKind::PeerSecret, &planted)?;
 
-        let loaded = desk.store.load_peer_secret().map_err(fail)?;
-
-        prop_assert_eq!(loaded.map(|found| *found), Some(planted));
+        check_peer_secret_loads_as(&desk.store, &planted)?;
     }
 
     #[test]
@@ -236,11 +221,8 @@ proptest! {
         let desk = open_keychain_desk(TEST_SERVICE_NAME)?;
         desk.plant(SecretKind::PeerSecret, &planted)?;
 
-        let loaded = desk.store.load_peer_secret();
+        check_peer_secret_load_is_damaged(&desk.store)?;
 
-        let is_damaged =
-            matches!(loaded, Err(IdentityStoreError::DamagedPeerSecret));
-        prop_assert!(is_damaged);
         let still_stored = desk.read_planted(SecretKind::PeerSecret)?;
         prop_assert_eq!(still_stored, Some(planted));
     }

@@ -8,7 +8,7 @@ use crate::drafted_item_check_properties::drafted_item_checks::{
     CHECK_CASES, blank_text_strategy, check_project, check_skill,
     count_labelled, find_labelled, is_clear_sentence, read_labelled,
 };
-use crate::drafted_item_check_properties::repository_sentence_properties::github_project;
+use crate::drafted_item_check_properties::repository_sentence_properties;
 use crate::support::draft_problem_texts::{
     join_choices, list_project_names, list_skill_names,
 };
@@ -40,7 +40,10 @@ fn project_name_problems(
     context: &DraftingContext,
     name: &str,
 ) -> Result<Vec<String>, TestCaseError> {
-    let project = github_project(name, &[GOOD_ADDRESS.to_owned()]);
+    let project = repository_sentence_properties::github_project(
+        name,
+        &[GOOD_ADDRESS.to_owned()],
+    );
     let (_, problems) = check_project(context, &project)?;
     Ok(problems)
 }
@@ -55,6 +58,29 @@ fn skill_name_problems(
     };
     let (_, problems) = check_skill(context, &skill)?;
     Ok(problems)
+}
+
+fn skill_scope_problems(
+    context: &DraftingContext,
+    scope: Scope,
+) -> Result<Vec<String>, TestCaseError> {
+    let skill = SkillDraft {
+        scope,
+        ..valid_skill_draft(context, "notes", "words")
+    };
+    let (_, problems) = check_skill(context, &skill)?;
+    Ok(problems)
+}
+
+fn check_taken_name_sentence(
+    problems: &[String],
+    taken: &str,
+) -> Result<(), TestCaseError> {
+    let problem = read_labelled(problems, NAME_LABEL);
+    let is_clear = is_clear_sentence(&problem, NAME_LABEL);
+    prop_assert!(is_clear, "{}", problem);
+    prop_assert!(problem.contains(&format!(" {taken} ")), "{}", problem);
+    Ok(())
 }
 
 fn foreign_scope(context: &DraftingContext, foreign_count: usize) -> Scope {
@@ -100,10 +126,7 @@ proptest! {
         let problems =
             project_name_problems(&context, &pad(&leading, taken, &trailing))?;
 
-        let problem = read_labelled(&problems, NAME_LABEL);
-        let is_clear = is_clear_sentence(&problem, NAME_LABEL);
-        prop_assert!(is_clear, "{}", problem);
-        prop_assert!(problem.contains(&format!(" {taken} ")), "{}", problem);
+        check_taken_name_sentence(&problems, taken)?;
     }
 
     #[test]
@@ -145,10 +168,7 @@ proptest! {
         let problems =
             skill_name_problems(&context, &pad(&leading, taken, &trailing))?;
 
-        let problem = read_labelled(&problems, NAME_LABEL);
-        let is_clear = is_clear_sentence(&problem, NAME_LABEL);
-        prop_assert!(is_clear, "{}", problem);
-        prop_assert!(problem.contains(&format!(" {taken} ")), "{}", problem);
+        check_taken_name_sentence(&problems, taken)?;
     }
 
     #[test]
@@ -222,12 +242,9 @@ proptest! {
         context in context_strategy(),
         foreign_count in 1..MOST_FOREIGN,
     ) {
-        let skill = SkillDraft {
-            scope: foreign_scope(&context, foreign_count),
-            ..valid_skill_draft(&context, "notes", "words")
-        };
+        let scope = foreign_scope(&context, foreign_count);
 
-        let (_, problems) = check_skill(&context, &skill)?;
+        let problems = skill_scope_problems(&context, scope)?;
 
         let expected = format!(
             "Applies to: a chosen project is not in {}. Ask for changes and \
@@ -244,12 +261,8 @@ proptest! {
         foreign_count in 1..MOST_FOREIGN,
     ) {
         let scope = foreign_scope(&context, foreign_count);
-        let skill = SkillDraft {
-            scope: scope.clone(),
-            ..valid_skill_draft(&context, "notes", "words")
-        };
 
-        let (_, problems) = check_skill(&context, &skill)?;
+        let problems = skill_scope_problems(&context, scope.clone())?;
 
         let ProjectScope::OnlyProjects { projects } = scope.projects else {
             return Err(TestCaseError::fail("the scope lists no projects"));
@@ -267,12 +280,9 @@ proptest! {
         context in context_strategy(),
         foreign_count in 1..MOST_FOREIGN,
     ) {
-        let skill = SkillDraft {
-            scope: foreign_scope(&context, foreign_count),
-            ..valid_skill_draft(&context, "notes", "words")
-        };
+        let scope = foreign_scope(&context, foreign_count);
 
-        let (_, problems) = check_skill(&context, &skill)?;
+        let problems = skill_scope_problems(&context, scope)?;
 
         prop_assert_eq!(count_labelled(&problems, SCOPE_LABEL), 1);
         let problem = read_labelled(&problems, SCOPE_LABEL);

@@ -7,6 +7,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:agent_orchestration/scanning/qr_scanner_page.dart';
 
 import '../support/random_inputs.dart';
+import 'support/random_scanner_callers.dart';
 import 'support/scanner_page_scene.dart';
 
 BarcodeCapture _captureOf(List<String?> rawValues) {
@@ -133,20 +134,14 @@ void main() {
     final Random random = seededRandom(96205);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await pumpScannerCaller(
-        tester,
-        size: randomScannerWindowSize(random),
-        place: pickOne(random, ScannerCallerPlace.values),
-      );
-      await openScannerPage(tester);
+      await openScannerFromRandomCaller(tester, random);
 
       final State<QrScannerPage> state = tester.state(
         find.byType(QrScannerPage),
       );
       expect(state.mounted, isTrue);
       expect(state.widget, isA<QrScannerPage>());
-      await tester.tap(find.text(cancelLabel));
-      await settleRoutes(tester);
+      await cancelScanner(tester);
     }
   });
 
@@ -155,11 +150,7 @@ void main() {
     final Random random = seededRandom(96206);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScanRecord record = await pumpScannerCaller(
-        tester,
-        size: randomScannerWindowSize(random),
-        place: pickOne(random, ScannerCallerPlace.values),
-      );
+      final ScanRecord record = await pumpRandomScannerCaller(tester, random);
       final List<String> scannedTexts = <String>[];
       final int scanCount = 1 + random.nextInt(3);
 
@@ -196,8 +187,7 @@ void main() {
         expect(area.top, greaterThanOrEqualTo(0));
         expect(area.bottom, lessThanOrEqualTo(size.height));
       }
-      await tester.tap(find.text(cancelLabel));
-      await settleRoutes(tester);
+      await cancelScanner(tester);
     }
   });
 
@@ -207,18 +197,12 @@ void main() {
     final Random random = seededRandom(96208);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await pumpScannerCaller(
-        tester,
-        size: randomScannerWindowSize(random),
-        place: pickOne(random, ScannerCallerPlace.values),
-      );
-      await openScannerPage(tester);
+      await openScannerFromRandomCaller(tester, random);
 
       final Rect hint = tester.getRect(find.text(cameraHint));
       final Rect cancel = tester.getRect(find.text(cancelLabel));
       expect(hint.bottom, lessThanOrEqualTo(cancel.top));
-      await tester.tap(find.text(cancelLabel));
-      await settleRoutes(tester);
+      await cancelScanner(tester);
     }
   });
 
@@ -237,8 +221,7 @@ void main() {
 
       final Rect camera = tester.getRect(find.byType(MobileScanner));
       expect(camera, Offset.zero & size);
-      await tester.tap(find.text(cancelLabel));
-      await settleRoutes(tester);
+      await cancelScanner(tester);
     }
   });
 }

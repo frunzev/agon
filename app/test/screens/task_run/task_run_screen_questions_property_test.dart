@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
@@ -29,7 +28,6 @@ OpenPersonStep _askAbout(Random random, Run run, RunStep step, int index) {
   return OpenPersonStep(
     runId: run.id,
     taskId: run.taskId,
-    workspaceId: GalleryWorkspaceIds.acme,
     stepName: step.name,
     question: 'Question $index: ${randomWordPhrase(random)}?',
     choices: <String>[

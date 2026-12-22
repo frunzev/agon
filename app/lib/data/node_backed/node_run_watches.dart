@@ -2,8 +2,7 @@ import 'dart:async';
 
 import 'package:agent_orchestration/bridge/codecs/live_run_values.dart'
     as node;
-import 'package:agent_orchestration/bridge/commands/live_commands.dart'
-    as node;
+import 'package:agent_orchestration/bridge/commands/live_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -75,7 +74,7 @@ final class NodeRunWatches {
 
   Future<node.WatchView?> _readLiveView(RunId runId) async {
     try {
-      return await _channel.execute(node.WatchRunCommand(runId: runId));
+      return await _channel.execute(WatchRunCommand(runId: runId));
     } on NodeCommandFailure catch (failure, stackTrace) {
       logLiveRunProblem(failure, stackTrace);
       return null;
@@ -84,7 +83,7 @@ final class NodeRunWatches {
 
   Future<void> _sendStop(RunId runId) async {
     try {
-      await _channel.execute(node.StopWatchingRunCommand(runId: runId));
+      await _channel.execute(StopWatchingRunCommand(runId: runId));
     } on NodeCommandFailure catch (failure, stackTrace) {
       logLiveRunProblem(failure, stackTrace);
     }

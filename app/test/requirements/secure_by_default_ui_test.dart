@@ -5,13 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/random_inputs.dart';
 import 'bound_features.dart';
 import 'gherkin/feature_model.dart';
-import 'gherkin/literal_variation.dart';
 import 'gherkin/requirement_files.dart';
 import 'gherkin/scenario_running.dart';
 import 'gherkin/tag_selection.dart';
-import 'random_runner_literals.dart';
 import 'secure_by_default_ui_steps.dart';
 import 'secure_by_default_ui_world.dart';
+import 'two_runner_scenarios.dart';
 
 const String _pairingScenario =
     'Pairing asks for no keys, certificates or passwords';
@@ -41,14 +40,10 @@ void main() {
     final Random random = seededRandom(170101);
     final Scenario scenario = findSecureByDefaultUiScenario(_pairingScenario);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<String> names = randomDistinctTexts(
+      final Scenario variedScenario = varyLaptopAndOtherRunner(
         random,
-        count: 2,
-        generateText: randomRunnerName,
-      );
-      final Scenario variedScenario = varyScenarioLiterals(
         scenario,
-        <String, String>{'laptop': names.first, 'office-pc': names.last},
+        otherRunnerLiteral: 'office-pc',
       );
       await _runSecureByDefaultUiScenario(tester, variedScenario);
     }

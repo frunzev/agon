@@ -41,8 +41,8 @@ final class TaskArguments implements JsonEncodable {
       'project_id': projectId.value,
       'title': title,
       'details': details,
-      'doer': doer.toJson(),
-      'runs_on': runsOn.toJson(),
+      'doer': encodeTaskDoer(doer),
+      'runs_on': encodeRunnerTarget(runsOn),
       'agent_place': agentPlace.wireName,
       'skills': skills,
       'uses_automatic_skills': usesAutomaticSkills,
@@ -83,7 +83,7 @@ final class CreateTaskCommand implements NodeCommand<Task> {
   }
 
   @override
-  Task decodeReply(Object? okValue) => Task.fromJson(okValue);
+  Task decodeReply(Object? okValue) => decodeTask(okValue);
 }
 
 final class UpdateTaskCommand implements NodeCommand<Task> {
@@ -101,7 +101,7 @@ final class UpdateTaskCommand implements NodeCommand<Task> {
   }
 
   @override
-  Task decodeReply(Object? okValue) => Task.fromJson(okValue);
+  Task decodeReply(Object? okValue) => decodeTask(okValue);
 }
 
 final class ListJobsCommand implements NodeCommand<List<JobView>> {
@@ -136,12 +136,12 @@ final class CreateJobCommand implements NodeCommand<Task> {
   JsonObject get arguments {
     return <String, Object?>{
       'task': task.toJson(),
-      'schedule': schedule.toJson(),
+      'schedule': encodeSchedule(schedule),
     };
   }
 
   @override
-  Task decodeReply(Object? okValue) => Task.fromJson(okValue);
+  Task decodeReply(Object? okValue) => decodeTask(okValue);
 }
 
 final class UpdateJobCommand implements NodeCommand<Task> {
@@ -163,12 +163,12 @@ final class UpdateJobCommand implements NodeCommand<Task> {
     return <String, Object?>{
       'task_id': taskId.value,
       'task': task.toJson(),
-      'schedule': schedule.toJson(),
+      'schedule': encodeSchedule(schedule),
     };
   }
 
   @override
-  Task decodeReply(Object? okValue) => Task.fromJson(okValue);
+  Task decodeReply(Object? okValue) => decodeTask(okValue);
 }
 
 final class StartTaskCommand implements NodeCommand<Run> {
@@ -183,5 +183,5 @@ final class StartTaskCommand implements NodeCommand<Run> {
   JsonObject get arguments => <String, Object?>{'task_id': taskId.value};
 
   @override
-  Run decodeReply(Object? okValue) => Run.fromJson(okValue);
+  Run decodeReply(Object? okValue) => decodeRun(okValue);
 }

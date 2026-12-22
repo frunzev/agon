@@ -11,7 +11,9 @@ import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
 import 'support/refusals.dart';
 import 'support/task_inputs.dart';
+import 'support/task_rig_picks.dart';
 import 'support/task_rigs.dart';
+import 'support/unique_task_id_checks.dart';
 
 const int _largestTakenCount = 4;
 const int _largestCreationCount = 10;
@@ -53,11 +55,7 @@ void main() {
         randomTaskDraft(random),
       );
 
-      final List<Task> everything = repository.listTasksAndJobs();
-      final Set<TaskId> ids = <TaskId>{
-        for (final Task task in everything) task.id,
-      };
-      expect(ids.length, everything.length);
+      expectTaskIdsAreUnique(repository);
       expect(repository.findTask(created.id), same(created));
     }
   });
@@ -161,14 +159,7 @@ void main() {
   test('test_refuse_second_active_run_property_idle_tasks_may_run', () async {
     final Random random = seededRandom(67605);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskRig rig = buildTaskRig(randomTaskSeed(random));
-      final List<Task> startable = listStartableTasks(rig);
-      if (startable.isEmpty) {
-        continue;
-      }
-      final Task task = pickOne(random, startable);
-
+    for (final (:TaskRig rig, :Task task) in pickStartableTasks(random)) {
       final Run run = await rig.repository.startTask(task.id);
 
       final int activeCount = rig.repository

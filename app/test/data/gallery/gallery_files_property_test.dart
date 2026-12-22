@@ -1,12 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/fakes.dart';
+import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/gallery/gallery_files.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
+import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/rules/device_roles.dart';
 import 'package:agent_orchestration/data/rules/repository_address.dart';
 
@@ -83,9 +85,13 @@ void main() {
       }
       expect(source.holders, isNotEmpty);
       for (final RepositoryHolder holder in source.holders) {
-        final Device device = findGalleryDevice(holder.deviceId);
+        final Device device = findRecord(
+          galleryDevices,
+          matches: (Device candidate) => candidate.name == holder.name,
+          kind: 'device',
+          identifier: holder.name,
+        );
 
-        expect(holder.name, device.name);
         expect(holder.lastSeen, device.lastSeen);
         expect(holder.lastSeen.isAfter(galleryNow), isFalse);
       }

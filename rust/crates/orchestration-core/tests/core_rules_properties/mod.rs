@@ -9,6 +9,7 @@ mod local_address_properties;
 mod local_folder_root_properties;
 mod loop_reset_properties;
 mod loop_round_properties;
+pub(crate) mod loop_round_support;
 pub(crate) mod loop_support;
 mod naming_properties;
 mod path_matching_properties;

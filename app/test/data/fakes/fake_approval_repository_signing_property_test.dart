@@ -30,7 +30,7 @@ _SigningSeed _seedSigning(Random random) {
     WorkflowId(randomText(random)),
   ];
   return (
-    repository: buildApprovalRepository(random, approvals),
+    repository: FakeApprovalRepository(approvals: approvals),
     approvals: approvals,
     forgotten: pickOne(random, candidates),
   );

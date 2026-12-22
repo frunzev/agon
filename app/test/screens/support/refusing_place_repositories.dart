@@ -9,9 +9,9 @@ import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
-import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 
+import 'forwarding_project_repository.dart';
 import 'planned_refusal.dart';
 
 final class RefusingPairingRepository implements PairingRepository {
@@ -229,27 +229,10 @@ final class RefusingDeviceRepository implements DeviceRepository {
   }
 }
 
-final class RefusingProjectRepository implements ProjectRepository {
-  RefusingProjectRepository({required this.stored, required this.refusal});
+final class RefusingProjectRepository extends ForwardingProjectRepository {
+  RefusingProjectRepository({required super.stored, required this.refusal});
 
-  final ProjectRepository stored;
   final PlannedRefusal refusal;
-
-  @override
-  void addListener(VoidCallback listener) => stored.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) {
-    stored.removeListener(listener);
-  }
-
-  @override
-  List<Project> listProjects(WorkspaceId workspaceId) {
-    return stored.listProjects(workspaceId);
-  }
-
-  @override
-  Project findProject(ProjectId projectId) => stored.findProject(projectId);
 
   @override
   Future<Project> createProject(ProjectDraft draft) {
@@ -257,17 +240,7 @@ final class RefusingProjectRepository implements ProjectRepository {
   }
 
   @override
-  Future<Project> addRepository(ProjectId projectId, Repository repository) {
-    return stored.addRepository(projectId, repository);
-  }
-
-  @override
   Future<Project> removeRepository(ProjectId projectId, String address) {
     return refusal.refuseOr(() => stored.removeRepository(projectId, address));
-  }
-
-  @override
-  Future<void> deleteProject(ProjectId projectId) {
-    return stored.deleteProject(projectId);
   }
 }

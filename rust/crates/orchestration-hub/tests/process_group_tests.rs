@@ -1,3 +1,6 @@
+#[path = "shell_support/mod.rs"]
+mod shell_support;
+
 use std::collections::BTreeMap;
 use std::process::Command;
 use std::time::Duration;
@@ -8,7 +11,8 @@ use proptest::prelude::*;
 use tokio::runtime::Runtime;
 use tokio::time::timeout;
 
-const SHELL: &str = "/bin/sh";
+use crate::shell_support::shell_command;
+
 const OUTPUT_TIMEOUT: Duration = Duration::from_secs(10);
 const KILL_PROGRAM: &str = "/bin/kill";
 const PROCESS_EXISTS_SIGNAL: &str = "-0";
@@ -26,13 +30,8 @@ fn script_starting_background_processes(count: usize) -> String {
     script
 }
 
-fn shell_command(script: &str) -> CommandSpecification {
-    CommandSpecification {
-        program: SHELL.to_string(),
-        arguments: vec!["-c".to_string(), script.to_string()],
-        environment: BTreeMap::new(),
-        working_directory: None,
-    }
+fn script_command(script: &str) -> CommandSpecification {
+    shell_command(script, &[], BTreeMap::new(), None)
 }
 
 fn is_process_alive(process_id: &str) -> Result<bool, TestCaseError> {
@@ -51,7 +50,7 @@ fn stop_and_list_survivors(
     let PipedProcess {
         mut process,
         input_lines,
-    } = start_piped_process(&shell_command(&script))
+    } = start_piped_process(&script_command(&script))
         .map_err(|problem| failure(&problem))?;
 
     let mut background_process_ids = Vec::new();

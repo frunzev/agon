@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -16,7 +15,6 @@ import '../../../support/random_inputs.dart';
 import '../../node_backed/support/node_backed_approval_rig.dart';
 import 'contract_step_failures.dart';
 
-const String approvingDeviceText = 'approving-device';
 const String _missingApprovalPrefix = 'approval-missing-';
 const int _largestMissingNumber = 1 << 30;
 
@@ -56,11 +54,7 @@ FakeApprovalRepository _buildFakeApprovals(
   List<ApprovalRequest> seeded,
   Random random,
 ) {
-  return FakeApprovalRepository(
-    approvals: seeded,
-    clock: FixedClock(randomUtcMoment(random)),
-    currentDeviceId: const DeviceId(approvingDeviceText),
-  );
+  return FakeApprovalRepository(approvals: seeded);
 }
 
 List<ApprovalProjection> projectApprovals(List<ApprovalRequest> approvals) {

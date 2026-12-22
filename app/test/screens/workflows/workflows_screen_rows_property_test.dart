@@ -158,23 +158,22 @@ void main() {
     final Random random = seededRandom(12375);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final WorkflowsScene scene = await pumpRandomWorkflowsScene(
+      final SceneWithPickedWorkflow? shown = await pumpSceneAndPickWorkflow(
         tester,
         random,
       );
-      final List<Workflow> listed = scene.workflows.listWorkflows();
-      if (listed.isEmpty) {
+      if (shown == null) {
         continue;
       }
-      final Workflow tapped = pickOne(random, listed);
-      final SignatureState state = findExpectedState(scene, tapped);
+      final Workflow tapped = shown.picked;
+      final SignatureState state = findExpectedState(shown.scene, tapped);
 
       await tester.ensureVisible(findWorkflowName(tapped));
       await tester.tap(findWorkflowName(tapped));
       await tester.pump();
 
       expect(
-        scene.navigation.currentRoute,
+        shown.scene.navigation.currentRoute,
         findWorkflowRoute(tapped.id, state),
       );
     }

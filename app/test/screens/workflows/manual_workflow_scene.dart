@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
@@ -15,8 +14,7 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 
 import '../../support/form_finders.dart';
-import '../../support/random_inputs.dart';
-import '../../support/widget_harness.dart';
+import '../../support/fresh_app_pumps.dart';
 import '../../support/workflow_repositories.dart';
 import '../support/held_save_repositories.dart';
 import '../support/planned_refusal.dart';
@@ -40,9 +38,9 @@ typedef ManualScene = ({
 
 String describeManualSummary(int count) {
   if (count == 1) {
-    return '1 agent · acme · not signed yet';
+    return '1 agent · all workspaces · not signed yet';
   }
-  return '$count agents · acme · not signed yet';
+  return '$count agents · all workspaces · not signed yet';
 }
 
 ManualWorkflowScreen buildManualScreen({
@@ -75,21 +73,13 @@ Future<ManualScene> openManualScene(
     initialRoute: manualWorkflowsRoute,
   );
   navigation.openRoute(const NewWorkflowRoute());
-  final double width = randomWidth(
-    random,
-    least: narrowestWidth,
-    most: widestWidth,
-  );
-  useViewSize(tester, Size(width, desktopHeight));
-  await tester.pumpWidget(const SizedBox.shrink());
-  await tester.pumpWidget(
-    wrapInApp(
-      buildManualScreen(
-        workflows: workflows,
-        dependencies: dependencies,
-        navigation: navigation,
-      ),
-      platform: platformMeantByWidth(width),
+  await pumpInFreshAppAtRandomWidth(
+    tester,
+    random: random,
+    child: buildManualScreen(
+      workflows: workflows,
+      dependencies: dependencies,
+      navigation: navigation,
     ),
   );
   await tester.pump();

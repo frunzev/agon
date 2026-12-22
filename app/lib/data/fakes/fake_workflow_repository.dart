@@ -8,10 +8,10 @@ import 'package:agent_orchestration/data/fakes/fake_workflow_checks.dart';
 import 'package:agent_orchestration/data/fakes/fake_workflow_drafting.dart';
 import 'package:agent_orchestration/data/fakes/workflow_signed_content.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/models/workflow_draft.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
+import 'package:agent_orchestration/data/repository/workflow_change_requests.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/scope_cleanup.dart';
@@ -20,8 +20,6 @@ import 'package:agent_orchestration/data/rules/workflow_problems.dart';
 
 const String _createdWorkflowPrefix = 'created-workflow-';
 const String _noSignedVersionProblem = 'the workflow has no signed version';
-
-WorkspaceScope _readAvailability(Workflow workflow) => workflow.availability;
 
 final class FakeWorkflowRepository extends ChangeNotifier
     implements WorkflowRepository {
@@ -73,7 +71,7 @@ final class FakeWorkflowRepository extends ChangeNotifier
     return listRecordsInCurrentWorkspace(
       records: _workflows,
       workspaceRepository: _workspaceRepository,
-      readWorkspaceScope: _readAvailability,
+      readWorkspaceScope: (Workflow workflow) => workflow.availability,
     );
   }
 
@@ -127,8 +125,7 @@ final class FakeWorkflowRepository extends ChangeNotifier
     final Workflow workflow = findWorkflow(workflowId);
     refuseWorkflowProblem(workflow, describeWorkflowProblem(workflow));
 
-    final Workflow signed = replaceSignature(
-      workflow,
+    final Workflow signed = workflow.withSignature(
       signFakeWorkflow(
         workflow: workflow,
         pendingChange: findPendingChange(workflowId),
@@ -204,15 +201,13 @@ final class FakeWorkflowRepository extends ChangeNotifier
     WorkflowId workflowId,
     String request,
     AgentKind agent,
-  ) async {
-    final String trimmedRequest = requireChangeRequest(request);
-
-    final Workflow changed = appendRequestedAgent(
-      findWorkflow(workflowId),
-      trimmedRequest,
-    );
-    return _storeEdit(changed);
-  }
+  ) => changeWorkflowAfterChecks(
+    workflowId: workflowId,
+    request: request,
+    agent: agent,
+    findWorkflow: findWorkflow,
+    applyChange: _storeRequestedAgent,
+  );
 
   @override
   Future<Workflow> fillAgentSettings(
@@ -237,7 +232,7 @@ final class FakeWorkflowRepository extends ChangeNotifier
     final Workflow stored = findWorkflow(edited.id);
     refuseWorkflowUploadProblem(edited);
 
-    final Workflow kept = replaceSignature(edited, stored.signature);
+    final Workflow kept = edited.withSignature(stored.signature);
     _changes = recordUnsignedEdit(
       changes: _changes,
       stored: stored,
@@ -249,6 +244,12 @@ final class FakeWorkflowRepository extends ChangeNotifier
     notifyListeners();
     return kept;
   }
+
+  Future<Workflow> _storeRequestedAgent(
+    Workflow workflow,
+    String trimmedRequest,
+    AgentKind agent,
+  ) async => _storeEdit(appendRequestedAgent(workflow, trimmedRequest));
 
   WorkflowId _claimCreatedWorkflowId() {
     WorkflowId candidate;

@@ -11,11 +11,11 @@ use crate::process_and_cover_properties::cover_support::{
     SECRETS_FOLDER, TaskTree, any_plain_name, cover_or_fail, make_task_tree,
     mounts_for, protect,
 };
+use crate::process_and_cover_properties::placeholder_leftovers::write_leftover_files;
 use crate::process_and_cover_properties::target_folders::fail_with;
 
 const COVER_CASES: u32 = 12;
 const EMPTY_FOLDER_NAME: &str = "empty-folder";
-const LEFTOVER_TEXT: &str = "left behind";
 const SECRET_FILE: &str = "keys.txt";
 
 fn empty_folder_beside(task_folder: &Path) -> Result<PathBuf, TestCaseError> {
@@ -44,12 +44,7 @@ proptest! {
     ) {
         let tree = secrets_tree()?;
         let empty_folder = empty_folder_beside(&tree.task_folder)?;
-        fs::create_dir_all(&empty_folder)
-            .map_err(|problem| fail_with(&problem))?;
-        for leftover in &leftovers {
-            fs::write(empty_folder.join(leftover), LEFTOVER_TEXT)
-                .map_err(|problem| fail_with(&problem))?;
-        }
+        write_leftover_files(&empty_folder, &leftovers)?;
 
         prop_assert!(is_cover_refused(&tree.task_folder));
     }

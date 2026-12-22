@@ -1,12 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -23,10 +20,9 @@ import 'package:agent_orchestration/widgets/app_button.dart';
 import '../../data/fakes/support/task_inputs.dart';
 import '../../support/app_harness.dart';
 import '../../support/fake_task_work_links.dart';
-import '../../support/random_inputs.dart';
-import '../../support/widget_harness.dart';
 import '../support/held_save_repositories.dart';
 import '../support/planned_refusal.dart';
+import '../support/random_width_routes.dart';
 import '../support/refusing_work_repositories.dart';
 import 'random_workflow_records.dart';
 
@@ -82,8 +78,6 @@ Future<DetailPage> openDetailPage(
     taskWork: buildTaskWorkOver(tasks),
     approvalRepository: FakeApprovalRepository(
       approvals: const <ApprovalRequest>[],
-      clock: FixedClock(galleryNow),
-      currentDeviceId: GalleryDeviceIds.airLaptop,
     ),
   );
   TaskRepository shownTasks = tasks;
@@ -98,20 +92,13 @@ Future<DetailPage> openDetailPage(
     workflowRepository: workflows,
     taskRepository: shownTasks,
   );
-  final double width = randomWidth(
-    random,
-    least: narrowestWidth,
-    most: widestWidth,
-  );
-  await tester.pumpWidget(const SizedBox.shrink());
-  final AppNavigation navigation = await pumpApp(
+  final AppNavigation navigation = await openRouteAtRandomWidth(
     tester,
-    size: Size(width, desktopHeight),
-    route: detailWorkflowsRoute,
+    random: random,
+    sectionRoute: detailWorkflowsRoute,
+    openedRoute: WorkflowDetailRoute(workflow.id),
     dependencies: dependencies,
   );
-  navigation.openRoute(WorkflowDetailRoute(workflow.id));
-  await pumpFrames(tester);
   return (
     workflow: workflow,
     change: change,

@@ -1,33 +1,46 @@
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/wire_named.dart';
 
-enum DeviceRole {
-  client('Client'),
-  runner('Runner'),
-  clientAndRunner('Client and runner');
+enum DeviceRole implements WireNamed {
+  client('client', 'Client'),
+  runner('runner', 'Runner'),
+  clientAndRunner('client_and_runner', 'Client and runner');
 
-  DeviceRole(this.label);
+  DeviceRole(this.wireName, this.label);
 
+  @override
+  final String wireName;
   final String label;
+
+  static DeviceRole decode(Object? json) => decodeWireName(values, json);
 }
 
-enum DeviceKind {
-  computer('Computer'),
-  phone('Phone');
+enum DeviceKind implements WireNamed {
+  computer('computer', 'Computer'),
+  phone('phone', 'Phone');
 
-  DeviceKind(this.label);
+  DeviceKind(this.wireName, this.label);
 
+  @override
+  final String wireName;
   final String label;
+
+  static DeviceKind decode(Object? json) => decodeWireName(values, json);
 }
 
-enum HardwareKeyKind {
-  secureEnclave('Secure Enclave'),
-  tpm('TPM 2.0'),
-  strongBox('StrongBox'),
-  software('Software key');
+enum HardwareKeyKind implements WireNamed {
+  secureEnclave('secure_enclave', 'Secure Enclave'),
+  tpm('tpm', 'TPM 2.0'),
+  strongBox('strong_box', 'StrongBox'),
+  software('software', 'Software key');
 
-  HardwareKeyKind(this.label);
+  HardwareKeyKind(this.wireName, this.label);
 
+  @override
+  final String wireName;
   final String label;
+
+  static HardwareKeyKind decode(Object? json) => decodeWireName(values, json);
 }
 
 final class Device {

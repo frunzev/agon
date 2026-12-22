@@ -5,12 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/pairing_values.dart' as node;
-import 'package:agent_orchestration/bridge/commands/account_commands.dart'
-    as node;
-import 'package:agent_orchestration/bridge/commands/device_commands.dart'
-    as node;
-import 'package:agent_orchestration/bridge/commands/pairing_commands.dart'
-    as node;
+import 'package:agent_orchestration/bridge/commands/account_commands.dart';
+import 'package:agent_orchestration/bridge/commands/device_commands.dart';
+import 'package:agent_orchestration/bridge/commands/pairing_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/device.dart';
@@ -18,13 +15,16 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
+import 'package:agent_orchestration/data/repository/pairing_lookups.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
+import 'package:agent_orchestration/data/rules/chosen_workspaces.dart';
 import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
 
 typedef _PendingJoin = ({String code, node.JoiningDevice joining});
 
 final class NodeBackedPairingRepository extends ChangeNotifier
+    with PairingLookups
     implements PairingRepository {
   NodeBackedPairingRepository({
     required NodeCommandChannel channel,
@@ -49,19 +49,19 @@ final class NodeBackedPairingRepository extends ChangeNotifier
   WaitingJoin? _waitingJoin;
 
   @override
-  PairingSession? findActiveSession() {
-    final PairingSession? session = _session;
-    if (session == null || !session.expiresAt.isAfter(_clock.now())) {
-      return null;
-    }
-    return session;
-  }
+  Clock get pairingClock => _clock;
+
+  @override
+  PairingSession? get shownSession => _session;
+
+  @override
+  PairingRequest? get shownRequest => _request;
 
   @override
   Future<PairingSession> startPairing() async {
     final node.StartedPairing started = await executeNodeCommand(
       _channel,
-      const node.StartPairingCommand(),
+      const StartPairingCommand(),
     );
     final PairingSession session = mapPairingSessionFromNode(
       started.screen,
@@ -79,27 +79,17 @@ final class NodeBackedPairingRepository extends ChangeNotifier
   }
 
   @override
-  PairingRequest? findPendingRequest() {
-    if (findActiveSession() == null) {
-      return null;
-    }
-    return _request;
-  }
-
-  @override
   Future<Device> approvePairing(List<WorkspaceId> workspaces) async {
-    if (workspaces.isEmpty) {
-      throw PeopleFacingRefusal('Choose one');
-    }
+    requireChosenWorkspace(workspaces);
 
     final _PendingJoin pending = _requirePendingJoin();
     await executeNodeCommand(
       _channel,
-      node.ApprovePairingCommand(code: pending.code, workspaceIds: workspaces),
+      ApprovePairingCommand(code: pending.code, workspaceIds: workspaces),
     );
     final List<node.DeviceView> devices = await executeNodeCommand(
       _channel,
-      const node.ListDevicesCommand(),
+      const ListDevicesCommand(),
     );
     final Device device = findJoinedDevice(devices, pending.joining);
 
@@ -113,7 +103,7 @@ final class NodeBackedPairingRepository extends ChangeNotifier
     final _PendingJoin pending = _requirePendingJoin();
     await executeNodeCommand(
       _channel,
-      node.RejectPairingCommand(code: pending.code),
+      RejectPairingCommand(code: pending.code),
     );
 
     _closeSessionOfCode(pending.code);
@@ -127,7 +117,7 @@ final class NodeBackedPairingRepository extends ChangeNotifier
       throw PeopleFacingRefusal(noShowingPairingCode);
     }
 
-    await executeNodeCommand(_channel, node.CancelPairingCommand(code: code));
+    await executeNodeCommand(_channel, CancelPairingCommand(code: code));
 
     _closeSessionOfCode(code);
     notifyListeners();
@@ -148,11 +138,11 @@ final class NodeBackedPairingRepository extends ChangeNotifier
 
     final node.PendingJoin pending = await executeNodeCommand(
       _channel,
-      node.JoinWithCodeCommand(
+      JoinWithCodeCommand(
         serverAddress: serverAddress,
         code: code,
         deviceName: deviceName,
-        role: mapDeviceRoleToNode(role),
+        role: role,
       ),
     );
 
@@ -186,10 +176,10 @@ final class NodeBackedPairingRepository extends ChangeNotifier
 
     final node.AccountSummary account = await executeNodeCommand(
       _channel,
-      node.CreateHostedAccountCommand(
+      CreateHostedAccountCommand(
         workspaceName: workspaceName,
         deviceName: deviceName,
-        role: mapDeviceRoleToNode(role),
+        role: role,
       ),
     );
     return mapPairingOutcomeFromNode(

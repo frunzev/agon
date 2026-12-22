@@ -10,17 +10,9 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 
 use crate::runner_bridge_properties::runner_settings_samples::sandbox_strategy;
+use crate::runner_host_properties::image_probe_samples::any_probe_outcome;
 
 const MOST_SANDBOXES: usize = 6;
-
-fn outcome_strategy() -> impl Strategy<Value = ImageProbeOutcome> {
-    prop_oneof![
-        Just(ImageProbeOutcome::Present),
-        Just(ImageProbeOutcome::Missing),
-        Just(ImageProbeOutcome::EngineStopped),
-        "\\PC{1,20}".prop_map(ImageProbeOutcome::EngineFailed),
-    ]
-}
 
 fn answer_with(
     outcome: &ImageProbeOutcome,
@@ -32,7 +24,7 @@ proptest! {
     #[test]
     fn test_check_offers_property_one_offer_per_sandbox_in_order(
         sandboxes in vec(sandbox_strategy(), 0..MOST_SANDBOXES),
-        outcome in outcome_strategy(),
+        outcome in any_probe_outcome(),
     ) {
         let offers = check_offers(&sandboxes, answer_with(&outcome));
 
@@ -48,7 +40,7 @@ proptest! {
     #[test]
     fn test_check_offers_property_agrees_with_find_blocking_problem(
         sandboxes in vec(sandbox_strategy(), 1..MOST_SANDBOXES),
-        outcome in outcome_strategy(),
+        outcome in any_probe_outcome(),
     ) {
         let offers = check_offers(&sandboxes, answer_with(&outcome));
 

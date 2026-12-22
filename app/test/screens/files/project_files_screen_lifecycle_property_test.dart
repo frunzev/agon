@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
-import 'package:agent_orchestration/screens/files/file_tree_controller.dart';
-import 'package:agent_orchestration/screens/files/file_tree_view.dart';
 import 'package:agent_orchestration/screens/files/files_page_parts.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -18,11 +16,10 @@ import 'files_screen_pumps.dart';
 import 'files_screen_repositories.dart';
 import 'files_screen_scenarios.dart';
 import 'project_files_screen_steps.dart';
+import 'support/files_screen_closing_checks.dart';
+import 'support/unsettled_files_screen_pumps.dart';
 
 const String _readOnlySummary = 'Read only';
-const int _largestClosingDelay = 6;
-
-void _ignoreChange() {}
 
 void main() {
   testWidgets('test_project_files_screen_init_state_property_opens_once', (
@@ -32,11 +29,10 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final FilesScreenScenario scenario = randomFilesScreenScenario(random);
-      final ScreenFileRepository files = scenario.buildFileRepository();
-      await pumpFilesScreen(
+      final ScreenFileRepository files = await pumpProjectFilesAt(
         tester,
+        scenario: scenario,
         size: randomScreenSize(random),
-        screen: buildProjectFilesScreenFor(scenario, files),
       );
 
       expect(files.countAsked(FileOperation.open), 1);
@@ -55,13 +51,10 @@ void main() {
       final FilesScreenScenario scenario = randomFilesScreenScenario(random);
       final ScreenFileRepository files = scenario.buildFileRepository();
       files.heldOperations.add(FileOperation.open);
-      final Size size = randomScreenSize(random);
-      useViewSize(tester, size);
-      await tester.pumpWidget(
-        wrapInApp(
-          buildProjectFilesScreenFor(scenario, files),
-          platform: platformMeantByWidth(size.width),
-        ),
+      await pumpFilesScreenUnsettled(
+        tester,
+        size: randomScreenSize(random),
+        screen: buildProjectFilesScreenFor(scenario, files),
       );
 
       expect(files.askedOperations, <FileOperation>[FileOperation.open]);
@@ -77,11 +70,10 @@ void main() {
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final FilesScreenScenario scenario = randomFilesScreenScenario(random);
-        final ScreenFileRepository files = scenario.buildFileRepository();
-        await pumpFilesScreen(
+        final ScreenFileRepository files = await pumpProjectFilesAt(
           tester,
+          scenario: scenario,
           size: randomScreenSize(random),
-          screen: buildProjectFilesScreenFor(scenario, files),
         );
         useViewSize(tester, randomScreenSize(random));
         await settleFilesScreen(tester);
@@ -136,12 +128,8 @@ void main() {
           scenario.buildFileRepository(),
         ),
       );
-      final FileTreeController tree = tester
-          .widget<FileTreeView>(find.byType(FileTreeView))
-          .controller;
-      await closeFilesScreen(tester);
 
-      expect(() => tree.addListener(_ignoreChange), throwsFlutterError);
+      await expectClosingReleasesTheTree(tester);
     }
   });
 
@@ -152,20 +140,15 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final FilesScreenScenario scenario = randomFilesScreenScenario(random);
-      final Size size = randomScreenSize(random);
-      useViewSize(tester, size);
-      await tester.pumpWidget(
-        wrapInApp(
-          buildProjectFilesScreenFor(scenario, scenario.buildFileRepository()),
-          platform: platformMeantByWidth(size.width),
+
+      await expectClosingAtRandomMomentIsQuiet(
+        tester,
+        random: random,
+        screen: buildProjectFilesScreenFor(
+          scenario,
+          scenario.buildFileRepository(),
         ),
       );
-      for (int pump = random.nextInt(_largestClosingDelay); pump > 0; pump--) {
-        await tester.pump();
-      }
-      await closeFilesScreen(tester);
-
-      expect(tester.takeException(), isNull);
     }
   });
 

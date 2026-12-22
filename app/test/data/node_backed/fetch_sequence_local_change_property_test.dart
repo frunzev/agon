@@ -101,6 +101,15 @@ final class _LandingReload {
   }
 }
 
+_ModelSequence _takeRandomEvents(Random random) {
+  final _ModelSequence model = _ModelSequence();
+  final int stepCount = 1 + random.nextInt(_largestStepCount);
+  for (int step = 0; step < stepCount; step += 1) {
+    model.takeEvent(random, pickOne(random, _Event.values));
+  }
+  return model;
+}
+
 void main() {
   test('test_start_local_change_property_refused_fetches_never_overtake', () {
     final Random random = seededRandom(80741);
@@ -182,12 +191,8 @@ void main() {
   test('test_finish_local_change_property_reloads_exactly_when_overtaken', () {
     final Random random = seededRandom(80744);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _ModelSequence model = _ModelSequence();
-      final int stepCount = 1 + random.nextInt(_largestStepCount);
+      final _ModelSequence model = _takeRandomEvents(random);
 
-      for (int step = 0; step < stepCount; step += 1) {
-        model.takeEvent(random, pickOne(random, _Event.values));
-      }
       while (model.openChanges.isNotEmpty) {
         model.finishRandomChange(random);
       }
@@ -197,11 +202,7 @@ void main() {
   test('test_finish_local_change_property_refuses_every_earlier_fetch', () {
     final Random random = seededRandom(80745);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _ModelSequence model = _ModelSequence();
-      final int stepCount = 1 + random.nextInt(_largestStepCount);
-      for (int step = 0; step < stepCount; step += 1) {
-        model.takeEvent(random, pickOne(random, _Event.values));
-      }
+      final _ModelSequence model = _takeRandomEvents(random);
       final int change = model.fetches.startLocalChange();
 
       model.fetches.finishLocalChange(

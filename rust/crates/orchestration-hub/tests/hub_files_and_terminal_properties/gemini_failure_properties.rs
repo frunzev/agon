@@ -1,10 +1,9 @@
 use orchestration_core::tool_activity::ToolOutput;
 use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_event::{AgentEvent, ToolAnswer};
-use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::agent_io_properties::log_support::UNICODE_SPACES;
+use crate::agent_io_properties::unicode_blank_text::any_unicode_blank_text;
 use crate::agent_streams::gemini_lines::{
     error_event_line, result_line, speech_lines, tool_result_line,
 };
@@ -21,18 +20,13 @@ const ERROR_STATUS: &str = "error";
 const RESULT_TOOL_ID: &str = "read_file-1761815523402-0";
 const KEPT_CONTROLS: [char; 3] = ['\t', '\n', '\r'];
 
-fn any_blank_text() -> impl Strategy<Value = String> {
-    let space = proptest::sample::select(UNICODE_SPACES.to_vec());
-    vec(space, 0..4).prop_map(|spaces| spaces.into_iter().collect())
-}
-
 fn any_given_text() -> impl Strategy<Value = String> {
     prop_oneof![
-        any_blank_text(),
+        any_unicode_blank_text(),
         (
-            any_blank_text(),
+            any_unicode_blank_text(),
             "[a-zA-Z0-9][a-zA-Z0-9 :]{0,20}",
-            any_blank_text()
+            any_unicode_blank_text()
         )
             .prop_map(|(leading, words, trailing)| {
                 format!("{leading}{words}{trailing}")
@@ -95,7 +89,7 @@ proptest! {
     #[test]
     fn test_describe_tool_result_property_blank_failures_say_so(
         has_output in any::<bool>(),
-        blank in any_blank_text(),
+        blank in any_unicode_blank_text(),
     ) {
         let output = has_output.then_some(blank.as_str());
         let line = tool_result_line(ERROR_STATUS, output, None);
@@ -146,7 +140,7 @@ proptest! {
     fn test_describe_result_property_failures_always_have_a_reason(
         status in "[a-zA-Z_]{0,10}",
         has_error in any::<bool>(),
-        blank in any_blank_text(),
+        blank in any_unicode_blank_text(),
     ) {
         prop_assume!(status != SUCCESS_STATUS);
         let error = has_error.then_some((blank.as_str(), blank.as_str()));

@@ -12,6 +12,7 @@ import 'package:agent_orchestration/data/rules/naming.dart';
 
 import '../../../support/fake_task_work_links.dart';
 import '../../../support/random_inputs.dart';
+import '../../../support/random_repository_addresses.dart';
 
 const String seededSkillIdPrefix = 'seeded-skill-';
 const String createdSkillIdPrefix = 'created-skill-';
@@ -37,14 +38,7 @@ final DateTime skillClockMoment = galleryNow;
 
 String randomValidSkillName(Random random) {
   final int length = 1 + random.nextInt(nameMaximumLength);
-  final StringBuffer buffer = StringBuffer();
-
-  for (int i = 0; i < length; i += 1) {
-    final int index = random.nextInt(_nameCharacters.length);
-    buffer.write(_nameCharacters[index]);
-  }
-
-  return buffer.toString();
+  return randomCharacters(random, _nameCharacters, length);
 }
 
 String randomInvalidSkillName(Random random) {

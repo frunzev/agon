@@ -11,7 +11,7 @@ const List<String> _gitTestSettings = <String>[
   'core.hooksPath=/dev/null',
 ];
 
-Future<void> _runGit(Directory directory, List<String> arguments) async {
+Future<String> runTestGit(Directory directory, List<String> arguments) async {
   final ProcessResult outcome = await Process.run('git', <String>[
     ..._gitTestSettings,
     ...arguments,
@@ -19,14 +19,19 @@ Future<void> _runGit(Directory directory, List<String> arguments) async {
   if (outcome.exitCode != 0) {
     throw StateError('git ${arguments.first} failed: ${outcome.stderr}');
   }
+  return '${outcome.stdout}';
 }
 
 Future<Directory> createGitFolder(Directory parent, String folderName) async {
   final Directory folder = Directory('${parent.path}/$folderName')
     ..createSync(recursive: true);
   File('${folder.path}/README.md').writeAsStringSync('hello');
-  await _runGit(folder, <String>['init', '--quiet', '--initial-branch=main']);
-  await _runGit(folder, <String>['add', '--all']);
-  await _runGit(folder, <String>['commit', '--quiet', '-m', 'Start']);
+  await runTestGit(folder, <String>[
+    'init',
+    '--quiet',
+    '--initial-branch=main',
+  ]);
+  await runTestGit(folder, <String>['add', '--all']);
+  await runTestGit(folder, <String>['commit', '--quiet', '-m', 'Start']);
   return folder;
 }

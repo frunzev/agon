@@ -1,14 +1,16 @@
 use std::fs;
 
-use orchestration_node::identity_store::{
-    FileIdentityStore, IdentityStore, IdentityStoreError,
-};
+use orchestration_node::identity_store::{FileIdentityStore, IdentityStore};
 use orchestration_security::identity::{
     DeviceIdentity, IDENTITY_SECRET_LENGTH,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
 
+use crate::identity_store_properties::save_and_load_contract::{
+    check_identity_load_is_damaged, check_identity_round_trip,
+    check_saving_one_secret_keeps_the_others,
+};
 use crate::identity_store_properties::store_contract::{
     StoreSnapshot, fill_every_secret, full_snapshot_strategy, read_snapshot,
 };
@@ -76,11 +78,7 @@ proptest! {
     ) {
         let desk = open_file_desk()?;
 
-        desk.store.save_identity(&identity).map_err(fail)?;
-
-        let loaded = desk.store.load_identity().map_err(fail)?;
-        let loaded_secret = loaded.map(|found| *found.secret_bytes());
-        prop_assert_eq!(loaded_secret, Some(*identity.secret_bytes()));
+        check_identity_round_trip(&desk.store, &identity)?;
     }
 
     #[test]
@@ -104,15 +102,14 @@ proptest! {
         identity in identity_strategy(),
     ) {
         let desk = open_file_desk()?;
-        fill_every_secret(&desk.store, &secrets)?;
+        let identity_secret = identity.secret_bytes();
 
-        desk.store.save_identity(&identity).map_err(fail)?;
-
-        let expected = secrets.with_secret(
+        check_saving_one_secret_keeps_the_others(
+            &desk.store,
+            &secrets,
             SecretKind::Identity,
-            Some(identity.secret_bytes().to_vec()),
-        );
-        prop_assert_eq!(read_snapshot(&desk.store)?, expected);
+            identity_secret.as_slice(),
+        )?;
     }
 
     #[test]
@@ -138,11 +135,8 @@ proptest! {
         let desk = open_file_desk()?;
         desk.plant(SecretKind::Identity, &planted)?;
 
-        let loaded = desk.store.load_identity();
+        check_identity_load_is_damaged(&desk.store)?;
 
-        let is_damaged =
-            matches!(loaded, Err(IdentityStoreError::DamagedIdentity));
-        prop_assert!(is_damaged);
         let still_stored =
             fs::read(desk.path_of(SecretKind::Identity)).map_err(fail)?;
         prop_assert_eq!(still_stored, planted);

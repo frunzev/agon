@@ -10,15 +10,7 @@ import 'package:agent_orchestration/presentation/scope_catalog.dart';
 
 import '../support/random_inputs.dart';
 import '../support/random_scope_catalogs.dart';
-
-ScopeCatalog _shuffleCatalog(Random random, ScopeCatalog catalog) {
-  final List<Workspace> workspaces = List<Workspace>.of(catalog.workspaces);
-  final List<Project> projects = List<Project>.of(catalog.projects);
-  workspaces.shuffle(random);
-  projects.shuffle(random);
-
-  return ScopeCatalog(workspaces: workspaces, projects: projects);
-}
+import 'support/scope_catalog_subjects.dart';
 
 Matcher _isRecordNotFound({required String kind, required String identifier}) {
   return isA<RecordNotFound>()
@@ -35,13 +27,12 @@ void main() {
     final Random random = seededRandom(94101);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog source = randomScopeCatalog(random);
-      final List<Workspace> workspaces = List<Workspace>.of(source.workspaces);
-      final List<Project> projects = List<Project>.of(source.projects);
-
-      final ScopeCatalog catalog = ScopeCatalog(
-        workspaces: workspaces,
-        projects: projects,
+      final (
+        :List<Workspace> workspaces,
+        :List<Project> projects,
+        :ScopeCatalog catalog,
+      ) = buildCatalogFromCopies(
+        random,
       );
 
       expect(catalog.workspaces, orderedEquals(workspaces));
@@ -53,12 +44,12 @@ void main() {
     final Random random = seededRandom(94102);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog source = randomScopeCatalog(random);
-      final List<Workspace> workspaces = List<Workspace>.of(source.workspaces);
-      final List<Project> projects = List<Project>.of(source.projects);
-      final ScopeCatalog catalog = ScopeCatalog(
-        workspaces: workspaces,
-        projects: projects,
+      final (
+        :List<Workspace> workspaces,
+        :List<Project> projects,
+        :ScopeCatalog catalog,
+      ) = buildCatalogFromCopies(
+        random,
       );
       final int workspaceCount = workspaces.length;
       final int projectCount = projects.length;
@@ -115,9 +106,13 @@ void main() {
     final Random random = seededRandom(94106);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-      final ScopeCatalog shuffled = _shuffleCatalog(random, catalog);
-      final Workspace workspace = pickOne(random, catalog.workspaces);
+      final (
+        :ScopeCatalog catalog,
+        :ScopeCatalog shuffled,
+        :Workspace workspace,
+      ) = pickShuffledCatalogWorkspace(
+        random,
+      );
 
       expect(
         shuffled.nameOfWorkspace(workspace.id),
@@ -158,8 +153,8 @@ void main() {
     final Random random = seededRandom(94109);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-      final Workspace workspace = pickOne(random, catalog.workspaces);
+      final (:ScopeCatalog catalog, :Workspace workspace) =
+          pickCatalogWorkspace(random);
 
       expect(
         () => catalog.nameOfProject(ProjectId(workspace.id.value)),
@@ -187,8 +182,8 @@ void main() {
     final Random random = seededRandom(94111);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-      final Workspace workspace = pickOne(random, catalog.workspaces);
+      final (:ScopeCatalog catalog, :Workspace workspace) =
+          pickCatalogWorkspace(random);
       final String nearMiss = pickOne(random, <String>[
         ' ${workspace.name}',
         '${workspace.name} ',
@@ -207,9 +202,13 @@ void main() {
     final Random random = seededRandom(94112);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-      final ScopeCatalog shuffled = _shuffleCatalog(random, catalog);
-      final Workspace workspace = pickOne(random, catalog.workspaces);
+      final (
+        :ScopeCatalog catalog,
+        :ScopeCatalog shuffled,
+        :Workspace workspace,
+      ) = pickShuffledCatalogWorkspace(
+        random,
+      );
 
       expect(shuffled.findWorkspaceId(workspace.name), workspace.id);
     }
@@ -234,8 +233,8 @@ void main() {
     final Random random = seededRandom(94114);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-      final Workspace workspace = pickOne(random, catalog.workspaces);
+      final (:ScopeCatalog catalog, :Workspace workspace) =
+          pickCatalogWorkspace(random);
       final String nearMiss = pickOne(random, <String>[
         workspace.name,
         '${randomText(random)}x',
@@ -257,7 +256,7 @@ void main() {
       if (catalog.projects.isEmpty) {
         continue;
       }
-      final ScopeCatalog shuffled = _shuffleCatalog(random, catalog);
+      final ScopeCatalog shuffled = shuffleCatalog(random, catalog);
       final Project project = pickOne(random, catalog.projects);
 
       expect(shuffled.findProjectId(project.name), project.id);

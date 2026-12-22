@@ -19,6 +19,7 @@ mod extractors;
 mod follow_ups;
 mod forgotten_work;
 mod logging;
+mod member_workspaces;
 mod memberships;
 mod pairing_endings;
 mod pairing_exchange;

@@ -4,15 +4,22 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use crate::fleet::Fleet;
-use crate::fleet_text::{describe, read_text};
+use crate::fleet_text::describe;
+use crate::fleet_workflows::{
+    WorkflowAgentPlan, WorkflowPlan, all_workspaces, connect_in_order,
+    create_task_with_workflow, create_workflow, sign_workflow,
+    start_created_task,
+};
 use crate::waiting::wait_for;
 
 pub const CLAIM_LIMIT: Duration = Duration::from_secs(90);
-const TASK_DETAILS: &str = "Work on the task";
+pub const TASK_DETAILS: &str = "Work on the task";
+pub const CLAUDE_CODE_KIND: &str = "claude_code";
 const RELEASE_FILE_NAME: &str = "release";
 const LOG_REQUEST_FILE_NAME: &str = "log-request";
 const PROBE_REQUEST_FILE_NAME: &str = "probe-request";
 const CHANGE_REQUEST_FILE_NAME: &str = "change-request";
+const RESULT_REQUEST_FILE_NAME: &str = "result-request";
 const WRITING_SUFFIX: &str = ".writing";
 
 #[derive(Clone, Debug)]
@@ -21,35 +28,13 @@ pub struct PlannedStep {
     pub agent_key: String,
 }
 
-fn describe_agent(position: usize, step: &PlannedStep) -> Value {
-    json!({
-        "id": agent_id_for(&step.agent_key),
-        "name": step.name,
-        "kind": "claude_code",
-        "task": step.agent_key,
-        "runs_on": { "kind": "any_free_runner" },
-        "skills": [],
-        "uses_automatic_skills": false,
-        "approval_policy": "never_ask",
-        "position": { "horizontal": position, "vertical": 0.0 },
-    })
-}
-
-fn agent_id_for(agent_key: &str) -> String {
-    let number: String =
-        agent_key.chars().filter(char::is_ascii_digit).collect();
-    format!("00000000-0000-0000-0000-{number:0>12}")
-}
-
-fn describe_connections(steps: &[PlannedStep]) -> Vec<Value> {
-    let mut connections = Vec::new();
-    for pair in steps.windows(2) {
-        connections.push(json!({
-            "from": agent_id_for(&pair[0].agent_key),
-            "to": agent_id_for(&pair[1].agent_key),
-        }));
+fn plan_any_runner_agent(step: &PlannedStep) -> WorkflowAgentPlan {
+    WorkflowAgentPlan {
+        name: step.name.clone(),
+        agent_key: step.agent_key.clone(),
+        kind: CLAUDE_CODE_KIND.to_owned(),
+        runs_on: json!({ "kind": "any_free_runner" }),
     }
-    connections
 }
 
 pub fn start_workflow_task(
@@ -58,11 +43,7 @@ pub fn start_workflow_task(
     steps: &[PlannedStep],
 ) -> Result<String, String> {
     let task_id = create_workflow_task(fleet, title, TASK_DETAILS, steps)?;
-    let run = fleet.run(&json!({
-        "command": "start_task",
-        "task_id": task_id,
-    }))?;
-    read_text(&run, "/id")
+    start_created_task(fleet, &task_id)
 }
 
 pub fn create_workflow_task(
@@ -73,39 +54,20 @@ pub fn create_workflow_task(
 ) -> Result<String, String> {
     let first_step = steps.first().ok_or("a task needs a step")?;
     let mut agents = Vec::new();
-    for (position, step) in steps.iter().enumerate() {
-        agents.push(describe_agent(position, step));
+    for step in steps {
+        agents.push(plan_any_runner_agent(step));
     }
-    let workflow = fleet.run(&json!({
-        "command": "create_workflow",
-        "workspace_id": fleet.workspace_id,
-        "name": format!("flow-{}", first_step.agent_key),
-        "availability": { "kind": "all_workspaces" },
-        "agents": agents,
-        "connections": describe_connections(steps),
-    }))?;
-    let workflow_id = read_text(&workflow, "/workflow/id")?;
-    fleet.run(&json!({
-        "command": "sign_workflow",
-        "workflow_id": workflow_id,
-    }))?;
-    let task = fleet.run(&json!({
-        "command": "create_task",
-        "start": "later",
-        "task": {
-            "workspace_id": fleet.workspace_id,
-            "project_id": fleet.project_id,
-            "title": title,
-            "details": details,
-            "doer": { "kind": "workflow", "workflow_id": workflow_id },
-            "runs_on": { "kind": "any_free_runner" },
-            "agent_place": "local_process",
-            "skills": [],
-            "uses_automatic_skills": false,
-            "approval_policy": "never_ask",
-        },
-    }))?;
-    read_text(&task, "/id")
+    let workflow_name = format!("flow-{}", first_step.agent_key);
+    let plan = WorkflowPlan {
+        workspace_id: &fleet.workspace_id,
+        name: &workflow_name,
+        availability: all_workspaces(),
+        agents: &agents,
+        connections: connect_in_order(&agents),
+    };
+    let workflow_id = create_workflow(fleet, &plan)?;
+    sign_workflow(fleet, &workflow_id)?;
+    create_task_with_workflow(fleet, title, details, &workflow_id)
 }
 
 pub fn show_run(fleet: &Fleet, run_id: &str) -> Result<Value, String> {
@@ -210,5 +172,18 @@ pub fn ask_agent_to_change(
         agent_key,
         CHANGE_REQUEST_FILE_NAME,
         &request_text,
+    )
+}
+
+pub fn ask_agent_to_report(
+    fleet: &Fleet,
+    agent_key: &str,
+    result_text: &str,
+) -> Result<(), String> {
+    write_agent_request(
+        fleet,
+        agent_key,
+        RESULT_REQUEST_FILE_NAME,
+        result_text,
     )
 }

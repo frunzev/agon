@@ -57,10 +57,10 @@ void main() {
           minute,
           minute,
         );
-        final String logTime = formatLogTime(moment);
+        final String clock = formatClockTime(moment);
 
-        for (final String field in logTime.split(':')) {
-          expect(field, hasLength(_clockFieldWidth), reason: logTime);
+        for (final String field in clock.split(':')) {
+          expect(field, hasLength(_clockFieldWidth), reason: clock);
         }
       }
     }
@@ -71,12 +71,8 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final DateTime moment = randomUtcMoment(random).toLocal();
-      final List<String> fields = formatLogTime(moment).split(':');
-      final List<int> values = <int>[
-        moment.hour,
-        moment.minute,
-        moment.second,
-      ];
+      final List<String> fields = formatClockTime(moment).split(':');
+      final List<int> values = <int>[moment.hour, moment.minute];
 
       for (int index = 0; index < fields.length; index += 1) {
         final bool startsWithZero = fields[index].startsWith('0');
@@ -92,10 +88,9 @@ void main() {
       final DateTime moment = randomUtcMoment(random);
       final DateTime localMoment = moment.toLocal();
 
-      expect(_readClockFields(formatLogTime(moment)), <int>[
+      expect(_readClockFields(formatClockTime(moment)), <int>[
         localMoment.hour,
         localMoment.minute,
-        localMoment.second,
       ]);
     }
   });
@@ -125,34 +120,6 @@ void main() {
         formatClockTime(_sameMinuteLater(moment, random)),
         formatClockTime(moment),
       );
-    }
-  });
-
-  test('test_format_log_time_property_sub_seconds_never_change_it', () {
-    final Random random = seededRandom(95605);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final DateTime moment = randomLocalMoment(random);
-      final DateTime sameSecond = moment.add(
-        Duration(microseconds: random.nextInt(Duration.microsecondsPerSecond)),
-      );
-
-      expect(formatLogTime(sameSecond), formatLogTime(moment));
-      expect(formatLogTime(sameSecond.toUtc()), formatLogTime(moment));
-    }
-  });
-
-  test('test_format_log_time_property_seconds_step_by_one', () {
-    final Random random = seededRandom(95606);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final DateTime moment = randomUtcMoment(random);
-      final List<int> before = _readClockFields(formatLogTime(moment));
-      final List<int> after = _readClockFields(
-        formatLogTime(moment.add(const Duration(seconds: 1))),
-      );
-
-      expect(after.last, (before.last + 1) % Duration.secondsPerMinute);
     }
   });
 

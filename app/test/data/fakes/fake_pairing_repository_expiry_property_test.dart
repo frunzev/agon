@@ -12,12 +12,12 @@ import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 
 import '../../support/random_inputs.dart';
 import '../node_backed/support/pairing_repository_harness.dart';
+import 'support/pairing_decision_outcomes.dart';
 import 'support/pairing_inputs.dart';
 import 'support/pairing_steps.dart';
 import 'support/refusals.dart';
 
 const String _typePrefix = 'test_fake_pairing_repository';
-const String _acceptedOutcome = 'accepted';
 const int _largestOffsetSeconds = 600;
 const int _largestStepSeconds = 200;
 const int _longestSequence = 12;
@@ -73,17 +73,6 @@ PairingSession? _sessionIn(_CodeState state, Random random, DateTime now) {
   };
 }
 
-String _describeRefusal(Object error) {
-  if (error is StateError) {
-    return error.message;
-  }
-  return '$error';
-}
-
-String _reportAccepted(Object? outcome) => _acceptedOutcome;
-
-bool _isStateError(Object error) => error is StateError;
-
 Future<String> _describeDecision(
   FakePairingRepository pairing,
   bool isApproval,
@@ -91,8 +80,7 @@ Future<String> _describeDecision(
   final Future<Object?> deciding = isApproval
       ? pairing.approvePairing(approverWorkspaceIds)
       : pairing.rejectPairing();
-  final Future<String> accepted = deciding.then(_reportAccepted);
-  return accepted.catchError(_describeRefusal, test: _isStateError);
+  return describePairingDecision(deciding);
 }
 
 Future<void> _runStep(Random random, _MovablePairing setup, _Step step) {
@@ -265,7 +253,7 @@ void main() {
       final bool hasRequest = setup.pairing.findPendingRequest() != null;
       final String expected = switch ((codeState, isLive, hasRequest)) {
         (_CodeState.expired, _, _) => noShowingPairingCode,
-        (_, true, true) => _acceptedOutcome,
+        (_, true, true) => acceptedPairingDecision,
         _ => noDeviceWaitingToPair,
       };
 

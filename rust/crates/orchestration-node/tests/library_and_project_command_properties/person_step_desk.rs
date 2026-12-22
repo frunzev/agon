@@ -7,27 +7,13 @@ use crate::support::command_builders::{
 };
 use crate::support::test_device::read_text;
 use crate::support::waiting::wait_for;
+use crate::support::workflow_step_builder::build_workflow_step;
 
 pub const ASK_STEP_NAME: &str = "ask";
 const ASK_ID: &str = "00000000-0000-0000-0000-000000000041";
 const SHIP_ID: &str = "00000000-0000-0000-0000-000000000042";
 const REDO_ID: &str = "00000000-0000-0000-0000-000000000043";
 const QUESTION_LIMIT: Duration = Duration::from_secs(30);
-
-fn step(agent_id: &str, name: &str, step_kind: &str, task: &str) -> Value {
-    json!({
-        "id": agent_id,
-        "name": name,
-        "step_kind": step_kind,
-        "kind": "claude_code",
-        "task": task,
-        "runs_on": { "kind": "any_free_runner" },
-        "skills": [],
-        "uses_automatic_skills": false,
-        "approval_policy": "never_ask",
-        "position": { "horizontal": 0.0, "vertical": 0.0 },
-    })
-}
 
 fn build_connections(choices: &[String]) -> Vec<Value> {
     let mut connections = Vec::new();
@@ -56,9 +42,9 @@ pub fn start_question_run(
         "name": "ask-first",
         "availability": { "kind": "all_workspaces" },
         "agents": [
-            step(ASK_ID, ASK_STEP_NAME, "person", question),
-            step(SHIP_ID, "ship", "agent", "Ship the change"),
-            step(REDO_ID, "redo", "agent", "Redo the change"),
+            build_workflow_step(ASK_ID, ASK_STEP_NAME, "person", question),
+            build_workflow_step(SHIP_ID, "ship", "agent", "Ship the change"),
+            build_workflow_step(REDO_ID, "redo", "agent", "Redo the change"),
         ],
         "connections": build_connections(choices),
     }))?;

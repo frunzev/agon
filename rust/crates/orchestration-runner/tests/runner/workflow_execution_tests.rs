@@ -1,23 +1,20 @@
-use std::sync::Arc;
-
 use orchestration_api::work::RunEvent;
 use orchestration_core::identifiers::WorkflowId;
 use orchestration_core::run::StepStatus;
 use orchestration_core::task::TaskDoer;
 use orchestration_runner::run_executor::RunOutcome;
 use proptest::prelude::*;
-use tokio::runtime::Runtime;
 use uuid::Uuid;
 
 use crate::assignments::{assignment_for, task_for};
 use crate::event_queries::{
     failures, step_results, step_statuses, unfinished_work_saves,
 };
-use crate::executor_support::{RUN_NUMBER, execute_with_git_pusher};
+use crate::executor_support::RUN_NUMBER;
 use crate::fake_agent::{
     AgentFolders, local_configuration, prepare_agent_folders, read_prompt,
 };
-use crate::fake_server::FakeServer;
+use crate::quiet_server_execution::{QuietRun, execute_on_quiet_server};
 use crate::support::{TestResult, to_case_error};
 use crate::workflows::{
     WORKFLOW_NUMBER, WorkflowShape, agent_name, any_workflow_shape,
@@ -84,14 +81,8 @@ fn execute_one_step(
     }
     assignment.step_name.clone_from(&step_name);
     let run_id = assignment.run.id;
-    let server = Arc::new(FakeServer::with_queue(Vec::new()));
-    let runtime = Runtime::new()?;
-
-    let outcome = runtime.block_on(execute_with_git_pusher(
-        &server,
-        &configuration,
-        assignment,
-    ))?;
+    let QuietRun { server, outcome } =
+        execute_on_quiet_server(&configuration, assignment)?;
     Ok(StepRun {
         folders,
         is_failing: shape.failing_agents.get(chosen) == Some(&true),

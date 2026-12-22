@@ -7,6 +7,9 @@ import 'package:agent_orchestration/screens/files/syntax_languages.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
+import 'single_line_highlighting.dart';
+import 'support/highlighted_line_checks.dart';
+import 'support/highlighted_random_lines.dart';
 import 'syntax_highlighting_inputs.dart';
 
 const List<String> _slashExtensions = <String>[
@@ -47,6 +50,14 @@ String _randomCommentText(Random random) {
   }
   text.write(randomHostileText(random).replaceAll('\n', ' '));
   return text.toString();
+}
+
+String _randomLineWithoutBlockOpeners(Random random) {
+  return randomHostileCodeLine(random)
+      .replaceAll('*', '+')
+      .replaceAll('`', '+')
+      .replaceAll('"""', '+')
+      .replaceAll("'''", '+');
 }
 
 String _plainTextFrom(List<SyntaxToken> tokens, int start) {
@@ -226,20 +237,12 @@ void main() {
     final Random random = seededRandom(1051808);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SyntaxLanguage language = randomSyntaxLanguage(random);
-      final List<String> lines = <String>[
-        for (int line = 0; line < random.nextInt(8); line += 1)
-          randomHostileCodeLine(random),
-      ];
-      final List<List<SyntaxToken>> highlighted = highlightLines(
-        lines,
-        language,
+      final HighlightedRandomLines highlightedLines = highlightRandomLines(
+        random,
+        randomHostileCodeLine,
       );
 
-      expect(highlighted, hasLength(lines.length));
-      for (int index = 0; index < lines.length; index += 1) {
-        expect(joinTokenTexts(highlighted[index]), lines[index]);
-      }
+      expectEveryLineRejoined(highlightedLines);
     }
   });
 
@@ -248,19 +251,13 @@ void main() {
     final Random random = seededRandom(1051809);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SyntaxLanguage language = randomSyntaxLanguage(random);
-      final List<String> lines = <String>[
-        for (int line = 0; line < random.nextInt(8); line += 1)
-          randomHostileCodeLine(random)
-              .replaceAll('*', '+')
-              .replaceAll('`', '+')
-              .replaceAll('"""', '+')
-              .replaceAll("'''", '+'),
-      ];
-      final List<List<SyntaxToken>> highlighted = highlightLines(
-        lines,
-        language,
+      final HighlightedRandomLines highlightedLines = highlightRandomLines(
+        random,
+        _randomLineWithoutBlockOpeners,
       );
+      final SyntaxLanguage language = highlightedLines.language;
+      final List<String> lines = highlightedLines.lines;
+      final List<List<SyntaxToken>> highlighted = highlightedLines.highlighted;
 
       for (int index = 0; index < lines.length; index += 1) {
         final List<SyntaxToken> alone = highlightLine(lines[index], language);

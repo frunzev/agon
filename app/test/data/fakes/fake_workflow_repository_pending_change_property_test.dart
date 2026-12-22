@@ -14,19 +14,17 @@ void main() {
     final Random random = seededRandom(67110);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Workflow> seeded = randomSeededWorkflows(random);
-      final List<WorkflowChange> changes = randomChangesFor(random, seeded);
-      final FakeWorkflowRepository repository = buildWorkflowRepository(
-        workflows: seeded,
-        changes: changes,
-      );
+      final SeededWorkflows? seeded = seedRandomWorkflows(random);
+      if (seeded == null) {
+        continue;
+      }
 
-      for (final Workflow workflow in seeded) {
+      for (final Workflow workflow in seeded.workflows) {
         final List<WorkflowChange> expected = <WorkflowChange>[
-          for (final WorkflowChange change in changes)
+          for (final WorkflowChange change in seeded.changes)
             if (change.workflowId == workflow.id) change,
         ];
-        final WorkflowChange? found = repository.findPendingChange(
+        final WorkflowChange? found = seeded.repository.findPendingChange(
           workflow.id,
         );
         expect(found, expected.isEmpty ? isNull : same(expected.single));
@@ -53,16 +51,12 @@ void main() {
     final Random random = seededRandom(67112);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Workflow> seeded = randomSeededWorkflows(random);
-      final List<WorkflowChange> changes = randomChangesFor(random, seeded);
-      if (changes.isEmpty) {
+      final SeededWorkflows? seeded = seedRandomWorkflows(random);
+      if (seeded == null || seeded.changes.isEmpty) {
         continue;
       }
-      final FakeWorkflowRepository repository = buildWorkflowRepository(
-        workflows: seeded,
-        changes: changes,
-      );
-      final WorkflowId changedId = pickOne(random, changes).workflowId;
+      final FakeWorkflowRepository repository = seeded.repository;
+      final WorkflowId changedId = pickOne(random, seeded.changes).workflowId;
 
       if (random.nextBool()) {
         await repository.signWorkflow(changedId);

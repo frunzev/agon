@@ -9,6 +9,7 @@ import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import '../../support/random_inputs.dart';
 import '../support/hostile_texts.dart';
 import '../support/wire_json_edits.dart';
+import 'support/peer_relay_choices.dart';
 import 'support/random_start_configurations.dart';
 
 const int _firstSeed = 6276000;
@@ -16,12 +17,7 @@ const int _keyLengthSpread = 3;
 const int _largestOutsidePortDistance = 1 << 31;
 const String _keyAlphabet = '0123456789abcdefABCDEFg٣ \n';
 const String _portField = 'app_server_port';
-final RegExp _snakeCaseName = RegExp(r'^[a-z]+(_[a-z]+)*$');
-const Map<PeerRelayChoice, String> _rustPeerRelayNames =
-    <PeerRelayChoice, String>{
-      PeerRelayChoice.defaultRelay: 'default',
-      PeerRelayChoice.disabled: 'disabled',
-    };
+const String _rustDefaultPeerRelayName = 'default';
 
 bool _isLowercaseHexadecimal(String text) {
   for (final String character in text.split('')) {
@@ -61,7 +57,7 @@ NodeStartConfiguration _buildConfigurationIn(String folder) {
     dataDirectory: folder,
     identityStore: const FileIdentityStore(),
     runner: const NoRunner(),
-    peerRelay: PeerRelayChoice.disabled,
+    peerRelay: const DisabledPeerRelay(),
   );
 }
 
@@ -110,51 +106,19 @@ void main() {
     }
   });
 
-  test('test_peer_relay_choice_constructor_property_matches_rust_names', () {
-    expect(PeerRelayChoice.values.toSet(), _rustPeerRelayNames.keys.toSet());
-    for (final PeerRelayChoice choice in PeerRelayChoice.values) {
-      expect(choice.wireName, _rustPeerRelayNames[choice]);
-    }
-  });
-
-  test('test_peer_relay_choice_constructor_property_only_rust_names', () {
+  test('test_default_peer_relay_to_json_property_is_the_rust_default', () {
     final Random random = seededRandom(_firstSeed + 9);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final String wireName = randomHostileText(random);
-      if (_rustPeerRelayNames.containsValue(wireName)) {
-        continue;
-      }
-
-      expect(
-        () => decodeWireName(PeerRelayChoice.values, wireName),
-        throwsFormatException,
+      final NodeStartConfiguration configuration = NodeStartConfiguration(
+        dataDirectory: randomDataDirectory(random),
+        identityStore: randomIdentityStore(random),
+        runner: randomRunnerChoice(random),
+        peerRelay: const DefaultPeerRelay(),
       );
-    }
-  });
 
-  test('test_peer_relay_choice_constructor_property_found_by_name', () {
-    for (final PeerRelayChoice choice in PeerRelayChoice.values) {
-      expect(PeerRelayChoice.values.byName(choice.name), choice);
-    }
-  });
-
-  test('test_peer_relay_choice_wire_name_property_is_unique', () {
-    final Set<String> wireNames = <String>{};
-    for (final PeerRelayChoice choice in PeerRelayChoice.values) {
-      expect(wireNames.add(choice.wireName), isTrue);
-    }
-  });
-
-  test('test_peer_relay_choice_wire_name_property_decodes_back', () {
-    for (final PeerRelayChoice choice in PeerRelayChoice.values) {
-      expect(decodeWireName(PeerRelayChoice.values, choice.wireName), choice);
-    }
-  });
-
-  test('test_peer_relay_choice_wire_name_property_is_snake_case', () {
-    for (final PeerRelayChoice choice in PeerRelayChoice.values) {
-      expect(_snakeCaseName.hasMatch(choice.wireName), isTrue);
+      expect(const DefaultPeerRelay().toJson(), _rustDefaultPeerRelayName);
+      expect(configuration.toJson()['peer_relay'], _rustDefaultPeerRelayName);
     }
   });
 
@@ -164,10 +128,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final String dataDirectory = ' ${randomDataDirectory(random)} ';
       final IdentityStoreSettings store = randomIdentityStore(random);
-      final PeerRelayChoice peerRelay = pickOne(
-        random,
-        PeerRelayChoice.values,
-      );
+      final PeerRelayChoice peerRelay = pickOne(random, peerRelayChoices);
       final int? port = randomOptionalPort(random);
 
       final NodeStartConfiguration configuration = NodeStartConfiguration(
@@ -180,7 +141,7 @@ void main() {
 
       expect(configuration.dataDirectory, dataDirectory);
       expect(identical(configuration.identityStore, store), isTrue);
-      expect(configuration.peerRelay, peerRelay);
+      expect(identical(configuration.peerRelay, peerRelay), isTrue);
       expect(configuration.appServerPort, port);
     }
   });
@@ -197,7 +158,7 @@ void main() {
           dataDirectory: randomDataDirectory(random),
           identityStore: randomIdentityStore(random),
           runner: randomRunnerChoice(random),
-          peerRelay: pickOne(random, PeerRelayChoice.values),
+          peerRelay: pickOne(random, peerRelayChoices),
           appServerPort: port,
         ),
         throwsArgumentError,
@@ -265,7 +226,7 @@ void main() {
 
       expect(rereadThroughWire(encoded), equals(encoded));
       expect(encoded['identity_store'], configuration.identityStore.toJson());
-      expect(encoded['peer_relay'], configuration.peerRelay.wireName);
+      expect(encoded['peer_relay'], configuration.peerRelay.toJson());
     }
   });
 }

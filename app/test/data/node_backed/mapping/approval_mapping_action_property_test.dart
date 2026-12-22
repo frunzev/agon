@@ -20,6 +20,7 @@ import '../../../support/random_inputs.dart';
 import '../support/node_enum_mapping_properties.dart';
 
 const String _proposedInstructionsField = 'proposed_instructions';
+const String _skillIdField = 'skill_id';
 
 node.ApprovalAction _decodeRandomAction(Random random) {
   return node.ApprovalAction.fromJson(randomApprovalActionJson(random));
@@ -86,6 +87,7 @@ Map<String, Object?> _describeNodeAction(node.ApprovalAction action) {
     decodeObject(action.toJson()),
   );
   description.remove(_proposedInstructionsField);
+  description.remove(_skillIdField);
   return description;
 }
 
@@ -118,7 +120,6 @@ Map<String, Object?> _describeModelAction(ApprovalAction action) {
     },
     ImproveSkillAction() => <String, Object?>{
       'kind': node.ImproveSkill.kind,
-      'skill_id': action.skillId.value,
       'summary': action.summary,
     },
   };

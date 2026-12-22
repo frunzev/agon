@@ -78,28 +78,3 @@ final Conversation galleryConversationAwaitingApproval = Conversation(
   linkLostAt: null,
   agentActivity: AgentActivity.idle,
 );
-
-final Conversation galleryConversationReplying = Conversation(
-  runId: GalleryRunIds.release42,
-  messages: _buildBuildFixMessages(_askingForApproval),
-  link: RunnerLink.direct,
-  linkLostAt: null,
-  agentActivity: AgentActivity.replying,
-);
-
-final Conversation galleryConversationReconnecting = Conversation(
-  runId: GalleryRunIds.release42,
-  messages: <ChatMessage>[
-    ...galleryRunChat,
-    ChatMessage(
-      at: galleryToday(14, 9, 30),
-      author: ChatAuthor.you,
-      text: 'Also bump the build number to 215.',
-      isError: false,
-      waitingToSend: true,
-    ),
-  ],
-  link: RunnerLink.unreachable,
-  linkLostAt: galleryToday(14, 9, 5),
-  agentActivity: AgentActivity.idle,
-);

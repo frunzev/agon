@@ -21,6 +21,7 @@ import '../../support/random_inputs.dart';
 import '../support/planned_refusal.dart';
 import '../support/random_page_windows.dart';
 import '../support/refusing_library_action_repositories.dart';
+import 'draft_review_choice_taps.dart';
 import 'library_draft_review_steps.dart';
 import 'random_drafts.dart';
 
@@ -171,11 +172,12 @@ void main() {
         ),
       );
 
-      await tapShownText(tester, approves ? approveLabel : cancelReviewLabel);
-      await tester.pump();
+      await tapReviewChoiceAndExpectItRouted(
+        tester,
+        records: records,
+        approves: approves,
+      );
 
-      expect(records.cancels.count, approves ? 0 : 1);
-      expect(records.approvals, hasLength(approves ? 1 : 0));
       if (approves) {
         final DraftedRule approved = records.approvals.single as DraftedRule;
         expect(describeRuleDraft(approved.rule), describeRuleDraft(item.rule));

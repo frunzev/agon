@@ -58,6 +58,15 @@ Rect _readBubble(WidgetTester tester) {
   return tester.getRect(_findInUserMessage(find.byType(Container)).first);
 }
 
+Future<double> _pumpRandomUserMessage(WidgetTester tester, Random random) {
+  return _pumpUserMessage(
+    tester,
+    random,
+    message: _randomUserMessage(random, text: randomChatText(random)),
+    runnerName: randomChatText(random),
+  );
+}
+
 void main() {
   test('test_user_message_view_constructor_property_keeps_every_field', () {
     final Random random = seededRandom(97507);
@@ -131,12 +140,7 @@ void main() {
     final Random random = seededRandom(97510);
 
     for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
-      final double width = await _pumpUserMessage(
-        tester,
-        random,
-        message: _randomUserMessage(random, text: randomChatText(random)),
-        runnerName: randomChatText(random),
-      );
+      final double width = await _pumpRandomUserMessage(tester, random);
 
       final Rect bubble = _readBubble(tester);
       expect(bubble.right, closeTo(width, _tolerance));
@@ -149,12 +153,7 @@ void main() {
     final Random random = seededRandom(97511);
 
     for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
-      final double width = await _pumpUserMessage(
-        tester,
-        random,
-        message: _randomUserMessage(random, text: randomChatText(random)),
-        runnerName: randomChatText(random),
-      );
+      final double width = await _pumpRandomUserMessage(tester, random);
 
       final double share = min(AppSizes.measure, width * _userWidthShare);
       final Rect bubble = _readBubble(tester);

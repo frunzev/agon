@@ -1,16 +1,12 @@
 use std::collections::BTreeSet;
 
-use chrono::DateTime;
-use orchestration_core::agents_markdown::render_agents_markdown;
-use orchestration_core::identifiers::{ProjectId, RuleId, WorkspaceId};
-use orchestration_core::library::Rule;
 use orchestration_core::rule_titles::validate_rule_title;
-use orchestration_core::scope::Scope;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::Index;
 use serde::Deserialize;
-use uuid::Uuid;
+
+use crate::everywhere_rule::{render_lone_rule, rule_everywhere};
 
 const SHARED_WHITE_SPACE_TABLE: &str =
     include_str!("../fixtures/rule_title_white_space_cases.json");
@@ -36,17 +32,8 @@ fn read_shared_table() -> Result<SharedWhiteSpaceTable, serde_json::Error> {
 }
 
 fn render_one(title: &str, details: &str) -> String {
-    let rule = Rule {
-        id: RuleId(Uuid::nil()),
-        title: title.to_owned(),
-        details: details.to_owned(),
-        scope: Scope::everywhere(),
-        enabled: true,
-        added_at: DateTime::UNIX_EPOCH,
-    };
-    let workspace_id = WorkspaceId(Uuid::nil());
-    let project_id = ProjectId(Uuid::nil());
-    render_agents_markdown(&[rule], workspace_id, project_id)
+    let rule = rule_everywhere(title.to_owned(), details.to_owned());
+    render_lone_rule(rule)
 }
 
 fn pick_padding(white_space: &[char], positions: &[Index]) -> String {

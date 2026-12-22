@@ -100,33 +100,89 @@ void _expectShownChoices(WidgetTester tester, TaskFormValues expected) {
   expect(repeat.value, expected.repeat);
 }
 
+typedef _ChoosableForm = ({
+  TaskFormScene scene,
+  TaskFormOptions options,
+  TaskFormValues initial,
+});
+
+Future<_ChoosableForm> _pumpRandomSavableForm(
+  WidgetTester tester,
+  Random random,
+) async {
+  final TaskFormOptions options = buildRandomTaskFormOptions(random);
+  final TaskFormValues initial = randomSavableValues(random, options);
+  final TaskFormScene scene = await pumpTaskFormScene(
+    tester,
+    random: random,
+    initialValues: initial,
+    options: options,
+    answerSubmit: answerAtOnce,
+  );
+  return (scene: scene, options: options, initial: initial);
+}
+
+typedef _ChoiceCheck = void Function(
+  WidgetTester tester,
+  _ChoosableForm form,
+  int choice,
+  TaskFormValues expected,
+);
+
+Future<void> _makeCheckedRandomChoices(
+  WidgetTester tester, {
+  required Random random,
+  required _ChoosableForm form,
+  required int choiceCount,
+  required _ChoiceCheck check,
+}) async {
+  TaskFormValues expected = form.initial;
+  for (int choice = 0; choice < choiceCount; choice += 1) {
+    expected = await _makeRandomChoice(
+      tester,
+      random: random,
+      options: form.options,
+      expected: expected,
+    );
+    check(tester, form, choice, expected);
+  }
+}
+
+void _expectEachChoiceReportedOnce(
+  WidgetTester tester,
+  _ChoosableForm form,
+  int choice,
+  TaskFormValues expected,
+) {
+  expect(form.scene.reportedChanges, hasLength(choice + 1));
+  expectSameChoices(form.scene.reportedChanges.last, expected);
+}
+
+void _expectChoicesShownWithoutProblems(
+  WidgetTester tester,
+  _ChoosableForm form,
+  int choice,
+  TaskFormValues expected,
+) {
+  _expectShownChoices(tester, expected);
+  expect(tester.takeException(), isNull);
+}
+
 void main() {
   testWidgets('test_update_values_property_reports_each_choice_once', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(1131601);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TaskFormOptions options = buildRandomTaskFormOptions(random);
-      TaskFormValues expected = randomSavableValues(random, options);
-      final TaskFormScene scene = await pumpTaskFormScene(
+      final _ChoosableForm form = await _pumpRandomSavableForm(tester, random);
+
+      await _makeCheckedRandomChoices(
         tester,
         random: random,
-        initialValues: expected,
-        options: options,
-        answerSubmit: answerAtOnce,
+        form: form,
+        choiceCount: 1 + random.nextInt(6),
+        check: _expectEachChoiceReportedOnce,
       );
-      final int choiceCount = 1 + random.nextInt(6);
-
-      for (int choice = 0; choice < choiceCount; choice += 1) {
-        expected = await _makeRandomChoice(
-          tester,
-          random: random,
-          options: options,
-          expected: expected,
-        );
-        expect(scene.reportedChanges, hasLength(choice + 1));
-        expectSameChoices(scene.reportedChanges.last, expected);
-      }
     }
   });
 
@@ -135,28 +191,16 @@ void main() {
   ) async {
     final Random random = seededRandom(1131602);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TaskFormOptions options = buildRandomTaskFormOptions(random);
-      TaskFormValues expected = randomSavableValues(random, options);
-      await pumpTaskFormScene(
+      final _ChoosableForm form = await _pumpRandomSavableForm(tester, random);
+      _expectShownChoices(tester, form.initial);
+
+      await _makeCheckedRandomChoices(
         tester,
         random: random,
-        initialValues: expected,
-        options: options,
-        answerSubmit: answerAtOnce,
+        form: form,
+        choiceCount: 1 + random.nextInt(6),
+        check: _expectChoicesShownWithoutProblems,
       );
-      _expectShownChoices(tester, expected);
-      final int choiceCount = 1 + random.nextInt(6);
-
-      for (int choice = 0; choice < choiceCount; choice += 1) {
-        expected = await _makeRandomChoice(
-          tester,
-          random: random,
-          options: options,
-          expected: expected,
-        );
-        _expectShownChoices(tester, expected);
-        expect(tester.takeException(), isNull);
-      }
     }
   });
 
@@ -165,15 +209,10 @@ void main() {
   ) async {
     final Random random = seededRandom(1131603);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TaskFormOptions options = buildRandomTaskFormOptions(random);
-      TaskFormValues expected = randomSavableValues(random, options);
-      final TaskFormScene scene = await pumpTaskFormScene(
-        tester,
-        random: random,
-        initialValues: expected,
-        options: options,
-        answerSubmit: answerAtOnce,
-      );
+      final _ChoosableForm form = await _pumpRandomSavableForm(tester, random);
+      final TaskFormScene scene = form.scene;
+      final TaskFormOptions options = form.options;
+      TaskFormValues expected = form.initial;
       final int choiceCount = random.nextInt(8);
 
       for (int choice = 0; choice < choiceCount; choice += 1) {

@@ -13,18 +13,15 @@ import 'package:agent_orchestration/data/rules/workflow_problems.dart';
 
 import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
+import 'support/random_workflow_subjects.dart';
 import 'support/workflow_inputs.dart';
 
 void main() {
   test('test_sign_workflow_property_signs_here_and_now', () async {
     final Random random = seededRandom(67301);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final SeededWorkflows? seeded = seedRandomWorkflows(random);
-      if (seeded == null) {
-        continue;
-      }
-      final Workflow workflow = pickOne(random, seeded.workflows);
+    for (final (:SeededWorkflows seeded, :Workflow workflow)
+        in pickSeededWorkflows(random)) {
       final WorkflowChange? change = seeded.repository.findPendingChange(
         workflow.id,
       );
@@ -112,12 +109,8 @@ void main() {
   test('test_discard_change_property_needs_a_pending_change', () async {
     final Random random = seededRandom(67304);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final SeededWorkflows? seeded = seedRandomWorkflows(random);
-      if (seeded == null) {
-        continue;
-      }
-      final Workflow workflow = pickOne(random, seeded.workflows);
+    for (final (:SeededWorkflows seeded, :Workflow workflow)
+        in pickSeededWorkflows(random)) {
       final bool hasChange =
           seeded.repository.findPendingChange(workflow.id) != null;
       if (hasChange) {
@@ -142,11 +135,7 @@ void main() {
     final Random random = seededRandom(67305);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow signed = randomValidWorkflow(
-        random,
-        index: i,
-        signature: buildSampleSignature(),
-      );
+      final Workflow signed = randomSignedWorkflow(random, index: i);
       final FakeWorkflowRepository repository = buildWorkflowRepository(
         workflows: <Workflow>[signed],
         changes: const <WorkflowChange>[],

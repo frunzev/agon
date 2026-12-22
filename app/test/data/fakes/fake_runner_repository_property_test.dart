@@ -9,9 +9,60 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/runner_inputs.dart';
+import 'support/seeded_runner_repositories.dart';
 
 const String _typePrefix = 'test_fake_runner_repository';
 const int _longestSequence = 12;
+
+Future<void> _checkOnlyTheChangedRunnerDiffers(
+  Random random,
+  SeededRunners seeded,
+) async {
+  final Runner changed = pickOne(random, seeded.runners);
+
+  final Runner stored = await pauseOrResumeRunner(
+    random,
+    seeded.repository,
+    changed.deviceId,
+  );
+
+  final Runner expectedChanged = stored.acceptingNewRuns
+      ? changed.asAcceptingNewRuns()
+      : changed.asPaused();
+  final List<String> expected = <String>[];
+  for (final Runner runner in seeded.runners) {
+    final bool isChanged = runner.deviceId == changed.deviceId;
+    final Runner shown = isChanged ? expectedChanged : runner;
+    expected.add(describeRunner(shown));
+  }
+  expect(describeRunners(seeded.repository.listRunners()), expected);
+}
+
+Future<void> _checkFoundRunnersShowTheLatestChange(
+  Random random,
+  SeededRunners seeded,
+) async {
+  final Map<DeviceId, bool> expectedAccepting = <DeviceId, bool>{
+    for (final Runner runner in seeded.runners)
+      runner.deviceId: runner.acceptingNewRuns,
+  };
+
+  final int stepCount = 1 + random.nextInt(_longestSequence);
+  for (int step = 0; step < stepCount; step += 1) {
+    final DeviceId deviceId = pickOne(random, seeded.runners).deviceId;
+    final Runner stored = await pauseOrResumeRunner(
+      random,
+      seeded.repository,
+      deviceId,
+    );
+    expectedAccepting[deviceId] = stored.acceptingNewRuns;
+  }
+
+  for (final Runner runner in seeded.runners) {
+    final Runner found = seeded.repository.findRunner(runner.deviceId);
+    expect(found.acceptingNewRuns, expectedAccepting[runner.deviceId]);
+  }
+}
 
 void main() {
   test('${_typePrefix}_new_property_keeps_every_seeded_record', () {
@@ -100,11 +151,11 @@ void main() {
           continue;
         }
 
-        final int stepCount = random.nextInt(_longestSequence);
-        for (int step = 0; step < stepCount; step += 1) {
-          final Runner runner = pickOne(random, runners);
-          await pauseOrResumeRunner(random, repository, runner.deviceId);
-        }
+        await pauseOrResumeRandomRunners(
+          random,
+          seeded: (runners: runners, repository: repository),
+          longestSequence: _longestSequence,
+        );
 
         final List<DeviceId> listed = <DeviceId>[
           for (final Runner runner in repository.listRunners())
@@ -119,37 +170,10 @@ void main() {
   );
 
   test('test_list_runners_property_only_the_changed_runner_differs', () async {
-    final Random random = seededRandom(66105);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Runner> runners = randomDistinctRunners(random);
-      if (runners.isEmpty) {
-        continue;
-      }
-      final FakeRunnerRepository repository = buildRunnerRepository(
-        runners: runners,
-        offers: null,
-        problem: null,
-      );
-      final Runner changed = pickOne(random, runners);
-
-      final Runner stored = await pauseOrResumeRunner(
-        random,
-        repository,
-        changed.deviceId,
-      );
-
-      final Runner expectedChanged = stored.acceptingNewRuns
-          ? changed.asAcceptingNewRuns()
-          : changed.asPaused();
-      final List<String> expected = <String>[];
-      for (final Runner runner in runners) {
-        final bool isChanged = runner.deviceId == changed.deviceId;
-        final Runner shown = isChanged ? expectedChanged : runner;
-        expected.add(describeRunner(shown));
-      }
-      expect(describeRunners(repository.listRunners()), expected);
-    }
+    await checkEachNonEmptyRunnerSeeding(
+      seed: 66105,
+      check: _checkOnlyTheChangedRunnerDiffers,
+    );
   });
 
   test(
@@ -212,38 +236,9 @@ void main() {
   });
 
   test('test_find_runner_property_shows_the_latest_change', () async {
-    final Random random = seededRandom(66108);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Runner> runners = randomDistinctRunners(random);
-      if (runners.isEmpty) {
-        continue;
-      }
-      final FakeRunnerRepository repository = buildRunnerRepository(
-        runners: runners,
-        offers: null,
-        problem: null,
-      );
-      final Map<DeviceId, bool> expectedAccepting = <DeviceId, bool>{
-        for (final Runner runner in runners)
-          runner.deviceId: runner.acceptingNewRuns,
-      };
-
-      final int stepCount = 1 + random.nextInt(_longestSequence);
-      for (int step = 0; step < stepCount; step += 1) {
-        final DeviceId deviceId = pickOne(random, runners).deviceId;
-        final Runner stored = await pauseOrResumeRunner(
-          random,
-          repository,
-          deviceId,
-        );
-        expectedAccepting[deviceId] = stored.acceptingNewRuns;
-      }
-
-      for (final Runner runner in runners) {
-        final Runner found = repository.findRunner(runner.deviceId);
-        expect(found.acceptingNewRuns, expectedAccepting[runner.deviceId]);
-      }
-    }
+    await checkEachNonEmptyRunnerSeeding(
+      seed: 66108,
+      check: _checkFoundRunnersShowTheLatestChange,
+    );
   });
 }

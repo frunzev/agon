@@ -1,5 +1,3 @@
-use std::fs;
-
 use orchestration_node::agent_credentials::AgentCredential;
 use proptest::prelude::*;
 use serde_json::{Value, json};
@@ -7,6 +5,9 @@ use serde_json::{Value, json};
 use crate::agent_login_properties::credential_folders::{
     create_node_folder, find_credential_file, list_files_containing,
     open_credentials, replace_folder_with_a_file, write_credential_file,
+};
+use crate::agent_login_properties::kept_credentials::{
+    keep_in_new_folder, keep_secret_in_new_folder, read_stored_credential,
 };
 use crate::agent_login_properties::secret_rules::{
     any_credential, any_hostile_text, any_kind, any_valid_secret,
@@ -135,14 +136,9 @@ proptest! {
     fn test_encode_property_stores_only_the_kind_and_the_secret(
         credential in any_credential(),
     ) {
-        let folder = create_node_folder()?;
-        let credentials = open_credentials(&folder.path)?;
+        let kept = keep_in_new_folder(credential.clone())?;
 
-        credentials.keep(credential.clone()).map_err(fail)?;
-
-        let file_text = fs::read_to_string(find_credential_file(&folder.path))
-            .map_err(fail)?;
-        let stored: Value = serde_json::from_str(&file_text).map_err(fail)?;
+        let stored = read_stored_credential(&kept.folder.path)?;
         prop_assert_eq!(stored, describe_stored(&credential));
     }
 
@@ -150,14 +146,9 @@ proptest! {
     fn test_encode_property_names_the_kind_like_the_app(
         credential in any_credential(),
     ) {
-        let folder = create_node_folder()?;
-        let credentials = open_credentials(&folder.path)?;
+        let kept = keep_in_new_folder(credential)?;
 
-        credentials.keep(credential).map_err(fail)?;
-
-        let file_text = fs::read_to_string(find_credential_file(&folder.path))
-            .map_err(fail)?;
-        let stored: Value = serde_json::from_str(&file_text).map_err(fail)?;
+        let stored = read_stored_credential(&kept.folder.path)?;
         let kind_name = stored["kind"].as_str().unwrap_or_default();
         prop_assert!(KNOWN_KIND_NAMES.contains(&kind_name), "{stored}");
     }
@@ -199,9 +190,8 @@ proptest! {
         first in any_credential(),
         second in any_credential(),
     ) {
-        let folder = create_node_folder()?;
-        let credentials = open_credentials(&folder.path)?;
-        credentials.keep(first.clone()).map_err(fail)?;
+        let kept = keep_in_new_folder(first.clone())?;
+        let credentials = &kept.credentials;
 
         let snapshot = credentials.current();
         credentials.keep(second).map_err(fail)?;
@@ -216,10 +206,9 @@ proptest! {
         first in any_credential(),
         second in any_credential(),
     ) {
-        let folder = create_node_folder()?;
-        let credentials = open_credentials(&folder.path)?;
-        credentials.keep(first.clone()).map_err(fail)?;
-        replace_folder_with_a_file(&folder.path)?;
+        let kept = keep_in_new_folder(first.clone())?;
+        let credentials = &kept.credentials;
+        replace_folder_with_a_file(&kept.folder.path)?;
 
         let kept = credentials.keep(second);
 
@@ -232,18 +221,12 @@ proptest! {
         kind in any_kind(),
         secret in LONG_RANDOM_SECRET,
     ) {
-        let folder = create_node_folder()?;
-        let credentials = open_credentials(&folder.path)?;
-        let credential = AgentCredential::new(kind, &secret).map_err(fail)?;
+        let kept = keep_secret_in_new_folder(kind, &secret)?;
 
-        credentials.keep(credential).map_err(fail)?;
-
+        let folder = &kept.folder.path;
         let holding_files =
-            list_files_containing(&folder.path, &secret).map_err(fail)?;
-        prop_assert_eq!(
-            holding_files,
-            vec![find_credential_file(&folder.path)]
-        );
+            list_files_containing(folder, &secret).map_err(fail)?;
+        prop_assert_eq!(holding_files, vec![find_credential_file(folder)]);
     }
 
     #[test]
@@ -251,26 +234,24 @@ proptest! {
         credential in any_credential(),
         forgets in 1_usize..4,
     ) {
-        let folder = create_node_folder()?;
-        let credentials = open_credentials(&folder.path)?;
-        credentials.keep(credential).map_err(fail)?;
+        let kept = keep_in_new_folder(credential)?;
 
         for _ in 0..=forgets {
-            credentials.forget().map_err(fail)?;
+            kept.credentials.forget().map_err(fail)?;
         }
 
-        prop_assert_eq!(credentials.current(), None);
-        prop_assert_eq!(open_credentials(&folder.path)?.current(), None);
+        prop_assert_eq!(kept.credentials.current(), None);
+        let reopened = open_credentials(&kept.folder.path)?;
+        prop_assert_eq!(reopened.current(), None);
     }
 
     #[test]
     fn test_agent_credentials_forget_property_a_failed_forget_keeps_it(
         credential in any_credential(),
     ) {
-        let folder = create_node_folder()?;
-        let credentials = open_credentials(&folder.path)?;
-        credentials.keep(credential.clone()).map_err(fail)?;
-        replace_folder_with_a_file(&folder.path)?;
+        let kept = keep_in_new_folder(credential.clone())?;
+        let credentials = &kept.credentials;
+        replace_folder_with_a_file(&kept.folder.path)?;
 
         let forgotten = credentials.forget();
 
@@ -283,15 +264,12 @@ proptest! {
         kind in any_kind(),
         secret in LONG_RANDOM_SECRET,
     ) {
-        let folder = create_node_folder()?;
-        let credentials = open_credentials(&folder.path)?;
-        let credential = AgentCredential::new(kind, &secret).map_err(fail)?;
-        credentials.keep(credential).map_err(fail)?;
+        let kept = keep_secret_in_new_folder(kind, &secret)?;
 
-        credentials.forget().map_err(fail)?;
+        kept.credentials.forget().map_err(fail)?;
 
         let holding_files =
-            list_files_containing(&folder.path, &secret).map_err(fail)?;
+            list_files_containing(&kept.folder.path, &secret).map_err(fail)?;
         prop_assert!(holding_files.is_empty(), "{holding_files:?}");
     }
 }

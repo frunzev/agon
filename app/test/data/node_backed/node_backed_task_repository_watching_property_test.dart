@@ -4,44 +4,34 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../bridge/support/random_run_json.dart';
 import '../../support/random_inputs.dart';
+import 'support/instant_polling_repositories.dart';
 import 'support/node_backed_harness.dart';
 import 'support/simulated_node_replies.dart';
 import 'support/task_repository_rig.dart';
 
 const int _watchIterations = 10;
 const int _largestWatcherCount = 5;
-const int _waitLimit = 400;
-const Duration _waitStep = Duration(milliseconds: 1);
 const String _watchCommand = 'watch_run';
 
-Future<void> _waitUntil(bool Function() isReached) async {
-  for (int i = 0; i < _waitLimit; i += 1) {
-    if (isReached()) {
-      return;
-    }
-    await Future<void>.delayed(_waitStep);
-  }
-  fail('the live polling did not reach the expected point in time');
-}
-
-Future<void> _settle() async {
-  for (int i = 0; i < 5; i += 1) {
-    await Future<void>.delayed(_waitStep);
-  }
-}
-
-Future<Run> _startRun(Random random, TaskRepositoryRig rig) async {
-  final Task task = await rig.tasks.createTask(randomTaskDraft(random));
-  return await rig.tasks.startTask(task.id);
-}
+typedef _WatchedRunRig = ({TaskRepositoryRig rig, Run run});
 
 int _countWatches(TaskRepositoryRig rig) {
   return countReceivedCommands(rig.node.receivedCommands, _watchCommand);
+}
+
+Future<_WatchedRunRig> _openRigWatchingStartedRun(Random random) async {
+  final TaskRepositoryRig rig = openTaskRepositoryRig(
+    livePollInterval: Duration.zero,
+  );
+  final Run run = await startRandomTaskRun(random, rig.tasks);
+
+  rig.tasks.watchRun(run.id);
+  await waitUntilLivePollingReaches(() => _countWatches(rig) >= 2);
+  return (rig: rig, run: run);
 }
 
 void main() {
@@ -52,13 +42,13 @@ void main() {
       final TaskRepositoryRig rig = openTaskRepositoryRig(
         livePollInterval: quietLivePollInterval,
       );
-      final Run run = await _startRun(random, rig);
+      final Run run = await startRandomTaskRun(random, rig.tasks);
       final int watcherCount = 1 + random.nextInt(_largestWatcherCount);
 
       for (int watcher = 0; watcher < watcherCount; watcher += 1) {
         rig.tasks.watchRun(run.id);
       }
-      await _settle();
+      await settleLivePolling();
 
       expect(_countWatches(rig), 1);
       for (int watcher = 0; watcher < watcherCount; watcher += 1) {
@@ -86,7 +76,7 @@ void main() {
       rig.tasks.addListener(() => notifications += 1);
 
       rig.tasks.watchRun(unknown);
-      await _waitUntil(() => _countWatches(rig) >= 2);
+      await waitUntilLivePollingReaches(() => _countWatches(rig) >= 2);
       rig.tasks.stopWatchingRun(unknown);
 
       expect(notifications, 0);
@@ -99,18 +89,17 @@ void main() {
       'stops', () async {
     final Random random = seededRandom(51903);
     for (int i = 0; i < _watchIterations; i += 1) {
-      final TaskRepositoryRig rig = openTaskRepositoryRig(
-        livePollInterval: Duration.zero,
-      );
-      final Run run = await _startRun(random, rig);
+      final _WatchedRunRig watched = await _openRigWatchingStartedRun(random);
+      final TaskRepositoryRig rig = watched.rig;
+      final RunId runId = watched.run.id;
 
-      rig.tasks.watchRun(run.id);
-      await _waitUntil(() => _countWatches(rig) >= 2);
-      rig.tasks.stopWatchingRun(run.id);
-      await _waitUntil(() => rig.node.stoppedRuns.contains(run.id.value));
-      await _settle();
+      rig.tasks.stopWatchingRun(runId);
+      await waitUntilLivePollingReaches(
+        () => rig.node.stoppedRuns.contains(runId.value),
+      );
+      await settleLivePolling();
       final int watchesAfterStop = _countWatches(rig);
-      await _settle();
+      await settleLivePolling();
 
       expect(_countWatches(rig), watchesAfterStop);
       closeTaskRepositoryRig(rig);
@@ -127,7 +116,7 @@ void main() {
       final RunId runId = RunId('never-watched-${randomWordPhrase(random)}');
 
       rig.tasks.stopWatchingRun(runId);
-      await _settle();
+      await settleLivePolling();
 
       expect(_countWatches(rig), 0);
       closeTaskRepositoryRig(rig);
@@ -145,7 +134,7 @@ void main() {
 
       rig.tasks.dispose();
       await rig.workspaces.switchWorkspace(harnessWorkspaceId);
-      await _settle();
+      await settleLivePolling();
 
       expect(
         countReceivedCommands(rig.node.receivedCommands, 'list_tasks'),
@@ -159,17 +148,13 @@ void main() {
       'polling', () async {
     final Random random = seededRandom(51906);
     for (int i = 0; i < _watchIterations; i += 1) {
-      final TaskRepositoryRig rig = openTaskRepositoryRig(
-        livePollInterval: Duration.zero,
-      );
-      final Run run = await _startRun(random, rig);
-      rig.tasks.watchRun(run.id);
-      await _waitUntil(() => _countWatches(rig) >= 2);
+      final _WatchedRunRig watched = await _openRigWatchingStartedRun(random);
+      final TaskRepositoryRig rig = watched.rig;
 
       rig.tasks.dispose();
-      await _settle();
+      await settleLivePolling();
       final int watchesAfterDispose = _countWatches(rig);
-      await _settle();
+      await settleLivePolling();
 
       expect(_countWatches(rig), watchesAfterDispose);
       rig.jobs.dispose();
@@ -185,7 +170,7 @@ void main() {
       );
 
       rig.tasks.dispose();
-      await _settle();
+      await settleLivePolling();
 
       expect(rig.node.receivedCommands, isEmpty);
       rig.jobs.dispose();

@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -24,11 +23,7 @@ Future<ApprovalRig> _buildLoadedRig(Random random) async {
 }
 
 FakeApprovalRepository _buildTwinFake(Random random, ApprovalRig rig) {
-  return FakeApprovalRepository(
-    approvals: rig.repository.listApprovals(),
-    clock: FixedClock(randomUtcMoment(random)),
-    currentDeviceId: approvalTestDevice,
-  );
+  return FakeApprovalRepository(approvals: rig.repository.listApprovals());
 }
 
 Future<void> _decideOnBoth(

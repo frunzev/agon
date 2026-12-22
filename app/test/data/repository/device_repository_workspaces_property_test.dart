@@ -7,43 +7,55 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 
 import '../../support/random_inputs.dart';
+import '../../support/random_step_sequences.dart';
 import 'support/contract_step_failures.dart';
 import 'support/device_contract_rigs.dart';
 import 'support/device_membership_checks.dart';
+import 'support/random_membership_worlds.dart';
 
 const String _typePrefix = 'test_device_repository';
 const int _worldIterations = 40;
 const int _longestSequence = 8;
+
+Future<void> _addThenChangeRandomly(
+  Random random,
+  DeviceContractWorld world,
+) async {
+  await expectMembershipChangeAgrees(random, world, MembershipChange.add);
+  await expectMembershipChangeAgrees(
+    random,
+    world,
+    pickOne(random, MembershipChange.values),
+  );
+}
+
+Future<void> _removeRandomly(Random random, DeviceContractWorld world) {
+  return expectMembershipChangeAgrees(random, world, MembershipChange.remove);
+}
+
 void main() {
   test('${_typePrefix}_add_device_to_workspace_property_every_'
       'implementation_agrees_on_random_additions', () async {
-    final Random random = seededRandom(84804);
-    for (int i = 0; i < _worldIterations; i += 1) {
-      final DeviceContractWorld world = await buildMembershipWorld(random);
-      final int stepCount = 1 + random.nextInt(_longestSequence);
-      for (int step = 0; step < stepCount; step += 1) {
-        await expectMembershipChangeAgrees(
-          random,
-          world,
-          MembershipChange.add,
-        );
-        await expectMembershipChangeAgrees(
-          random,
-          world,
-          pickOne(random, MembershipChange.values),
-        );
-      }
-    }
+    await takeRandomStepsOnFreshSubjects(
+      seededRandom(84804),
+      subjectCount: _worldIterations,
+      longestSequence: _longestSequence,
+      buildSubject: buildMembershipWorld,
+      takeStep: _addThenChangeRandomly,
+    );
   });
 
   test('${_typePrefix}_add_device_to_workspace_property_adds_the_'
       'workspace_exactly_once', () async {
     final Random random = seededRandom(84805);
     for (int i = 0; i < _worldIterations; i += 1) {
-      final DeviceContractWorld world = await buildMembershipWorld(random);
-      final DeviceRepository first = world.implementations.first.repository;
-      final DeviceId deviceId = pickDeviceId(random, first);
-      final WorkspaceId workspaceId = pickWorkspaceId(random, first);
+      final (
+        :DeviceContractWorld world,
+        :DeviceId deviceId,
+        :WorkspaceId workspaceId,
+      ) = await pickMembershipInRandomWorld(
+        random,
+      );
 
       for (int attempt = 0; attempt < 2; attempt += 1) {
         await changeMembershipOnEvery(
@@ -70,9 +82,13 @@ void main() {
       'restores_the_workspaces', () async {
     final Random random = seededRandom(84806);
     for (int i = 0; i < _worldIterations; i += 1) {
-      final DeviceContractWorld world = await buildMembershipWorld(random);
-      final DeviceRepository first = world.implementations.first.repository;
-      final Device target = pickOtherDevice(random, first);
+      final (
+        :DeviceContractWorld world,
+        :DeviceRepository first,
+        :Device target,
+      ) = await pickOtherDeviceInRandomWorld(
+        random,
+      );
       final WorkspaceId workspaceId = pickWorkspaceId(random, first);
 
       for (final NamedDeviceRepository implementation
@@ -102,28 +118,26 @@ void main() {
 
   test('${_typePrefix}_remove_device_from_workspace_property_every_'
       'implementation_agrees_on_random_removals', () async {
-    final Random random = seededRandom(84807);
-    for (int i = 0; i < _worldIterations; i += 1) {
-      final DeviceContractWorld world = await buildMembershipWorld(random);
-      final int stepCount = 1 + random.nextInt(_longestSequence);
-      for (int step = 0; step < stepCount; step += 1) {
-        await expectMembershipChangeAgrees(
-          random,
-          world,
-          MembershipChange.remove,
-        );
-      }
-    }
+    await takeRandomStepsOnFreshSubjects(
+      seededRandom(84807),
+      subjectCount: _worldIterations,
+      longestSequence: _longestSequence,
+      buildSubject: buildMembershipWorld,
+      takeStep: _removeRandomly,
+    );
   });
 
   test('${_typePrefix}_remove_device_from_workspace_property_removes_'
       'every_trace_of_the_workspace', () async {
     final Random random = seededRandom(84808);
     for (int i = 0; i < _worldIterations; i += 1) {
-      final DeviceContractWorld world = await buildMembershipWorld(random);
-      final DeviceRepository first = world.implementations.first.repository;
-      final DeviceId deviceId = pickDeviceId(random, first);
-      final WorkspaceId workspaceId = pickWorkspaceId(random, first);
+      final (
+        :DeviceContractWorld world,
+        :DeviceId deviceId,
+        :WorkspaceId workspaceId,
+      ) = await pickMembershipInRandomWorld(
+        random,
+      );
 
       final List<MembershipOutcome> outcomes = await changeMembershipOnEvery(
         world.implementations,
@@ -132,18 +146,13 @@ void main() {
         workspaceId: workspaceId,
       );
 
-      for (int index = 0; index < outcomes.length; index += 1) {
-        final Device? changed = outcomes[index].changed;
-        if (changed == null) {
-          continue;
-        }
-        final DeviceRepository repository =
-            world.implementations[index].repository;
+      for (final (:String name, :Device changed, :DeviceRepository repository)
+          in listChangedDevices(outcomes, world)) {
         expect(changed.workspaces, isNot(contains(workspaceId)));
         expect(
           repository.findDevice(deviceId).workspaces,
           isNot(contains(workspaceId)),
-          reason: outcomes[index].name,
+          reason: name,
         );
       }
     }

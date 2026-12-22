@@ -5,6 +5,7 @@ use orchestration_hub::agent_command::{
     PermissionAnswerer, build_agent_command, build_claude_control_command,
     choose_permission_answerer,
 };
+use orchestration_hub::command_specification::CommandSpecification;
 use proptest::option;
 use proptest::prelude::*;
 
@@ -39,6 +40,43 @@ fn without_prompt(arguments: &[String]) -> Vec<String> {
     arguments[..option_count].to_vec()
 }
 
+#[derive(Clone, Debug)]
+struct CommandCase {
+    agent: AgentKind,
+    sandbox: SandboxKind,
+    prompt: String,
+    session: Option<String>,
+}
+
+type CommandCaseParts = (AgentKind, SandboxKind, String, Option<String>);
+
+fn assemble_command_case(parts: CommandCaseParts) -> CommandCase {
+    let (agent, sandbox, prompt, session) = parts;
+    CommandCase {
+        agent,
+        sandbox,
+        prompt,
+        session,
+    }
+}
+
+fn any_command_case() -> impl Strategy<Value = CommandCase> {
+    (
+        any_agent(),
+        any_sandbox(),
+        any_prompt(),
+        option::of(any_valid_session()),
+    )
+        .prop_map(assemble_command_case)
+}
+
+fn build_case(
+    case: &CommandCase,
+) -> Result<CommandSpecification, TestCaseError> {
+    let session = case.session.as_deref();
+    build_for(case.agent, &case.prompt, session, case.sandbox)
+}
+
 proptest! {
     #[test]
     fn test_choose_permission_answerer_property_codex_and_gemini_use_flags(
@@ -65,15 +103,14 @@ proptest! {
 
     #[test]
     fn test_choose_permission_options_property_flags_follow_fixed_options(
-        agent in any_agent(),
-        sandbox in any_sandbox(),
-        prompt in any_prompt(),
-        session in option::of(any_valid_session()),
+        case in any_command_case(),
     ) {
-        let command = build_for(agent, &prompt, session.as_deref(), sandbox)?;
+        let command = build_case(&case)?;
 
-        let mut expected_start = fixed_options(agent);
-        expected_start.extend(expected_permission_flags(agent, sandbox));
+        let mut expected_start = fixed_options(case.agent);
+        let permission_flags =
+            expected_permission_flags(case.agent, case.sandbox);
+        expected_start.extend(permission_flags);
         let start = &command.arguments[..expected_start.len()];
         prop_assert_eq!(start, expected_start.as_slice());
     }
@@ -153,12 +190,9 @@ proptest! {
 
     #[test]
     fn test_to_arguments_property_options_are_single_words(
-        agent in any_agent(),
-        sandbox in any_sandbox(),
-        prompt in any_prompt(),
-        session in option::of(any_valid_session()),
+        case in any_command_case(),
     ) {
-        let command = build_for(agent, &prompt, session.as_deref(), sandbox)?;
+        let command = build_case(&case)?;
 
         for option in without_prompt(&command.arguments) {
             let is_one_word = !option.is_empty()

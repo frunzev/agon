@@ -126,6 +126,31 @@ enum MembershipChange { revoke, add, remove }
 
 typedef MembershipOutcome = ({String name, Object? failure, Device? changed});
 
+typedef ChangedDevice = ({
+  String name,
+  Device changed,
+  DeviceRepository repository,
+});
+
+List<ChangedDevice> listChangedDevices(
+  List<MembershipOutcome> outcomes,
+  DeviceContractWorld world,
+) {
+  final List<ChangedDevice> changedDevices = <ChangedDevice>[];
+  for (int index = 0; index < outcomes.length; index += 1) {
+    final Device? changed = outcomes[index].changed;
+    if (changed == null) {
+      continue;
+    }
+    changedDevices.add((
+      name: outcomes[index].name,
+      changed: changed,
+      repository: world.implementations[index].repository,
+    ));
+  }
+  return changedDevices;
+}
+
 Future<List<MembershipOutcome>> changeMembershipOnEvery(
   List<NamedDeviceRepository> implementations, {
   required MembershipChange change,

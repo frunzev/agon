@@ -5,13 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/bridge/codecs/schedule_values.dart'
     as node;
-import 'package:agent_orchestration/bridge/codecs/workflow_values.dart'
-    as node;
 import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 typedef SharedCase = Map<String, Object?>;
+
+const String _everyWeekWireName = 'week';
 
 const String _sharedCasesPath =
     '../rust/crates/orchestration-core/tests/fixtures/'
@@ -48,8 +47,8 @@ bool _readIsValid(SharedCase sharedCase) {
 void main() {
   test('test_weekday_label_property_matches_the_shared_table', () {
     for (final SharedCase weekdayCase in _readSharedCases('weekdays')) {
-      final Weekday weekday = mapWeekdayFromNode(
-        node.Weekday.decode(_readText(weekdayCase, 'wire_name')),
+      final Weekday weekday = Weekday.decode(
+        _readText(weekdayCase, 'wire_name'),
       );
 
       expect(weekday.label, _readText(weekdayCase, 'label'));
@@ -61,8 +60,8 @@ void main() {
     final List<int> isoNumbers = <int>[];
 
     for (final SharedCase weekdayCase in weekdayCases) {
-      final Weekday weekday = mapWeekdayFromNode(
-        node.Weekday.decode(_readText(weekdayCase, 'wire_name')),
+      final Weekday weekday = Weekday.decode(
+        _readText(weekdayCase, 'wire_name'),
       );
       isoNumbers.add(weekday.isoNumber);
 
@@ -80,10 +79,7 @@ void main() {
       final Weekday weekday = Weekday.fromIsoNumber(isoNumber);
 
       expect(weekday.label, _readText(weekdayCase, 'label'));
-      expect(
-        mapWeekdayToNode(weekday).wireName,
-        _readText(weekdayCase, 'wire_name'),
-      );
+      expect(weekday.wireName, _readText(weekdayCase, 'wire_name'));
     }
   });
 
@@ -109,20 +105,21 @@ void main() {
     'test_weekly_schedule_constructor_property_agrees_with_shared_table',
     () {
       for (final SharedCase timeCase in _readSharedCases('times_of_day')) {
-        final node.Schedule wireSchedule = node.EveryWeek(
-          on: node.Weekday.sunday,
-          at: node.ScheduleTime(
-            hour: _readNumber(timeCase, 'hour'),
-            minute: _readNumber(timeCase, 'minute'),
-          ),
-        );
+        final Map<String, Object?> wireSchedule = <String, Object?>{
+          'every': _everyWeekWireName,
+          'on': Weekday.sunday.wireName,
+          'at': <String, Object?>{
+            'hour': _readNumber(timeCase, 'hour'),
+            'minute': _readNumber(timeCase, 'minute'),
+          },
+        };
 
         if (_readIsValid(timeCase)) {
-          final Schedule schedule = mapScheduleFromNode(wireSchedule);
+          final Schedule schedule = node.decodeSchedule(wireSchedule);
           expect(schedule, isA<WeeklySchedule>());
         } else {
           expect(
-            () => mapScheduleFromNode(wireSchedule),
+            () => node.decodeSchedule(wireSchedule),
             throwsFormatException,
           );
         }
@@ -153,12 +150,10 @@ void main() {
     for (final SharedCase kindCase in _readSharedCases('agent_kinds')) {
       final String wireName = _readText(kindCase, 'wire_name');
 
-      final AgentKind kind = mapAgentKindFromNode(
-        node.AgentKind.decode(wireName),
-      );
+      final AgentKind kind = AgentKind.decode(wireName);
 
       expect(kind.label, _readText(kindCase, 'label'));
-      expect(mapAgentKindToNode(kind).wireName, wireName);
+      expect(kind.wireName, wireName);
     }
   });
 }

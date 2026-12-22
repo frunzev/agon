@@ -54,6 +54,22 @@ Future<void> _refuseStart(
   refusal.problem = null;
 }
 
+Future<DetailPage> _openPageAfterARefusedStart(
+  WidgetTester tester,
+  Random random, {
+  required int round,
+}) async {
+  final PlannedRefusal refusal = PlannedRefusal();
+  final DetailPage page = await _openStartablePage(
+    tester,
+    random,
+    taskHold: null,
+    taskRefusal: refusal,
+  );
+  await _refuseStart(tester, refusal, round);
+  return page;
+}
+
 void main() {
   test('test_workflow_detail_screen_create_state_property_each_call_makes_'
       'a_fresh_state', () {
@@ -133,15 +149,11 @@ void main() {
     final Random random = seededRandom(1221405);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final PlannedRefusal refusal = PlannedRefusal();
-      final DetailPage page = await _openStartablePage(
+      final DetailPage page = await _openPageAfterARefusedStart(
         tester,
         random,
-        taskHold: null,
-        taskRefusal: refusal,
+        round: i,
       );
-
-      await _refuseStart(tester, refusal, i);
 
       expect(_isStartNowEnabled(tester), isTrue);
       expect(page.navigation.currentRoute, isA<WorkflowDetailRoute>());
@@ -154,14 +166,11 @@ void main() {
     final Random random = seededRandom(1221406);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final PlannedRefusal refusal = PlannedRefusal();
-      final DetailPage page = await _openStartablePage(
+      final DetailPage page = await _openPageAfterARefusedStart(
         tester,
         random,
-        taskHold: null,
-        taskRefusal: refusal,
+        round: i,
       );
-      await _refuseStart(tester, refusal, i);
 
       await tapDetailButton(tester, startNowLabel);
 

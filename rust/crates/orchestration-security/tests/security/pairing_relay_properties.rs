@@ -1,6 +1,6 @@
 use orchestration_security::error::SecurityError;
 use orchestration_security::pairing::{
-    FINGERPRINT_WORD_COUNT, PairingCode, PairingPublicKeys,
+    FINGERPRINT_WORD_COUNT, PairingCode, PairingPublicKeys, PairingTranscript,
     commit_to_approver_nonce, verify_approver_commitment,
 };
 use proptest::prelude::*;
@@ -37,6 +37,19 @@ struct RelayedWords {
     approver_words: ShownWords,
 }
 
+fn build_approver_view_through_relay(
+    devices: &RelayedDevices,
+    nonces: &RelayedNonces,
+) -> PairingTranscript {
+    build_transcript(&TranscriptSides {
+        code: &devices.code,
+        joiner: &devices.relay,
+        approver: &devices.approver,
+        joiner_nonce: &nonces.relay_nonce_toward_approver,
+        approver_nonce: &nonces.approver_nonce,
+    })
+}
+
 fn relay_with_substituted_keys(
     devices: &RelayedDevices,
     nonces: &RelayedNonces,
@@ -59,13 +72,7 @@ fn relay_with_substituted_keys(
         joiner_nonce: &nonces.joiner_nonce,
         approver_nonce: &nonces.relay_nonce_toward_joiner,
     });
-    let approver_view = build_transcript(&TranscriptSides {
-        code: &devices.code,
-        joiner: &devices.relay,
-        approver: &devices.approver,
-        joiner_nonce: &nonces.relay_nonce_toward_approver,
-        approver_nonce: &nonces.approver_nonce,
-    });
+    let approver_view = build_approver_view_through_relay(devices, nonces);
     Ok(RelayedWords {
         joiner_words: joiner_view.fingerprint_words(),
         approver_words: approver_view.fingerprint_words(),
@@ -151,13 +158,8 @@ proptest! {
             joiner_nonce: &nonces.joiner_nonce,
             approver_nonce: &nonces.approver_nonce,
         });
-        let approver_view = build_transcript(&TranscriptSides {
-            code: &devices.code,
-            joiner: &devices.relay,
-            approver: &devices.approver,
-            joiner_nonce: &nonces.relay_nonce_toward_approver,
-            approver_nonce: &nonces.approver_nonce,
-        });
+        let approver_view =
+            build_approver_view_through_relay(&devices, &nonces);
 
         let joiner_words = joiner_view.fingerprint_words();
         let approver_words = approver_view.fingerprint_words();

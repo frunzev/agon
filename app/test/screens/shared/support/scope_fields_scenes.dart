@@ -24,24 +24,55 @@ typedef FieldsScene = ({
   List<ScopeSelection> changes,
 });
 
-Future<FieldsScene> pumpRandomScopeFields(
-  WidgetTester tester,
-  Random random,
-) async {
+typedef ScopeFieldBuilder = Widget Function({
+  required ScopeCatalog catalog,
+  required ScopeSelection selection,
+  required ValueChanged<ScopeSelection> onChanged,
+});
+
+FieldsScene randomFieldsScene(Random random) {
   final ScopeCatalog catalog = randomScopeCatalog(random);
   final ScopeSelection selection = randomSelectionIn(random, catalog);
   final List<ScopeSelection> changes = <ScopeSelection>[];
+  return (catalog: catalog, selection: selection, changes: changes);
+}
+
+Iterable<FieldsScene> generateFieldsScenes(Random random) sync* {
+  for (int i = 0; i < propertyIterations; i += 1) {
+    yield randomFieldsScene(random);
+  }
+}
+
+Future<void> pumpFieldAtRandomWidth(
+  WidgetTester tester,
+  Random random,
+  Widget field,
+) async {
   await tester.pumpWidget(const SizedBox.shrink());
   await pumpScrollableAtWidth(
     tester,
     width: randomWidth(random, least: narrowestWidth, most: widestWidth),
-    child: ScopeFields(
-      catalog: catalog,
-      selection: selection,
-      onChanged: changes.add,
-    ),
+    child: field,
   );
-  return (catalog: catalog, selection: selection, changes: changes);
+}
+
+Future<FieldsScene> pumpRandomScopeField(
+  WidgetTester tester,
+  Random random,
+  ScopeFieldBuilder buildField,
+) async {
+  final FieldsScene scene = randomFieldsScene(random);
+  final Widget field = buildField(
+    catalog: scene.catalog,
+    selection: scene.selection,
+    onChanged: scene.changes.add,
+  );
+  await pumpFieldAtRandomWidth(tester, random, field);
+  return scene;
+}
+
+Future<FieldsScene> pumpRandomScopeFields(WidgetTester tester, Random random) {
+  return pumpRandomScopeField(tester, random, ScopeFields.new);
 }
 
 Finder findInScopeField(String label, Type type) {
@@ -65,4 +96,14 @@ void removeFieldsTag(WidgetTester tester, String label, String name) {
       .widgetList<RemovableTag>(findInScopeField(label, RemovableTag))
       .firstWhere((RemovableTag candidate) => candidate.label == name);
   tag.onRemoved(tag.label);
+}
+
+List<String> readShownWorkspaceTags(WidgetTester tester) {
+  final List<String> tags = <String>[];
+  for (final RemovableTag tag in tester.widgetList<RemovableTag>(
+    findInScopeField(scopeWorkspacesLabel, RemovableTag),
+  )) {
+    tags.add(tag.label);
+  }
+  return tags;
 }

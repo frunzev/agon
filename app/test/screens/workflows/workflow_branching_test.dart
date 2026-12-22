@@ -49,15 +49,22 @@ Future<void> _chooseRounds(WidgetTester tester, String rounds) async {
   await pumpFrames(tester);
 }
 
+Future<AppDependencies> _openTallGalleryPipeline(WidgetTester tester) async {
+  final AppDependencies dependencies = buildGalleryDependencies();
+  await openPipelineBuilder(
+    tester,
+    size: tallDesktopSize,
+    dependencies: dependencies,
+  );
+  return dependencies;
+}
+
 void main() {
   testWidgets('adding a person step shows You and asks for its question', (
     WidgetTester tester,
   ) async {
-    final AppDependencies dependencies = buildGalleryDependencies();
-    await openPipelineBuilder(
+    final AppDependencies dependencies = await _openTallGalleryPipeline(
       tester,
-      size: tallDesktopSize,
-      dependencies: dependencies,
     );
 
     await tester.tap(find.text(addPersonStepLabel));
@@ -85,11 +92,8 @@ void main() {
   testWidgets('selecting an arrow sets and clears its outcome', (
     WidgetTester tester,
   ) async {
-    final AppDependencies dependencies = buildGalleryDependencies();
-    await openPipelineBuilder(
+    final AppDependencies dependencies = await _openTallGalleryPipeline(
       tester,
-      size: tallDesktopSize,
-      dependencies: dependencies,
     );
 
     await _tapArrowBetween(tester, from: 'review', to: 'ship');
@@ -129,11 +133,8 @@ void main() {
   testWidgets('a repeated outcome from one step is refused', (
     WidgetTester tester,
   ) async {
-    final AppDependencies dependencies = buildGalleryDependencies();
-    await openPipelineBuilder(
+    final AppDependencies dependencies = await _openTallGalleryPipeline(
       tester,
-      size: tallDesktopSize,
-      dependencies: dependencies,
     );
 
     await _tapArrowBetween(tester, from: 'plan', to: 'backend');
@@ -158,11 +159,8 @@ void main() {
   testWidgets('drawing back to an earlier step adds a limited loop', (
     WidgetTester tester,
   ) async {
-    final AppDependencies dependencies = buildGalleryDependencies();
-    await openPipelineBuilder(
+    final AppDependencies dependencies = await _openTallGalleryPipeline(
       tester,
-      size: tallDesktopSize,
-      dependencies: dependencies,
     );
     final int connectionCount = readPipeline(dependencies).connections.length;
 
@@ -192,12 +190,7 @@ void main() {
   testWidgets('a person step without a question cannot be signed', (
     WidgetTester tester,
   ) async {
-    final AppDependencies dependencies = buildGalleryDependencies();
-    await openPipelineBuilder(
-      tester,
-      size: tallDesktopSize,
-      dependencies: dependencies,
-    );
+    await _openTallGalleryPipeline(tester);
 
     await tester.tap(find.text(addPersonStepLabel));
     await pumpFrames(tester);
@@ -210,11 +203,8 @@ void main() {
   testWidgets('cancelling a drawn loop leaves the workflow unchanged', (
     WidgetTester tester,
   ) async {
-    final AppDependencies dependencies = buildGalleryDependencies();
-    await openPipelineBuilder(
+    final AppDependencies dependencies = await _openTallGalleryPipeline(
       tester,
-      size: tallDesktopSize,
-      dependencies: dependencies,
     );
     final int connectionCount = readPipeline(dependencies).connections.length;
 

@@ -9,6 +9,7 @@ import 'package:agent_orchestration/data/models/runner.dart';
 import '../../support/random_inputs.dart';
 import 'support/agent_login_inputs.dart';
 import 'support/agent_login_steps.dart';
+import 'support/counted_login_starts.dart';
 
 const String _typePrefix = 'test_fake_agent_login_repository';
 
@@ -19,13 +20,8 @@ void main() {
       final Random random = seededRandom(63505);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final CountedRepository counted = buildCountedRepository(
-          randomAgentLoginStatus(random),
-        );
-        await counted.repository.openTerminal(
-          pickOne(random, AgentPlace.values),
-        );
-        await typeRandomLoginLines(random, counted.repository);
+        final CountedRepository counted =
+            await buildCountedRepositoryWithTypedLines(random);
         final LoginTerminal before = counted.repository.findTerminal()!;
         final String line = randomText(random).replaceAll(enterKey, '');
         final int notificationsBefore = counted.notifications.count;

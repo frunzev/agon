@@ -32,7 +32,6 @@ OpenPersonStep randomOpenStep(Random random, int index) {
   return OpenPersonStep(
     runId: RunId('run-$runNumber'),
     taskId: TaskId('task-$runNumber'),
-    workspaceId: const WorkspaceId('workspace'),
     stepName: 'step-$index',
     question: randomWordPhrase(random),
     choices: randomStepChoices(random),

@@ -21,6 +21,7 @@ import '../../support/random_inputs.dart';
 import '../../support/scripted_item_draft_repository.dart';
 import 'new_item_harness.dart';
 import 'new_item_screen_flow.dart';
+import 'new_item_scripted_scenes.dart';
 
 typedef _WiredScene = ({
   DraftKind kind,
@@ -156,17 +157,15 @@ void main() {
   ) async {
     final Random random = seededRandom(11204);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-      final RecordedNewItemPage page = await openDraftingPage(
+      final ScriptedNewItemScene scene = await openScriptedDraftingPage(
         tester,
-        random: random,
-        dependencies: buildNewItemDependencies(drafts),
+        random,
       );
       final ItemDraft draft = await reachChangeDrafting(
         tester,
         random: random,
-        page: page,
-        drafts: drafts,
+        page: scene.page,
+        drafts: scene.drafts,
       );
 
       expect(find.byType(ItemDraftingView), findsOneWidget);
@@ -180,34 +179,23 @@ void main() {
   ) async {
     final Random random = seededRandom(11205);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-      final RecordedNewItemPage page = await openDraftingPage(
+      final ScriptedNewItemScene scene = await openScriptedDraftingPage(
         tester,
-        random: random,
-        dependencies: buildNewItemDependencies(drafts),
+        random,
       );
-      final List<Device> devices = page.dependencies.deviceRepository
-          .listDevices();
-
       for (int report = 0; report < random.nextInt(3); report += 1) {
-        await reportDraftProgress(
-          tester,
-          drafts: drafts,
-          progress: DraftRunning(
-            drafterKind: pickOne(random, AgentKind.values),
-            drafterDeviceId: pickOne(random, devices).id,
-          ),
-        );
+        await reportRandomDrafterRunning(tester, random: random, scene: scene);
         expect(_countPhaseViews(), 1);
       }
       if (random.nextBool()) {
-        await reportDraftProgress(
+        await finishWithRandomDraft(
           tester,
-          drafts: drafts,
-          progress: DraftFinished(randomItemDraft(random, page.kind, i)),
+          random: random,
+          scene: scene,
+          round: i,
         );
       } else {
-        await failDraft(tester, drafts: drafts, problem: StateError('x'));
+        await failDraftUnexplained(tester, scene.drafts);
       }
 
       expect(_countPhaseViews(), 1);

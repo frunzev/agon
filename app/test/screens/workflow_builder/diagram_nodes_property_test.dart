@@ -8,11 +8,11 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 
-import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_workflows.dart';
 import '../../support/unknown_device_names.dart';
 import 'support/random_diagram_layouts.dart';
+import 'support/random_node_fields.dart';
 
 const String _designUnconnected = 'Connect it by dragging';
 const String _designPersonKind = 'You';
@@ -52,11 +52,15 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final CanvasPosition position = randomCanvasPosition(random);
-      final String kindText = randomHostileText(random);
-      final String name = randomHostileText(random);
-      final String? targetText = randomOptionalHostileText(random);
-      final StepKind stepKind = pickOne(random, StepKind.values);
-      final NodeLook look = pickOne(random, NodeLook.values);
+      final (
+        :String kindText,
+        :String name,
+        :String? targetText,
+        :StepKind stepKind,
+        :NodeLook look,
+      ) = randomNodeFields(
+        random,
+      );
 
       final DiagramNode node = DiagramNode(
         position: position,

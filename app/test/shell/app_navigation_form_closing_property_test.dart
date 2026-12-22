@@ -10,6 +10,27 @@ import 'package:agent_orchestration/shell/app_section.dart';
 import '../support/random_inputs.dart';
 import 'app_navigation_form_stacks.dart';
 
+typedef _MovedOnForm = ({
+  FormStack stack,
+  AppNavigation navigation,
+  List<AppRoute> wentTo,
+  NotificationCounter counter,
+});
+
+_MovedOnForm _openFormAndMoveOn(Random random) {
+  final FormStack stack = randomFormStack(random);
+  final AppNavigation navigation = openFormStack(stack);
+  moveOnFromForm(random, navigation);
+  final List<AppRoute> wentTo = navigation.routes;
+  final NotificationCounter counter = listenForNotifications(navigation);
+  return (
+    stack: stack,
+    navigation: navigation,
+    wentTo: wentTo,
+    counter: counter,
+  );
+}
+
 void main() {
   test('test_close_form_property_lands_where_the_new_page_was_opened', () {
     final Random random = seededRandom(5310401);
@@ -76,11 +97,14 @@ void main() {
     final Random random = seededRandom(5310405);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FormStack stack = randomFormStack(random);
-      final AppNavigation navigation = openFormStack(stack);
-      moveOnFromForm(random, navigation);
-      final List<AppRoute> wentTo = navigation.routes;
-      final NotificationCounter counter = listenForNotifications(navigation);
+      final (
+        :FormStack stack,
+        :AppNavigation navigation,
+        :List<AppRoute> wentTo,
+        :NotificationCounter counter,
+      ) = _openFormAndMoveOn(
+        random,
+      );
 
       navigation.closeSavedForm(savedForm: stack.form);
 
@@ -130,11 +154,14 @@ void main() {
     final Random random = seededRandom(5310408);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FormStack stack = randomFormStack(random);
-      final AppNavigation navigation = openFormStack(stack);
-      moveOnFromForm(random, navigation);
-      final List<AppRoute> wentTo = navigation.routes;
-      final NotificationCounter counter = listenForNotifications(navigation);
+      final (
+        :FormStack stack,
+        :AppNavigation navigation,
+        :List<AppRoute> wentTo,
+        :NotificationCounter counter,
+      ) = _openFormAndMoveOn(
+        random,
+      );
 
       navigation.replaceSavedForm(
         savedForm: stack.form,
@@ -194,11 +221,14 @@ void main() {
     final Random random = seededRandom(5310411);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FormStack stack = randomFormStack(random);
-      final AppNavigation navigation = openFormStack(stack);
-      moveOnFromForm(random, navigation);
-      final List<AppRoute> wentTo = navigation.routes;
-      final NotificationCounter counter = listenForNotifications(navigation);
+      final (
+        :FormStack stack,
+        :AppNavigation navigation,
+        :List<AppRoute> wentTo,
+        :NotificationCounter counter,
+      ) = _openFormAndMoveOn(
+        random,
+      );
 
       navigation.openSectionAfterSavedForm(
         savedForm: stack.form,

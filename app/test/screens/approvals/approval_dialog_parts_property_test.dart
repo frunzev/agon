@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/device.dart';
@@ -19,6 +18,7 @@ import 'package:agent_orchestration/widgets/code_block.dart';
 import '../../support/random_inputs.dart';
 import '../support/refused_action_properties.dart';
 import 'support/approval_dialog_scene.dart';
+import 'support/gallery_approval_dialogs.dart';
 import 'support/random_approval_requests.dart';
 
 const String _commandNote = 'The run waits until you decide.';
@@ -33,17 +33,23 @@ const Map<DiffLineChange, String> _diffMarkers = <DiffLineChange, String>{
 
 ApprovalDialog _buildDialog(Random random, ApprovalAction action) {
   final Device requester = pickOne(random, galleryDevices);
-  return ApprovalDialog(
-    request: buildPendingApproval(
-      action: action,
-      requestedBy: requester.id,
-      requestedAt: galleryNow,
-    ),
+  return buildGalleryApprovalDialog(
+    action: action,
+    requester: requester,
     runLabel: randomRunLabel(random),
     askedBy: 'Agent on ${requester.name}',
-    workflows: galleryWorkflows,
     deviceNames: DeviceNames(galleryDevices),
   );
+}
+
+Future<Size> _openRandomDialogScene(WidgetTester tester, Random random) async {
+  final Size size = randomApprovalWindowSize(random);
+  await openApprovalDialogScene(
+    tester,
+    size: size,
+    dialog: _buildDialog(random, randomApprovalAction(random)),
+  );
+  return size;
 }
 
 void _expectInsideWindow(WidgetTester tester, Finder finder, Size size) {
@@ -177,7 +183,6 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final ImproveSkillAction action = ImproveSkillAction(
-        skillId: randomSkillChangeAction(random).skillId,
         summary: 'Change ${randomText(random)}',
         preview: null,
       );
@@ -224,12 +229,7 @@ void main() {
     final Random random = seededRandom(95908);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Size size = randomApprovalWindowSize(random);
-      await openApprovalDialogScene(
-        tester,
-        size: size,
-        dialog: _buildDialog(random, randomApprovalAction(random)),
-      );
+      final Size size = await _openRandomDialogScene(tester, random);
 
       final Rect deny = tester.getRect(
         find.widgetWithText(AppButton, denyDecisionLabel),
@@ -250,12 +250,7 @@ void main() {
     final Random random = seededRandom(95909);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Size size = randomApprovalWindowSize(random);
-      await openApprovalDialogScene(
-        tester,
-        size: size,
-        dialog: _buildDialog(random, randomApprovalAction(random)),
-      );
+      final Size size = await _openRandomDialogScene(tester, random);
 
       for (final String label in <String>[
         denyDecisionLabel,

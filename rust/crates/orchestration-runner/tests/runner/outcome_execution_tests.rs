@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use orchestration_api::work::RunEvent;
 use orchestration_core::identifiers::WorkflowId;
 use orchestration_core::run::StepStatus;
@@ -8,16 +6,15 @@ use orchestration_core::workflow::{AgentConnection, StepKind, Workflow};
 use orchestration_runner::run_executor::RunOutcome;
 use orchestration_runner::step_plan::{AssignmentProblem, plan_assigned_step};
 use proptest::prelude::*;
-use tokio::runtime::Runtime;
 use uuid::Uuid;
 
 use crate::assignments::{assignment_for, task_for};
 use crate::event_queries::{failures, step_statuses};
-use crate::executor_support::{RUN_NUMBER, execute_with_git_pusher};
+use crate::executor_support::RUN_NUMBER;
 use crate::fake_agent::{
     local_configuration, prepare_agent_folders, read_prompt,
 };
-use crate::fake_server::FakeServer;
+use crate::quiet_server_execution::{QuietRun, execute_on_quiet_server};
 use crate::support::{TestResult, to_case_error};
 use crate::workflows::{
     WORKFLOW_NUMBER, WorkflowShape, agent_id, agent_name, build_workflow,
@@ -69,14 +66,8 @@ fn execute_review(review_task: &str) -> TestResult<OutcomeRun> {
         assignment_for(task, Some(workflow), Vec::new(), RUN_NUMBER)?;
     assignment.step_name = agent_name(0);
     let run_id = assignment.run.id;
-    let server = Arc::new(FakeServer::with_queue(Vec::new()));
-    let runtime = Runtime::new()?;
-
-    let outcome = runtime.block_on(execute_with_git_pusher(
-        &server,
-        &configuration,
-        assignment,
-    ))?;
+    let QuietRun { server, outcome } =
+        execute_on_quiet_server(&configuration, assignment)?;
     Ok(OutcomeRun {
         prompt: read_prompt(&folders, &agent_name(0))?,
         outcome,

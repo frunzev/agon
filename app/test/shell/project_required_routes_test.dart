@@ -18,6 +18,7 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/route_screens.dart';
 
+import '../screens/new_items/new_item_harness.dart';
 import '../support/app_harness.dart';
 import '../support/fake_task_work_links.dart';
 import '../support/fixed_folder_picker.dart';
@@ -55,20 +56,24 @@ List<Project> _listCurrentProjects(AppDependencies dependencies) {
   );
 }
 
-Future<AppNavigation> _openNewWork(
-  WidgetTester tester, {
-  required AppRoute route,
-  required AppDependencies dependencies,
-}) async {
-  final AppNavigation navigation = await pumpApp(
+typedef _NewWorkWithoutProjects = ({
+  AppRoute route,
+  AppDependencies dependencies,
+  AppNavigation navigation,
+});
+
+Future<_NewWorkWithoutProjects> _openRandomNewWorkWithoutProjects(
+  WidgetTester tester,
+  Random random,
+) async {
+  final AppRoute route = pickOne(random, _newWorkScreens.keys.toList());
+  final AppDependencies dependencies = _buildWithoutProjects();
+  final AppNavigation navigation = await openNewItem(
     tester,
-    size: desktopSize,
-    route: SectionRoute(route.section),
+    route: route,
     dependencies: dependencies,
   );
-  navigation.openRoute(route);
-  await pumpFrames(tester);
-  return navigation;
+  return (route: route, dependencies: dependencies, navigation: navigation);
 }
 
 bool _showsProjectForm(AppRoute route) {
@@ -86,7 +91,7 @@ void main() {
           ? buildGalleryDependencies()
           : _buildWithoutProjects();
 
-      await _openNewWork(tester, route: route, dependencies: dependencies);
+      await openNewItem(tester, route: route, dependencies: dependencies);
 
       expect(find.byType(NewProjectScreen), findsNothing, reason: '$route');
       expect(find.byType(_newWorkScreens[route]!), findsOneWidget);
@@ -98,22 +103,16 @@ void main() {
     (WidgetTester tester) async {
       final Random random = seededRandom(7302);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final AppRoute route = pickOne(random, _newWorkScreens.keys.toList());
-        final AppDependencies dependencies = _buildWithoutProjects();
+        final _NewWorkWithoutProjects opened =
+            await _openRandomNewWorkWithoutProjects(tester, random);
 
-        final AppNavigation navigation = await _openNewWork(
-          tester,
-          route: route,
-          dependencies: dependencies,
-        );
-
-        final Project made = _listCurrentProjects(dependencies).single;
+        final Project made = _listCurrentProjects(opened.dependencies).single;
         expect(made.name, firstProjectName);
         expect(made.repositories, isEmpty);
-        if (_showsProjectForm(route)) {
+        if (_showsProjectForm(opened.route)) {
           expect(findFieldText('Project', made.name), findsOneWidget);
         }
-        navigation.openSection(const SectionRoute(AppSection.projects));
+        opened.navigation.openSection(const SectionRoute(AppSection.projects));
         await pumpFrames(tester);
         expect(find.text(made.name), findsWidgets);
       }
@@ -125,13 +124,8 @@ void main() {
   ) async {
     final Random random = seededRandom(7303);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppRoute route = pickOne(random, _newWorkScreens.keys.toList());
-      final AppDependencies dependencies = _buildWithoutProjects();
-      final AppNavigation navigation = await _openNewWork(
-        tester,
-        route: route,
-        dependencies: dependencies,
-      );
+      final _NewWorkWithoutProjects opened =
+          await _openRandomNewWorkWithoutProjects(tester, random);
 
       final int rebuildCount = 1 + random.nextInt(_largestRebuildCount);
       for (int rebuild = 0; rebuild < rebuildCount; rebuild += 1) {
@@ -140,9 +134,9 @@ void main() {
         await pumpFrames(tester);
       }
 
-      expect(_listCurrentProjects(dependencies), hasLength(1));
-      expect(find.byType(_newWorkScreens[route]!), findsOneWidget);
-      expect(navigation.currentRoute, route);
+      expect(_listCurrentProjects(opened.dependencies), hasLength(1));
+      expect(find.byType(_newWorkScreens[opened.route]!), findsOneWidget);
+      expect(opened.navigation.currentRoute, opened.route);
     }
   });
 
@@ -157,7 +151,7 @@ void main() {
           folderPicker: FixedFolderPicker(null),
         );
 
-        await _openNewWork(tester, route: route, dependencies: dependencies);
+        await openNewItem(tester, route: route, dependencies: dependencies);
 
         final Project made = _listCurrentProjects(dependencies).single;
         final LocalFolderAddress folder = parseLocalFolderAddress(

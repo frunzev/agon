@@ -11,6 +11,7 @@ import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
 import 'file_tree_row_inputs.dart';
+import 'support/random_tree_rows.dart';
 
 FileTreeRow _rowAtDepth(int depth, FolderState state) {
   return FileTreeRow(
@@ -85,18 +86,11 @@ void main() {
     final Random random = seededRandom(100451);
 
     for (int i = 0; i < widgetPropertyIterations * 3; i += 1) {
-      final FileTreeRow row = randomFileTreeRow(
-        random,
-        folderState: pickOne(random, FolderState.values),
-        onTap: ignoreTreeRowTap,
-      );
+      final PumpedTreeRow pumped = await pumpRandomTreeRow(tester, random);
 
-      final List<FileTreeRow> rows = <FileTreeRow>[row];
-      final double width = await pumpFileTreeRows(tester, random, rows);
-
-      final Rect name = tester.getRect(findFileTreeRowName(row.name));
-      expect(name.width, greaterThan(0), reason: 'depth ${row.depth}');
-      expect(name.right, lessThanOrEqualTo(width + 0.5));
+      final Rect name = tester.getRect(findFileTreeRowName(pumped.row.name));
+      expect(name.width, greaterThan(0), reason: 'depth ${pumped.row.depth}');
+      expect(name.right, lessThanOrEqualTo(pumped.width + 0.5));
     }
   });
 
@@ -105,16 +99,10 @@ void main() {
     final Random random = seededRandom(100452);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FileTreeRow row = randomFileTreeRow(
-        random,
-        folderState: pickOne(random, FolderState.values),
-        onTap: ignoreTreeRowTap,
-      );
+      final PumpedTreeRow pumped = await pumpRandomTreeRow(tester, random);
 
-      await pumpFileTreeRows(tester, random, <FileTreeRow>[row]);
-
-      final int? size = row.size;
-      expect(findFileTreeRowName(row.name), findsOneWidget);
+      final int? size = pumped.row.size;
+      expect(findFileTreeRowName(pumped.row.name), findsOneWidget);
       final Finder texts = find.descendant(
         of: find.byType(FileTreeRow),
         matching: find.byType(Text),
@@ -132,18 +120,11 @@ void main() {
     final Random random = seededRandom(100461);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FileTreeRow row = randomFileTreeRow(
-        random,
-        folderState: pickOne(random, FolderState.values),
-        onTap: ignoreTreeRowTap,
-      );
-
-      final List<FileTreeRow> rows = <FileTreeRow>[row];
-      final double width = await pumpFileTreeRows(tester, random, rows);
+      final PumpedTreeRow pumped = await pumpRandomTreeRow(tester, random);
 
       final double height = tester.getSize(find.byType(FileTreeRow)).height;
       final double controlHeight = AppSizes.controlHeightFor(
-        densityMeantByWidth(width),
+        densityMeantByWidth(pumped.width),
       );
       expect(height, greaterThanOrEqualTo(controlHeight));
     }

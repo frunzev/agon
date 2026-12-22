@@ -10,6 +10,8 @@ import 'package:agent_orchestration/widgets/mixed_text.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/sample_runners.dart';
+import 'support/run_steps_section_scenes.dart';
+import 'support/runners_reaching_hosts.dart';
 
 const String _sandboxTerm = 'Sandbox';
 const String _canReachTerm = 'Can reach';
@@ -21,20 +23,6 @@ const List<String> _sampleHosts = <String>[
   'registry.example.com',
 ];
 
-Runner _runnerReaching(Runner base, List<String> hosts) {
-  return Runner(
-    deviceId: base.deviceId,
-    labels: base.labels,
-    slotsTotal: base.slotsTotal,
-    slotsBusy: base.slotsBusy,
-    link: base.link,
-    online: base.online,
-    acceptingNewRuns: base.acceptingNewRuns,
-    offers: base.offers,
-    allowedHosts: hosts,
-  );
-}
-
 Runner? _randomRunnerOrNone(Random random) {
   if (random.nextInt(3) == 0) {
     return null;
@@ -43,7 +31,7 @@ Runner? _randomRunnerOrNone(Random random) {
     for (int i = 0; i < random.nextInt(4); i += 1)
       pickOne(random, _sampleHosts),
   ];
-  return _runnerReaching(randomRunner(random), hosts);
+  return copyRunnerReaching(randomRunner(random), hosts);
 }
 
 List<String> _describeSegments(List<TextSegment> segments) {
@@ -53,12 +41,17 @@ List<String> _describeSegments(List<TextSegment> segments) {
   ];
 }
 
-String _joinSegments(List<TextSegment> segments) {
-  final StringBuffer joined = StringBuffer();
-  for (final TextSegment segment in segments) {
-    joined.write(segment.text);
-  }
-  return joined.toString();
+typedef _RandomRunnerFacts = ({
+  Runner? runner,
+  AgentPlace place,
+  List<Fact> facts,
+});
+
+_RandomRunnerFacts _buildRandomRunnerFacts(Random random) {
+  final Runner? runner = _randomRunnerOrNone(random);
+  final AgentPlace place = pickOne(random, AgentPlace.values);
+  final List<Fact> facts = buildRunnerFacts(runner: runner, place: place);
+  return (runner: runner, place: place, facts: facts);
 }
 
 void main() {
@@ -67,20 +60,15 @@ void main() {
     final Random random = seededRandom(100311);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Runner? runner = _randomRunnerOrNone(random);
-      final AgentPlace place = pickOne(random, AgentPlace.values);
-
-      final List<Fact> facts = buildRunnerFacts(runner: runner, place: place);
+      final (:Runner? runner, :AgentPlace place, :List<Fact> facts) =
+          _buildRandomRunnerFacts(random);
 
       final Iterable<Fact> sandboxFacts = facts.where(
         (Fact fact) => fact.term == _sandboxTerm,
       );
       expect(sandboxFacts, hasLength(1));
       expect(facts.first.term, _sandboxTerm);
-      expect(
-        _joinSegments(facts.first.description),
-        describeRunSandbox(place),
-      );
+      expect(joinSegments(facts.first.description), describeRunSandbox(place));
     }
   });
 
@@ -105,7 +93,7 @@ void main() {
         _describeSegments(canReach.description),
         _describeSegments(describeContainerNetwork(runner.allowedHosts)),
       );
-      expect(_joinSegments(canReach.description), isNotEmpty);
+      expect(joinSegments(canReach.description), isNotEmpty);
     }
   });
 
@@ -114,10 +102,8 @@ void main() {
     final Random random = seededRandom(100313);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Runner? runner = _randomRunnerOrNone(random);
-      final AgentPlace place = pickOne(random, AgentPlace.values);
-
-      final List<Fact> facts = buildRunnerFacts(runner: runner, place: place);
+      final (:Runner? runner, :AgentPlace place, :List<Fact> facts) =
+          _buildRandomRunnerFacts(random);
 
       final bool isKnownContainer =
           runner != null && place == AgentPlace.container;

@@ -125,19 +125,27 @@ Future<void> _pumpNotices(
   );
 }
 
+Future<UnknownDeviceNames> _pumpUnknownWaitingRunner(
+  WidgetTester tester,
+  Random random,
+) async {
+  final UnknownDeviceNames unknown = randomUnknownDeviceNames(random);
+  final RunnerNotices notices = _buildNotices(
+    devices: randomPageDevices(random),
+    runners: <Runner>[_waitingRunnerOn(random, unknown.deviceId)],
+  );
+
+  await _pumpNotices(tester, random, notices);
+  return unknown;
+}
+
 void main() {
   testWidgets('test_build_server_down_banner_property_an_unknown_runner_'
       'device_never_crashes', (WidgetTester tester) async {
     final Random random = seededRandom(5311901);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final UnknownDeviceNames unknown = randomUnknownDeviceNames(random);
-      final RunnerNotices notices = _buildNotices(
-        devices: randomPageDevices(random),
-        runners: <Runner>[_waitingRunnerOn(random, unknown.deviceId)],
-      );
-
-      await _pumpNotices(tester, random, notices);
+      await _pumpUnknownWaitingRunner(tester, random);
 
       expect(tester.takeException(), isNull);
       expect(find.text(_serverDownTitle), findsOneWidget);
@@ -149,13 +157,10 @@ void main() {
     final Random random = seededRandom(5311902);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final UnknownDeviceNames unknown = randomUnknownDeviceNames(random);
-      final RunnerNotices notices = _buildNotices(
-        devices: randomPageDevices(random),
-        runners: <Runner>[_waitingRunnerOn(random, unknown.deviceId)],
+      final UnknownDeviceNames unknown = await _pumpUnknownWaitingRunner(
+        tester,
+        random,
       );
-
-      await _pumpNotices(tester, random, notices);
 
       final String notice = describeServerDownNotice(<String>[
         shortenIdentifier(unknown.deviceId.value),

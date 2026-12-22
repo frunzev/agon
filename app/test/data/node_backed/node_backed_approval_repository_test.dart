@@ -9,6 +9,7 @@ import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/loaded_fixture_sequences.dart';
 import 'support/simulated_approval_node.dart';
 import 'support/simulated_node_replies.dart';
 import 'support/simulated_work_node.dart';
@@ -54,46 +55,65 @@ void _expectMirrorsNode(_Fixture fixture) {
   );
 }
 
+Future<_Fixture> _openLoadedFixture() async {
+  final _Fixture fixture = _buildFixture();
+  await fixture.repository.load();
+  return fixture;
+}
+
+Future<void> _changeApprovalsAtRandom(Random random, _Fixture fixture) async {
+  final List<ApprovalRequest> pending = fixture.repository
+      .listPendingApprovals();
+  if (pending.isNotEmpty && random.nextBool()) {
+    await fixture.repository.decideApproval(
+      pickOne(random, pending).id,
+      pickOne(random, ApprovalDecision.values),
+    );
+    return;
+  }
+  fixture.node.addApprovalFromElsewhere(random);
+  await fixture.repository.applyChange(
+    const node.AreaChanged(area: node.ChangeArea.approvals),
+  );
+}
+
+Future<ApprovalId> _addUndecidedApproval(
+  Random random,
+  _Fixture fixture,
+) async {
+  final String approvalId = fixture.node.addApprovalFromElsewhere(random);
+  fixture.node.approvals[approvalId]!['decision'] = null;
+  await fixture.repository.load();
+  return ApprovalId(approvalId);
+}
+
 void main() {
   test('test_apply_change_property_approvals_mirror_the_node', () async {
-    final Random random = seededRandom(9931);
-    for (int i = 0; i < _sequenceIterations; i += 1) {
-      final _Fixture fixture = _buildFixture();
-      await fixture.repository.load();
-
-      for (int step = 0; step < _stepsPerSequence; step += 1) {
-        final List<ApprovalRequest> pending = fixture.repository
-            .listPendingApprovals();
-        if (pending.isNotEmpty && random.nextBool()) {
-          await fixture.repository.decideApproval(
-            pickOne(random, pending).id,
-            pickOne(random, ApprovalDecision.values),
-          );
-        } else {
-          fixture.node.addApprovalFromElsewhere(random);
-          await fixture.repository.applyChange(
-            const node.AreaChanged(area: node.ChangeArea.approvals),
-          );
-        }
-        _expectMirrorsNode(fixture);
-      }
-    }
+    await runLoadedFixtureSequences(
+      seededRandom(9931),
+      sequenceCount: _sequenceIterations,
+      stepsPerSequence: _stepsPerSequence,
+      openFixture: _openLoadedFixture,
+      takeStep: _changeApprovalsAtRandom,
+      expectAfterStep: _expectMirrorsNode,
+    );
   });
 
   test('test_decide_approval_property_decision_is_recorded', () async {
     final Random random = seededRandom(9932);
     final _Fixture fixture = _buildFixture();
     for (int i = 0; i < _sequenceIterations; i += 1) {
-      final String approvalId = fixture.node.addApprovalFromElsewhere(random);
-      fixture.node.approvals[approvalId]!['decision'] = null;
-      await fixture.repository.load();
+      final ApprovalId approvalId = await _addUndecidedApproval(
+        random,
+        fixture,
+      );
       final ApprovalDecision decision = pickOne(
         random,
         ApprovalDecision.values,
       );
 
       final ApprovalRequest decided = await fixture.repository.decideApproval(
-        ApprovalId(approvalId),
+        approvalId,
         decision,
       );
 
@@ -112,19 +132,17 @@ void main() {
     final Random random = seededRandom(9933);
     final _Fixture fixture = _buildFixture();
     for (int i = 0; i < _sequenceIterations; i += 1) {
-      final String approvalId = fixture.node.addApprovalFromElsewhere(random);
-      fixture.node.approvals[approvalId]!['decision'] = null;
-      await fixture.repository.load();
+      final ApprovalId approvalId = await _addUndecidedApproval(
+        random,
+        fixture,
+      );
       await fixture.repository.decideApproval(
-        ApprovalId(approvalId),
+        approvalId,
         ApprovalDecision.approved,
       );
 
       await expectLater(
-        fixture.repository.decideApproval(
-          ApprovalId(approvalId),
-          ApprovalDecision.denied,
-        ),
+        fixture.repository.decideApproval(approvalId, ApprovalDecision.denied),
         throwsStateError,
       );
     }

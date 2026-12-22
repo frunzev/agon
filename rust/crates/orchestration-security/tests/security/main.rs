@@ -1,6 +1,7 @@
 mod audit_detail_properties;
 mod audit_properties;
 mod audit_suffix_properties;
+mod decision_cases;
 mod decision_properties;
 mod document_properties;
 mod fuzz_parser_properties;
@@ -18,4 +19,5 @@ mod request_nonce_properties;
 mod request_signing_properties;
 mod sealing_properties;
 mod server_group_properties;
+mod signer_support;
 mod support;

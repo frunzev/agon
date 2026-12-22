@@ -13,8 +13,8 @@ use crate::device_file_properties::device_folder::{
 };
 use crate::device_file_properties::sealed_store_desk::{
     AGENT_CREDENTIAL_FILE_NAME, PEER_SECRET_FILE_NAME, PeerSecretBytes,
-    SEALED_CASE_COUNT, SEALED_IDENTITY_FILE_NAME, StoreKey,
-    credential_strategy, open_sealed_store,
+    SEALED_CASE_COUNT, SEALED_IDENTITY_FILE_NAME, StoreKey, StoredSecret,
+    credential_strategy, open_sealed_store, store_in_new_folder,
 };
 use crate::support::test_device::fail;
 
@@ -90,12 +90,13 @@ proptest! {
         key in any::<StoreKey>(),
         credential in credential_strategy(),
     ) {
-        let folder = create_device_folder()?;
-        let store = open_sealed_store(&folder, &key)?;
+        let sealed_case = store_in_new_folder(
+            &key,
+            &[StoredSecret::AgentCredential(&credential)],
+        )?;
 
-        store.save_agent_credential(&credential).map_err(fail)?;
-
-        let sealed_path = folder.data_path.join(AGENT_CREDENTIAL_FILE_NAME);
+        let sealed_path =
+            sealed_case.folder.data_path.join(AGENT_CREDENTIAL_FILE_NAME);
         let sealed_length = fs::metadata(sealed_path).map_err(fail)?.len();
         let expected_length = credential.len() + SEALING_OVERHEAD;
         let sealed_length = usize::try_from(sealed_length).ok();
@@ -164,14 +165,18 @@ proptest! {
         peer_secret in any::<PeerSecretBytes>(),
         credential in credential_strategy(),
     ) {
-        let folder = create_device_folder()?;
-        let store = open_sealed_store(&folder, &key)?;
-        store.save_peer_secret(&peer_secret).map_err(fail)?;
-        store.save_agent_credential(&credential).map_err(fail)?;
-        let names_before = list_file_names(&folder.data_path)?;
+        let sealed_case = store_in_new_folder(
+            &key,
+            &[
+                StoredSecret::PeerSecret(&peer_secret),
+                StoredSecret::AgentCredential(&credential),
+            ],
+        )?;
+        let names_before = list_file_names(&sealed_case.folder.data_path)?;
 
-        let moved_path = folder.root_path().join(MOVED_FOLDER_NAME);
-        fs::rename(&folder.data_path, &moved_path).map_err(fail)?;
+        let moved_path =
+            sealed_case.folder.root_path().join(MOVED_FOLDER_NAME);
+        fs::rename(&sealed_case.folder.data_path, &moved_path).map_err(fail)?;
         let moved_identity_path = moved_path.join(SEALED_IDENTITY_FILE_NAME);
         let moved_store =
             EncryptedFileIdentityStore::new(moved_identity_path, &key)

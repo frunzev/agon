@@ -75,6 +75,7 @@ StartedApp _buildStartedApp(AppRoute initialRoute) {
   return StartedApp(
     dependencies: buildGalleryDependencies(),
     navigation: AppNavigation(initialRoute: initialRoute),
+    runningNode: null,
   );
 }
 

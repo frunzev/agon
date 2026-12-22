@@ -11,7 +11,7 @@ import 'package:agent_orchestration/widgets/status_label.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
-import '../../support/widget_harness.dart';
+import '../support/runner_settings_screen_checks.dart';
 
 const String _designTitle = 'Files';
 const String _designSummary = 'Read only';
@@ -38,21 +38,6 @@ FileTreeSection _randomSection(Random random) {
         ? const SizedBox(key: _treeKey, height: 120, child: Text('tree'))
         : null,
   );
-}
-
-Future<double> _pumpAtRandomWidth(
-  WidgetTester tester,
-  Random random,
-  Widget child,
-) async {
-  final double width = randomWidth(
-    random,
-    least: narrowestWidth,
-    most: widestWidth,
-  );
-  await pumpScrollableAtWidth(tester, width: width, child: child);
-  expect(tester.takeException(), isNull, reason: 'width $width');
-  return width;
 }
 
 void main() {
@@ -102,7 +87,7 @@ void main() {
       final String projectName = 'p${_randomLongText(random)}';
       int backs = 0;
 
-      await _pumpAtRandomWidth(
+      await pumpAtRandomWidth(
         tester,
         random,
         buildFilesPageHeader(
@@ -126,7 +111,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final String problem = 'x${_randomLongText(random)}';
 
-      await _pumpAtRandomWidth(tester, random, FilesProblem(text: problem));
+      await pumpAtRandomWidth(tester, random, FilesProblem(text: problem));
 
       expect(find.text(problem), findsOneWidget);
     }
@@ -140,7 +125,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final String problem = _randomLongText(random);
 
-      await _pumpAtRandomWidth(tester, random, FilesProblem(text: problem));
+      await pumpAtRandomWidth(tester, random, FilesProblem(text: problem));
 
       final StatusLabel label = tester.widget(find.byType(StatusLabel));
       expect(label.text, problem);
@@ -157,7 +142,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final String problem = 'x${_randomLongText(random)}';
 
-      final double width = await _pumpAtRandomWidth(
+      final double width = await pumpAtRandomWidth(
         tester,
         random,
         FilesProblem(text: problem),
@@ -176,7 +161,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final FileTreeSection section = _randomSection(random);
 
-      await _pumpAtRandomWidth(tester, random, section);
+      await pumpAtRandomWidth(tester, random, section);
 
       final String status = 'From ${section.runnerName} · encrypted';
       expect(find.text(status, findRichText: true), findsOneWidget);
@@ -190,7 +175,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final FileTreeSection section = _randomSection(random);
 
-      await _pumpAtRandomWidth(tester, random, section);
+      await pumpAtRandomWidth(tester, random, section);
 
       expect(find.byKey(_repositoryKey), findsOneWidget);
       final bool hasBranch = section.branchPicker != null;
@@ -207,7 +192,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final FileTreeSection section = _randomSection(random);
 
-      await _pumpAtRandomWidth(tester, random, section);
+      await pumpAtRandomWidth(tester, random, section);
 
       final Rect picker = tester.getRect(find.byKey(_repositoryKey));
       final Rect status = tester.getRect(

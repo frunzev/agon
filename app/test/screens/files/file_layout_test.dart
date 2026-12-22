@@ -10,14 +10,11 @@ import 'package:agent_orchestration/theme/app_typography.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
-import '../../support/widget_harness.dart';
 import 'file_screen_steps.dart';
+import 'support/sized_file_pickers.dart';
 
 const double _largestImageWidth = 256;
 const double _widestRepositoryPicker = 200;
-const double _pickerHeight = 10;
-const Key _repositoryKey = Key('repository');
-const Key _branchKey = Key('branch');
 
 void main() {
   testWidgets('test_file_pickers_property_repository_hugs_its_content', (
@@ -32,21 +29,14 @@ void main() {
         least: 0,
         most: width * 2,
       );
-      await pumpScrollableAtWidth(
+      await pumpSizedFilePickers(
         tester,
         width: width,
-        child: FilePickers(
-          repository: SizedBox(
-            key: _repositoryKey,
-            width: repositoryWidth,
-            height: _pickerHeight,
-          ),
-          branch: const SizedBox(key: _branchKey, height: _pickerHeight),
-        ),
+        repositoryWidth: repositoryWidth,
       );
 
-      final Rect repository = tester.getRect(find.byKey(_repositoryKey));
-      final Rect branch = tester.getRect(find.byKey(_branchKey));
+      final Rect repository = tester.getRect(find.byKey(repositoryPickerKey));
+      final Rect branch = tester.getRect(find.byKey(branchPickerKey));
       final double widest = (width - AppSpacing.space3) / 2;
       expect(repository.width, closeTo(min(repositoryWidth, widest), 0.01));
       expect(branch.left - repository.right, closeTo(AppSpacing.space3, 0.01));

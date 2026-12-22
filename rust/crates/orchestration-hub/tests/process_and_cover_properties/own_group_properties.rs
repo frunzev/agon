@@ -55,6 +55,14 @@ fn stop_and_list_survivors(
     list_survivors(&member_ids)
 }
 
+fn check_both_lines_share_a_group(script: &str) -> CaseOutcome {
+    let (lines, _exit) = run_piped_to_end(&shell_command(script, &[]))?;
+
+    prop_assert_eq!(lines.len(), 2);
+    prop_assert_eq!(lines[1].trim(), lines[0].trim());
+    Ok(())
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(PROCESS_CASES))]
 
@@ -62,14 +70,9 @@ proptest! {
     fn test_start_in_own_process_group_property_leads_its_own_group(
         _attempt in 0_u8..3,
     ) {
-        finish_within_time_limit(move || -> CaseOutcome {
-            let (lines, _exit) =
-                run_piped_to_end(&shell_command(PRINT_OWN_GROUP, &[]))?;
-
-            prop_assert_eq!(lines.len(), 2);
-            prop_assert_eq!(lines[1].trim(), lines[0].trim());
-            Ok(())
-        })?;
+        finish_within_time_limit(|| check_both_lines_share_a_group(
+            PRINT_OWN_GROUP,
+        ))?;
     }
 
     #[test]
@@ -92,14 +95,9 @@ proptest! {
     fn test_start_in_own_process_group_property_children_join_the_group(
         _attempt in 0_u8..3,
     ) {
-        finish_within_time_limit(move || -> CaseOutcome {
-            let (lines, _exit) =
-                run_piped_to_end(&shell_command(PRINT_MEMBER_GROUP, &[]))?;
-
-            prop_assert_eq!(lines.len(), 2);
-            prop_assert_eq!(lines[1].trim(), lines[0].trim());
-            Ok(())
-        })?;
+        finish_within_time_limit(|| check_both_lines_share_a_group(
+            PRINT_MEMBER_GROUP,
+        ))?;
     }
 
     #[test]

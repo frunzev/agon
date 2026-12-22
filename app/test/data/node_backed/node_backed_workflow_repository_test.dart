@@ -52,6 +52,31 @@ const Map<AgentKind, String> _agentWireNames = <AgentKind, String>{
   AgentKind.geminiCli: 'gemini_cli',
 };
 
+typedef _LoadedFlow = ({
+  SimulatedWorkflowNode simulated,
+  NodeBackedWorkflowRepository repository,
+  WorkflowId workflowId,
+});
+
+Future<_LoadedFlow> _loadOneSignedFlow({
+  required Set<String> failingCommands,
+}) async {
+  final SimulatedWorkflowNode simulated = SimulatedWorkflowNode(
+    pollsBeforeDraftIsDone: 1,
+  );
+  simulated.addWorkflow(name: 'flow', state: signedState);
+  simulated.failingCommands.addAll(failingCommands);
+  final NodeBackedWorkflowRepository repository =
+      buildSimulatedWorkflowRepository(simulated);
+  await repository.load();
+  final WorkflowId workflowId = repository.listWorkflows().single.id;
+  return (
+    simulated: simulated,
+    repository: repository,
+    workflowId: workflowId,
+  );
+}
+
 void main() {
   test('test_load_property_mirrors_node_workflows_and_changes', () async {
     final Random random = seededRandom(9901);
@@ -157,14 +182,13 @@ void main() {
 
   test('test_change_workflow_property_returns_the_redrafted_graph', () async {
     final Random random = seededRandom(9905);
-    final SimulatedWorkflowNode simulated = SimulatedWorkflowNode(
-      pollsBeforeDraftIsDone: 1,
+    final (
+      :SimulatedWorkflowNode simulated,
+      :NodeBackedWorkflowRepository repository,
+      :WorkflowId workflowId,
+    ) = await _loadOneSignedFlow(
+      failingCommands: const <String>{},
     );
-    simulated.addWorkflow(name: 'flow', state: signedState);
-    final NodeBackedWorkflowRepository repository =
-        buildSimulatedWorkflowRepository(simulated);
-    await repository.load();
-    final WorkflowId workflowId = repository.listWorkflows().single.id;
 
     for (int i = 0; i < _draftIterations; i += 1) {
       final Workflow before = repository.findWorkflow(workflowId);
@@ -197,14 +221,13 @@ void main() {
 
   test('test_change_workflow_property_blank_never_reaches_node', () async {
     final Random random = seededRandom(9906);
-    final SimulatedWorkflowNode simulated = SimulatedWorkflowNode(
-      pollsBeforeDraftIsDone: 1,
+    final (
+      :SimulatedWorkflowNode simulated,
+      :NodeBackedWorkflowRepository repository,
+      :WorkflowId workflowId,
+    ) = await _loadOneSignedFlow(
+      failingCommands: const <String>{},
     );
-    simulated.addWorkflow(name: 'flow', state: signedState);
-    final NodeBackedWorkflowRepository repository =
-        buildSimulatedWorkflowRepository(simulated);
-    await repository.load();
-    final WorkflowId workflowId = repository.listWorkflows().single.id;
 
     for (int i = 0; i < _draftIterations; i += 1) {
       final String blank = ' ' * random.nextInt(5);
@@ -227,15 +250,13 @@ void main() {
     'test_change_workflow_property_a_refusal_leaves_the_workflow',
     () async {
       final Random random = seededRandom(9907);
-      final SimulatedWorkflowNode simulated = SimulatedWorkflowNode(
-        pollsBeforeDraftIsDone: 1,
+      final (
+        :SimulatedWorkflowNode simulated,
+        :NodeBackedWorkflowRepository repository,
+        :WorkflowId workflowId,
+      ) = await _loadOneSignedFlow(
+        failingCommands: const <String>{'change_workflow'},
       );
-      simulated.addWorkflow(name: 'flow', state: signedState);
-      simulated.failingCommands.add('change_workflow');
-      final NodeBackedWorkflowRepository repository =
-          buildSimulatedWorkflowRepository(simulated);
-      await repository.load();
-      final WorkflowId workflowId = repository.listWorkflows().single.id;
 
       for (int i = 0; i < _draftIterations; i += 1) {
         final Workflow before = repository.findWorkflow(workflowId);

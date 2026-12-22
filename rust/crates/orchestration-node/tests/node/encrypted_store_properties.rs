@@ -12,13 +12,15 @@ use proptest::prelude::*;
 use serde_json::json;
 use tempfile::TempDir;
 
+use crate::support::sealed_store_checks::{
+    STORE_KEY_LENGTH, StoreKey, check_loads_identity, distinct_keys_strategy,
+};
 use crate::support::test_device::fail;
 
 const IDENTITY_FILE_NAME: &str = "device-identity.sealed";
-const STORE_KEY_LENGTH: usize = 32;
 const PEER_SECRET_LENGTH: usize = 32;
 
-type StoreKey = [u8; STORE_KEY_LENGTH];
+type PeerSecret = [u8; PEER_SECRET_LENGTH];
 
 fn open_store(
     directory: &TempDir,
@@ -38,9 +40,30 @@ fn contains_bytes(haystack: &[u8], needle: &[u8]) -> bool {
         .any(|window| window == needle)
 }
 
-fn distinct_keys() -> impl Strategy<Value = (StoreKey, StoreKey)> {
-    (any::<StoreKey>(), any::<StoreKey>())
-        .prop_filter("the keys differ", |(first, second)| first != second)
+struct SavedIdentityStore {
+    directory: TempDir,
+    store: EncryptedFileIdentityStore,
+}
+
+fn save_identity_in_new_store(
+    key: &StoreKey,
+    secret: &[u8],
+) -> Result<SavedIdentityStore, TestCaseError> {
+    let directory = TempDir::new().map_err(fail)?;
+    let store = open_store(&directory, key)?;
+    let identity = identity_from(secret)?;
+    store.save_identity(&identity).map_err(fail)?;
+    Ok(SavedIdentityStore { directory, store })
+}
+
+fn save_both_secrets_in_new_store(
+    key: &StoreKey,
+    secret: &[u8],
+    peer_secret: &PeerSecret,
+) -> Result<TempDir, TestCaseError> {
+    let saved = save_identity_in_new_store(key, secret)?;
+    saved.store.save_peer_secret(peer_secret).map_err(fail)?;
+    Ok(saved.directory)
 }
 
 #[test]
@@ -86,19 +109,14 @@ proptest! {
     fn test_save_identity_property_encrypted_file_round_trips(
         key in any::<StoreKey>(),
         secret in vec(any::<u8>(), IDENTITY_SECRET_LENGTH),
-        peer_secret in any::<[u8; PEER_SECRET_LENGTH]>(),
+        peer_secret in any::<PeerSecret>(),
     ) {
-        let directory = TempDir::new().map_err(fail)?;
-        let store = open_store(&directory, &key)?;
-        let identity = identity_from(&secret)?;
+        let directory =
+            save_both_secrets_in_new_store(&key, &secret, &peer_secret)?;
 
-        store.save_identity(&identity).map_err(fail)?;
-        store.save_peer_secret(&peer_secret).map_err(fail)?;
         let reopened = open_store(&directory, &key)?;
 
-        let loaded = reopened.load_identity().map_err(fail)?;
-        let loaded_public = loaded.map(|loaded| loaded.public_identity());
-        prop_assert_eq!(loaded_public, Some(identity.public_identity()));
+        check_loads_identity(&reopened, &identity_from(&secret)?)?;
         let loaded_peer = reopened.load_peer_secret().map_err(fail)?;
         prop_assert_eq!(loaded_peer.map(|loaded| *loaded), Some(peer_secret));
         let stored_bytes = fs::read(directory.path().join(IDENTITY_FILE_NAME))
@@ -108,15 +126,12 @@ proptest! {
 
     #[test]
     fn test_load_identity_property_a_wrong_key_is_rejected(
-        (key, other_key) in distinct_keys(),
+        (key, other_key) in distinct_keys_strategy(),
         secret in vec(any::<u8>(), IDENTITY_SECRET_LENGTH),
-        peer_secret in any::<[u8; PEER_SECRET_LENGTH]>(),
+        peer_secret in any::<PeerSecret>(),
     ) {
-        let directory = TempDir::new().map_err(fail)?;
-        let store = open_store(&directory, &key)?;
-        let identity = identity_from(&secret)?;
-        store.save_identity(&identity).map_err(fail)?;
-        store.save_peer_secret(&peer_secret).map_err(fail)?;
+        let directory =
+            save_both_secrets_in_new_store(&key, &secret, &peer_secret)?;
 
         let wrong_store = open_store(&directory, &other_key)?;
 
@@ -131,10 +146,8 @@ proptest! {
         position in any::<prop::sample::Index>(),
         flip in 1_u8..=255,
     ) {
-        let directory = TempDir::new().map_err(fail)?;
-        let store = open_store(&directory, &key)?;
-        let identity = identity_from(&secret)?;
-        store.save_identity(&identity).map_err(fail)?;
+        let SavedIdentityStore { directory, store } =
+            save_identity_in_new_store(&key, &secret)?;
         let identity_path = directory.path().join(IDENTITY_FILE_NAME);
         let mut stored_bytes = fs::read(&identity_path).map_err(fail)?;
 

@@ -4,13 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/screens/tasks/created_task_start.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/planned_refusal.dart';
+import '../support/shown_task_run_checks.dart';
+import 'start_refused_task_form.dart';
 import 'task_form_screen_scene.dart';
 
 Set<TaskId> _listJobIds(TaskFormScene scene) {
@@ -25,14 +26,11 @@ void main() {
   ) async {
     final Random random = seededRandom(54801);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TaskFormScene scene = await openTaskFormScene(
+      final TaskFormScene scene = await openTitledNewTaskFormRefusingStarts(
         tester,
         random: random,
-        formRoute: const NewTaskRoute(),
+        title: 'New $i',
       );
-      final ExplainedRefusal refusal = randomExplainedRefusal(random);
-      scene.tasks.startProblem = refusal.problem;
-      await typeTaskTitle(tester, 'New $i');
 
       await pressFormButton(tester, startNowLabel);
 
@@ -49,13 +47,14 @@ void main() {
     final Random random = seededRandom(54802);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final Task existing = pickOne(random, galleryTasks);
-      final TaskFormScene scene = await openTaskFormScene(
+      final (
+        :TaskFormScene scene,
+        refusal: _,
+      ) = await openStartRefusedTaskForm(
         tester,
         random: random,
         formRoute: EditTaskRoute(existing.id),
       );
-      final ExplainedRefusal refusal = randomExplainedRefusal(random);
-      scene.tasks.startProblem = refusal.problem;
 
       for (int attempt = 0; attempt < 1 + random.nextInt(2); attempt += 1) {
         await pressFormButton(tester, startNowLabel);
@@ -81,10 +80,11 @@ void main() {
 
       await pressFormButton(tester, startNowLabel);
 
-      final AppRoute shown = scene.navigation.currentRoute;
-      expect(shown, isA<TaskRunRoute>());
-      final Run run = scene.tasks.findRun((shown as TaskRunRoute).runId);
-      expect(run.taskId, scene.tasks.createdTasks.single.id);
+      expectShowsRunOfTask(
+        navigation: scene.navigation,
+        tasks: scene.tasks,
+        taskId: scene.tasks.createdTasks.single.id,
+      );
     }
   });
 

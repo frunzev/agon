@@ -6,8 +6,6 @@ import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/device_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
-import 'package:agent_orchestration/bridge/commands/account_commands.dart'
-    as node;
 import 'package:agent_orchestration/bridge/commands/project_commands.dart'
     as node;
 import 'package:agent_orchestration/bridge/native/native_library_source.dart';
@@ -17,8 +15,10 @@ import 'package:agent_orchestration/bridge/node/node_lifecycle.dart';
 import 'package:agent_orchestration/bridge/node/node_start_configuration.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 
+import '../../../bridge/node/support/peer_relay_choices.dart';
 import '../../../bridge/support/host_node_files.dart';
 import '../../../bridge/support/local_orchestration_server.dart';
+import '../../../bridge/support/test_side_node_commands.dart' as node;
 
 typedef HostAccount = ({
   NodeCommandChannel channel,
@@ -59,7 +59,7 @@ Future<HostAccount> openHostAccount({
       dataDirectory: '${workingDirectory.path}/node',
       identityStore: const FileIdentityStore(),
       runner: const NoRunner(),
-      peerRelay: PeerRelayChoice.disabled,
+      peerRelay: const DisabledPeerRelay(),
     ),
   );
   addTearDown(() => stopNode(transport));

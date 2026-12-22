@@ -54,6 +54,7 @@ class _Launcher extends StatelessWidget {
   }
 }
 
+const Duration _dialogTransitionTime = Duration(seconds: 1);
 const List<String> _switcherActionLabels = <String>[
   'Close',
   'Your devices',
@@ -99,6 +100,12 @@ Widget _buildSwitcherActionsDialog(BuildContext context) {
   );
 }
 
+Future<void> _tapAndWaitForDialog(WidgetTester tester, String label) async {
+  await tester.tap(find.text(label));
+  await tester.pump();
+  await tester.pump(_dialogTransitionTime);
+}
+
 void main() {
   testWidgets('test_show_app_dialog_property_sheet_on_phones_centred_wide', (
     WidgetTester tester,
@@ -113,9 +120,7 @@ void main() {
       await tester.pumpWidget(
         buildDialogLauncher((String? result) => closedWith = result),
       );
-      await tester.tap(find.text('Open'));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
+      await _tapAndWaitForDialog(tester, 'Open');
 
       final Rect panel = tester.getRect(find.byType(AppDialog));
       if (LayoutSize.forWidth(width).isCompact) {
@@ -128,9 +133,7 @@ void main() {
       expect(tester.takeException(), isNull);
 
       final String choice = random.nextBool() ? 'Deny' : 'Approve';
-      await tester.tap(find.text(choice));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
+      await _tapAndWaitForDialog(tester, choice);
       expect(closedWith, choice == 'Deny' ? 'denied' : 'approved');
     }
   });
@@ -145,9 +148,7 @@ void main() {
       useViewSize(tester, Size(width, desktopHeight));
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpWidget(buildSwitcherActionsLauncher());
-      await tester.tap(find.text('Open'));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
+      await _tapAndWaitForDialog(tester, 'Open');
 
       final Rect panel = tester.getRect(find.byType(AppDialog));
       final List<Rect> actions = <Rect>[

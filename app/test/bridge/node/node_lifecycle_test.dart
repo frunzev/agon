@@ -14,6 +14,7 @@ import '../../support/random_inputs.dart';
 import '../support/arbitrary_json.dart';
 import '../support/node_json_primitives.dart';
 import '../support/scripted_node_transport.dart';
+import 'support/peer_relay_choices.dart';
 
 const List<String> _nodePlainIdentityStores = <String>['keychain', 'file'];
 const List<String> _nodePeerRelays = <String>['default', 'disabled'];
@@ -87,7 +88,7 @@ NodeStartConfiguration _randomConfiguration(Random random) {
     dataDirectory: '/data/${randomText(random)}',
     identityStore: _randomIdentityStore(random),
     runner: _randomRunner(random),
-    peerRelay: pickOne(random, PeerRelayChoice.values),
+    peerRelay: pickOne(random, peerRelayChoices),
   );
 }
 
@@ -143,7 +144,7 @@ void main() {
           dataDirectory: pickOne(random, _blankTexts),
           identityStore: _randomIdentityStore(random),
           runner: _randomRunner(random),
-          peerRelay: pickOne(random, PeerRelayChoice.values),
+          peerRelay: pickOne(random, peerRelayChoices),
         ),
         throwsArgumentError,
       );

@@ -8,6 +8,7 @@ import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/feed_poll_transport.dart';
+import 'support/watched_random_feeds.dart';
 
 const int _firstSeed = 6274000;
 const int _sequenceIterations = 30;
@@ -17,26 +18,30 @@ const int _largestPausedTurns = 30;
 const int _pausedTurns = 8;
 const int _resumedTurns = 8;
 const int _largestNestedPauses = 3;
-const int _feedStartSequence = 1;
 
 const List<FeedPollKind> _notifyingPolls = <FeedPollKind>[
   FeedPollKind.notification,
 ];
 const List<FeedPollKind> _failingPolls = <FeedPollKind>[FeedPollKind.failure];
 
-RandomFeedPolls _randomPolls(Random random, List<FeedPollKind> kinds) {
-  return RandomFeedPolls(
-    random: random,
-    kinds: kinds,
-    latestSequence: _feedStartSequence,
-  );
+typedef _FeedStep = Future<void> Function(
+  Random random,
+  WatchedRandomFeed feed,
+);
+
+int _randomStepCount(Random random) {
+  return 1 + random.nextInt(_largestStepCount);
 }
 
-Stream<ChangeNotification> _watch(FeedPollTransport transport) {
-  return buildZeroRetryFeed(
-    transport,
-    onRecovered: ignoreFeedRecovery,
-  ).watchChanges(afterSequence: _feedStartSequence);
+Future<void> _repeatRandomSteps(
+  Random random,
+  WatchedRandomFeed feed, {
+  required _FeedStep step,
+}) async {
+  final int stepCount = _randomStepCount(random);
+  for (int index = 0; index < stepCount; index += 1) {
+    await step(random, feed);
+  }
 }
 
 Future<void> _expectNoPollWhilePaused(
@@ -54,6 +59,38 @@ Future<void> _expectPollingAfterResume(FeedPollTransport transport) async {
   expect(transport.startedPolls, greaterThan(pollsAtResume));
 }
 
+Future<void> _runThenPauseWithoutPolling(
+  Random random,
+  WatchedRandomFeed feed,
+) async {
+  await letFeedTurnsPass(random.nextInt(_largestRunningTurns));
+  feed.subscription.pause();
+  await _expectNoPollWhilePaused(feed.transport, _pausedTurns);
+  feed.subscription.resume();
+}
+
+Future<void> _pauseThenResumePolling(
+  Random random,
+  WatchedRandomFeed feed,
+) async {
+  feed.subscription.pause();
+  await letFeedTurnsPass(random.nextInt(_largestPausedTurns));
+  feed.subscription.resume();
+  await _expectPollingAfterResume(feed.transport);
+}
+
+Future<void> _pauseBrieflyThenRun(
+  Random random,
+  WatchedRandomFeed feed,
+) async {
+  feed.subscription.pause();
+  if (random.nextBool()) {
+    await letFeedTurnsPass(random.nextInt(_largestRunningTurns));
+  }
+  feed.subscription.resume();
+  await letFeedTurnsPass(random.nextInt(_largestRunningTurns));
+}
+
 void main() {
   test(
     'test_poll_while_listened_property_no_poll_starts_while_paused',
@@ -61,25 +98,14 @@ void main() {
       final Random random = seededRandom(_firstSeed);
 
       for (int i = 0; i < _sequenceIterations; i += 1) {
-        final RandomFeedPolls polls = _randomPolls(
-          random,
-          FeedPollKind.values,
-        );
-        final FeedPollTransport transport = FeedPollTransport(
-          answer: polls.answer,
-        );
-        final StreamSubscription<ChangeNotification> subscription = _watch(
-          transport,
-        ).listen(null, onError: ignoreFeedProblem);
+        final WatchedRandomFeed feed = watchRandomFeed(random);
 
-        final int stepCount = 1 + random.nextInt(_largestStepCount);
-        for (int step = 0; step < stepCount; step += 1) {
-          await letFeedTurnsPass(random.nextInt(_largestRunningTurns));
-          subscription.pause();
-          await _expectNoPollWhilePaused(transport, _pausedTurns);
-          subscription.resume();
-        }
-        await subscription.cancel();
+        await _repeatRandomSteps(
+          random,
+          feed,
+          step: _runThenPauseWithoutPolling,
+        );
+        await feed.subscription.cancel();
       }
     },
   );
@@ -90,25 +116,10 @@ void main() {
       final Random random = seededRandom(_firstSeed + 1);
 
       for (int i = 0; i < _sequenceIterations; i += 1) {
-        final RandomFeedPolls polls = _randomPolls(
-          random,
-          FeedPollKind.values,
-        );
-        final FeedPollTransport transport = FeedPollTransport(
-          answer: polls.answer,
-        );
-        final StreamSubscription<ChangeNotification> subscription = _watch(
-          transport,
-        ).listen(null, onError: ignoreFeedProblem);
+        final WatchedRandomFeed feed = watchRandomFeed(random);
 
-        final int stepCount = 1 + random.nextInt(_largestStepCount);
-        for (int step = 0; step < stepCount; step += 1) {
-          subscription.pause();
-          await letFeedTurnsPass(random.nextInt(_largestPausedTurns));
-          subscription.resume();
-          await _expectPollingAfterResume(transport);
-        }
-        await subscription.cancel();
+        await _repeatRandomSteps(random, feed, step: _pauseThenResumePolling);
+        await feed.subscription.cancel();
       }
     },
   );
@@ -119,26 +130,17 @@ void main() {
       final Random random = seededRandom(_firstSeed + 2);
 
       for (int i = 0; i < _sequenceIterations; i += 1) {
-        final RandomFeedPolls polls = _randomPolls(
-          random,
-          FeedPollKind.values,
-        );
-        final FeedPollTransport transport = FeedPollTransport(
-          answer: polls.answer,
-        );
-        final StreamSubscription<ChangeNotification> subscription = _watch(
-          transport,
-        ).listen(null, onError: ignoreFeedProblem);
-        subscription.pause();
+        final WatchedRandomFeed feed = watchRandomFeed(random);
+        feed.subscription.pause();
 
-        expect(transport.startedPolls, lessThanOrEqualTo(1));
+        expect(feed.transport.startedPolls, lessThanOrEqualTo(1));
         await _expectNoPollWhilePaused(
-          transport,
+          feed.transport,
           1 + random.nextInt(_largestPausedTurns),
         );
-        subscription.resume();
-        await _expectPollingAfterResume(transport);
-        await subscription.cancel();
+        feed.subscription.resume();
+        await _expectPollingAfterResume(feed.transport);
+        await feed.subscription.cancel();
       }
     },
   );
@@ -149,13 +151,16 @@ void main() {
       final Random random = seededRandom(_firstSeed + 3);
 
       for (int i = 0; i < _sequenceIterations; i += 1) {
-        final RandomFeedPolls polls = _randomPolls(random, _notifyingPolls);
+        final RandomFeedTransport built = buildRandomFeedTransport(
+          random,
+          _notifyingPolls,
+        );
+        final RandomFeedPolls polls = built.polls;
         final List<ChangeNotification> received = <ChangeNotification>[];
-        final StreamSubscription<ChangeNotification> subscription = _watch(
-          FeedPollTransport(answer: polls.answer),
-        ).listen(received.add);
+        final StreamSubscription<ChangeNotification> subscription =
+            watchFromRandomFeedStart(built.transport).listen(received.add);
 
-        final int stepCount = 1 + random.nextInt(_largestStepCount);
+        final int stepCount = _randomStepCount(random);
         for (int step = 0; step < stepCount; step += 1) {
           await letFeedTurnsPass(random.nextInt(_largestRunningTurns));
           subscription.pause();
@@ -182,16 +187,18 @@ void main() {
       final Random random = seededRandom(_firstSeed + 4);
 
       for (int i = 0; i < _sequenceIterations; i += 1) {
-        final RandomFeedPolls polls = _randomPolls(random, _failingPolls);
-        final FeedPollTransport transport = FeedPollTransport(
-          answer: polls.answer,
+        final RandomFeedTransport built = buildRandomFeedTransport(
+          random,
+          _failingPolls,
         );
+        final RandomFeedPolls polls = built.polls;
+        final FeedPollTransport transport = built.transport;
         final List<Object> problems = <Object>[];
-        final StreamSubscription<ChangeNotification> subscription = _watch(
-          transport,
-        ).listen(null, onError: problems.add);
+        final StreamSubscription<ChangeNotification> subscription =
+            watchFromRandomFeedStart(transport)
+                .listen(null, onError: problems.add);
 
-        final int stepCount = 1 + random.nextInt(_largestStepCount);
+        final int stepCount = _randomStepCount(random);
         for (int step = 0; step < stepCount; step += 1) {
           await letFeedTurnsPass(random.nextInt(_largestRunningTurns));
           subscription.pause();
@@ -212,30 +219,13 @@ void main() {
       final Random random = seededRandom(_firstSeed + 5);
 
       for (int i = 0; i < _sequenceIterations; i += 1) {
-        final RandomFeedPolls polls = _randomPolls(
-          random,
-          FeedPollKind.values,
-        );
-        final FeedPollTransport transport = FeedPollTransport(
-          answer: polls.answer,
-        );
-        final StreamSubscription<ChangeNotification> subscription = _watch(
-          transport,
-        ).listen(null, onError: ignoreFeedProblem);
+        final WatchedRandomFeed feed = watchRandomFeed(random);
 
-        final int stepCount = 1 + random.nextInt(_largestStepCount);
-        for (int step = 0; step < stepCount; step += 1) {
-          subscription.pause();
-          if (random.nextBool()) {
-            await letFeedTurnsPass(random.nextInt(_largestRunningTurns));
-          }
-          subscription.resume();
-          await letFeedTurnsPass(random.nextInt(_largestRunningTurns));
-        }
+        await _repeatRandomSteps(random, feed, step: _pauseBrieflyThenRun);
         await letFeedTurnsPass(_resumedTurns);
-        await subscription.cancel();
+        await feed.subscription.cancel();
 
-        expect(transport.largestPollsInFlight, 1);
+        expect(feed.transport.largestPollsInFlight, 1);
       }
     },
   );
@@ -246,29 +236,20 @@ void main() {
       final Random random = seededRandom(_firstSeed + 6);
 
       for (int i = 0; i < _sequenceIterations; i += 1) {
-        final RandomFeedPolls polls = _randomPolls(
-          random,
-          FeedPollKind.values,
-        );
-        final FeedPollTransport transport = FeedPollTransport(
-          answer: polls.answer,
-        );
-        final StreamSubscription<ChangeNotification> subscription = _watch(
-          transport,
-        ).listen(null, onError: ignoreFeedProblem);
+        final WatchedRandomFeed feed = watchRandomFeed(random);
         await letFeedTurnsPass(random.nextInt(_largestRunningTurns));
 
         final int pauseCount = 2 + random.nextInt(_largestNestedPauses);
         for (int pause = 0; pause < pauseCount; pause += 1) {
-          subscription.pause();
+          feed.subscription.pause();
         }
         for (int resume = 1; resume < pauseCount; resume += 1) {
-          subscription.resume();
-          await _expectNoPollWhilePaused(transport, _pausedTurns);
+          feed.subscription.resume();
+          await _expectNoPollWhilePaused(feed.transport, _pausedTurns);
         }
-        subscription.resume();
-        await _expectPollingAfterResume(transport);
-        await subscription.cancel();
+        feed.subscription.resume();
+        await _expectPollingAfterResume(feed.transport);
+        await feed.subscription.cancel();
       }
     },
   );

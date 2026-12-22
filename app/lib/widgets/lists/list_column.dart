@@ -2,6 +2,11 @@ import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/theme/app_spacing.dart';
 
+const int _standardColumnCount = 4;
+const int _actionColumnCount = 5;
+const double _firstColumnFlex = 2;
+const double _otherColumnFlex = 1;
+
 final class ListColumn {
   ListColumn.flexible({required this.label, required double flex})
     : tableWidth = FlexColumnWidth(flex),
@@ -24,36 +29,47 @@ final class ListColumn {
 }
 
 List<ListColumn> buildStandardColumns(List<String> labels) {
-  if (labels.length != 4) {
-    throw ArgumentError.value(labels, 'labels', 'Lists have four columns');
-  }
-
-  return <ListColumn>[
-    ListColumn.flexible(label: labels[0], flex: 2),
-    ListColumn.flexible(label: labels[1], flex: 1),
-    ListColumn.flexible(label: labels[2], flex: 1),
-    ListColumn.content(
-      label: labels[3],
-      minimumWidth: AppSizes.listEndColumnMinimumWidth,
-    ),
-  ];
+  return _buildColumnsEndingInContent(
+    labels: labels,
+    columnCount: _standardColumnCount,
+    countProblem: 'Lists have four columns',
+    endColumnMinimumWidth: AppSizes.listEndColumnMinimumWidth,
+  );
 }
 
 List<ListColumn> buildColumnsWithAction(List<String> labels) {
-  if (labels.length != 5) {
-    throw ArgumentError.value(labels, 'labels', 'Action lists have five');
+  return _buildColumnsEndingInContent(
+    labels: labels,
+    columnCount: _actionColumnCount,
+    countProblem: 'Action lists have five',
+    endColumnMinimumWidth: AppSizes.listActionColumnMinimumWidth,
+  );
+}
+
+List<ListColumn> _buildColumnsEndingInContent({
+  required List<String> labels,
+  required int columnCount,
+  required String countProblem,
+  required double endColumnMinimumWidth,
+}) {
+  if (labels.length != columnCount) {
+    throw ArgumentError.value(labels, 'labels', countProblem);
   }
 
-  return <ListColumn>[
-    ListColumn.flexible(label: labels[0], flex: 2),
-    ListColumn.flexible(label: labels[1], flex: 1),
-    ListColumn.flexible(label: labels[2], flex: 1),
-    ListColumn.flexible(label: labels[3], flex: 1),
+  final int endColumnIndex = columnCount - 1;
+  final List<ListColumn> columns = <ListColumn>[];
+  for (int i = 0; i < endColumnIndex; i += 1) {
+    final double flex = i == 0 ? _firstColumnFlex : _otherColumnFlex;
+    columns.add(ListColumn.flexible(label: labels[i], flex: flex));
+  }
+
+  columns.add(
     ListColumn.content(
-      label: labels[4],
-      minimumWidth: AppSizes.listActionColumnMinimumWidth,
+      label: labels[endColumnIndex],
+      minimumWidth: endColumnMinimumWidth,
     ),
-  ];
+  );
+  return columns;
 }
 
 final List<ListColumn> plainColumns = List<ListColumn>.unmodifiable(

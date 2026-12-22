@@ -24,6 +24,7 @@ pub struct FleetRunner {
     pub device_id: String,
     pub data: TempDir,
     pub home: TempDir,
+    pub labels: Vec<String>,
     pub pairing_replies: Vec<Value>,
     pub process: Option<RunnerProcess>,
 }
@@ -46,6 +47,7 @@ impl FleetRunner {
 pub struct PendingJoin {
     pub name: String,
     pub folders: MachineFolders,
+    pub labels: Vec<String>,
     pub process: RunnerProcess,
     pub session: Value,
     pub pairing_replies: Vec<Value>,

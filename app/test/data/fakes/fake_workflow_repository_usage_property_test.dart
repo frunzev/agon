@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -13,6 +12,7 @@ import '../../support/fake_task_work_links.dart';
 import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
 import 'support/notification_counter.dart';
+import 'support/picked_workflow_usages.dart';
 import 'support/task_inputs.dart';
 import 'support/workflow_usage_checks.dart';
 import 'support/workflow_usage_inputs.dart';
@@ -39,57 +39,88 @@ Future<void> _deleteWorkUsing(
 }
 
 FakeApprovalRepository _copyApprovals(Random random, WorkflowUsage usage) {
-  return FakeApprovalRepository(
-    approvals: usage.approvals,
-    clock: FixedClock(randomUtcMoment(random)),
-    currentDeviceId: const DeviceId('copy-device'),
+  return FakeApprovalRepository(approvals: usage.approvals);
+}
+
+Future<void> _checkRefusesUsedAndChangesNothing(
+  Random random,
+  WorkflowUsage usage,
+  Workflow refused,
+) async {
+  final NotificationCounter workflowNotifications = NotificationCounter();
+  final NotificationCounter approvalNotifications = NotificationCounter();
+  usage.workflowRepository.addListener(workflowNotifications.record);
+  usage.approvalRepository.addListener(approvalNotifications.record);
+
+  await expectLater(
+    usage.workflowRepository.deleteWorkflow(refused.id),
+    _throwsStillUsed(refused),
   );
+
+  expectWorkflowUsageUntouched(usage);
+  expect(workflowNotifications.count, 0);
+  expect(approvalNotifications.count, 0);
+}
+
+Future<void> _checkUnusedGoesWithItsApprovals(
+  Random random,
+  WorkflowUsage usage,
+  Workflow deleted,
+) async {
+  await usage.workflowRepository.deleteWorkflow(deleted.id);
+
+  expectOnlyWorkflowsRemoved(usage, <WorkflowId>{deleted.id});
+}
+
+Future<void> _checkFreedOnceItsWorkIsGone(
+  Random random,
+  WorkflowUsage usage,
+  Workflow freed,
+) async {
+  await _deleteWorkUsing(usage.taskRepository, freed.id);
+  await usage.workflowRepository.deleteWorkflow(freed.id);
+
+  expectOnlyWorkflowsRemoved(usage, <WorkflowId>{freed.id});
+}
+
+Future<void> _checkSeesWorkAddedAfterLinking(
+  Random random,
+  WorkflowUsage usage,
+  Workflow claimed,
+) async {
+  final Task template = buildWorkWithDoer(
+    random,
+    identifier: 'template',
+    doer: WorkflowDoer(claimed.id),
+    schedule: null,
+  );
+
+  await usage.taskRepository.createTask(template.toDraft());
+
+  await expectLater(
+    usage.workflowRepository.deleteWorkflow(claimed.id),
+    _throwsStillUsed(claimed),
+  );
+  expectWorkflowUsageUntouched(usage);
 }
 
 void main() {
   test('test_delete_workflow_property_refuses_used_and_changes_'
       'nothing', () async {
-    final Random random = seededRandom(95101);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final WorkflowUsage usage = seedLinkedWorkflowUsage(random);
-      final List<Workflow> used = listWorkflowsUsedByWork(usage);
-      if (used.isEmpty) {
-        continue;
-      }
-      final Workflow refused = pickOne(random, used);
-      final NotificationCounter workflowNotifications = NotificationCounter();
-      final NotificationCounter approvalNotifications = NotificationCounter();
-      usage.workflowRepository.addListener(workflowNotifications.record);
-      usage.approvalRepository.addListener(approvalNotifications.record);
-
-      await expectLater(
-        usage.workflowRepository.deleteWorkflow(refused.id),
-        _throwsStillUsed(refused),
-      );
-
-      expectWorkflowUsageUntouched(usage);
-      expect(workflowNotifications.count, 0);
-      expect(approvalNotifications.count, 0);
-    }
+    await checkEachPickedLinkedWorkflow(
+      seed: 95101,
+      select: listWorkflowsUsedByWork,
+      check: _checkRefusesUsedAndChangesNothing,
+    );
   });
 
   test('test_delete_workflow_property_unused_goes_with_change_and_'
       'signing_approvals', () async {
-    final Random random = seededRandom(95102);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final WorkflowUsage usage = seedLinkedWorkflowUsage(random);
-      final List<Workflow> free = listWorkflowsFreeOfWork(usage);
-      if (free.isEmpty) {
-        continue;
-      }
-      final Workflow deleted = pickOne(random, free);
-
-      await usage.workflowRepository.deleteWorkflow(deleted.id);
-
-      expectOnlyWorkflowsRemoved(usage, <WorkflowId>{deleted.id});
-    }
+    await checkEachPickedLinkedWorkflow(
+      seed: 95102,
+      select: listWorkflowsFreeOfWork,
+      check: _checkUnusedGoesWithItsApprovals,
+    );
   });
 
   test('test_delete_workflow_property_unlinked_deletes_used_ones', () async {
@@ -115,21 +146,11 @@ void main() {
   });
 
   test('test_delete_workflow_property_freed_once_its_work_is_gone', () async {
-    final Random random = seededRandom(95104);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final WorkflowUsage usage = seedLinkedWorkflowUsage(random);
-      final List<Workflow> used = listWorkflowsUsedByWork(usage);
-      if (used.isEmpty) {
-        continue;
-      }
-      final Workflow freed = pickOne(random, used);
-
-      await _deleteWorkUsing(usage.taskRepository, freed.id);
-      await usage.workflowRepository.deleteWorkflow(freed.id);
-
-      expectOnlyWorkflowsRemoved(usage, <WorkflowId>{freed.id});
-    }
+    await checkEachPickedLinkedWorkflow(
+      seed: 95104,
+      select: listWorkflowsUsedByWork,
+      check: _checkFreedOnceItsWorkIsGone,
+    );
   });
 
   test('test_link_work_property_changes_nothing_by_itself', () {
@@ -184,30 +205,11 @@ void main() {
   });
 
   test('test_link_work_property_sees_work_added_after_linking', () async {
-    final Random random = seededRandom(95107);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final WorkflowUsage usage = seedLinkedWorkflowUsage(random);
-      final List<Workflow> free = listWorkflowsFreeOfWork(usage);
-      if (free.isEmpty) {
-        continue;
-      }
-      final Workflow claimed = pickOne(random, free);
-      final Task template = buildWorkWithDoer(
-        random,
-        identifier: 'template',
-        doer: WorkflowDoer(claimed.id),
-        schedule: null,
-      );
-
-      await usage.taskRepository.createTask(template.toDraft());
-
-      await expectLater(
-        usage.workflowRepository.deleteWorkflow(claimed.id),
-        _throwsStillUsed(claimed),
-      );
-      expectWorkflowUsageUntouched(usage);
-    }
+    await checkEachPickedLinkedWorkflow(
+      seed: 95107,
+      select: listWorkflowsFreeOfWork,
+      check: _checkSeesWorkAddedAfterLinking,
+    );
   });
 
   test('test_is_in_use_property_refusal_matches_task_work', () async {

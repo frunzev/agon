@@ -8,6 +8,8 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/random_progress_runs.dart';
+import 'support/run_step_pairs.dart';
 
 const int _mostSteps = 7;
 
@@ -24,12 +26,6 @@ const List<StepStatus> _activeRunStepStatuses = <StepStatus>[
   StepStatus.waitingForPerson,
   StepStatus.done,
   StepStatus.skipped,
-];
-
-const List<RunStatus> _activeRunStatuses = <RunStatus>[
-  RunStatus.queued,
-  RunStatus.running,
-  RunStatus.waitingForApproval,
 ];
 
 DateTime? _randomOptionalMoment(Random random) {
@@ -60,25 +56,16 @@ Run _randomActiveRun(Random random) {
       _randomStep(random, index),
   ];
   return galleryFailedRun.withProgress(
-    nextStatus: pickOne(random, _activeRunStatuses),
+    nextStatus: pickOne(random, activeRunStatuses),
     nextSteps: steps,
     nextFinishedAt: null,
   );
 }
 
-List<Object?> _describeStep(RunStep step) {
-  return <Object?>[
-    step.name,
-    step.agentId,
-    step.runner,
-    step.status,
-    step.startedAt,
-    step.finishedAt,
-    step.result,
-    step.outcome,
-    step.loopSource,
-    step.earlierRounds.length,
-  ];
+RunChange _cancelRandomActiveRun(Random random) {
+  final Run run = _randomActiveRun(random);
+  final Run cancelled = buildCancelledRun(run, randomUtcMoment(random));
+  return (before: run, after: cancelled);
 }
 
 void main() {
@@ -117,55 +104,43 @@ void main() {
   });
 
   test('test_build_cancelled_run_property_keeps_finished_steps', () {
-    final Random random = seededRandom(7343);
+    final List<StepPair> pairs = collectRandomStepPairs(
+      7343,
+      _cancelRandomActiveRun,
+    );
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Run run = _randomActiveRun(random);
-      final Run cancelled = buildCancelledRun(run, randomUtcMoment(random));
-
-      for (int index = 0; index < run.steps.length; index += 1) {
-        final RunStep before = run.steps[index];
-        if (_finishedStepStatuses.contains(before.status)) {
-          final RunStep after = cancelled.steps[index];
-          expect(_describeStep(after), _describeStep(before));
-        }
+    for (final StepPair pair in pairs) {
+      if (_finishedStepStatuses.contains(pair.before.status)) {
+        expect(describeStep(pair.after), describeStep(pair.before));
       }
     }
   });
 
   test('test_skip_step_property_keeps_what_the_step_did', () {
-    final Random random = seededRandom(7344);
+    final List<StepPair> pairs = collectRandomStepPairs(
+      7344,
+      _cancelRandomActiveRun,
+    );
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Run run = _randomActiveRun(random);
-      final Run cancelled = buildCancelledRun(run, randomUtcMoment(random));
-
-      for (int index = 0; index < run.steps.length; index += 1) {
-        final RunStep before = run.steps[index];
-        final RunStep after = cancelled.steps[index];
-        expect(after.runner, before.runner);
-        expect(after.startedAt, before.startedAt);
-        expect(after.result, before.result);
-        expect(after.outcome, before.outcome);
-      }
+    for (final StepPair pair in pairs) {
+      expect(pair.after.runner, pair.before.runner);
+      expect(pair.after.startedAt, pair.before.startedAt);
+      expect(pair.after.result, pair.before.result);
+      expect(pair.after.outcome, pair.before.outcome);
     }
   });
 
   test('test_skip_step_property_keeps_the_step_identity', () {
-    final Random random = seededRandom(7345);
+    final List<StepPair> pairs = collectRandomStepPairs(
+      7345,
+      _cancelRandomActiveRun,
+    );
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Run run = _randomActiveRun(random);
-      final Run cancelled = buildCancelledRun(run, randomUtcMoment(random));
-
-      for (int index = 0; index < run.steps.length; index += 1) {
-        final RunStep before = run.steps[index];
-        final RunStep after = cancelled.steps[index];
-        expect(after.name, before.name);
-        expect(after.agentId, before.agentId);
-        expect(after.loopSource, before.loopSource);
-        expect(after.earlierRounds, before.earlierRounds);
-      }
+    for (final StepPair pair in pairs) {
+      expect(pair.after.name, pair.before.name);
+      expect(pair.after.agentId, pair.before.agentId);
+      expect(pair.after.loopSource, pair.before.loopSource);
+      expect(pair.after.earlierRounds, pair.before.earlierRounds);
     }
   });
 

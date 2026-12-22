@@ -10,7 +10,6 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
-final RegExp sha256HexPattern = RegExp(r'^[0-9a-f]{64}$');
 final RegExp deviceIdentifierPattern = RegExp(r'^[0-9a-f]{32}$');
 
 final List<Task> galleryWork = List<Task>.unmodifiable(<Task>[

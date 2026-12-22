@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -15,6 +14,7 @@ import 'package:agent_orchestration/shell/app_section.dart';
 import '../support/app_harness.dart';
 import '../support/form_finders.dart';
 import '../support/random_inputs.dart';
+import 'support/library_item_pages.dart';
 
 const RuleId _styleGuideRuleId = RuleId('rule-follow-app-style-guide');
 const RuleId _disabledRuleId = RuleId('rule-ask-before-adding-dependency');
@@ -42,16 +42,13 @@ const List<String> _galleryDetailTexts = <String>[
 Future<AppNavigation> _openRuleDetail(
   WidgetTester tester,
   AppDependencies dependencies,
-) async {
-  final AppNavigation navigation = await pumpApp(
+) {
+  return openRouteOverDesktopSection(
     tester,
-    size: desktopSize,
-    route: const SectionRoute(AppSection.rules),
     dependencies: dependencies,
+    section: AppSection.rules,
+    route: _styleGuideRoute,
   );
-  navigation.openRoute(_styleGuideRoute);
-  await pumpFrames(tester);
-  return navigation;
 }
 
 void main() {
@@ -88,18 +85,16 @@ void main() {
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(9721);
-    final AppDependencies dependencies = buildGalleryDependencies();
-    final AppNavigation navigation = await pumpApp(
+    final GalleryDesktopSection page = await openGalleryDesktopSection(
       tester,
-      size: desktopSize,
-      route: const SectionRoute(AppSection.rules),
-      dependencies: dependencies,
+      AppSection.rules,
     );
+    final AppNavigation navigation = page.navigation;
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final Rule rule = pickOne(
         random,
-        dependencies.ruleRepository.listRules(),
+        page.dependencies.ruleRepository.listRules(),
       );
       await tapVisible(tester, find.text(rule.title));
       await pumpFrames(tester);
@@ -173,13 +168,12 @@ void main() {
       dependencies,
     );
 
-    await tapVisible(tester, find.text('Delete'));
-    await pumpFrames(tester);
-    expect(find.text(_deleteQuestion), findsOne);
-    expect(find.text(_deleteExplanation), findsOne);
-    expect(find.text("This can't be undone."), findsOne);
-    await tapVisible(tester, find.text('Keep rule'));
-    await pumpFrames(tester);
+    await keepAfterDeletionQuestion(
+      tester,
+      question: _deleteQuestion,
+      explanation: _deleteExplanation,
+      keepLabel: 'Keep rule',
+    );
 
     expect(find.text(_deleteQuestion), findsNothing);
     expect(navigation.currentRoute, _styleGuideRoute);
@@ -195,10 +189,7 @@ void main() {
       dependencies,
     );
 
-    await tapVisible(tester, find.text('Delete'));
-    await pumpFrames(tester);
-    await tapVisible(tester, find.text('Delete rule'));
-    await pumpFrames(tester);
+    await confirmShownDeletion(tester, confirmLabel: 'Delete rule');
 
     expect(navigation.currentRoute, const SectionRoute(AppSection.rules));
     expect(dependencies.ruleRepository.listRules().length, 3);
@@ -209,19 +200,13 @@ void main() {
     WidgetTester tester,
   ) async {
     final AppDependencies dependencies = buildGalleryDependencies();
-    final AppNavigation navigation = await pumpApp(
+    final AppNavigation navigation = await openRouteOverRunnerPage(
       tester,
-      size: desktopSize,
-      route: const RunnerDetailRoute(GalleryDeviceIds.gpuBox),
       dependencies: dependencies,
+      route: _styleGuideRoute,
     );
-    navigation.replaceRoute(_styleGuideRoute);
-    await pumpFrames(tester);
 
-    await tapVisible(tester, find.text('Delete'));
-    await pumpFrames(tester);
-    await tapVisible(tester, find.text('Delete rule'));
-    await pumpFrames(tester);
+    await confirmShownDeletion(tester, confirmLabel: 'Delete rule');
 
     expect(tester.takeException(), isNull);
     expect(navigation.currentRoute, const SectionRoute(AppSection.rules));

@@ -51,15 +51,22 @@ List<AppRoute> _buildStackBelowForm(Random random) {
   return stack;
 }
 
-AppNavigation _openFormAbove({
-  required List<AppRoute> stackBelow,
-  required AppRoute? newPage,
-  required Random random,
-}) {
+typedef _StackBelowForm = ({List<AppRoute> stackBelow, AppRoute? newPage});
+
+_StackBelowForm _randomStackBelowForm(Random random) {
+  final List<AppRoute> stackBelow = _buildStackBelowForm(random);
+  final AppRoute? newPage = random.nextBool()
+      ? pickOne(random, _newPages)
+      : null;
+  return (stackBelow: stackBelow, newPage: newPage);
+}
+
+AppNavigation _openFormAbove(_StackBelowForm below, Random random) {
   final AppNavigation navigation = AppNavigation(
-    initialRoute: stackBelow.first,
+    initialRoute: below.stackBelow.first,
   );
-  stackBelow.skip(1).forEach(navigation.openRoute);
+  below.stackBelow.skip(1).forEach(navigation.openRoute);
+  final AppRoute? newPage = below.newPage;
   if (newPage != null) {
     navigation.openRoute(newPage);
   }
@@ -72,19 +79,12 @@ void main() {
     final Random random = seededRandom(3201);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<AppRoute> stackBelow = _buildStackBelowForm(random);
-      final AppRoute? newPage = random.nextBool()
-          ? pickOne(random, _newPages)
-          : null;
-      final AppNavigation navigation = _openFormAbove(
-        stackBelow: stackBelow,
-        newPage: newPage,
-        random: random,
-      );
+      final _StackBelowForm below = _randomStackBelowForm(random);
+      final AppNavigation navigation = _openFormAbove(below, random);
 
       navigation.closeSavedForm(savedForm: navigation.currentRoute);
 
-      expect(navigation.routes, stackBelow, reason: '$newPage');
+      expect(navigation.routes, below.stackBelow, reason: '${below.newPage}');
     }
   });
 
@@ -92,19 +92,12 @@ void main() {
     final Random random = seededRandom(3202);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<AppRoute> stackBelow = _buildStackBelowForm(random);
-      final AppRoute? newPage = random.nextBool()
-          ? pickOne(random, _newPages)
-          : null;
+      final _StackBelowForm below = _randomStackBelowForm(random);
       final AppRoute destination = pickOne(
         random,
         _listPagesBelowForms(random),
       );
-      final AppNavigation navigation = _openFormAbove(
-        stackBelow: stackBelow,
-        newPage: newPage,
-        random: random,
-      );
+      final AppNavigation navigation = _openFormAbove(below, random);
 
       navigation.replaceSavedForm(
         savedForm: navigation.currentRoute,
@@ -112,9 +105,9 @@ void main() {
       );
 
       expect(navigation.routes, <AppRoute>[
-        ...stackBelow,
+        ...below.stackBelow,
         destination,
-      ], reason: '$newPage');
+      ], reason: '${below.newPage}');
     }
   });
 }

@@ -18,6 +18,7 @@ import '../support/form_finders.dart';
 import '../support/random_inputs.dart';
 import '../support/runner_memberships.dart';
 import '../support/sample_runners.dart';
+import '../support/scripted_agent_login_repository.dart';
 
 const DeviceId _thisDeviceId = GalleryDeviceIds.airLaptop;
 
@@ -30,13 +31,13 @@ AgentLoginStatus _randomStatus(Random random) {
   );
 }
 
-Future<FakeAgentLoginRepository> _openRunnerPage(
+Future<ScriptedAgentLoginRepository> _openRunnerPage(
   WidgetTester tester, {
   required DeviceId runnerId,
   required AgentPlace place,
   required AgentLoginStatus status,
 }) async {
-  final FakeAgentLoginRepository logins = FakeAgentLoginRepository(
+  final ScriptedAgentLoginRepository logins = ScriptedAgentLoginRepository(
     status: status,
   );
   await tester.pumpWidget(const SizedBox.shrink());
@@ -160,7 +161,7 @@ void main() {
   ) async {
     final Random random = seededRandom(9404);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FakeAgentLoginRepository logins = await _openRunnerPage(
+      final ScriptedAgentLoginRepository logins = await _openRunnerPage(
         tester,
         runnerId: _thisDeviceId,
         place: AgentPlace.container,
@@ -175,7 +176,7 @@ void main() {
 
       await _tapLabel(tester, connectClaudeCodeLabel);
       expect(find.textContaining('claude setup-token'), findsOneWidget);
-      logins.endTerminal(problem: null);
+      await logins.finishLogin();
       await pumpFrames(tester);
 
       expect(find.textContaining('claude setup-token'), findsNothing);
@@ -190,7 +191,7 @@ void main() {
     final Random random = seededRandom(9405);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final String problem = 'stopped ${random.nextInt(1000)}';
-      final FakeAgentLoginRepository logins = await _openRunnerPage(
+      final ScriptedAgentLoginRepository logins = await _openRunnerPage(
         tester,
         runnerId: _thisDeviceId,
         place: AgentPlace.container,
@@ -201,7 +202,7 @@ void main() {
       );
 
       await _tapLabel(tester, connectClaudeCodeLabel);
-      logins.endTerminal(problem: problem);
+      await logins.failLogin(problem);
       await pumpFrames(tester);
 
       expect(find.textContaining(problem), findsOneWidget);

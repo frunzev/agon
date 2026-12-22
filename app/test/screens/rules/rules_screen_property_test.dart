@@ -11,6 +11,7 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/widgets/forms/switch_field.dart';
 
 import '../../support/random_inputs.dart';
+import '../support/kept_scoped_library_wiring.dart';
 import 'rules_screen_page.dart';
 
 const String _emptyTitle = 'No rules yet';
@@ -50,12 +51,11 @@ void main() {
       );
 
       expect(screen.ruleRepository, same(dependencies.ruleRepository));
-      expect(
-        screen.workspaceRepository,
-        same(dependencies.workspaceRepository),
+      expectScopedLibraryWiringKept(
+        screen,
+        dependencies: dependencies,
+        navigation: navigation,
       );
-      expect(screen.projectRepository, same(dependencies.projectRepository));
-      expect(screen.navigation, same(navigation));
     }
   });
 

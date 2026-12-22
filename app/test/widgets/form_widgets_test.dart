@@ -7,7 +7,6 @@ import 'package:agent_orchestration/widgets/forms/check_field.dart';
 import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 import 'package:agent_orchestration/widgets/forms/select_entry.dart';
 import 'package:agent_orchestration/widgets/forms/select_field.dart';
-import 'package:agent_orchestration/widgets/forms/switch_field.dart';
 import 'package:agent_orchestration/widgets/forms/tag_input_field.dart';
 import 'package:agent_orchestration/widgets/forms/tag_suggestions.dart';
 
@@ -49,11 +48,6 @@ Widget buildRandomForm(Random random) {
             value: random.nextBool(),
             onChanged: (bool _) {},
           ),
-          SwitchField(
-            label: randomText(random),
-            value: random.nextBool(),
-            onChanged: (bool _) {},
-          ),
         ],
       ),
     ],
@@ -69,28 +63,6 @@ void main() {
       seed: 2301,
       buildChild: buildRandomForm,
     );
-  });
-
-  testWidgets('test_switch_field_property_tap_reports_the_opposite', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(2302);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final bool value = random.nextBool();
-      bool? reported;
-      await pumpScrollableAtWidth(
-        tester,
-        width: phoneWidth,
-        child: SwitchField(
-          label: 'Ask for approval',
-          value: value,
-          onChanged: (bool next) => reported = next,
-        ),
-      );
-      await tester.tap(find.text('Ask for approval'));
-      expect(reported, !value);
-    }
   });
 
   testWidgets('test_check_field_property_tap_reports_the_opposite', (

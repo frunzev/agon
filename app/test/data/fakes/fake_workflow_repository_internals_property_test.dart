@@ -9,6 +9,7 @@ import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/rules/workflow_problems.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/held_workflows.dart';
 import 'support/workflow_inputs.dart';
 
 Workflow _withId(Workflow workflow, String identifier) {
@@ -35,14 +36,12 @@ void main() {
     final Random random = seededRandom(68401);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Workflow> seeded = randomSeededWorkflows(random);
+      final HeldWorkflows held = holdRandomSeededWorkflows(random);
 
-      final FakeWorkflowRepository repository = buildWorkflowRepository(
-        workflows: seeded,
-        changes: const <WorkflowChange>[],
+      expect(
+        held.repository.listWorkflows(),
+        hasLength(held.workflows.length),
       );
-
-      expect(repository.listWorkflows(), hasLength(seeded.length));
     }
   });
 
@@ -94,16 +93,16 @@ void main() {
     final Random random = seededRandom(68404);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Workflow> seeded = randomSeededWorkflows(random);
-      final List<WorkflowChange> changes = randomChangesFor(random, seeded);
+      final SeededWorkflows? seeded = seedRandomWorkflows(random);
+      if (seeded == null) {
+        continue;
+      }
 
-      final FakeWorkflowRepository repository = buildWorkflowRepository(
-        workflows: seeded,
-        changes: changes,
-      );
-
-      for (final WorkflowChange change in changes) {
-        expect(repository.findPendingChange(change.workflowId), same(change));
+      for (final WorkflowChange change in seeded.changes) {
+        expect(
+          seeded.repository.findPendingChange(change.workflowId),
+          same(change),
+        );
       }
     }
   });
@@ -209,21 +208,13 @@ void main() {
     final Random random = seededRandom(68409);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow valid = randomValidWorkflow(
-        random,
-        index: i,
-        signature: null,
-      );
-      final FakeWorkflowRepository repository = buildWorkflowRepository(
-        workflows: <Workflow>[valid],
-        changes: const <WorkflowChange>[],
-      );
+      final HeldWorkflow held = holdRandomUnsignedWorkflow(random, i);
 
-      await repository.saveWorkflow(valid);
-      await repository.signWorkflow(valid.id);
-      await repository.createWorkflow(valid);
+      await held.repository.saveWorkflow(held.workflow);
+      await held.repository.signWorkflow(held.workflow.id);
+      await held.repository.createWorkflow(held.workflow);
 
-      expect(repository.listWorkflows(), hasLength(2));
+      expect(held.repository.listWorkflows(), hasLength(2));
     }
   });
 }

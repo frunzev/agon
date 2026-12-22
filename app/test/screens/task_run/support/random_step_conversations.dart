@@ -94,7 +94,6 @@ ConversationScene randomConversationScene(Random random) {
     startedBy: timedRun.startedBy,
     startedAt: timedRun.startedAt,
     finishedAt: null,
-    loopRounds: const <LoopRounds>[],
     notes: const <RunNote>[],
   );
   return (run: run, messages: messages);

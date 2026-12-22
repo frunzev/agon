@@ -3,28 +3,23 @@ use std::future::IntoFuture;
 use std::net::TcpListener as StandardTcpListener;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::thread::{self, JoinHandle};
-use std::time::Duration;
 
-use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::extract::{Request, State};
 use axum::middleware::{Next, from_fn_with_state};
 use axum::response::Response;
-use orchestration_server::{
-    Clock, STANDARD_SERVER_TIMINGS, Server, ServerSettings, SystemClock,
-    build_router,
-};
+use orchestration_server::{SystemClock, build_router};
 use tempfile::TempDir;
-use tokio::sync::oneshot;
 
-use super::test_device::describe;
+use super::error_description::describe;
+use super::server_opening::{open_server, read_setup_code_in};
+use super::thread_serving::{
+    ADDRESS_SCHEME, ServingThread, bind_listener, bind_on_loopback,
+    spawn_serving_thread,
+};
 
-const LOOPBACK_ADDRESS: &str = "127.0.0.1:0";
-const ADDRESS_SCHEME: &str = "http://";
 const REQUEST_BODY_LIMIT: usize = 16 * 1024 * 1024;
-const LONG_POLL_TIMEOUT: Duration = Duration::from_millis(50);
-const SETUP_CODE_FILE_NAME: &str = "setup-code";
+const SERVER_NAME: &str = "test server";
 
 #[derive(Clone, Debug)]
 pub struct RecordedRequest {
@@ -37,12 +32,6 @@ pub struct RecordedRequest {
 type Recording = Arc<Mutex<Vec<RecordedRequest>>>;
 
 #[derive(Debug)]
-struct ServingThread {
-    shutdown: oneshot::Sender<()>,
-    thread: JoinHandle<()>,
-}
-
-#[derive(Debug)]
 pub struct TestServer {
     pub address: String,
     recording: Recording,
@@ -52,19 +41,17 @@ pub struct TestServer {
 
 impl TestServer {
     pub fn start() -> Result<Self, String> {
-        let listener = bind_listener(LOOPBACK_ADDRESS)?;
-        let local_address = listener.local_addr().map_err(describe)?;
-        let address = format!("{ADDRESS_SCHEME}{local_address}");
+        let bound = bind_on_loopback()?;
         let data_directory = TempDir::new().map_err(describe)?;
         let recording = Recording::default();
         let serving = TestServer::serve(
-            listener,
-            &address,
+            bound.listener,
+            &bound.address,
             data_directory.path(),
             &recording,
         )?;
         Ok(Self {
-            address,
+            address: bound.address,
             recording,
             data_directory,
             serving: Mutex::new(Some(serving)),
@@ -107,26 +94,20 @@ impl TestServer {
     }
 
     fn serve(
-        listener: StandardTcpListener,
+        standard_listener: StandardTcpListener,
         address: &str,
         data_directory: &Path,
         recording: &Recording,
     ) -> Result<ServingThread, String> {
-        let settings = ServerSettings {
-            data_directory: data_directory.to_path_buf(),
-            public_address: address.to_owned(),
-            long_poll_timeout: LONG_POLL_TIMEOUT,
-            timings: STANDARD_SERVER_TIMINGS,
-        };
-        let clock: Arc<dyn Clock> = Arc::new(SystemClock);
-        let server = Server::open(settings, clock).map_err(describe)?;
+        let clock = Arc::new(SystemClock);
+        let server = open_server(address, data_directory, clock)?;
         let router = build_router(Arc::new(server))
             .layer(from_fn_with_state(Arc::clone(recording), record_request));
-        let (shutdown, shutdown_signal) = oneshot::channel();
-        let thread = thread::spawn(move || {
-            serve_until_stopped(listener, router, shutdown_signal);
-        });
-        Ok(ServingThread { shutdown, thread })
+        Ok(spawn_serving_thread(
+            standard_listener,
+            |listener| axum::serve(listener, router).into_future(),
+            SERVER_NAME,
+        ))
     }
 
     fn lock_serving(&self) -> MutexGuard<'_, Option<ServingThread>> {
@@ -138,11 +119,7 @@ impl TestServer {
     }
 
     pub fn read_setup_code(&self) -> Result<String, String> {
-        let setup_code_path =
-            self.data_directory.path().join(SETUP_CODE_FILE_NAME);
-        let setup_code =
-            fs::read_to_string(setup_code_path).map_err(describe)?;
-        Ok(setup_code.trim().to_owned())
+        read_setup_code_in(self.data_directory.path())
     }
 
     pub fn read_stored_state(&self) -> Result<String, String> {
@@ -164,40 +141,6 @@ fn lock_recording(
     recording: &Recording,
 ) -> MutexGuard<'_, Vec<RecordedRequest>> {
     recording.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
-fn bind_listener(listen_address: &str) -> Result<StandardTcpListener, String> {
-    let listener =
-        StandardTcpListener::bind(listen_address).map_err(describe)?;
-    listener.set_nonblocking(true).map_err(describe)?;
-    Ok(listener)
-}
-
-fn serve_until_stopped(
-    listener: StandardTcpListener,
-    router: Router,
-    shutdown_signal: oneshot::Receiver<()>,
-) {
-    let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-    else {
-        return;
-    };
-    runtime.block_on(async move {
-        let Ok(listener) = tokio::net::TcpListener::from_std(listener) else {
-            return;
-        };
-        let serving = axum::serve(listener, router).into_future();
-        tokio::select! {
-            served = serving => {
-                if let Err(error) = served {
-                    eprintln!("the test server stopped: {error}");
-                }
-            }
-            Ok(()) = shutdown_signal => {}
-        }
-    });
 }
 
 async fn record_request(

@@ -88,8 +88,12 @@ fn run_flood() -> Result<Flood, String> {
         .block_on(flood_a_paused_watcher(side, run_id, texts))
 }
 
-fn flood() -> Result<&'static Flood, TestCaseError> {
-    FLOOD.as_ref().map_err(fail)
+fn read_flood_at(
+    position: Index,
+) -> Result<(&'static Flood, usize), TestCaseError> {
+    let flood = FLOOD.as_ref().map_err(fail)?;
+    let index = position.index(flood.texts.len());
+    Ok((flood, index))
 }
 
 proptest! {
@@ -99,8 +103,7 @@ proptest! {
     fn test_forward_live_updates_property_a_paused_watcher_misses_nothing(
         position in any::<Index>(),
     ) {
-        let flood = flood()?;
-        let index = position.index(flood.texts.len());
+        let (flood, index) = read_flood_at(position)?;
 
         prop_assert_eq!(flood.paused_heard.len(), flood.texts.len());
         let heard = flood.paused_heard.get(index);
@@ -111,8 +114,7 @@ proptest! {
     fn test_forward_live_updates_property_paused_and_reading_hear_alike(
         position in any::<Index>(),
     ) {
-        let flood = flood()?;
-        let index = position.index(flood.texts.len());
+        let (flood, index) = read_flood_at(position)?;
 
         prop_assert_eq!(flood.paused_heard.len(), flood.reader_heard.len());
         let heard = flood.paused_heard.get(index);
@@ -123,8 +125,7 @@ proptest! {
     fn test_forward_live_updates_property_a_paused_watcher_hears_each_once(
         position in any::<Index>(),
     ) {
-        let flood = flood()?;
-        let index = position.index(flood.texts.len());
+        let (flood, index) = read_flood_at(position)?;
         let expected = &flood.texts[index];
 
         let mut hearing_count = 0;

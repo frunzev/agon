@@ -7,10 +7,10 @@ import 'package:agent_orchestration/bridge/codecs/account_values.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 
 import '../../support/random_inputs.dart';
-import '../support/node_json_primitives.dart';
 import '../support/random_account_json.dart';
 import '../support/random_wire_numbers.dart';
 import '../support/wire_json_edits.dart';
+import 'support/endpoint_key_length_checks.dart';
 
 const String _endpointKeyField = 'endpoint_public_key';
 const int _smallestByte = 0;
@@ -104,22 +104,10 @@ void main() {
 
   test('test_decode_endpoint_public_key_property_'
       'rejects_every_length_but_32_including_one_off', () {
-    final Random random = seededRandom(91411);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final int length = _randomWrongKeyLength(random);
-      final JsonObject brokenJson = replaceWireField(
-        randomPeerAddressJson(random),
-        _endpointKeyField,
-        randomBytesOfLength(random, length),
-      );
-
-      expect(
-        () => PeerAddress.fromJson(brokenJson),
-        throwsFormatException,
-        reason: 'a key of $length bytes',
-      );
-    }
+    expectWrongEndpointKeyLengthsRejected(
+      seed: 91411,
+      randomWrongLength: _randomWrongKeyLength,
+    );
   });
 
   test('test_decode_endpoint_public_key_property_'

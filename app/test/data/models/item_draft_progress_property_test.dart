@@ -1,12 +1,9 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/bridge/codecs/item_draft_values.dart'
-    as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../bridge/support/list_copy_properties.dart';
@@ -184,15 +181,6 @@ void main() {
       construct: (ModelFieldValues fieldValues) =>
           DraftFinished(fieldValues[0]! as ItemDraft),
       readFieldValues: (DraftFinished finished) => <Object?>[finished.draft],
-    ),
-  );
-
-  testNodeEnumMappingProperties(
-    const NodeEnumMapping<node.DraftKind, DraftKind>(
-      testNamePrefix: 'test_draft_kind_values_property',
-      choices: node.DraftKind.values,
-      nodeChoices: DraftKind.values,
-      mapFromNode: mapDraftKindToNode,
     ),
   );
 }

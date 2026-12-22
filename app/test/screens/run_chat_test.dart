@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_chat.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/gallery/gallery_run_logs.dart';
@@ -22,6 +21,8 @@ import 'package:agent_orchestration/widgets/route_line.dart';
 import 'package:agent_orchestration/widgets/route_line_painter.dart';
 
 import '../support/app_harness.dart';
+import '../support/approval_lookup.dart';
+import '../support/gallery_conversations.dart';
 import '../support/person_step_dependencies.dart';
 
 const TaskRunRoute _runRoute = TaskRunRoute(GalleryRunIds.release42);

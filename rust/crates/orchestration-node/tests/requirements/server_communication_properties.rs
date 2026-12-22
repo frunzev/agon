@@ -2,8 +2,9 @@ use proptest::prelude::*;
 
 use crate::communication_properties::{
     MACHINE_PATTERN, NETWORK_PATTERN, PROPERTY_CASES, SECRET_TEXT_PATTERN,
-    TITLE_PATTERN, distinct_values, run_varied_server_scenario,
+    TITLE_PATTERN, run_varied_server_scenario,
 };
+use crate::scenario_variation::distinct_values;
 
 const ADDRESS_PATTERN: &str = "http://[a-z]{3,10}\\.example\\.(com|org|net)";
 const OLDEST_ALLOWED_MINUTES: u32 = 5;

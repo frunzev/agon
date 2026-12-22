@@ -6,28 +6,21 @@ use orchestration_core::workflow::{StepKind, Workflow};
 use proptest::prelude::*;
 
 use crate::branching_fixtures::{
-    BranchingRun, answer_step, branching_workflow, claim_and_finish,
-    claim_step, find_step, read_run, start_branching_run,
+    BranchingRun, answer_step, claim_and_finish, claim_step, find_step,
+    read_run, start_branching_run,
 };
 use crate::fixtures::SEALED_DETAILS;
+use crate::review_loop_workflow::review_loop_workflow;
 use crate::test_client::{TestServer, block_on};
 
 const RUNNER_SLOTS: u32 = 2;
 const PERSON_STEPS_PATH: &str = "/person-steps";
 
+const APPROVE_STEP: (&str, StepKind) = ("approve", StepKind::Person);
+const APPROVAL_ROUND_LIMIT: u32 = 1;
+
 fn approval_workflow() -> Workflow {
-    branching_workflow(
-        &[
-            ("draft", StepKind::Agent),
-            ("approve", StepKind::Person),
-            ("ship", StepKind::Agent),
-        ],
-        &[
-            (0, 1, None, None),
-            (1, 2, Some("approved"), None),
-            (1, 0, Some("changes"), Some(1)),
-        ],
-    )
+    review_loop_workflow(APPROVE_STEP, APPROVAL_ROUND_LIMIT)
 }
 
 async fn reach_the_question(test: &TestServer) -> BranchingRun {

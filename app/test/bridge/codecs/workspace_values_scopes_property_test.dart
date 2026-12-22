@@ -12,6 +12,8 @@ import '../support/node_json_primitives.dart';
 import '../support/random_catalog_json.dart';
 import '../support/tagged_wire_union_properties.dart';
 import '../support/wire_codec_properties.dart';
+import '../support/wire_encoded_model.dart';
+import '../support/wire_encoded_scopes.dart';
 import '../support/wire_json_edits.dart';
 
 const String _kindField = 'kind';
@@ -37,7 +39,7 @@ const List<WireCodec> _scopeCodecs = <WireCodec>[
     typeName: 'all_workspaces',
     seed: 54110,
     buildJson: _buildAllWorkspacesJson,
-    decode: WorkspaceScope.fromJson,
+    decode: decodeWireEncodedWorkspaceScope,
     requiredFields: <String>{_kindField},
     optionalFields: <String>{},
   ),
@@ -45,7 +47,7 @@ const List<WireCodec> _scopeCodecs = <WireCodec>[
     typeName: 'only_workspaces',
     seed: 54120,
     buildJson: _buildOnlyWorkspacesJson,
-    decode: WorkspaceScope.fromJson,
+    decode: decodeWireEncodedWorkspaceScope,
     requiredFields: <String>{_kindField, 'workspaces'},
     optionalFields: <String>{},
   ),
@@ -53,7 +55,7 @@ const List<WireCodec> _scopeCodecs = <WireCodec>[
     typeName: 'all_projects',
     seed: 54130,
     buildJson: _buildAllProjectsJson,
-    decode: ProjectScope.fromJson,
+    decode: decodeWireEncodedProjectScope,
     requiredFields: <String>{_kindField},
     optionalFields: <String>{},
   ),
@@ -61,7 +63,7 @@ const List<WireCodec> _scopeCodecs = <WireCodec>[
     typeName: 'only_projects',
     seed: 54140,
     buildJson: _buildOnlyProjectsJson,
-    decode: ProjectScope.fromJson,
+    decode: decodeWireEncodedProjectScope,
     requiredFields: <String>{_kindField, 'projects'},
     optionalFields: <String>{},
   ),
@@ -69,47 +71,49 @@ const List<WireCodec> _scopeCodecs = <WireCodec>[
     typeName: 'scope',
     seed: 54150,
     buildJson: randomScopeJson,
-    decode: Scope.fromJson,
+    decode: decodeWireEncodedScope,
     requiredFields: <String>{'workspaces', 'projects'},
     optionalFields: <String>{},
   ),
 ];
 
 JsonObject _buildAllWorkspacesJson(Random random) {
-  return <String, Object?>{_kindField: AllWorkspaces.kind};
+  return <String, Object?>{_kindField: 'all_workspaces'};
 }
 
 JsonObject _buildOnlyWorkspacesJson(Random random) {
   return <String, Object?>{
-    _kindField: OnlyWorkspaces.kind,
+    _kindField: 'only_workspaces',
     'workspaces': randomUuidTexts(random),
   };
 }
 
 JsonObject _buildAllProjectsJson(Random random) {
-  return <String, Object?>{_kindField: AllProjects.kind};
+  return <String, Object?>{_kindField: 'all_projects'};
 }
 
 JsonObject _buildOnlyProjectsJson(Random random) {
   return <String, Object?>{
-    _kindField: OnlyProjects.kind,
+    _kindField: 'only_projects',
     'projects': randomUuidTexts(random),
   };
 }
 
-String _readWorkspaceScopeKind(JsonEncodable scope) {
-  return switch (scope) {
+String _readWorkspaceScopeKind(JsonEncodable encodedScope) {
+  final WireEncodedModel<WorkspaceScope> wireScope =
+      encodedScope as WireEncodedModel<WorkspaceScope>;
+  return switch (wireScope.model) {
     AllWorkspaces() => 'all_workspaces',
     OnlyWorkspaces() => 'only_workspaces',
-    _ => throw StateError('not a workspace scope: $scope'),
   };
 }
 
-String _readProjectScopeKind(JsonEncodable scope) {
-  return switch (scope) {
+String _readProjectScopeKind(JsonEncodable encodedScope) {
+  final WireEncodedModel<ProjectScope> wireScope =
+      encodedScope as WireEncodedModel<ProjectScope>;
+  return switch (wireScope.model) {
     AllProjects() => 'all_projects',
     OnlyProjects() => 'only_projects',
-    _ => throw StateError('not a project scope: $scope'),
   };
 }
 
@@ -138,7 +142,7 @@ OnlyWorkspaces _buildOnlyWorkspaces(
   Random random,
   List<WorkspaceId> workspaces,
 ) {
-  return OnlyWorkspaces(workspaces: workspaces);
+  return OnlyWorkspaces(workspaces);
 }
 
 List<WorkspaceId> _readWorkspaces(OnlyWorkspaces scope) => scope.workspaces;
@@ -146,7 +150,7 @@ List<WorkspaceId> _readWorkspaces(OnlyWorkspaces scope) => scope.workspaces;
 ProjectId _buildProjectId(Random random) => ProjectId(randomUuidText(random));
 
 OnlyProjects _buildOnlyProjects(Random random, List<ProjectId> projects) {
-  return OnlyProjects(projects: projects);
+  return OnlyProjects(projects);
 }
 
 List<ProjectId> _readProjects(OnlyProjects scope) => scope.projects;
@@ -164,7 +168,7 @@ void main() {
       tagField: _kindField,
       nodeTags: _nodeWorkspaceScopeKinds,
       buildJson: randomWorkspaceScopeJson,
-      decode: WorkspaceScope.fromJson,
+      decode: decodeWireEncodedWorkspaceScope,
       readVariantTag: _readWorkspaceScopeKind,
     ),
   );
@@ -176,7 +180,7 @@ void main() {
       tagField: _kindField,
       nodeTags: _nodeProjectScopeKinds,
       buildJson: randomProjectScopeJson,
-      decode: ProjectScope.fromJson,
+      decode: decodeWireEncodedProjectScope,
       readVariantTag: _readProjectScopeKind,
     ),
   );
@@ -215,18 +219,26 @@ void main() {
     final Random random = seededRandom(54210);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final WorkspaceScope workspaces = WorkspaceScope.fromJson(
+      final WorkspaceScope workspaces = decodeWorkspaceScope(
         randomWorkspaceScopeJson(random),
       );
-      final ProjectScope projects = ProjectScope.fromJson(
+      final ProjectScope projects = decodeProjectScope(
         randomProjectScopeJson(random),
       );
       final Scope scope = Scope(workspaces: workspaces, projects: projects);
 
-      final Scope decodedAgain = Scope.fromJson(reencodeAsJsonText(scope));
+      final Scope decodedAgain = decodeScope(
+        rereadThroughWire(encodeScope(scope)),
+      );
 
-      expect(decodedAgain.workspaces.toJson(), equals(workspaces.toJson()));
-      expect(decodedAgain.projects.toJson(), equals(projects.toJson()));
+      expect(
+        encodeWorkspaceScope(decodedAgain.workspaces),
+        equals(encodeWorkspaceScope(workspaces)),
+      );
+      expect(
+        encodeProjectScope(decodedAgain.projects),
+        equals(encodeProjectScope(projects)),
+      );
     }
   });
 
@@ -240,7 +252,7 @@ void main() {
         'projects': scopeJson['workspaces'],
       };
 
-      expect(() => Scope.fromJson(swappedJson), throwsFormatException);
+      expect(() => decodeScope(swappedJson), throwsFormatException);
     }
   });
 }

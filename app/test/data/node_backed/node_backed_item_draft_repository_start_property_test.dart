@@ -48,6 +48,20 @@ _HeldStart _buildHeldStart(Random random) {
   );
 }
 
+typedef _StartedDraft = ({
+  _HeldStart held,
+  ItemDraftRequest request,
+  DraftLog log,
+});
+
+Future<_StartedDraft> _startHeldDraft(Random random) async {
+  final _HeldStart held = _buildHeldStart(random);
+  final ItemDraftRequest request = randomDraftRequest(random);
+  final DraftLog log = listenToDraft(held.repository.draftItem(request));
+  await held.transport.heldReplyArrival;
+  return (held: held, request: request, log: log);
+}
+
 Future<void> _pumpUntil(WidgetTester tester, bool Function() isReached) async {
   for (int pump = 0; pump < _pumpLimit && !isReached(); pump += 1) {
     await tester.pump(Duration.zero);
@@ -61,10 +75,8 @@ void main() {
     () async {
       final Random random = seededRandom(77201);
       for (int i = 0; i < _draftIterations; i += 1) {
-        final _HeldStart held = _buildHeldStart(random);
-        final ItemDraftRequest request = randomDraftRequest(random);
-        final DraftLog log = listenToDraft(held.repository.draftItem(request));
-        await held.transport.heldReplyArrival;
+        final (:_HeldStart held, :ItemDraftRequest request, :DraftLog log) =
+            await _startHeldDraft(random);
 
         final Future<void> stopping = held.repository.stopDrafting(request);
         held.transport.releaseHeldReply();
@@ -121,10 +133,8 @@ void main() {
     () async {
       final Random random = seededRandom(77203);
       for (int i = 0; i < _draftIterations; i += 1) {
-        final _HeldStart held = _buildHeldStart(random);
-        final ItemDraftRequest request = randomDraftRequest(random);
-        final DraftLog log = listenToDraft(held.repository.draftItem(request));
-        await held.transport.heldReplyArrival;
+        final (:_HeldStart held, :ItemDraftRequest request, :DraftLog log) =
+            await _startHeldDraft(random);
         bool hasStopped = false;
 
         final Future<void> stopping = held.repository

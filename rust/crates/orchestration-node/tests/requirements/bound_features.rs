@@ -4,6 +4,7 @@ use crate::machine_communication_steps::MACHINE_COMMUNICATION_FEATURE;
 use crate::machine_roles_steps::MACHINE_ROLES_FEATURE;
 use crate::runners_steps::RUNNERS_FEATURE;
 use crate::secure_by_default_steps::SECURE_BY_DEFAULT_FEATURE;
+use crate::workflows_steps::WORKFLOWS_FEATURE;
 
 pub const SERVER_TAG: &str = "@server";
 pub const RUNNER_TAG: &str = "@runner";
@@ -18,6 +19,7 @@ pub const BOUND_FEATURE_TAGS: &[(&str, &str)] = &[
     (MACHINE_COMMUNICATION_FEATURE, RUNNER_TAG),
     (SECURE_BY_DEFAULT_FEATURE, RUNNER_TAG),
     (SECURE_BY_DEFAULT_FEATURE, SERVER_TAG),
+    (WORKFLOWS_FEATURE, SERVER_TAG),
 ];
 
 pub const NOT_YET_BOUND_RULES: &[(&str, &str)] = &[];
@@ -31,7 +33,6 @@ pub const NOT_YET_BOUND_FEATURES: &[&str] = &[
     "skills.feature",
     "task-window.feature",
     "terminal.feature",
-    "workflows.feature",
 ];
 
 pub fn is_rule_bound(file_name: &str, rule_name: &str) -> bool {

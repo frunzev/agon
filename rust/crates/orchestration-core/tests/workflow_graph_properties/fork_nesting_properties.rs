@@ -6,11 +6,14 @@ use crate::branching_strategies::shuffled_fork_workflow;
 use crate::routing_fixtures::{connect, routing_agent, routing_workflow};
 use crate::workflow_graph_properties::fork_reading::{
     are_lanes_apart, is_lane_left_of, is_leaf_lane, list_fork_ids,
-    list_lane_rows, list_nested_fork_ids,
+    list_nested_fork_ids,
+};
+use crate::workflow_graph_properties::lane_pairs::{
+    are_leaf_lanes_on_one_centre, list_ordered_lane_pairs,
 };
 use crate::workflow_graph_properties::layout_reading::{
-    StepIds, find_row_index, hostile_workflow, is_same_coordinate,
-    list_branch_heads, list_lanes, list_rows, measure_count, read_column,
+    StepIds, find_row_index, hostile_workflow, list_branch_heads, list_rows,
+    measure_count, read_column,
 };
 use crate::workflow_strategies::workflow_from_parts;
 
@@ -89,20 +92,16 @@ proptest! {
     ) {
         let laid_out = lay_out_workflow(&workflow);
 
-        for fork_id in list_fork_ids(&laid_out) {
-            let lanes = list_lanes(&laid_out, fork_id);
-            for i in 0..lanes.len() {
-                for j in (i + 1)..lanes.len() {
-                    let deep_first = without_heads(&laid_out, &lanes[i]);
-                    let deep_second = without_heads(&laid_out, &lanes[j]);
-                    let is_first_left =
-                        is_lane_left_of(&laid_out, &deep_first, &lanes[j]);
-                    let is_second_right =
-                        is_lane_left_of(&laid_out, &lanes[i], &deep_second);
-                    prop_assert!(is_first_left);
-                    prop_assert!(is_second_right);
-                }
-            }
+        let fork_ids = list_fork_ids(&laid_out);
+        for (first, second) in list_ordered_lane_pairs(&laid_out, &fork_ids) {
+            let deep_first = without_heads(&laid_out, &first);
+            let deep_second = without_heads(&laid_out, &second);
+            let is_first_left =
+                is_lane_left_of(&laid_out, &deep_first, &second);
+            let is_second_right =
+                is_lane_left_of(&laid_out, &first, &deep_second);
+            prop_assert!(is_first_left);
+            prop_assert!(is_second_right);
         }
     }
 
@@ -112,18 +111,14 @@ proptest! {
     ) {
         let laid_out = lay_out_workflow(&workflow);
 
-        for fork_id in list_fork_ids(&laid_out) {
-            let lanes = list_lanes(&laid_out, fork_id);
-            for i in 0..lanes.len() {
-                for j in 0..lanes.len() {
-                    if i == j || !has_fork_inside(&laid_out, &lanes[i]) {
-                        continue;
-                    }
-                    let are_apart =
-                        are_lanes_apart(&laid_out, &lanes[i], &lanes[j]);
-                    prop_assert!(are_apart);
-                }
+        let fork_ids = list_fork_ids(&laid_out);
+        for (first, second) in list_ordered_lane_pairs(&laid_out, &fork_ids) {
+            let has_a_fork = has_fork_inside(&laid_out, &first)
+                || has_fork_inside(&laid_out, &second);
+            if !has_a_fork {
+                continue;
             }
+            prop_assert!(are_lanes_apart(&laid_out, &first, &second));
         }
     }
 
@@ -134,15 +129,9 @@ proptest! {
     ) {
         let extended = lay_out_workflow(&extend_a_sink(&workflow, pick));
 
-        for fork_id in list_fork_ids(&extended) {
-            let lanes = list_lanes(&extended, fork_id);
-            for i in 0..lanes.len() {
-                for j in (i + 1)..lanes.len() {
-                    let is_left =
-                        is_lane_left_of(&extended, &lanes[i], &lanes[j]);
-                    prop_assert!(is_left);
-                }
-            }
+        let fork_ids = list_fork_ids(&extended);
+        for (first, second) in list_ordered_lane_pairs(&extended, &fork_ids) {
+            prop_assert!(is_lane_left_of(&extended, &first, &second));
         }
     }
 
@@ -152,15 +141,9 @@ proptest! {
     ) {
         let laid_out = lay_out_workflow(&workflow);
 
-        for fork_id in list_nested_fork_ids(&laid_out) {
-            let lanes = list_lanes(&laid_out, fork_id);
-            for i in 0..lanes.len() {
-                for j in (i + 1)..lanes.len() {
-                    let is_left =
-                        is_lane_left_of(&laid_out, &lanes[i], &lanes[j]);
-                    prop_assert!(is_left);
-                }
-            }
+        let fork_ids = list_nested_fork_ids(&laid_out);
+        for (first, second) in list_ordered_lane_pairs(&laid_out, &fork_ids) {
+            prop_assert!(is_lane_left_of(&laid_out, &first, &second));
         }
     }
 
@@ -170,21 +153,8 @@ proptest! {
     ) {
         let laid_out = lay_out_workflow(&workflow);
 
-        for fork_id in list_nested_fork_ids(&laid_out) {
-            for lane in list_lanes(&laid_out, fork_id) {
-                if !is_leaf_lane(&laid_out, &lane) {
-                    continue;
-                }
-                let lane_rows = list_lane_rows(&laid_out, &lane);
-                for neighbours in lane_rows.windows(2) {
-                    let are_aligned = is_same_coordinate(
-                        neighbours[0].centre,
-                        neighbours[1].centre,
-                    );
-                    prop_assert!(are_aligned);
-                }
-            }
-        }
+        let fork_ids = list_nested_fork_ids(&laid_out);
+        prop_assert!(are_leaf_lanes_on_one_centre(&laid_out, &fork_ids));
     }
 
     #[test]

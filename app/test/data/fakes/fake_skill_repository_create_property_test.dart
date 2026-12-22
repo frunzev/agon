@@ -10,8 +10,8 @@ import 'package:agent_orchestration/data/repository/skill_repository.dart';
 import '../../support/random_inputs.dart';
 import '../node_backed/support/node_backed_harness.dart';
 import '../node_backed/support/simulated_catalog_node.dart';
-import 'support/notification_counter.dart';
 import 'support/refusals.dart';
+import 'support/seeded_skill_repositories.dart';
 import 'support/skill_inputs.dart';
 
 const int _sequenceIterations = 40;
@@ -111,12 +111,10 @@ void main() {
     final Random random = seededRandom(66502);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeSkillRepository repository = buildSkillRepository(
-        randomSeededSkills(random),
+      final WatchedSkillRepository watched = watchRandomSkillRepository(
+        random,
       );
-      final List<String> before = describeSkills(repository.listSkills());
-      final NotificationCounter counter = NotificationCounter();
-      repository.addListener(counter.record);
+      final FakeSkillRepository repository = watched.repository;
       final String name = randomInvalidSkillName(random);
 
       final bool wasRefused = await isRefused(
@@ -125,8 +123,7 @@ void main() {
       );
 
       expect(wasRefused, isTrue, reason: 'accepted "$name"');
-      expect(describeSkills(repository.listSkills()), before);
-      expect(counter.count, 0);
+      expectSkillRepositoryUnchanged(watched);
     }
   });
 

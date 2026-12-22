@@ -5,26 +5,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/bridge/codecs/approval_views.dart';
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart';
 import 'package:agent_orchestration/bridge/codecs/change_values.dart';
-import 'package:agent_orchestration/bridge/codecs/device_values.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/repository_file_values.dart';
 import 'package:agent_orchestration/bridge/codecs/run_progress_values.dart';
-import 'package:agent_orchestration/bridge/codecs/run_round_values.dart';
-import 'package:agent_orchestration/bridge/codecs/run_values.dart';
 import 'package:agent_orchestration/bridge/codecs/server_group_values.dart';
 import 'package:agent_orchestration/bridge/codecs/task_values.dart';
-import 'package:agent_orchestration/bridge/codecs/workflow_values.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/node_shapes.dart' show NodeValueDecoder;
 import '../support/random_account_json.dart';
-import '../support/random_branching_json.dart';
 import '../support/random_catalog_json.dart';
 import '../support/random_file_json.dart';
 import '../support/random_run_json.dart';
 import '../support/random_wire_numbers.dart';
 import '../support/random_work_json.dart';
+import '../support/wire_encoded_devices.dart';
+import '../support/wire_encoded_runs.dart';
+import '../support/wire_encoded_workflows.dart';
 import '../support/wire_json_edits.dart';
 
 typedef _WireJsonBuilder = JsonObject Function(Random random);
@@ -48,7 +46,7 @@ JsonObject _randomImagePreviewJson(Random random) {
 }
 
 const List<_CountFields> _countFields = <_CountFields>[
-  _CountFields('run', randomRunJson, Run.fromJson, <String>['number']),
+  _CountFields('run', randomRunJson, decodeWireEncodedRun, <String>['number']),
   _CountFields(
     'current_step',
     randomCurrentStepJson,
@@ -68,18 +66,12 @@ const List<_CountFields> _countFields = <_CountFields>[
     <String>['to_do', 'running', 'waiting_for_approval', 'failed', 'done'],
   ),
   _CountFields(
-    'loop_rounds',
-    randomLoopRoundsJson,
-    LoopRounds.fromJson,
-    <String>['rounds'],
-  ),
-  _CountFields(
     'agent_connection',
     randomAgentConnectionJson,
-    AgentConnection.fromJson,
+    decodeWireEncodedAgentConnection,
     <String>['round_limit'],
   ),
-  _CountFields('runner', randomRunnerJson, Runner.fromJson, <String>[
+  _CountFields('runner', randomRunnerJson, decodeWireEncodedRunner, <String>[
     'slots_total',
     'slots_busy',
   ]),

@@ -54,6 +54,15 @@ List<WorkspaceId> _randomPicks(Random random, List<Workspace> workspaces) {
   ];
 }
 
+typedef _PickedWorkspaces = ({ScopeCatalog catalog, List<WorkspaceId> picked});
+
+_PickedWorkspaces _randomPickedWorkspaces(Random random) {
+  final List<Workspace> workspaces = _randomWorkspaces(random);
+  final ScopeCatalog catalog = _catalogOf(workspaces);
+  final List<WorkspaceId> picked = _randomPicks(random, workspaces);
+  return (catalog: catalog, picked: picked);
+}
+
 void main() {
   test('test_describe_role_with_article_property_article_fits_the_sound', () {
     for (final DeviceRole role in DeviceRole.values) {
@@ -185,18 +194,18 @@ void main() {
     final Random random = seededRandom(97285);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Workspace> workspaces = _randomWorkspaces(random);
-      final ScopeCatalog catalog = _catalogOf(workspaces);
-      final List<WorkspaceId> picked = _randomPicks(random, workspaces);
+      final _PickedWorkspaces scope = _randomPickedWorkspaces(random);
       final WorkspaceId unknown = WorkspaceId(
         'unknown-${randomDeviceIdText(random)}',
       );
-      final List<WorkspaceId> withUnknown = <WorkspaceId>[...picked, unknown]
-        ..shuffle(random);
+      final List<WorkspaceId> withUnknown = <WorkspaceId>[
+        ...scope.picked,
+        unknown,
+      ]..shuffle(random);
 
-      final String text = describeWorkspaceNames(withUnknown, catalog);
+      final String text = describeWorkspaceNames(withUnknown, scope.catalog);
 
-      expect(text, describeWorkspaceNames(picked, catalog));
+      expect(text, describeWorkspaceNames(scope.picked, scope.catalog));
       expect(text, isNot(contains(unknown.value)));
     }
   });
@@ -205,15 +214,15 @@ void main() {
     final Random random = seededRandom(97286);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Workspace> workspaces = _randomWorkspaces(random);
-      final ScopeCatalog catalog = _catalogOf(workspaces);
-      final List<WorkspaceId> picked = _randomPicks(random, workspaces);
-      final List<WorkspaceId> repeated = <WorkspaceId>[...picked, ...picked]
-        ..shuffle(random);
+      final _PickedWorkspaces scope = _randomPickedWorkspaces(random);
+      final List<WorkspaceId> repeated = <WorkspaceId>[
+        ...scope.picked,
+        ...scope.picked,
+      ]..shuffle(random);
 
-      final String text = describeWorkspaceNames(picked, catalog);
+      final String text = describeWorkspaceNames(scope.picked, scope.catalog);
 
-      expect(describeWorkspaceNames(repeated, catalog), text);
+      expect(describeWorkspaceNames(repeated, scope.catalog), text);
     }
   });
 }

@@ -64,22 +64,34 @@ String? _findPresetName(
   }
 }
 
+typedef _DraftingScreenCase = ({
+  DraftableFormRoute formRoute,
+  NewItemScreen screen,
+});
+
+List<_DraftingScreenCase> _buildRandomDraftingScreens(
+  Random random,
+  AppDependencies dependencies,
+) {
+  final List<_DraftingScreenCase> cases = <_DraftingScreenCase>[];
+  for (int i = 0; i < propertyIterations; i += 1) {
+    final DraftableFormRoute formRoute = _randomFormRoute(
+      random,
+      dependencies,
+    );
+    final NewItemScreen screen = _buildDraftingScreen(dependencies, formRoute);
+    cases.add((formRoute: formRoute, screen: screen));
+  }
+  return cases;
+}
+
 void main() {
   test('test_build_item_drafting_screen_property_keeps_kind_and_form', () {
     final Random random = seededRandom(58101);
     final AppDependencies dependencies = buildGalleryDependencies();
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final DraftableFormRoute formRoute = _randomFormRoute(
-        random,
-        dependencies,
-      );
-
-      final NewItemScreen screen = _buildDraftingScreen(
-        dependencies,
-        formRoute,
-      );
-
+    for (final (:DraftableFormRoute formRoute, :NewItemScreen screen)
+        in _buildRandomDraftingScreens(random, dependencies)) {
       expect(screen.kind, findDraftKind(formRoute));
       expect(screen.formRoute, same(formRoute));
     }
@@ -89,16 +101,9 @@ void main() {
     final Random random = seededRandom(58102);
     final AppDependencies dependencies = buildGalleryDependencies();
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final DraftableFormRoute formRoute = _randomFormRoute(
-        random,
-        dependencies,
-      );
-
-      final String? startedFrom = _buildDraftingScreen(
-        dependencies,
-        formRoute,
-      ).startedFrom;
+    for (final (:DraftableFormRoute formRoute, :NewItemScreen screen)
+        in _buildRandomDraftingScreens(random, dependencies)) {
+      final String? startedFrom = screen.startedFrom;
 
       final String? presetName = _findPresetName(dependencies, formRoute);
       if (presetName == null) {
@@ -113,17 +118,8 @@ void main() {
     final Random random = seededRandom(58103);
     final AppDependencies dependencies = buildGalleryDependencies();
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final DraftableFormRoute formRoute = _randomFormRoute(
-        random,
-        dependencies,
-      );
-
-      final NewItemScreen screen = _buildDraftingScreen(
-        dependencies,
-        formRoute,
-      );
-
+    for (final (:DraftableFormRoute formRoute, :NewItemScreen screen)
+        in _buildRandomDraftingScreens(random, dependencies)) {
       final Matcher expectedReview = switch (findDraftKind(formRoute)) {
         DraftKind.task || DraftKind.job => isA<WorkDraftReview>(),
         DraftKind.skill => isA<SkillDraftReview>(),

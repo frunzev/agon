@@ -13,6 +13,7 @@ import '../../support/sample_records.dart';
 import 'support/notification_counter.dart';
 import 'support/refusals.dart';
 import 'support/task_inputs.dart';
+import 'support/task_rig_picks.dart';
 import 'support/task_rigs.dart';
 
 bool _refusesAsNotFound(Object error) => error is RecordNotFound;
@@ -87,13 +88,9 @@ void main() {
   test('test_update_task_property_keeps_identity_status_and_runs', () async {
     final Random random = seededRandom(67104);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskSeed seed = randomTaskSeed(random);
-      if (seed.tasks.isEmpty) {
-        continue;
-      }
-      final FakeTaskRepository repository = buildSeededTaskRepository(seed);
-      final Task before = pickOne(random, seed.tasks);
+    for (final SeededTaskPick pick in pickSeededTasks(random)) {
+      final FakeTaskRepository repository = pick.repository;
+      final Task before = pick.task;
       final List<Run> runsBefore = repository.listRuns(before.id);
       final TaskDraft draft = randomTaskDraft(random);
 

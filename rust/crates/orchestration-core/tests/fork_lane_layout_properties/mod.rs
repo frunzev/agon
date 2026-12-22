@@ -7,6 +7,7 @@ mod lane_model;
 mod lane_rule_properties;
 mod later_row_properties;
 mod layout_checks;
+mod open_lane_columns;
 mod pair_reading;
 mod side_chain_families;
 mod tree_layout_table;

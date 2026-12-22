@@ -2,50 +2,15 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
-import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/screens/new_items/draft_review.dart';
-import 'package:agent_orchestration/screens/new_items/work_draft_review.dart';
-import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
-import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import '../support/planned_refusal.dart';
-import '../tasks/start_refusing_task_repository.dart';
-import 'new_item_harness.dart';
+import '../support/shown_task_run_checks.dart';
+import 'start_refusing_work_review.dart';
 import 'work_draft_support.dart';
-
-typedef _OpenRunScene = ({
-  StartRefusingTaskRepository tasks,
-  AppNavigation navigation,
-  WorkDraftReview review,
-});
-
-_OpenRunScene _setUp() {
-  final StartRefusingTaskRepository tasks = StartRefusingTaskRepository(
-    buildGalleryDependencies().taskRepository,
-  );
-  final AppDependencies dependencies = replaceRepositories(
-    buildGalleryDependencies(),
-    taskRepository: tasks,
-  );
-  final AppNavigation navigation = openDraftingNavigation(DraftKind.task);
-  return (
-    tasks: tasks,
-    navigation: navigation,
-    review: buildRecordingWorkReview(
-      kind: DraftKind.task,
-      dependencies: dependencies,
-      navigation: navigation,
-      chosenTargets: <RunnerTarget>[],
-    ),
-  );
-}
 
 Future<Object?> _catchProblem(Future<void> Function() action) async {
   try {
@@ -61,7 +26,7 @@ void main() {
     final Random random = seededRandom(54401);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _OpenRunScene scene = _setUp();
+      final StartRefusingWorkReview scene = buildStartRefusingWorkReview();
       final AppRoute listBelow = scene.navigation.routes.first;
 
       await scene.review.approve(randomUnscheduledWork(random));
@@ -69,10 +34,11 @@ void main() {
       final TaskId createdId = scene.tasks.createdTasks.single.id;
       expect(scene.navigation.routes, hasLength(2));
       expect(scene.navigation.routes.first, listBelow);
-      final AppRoute shown = scene.navigation.currentRoute;
-      expect(shown, isA<TaskRunRoute>());
-      final Run run = scene.tasks.findRun((shown as TaskRunRoute).runId);
-      expect(run.taskId, createdId);
+      expectShowsRunOfTask(
+        navigation: scene.navigation,
+        tasks: scene.tasks,
+        taskId: createdId,
+      );
     }
   });
 
@@ -82,7 +48,7 @@ void main() {
       final Random random = seededRandom(54402);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final _OpenRunScene scene = _setUp();
+        final StartRefusingWorkReview scene = buildStartRefusingWorkReview();
         scene.tasks.startProblem = randomExplainedRefusal(random).problem;
         final List<AppRoute> routesBefore = scene.navigation.routes;
 
@@ -107,7 +73,7 @@ void main() {
       final Random random = seededRandom(54403);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final _OpenRunScene scene = _setUp();
+        final StartRefusingWorkReview scene = buildStartRefusingWorkReview();
         scene.tasks.startProblem = randomExplainedRefusal(random).problem;
         final Object? first = await _catchProblem(
           () => scene.review.approve(randomUnscheduledWork(random)),

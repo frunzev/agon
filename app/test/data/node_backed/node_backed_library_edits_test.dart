@@ -7,12 +7,12 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../support/memory_workspace_choice_store.dart';
 import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
+import '../fakes/support/skill_inputs.dart';
 import 'support/simulated_catalog_node.dart';
 
 typedef _OpenedLibrary = ({
@@ -83,14 +83,7 @@ void main() {
       final bool isTakenByAnother = opened.skills.listSkills().any(
         (Skill skill) => skill.name == name && skill.id != original.id,
       );
-      final SkillDraft draft = SkillDraft(
-        name: name,
-        summary: randomText(random),
-        instructions: randomText(random),
-        scope: const Scope.everywhere(),
-        usage: pickOne(random, SkillUsage.values),
-        improvement: pickOne(random, SkillImprovement.values),
-      );
+      final SkillDraft draft = randomSkillDraftNamed(random, name);
       final Future<Skill> updating = opened.skills.updateSkill(
         original.id,
         draft,
@@ -108,10 +101,7 @@ void main() {
           (Map<String, Object?> skill) => skill['id'] == original.id.value,
         );
         expect(stored['instructions'], draft.instructions);
-        expect(
-          stored['improvement'],
-          mapSkillImprovementToNode(draft.improvement).wireName,
-        );
+        expect(stored['improvement'], draft.improvement.wireName);
         expect(updated.improvement, draft.improvement);
       }
       expect(opened.skills.listSkills().length, _seededItemCount);

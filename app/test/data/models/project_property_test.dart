@@ -2,8 +2,6 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
-    as node;
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
@@ -49,16 +47,6 @@ ModelFieldValues _readRepositoryFields(Repository repository) {
 }
 
 void main() {
-  const NodeEnumMapping<AgentAccess, node.AgentAccess> accessMapping =
-      NodeEnumMapping<AgentAccess, node.AgentAccess>(
-        testNamePrefix: 'test_agent_access_values_property',
-        choices: AgentAccess.values,
-        nodeChoices: node.AgentAccess.values,
-        mapFromNode: mapAgentAccessFromNode,
-      );
-  testNodeEnumMappingProperties(accessMapping);
-  testNodeEnumRoundTripProperty(accessMapping, mapAgentAccessToNode);
-
   testModelConstructorProperties(
     ModelConstructor<Repository>(
       testNamePrefix: 'test_repository_constructor_property',

@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/library_values.dart' as node;
+import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
+    show encodeScope;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
@@ -9,13 +11,13 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../../bridge/support/node_wire_names.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/sample_records.dart';
 import '../../node_backed/support/simulated_catalog_node.dart';
 import '../../node_backed/support/simulated_work_node.dart';
+import 'simulated_skill_seeds.dart';
 import 'task_inputs.dart';
 import 'workspace_scope_inputs.dart';
 
@@ -91,18 +93,15 @@ List<Skill> _seedSkills(
   List<WorkspaceId> workspaceIds,
   List<Project> projects,
 ) {
-  final int count = random.nextInt(_largestLibraryCount + 1);
-  final List<Skill> skills = <Skill>[];
-  for (int index = 0; index < count; index += 1) {
-    final Map<String, Object?> wire = simulated.addSkill(
-      workspaceId: pickOne(random, workspaceIds).value,
-      name: 'skill-$index',
-    );
-    final Scope scope = _randomTwinScope(random, workspaceIds, projects);
-    wire['scope'] = _encodeWire(mapScopeToNode(scope).toJson());
-    skills.add(mapSkillFromNode(node.Skill.fromJson(_encodeWire(wire))));
-  }
-  return skills;
+  return seedSimulatedSkills(
+    random: random,
+    simulated: simulated,
+    workspaceIds: workspaceIds,
+    count: random.nextInt(_largestLibraryCount + 1),
+    nameSkill: (Random random, int index) => 'skill-$index',
+    pickScope: (Random random) =>
+        _randomTwinScope(random, workspaceIds, projects),
+  );
 }
 
 List<Rule> _seedRules(
@@ -119,8 +118,8 @@ List<Rule> _seedRules(
       title: 'Rule $index',
     );
     final Scope scope = _randomTwinScope(random, workspaceIds, projects);
-    wire['scope'] = _encodeWire(mapScopeToNode(scope).toJson());
-    rules.add(mapRuleFromNode(node.Rule.fromJson(_encodeWire(wire))));
+    wire['scope'] = _encodeWire(encodeScope(scope));
+    rules.add(node.decodeRule(_encodeWire(wire)));
   }
   return rules;
 }

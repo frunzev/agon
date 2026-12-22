@@ -8,8 +8,10 @@ import 'package:agent_orchestration/bridge/codecs/library_values.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/arbitrary_json.dart';
+import '../support/library_wire_encoders.dart';
 import '../support/random_catalog_json.dart';
 import '../support/random_moments.dart';
+import '../support/test_side_node_commands.dart';
 
 const String _historyField = 'history';
 const String _addedAtField = 'added_at';
@@ -61,7 +63,7 @@ void main() {
 
       for (final String field in required) {
         expect(
-          () => Skill.fromJson(_withoutField(skillJson, field)),
+          () => decodeSkill(_withoutField(skillJson, field)),
           throwsFormatException,
         );
       }
@@ -76,8 +78,8 @@ void main() {
       final JsonObject widened = Map<String, Object?>.of(skillJson);
       widened['${randomText(random)}~'] = randomArbitraryJson(random);
 
-      final JsonObject plain = Skill.fromJson(skillJson).toJson();
-      final JsonObject widenedEncoded = Skill.fromJson(widened).toJson();
+      final JsonObject plain = encodeSkill(decodeSkill(skillJson));
+      final JsonObject widenedEncoded = encodeSkill(decodeSkill(widened));
 
       expect(_throughJsonText(widenedEncoded), _throughJsonText(plain));
     }
@@ -92,7 +94,7 @@ void main() {
         skillJson.remove(_historyField);
       }
 
-      final JsonObject encoded = Skill.fromJson(skillJson).toJson();
+      final JsonObject encoded = encodeSkill(decodeSkill(skillJson));
 
       expect(encoded.keys.toSet(), equals(_nodeSkillFields));
     }
@@ -102,10 +104,11 @@ void main() {
     final Random random = seededRandom(5244);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonObject encoded = Skill.fromJson(randomSkillJson(random))
-          .toJson();
+      final JsonObject encoded = encodeSkill(
+        decodeSkill(randomSkillJson(random)),
+      );
 
-      final JsonObject reencoded = Skill.fromJson(encoded).toJson();
+      final JsonObject reencoded = encodeSkill(decodeSkill(encoded));
 
       expect(_throughJsonText(reencoded), _throughJsonText(encoded));
     }
@@ -115,8 +118,9 @@ void main() {
     final Random random = seededRandom(5245);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonObject encoded = Skill.fromJson(randomSkillJson(random))
-          .toJson();
+      final JsonObject encoded = encodeSkill(
+        decodeSkill(randomSkillJson(random)),
+      );
 
       expect(_throughJsonText(encoded), equals(encoded));
     }
@@ -130,7 +134,7 @@ void main() {
 
       for (final String field in _nodeRuleFields) {
         expect(
-          () => Rule.fromJson(_withoutField(ruleJson, field)),
+          () => decodeRule(_withoutField(ruleJson, field)),
           throwsFormatException,
         );
       }
@@ -146,10 +150,10 @@ void main() {
       final String addedAtText = writeMomentWithRandomOffset(random, addedAt);
       ruleJson[_addedAtField] = addedAtText;
 
-      final Rule rule = Rule.fromJson(ruleJson);
+      final Rule rule = decodeRule(ruleJson);
 
       expect(rule.addedAt, equals(addedAt));
-      expect(rule.toJson()[_addedAtField], encodeMoment(addedAt));
+      expect(encodeRule(rule)[_addedAtField], encodeMoment(addedAt));
     }
   });
 
@@ -157,8 +161,8 @@ void main() {
     final Random random = seededRandom(5248);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Rule rule = Rule.fromJson(randomRuleJson(random));
-      final JsonObject encoded = rule.toJson();
+      final Rule rule = decodeRule(randomRuleJson(random));
+      final JsonObject encoded = encodeRule(rule);
 
       expect(encoded.keys.toSet(), equals(_nodeRuleFields));
       expect(_throughJsonText(encoded), equals(encoded));
@@ -169,10 +173,10 @@ void main() {
     final Random random = seededRandom(5249);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Rule rule = Rule.fromJson(randomRuleJson(random));
-      final JsonObject encoded = rule.toJson();
+      final Rule rule = decodeRule(randomRuleJson(random));
+      final JsonObject encoded = encodeRule(rule);
 
-      final JsonObject reencoded = Rule.fromJson(encoded).toJson();
+      final JsonObject reencoded = encodeRule(decodeRule(encoded));
 
       expect(_throughJsonText(reencoded), _throughJsonText(encoded));
     }
@@ -182,7 +186,7 @@ void main() {
     final Random random = seededRandom(5250);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Rule rule = Rule.fromJson(randomRuleJson(random));
+      final Rule rule = decodeRule(randomRuleJson(random));
       final Rule localRule = Rule(
         id: rule.id,
         title: rule.title,
@@ -192,9 +196,9 @@ void main() {
         addedAt: rule.addedAt.toLocal(),
       );
 
-      final Object? addedAtText = localRule.toJson()[_addedAtField];
+      final Object? addedAtText = encodeRule(localRule)[_addedAtField];
 
-      expect(addedAtText, rule.toJson()[_addedAtField]);
+      expect(addedAtText, encodeRule(rule)[_addedAtField]);
       expect(decodeMoment(addedAtText), equals(rule.addedAt));
     }
   });

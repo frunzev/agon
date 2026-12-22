@@ -1,9 +1,13 @@
 mod agent_reading;
 mod claude_stream_events;
+#[path = "shell_support/output_reading.rs"]
+mod output_reading;
+#[path = "shell_support/mod.rs"]
+mod shell_support;
 
 use std::collections::BTreeMap;
 use std::error::Error;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use agent_reading::parse_agent_line;
 use claude_stream_events::expected_claude_stream_events;
@@ -13,13 +17,15 @@ use orchestration_hub::agent_command::build_agent_command;
 use orchestration_hub::agent_event::AgentEvent;
 use orchestration_hub::command_specification::CommandSpecification;
 use orchestration_hub::process_supervisor::{
-    ProcessExit, RunningProcess, SupervisorError, start_process,
+    ProcessExit, SupervisorError, start_process,
 };
 use orchestration_hub::sandbox::{
     ContainerEngine, ContainerSettings, wrap_in_sandbox,
 };
 use orchestration_hub::workspace_mounts::WorkspaceMounts;
+use output_reading::{OUTPUT_TIMEOUT, read_all_lines};
 use proptest::prelude::*;
+use shell_support::shell_command;
 use tokio::runtime::Runtime;
 use tokio::time::timeout;
 
@@ -28,30 +34,11 @@ type TestResult = Result<(), Box<dyn Error>>;
 const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures");
 const SYSTEM_PATH: &str = "/usr/bin:/bin";
 const SHELL: &str = "/bin/sh";
-const OUTPUT_TIMEOUT: Duration = Duration::from_secs(10);
 const PRINT_EACH_ARGUMENT: &str =
     "for line in \"$@\"; do printf '%s\\n' \"$line\"; done";
 
-async fn read_all_lines(process: &mut RunningProcess) -> Vec<String> {
-    let mut lines = Vec::new();
-    while let Ok(Some(line)) =
-        timeout(OUTPUT_TIMEOUT, process.output_lines.recv()).await
-    {
-        lines.push(line);
-    }
-    lines
-}
-
-fn shell_command(script: &str, arguments: &[String]) -> CommandSpecification {
-    let mut shell_arguments =
-        vec!["-c".to_string(), script.to_string(), "sh".to_string()];
-    shell_arguments.extend(arguments.iter().cloned());
-    CommandSpecification {
-        program: SHELL.to_string(),
-        arguments: shell_arguments,
-        environment: BTreeMap::new(),
-        working_directory: None,
-    }
+fn script_command(script: &str, arguments: &[String]) -> CommandSpecification {
+    shell_command(script, arguments, BTreeMap::new(), None)
 }
 
 fn run_to_end(
@@ -141,7 +128,7 @@ async fn stops_a_long_running_process() -> TestResult {
 async fn runs_in_its_working_directory_with_its_environment() -> TestResult {
     let workspace = tempfile::tempdir()?;
     let mut command =
-        shell_command("pwd -P; printf '%s\\n' \"$GREETING\"", &[]);
+        script_command("pwd -P; printf '%s\\n' \"$GREETING\"", &[]);
     command.working_directory = Some(workspace.path().to_path_buf());
     command
         .environment
@@ -181,7 +168,7 @@ proptest! {
     fn test_start_process_property_streams_printed_lines_unchanged(
         printed in proptest::collection::vec("[a-zA-Z0-9 ,.:_-]{0,40}", 1..4),
     ) {
-        let command = shell_command(PRINT_EACH_ARGUMENT, &printed);
+        let command = script_command(PRINT_EACH_ARGUMENT, &printed);
 
         let (lines, exit) =
             run_to_end(&command).map_err(|problem| failure(&*problem))?;
@@ -192,7 +179,7 @@ proptest! {
 
     #[test]
     fn test_wait_for_exit_property_reports_the_exit_code(code in 0_u32..256) {
-        let command = shell_command("exit \"$1\"", &[code.to_string()]);
+        let command = script_command("exit \"$1\"", &[code.to_string()]);
 
         let (_lines, exit) =
             run_to_end(&command).map_err(|problem| failure(&*problem))?;
@@ -209,7 +196,7 @@ proptest! {
     fn test_stop_property_is_harmless_after_the_process_exits(
         code in 0_u32..256,
     ) {
-        let command = shell_command("exit \"$1\"", &[code.to_string()]);
+        let command = script_command("exit \"$1\"", &[code.to_string()]);
         let runtime = Runtime::new().map_err(|problem| failure(&problem))?;
         let mut process =
             start_process(&command).map_err(|problem| failure(&problem))?;

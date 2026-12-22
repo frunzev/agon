@@ -14,6 +14,8 @@ import '../support/random_wire_numbers.dart';
 import '../support/random_work_json.dart';
 import '../support/tagged_wire_union_properties.dart';
 import '../support/wire_codec_properties.dart';
+import '../support/wire_encoded_model.dart';
+import '../support/wire_encoded_tasks.dart';
 import '../support/wire_json_edits.dart';
 import '../support/wire_name_checks.dart';
 
@@ -32,7 +34,7 @@ const List<WireCodec> _taskValueCodecs = <WireCodec>[
     typeName: 'one_agent',
     seed: 53200,
     buildJson: _buildOneAgentJson,
-    decode: TaskDoer.fromJson,
+    decode: decodeWireEncodedTaskDoer,
     requiredFields: <String>{_kindField, 'agent'},
     optionalFields: <String>{},
   ),
@@ -40,7 +42,7 @@ const List<WireCodec> _taskValueCodecs = <WireCodec>[
     typeName: 'workflow_doer',
     seed: 53210,
     buildJson: _buildWorkflowDoerJson,
-    decode: TaskDoer.fromJson,
+    decode: decodeWireEncodedTaskDoer,
     requiredFields: <String>{_kindField, 'workflow_id'},
     optionalFields: <String>{},
   ),
@@ -62,23 +64,24 @@ const List<WireCodec> _taskValueCodecs = <WireCodec>[
 
 JsonObject _buildOneAgentJson(Random random) {
   return <String, Object?>{
-    _kindField: OneAgent.kind,
+    _kindField: 'one_agent',
     'agent': pickOne(random, nodeAgentKinds),
   };
 }
 
 JsonObject _buildWorkflowDoerJson(Random random) {
   return <String, Object?>{
-    _kindField: WorkflowDoer.kind,
+    _kindField: 'workflow',
     'workflow_id': randomUuidText(random),
   };
 }
 
-String _readDoerKind(JsonEncodable doer) {
-  return switch (doer) {
-    OneAgent() => 'one_agent',
+String _readDoerKind(JsonEncodable encodedDoer) {
+  final WireEncodedModel<TaskDoer> wireDoer =
+      encodedDoer as WireEncodedModel<TaskDoer>;
+  return switch (wireDoer.model) {
+    OneAgentDoer() => 'one_agent',
     WorkflowDoer() => 'workflow',
-    _ => throw StateError('not a task doer: $doer'),
   };
 }
 
@@ -118,19 +121,19 @@ void main() {
       tagField: _kindField,
       nodeTags: _nodeDoerKinds,
       buildJson: randomTaskDoerJson,
-      decode: TaskDoer.fromJson,
+      decode: decodeWireEncodedTaskDoer,
       readVariantTag: _readDoerKind,
     ),
   );
 
   test('test_one_agent_to_json_property_keeps_the_agent_given', () {
     for (final AgentKind agent in AgentKind.values) {
-      final TaskDoer decoded = TaskDoer.fromJson(
-        reencodeAsJsonText(OneAgent(agent: agent)),
+      final TaskDoer decoded = decodeTaskDoer(
+        rereadThroughWire(encodeTaskDoer(OneAgentDoer(agent))),
       );
 
-      expect(decoded, isA<OneAgent>());
-      expect((decoded as OneAgent).agent, agent);
+      expect(decoded, isA<OneAgentDoer>());
+      expect((decoded as OneAgentDoer).agent, agent);
     }
   });
 
@@ -138,11 +141,11 @@ void main() {
     final Random random = seededRandom(53250);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final WorkflowDoer doer = WorkflowDoer(
-        workflowId: randomWorkflowId(random),
-      );
+      final WorkflowDoer doer = WorkflowDoer(randomWorkflowId(random));
 
-      final TaskDoer decoded = TaskDoer.fromJson(reencodeAsJsonText(doer));
+      final TaskDoer decoded = decodeTaskDoer(
+        rereadThroughWire(encodeTaskDoer(doer)),
+      );
 
       expect(decoded, isA<WorkflowDoer>());
       expect((decoded as WorkflowDoer).workflowId, doer.workflowId);

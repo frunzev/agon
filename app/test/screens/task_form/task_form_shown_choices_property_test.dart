@@ -65,22 +65,41 @@ T _readShownValue<T>(WidgetTester tester) {
   return field.value;
 }
 
+typedef _SignatureStateOptions = ({
+  FakeWorkflowRepository workflowRepository,
+  List<Workflow> workflows,
+  TaskFormOptions options,
+});
+
+_SignatureStateOptions _buildSignatureStateOptions(Random random) {
+  final FakeWorkflowRepository workflowRepository =
+      buildSignatureStateRepository(randomWorkflowsInSignatureStates(random));
+  final List<Workflow> workflows = workflowRepository.listWorkflows();
+  final TaskFormOptions options = _buildOptions(
+    random: random,
+    projects: galleryProjects,
+    workflowRepository: workflowRepository,
+    workflows: workflows,
+  );
+  return (
+    workflowRepository: workflowRepository,
+    workflows: workflows,
+    options: options,
+  );
+}
+
 void main() {
   testWidgets('test_pick_shown_choices_property_lost_choices_never_assert', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(1131901);
     for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
-      final FakeWorkflowRepository workflowRepository =
-          buildSignatureStateRepository(
-            randomWorkflowsInSignatureStates(random),
-          );
-      final List<Workflow> workflows = workflowRepository.listWorkflows();
-      final TaskFormOptions options = _buildOptions(
-        random: random,
-        projects: galleryProjects,
-        workflowRepository: workflowRepository,
-        workflows: workflows,
+      final (
+        :FakeWorkflowRepository workflowRepository,
+        :List<Workflow> workflows,
+        :TaskFormOptions options,
+      ) = _buildSignatureStateOptions(
+        random,
       );
       final TaskFormValues initial = randomTaskFormValues(random, options);
       final TaskFormScene scene = await pumpTaskFormScene(
@@ -157,16 +176,12 @@ void main() {
   ) async {
     final Random random = seededRandom(1131903);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FakeWorkflowRepository workflowRepository =
-          buildSignatureStateRepository(
-            randomWorkflowsInSignatureStates(random),
-          );
-      final List<Workflow> workflows = workflowRepository.listWorkflows();
-      final TaskFormOptions options = _buildOptions(
-        random: random,
-        projects: galleryProjects,
-        workflowRepository: workflowRepository,
-        workflows: workflows,
+      final (
+        :FakeWorkflowRepository workflowRepository,
+        :List<Workflow> workflows,
+        :TaskFormOptions options,
+      ) = _buildSignatureStateOptions(
+        random,
       );
       final TaskFormValues initial = randomSavableValues(random, options);
       final TaskFormScene scene = await pumpTaskFormScene(

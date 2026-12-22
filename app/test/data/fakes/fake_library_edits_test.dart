@@ -14,23 +14,13 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import '../../support/fake_task_work_links.dart';
 import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
+import 'support/skill_inputs.dart';
 
 FakeRuleRepository _buildRuleRepository() {
   return FakeRuleRepository(
     rules: galleryRules,
     clock: FixedClock(galleryNow),
     workspaceRepository: buildAcmeWorkspaceRepository(),
-  );
-}
-
-SkillDraft _randomSkillDraft(Random random, String name) {
-  return SkillDraft(
-    name: name,
-    summary: randomText(random),
-    instructions: randomText(random),
-    scope: const Scope.everywhere(),
-    usage: pickOne(random, SkillUsage.values),
-    improvement: pickOne(random, SkillImprovement.values),
   );
 }
 
@@ -56,7 +46,7 @@ void main() {
       final String name = random.nextBool()
           ? original.name
           : 'edited-${random.nextInt(100000)}';
-      final SkillDraft draft = _randomSkillDraft(random, name);
+      final SkillDraft draft = randomSkillDraftNamed(random, name);
       final bool isTakenByAnother = repository.listSkills().any(
         (Skill skill) => skill.name == name && skill.id != original.id,
       );
@@ -94,7 +84,7 @@ void main() {
       await expectLater(
         repository.updateSkill(
           edited.id,
-          _randomSkillDraft(random, other.name),
+          randomSkillDraftNamed(random, other.name),
         ),
         throwsStateError,
       );

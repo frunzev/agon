@@ -14,23 +14,8 @@ import 'package:agent_orchestration/startup/node_startup.dart';
 import 'support/app_harness.dart';
 import 'support/main_wiring_harness.dart';
 import 'support/random_inputs.dart';
+import 'support/random_windows.dart';
 import 'support/widget_harness.dart';
-
-const double _lowestWindowHeight = 600;
-
-Size _randomWindowSize(Random random) {
-  final double width = randomWidth(
-    random,
-    least: narrowestWidth,
-    most: widestWidth,
-  );
-  final double height = randomWidth(
-    random,
-    least: _lowestWindowHeight,
-    most: desktopHeight,
-  );
-  return Size(width, height);
-}
 
 void main() {
   test('test_start_gallery_property_every_start_is_fresh', () async {
@@ -64,7 +49,7 @@ void main() {
     final Random random = seededRandom(91704);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      useViewSize(tester, _randomWindowSize(random));
+      useViewSize(tester, randomDesktopWindowSize(random));
       await tester.pumpWidget(const SizedBox());
 
       await pumpStartedGate(

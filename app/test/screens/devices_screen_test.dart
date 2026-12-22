@@ -16,6 +16,7 @@ import '../support/app_harness.dart';
 import '../support/form_finders.dart';
 import '../support/random_inputs.dart';
 import '../support/workspace_device_finders.dart';
+import 'support/devices_section_pumps.dart';
 
 const String _revokeWarning =
     'Its key stops working in every workspace at once. To come back, it has '
@@ -27,19 +28,6 @@ const String _noCopyNote =
 Future<void> openRevokeDialog(WidgetTester tester, int rowIndex) async {
   await tapVisible(tester, find.text('Revoke').at(rowIndex));
   await pumpFrames(tester);
-}
-
-Future<AppNavigation> _pumpDevices(
-  WidgetTester tester, {
-  required Size size,
-  required AppDependencies dependencies,
-}) {
-  return pumpApp(
-    tester,
-    size: size,
-    route: const SectionRoute(AppSection.devices),
-    dependencies: dependencies,
-  );
 }
 
 int _countAcmeMembers(AppDependencies dependencies) {
@@ -57,7 +45,7 @@ void main() {
     testWidgets('devices match the gallery at ${size.width}', (
       WidgetTester tester,
     ) async {
-      await _pumpDevices(
+      await pumpDevicesSection(
         tester,
         size: size,
         dependencies: buildGalleryDependencies(),
@@ -102,7 +90,11 @@ void main() {
   ) async {
     final Random random = seededRandom(9901);
     final AppDependencies dependencies = buildGalleryDependencies();
-    await _pumpDevices(tester, size: desktopSize, dependencies: dependencies);
+    await pumpDevicesSection(
+      tester,
+      size: desktopSize,
+      dependencies: dependencies,
+    );
 
     final Finder removeButtons = findWorkspaceDeviceRemoveButtons('acme');
     for (int i = 0; i < 3; i += 1) {
@@ -125,7 +117,11 @@ void main() {
       GalleryDeviceIds.gpuBox,
       GalleryWorkspaceIds.acme,
     );
-    await _pumpDevices(tester, size: desktopSize, dependencies: dependencies);
+    await pumpDevicesSection(
+      tester,
+      size: desktopSize,
+      dependencies: dependencies,
+    );
     expect(findWorkspaceDeviceRemoveButtons('acme'), findsNWidgets(5));
 
     await tapVisible(tester, find.text('Add a device'));
@@ -146,7 +142,7 @@ void main() {
   testWidgets('the removal note links to all your devices on the page', (
     WidgetTester tester,
   ) async {
-    final AppNavigation navigation = await _pumpDevices(
+    final AppNavigation navigation = await pumpDevicesSection(
       tester,
       size: phoneSize,
       dependencies: buildGalleryDependencies(),
@@ -167,7 +163,11 @@ void main() {
     WidgetTester tester,
   ) async {
     final AppDependencies dependencies = buildGalleryDependencies();
-    await _pumpDevices(tester, size: desktopSize, dependencies: dependencies);
+    await pumpDevicesSection(
+      tester,
+      size: desktopSize,
+      dependencies: dependencies,
+    );
 
     await openRevokeDialog(tester, 4);
     for (final String text in <String>[

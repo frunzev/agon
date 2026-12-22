@@ -7,12 +7,14 @@ mod branch_document_tests;
 mod branching_strategies;
 mod create_run_tests;
 mod document_diff_tests;
+mod drawn_step_overlap;
 mod entity_strategies;
 mod fan_out_join_tests;
 mod fork_layout_tests;
 mod local_folder_tests;
 mod naming_tests;
 mod new_folder_name_tests;
+mod numbered_skills;
 mod protected_files_strategies;
 mod protected_files_tests;
 mod protected_path_tests;
@@ -46,6 +48,8 @@ mod workflow_strategies;
 
 #[path = "../core_rules_properties/mod.rs"]
 mod core_rules_properties;
+#[path = "../rule_samples/everywhere_rule.rs"]
+mod everywhere_rule;
 #[path = "../fork_lane_layout_properties/mod.rs"]
 mod fork_lane_layout_properties;
 #[path = "../layout_and_yaml_properties/mod.rs"]
@@ -60,6 +64,8 @@ mod run_engine_fix_properties;
 mod schedule_scope_task_properties;
 #[path = "../task_summary_table_properties/mod.rs"]
 mod task_summary_table_properties;
+#[path = "../rule_samples/white_space_runs.rs"]
+mod white_space_runs;
 #[path = "../workflow_graph_properties/mod.rs"]
 mod workflow_graph_properties;
 #[path = "../workflow_signing_gap_properties/mod.rs"]

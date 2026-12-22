@@ -5,8 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/models/scope.dart';
-import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -16,6 +14,8 @@ import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
 import 'manual_workflow_scene.dart';
+import 'support/counted_manual_scenes.dart';
+import 'support/workflow_screen_repositories.dart';
 
 TextEditingController _readNameController(WidgetTester tester) {
   return tester
@@ -37,13 +37,13 @@ void main() {
         navigation: navigation,
       );
 
-      expect(screen.workflowRepository, same(dependencies.workflowRepository));
-      expect(
-        screen.workspaceRepository,
-        same(dependencies.workspaceRepository),
+      expectScreenSharesWorkflowRepositories(
+        dependencies,
+        workflowRepository: screen.workflowRepository,
+        workspaceRepository: screen.workspaceRepository,
+        deviceRepository: screen.deviceRepository,
+        runnerRepository: screen.runnerRepository,
       );
-      expect(screen.deviceRepository, same(dependencies.deviceRepository));
-      expect(screen.runnerRepository, same(dependencies.runnerRepository));
       expect(screen.skillRepository, same(dependencies.skillRepository));
       expect(screen.navigation, same(navigation));
     }
@@ -60,32 +60,6 @@ void main() {
       expect(find.text(emptyCanvasText), findsOneWidget);
       expect(find.byType(EditableWorkflowDiagram), findsNothing);
       expect(find.text(describeManualSummary(0)), findsOneWidget);
-    }
-  });
-
-  testWidgets('test_manual_workflow_screen_constructor_property_saves_into_'
-      'the_current_workspace', (WidgetTester tester) async {
-    final Random random = seededRandom(1220902);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ManualScene scene = await openManualScene(
-        tester,
-        random,
-        refusal: null,
-      );
-      await tester.enterText(findFieldInput(workflowNameLabel), 'made-$i');
-      await addRandomSteps(tester, random);
-      await fillEveryStep(tester);
-
-      await tapManualLabel(tester, signAndSaveLabel);
-      await tester.pump();
-
-      final Workflow saved = scene.stored.listWorkflows().last;
-      expect(saved.name, 'made-$i');
-      expect(saved.availability, isA<OnlyWorkspaces>());
-      expect((saved.availability as OnlyWorkspaces).workspaces, <Object>[
-        scene.dependencies.workspaceRepository.currentWorkspace().id,
-      ]);
     }
   });
 
@@ -142,19 +116,16 @@ void main() {
     final Random random = seededRandom(1220905);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ManualScene scene = await openManualScene(
+      final CountedManualScene counted = await openCountedManualScene(
         tester,
         random,
-        refusal: null,
       );
-      final int countBefore = scene.stored.listWorkflows().length;
       await addRandomSteps(tester, random);
 
       await tester.pumpWidget(const SizedBox.shrink());
 
       expect(tester.takeException(), isNull);
-      expect(scene.stored.listWorkflows().length, countBefore);
-      expect(scene.navigation.routes, manualRoutes);
+      expectManualSceneSavedNothing(counted);
     }
   });
 

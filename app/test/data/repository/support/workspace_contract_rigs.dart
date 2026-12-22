@@ -10,7 +10,6 @@ import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/default_protected_patterns.dart';
 
@@ -21,7 +20,8 @@ import '../../../support/memory_workspace_choice_store.dart';
 import '../../../support/server_group_repositories.dart';
 import '../../node_backed/support/simulated_catalog_node.dart';
 import '../../node_backed/support/simulated_node_replies.dart';
-import 'contract_step_failures.dart';
+import 'described_contract_outcomes.dart';
+import 'named_step_outcomes.dart';
 import 'workspace_contract_nodes.dart';
 
 const Duration _retryInterval = Duration(seconds: 30);
@@ -58,6 +58,8 @@ final class ContractWorkspaceImplementation {
     return workspaceIdsByKey[key] ?? WorkspaceId(key);
   }
 }
+
+const String _workspaceStepLabel = 'workspace step';
 
 typedef WorkspaceContractWorld = ({
   RustLikeWorkspaceNode node,
@@ -209,23 +211,6 @@ String? describeReturned(
   };
 }
 
-Future<WorkspaceOutcome> _runOnWorkspaceRepository(
-  ContractWorkspaceImplementation implementation,
-  WorkspaceStep step,
-) async {
-  final Object? returned;
-  try {
-    returned = await step(implementation);
-  } on Object catch (failure) {
-    return (name: implementation.name, failure: failure, returned: null);
-  }
-  return (
-    name: implementation.name,
-    failure: null,
-    returned: describeReturned(implementation, returned),
-  );
-}
-
 Future<List<WorkspaceOutcome>> runOnEveryWorkspaceRepository(
   WorkspaceContractWorld world,
   WorkspaceStep step,
@@ -233,7 +218,13 @@ Future<List<WorkspaceOutcome>> runOnEveryWorkspaceRepository(
   final List<WorkspaceOutcome> outcomes = <WorkspaceOutcome>[];
   for (final ContractWorkspaceImplementation implementation
       in world.implementations) {
-    outcomes.add(await _runOnWorkspaceRepository(implementation, step));
+    final WorkspaceOutcome outcome = await runDescribedContractStep<Object?>(
+      name: implementation.name,
+      step: () => step(implementation),
+      describeReturned: (Object? returned) =>
+          describeReturned(implementation, returned),
+    );
+    outcomes.add(outcome);
   }
   return outcomes;
 }
@@ -243,16 +234,13 @@ bool isWorkspaceStepRefused(List<WorkspaceOutcome> outcomes) {
 }
 
 void expectWorkspaceOutcomesAgree(List<WorkspaceOutcome> outcomes) {
+  expectSameNamedOutcome(
+    listNamedOutcomes(outcomes),
+    label: _workspaceStepLabel,
+  );
+
   final WorkspaceOutcome first = outcomes.first;
   for (final WorkspaceOutcome outcome in outcomes) {
-    final Object? failure = outcome.failure;
-    final String reason = '${outcome.name}: $failure vs ${first.failure}';
-    expect(failure != null, first.failure != null, reason: reason);
-    if (failure != null) {
-      final bool isExpected =
-          isContractRefusal(failure) || failure is RecordNotFound;
-      expect(isExpected, isTrue, reason: reason);
-    }
     expect(outcome.returned, first.returned, reason: outcome.name);
   }
 }

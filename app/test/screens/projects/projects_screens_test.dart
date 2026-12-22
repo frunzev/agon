@@ -17,6 +17,7 @@ import '../../support/app_harness.dart';
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
+import '../support/random_width_app_routes.dart';
 
 const String _tokenNote =
     'Each run gets its own short-lived token for these repos. The token '
@@ -221,29 +222,15 @@ void main() {
   testWidgets('test_project_screens_fuzz_property_render_at_any_width', (
     WidgetTester tester,
   ) async {
-    final Random random = seededRandom(9001);
-    final List<AppRoute> routes = <AppRoute>[
-      _projectsRoute,
-      const WorkspaceSwitcherRoute(),
-      const NewProjectRoute(),
-      const ProjectRoute(GalleryProjectIds.acmeApp),
-    ];
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final double width = randomWidth(
-        random,
-        least: narrowestWidth,
-        most: widestWidth,
-      );
-      final AppRoute route = pickOne(random, routes);
-      await pumpApp(
-        tester,
-        size: Size(width, desktopHeight),
-        route: route,
-        dependencies: buildGalleryDependencies(),
-      );
-
-      expect(tester.takeException(), isNull, reason: '$route at $width');
-    }
+    await expectAppRoutesRenderAtRandomWidths(
+      tester,
+      seed: 9001,
+      routes: <AppRoute>[
+        _projectsRoute,
+        const WorkspaceSwitcherRoute(),
+        const NewProjectRoute(),
+        const ProjectRoute(GalleryProjectIds.acmeApp),
+      ],
+    );
   });
 }

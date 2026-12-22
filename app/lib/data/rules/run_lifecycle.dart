@@ -170,7 +170,6 @@ Run createRun({
     startedBy: startedBy,
     startedAt: at,
     finishedAt: null,
-    loopRounds: const <LoopRounds>[],
     notes: const <RunNote>[],
   );
 }
@@ -210,7 +209,6 @@ Run buildRetriedRun(Run run) {
     startedBy: run.startedBy,
     startedAt: run.startedAt,
     finishedAt: null,
-    loopRounds: run.loopRounds,
     notes: run.notes,
   );
 }

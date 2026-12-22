@@ -7,22 +7,22 @@ import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/screens/task_run/message_steps.dart';
 
 import '../../bridge/support/random_moments.dart';
-import '../../data/rules/support/random_progress_runs.dart';
 import '../../support/random_inputs.dart';
+import 'support/random_runs_with_steps.dart';
 import 'support/timed_run_steps.dart';
 
 const Duration _oneSecond = Duration(seconds: 1);
 
-Run _randomRunWithSteps(Random random) {
-  final List<RunStep> steps = randomProgressSteps(random);
-  if (steps.isEmpty) {
-    return _randomRunWithSteps(random);
-  }
-  return buildProgressRun(
-    random,
-    status: pickOne(random, RunStatus.values),
-    steps: steps,
+typedef _TimedRun = ({int count, List<StepSpan> spans, Run run});
+
+_TimedRun _randomTimedRun(Random random) {
+  final int count = 1 + random.nextInt(largestTimedStepCount);
+  final List<StepSpan> spans = randomConsecutiveSpans(random, count);
+  final Run run = buildTimedRun(
+    steps: buildStepsOverSpans(spans),
+    status: randomRunStatus(random),
   );
+  return (count: count, spans: spans, run: run);
 }
 
 void main() {
@@ -30,7 +30,7 @@ void main() {
     final Random random = seededRandom(78001);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Run run = _randomRunWithSteps(random);
+      final Run run = randomRunWithSteps(random);
 
       final RunStep step = findMessageStep(
         run: run,
@@ -45,13 +45,10 @@ void main() {
     final Random random = seededRandom(78002);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final int count = 1 + random.nextInt(largestTimedStepCount);
-      final List<StepSpan> spans = randomConsecutiveSpans(random, count);
-      final Run run = buildTimedRun(
-        steps: buildStepsOverSpans(spans),
-        status: randomRunStatus(random),
-      );
-      final int runningIndex = random.nextInt(count);
+      final _TimedRun timed = _randomTimedRun(random);
+      final List<StepSpan> spans = timed.spans;
+      final Run run = timed.run;
+      final int runningIndex = random.nextInt(timed.count);
 
       final RunStep step = findMessageStep(
         run: run,
@@ -68,13 +65,10 @@ void main() {
       final Random random = seededRandom(78003);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final int count = 1 + random.nextInt(largestTimedStepCount);
-        final List<StepSpan> spans = randomConsecutiveSpans(random, count);
-        final Run run = buildTimedRun(
-          steps: buildStepsOverSpans(spans),
-          status: randomRunStatus(random),
-        );
-        final int nextIndex = random.nextInt(count);
+        final _TimedRun timed = _randomTimedRun(random);
+        final List<StepSpan> spans = timed.spans;
+        final Run run = timed.run;
+        final int nextIndex = random.nextInt(timed.count);
 
         final RunStep step = findMessageStep(
           run: run,

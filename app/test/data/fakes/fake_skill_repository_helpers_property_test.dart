@@ -9,6 +9,7 @@ import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/skill_change.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/seeded_skill_repositories.dart';
 import 'support/skill_inputs.dart';
 
 const int _largestTakenIdCount = 4;
@@ -47,6 +48,49 @@ Future<List<String>> _editRepeatedly(
     await repository.updateSkill(skill.id, draft);
   }
   return replaced;
+}
+
+Future<void> _checkKeepLatestChangesNeverMoreThanKept(
+  Random random,
+  Skill seeded,
+  FakeSkillRepository repository,
+) async {
+  final int editCount = random.nextInt(_largestEditCount);
+
+  await _editRepeatedly(random, repository, seeded, editCount);
+
+  final int length = repository.findSkill(seeded.id).history.length;
+  expect(length, lessThanOrEqualTo(_keptSkillChanges));
+}
+
+Future<void> _checkKeepLatestChangesKeepsTheNewestInOrder(
+  Random random,
+  Skill seeded,
+  FakeSkillRepository repository,
+) async {
+  final int editCount = random.nextInt(_largestEditCount);
+
+  final List<String> replaced = await _editRepeatedly(
+    random,
+    repository,
+    seeded,
+    editCount,
+  );
+
+  final List<String> everyReplaced = <String>[
+    for (final SkillChange change in seeded.history)
+      change.replacedInstructions,
+    ...replaced,
+  ];
+  final int keptCount = min(everyReplaced.length, _keptSkillChanges);
+  final List<String> expected = everyReplaced.sublist(
+    everyReplaced.length - keptCount,
+  );
+  final List<String> kept = <String>[
+    for (final SkillChange change in repository.findSkill(seeded.id).history)
+      change.replacedInstructions,
+  ];
+  expect(kept, expected);
 }
 
 void main() {
@@ -120,57 +164,19 @@ void main() {
   );
 
   test('test_keep_latest_changes_property_never_more_than_kept', () async {
-    final Random random = seededRandom(67504);
-
-    for (int i = 0; i < propertyIterations ~/ 4; i += 1) {
-      final Skill seeded = randomSeededSkill(random, 0);
-      final FakeSkillRepository repository = buildSkillRepository(<Skill>[
-        seeded,
-      ]);
-      final int editCount = random.nextInt(_largestEditCount);
-
-      await _editRepeatedly(random, repository, seeded, editCount);
-
-      final int length = repository.findSkill(seeded.id).history.length;
-      expect(length, lessThanOrEqualTo(_keptSkillChanges));
-    }
+    await checkEachSingleSkillSeeding(
+      seed: 67504,
+      check: _checkKeepLatestChangesNeverMoreThanKept,
+    );
   });
 
   test(
     'test_keep_latest_changes_property_keeps_the_newest_in_order',
     () async {
-      final Random random = seededRandom(67505);
-
-      for (int i = 0; i < propertyIterations ~/ 4; i += 1) {
-        final Skill seeded = randomSeededSkill(random, 0);
-        final FakeSkillRepository repository = buildSkillRepository(<Skill>[
-          seeded,
-        ]);
-        final int editCount = random.nextInt(_largestEditCount);
-
-        final List<String> replaced = await _editRepeatedly(
-          random,
-          repository,
-          seeded,
-          editCount,
-        );
-
-        final List<String> everyReplaced = <String>[
-          for (final SkillChange change in seeded.history)
-            change.replacedInstructions,
-          ...replaced,
-        ];
-        final int keptCount = min(everyReplaced.length, _keptSkillChanges);
-        final List<String> expected = everyReplaced.sublist(
-          everyReplaced.length - keptCount,
-        );
-        final List<String> kept = <String>[
-          for (final SkillChange change
-              in repository.findSkill(seeded.id).history)
-            change.replacedInstructions,
-        ];
-        expect(kept, expected);
-      }
+      await checkEachSingleSkillSeeding(
+        seed: 67505,
+        check: _checkKeepLatestChangesKeepsTheNewestInOrder,
+      );
     },
   );
 

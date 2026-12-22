@@ -2,9 +2,13 @@ use serde_json::{Value, json};
 
 use crate::support::command_builders::two_step_workflow_command;
 use crate::support::drafting_desk::{
-    draft_command, finish_or_panic, open_desk_or_panic, start_or_panic,
+    DraftingDesk, draft_command, finish_or_panic, open_desk_or_panic,
+    start_or_panic,
 };
 use crate::support::test_device::read_text;
+use crate::support::workflow_step_builder::{
+    build_agent_step, canvas_position,
+};
 
 const PLAN_STEP_ID: &str = "00000000-0000-0000-0000-000000000031";
 const BUILD_STEP_ID: &str = "00000000-0000-0000-0000-000000000032";
@@ -13,17 +17,14 @@ const DRAFTED_NAME: &str = "forked-pipeline";
 const STEP_TASK: &str = "Do this step well";
 
 fn drafted_step(agent_id: &str, name: &str) -> Value {
-    json!({
-        "id": agent_id,
-        "name": name,
-        "kind": "claude_code",
-        "task": STEP_TASK,
-        "runs_on": { "kind": "any_free_runner" },
-        "skills": [],
-        "uses_automatic_skills": false,
-        "approval_policy": "never_ask",
-        "position": { "horizontal": 40.0, "vertical": 16.0 },
-    })
+    build_agent_step(agent_id, name, STEP_TASK, &canvas_position(40.0, 16.0))
+}
+
+fn create_two_step_workflow(desk: &DraftingDesk) -> Result<Value, String> {
+    let workspace_id = &desk.prepared.workspace_id;
+    let command =
+        two_step_workflow_command(workspace_id, STEP_TASK, STEP_TASK);
+    desk.prepared.device.run(&command)
 }
 
 fn drafted_fork_json(workflow_id: &str) -> String {
@@ -54,10 +55,6 @@ fn find_saved_step(view: &Value, step_name: &str) -> Value {
 
 fn find_saved_position(view: &Value, step_name: &str) -> Value {
     find_saved_step(view, step_name)["position"].clone()
-}
-
-fn canvas_position(horizontal: f64, vertical: f64) -> Value {
-    json!({ "horizontal": horizontal, "vertical": vertical })
 }
 
 fn assert_fork_laid_out(view: &Value) {
@@ -121,11 +118,7 @@ fn a_drafted_workflow_is_saved_with_its_steps_laid_out_in_rows() {
 fn a_workflow_changed_by_the_agent_is_saved_laid_out() {
     let desk = open_desk_or_panic();
     let workspace_id = desk.prepared.workspace_id.clone();
-    let created = desk.prepared.device.run(&two_step_workflow_command(
-        &workspace_id,
-        STEP_TASK,
-        STEP_TASK,
-    ));
+    let created = create_two_step_workflow(&desk);
     let Ok(created_view) = created else {
         panic!("the workflow is created");
     };
@@ -152,13 +145,8 @@ fn a_workflow_changed_by_the_agent_is_saved_laid_out() {
 #[test]
 fn a_workflow_saved_by_hand_keeps_the_persons_positions() {
     let desk = open_desk_or_panic();
-    let workspace_id = desk.prepared.workspace_id.clone();
 
-    let created = desk.prepared.device.run(&two_step_workflow_command(
-        &workspace_id,
-        STEP_TASK,
-        STEP_TASK,
-    ));
+    let created = create_two_step_workflow(&desk);
 
     let Ok(view) = created else {
         panic!("the workflow is created");

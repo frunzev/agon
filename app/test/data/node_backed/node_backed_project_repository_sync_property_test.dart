@@ -10,6 +10,7 @@ import 'package:agent_orchestration/data/models/project.dart';
 import '../../support/random_inputs.dart';
 import 'support/catalog_repository_rigs.dart';
 import 'support/project_reply_race.dart';
+import 'support/project_rig_listings.dart';
 import 'support/simulated_node_replies.dart';
 
 const int _rigIterations = 40;
@@ -18,16 +19,6 @@ const Set<node.ChangeArea> _projectAreas = <node.ChangeArea>{
   node.ChangeArea.projects,
   node.ChangeArea.workspaces,
 };
-
-Future<List<String>> _reload(ProjectRig rig) {
-  return reloadProjectsFrom(rig.node.channel, rig.workspaces);
-}
-
-List<String> _describeShown(ProjectRig rig) {
-  return describeSortedProjects(
-    listEveryProject(rig.projects, rig.workspaces),
-  );
-}
 
 void _changeNodeElsewhere(Random random, ProjectRig rig) {
   if (random.nextBool() || rig.node.simulated.projects.isEmpty) {
@@ -60,7 +51,7 @@ void main() {
 
       await rig.projects.load();
 
-      expect(_describeShown(rig), await _reload(rig));
+      expect(describeShownProjects(rig), await reloadProjectRig(rig));
       closeProjectRig(rig);
     }
   });
@@ -71,14 +62,14 @@ void main() {
       final Random random = seededRandom(80772);
       for (int i = 0; i < _rigIterations; i += 1) {
         final ProjectRig rig = await openProjectRig(random);
-        final List<String> first = _describeShown(rig);
+        final List<String> first = describeShownProjects(rig);
         final int loadCount = 1 + random.nextInt(4);
 
         for (int load = 0; load < loadCount; load += 1) {
           await rig.projects.load();
         }
 
-        expect(_describeShown(rig), first);
+        expect(describeShownProjects(rig), first);
         expect(rig.notifications.count, loadCount);
         closeProjectRig(rig);
       }
@@ -95,7 +86,7 @@ void main() {
 
       await rig.projects.applyChange(node.AreaChanged(area: area));
 
-      expect(_describeShown(rig), await _reload(rig));
+      expect(describeShownProjects(rig), await reloadProjectRig(rig));
       closeProjectRig(rig);
     }
   });
@@ -107,7 +98,7 @@ void main() {
       final Random random = seededRandom(80774);
       for (int i = 0; i < _rigIterations; i += 1) {
         final ProjectRig rig = await openProjectRig(random);
-        final List<String> before = _describeShown(rig);
+        final List<String> before = describeShownProjects(rig);
         final int listingsBefore = rig.node.countCommands(
           _listProjectsCommand,
         );
@@ -115,7 +106,7 @@ void main() {
 
         await rig.projects.applyChange(_randomOtherTopic(random));
 
-        expect(_describeShown(rig), before);
+        expect(describeShownProjects(rig), before);
         expect(rig.node.countCommands(_listProjectsCommand), listingsBefore);
         expect(rig.notifications.count, 0);
         closeProjectRig(rig);
@@ -128,7 +119,7 @@ void main() {
     final Random random = seededRandom(80775);
     for (int i = 0; i < _rigIterations; i += 1) {
       final ProjectRig rig = await openProjectRig(random);
-      final List<String> before = _describeShown(rig);
+      final List<String> before = describeShownProjects(rig);
       _changeNodeElsewhere(random, rig);
       rig.node.refusals[_listProjectsCommand] = simulatedOutageMessage;
 
@@ -139,7 +130,7 @@ void main() {
         throwsStateError,
       );
 
-      expect(_describeShown(rig), before);
+      expect(describeShownProjects(rig), before);
       expect(rig.notifications.count, 0);
       closeProjectRig(rig);
     }
@@ -218,7 +209,7 @@ void main() {
     final Random random = seededRandom(80779);
     for (int i = 0; i < _rigIterations; i += 1) {
       final ProjectRig rig = await openProjectRig(random);
-      final List<String> before = _describeShown(rig);
+      final List<String> before = describeShownProjects(rig);
       final List<Object> escaped = <Object>[];
       rig.node.refusals[_listProjectsCommand] = simulatedOutageMessage;
 
@@ -230,7 +221,7 @@ void main() {
       }, (Object problem, StackTrace _) => escaped.add(problem));
 
       expect(escaped, isEmpty);
-      expect(_describeShown(rig), before);
+      expect(describeShownProjects(rig), before);
       closeProjectRig(rig);
     }
   });

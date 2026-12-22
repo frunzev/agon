@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
@@ -12,25 +11,13 @@ import 'package:agent_orchestration/shell/app_section.dart';
 
 import '../support/app_harness.dart';
 import '../support/form_finders.dart';
-
-Future<AppNavigation> _pumpDevices(
-  WidgetTester tester, {
-  required Size size,
-  required AppDependencies dependencies,
-}) {
-  return pumpApp(
-    tester,
-    size: size,
-    route: const SectionRoute(AppSection.devices),
-    dependencies: dependencies,
-  );
-}
+import 'support/devices_section_pumps.dart';
 
 void main() {
   testWidgets('pair a device leads to the code and then the approval', (
     WidgetTester tester,
   ) async {
-    final AppNavigation navigation = await _pumpDevices(
+    final AppNavigation navigation = await pumpDevicesSection(
       tester,
       size: phoneSize,
       dependencies: buildGalleryDependencies(),
@@ -60,7 +47,7 @@ void main() {
         startedPairingRendezvousProblem: null,
       ),
     );
-    final AppNavigation navigation = await _pumpDevices(
+    final AppNavigation navigation = await pumpDevicesSection(
       tester,
       size: phoneSize,
       dependencies: dependencies,
@@ -78,7 +65,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final AppDependencies dependencies = buildGalleryDependencies();
-    final AppNavigation navigation = await _pumpDevices(
+    final AppNavigation navigation = await pumpDevicesSection(
       tester,
       size: phoneSize,
       dependencies: dependencies,
@@ -100,7 +87,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final AppDependencies base = buildGalleryDependencies();
-    final AppNavigation navigation = await _pumpDevices(
+    final AppNavigation navigation = await pumpDevicesSection(
       tester,
       size: phoneSize,
       dependencies: replaceRepositories(

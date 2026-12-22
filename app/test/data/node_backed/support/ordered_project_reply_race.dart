@@ -10,7 +10,12 @@ import '../../../support/random_inputs.dart';
 import '../../fakes/support/project_inputs.dart';
 import 'identifier_ordered_records.dart';
 import 'out_of_order_replies.dart';
-import 'project_reply_race.dart' show addProjectElsewhere, describeProject;
+import 'project_reply_race.dart'
+    show
+        HeldProjectRepositories,
+        addProjectElsewhere,
+        describeProject,
+        openProjectsHoldingReplies;
 import 'reply_race_properties.dart';
 import 'simulated_catalog_node.dart';
 import 'simulated_node_replies.dart';
@@ -137,30 +142,17 @@ Future<OrderedProjectReplyRace> openOrderedProjectReplyRace(
   final IdentifierOrderedCatalogNode ordered = IdentifierOrderedCatalogNode(
     simulated,
   );
-  final AnnouncingNodeAnswer announcements = AnnouncingNodeAnswer(
+  final HeldProjectRepositories held = await openProjectsHoldingReplies(
+    random,
     answer: ordered.answer,
     changeCommands: _projectChangeCommands,
   );
-  final OutOfOrderReplyTransport transport = OutOfOrderReplyTransport(
-    answer: announcements.answerAndAnnounce,
-    random: random,
-  );
-  final NodeCommandChannel channel = NodeCommandChannel(transport: transport);
-  final NodeBackedWorkspaceRepository workspaces = await openRaceWorkspaces(
-    channel,
-  );
-  final NodeBackedProjectRepository projects = NodeBackedProjectRepository(
-    channel: channel,
-    workspaceRepository: workspaces,
-  );
-  await projects.load();
-  transport.isHoldingReplies = true;
   return OrderedProjectReplyRace._(
     node: simulated,
-    transport: transport,
-    announcements: announcements,
-    workspaces: workspaces,
-    projects: projects,
+    transport: held.transport,
+    announcements: held.announcements,
+    workspaces: held.workspaces,
+    projects: held.projects,
     reloadChannel: buildSimulatedChannel(ordered.answer),
   );
 }

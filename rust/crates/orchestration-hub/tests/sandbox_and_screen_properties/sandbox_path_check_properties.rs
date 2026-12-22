@@ -1,7 +1,6 @@
 use std::path::PathBuf;
 
 use orchestration_core::device::SandboxKind;
-use orchestration_hub::command_specification::CommandSpecification;
 use orchestration_hub::sandbox::{
     ContainerEngine, ContainerSettings, SandboxError, wrap_in_sandbox,
 };
@@ -9,6 +8,7 @@ use orchestration_hub::workspace_mounts::{PlaceholderMount, WorkspaceMounts};
 use proptest::prelude::*;
 use proptest::sample::select;
 
+use crate::sandbox_and_screen_properties::container_environment::run_in_task_folder;
 use crate::sandbox_and_screen_properties::hostile_mounts::{
     BREAKING_CHARACTERS, HostileMounts, any_mounts_named_by, any_safe_name,
     has_breaking_character, path_from_names,
@@ -173,11 +173,7 @@ proptest! {
             &[],
         );
 
-        let expected = CommandSpecification {
-            working_directory: Some(mounts.task_folder.clone()),
-            ..command
-        };
-        prop_assert_eq!(wrapped, Ok(expected));
+        prop_assert_eq!(wrapped, Ok(run_in_task_folder(command, &mounts)));
     }
 
     #[test]

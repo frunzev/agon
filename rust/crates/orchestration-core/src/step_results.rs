@@ -1,5 +1,5 @@
 use crate::run::{Run, RunStep};
-use crate::run_lifecycle::{RunProblem, is_run_finished};
+use crate::run_lifecycle::{RunProblem, require_changeable_step};
 
 pub fn record_step_result(
     run: &Run,
@@ -7,15 +7,7 @@ pub fn record_step_result(
     result: &str,
     outcome: Option<&str>,
 ) -> Result<Run, RunProblem> {
-    if is_run_finished(run.status) {
-        return Err(RunProblem::RunAlreadyFinished);
-    }
-    let is_known_step = run.steps.iter().any(|step| step.name == step_name);
-    if !is_known_step {
-        return Err(RunProblem::UnknownStep {
-            step_name: step_name.to_owned(),
-        });
-    }
+    require_changeable_step(run, step_name)?;
 
     let mut recorded_steps = Vec::new();
     for step in &run.steps {

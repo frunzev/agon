@@ -1,4 +1,5 @@
 mod kept_branch_command_properties;
 mod kept_branch_recovery_properties;
 mod kept_branch_safety_properties;
+mod recovered_task;
 mod recovery_support;

@@ -24,8 +24,6 @@ enum WorkflowContractAction {
   fillAgentSettings,
 }
 
-typedef WorkflowEdit = Workflow Function(Workflow workflow);
-
 String missingWorkflowKey(Random random) {
   return '$_missingPrefix${random.nextInt(_largestMissingNumber)}';
 }

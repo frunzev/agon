@@ -10,6 +10,7 @@ import '../../bridge/support/hostile_texts.dart';
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
 import 'random_drafts.dart';
+import 'support/random_work_form_pumps.dart';
 import 'work_draft_form_scene.dart';
 import 'work_draft_support.dart';
 
@@ -28,10 +29,7 @@ const List<String> _unreadableTimes = <String>[
 
 DraftedWork _randomTimedWork(Random random, DraftKind kind) {
   final DraftedWork work = randomListedWork(random, kind);
-  final ScheduleTime at = ScheduleTime(
-    hour: random.nextInt(Duration.hoursPerDay),
-    minute: random.nextInt(Duration.minutesPerHour),
-  );
+  final ScheduleTime at = _randomScheduleTime(random);
   final Schedule schedule = pickOne<Schedule>(random, <Schedule>[
     DailySchedule(at: at),
     WeeklySchedule(on: pickOne(random, Weekday.values), at: at),
@@ -44,12 +42,24 @@ DraftedWork _randomTimedWork(Random random, DraftKind kind) {
   );
 }
 
-String _randomReadableTime(Random random) {
-  final int hour = random.nextInt(Duration.hoursPerDay);
-  final int minute = random.nextInt(Duration.minutesPerHour);
-  final String hourText = hour.toString().padLeft(2, '0');
-  final String minuteText = minute.toString().padLeft(2, '0');
-  return '$hourText:$minuteText';
+ScheduleTime _randomScheduleTime(Random random) {
+  return ScheduleTime(
+    hour: random.nextInt(Duration.hoursPerDay),
+    minute: random.nextInt(Duration.minutesPerHour),
+  );
+}
+
+Future<WorkFormScene> _pumpRandomTimedJobForm(
+  WidgetTester tester,
+  Random random,
+) {
+  const DraftKind kind = DraftKind.job;
+  return pumpWorkForm(
+    tester,
+    random: random,
+    kind: kind,
+    work: _randomTimedWork(random, kind),
+  );
 }
 
 ScheduleTime _readReportedTime(DraftedItem item) {
@@ -67,12 +77,9 @@ void main() {
   ) async {
     final Random random = seededRandom(10501);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final DraftKind kind = pickOne(random, workDraftKinds);
-      final WorkFormScene scene = await pumpWorkForm(
+      final WorkFormScene scene = await pumpRandomHostileWorkForm(
         tester,
-        random: random,
-        kind: kind,
-        work: randomHostileWork(random, kind),
+        random,
       );
 
       await enterFieldText(
@@ -100,12 +107,9 @@ void main() {
     (WidgetTester tester) async {
       final Random random = seededRandom(10502);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        const DraftKind kind = DraftKind.job;
-        final WorkFormScene scene = await pumpWorkForm(
+        final WorkFormScene scene = await _pumpRandomTimedJobForm(
           tester,
-          random: random,
-          kind: kind,
-          work: _randomTimedWork(random, kind),
+          random,
         );
 
         await enterFieldText(
@@ -130,13 +134,12 @@ void main() {
   ) async {
     final Random random = seededRandom(10503);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      const DraftKind kind = DraftKind.job;
-      final String typedTime = _randomReadableTime(random);
-      final WorkFormScene scene = await pumpWorkForm(
+      final String typedTime = formatScheduleClock(
+        _randomScheduleTime(random),
+      );
+      final WorkFormScene scene = await _pumpRandomTimedJobForm(
         tester,
-        random: random,
-        kind: kind,
-        work: _randomTimedWork(random, kind),
+        random,
       );
 
       await enterFieldText(
@@ -149,9 +152,7 @@ void main() {
       final ScheduleTime reported = _readReportedTime(
         scene.recorder.changedItems.single,
       );
-      final String hourText = reported.hour.toString().padLeft(2, '0');
-      final String minuteText = reported.minute.toString().padLeft(2, '0');
-      expect('$hourText:$minuteText', typedTime);
+      expect(formatScheduleClock(reported), typedTime);
     }
   });
 }

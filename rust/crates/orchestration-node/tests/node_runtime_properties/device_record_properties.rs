@@ -5,11 +5,15 @@ use orchestration_node::commands::dispatch_command;
 use orchestration_node::device_files::AppServerRecord;
 use orchestration_node::node::Node;
 use orchestration_node::node_error::NodeError;
+use orchestration_node::server_address::ServerAddress;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::node_access_properties::access_node::open_node;
+use crate::node_access_properties::access_node::{
+    open_node, remember_address,
+};
+use crate::node_access_properties::node_setup::open_node_in_new_folder;
 use crate::node_runtime_properties::damaged_server_records::{
     PROBLEM_FIELD, SERVER_RECORD_NAME, damaged_server_record_strategy,
 };
@@ -29,6 +33,17 @@ fn read_bare_status(node: &Node) -> Result<Value, TestCaseError> {
     read_success(&reply).map_err(fail)
 }
 
+fn save_address_record(
+    node: &Node,
+    address: &ServerAddress,
+) -> Result<AppServerRecord, TestCaseError> {
+    let record = AppServerRecord {
+        server_address: address.to_string(),
+    };
+    node.device_files().save_app_server(&record).map_err(fail)?;
+    Ok(record)
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(RECORD_CASES))]
 
@@ -36,8 +51,7 @@ proptest! {
     fn test_open_session_property_a_device_without_account_is_refused(
         has_identity in any::<bool>(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
+        let (_data_directory, node) = open_node_in_new_folder()?;
         if has_identity {
             node.find_or_create_identity().map_err(fail)?;
         }
@@ -51,8 +65,7 @@ proptest! {
     fn test_find_or_create_peer_secret_property_repeats_give_one_secret(
         call_count in 1..MOST_CALLS,
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
+        let (data_directory, node) = open_node_in_new_folder()?;
 
         let first = node.find_or_create_peer_secret().map_err(fail)?;
         for _ in 1..call_count {
@@ -70,8 +83,7 @@ proptest! {
     ) {
         let mut secrets = BTreeSet::new();
         for _ in 0..folder_count {
-            let data_directory = TempDir::new().map_err(fail)?;
-            let node = open_node(&data_directory).map_err(fail)?;
+            let (_data_directory, node) = open_node_in_new_folder()?;
             let secret = node.find_or_create_peer_secret().map_err(fail)?;
             secrets.insert(*secret);
         }
@@ -83,8 +95,7 @@ proptest! {
     fn test_find_or_create_peer_secret_property_forgetting_makes_a_new_one(
         forget_count in 1..MOST_CALLS,
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
+        let (_data_directory, node) = open_node_in_new_folder()?;
 
         let first_secret = node.find_or_create_peer_secret().map_err(fail)?;
         let mut secrets = vec![*first_secret];
@@ -102,13 +113,9 @@ proptest! {
         address in server_address_strategy(),
         group in group_strategy(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
+        let (_data_directory, node) = open_node_in_new_folder()?;
         let identity = node.find_or_create_identity().map_err(fail)?;
-        let record = AppServerRecord {
-            server_address: address.to_string(),
-        };
-        node.device_files().save_app_server(&record).map_err(fail)?;
+        save_address_record(&node, &address)?;
         node.device_files().save_server_group(&group).map_err(fail)?;
 
         node.forget_device_records().map_err(fail)?;
@@ -147,10 +154,8 @@ proptest! {
         repeat_count in 1..MOST_CALLS,
         address in server_address_strategy(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
-        let server = node.connect_to_server(&address).map_err(fail)?;
-        node.remember_app_server(&server).map_err(fail)?;
+        let (_data_directory, node) = open_node_in_new_folder()?;
+        remember_address(&node, &address)?;
 
         for _ in 0..repeat_count {
             node.forget_device_records().map_err(fail)?;
@@ -165,13 +170,9 @@ proptest! {
     fn test_device_files_property_saves_inside_the_configured_folder(
         address in server_address_strategy(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
-        let record = AppServerRecord {
-            server_address: address.to_string(),
-        };
+        let (data_directory, node) = open_node_in_new_folder()?;
 
-        node.device_files().save_app_server(&record).map_err(fail)?;
+        let record = save_address_record(&node, &address)?;
 
         let record_path = data_directory.path().join(SERVER_RECORD_NAME);
         prop_assert!(record_path.is_file());
@@ -183,12 +184,8 @@ proptest! {
     fn test_device_files_property_reopening_reads_the_same_files(
         address in server_address_strategy(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
-        let record = AppServerRecord {
-            server_address: address.to_string(),
-        };
-        node.device_files().save_app_server(&record).map_err(fail)?;
+        let (data_directory, node) = open_node_in_new_folder()?;
+        let record = save_address_record(&node, &address)?;
 
         let reopened = open_node(&data_directory).map_err(fail)?;
 
@@ -200,15 +197,10 @@ proptest! {
     fn test_device_files_property_separate_folders_share_nothing(
         address in server_address_strategy(),
     ) {
-        let first_directory = TempDir::new().map_err(fail)?;
-        let second_directory = TempDir::new().map_err(fail)?;
-        let first = open_node(&first_directory).map_err(fail)?;
-        let second = open_node(&second_directory).map_err(fail)?;
-        let record = AppServerRecord {
-            server_address: address.to_string(),
-        };
+        let (_first_directory, first) = open_node_in_new_folder()?;
+        let (_second_directory, second) = open_node_in_new_folder()?;
 
-        first.device_files().save_app_server(&record).map_err(fail)?;
+        save_address_record(&first, &address)?;
 
         let loaded = second.device_files().load_app_server().map_err(fail)?;
         prop_assert_eq!(loaded, None);

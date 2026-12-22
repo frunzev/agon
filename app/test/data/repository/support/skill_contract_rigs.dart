@@ -3,12 +3,12 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
+    show encodeScope;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/skill_change.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/skill_repository.dart';
 
 import '../../../bridge/support/node_json_primitives.dart';
@@ -19,10 +19,13 @@ import '../../../support/random_inputs.dart';
 import '../../fakes/support/skill_inputs.dart';
 import '../../node_backed/support/scoped_library_listing.dart';
 import '../../node_backed/support/skill_repository_rig.dart';
-import 'contract_step_failures.dart';
+import 'described_contract_outcomes.dart';
+import 'named_step_outcomes.dart';
 
 const String _missingSkillPrefix = 'skill-missing-';
 const int _largestMissingNumber = 1 << 30;
+
+const String _skillStepLabel = 'skill step';
 
 typedef NamedSkillRepository = ({String name, SkillRepository repository});
 
@@ -99,7 +102,7 @@ String describeSkillContent(Skill skill) {
     skill.usage.name,
     skill.improvement.name,
     skill.source.name,
-    mapScopeToNode(skill.scope).toJson(),
+    encodeScope(skill.scope),
     history,
   ]);
 }
@@ -199,25 +202,21 @@ Future<List<SkillOutcome>> runOnEverySkillRepository(
 ) async {
   final List<SkillOutcome> outcomes = <SkillOutcome>[];
   for (final NamedSkillRepository implementation in world.implementations) {
-    outcomes.add(await _runOnSkillRepository(implementation, step));
+    final SkillOutcome outcome = await runDescribedContractStep<Skill?>(
+      name: implementation.name,
+      step: () => step(implementation.repository),
+      describeReturned: _describeReturnedSkill,
+    );
+    outcomes.add(outcome);
   }
   return outcomes;
 }
 
-Future<SkillOutcome> _runOnSkillRepository(
-  NamedSkillRepository implementation,
-  SkillStep step,
-) async {
-  final Skill? returned;
-  try {
-    returned = await step(implementation.repository);
-  } on Object catch (failure) {
-    return (name: implementation.name, failure: failure, returned: null);
+String? _describeReturnedSkill(Skill? returned) {
+  if (returned == null) {
+    return null;
   }
-  final String? description = returned == null
-      ? null
-      : describeSkillContent(returned);
-  return (name: implementation.name, failure: null, returned: description);
+  return describeSkillContent(returned);
 }
 
 bool isSkillRefused(List<SkillOutcome> outcomes) {
@@ -225,16 +224,10 @@ bool isSkillRefused(List<SkillOutcome> outcomes) {
 }
 
 void expectSkillOutcomesAgree(List<SkillOutcome> outcomes) {
+  expectSameNamedOutcome(listNamedOutcomes(outcomes), label: _skillStepLabel);
+
   final SkillOutcome first = outcomes.first;
   for (final SkillOutcome outcome in outcomes) {
-    final Object? failure = outcome.failure;
-    final String reason = '${outcome.name}: $failure vs ${first.failure}';
-    expect(failure != null, first.failure != null, reason: reason);
-    if (failure != null) {
-      final bool isExpected =
-          isContractRefusal(failure) || failure is RecordNotFound;
-      expect(isExpected, isTrue, reason: reason);
-    }
     expect(outcome.returned, first.returned, reason: outcome.name);
   }
 }

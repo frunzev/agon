@@ -11,6 +11,7 @@ import 'package:agent_orchestration/widgets/forms/check_choice_list_field.dart';
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
 import 'agent_offers_probe.dart';
+import 'tapped_random_offers.dart';
 
 void _ignoreOffers(List<AgentPlace> offers) {}
 
@@ -40,19 +41,15 @@ void main() {
     final Random random = seededRandom(108102);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<PlaceOffer> offers = randomNodeOffers(random);
-      final OffersProbe probe = await pumpOffersSection(
+      final TappedOffers tapped = await tapRandomPlaceOfRandomOffers(
         tester,
         random,
-        offers,
       );
-      final AgentPlace place = pickOne(random, AgentPlace.values);
 
-      await tapOfferedPlace(tester, place);
-
+      final List<PlaceOffer> offers = tapped.offers;
       final bool isLastOffer =
-          offers.length == 1 && offers.single.place == place;
-      expect(probe.emitted, hasLength(isLastOffer ? 0 : 1));
+          offers.length == 1 && offers.single.place == tapped.place;
+      expect(tapped.probe.emitted, hasLength(isLastOffer ? 0 : 1));
     }
   });
 

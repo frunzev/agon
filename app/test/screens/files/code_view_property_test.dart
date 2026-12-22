@@ -5,12 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/screens/files/code_view.dart';
 import 'package:agent_orchestration/screens/files/syntax_languages.dart';
-import 'package:agent_orchestration/screens/files/text_lines.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
 import 'file_property_inputs.dart';
 import 'shown_code_lines.dart';
+import 'support/random_code_views.dart';
 
 const List<int> _lineCountsAroundDigitChanges = <int>[1, 9, 10, 99, 100, 1000];
 
@@ -60,19 +60,16 @@ void main() {
     final Random random = seededRandom(99803);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final String text = randomCode(random);
-      final SyntaxLanguage? language = randomSyntaxLanguage(random);
-      await pumpCodeView(
+      final ShownRandomCode code = await pumpRandomCodeInRandomLanguage(
         tester,
         random,
-        CodeView(text: text, language: language),
       );
       final List<String> shown = <String>[
-        for (final ShownCodeLine line in findShownCodeLines())
+        for (final ShownCodeLine line in code.shown)
           line.code.text.toPlainText(),
       ];
 
-      expect(shown, splitTextLines(text));
+      expect(shown, code.lines);
       expect(tester.takeException(), isNull);
     }
   });
@@ -96,13 +93,16 @@ void main() {
     final Random random = seededRandom(99805);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final String text = randomCode(random);
-      await pumpCodeView(tester, random, CodeView(text: text, language: null));
+      final ShownRandomCode code = await pumpRandomCode(
+        tester,
+        random,
+        language: null,
+      );
       final List<String> numbers = <String>[
-        for (final ShownCodeLine line in findShownCodeLines())
+        for (final ShownCodeLine line in code.shown)
           line.number.text.toPlainText().trim(),
       ];
-      final int lineCount = splitTextLines(text).length;
+      final int lineCount = code.lines.length;
 
       expect(numbers, <String>[
         for (int index = 1; index <= lineCount; index += 1) '$index',

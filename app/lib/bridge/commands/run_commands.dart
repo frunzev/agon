@@ -18,7 +18,7 @@ final class ListRunsCommand implements NodeCommand<List<Run>> {
 
   @override
   List<Run> decodeReply(Object? okValue) {
-    return decodeList(okValue, Run.fromJson);
+    return decodeList(okValue, decodeRun);
   }
 }
 
@@ -91,5 +91,5 @@ final class SendChatMessageCommand implements NodeCommand<ChatMessage> {
   }
 
   @override
-  ChatMessage decodeReply(Object? okValue) => ChatMessage.fromJson(okValue);
+  ChatMessage decodeReply(Object? okValue) => decodeChatMessage(okValue);
 }

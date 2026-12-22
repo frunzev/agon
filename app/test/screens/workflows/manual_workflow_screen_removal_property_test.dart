@@ -8,6 +8,7 @@ import 'package:agent_orchestration/screens/workflow_builder.dart';
 
 import '../../support/random_inputs.dart';
 import 'manual_workflow_scene.dart';
+import 'manual_workflow_step_picks.dart';
 
 Future<void> _removeSelectedConnection(
   WidgetTester tester,
@@ -27,16 +28,7 @@ void main() {
     final Random random = seededRandom(1221107);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<WorkflowAgent> agents = await openManualSceneWithAgents(
-        tester,
-        random,
-      );
-      for (int index = 1; index < agents.length; index += 1) {
-        await connectManualSteps(
-          tester,
-          plainConnection(agents[index - 1].id, agents[index].id),
-        );
-      }
+      await openManualSceneWithChainedAgents(tester, random);
       final Workflow before = readManualWorkflow(tester);
       final AgentConnection removed = pickOne(random, before.connections);
 
@@ -103,16 +95,8 @@ void main() {
     final Random random = seededRandom(1221110);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<WorkflowAgent> agents = await openManualSceneWithAgents(
-        tester,
-        random,
-      );
-      for (int index = 1; index < agents.length; index += 1) {
-        await connectManualSteps(
-          tester,
-          plainConnection(agents[index - 1].id, agents[index].id),
-        );
-      }
+      final List<WorkflowAgent> agents =
+          await openManualSceneWithChainedAgents(tester, random);
       final WorkflowAgent removed = pickOne(random, agents);
       await selectManualStep(tester, removed.id);
 

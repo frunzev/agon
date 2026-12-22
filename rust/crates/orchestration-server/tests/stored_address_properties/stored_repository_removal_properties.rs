@@ -1,14 +1,14 @@
 use axum::http::StatusCode;
 use orchestration_api::catalog::RemoveRepositoryRequest;
-use orchestration_api::routes::PROJECTS;
 use orchestration_core::workspace::Project;
 use proptest::prelude::*;
 
-use crate::fixtures::{create_account, create_project};
 use crate::stored_address_properties::old_stored_addresses::{
     OldAddress, distinct_old_addresses, list_addresses,
-    list_canonical_addresses, list_stored_addresses, repositories_path,
-    restart_with_stored_addresses,
+    list_canonical_addresses, repositories_path,
+};
+use crate::stored_address_properties::restarted_project::{
+    list_first_project_addresses, restart_project_with_old_addresses,
 };
 use crate::test_client::{TestServer, block_on};
 
@@ -27,20 +27,16 @@ fn remove_after_restart(
 ) -> Removal {
     let test = TestServer::start();
     block_on(async {
-        let account = create_account(&test).await;
-        let project = create_project(&test, &account).await;
-        let stored_addresses = list_stored_addresses(old_addresses);
-        let restarted = restart_with_stored_addresses(
-            &test,
-            project.id,
-            &stored_addresses,
-        );
+        let restarted =
+            restart_project_with_old_addresses(&test, old_addresses).await;
+        let account = &restarted.account;
         let request = RemoveRepositoryRequest {
             address: requested_address.to_owned(),
         };
-        let path = repositories_path(project.id);
+        let path = repositories_path(restarted.project_id);
 
         let response = restarted
+            .server
             .delete_with_body(&account.owner, &path, &request)
             .await;
 
@@ -49,16 +45,23 @@ fn remove_after_restart(
             let changed_project: Project = response.json();
             list_addresses(&changed_project.repositories)
         });
-        let reopened = restarted.restart();
-        let projects: Vec<Project> =
-            reopened.get(&account.owner, PROJECTS).await.json();
-        let listed_after_restart = list_addresses(&projects[0].repositories);
+        let reopened = restarted.server.restart();
+        let listed_after_restart =
+            list_first_project_addresses(&reopened, account).await;
         Removal {
             status: response.status,
             remaining_addresses,
             listed_after_restart,
         }
     })
+}
+
+fn remove_by_canonical_form(
+    old_addresses: &[OldAddress],
+    removed_index: usize,
+) -> Removal {
+    let canonical_address = &old_addresses[removed_index].canonical_address;
+    remove_after_restart(old_addresses, canonical_address)
 }
 
 fn expected_remaining(
@@ -85,11 +88,7 @@ proptest! {
     fn test_remove_repository_property_finds_an_old_address_by_canonical_form(
         (old_addresses, removed_index) in old_addresses_and_index(),
     ) {
-        let canonical_address =
-            old_addresses[removed_index].canonical_address.clone();
-
-        let removal =
-            remove_after_restart(&old_addresses, &canonical_address);
+        let removal = remove_by_canonical_form(&old_addresses, removed_index);
 
         prop_assert_eq!(removal.status, StatusCode::OK);
         prop_assert_eq!(
@@ -119,11 +118,7 @@ proptest! {
     fn test_remove_repository_property_removal_survives_a_restart(
         (old_addresses, removed_index) in old_addresses_and_index(),
     ) {
-        let canonical_address =
-            old_addresses[removed_index].canonical_address.clone();
-
-        let removal =
-            remove_after_restart(&old_addresses, &canonical_address);
+        let removal = remove_by_canonical_form(&old_addresses, removed_index);
 
         prop_assert_eq!(removal.status, StatusCode::OK);
         prop_assert_eq!(

@@ -12,6 +12,7 @@ import '../../support/random_inputs.dart';
 import '../../support/sample_runners.dart';
 import '../../support/widget_harness.dart';
 import '../chat/support/random_chat_conversations.dart';
+import 'support/runners_reaching_hosts.dart';
 
 const String _panelTitle = 'This run';
 const String _noSessionYet = 'Not started yet';
@@ -22,17 +23,7 @@ final RegExp _sentenceSpacing = RegExp(r'\s\s|^\s|\s$');
 
 Runner _runnerReaching(List<String> hosts) {
   final Runner base = buildOnlineRunnerOn(GalleryDeviceIds.macStudio);
-  return Runner(
-    deviceId: base.deviceId,
-    labels: base.labels,
-    slotsTotal: base.slotsTotal,
-    slotsBusy: base.slotsBusy,
-    link: base.link,
-    online: base.online,
-    acceptingNewRuns: base.acceptingNewRuns,
-    offers: base.offers,
-    allowedHosts: hosts,
-  );
+  return copyRunnerReaching(base, hosts);
 }
 
 List<String> _randomHosts(Random random) {

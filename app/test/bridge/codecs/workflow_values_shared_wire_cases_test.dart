@@ -65,8 +65,8 @@ void main() {
   test('test_workflow_from_json_property_reads_the_shared_workflow_back', () {
     final Object? sharedWorkflow = cases['workflow'];
 
-    final Workflow workflow = Workflow.fromJson(sharedWorkflow);
+    final Workflow workflow = decodeWorkflow(sharedWorkflow);
 
-    expect(jsonDecode(jsonEncode(workflow.toJson())), sharedWorkflow);
+    expect(jsonDecode(jsonEncode(encodeWorkflow(workflow))), sharedWorkflow);
   });
 }

@@ -11,6 +11,7 @@ import '../../support/random_inputs.dart';
 import '../support/list_copy_properties.dart';
 import '../support/random_run_json.dart';
 import '../support/simple_command_properties.dart';
+import '../support/test_side_node_commands.dart';
 import '../support/wire_contract_checks.dart';
 import '../support/wire_json_edits.dart';
 

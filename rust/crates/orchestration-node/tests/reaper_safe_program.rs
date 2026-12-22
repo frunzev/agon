@@ -1,19 +1,20 @@
 #![cfg(unix)]
 
+#[path = "program_outcome_properties/foreign_reaper.rs"]
+mod foreign_reaper;
+
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::thread;
 
-use nix::sys::wait::{WaitPidFlag, waitpid};
-use nix::unistd::Pid;
 use orchestration_node::reaper_safe_program::{ProgramOutcome, run_program};
 use proptest::prelude::*;
+
+use crate::foreign_reaper::start_foreign_reaper;
 
 const SHELL_PROGRAM: &str = "/bin/sh";
 const REPORTING_SCRIPT: &str =
     "printf '%s' \"$1\"; printf '%s' \"$2\" >&2; exit \"$3\"";
-const ANY_CHILD: i32 = -1;
 
 fn run_reporting_script(
     output: &str,
@@ -30,20 +31,6 @@ fn run_reporting_script(
     ];
     run_program(SHELL_PROGRAM, &arguments, &[], Path::new("/"))
         .map_err(|problem| TestCaseError::fail(problem.to_string()))
-}
-
-fn start_foreign_reaper(
-    is_running: Arc<AtomicBool>,
-) -> thread::JoinHandle<()> {
-    thread::spawn(move || {
-        while is_running.load(Ordering::Relaxed) {
-            let reaped =
-                waitpid(Pid::from_raw(ANY_CHILD), Some(WaitPidFlag::WNOHANG));
-            if reaped.is_err() {
-                thread::yield_now();
-            }
-        }
-    })
 }
 
 proptest! {

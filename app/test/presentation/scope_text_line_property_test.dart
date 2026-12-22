@@ -9,6 +9,7 @@ import 'package:agent_orchestration/presentation/scope_text.dart';
 
 import '../support/random_inputs.dart';
 import '../support/random_scope_catalogs.dart';
+import 'support/random_catalog_scopes.dart';
 
 const String _everywhereLabel = 'Everywhere';
 const String _allProjectsEnding = ' · all projects';
@@ -41,8 +42,7 @@ void main() {
     final Random random = seededRandom(94211);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-      final Scope scope = randomScopeInCatalog(random, catalog);
+      final (:ScopeCatalog catalog, :Scope scope) = randomCatalogScope(random);
 
       final String line = describeScopeLine(scope, catalog);
 
@@ -62,8 +62,7 @@ void main() {
     final Random random = seededRandom(94212);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-      final Scope scope = randomScopeInCatalog(random, catalog);
+      final (:ScopeCatalog catalog, :Scope scope) = randomCatalogScope(random);
       if (!doesScopeListNoPlace(scope)) {
         continue;
       }
@@ -84,8 +83,7 @@ void main() {
     final Random random = seededRandom(94213);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-      final Scope scope = randomScopeInCatalog(random, catalog);
+      final (:ScopeCatalog catalog, :Scope scope) = randomCatalogScope(random);
       final bool isEverywhere =
           scope.workspaces is AllWorkspaces && scope.projects is AllProjects;
       if (isEverywhere || doesScopeListNoPlace(scope)) {
@@ -103,8 +101,7 @@ void main() {
     final Random random = seededRandom(94214);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-      final Scope scope = randomScopeInCatalog(random, catalog);
+      final (:ScopeCatalog catalog, :Scope scope) = randomCatalogScope(random);
 
       final String line = describeScopeLine(scope, catalog);
 
@@ -175,8 +172,7 @@ void main() {
     );
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-      final Scope scope = randomScopeInCatalog(random, catalog);
+      final (:ScopeCatalog catalog, :Scope scope) = randomCatalogScope(random);
       if (doesScopeListNoPlace(scope)) {
         continue;
       }

@@ -2,13 +2,16 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:agent_orchestration/bridge/codecs/item_draft_values.dart'
+    show decodeDraftedItem, encodeDraftedItem;
+import 'package:agent_orchestration/bridge/codecs/schedule_values.dart'
+    show encodeSchedule;
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/item_draft.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../bridge/support/list_copy_properties.dart';
@@ -114,7 +117,7 @@ Object? _describeSchedule(Schedule? schedule) {
   if (schedule == null) {
     return null;
   }
-  return mapScheduleToNode(schedule).toJson();
+  return encodeSchedule(schedule);
 }
 
 void main() {
@@ -148,8 +151,8 @@ void main() {
       final DraftedWork work = _buildWork(_randomWorkFields(random));
       final DraftKind kind = pickOne(random, _workKinds);
 
-      final DraftedItem roundTripped = mapDraftedItemFromNode(
-        mapDraftedItemToNode(work, kind),
+      final DraftedItem roundTripped = decodeDraftedItem(
+        encodeDraftedItem(work, kind),
       );
 
       final DraftedWork readWork = roundTripped as DraftedWork;

@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/random_file_test_listings.dart';
 import 'support/repository_file_inputs.dart';
 
 int _compareLikeTheNode(ListedEntryView first, ListedEntryView second) {
@@ -54,22 +55,15 @@ void main() {
     final Random random = seededRandom(64701);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<FakeRepositoryFile> files = randomRepositoryFiles(
-        random,
-        address: fileTestAddress,
-      );
-      final FakeFileRepository repository = buildFileRepository(files);
+      final List<FakeRepositoryFile> files = randomFileTestFiles(random);
 
-      for (final String folder in listEveryFileTestFolder(files)) {
-        final List<RepositoryEntry> listed = await listFileTestFolder(
-          repository,
-          folder,
-        );
-
+      for (final ListedFileTestFolder listed in await listEveryFolderOf(
+        files,
+      )) {
         expect(
-          describeListedEntries(listed),
-          orderedEquals(_modelListing(files, folder)),
-          reason: folder,
+          describeListedEntries(listed.entries),
+          orderedEquals(_modelListing(files, listed.folder)),
+          reason: listed.folder,
         );
       }
     }
@@ -80,12 +74,8 @@ void main() {
     final Random random = seededRandom(64702);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<FakeRepositoryFile> files = randomRepositoryFiles(
-        random,
-        address: fileTestAddress,
-      );
-      final FakeFileRepository repository = buildFileRepository(files);
-      final String folder = pickOne(random, listEveryFileTestFolder(files));
+      final (:FakeFileRepository repository, :String folder) =
+          pickRandomFileTestFolder(random);
       final String typed = pickOne(random, <String>[
         './$folder',
         './/$folder/.',
@@ -114,10 +104,7 @@ void main() {
     final Random random = seededRandom(64703);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<FakeRepositoryFile> files = randomRepositoryFiles(
-        random,
-        address: fileTestAddress,
-      );
+      final List<FakeRepositoryFile> files = randomFileTestFiles(random);
       final FakeFileRepository repository = buildFileRepository(files);
       final FakeRepositoryFile file = pickOne(random, files);
       final String refused = pickOne(random, <String>[
@@ -141,10 +128,7 @@ void main() {
     final Random random = seededRandom(64704);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<FakeRepositoryFile> files = randomRepositoryFiles(
-        random,
-        address: fileTestAddress,
-      );
+      final List<FakeRepositoryFile> files = randomFileTestFiles(random);
       final FakeRepositoryFile file = pickOne(random, files);
 
       final List<RepositoryEntry> listed = await listFileTestFolder(
@@ -165,19 +149,13 @@ void main() {
     final Random random = seededRandom(64705);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<FakeRepositoryFile> files = randomRepositoryFiles(
-        random,
-        address: fileTestAddress,
-      );
-      final FakeFileRepository repository = buildFileRepository(files);
+      final List<FakeRepositoryFile> files = randomFileTestFiles(random);
       int fileEntryCount = 0;
 
-      for (final String folder in listEveryFileTestFolder(files)) {
-        final List<RepositoryEntry> listed = await listFileTestFolder(
-          repository,
-          folder,
-        );
-        fileEntryCount += listed
+      for (final ListedFileTestFolder listed in await listEveryFolderOf(
+        files,
+      )) {
+        fileEntryCount += listed.entries
             .where((RepositoryEntry e) => e.kind == RepositoryEntryKind.file)
             .length;
       }
@@ -190,20 +168,13 @@ void main() {
     final Random random = seededRandom(64706);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<FakeRepositoryFile> files = randomRepositoryFiles(
-        random,
-        address: fileTestAddress,
+      final List<RepositoryEntry> entries = await listEveryEntryOf(
+        randomFileTestFiles(random),
       );
-      final FakeFileRepository repository = buildFileRepository(files);
 
-      for (final String folder in listEveryFileTestFolder(files)) {
-        for (final RepositoryEntry entry in await listFileTestFolder(
-          repository,
-          folder,
-        )) {
-          expect(entry.name, isNot(contains(fileTestSeparator)));
-          expect(entry.name, isNotEmpty);
-        }
+      for (final RepositoryEntry entry in entries) {
+        expect(entry.name, isNot(contains(fileTestSeparator)));
+        expect(entry.name, isNotEmpty);
       }
     }
   });
@@ -212,13 +183,8 @@ void main() {
     final Random random = seededRandom(64712);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<FakeRepositoryFile> files = randomRepositoryFiles(
-        random,
-        address: fileTestAddress,
-      );
-      final List<RepositoryEntry> root = await listFileTestFolder(
-        buildFileRepository(files),
-        '',
+      final List<RepositoryEntry> root = await listFileTestRoot(
+        randomFileTestFiles(random),
       );
 
       expect(() => root.add(root.first), throwsUnsupportedError);

@@ -5,6 +5,9 @@ use tempfile::TempDir;
 
 use crate::support::command_builders::prepare_workspace;
 use crate::support::drafting_desk::{DraftingDesk, open_desk_or_panic};
+use crate::support::failed_drafts::{
+    BROKEN_AGENT_REASON, assert_failed_draft_left_no_run,
+};
 use crate::support::git_folders::create_git_folder;
 use crate::support::item_drafting_desk::{
     StartedItemDraft, draft_item_command, drafted_kind_strategy,
@@ -21,6 +24,17 @@ fn start_or_panic(desk: &DraftingDesk, command: &Value) -> StartedItemDraft {
         Ok(draft) => draft,
         Err(message) => panic!("the item draft starts: {message}"),
     }
+}
+
+fn start_billing_project_draft(
+    desk: &DraftingDesk,
+) -> (StartedItemDraft, TempDir) {
+    let command = draft_item_command(&desk.prepared, "project", "Billing");
+    let draft = start_or_panic(desk, &command);
+    let Ok(parent) = TempDir::new() else {
+        panic!("the temporary folder is made");
+    };
+    (draft, parent)
 }
 
 fn finish_or_panic(desk: &DraftingDesk, draft: &StartedItemDraft, text: &str) {
@@ -105,25 +119,19 @@ fn a_failed_item_draft_gives_its_reason() {
     let desk = open_desk_or_panic();
     let command = draft_item_command(&desk.prepared, "skill", "Release notes");
     let draft = start_or_panic(&desk, &command);
-    let Ok(()) = fail_item_draft(&desk, &draft, "the agent broke") else {
+    let Ok(()) = fail_item_draft(&desk, &draft, BROKEN_AGENT_REASON) else {
         panic!("the failure is posted");
     };
 
     let status = item_draft_status(&desk, &draft);
 
-    let error = status["error"].as_str().unwrap_or_default();
-    assert!(error.contains("the agent broke"), "{status}");
-    assert_eq!(desk.count_task_runs(&draft.task_id), Ok(0));
+    assert_failed_draft_left_no_run(&desk, &status, &draft.task_id);
 }
 
 #[test]
 fn a_project_draft_naming_a_missing_folder_carries_the_folder_problem() {
     let desk = open_desk_or_panic();
-    let command = draft_item_command(&desk.prepared, "project", "Billing");
-    let draft = start_or_panic(&desk, &command);
-    let Ok(parent) = TempDir::new() else {
-        panic!("the temporary folder is made");
-    };
+    let (draft, parent) = start_billing_project_draft(&desk);
     let missing_path = format!("{}/missing", parent.path().display());
     let answer = drafted_project_answer(&missing_path);
     finish_or_panic(&desk, &draft, &answer.to_string());
@@ -142,11 +150,7 @@ fn a_project_draft_naming_a_missing_folder_carries_the_folder_problem() {
 #[test]
 fn a_project_draft_naming_a_git_folder_gets_its_local_address() {
     let desk = open_desk_or_panic();
-    let command = draft_item_command(&desk.prepared, "project", "Billing");
-    let draft = start_or_panic(&desk, &command);
-    let Ok(parent) = TempDir::new() else {
-        panic!("the temporary folder is made");
-    };
+    let (draft, parent) = start_billing_project_draft(&desk);
     let Ok(folder) = create_git_folder(parent.path(), "main") else {
         panic!("the git folder is made");
     };

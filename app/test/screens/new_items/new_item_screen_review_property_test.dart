@@ -12,36 +12,21 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
-import '../../support/scripted_item_draft_repository.dart';
-import 'new_item_harness.dart';
 import 'new_item_screen_flow.dart';
+import 'support/opened_draft_reviews.dart';
 import 'random_drafts.dart';
 
-typedef _ReviewScene = ({
-  ScriptedItemDraftRepository drafts,
-  RecordedNewItemPage page,
-  ItemDraft draft,
-});
+typedef _HandEditedReview = ({DraftReviewScene scene, DraftedItem edited});
 
-Future<_ReviewScene> _openReview(WidgetTester tester, Random random) async {
-  final ScriptedItemDraftRepository drafts = ScriptedItemDraftRepository();
-  final RecordedNewItemPage page = await openDraftingPage(
-    tester,
-    random: random,
-    dependencies: buildNewItemDependencies(drafts),
-  );
-  final ItemDraft draft = randomItemDraft(random, page.kind, 0);
-  await reportDraftProgress(
-    tester,
-    drafts: drafts,
-    progress: DraftFinished(draft),
-  );
-  return (drafts: drafts, page: page, draft: draft);
-}
-
-Future<void> _approveShown(WidgetTester tester, _ReviewScene scene) async {
-  await scene.page.review.latestCallbacks.onApproved(scene.draft.item);
-  await pumpFrames(tester);
+Future<_HandEditedReview> _openReviewWithHandEdit(
+  WidgetTester tester,
+  Random random, {
+  required int round,
+}) async {
+  final DraftReviewScene scene = await openFinishedDraftReview(tester, random);
+  final DraftedItem edited = randomDraftedItem(random, scene.page.kind, round);
+  scene.page.review.latestCallbacks.onChanged(edited);
+  return (scene: scene, edited: edited);
 }
 
 void main() {
@@ -50,7 +35,10 @@ void main() {
   ) async {
     final Random random = seededRandom(10901);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _ReviewScene scene = await _openReview(tester, random);
+      final DraftReviewScene scene = await openFinishedDraftReview(
+        tester,
+        random,
+      );
       expect(
         identical(scene.page.review.builtItems.last, scene.draft.item),
         isTrue,
@@ -78,7 +66,10 @@ void main() {
   ) async {
     final Random random = seededRandom(10902);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _ReviewScene scene = await _openReview(tester, random);
+      final DraftReviewScene scene = await openFinishedDraftReview(
+        tester,
+        random,
+      );
       final List<AppRoute> routesBelow = scene.page.navigation.routes.sublist(
         0,
         scene.page.navigation.routes.length - 1,
@@ -102,7 +93,10 @@ void main() {
   ) async {
     final Random random = seededRandom(10903);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _ReviewScene scene = await _openReview(tester, random);
+      final DraftReviewScene scene = await openFinishedDraftReview(
+        tester,
+        random,
+      );
       for (final String problem in scene.draft.problems) {
         expect(find.text(problem), findsOneWidget);
       }
@@ -129,14 +123,19 @@ void main() {
   ) async {
     final Random random = seededRandom(10904);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _ReviewScene scene = await _openReview(tester, random);
-      final DraftedItem edited = randomDraftedItem(random, scene.page.kind, i);
+      final _HandEditedReview review = await _openReviewWithHandEdit(
+        tester,
+        random,
+        round: i,
+      );
 
-      scene.page.review.latestCallbacks.onChanged(edited);
       await sendChangeNote(tester, 'Change $i');
 
       expect(
-        identical(scene.drafts.latestRequest.change!.draft, edited),
+        identical(
+          review.scene.drafts.latestRequest.change!.draft,
+          review.edited,
+        ),
         isTrue,
       );
     }
@@ -147,16 +146,22 @@ void main() {
   ) async {
     final Random random = seededRandom(10905);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _ReviewScene scene = await _openReview(tester, random);
-      final DraftedItem edited = randomDraftedItem(random, scene.page.kind, i);
-      scene.page.review.latestCallbacks.onChanged(edited);
+      final _HandEditedReview review = await _openReviewWithHandEdit(
+        tester,
+        random,
+        round: i,
+      );
+      final DraftReviewScene scene = review.scene;
       scene.page.review.approvalProblem = PeopleFacingRefusal('No $i');
 
-      await _approveShown(tester, scene);
+      await approveReviewedItem(tester, scene, scene.draft.item);
 
       final ItemReviewView view = tester.widget(find.byType(ItemReviewView));
       expect(view.problems, scene.draft.problems);
-      expect(identical(scene.page.review.builtItems.last, edited), isTrue);
+      expect(
+        identical(scene.page.review.builtItems.last, review.edited),
+        isTrue,
+      );
     }
   });
 
@@ -165,9 +170,13 @@ void main() {
   ) async {
     final Random random = seededRandom(10906);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _ReviewScene scene = await _openReview(tester, random);
-      final DraftedItem edited = randomDraftedItem(random, scene.page.kind, i);
-      scene.page.review.latestCallbacks.onChanged(edited);
+      final _HandEditedReview review = await _openReviewWithHandEdit(
+        tester,
+        random,
+        round: i,
+      );
+      final DraftReviewScene scene = review.scene;
+      final DraftedItem edited = review.edited;
       await sendChangeNote(tester, 'Change $i');
 
       await failDraft(tester, drafts: scene.drafts, problem: StateError('x'));
@@ -183,7 +192,10 @@ void main() {
   ) async {
     final Random random = seededRandom(10907);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _ReviewScene scene = await _openReview(tester, random);
+      final DraftReviewScene scene = await openFinishedDraftReview(
+        tester,
+        random,
+      );
       final ItemDraftRequest first = scene.drafts.latestRequest;
       final String note = 'Change ${randomHostileText(random)}';
 
@@ -203,7 +215,10 @@ void main() {
   ) async {
     final Random random = seededRandom(10908);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _ReviewScene scene = await _openReview(tester, random);
+      final DraftReviewScene scene = await openFinishedDraftReview(
+        tester,
+        random,
+      );
       DraftedItem shown = scene.draft.item;
 
       for (int round = 0; round < 1 + random.nextInt(3); round += 1) {
@@ -230,9 +245,12 @@ void main() {
   ) async {
     final Random random = seededRandom(10909);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _ReviewScene scene = await _openReview(tester, random);
+      final DraftReviewScene scene = await openFinishedDraftReview(
+        tester,
+        random,
+      );
       scene.page.review.approvalProblem = PeopleFacingRefusal('No $i');
-      await _approveShown(tester, scene);
+      await approveReviewedItem(tester, scene, scene.draft.item);
       expect(find.text(approvalFailedTitle), findsOneWidget);
 
       await sendChangeNote(tester, 'Change $i');

@@ -1,14 +1,11 @@
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
+use crate::agent_starts::wait_for_start_under;
 use crate::fleet::Fleet;
 use crate::fleet_text::describe;
 use crate::fleet_work::CLAIM_LIMIT;
 use crate::waiting::wait_for;
-
-const STARTS_FOLDER_NAME: &str = "starts";
-const FOLDER_RECORD_EXTENSION: &str = "folder";
-const STATUS_RECORD_EXTENSION: &str = "status";
 
 pub fn wait_for_saved_unfinished_work(
     fleet: &Fleet,
@@ -35,54 +32,6 @@ pub fn wait_for_saved_unfinished_work(
     )
 }
 
-#[derive(Debug)]
-struct AgentStart {
-    folder: PathBuf,
-    status: String,
-}
-
-fn read_agent_starts(
-    records: &Path,
-    agent_key: &str,
-) -> Result<Vec<AgentStart>, String> {
-    let starts_folder = records.join(agent_key).join(STARTS_FOLDER_NAME);
-    let mut starts = Vec::new();
-    let Ok(entries) = fs::read_dir(&starts_folder) else {
-        return Ok(starts);
-    };
-    for entry in entries {
-        let folder_record = entry.map_err(describe)?.path();
-        let extension =
-            folder_record.extension().and_then(|text| text.to_str());
-        if extension != Some(FOLDER_RECORD_EXTENSION) {
-            continue;
-        }
-        let folder_text =
-            fs::read_to_string(&folder_record).map_err(describe)?;
-        let status_record =
-            folder_record.with_extension(STATUS_RECORD_EXTENSION);
-        let status = fs::read_to_string(status_record).map_err(describe)?;
-        let folder = PathBuf::from(folder_text.trim());
-        starts.push(AgentStart { folder, status });
-    }
-    Ok(starts)
-}
-
-fn find_start_under(
-    records: &Path,
-    agent_key: &str,
-    runner_data: &Path,
-) -> Result<Option<AgentStart>, String> {
-    let runner_data = runner_data.canonicalize().map_err(describe)?;
-    for start in read_agent_starts(records, agent_key)? {
-        let folder = start.folder.canonicalize().map_err(describe)?;
-        if folder.starts_with(&runner_data) {
-            return Ok(Some(start));
-        }
-    }
-    Ok(None)
-}
-
 fn read_changed_text(folder: &Path, changed_path: &str) -> Option<String> {
     let entries = fs::read_dir(folder).ok()?;
     for entry in entries.flatten() {
@@ -101,9 +50,7 @@ pub fn check_agent_started_with_change(
     change: (&str, &str),
 ) -> Result<(), String> {
     let (changed_path, changed_text) = change;
-    let start = wait_for(CLAIM_LIMIT, "the agent to start", || {
-        find_start_under(records, agent_key, runner_data)
-    })?;
+    let start = wait_for_start_under(records, agent_key, runner_data)?;
     if !start.status.contains(changed_path) {
         return Err(format!("the agent started with {:?}", start.status));
     }

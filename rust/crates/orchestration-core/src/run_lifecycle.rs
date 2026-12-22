@@ -81,15 +81,7 @@ pub fn apply_step_status(
     status: StepStatus,
     at: DateTime<Utc>,
 ) -> Result<Run, RunProblem> {
-    if is_run_finished(run.status) {
-        return Err(RunProblem::RunAlreadyFinished);
-    }
-    let is_known_step = run.steps.iter().any(|step| step.name == step_name);
-    if !is_known_step {
-        return Err(RunProblem::UnknownStep {
-            step_name: step_name.to_owned(),
-        });
-    }
+    require_changeable_step(run, step_name)?;
 
     let changed_steps: Vec<RunStep> = run
         .steps
@@ -116,6 +108,22 @@ pub fn apply_step_status(
         finished_at,
         ..run.clone()
     })
+}
+
+pub fn require_changeable_step(
+    run: &Run,
+    step_name: &str,
+) -> Result<(), RunProblem> {
+    if is_run_finished(run.status) {
+        return Err(RunProblem::RunAlreadyFinished);
+    }
+    let is_known_step = run.steps.iter().any(|step| step.name == step_name);
+    if !is_known_step {
+        return Err(RunProblem::UnknownStep {
+            step_name: step_name.to_owned(),
+        });
+    }
+    Ok(())
 }
 
 #[must_use]

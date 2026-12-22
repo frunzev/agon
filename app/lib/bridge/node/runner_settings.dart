@@ -1,5 +1,7 @@
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 
+export 'package:agent_orchestration/data/models/runner.dart' show AgentPlace;
+
 enum ContainerEngineChoice implements WireNamed {
   docker('docker'),
   podman('podman');
@@ -12,18 +14,6 @@ enum ContainerEngineChoice implements WireNamed {
   static ContainerEngineChoice decode(Object? json) {
     return decodeWireName(values, json);
   }
-}
-
-enum AgentPlace implements WireNamed {
-  container('container'),
-  localProcess('local_process');
-
-  AgentPlace(this.wireName);
-
-  @override
-  final String wireName;
-
-  static AgentPlace decode(Object? json) => decodeWireName(values, json);
 }
 
 sealed class SandboxSettings implements JsonEncodable {

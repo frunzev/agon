@@ -1,7 +1,8 @@
+#[path = "support/node_turn.rs"]
+mod node_turn;
 mod support;
 
-use std::sync::{Mutex, MutexGuard, PoisonError};
-
+use node_turn::{STATUS_COMMAND, take_the_node};
 use proptest::prelude::*;
 use serde_json::{Value, json};
 use support::replies::{handle_bytes, is_defined_reply};
@@ -11,15 +12,6 @@ use tempfile::TempDir;
 const SETTINGS_CASES: u32 = 8;
 #[cfg(not(feature = "runner"))]
 const RUNNER_UNAVAILABLE: &str = "this device cannot run tasks";
-const STATUS_COMMAND: &[u8] = br#"{"command":"status"}"#;
-
-static ONE_NODE_AT_A_TIME: Mutex<()> = Mutex::new(());
-
-fn take_the_node() -> MutexGuard<'static, ()> {
-    ONE_NODE_AT_A_TIME
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-}
 
 fn start_with_runner(slot_capacity: u32) -> Result<Value, TestCaseError> {
     let data_directory = TempDir::new()

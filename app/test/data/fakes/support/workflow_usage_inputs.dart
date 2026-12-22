@@ -220,7 +220,7 @@ WorkflowUsage seedWorkflowUsage(Random random) {
   return (
     currentWorkspaceId: workspaces.currentWorkspace().id,
     workflowRepository: workflowRepository,
-    approvalRepository: buildApprovalRepository(random, approvals),
+    approvalRepository: FakeApprovalRepository(approvals: approvals),
     taskRepository: taskRepository,
     taskWork: buildTaskWorkOver(taskRepository),
     workflows: workflows,

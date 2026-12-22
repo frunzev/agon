@@ -22,27 +22,13 @@ import '../support/fake_task_work_links.dart';
 import '../support/random_inputs.dart';
 import '../support/recording_native_windows.dart';
 import '../support/run_window_harness.dart';
+import '../support/workflow_agent_ids.dart';
 
 const int _featurePipelineIndex = 2;
 const String _missingStepError = 'has no agent';
 const int _randomIdRange = 1 << 20;
 
 final List<Run> _releaseRuns = <Run>[galleryRunningRun, galleryFailedRun];
-
-WorkflowAgent _giveNewId(WorkflowAgent agent, String newIdText) {
-  return WorkflowAgent(
-    id: WorkflowAgentId(newIdText),
-    name: agent.name,
-    stepKind: agent.stepKind,
-    kind: agent.kind,
-    task: agent.task,
-    runsOn: agent.runsOn,
-    skills: agent.skills,
-    usesAutomaticSkills: agent.usesAutomaticSkills,
-    approvalPolicy: agent.approvalPolicy,
-    position: agent.position,
-  );
-}
 
 Workflow _withReleaseAgents(List<WorkflowAgent> agents) {
   return galleryWorkflows.first.withGraph(
@@ -54,7 +40,9 @@ Workflow _withReleaseAgents(List<WorkflowAgent> agents) {
 Workflow _releaseChangedByAgent() {
   final List<WorkflowAgent> changedAgents = <WorkflowAgent>[];
   for (final WorkflowAgent agent in releaseAgents) {
-    changedAgents.add(_giveNewId(agent, 'changed-${agent.name}'));
+    changedAgents.add(
+      replaceAgentId(agent, WorkflowAgentId('changed-${agent.name}')),
+    );
   }
   return _withReleaseAgents(changedAgents);
 }
@@ -68,7 +56,7 @@ Workflow _randomRelease(Random random) {
     }
     if (choice == 1) {
       final String newIdText = 'changed-${random.nextInt(_randomIdRange)}';
-      agents.add(_giveNewId(agent, newIdText));
+      agents.add(replaceAgentId(agent, WorkflowAgentId(newIdText)));
     }
   }
   return _withReleaseAgents(agents);

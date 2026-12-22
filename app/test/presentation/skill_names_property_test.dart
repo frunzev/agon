@@ -48,6 +48,14 @@ SkillId _randomUnknownSkillId(Random random) {
   return SkillId('unknown-${randomUuidText(random)}');
 }
 
+typedef _SkillChoice = ({List<Skill> skills, List<SkillId> chosenIds});
+
+_SkillChoice _randomSkillChoice(Random random) {
+  final List<Skill> skills = _randomSkills(random);
+  final List<SkillId> chosenIds = _listIds(pickSome(random, skills));
+  return (skills: skills, chosenIds: chosenIds);
+}
+
 void main() {
   test('test_describe_skill_names_property_names_exactly_chosen_skills', () {
     final Random random = seededRandom(94401);
@@ -72,20 +80,19 @@ void main() {
     final Random random = seededRandom(94402);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Skill> skills = _randomSkills(random);
-      final List<SkillId> chosenIds = _listIds(pickSome(random, skills));
+      final _SkillChoice choice = _randomSkillChoice(random);
       final List<SkillId> noisyIds = <SkillId>[
-        ...chosenIds,
+        ...choice.chosenIds,
         _randomUnknownSkillId(random),
-        ...chosenIds,
+        ...choice.chosenIds,
       ];
 
       expect(
-        describeSkillNames(skills: skills, skillIds: noisyIds),
-        describeSkillNames(skills: skills, skillIds: chosenIds),
+        describeSkillNames(skills: choice.skills, skillIds: noisyIds),
+        describeSkillNames(skills: choice.skills, skillIds: choice.chosenIds),
       );
       expect(
-        describeSkillNames(skills: skills, skillIds: const <SkillId>[]),
+        describeSkillNames(skills: choice.skills, skillIds: const <SkillId>[]),
         isEmpty,
       );
     }
@@ -95,14 +102,13 @@ void main() {
     final Random random = seededRandom(94403);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Skill> skills = _randomSkills(random);
-      final List<SkillId> chosenIds = _listIds(pickSome(random, skills));
-      final List<SkillId> shuffledIds = List<SkillId>.of(chosenIds);
+      final _SkillChoice choice = _randomSkillChoice(random);
+      final List<SkillId> shuffledIds = List<SkillId>.of(choice.chosenIds);
       shuffledIds.shuffle(random);
 
       expect(
-        describeSkillNames(skills: skills, skillIds: shuffledIds),
-        describeSkillNames(skills: skills, skillIds: chosenIds),
+        describeSkillNames(skills: choice.skills, skillIds: shuffledIds),
+        describeSkillNames(skills: choice.skills, skillIds: choice.chosenIds),
       );
     }
   });

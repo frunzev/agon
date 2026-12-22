@@ -20,8 +20,8 @@ import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 
 import '../../support/random_inputs.dart';
+import 'opened_random_tasks_pages.dart';
 import 'random_listed_tasks.dart';
-import 'tasks_screen_scene.dart';
 
 final DeviceNames _deviceNames = DeviceNames(galleryDevices);
 
@@ -37,78 +37,118 @@ List<KeptBranch> _findExpectedKeptBranches(TasksScene scene, Task task) {
 
 String _readStatus(ListRowData row) => (row.end! as StatusLabel).text;
 
-Future<List<ListRowData>> _openRows(
-  WidgetTester tester,
-  Random random,
+typedef _ShownTaskRowCheck = void Function(
   TasksScene scene,
-) async {
-  await openTasksPage(
-    tester,
-    random: random,
-    dependencies: scene.dependencies,
+  ListRowData row,
+  Task task,
+);
+
+Future<void> _expectEveryShownTaskRow(
+  WidgetTester tester, {
+  required int seed,
+  required _ShownTaskRowCheck check,
+}) async {
+  final Random random = seededRandom(seed);
+
+  for (int i = 0; i < widgetPropertyIterations; i += 1) {
+    final OpenedTasksPage opened = await openRandomTasksPage(tester, random);
+
+    for (final ShownTaskRow shown in pairShownTaskRows(tester, opened.scene)) {
+      check(opened.scene, shown.row, shown.task);
+    }
+  }
+}
+
+void _expectStartCellFollowsLatestRun(
+  TasksScene scene,
+  ListRowData row,
+  Task task,
+) {
+  final Run? latest = findLatestRun(scene, task);
+  final ListRowData expected = buildTaskRow(
+    task: task,
+    latestRun: latest,
+    projectName: '',
+    doerLabel: '',
+    keptBranches: const <KeptBranch>[],
+    deviceNames: _deviceNames,
+    now: galleryNow,
+    onTap: () {},
+    menuActions: const <ItemAction>[],
   );
-  return readTaskRows(tester);
+  final Text shownStart = row.meta[1] as Text;
+  final Text expectedStart = expected.meta[1] as Text;
+  expect(shownStart.data, expectedStart.data);
+}
+
+void _expectSubtitleNamesProjectAndDoer(
+  TasksScene scene,
+  ListRowData row,
+  Task task,
+) {
+  final String projectName = scene.dependencies.projectRepository
+      .findProject(task.projectId)
+      .name;
+  final String doer = describeDoer(
+    task.doer,
+    scene.dependencies.workflowRepository.listWorkflows(),
+  );
+  final ListRowMain main = row.main as ListRowMain;
+  expect(main.subtitle.single.text, startsWith('$projectName · $doer'));
+}
+
+void _expectNotPushedOnlyWhenBranchesKept(
+  TasksScene scene,
+  ListRowData row,
+  Task task,
+) {
+  final bool isKept = _findExpectedKeptBranches(scene, task).isNotEmpty;
+  expect(_readStatus(row) == 'Not pushed', isKept);
+}
+
+void _expectPlainStatusWithoutKeptBranches(
+  TasksScene scene,
+  ListRowData row,
+  Task task,
+) {
+  if (_findExpectedKeptBranches(scene, task).isNotEmpty) {
+    return;
+  }
+  expect(_readStatus(row), buildTaskStatusLabel(task.status).text);
+}
+
+void _expectNotPushedOnlyAfterDoneLatestRun(
+  TasksScene scene,
+  ListRowData row,
+  Task task,
+) {
+  final Run? latest = findLatestRun(scene, task);
+  final bool isLatestDone = latest?.status == RunStatus.done;
+  if (!isLatestDone) {
+    expect(_readStatus(row), isNot('Not pushed'));
+  }
 }
 
 void main() {
   testWidgets(
     'test_tasks_screen_build_row_property_cells_describe_the_latest_run',
     (WidgetTester tester) async {
-      final Random random = seededRandom(116301);
-
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final TasksScene scene = buildTasksScene(random, leastTaskCount: 1);
-        final List<ListRowData> rows = await _openRows(tester, random, scene);
-        final List<Task> listed = scene.tasks.listTasks();
-
-        for (int index = 0; index < rows.length; index += 1) {
-          final Task task = listed[index];
-          final Run? latest = findLatestRun(scene, task);
-          final ListRowData expected = buildTaskRow(
-            task: task,
-            latestRun: latest,
-            projectName: '',
-            doerLabel: '',
-            keptBranches: const <KeptBranch>[],
-            deviceNames: _deviceNames,
-            now: galleryNow,
-            onTap: () {},
-            menuActions: const <ItemAction>[],
-          );
-          final Text shownStart = rows[index].meta[1] as Text;
-          final Text expectedStart = expected.meta[1] as Text;
-          expect(shownStart.data, expectedStart.data);
-        }
-      }
+      await _expectEveryShownTaskRow(
+        tester,
+        seed: 116301,
+        check: _expectStartCellFollowsLatestRun,
+      );
     },
   );
 
   testWidgets(
     'test_tasks_screen_build_row_property_subtitle_names_project_and_doer',
     (WidgetTester tester) async {
-      final Random random = seededRandom(116302);
-
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final TasksScene scene = buildTasksScene(random, leastTaskCount: 1);
-        final List<ListRowData> rows = await _openRows(tester, random, scene);
-        final List<Task> listed = scene.tasks.listTasks();
-
-        for (int index = 0; index < rows.length; index += 1) {
-          final Task task = listed[index];
-          final String projectName = scene.dependencies.projectRepository
-              .findProject(task.projectId)
-              .name;
-          final String doer = describeDoer(
-            task.doer,
-            scene.dependencies.workflowRepository.listWorkflows(),
-          );
-          final ListRowMain main = rows[index].main as ListRowMain;
-          expect(
-            main.subtitle.single.text,
-            startsWith('$projectName · $doer'),
-          );
-        }
-      }
+      await _expectEveryShownTaskRow(
+        tester,
+        seed: 116302,
+        check: _expectSubtitleNamesProjectAndDoer,
+      );
     },
   );
 
@@ -118,12 +158,11 @@ void main() {
       final Random random = seededRandom(116303);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final TasksScene scene = buildTasksScene(random, leastTaskCount: 1);
-        await openTasksPage(
+        final OpenedTasksPage opened = await openRandomTasksPage(
           tester,
-          random: random,
-          dependencies: scene.dependencies,
+          random,
         );
+        final TasksScene scene = opened.scene;
 
         for (final Task task in scene.tasks.listTasks()) {
           final List<TextSegment> segments = describeTaskRunsOn(
@@ -143,66 +182,33 @@ void main() {
   testWidgets(
     'test_tasks_screen_find_kept_branches_property_denied_not_pushed',
     (WidgetTester tester) async {
-      final Random random = seededRandom(116304);
-
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final TasksScene scene = buildTasksScene(random, leastTaskCount: 1);
-        final List<ListRowData> rows = await _openRows(tester, random, scene);
-        final List<Task> listed = scene.tasks.listTasks();
-
-        for (int index = 0; index < rows.length; index += 1) {
-          final bool isKept = _findExpectedKeptBranches(
-            scene,
-            listed[index],
-          ).isNotEmpty;
-          expect(_readStatus(rows[index]) == 'Not pushed', isKept);
-        }
-      }
+      await _expectEveryShownTaskRow(
+        tester,
+        seed: 116304,
+        check: _expectNotPushedOnlyWhenBranchesKept,
+      );
     },
   );
 
   testWidgets(
     'test_tasks_screen_find_kept_branches_property_otherwise_plain_status',
     (WidgetTester tester) async {
-      final Random random = seededRandom(116305);
-
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final TasksScene scene = buildTasksScene(random, leastTaskCount: 1);
-        final List<ListRowData> rows = await _openRows(tester, random, scene);
-        final List<Task> listed = scene.tasks.listTasks();
-
-        for (int index = 0; index < rows.length; index += 1) {
-          final Task task = listed[index];
-          if (_findExpectedKeptBranches(scene, task).isNotEmpty) {
-            continue;
-          }
-          expect(
-            _readStatus(rows[index]),
-            buildTaskStatusLabel(task.status).text,
-          );
-        }
-      }
+      await _expectEveryShownTaskRow(
+        tester,
+        seed: 116305,
+        check: _expectPlainStatusWithoutKeptBranches,
+      );
     },
   );
 
   testWidgets(
     'test_tasks_screen_find_kept_branches_property_only_done_latest',
     (WidgetTester tester) async {
-      final Random random = seededRandom(116306);
-
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final TasksScene scene = buildTasksScene(random, leastTaskCount: 1);
-        final List<ListRowData> rows = await _openRows(tester, random, scene);
-        final List<Task> listed = scene.tasks.listTasks();
-
-        for (int index = 0; index < rows.length; index += 1) {
-          final Run? latest = findLatestRun(scene, listed[index]);
-          final bool isLatestDone = latest?.status == RunStatus.done;
-          if (!isLatestDone) {
-            expect(_readStatus(rows[index]), isNot('Not pushed'));
-          }
-        }
-      }
+      await _expectEveryShownTaskRow(
+        tester,
+        seed: 116306,
+        check: _expectNotPushedOnlyAfterDoneLatestRun,
+      );
     },
   );
 }

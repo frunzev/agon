@@ -18,9 +18,11 @@ import 'package:agent_orchestration/widgets/page_header.dart';
 import '../../support/app_harness.dart';
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
+import '../support/kept_scoped_library_wiring.dart';
 import 'random_skills.dart';
 import 'skill_detail_page.dart';
 import 'skill_form_screen_page.dart';
+import 'support/kept_skill_usage_repositories.dart';
 
 Future<SkillDetailPage> _openRandomDetail(WidgetTester tester, Random random) {
   final List<Skill> skills = randomShownSkills(random);
@@ -61,17 +63,19 @@ void main() {
       );
 
       expect(screen.skillId, skill.id);
-      expect(screen.skillRepository, same(dependencies.skillRepository));
-      expect(screen.workflowRepository, same(dependencies.workflowRepository));
-      expect(screen.jobRepository, same(dependencies.jobRepository));
-      expect(screen.taskRepository, same(dependencies.taskRepository));
-      expect(
-        screen.workspaceRepository,
-        same(dependencies.workspaceRepository),
+      expectSkillUsageRepositoriesKept(
+        dependencies,
+        shownSkills: screen.skillRepository,
+        shownWorkflows: screen.workflowRepository,
+        shownJobs: screen.jobRepository,
+        shownTasks: screen.taskRepository,
       );
-      expect(screen.projectRepository, same(dependencies.projectRepository));
       expect(screen.clock, same(dependencies.clock));
-      expect(screen.navigation, same(navigation));
+      expectScopedLibraryWiringKept(
+        screen,
+        dependencies: dependencies,
+        navigation: navigation,
+      );
     }
   });
 

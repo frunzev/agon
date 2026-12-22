@@ -12,6 +12,7 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 use tokio::runtime::Runtime;
 
+use crate::approval_strategies::{any_decision, any_policy};
 use crate::assignments::{assignment_for, claude_task};
 use crate::event_queries::step_statuses;
 use crate::executor_support::{
@@ -173,20 +174,6 @@ async fn a_silent_agent_never_raises_a_command_approval() -> TestResult<()> {
     assert_eq!(read_agent_answer(&scenario.folders)?, None);
     assert_eq!(read_calls(&scenario.folders)?, vec!["check-tests none"]);
     Ok(())
-}
-
-fn any_policy() -> impl Strategy<Value = ApprovalPolicy> {
-    prop_oneof![
-        Just(ApprovalPolicy::AskBeforeRiskyActions),
-        Just(ApprovalPolicy::NeverAsk),
-    ]
-}
-
-fn any_decision() -> impl Strategy<Value = ApprovalDecision> {
-    prop_oneof![
-        Just(ApprovalDecision::Approved),
-        Just(ApprovalDecision::Denied),
-    ]
 }
 
 proptest! {

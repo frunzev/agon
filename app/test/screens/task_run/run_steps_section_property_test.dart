@@ -12,9 +12,22 @@ import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/pumped_run_steps_sections.dart';
 import 'support/run_steps_section_scenes.dart';
 
 const String _stepsTitle = 'Steps';
+
+typedef _SectionRows = ({SectionInputs inputs, List<ListRowData> rows});
+
+Future<_SectionRows> _pumpRowOfEveryStep(
+  WidgetTester tester,
+  Random random,
+) async {
+  final SectionInputs inputs = await pumpRandomSection(tester, random);
+  final List<ListRowData> rows = readStepRows(tester);
+  expect(rows, hasLength(inputs.run.steps.length));
+  return (inputs: inputs, rows: rows);
+}
 
 void main() {
   test('test_run_steps_section_property_keeps_every_field', () {
@@ -83,12 +96,7 @@ void main() {
     final Random random = seededRandom(115104);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SectionInputs inputs = randomSectionInputs(random);
-      await pumpSection(
-        tester,
-        random: random,
-        section: buildSection(inputs, key: UniqueKey()),
-      );
+      final SectionInputs inputs = await pumpRandomSection(tester, random);
 
       final List<String> shownTitles = <String>[
         for (final ListRowData row in readStepRows(tester))
@@ -109,15 +117,10 @@ void main() {
     final Random random = seededRandom(115105);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SectionInputs inputs = randomSectionInputs(random);
-      await pumpSection(
-        tester,
-        random: random,
-        section: buildSection(inputs, key: UniqueKey()),
-      );
+      final _SectionRows shown = await _pumpRowOfEveryStep(tester, random);
+      final SectionInputs inputs = shown.inputs;
+      final List<ListRowData> rows = shown.rows;
 
-      final List<ListRowData> rows = readStepRows(tester);
-      expect(rows, hasLength(inputs.run.steps.length));
       for (int index = 0; index < rows.length; index += 1) {
         final StatusLabel label = rows[index].end! as StatusLabel;
         final StepStatus status = inputs.run.steps[index].status;
@@ -133,12 +136,7 @@ void main() {
       final Random random = seededRandom(115106);
 
       for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
-        final SectionInputs inputs = randomSectionInputs(random);
-        await pumpSection(
-          tester,
-          random: random,
-          section: buildSection(inputs, key: UniqueKey()),
-        );
+        final SectionInputs inputs = await pumpRandomSection(tester, random);
 
         final List<ListRowData> rows = readStepRows(tester);
         for (int index = 0; index < rows.length; index += 1) {
@@ -161,12 +159,7 @@ void main() {
     final Random random = seededRandom(115107);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SectionInputs inputs = randomSectionInputs(random);
-      await pumpSection(
-        tester,
-        random: random,
-        section: buildSection(inputs, key: UniqueKey()),
-      );
+      final SectionInputs inputs = await pumpRandomSection(tester, random);
 
       final List<RunNote> notes = inputs.run.notes;
       expect(
@@ -185,12 +178,7 @@ void main() {
     final Random random = seededRandom(115108);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SectionInputs inputs = randomSectionInputs(random);
-      await pumpSection(
-        tester,
-        random: random,
-        section: buildSection(inputs, key: UniqueKey()),
-      );
+      final SectionInputs inputs = await pumpRandomSection(tester, random);
 
       expect(tester.takeException(), isNull);
       for (final RunStep step in inputs.run.steps) {
@@ -238,16 +226,9 @@ void main() {
       final Random random = seededRandom(115121);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final SectionInputs inputs = randomSectionInputs(random);
-        await pumpSection(
-          tester,
-          random: random,
-          section: buildSection(inputs, key: UniqueKey()),
-        );
+        final _SectionRows shown = await _pumpRowOfEveryStep(tester, random);
 
-        final List<ListRowData> rows = readStepRows(tester);
-        expect(rows, hasLength(inputs.run.steps.length));
-        for (final ListRowData row in rows) {
+        for (final ListRowData row in shown.rows) {
           expect(row.onTap, isNotNull);
         }
       }

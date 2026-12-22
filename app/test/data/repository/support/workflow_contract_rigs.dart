@@ -8,7 +8,6 @@ import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/data/rules/naming.dart';
 
@@ -20,7 +19,8 @@ import '../../node_backed/support/node_backed_harness.dart';
 import '../../node_backed/support/simulated_node_replies.dart';
 import '../../node_backed/support/simulated_workflow_node.dart';
 import '../../node_backed/support/simulated_workflow_views.dart';
-import 'contract_step_failures.dart';
+import 'described_contract_outcomes.dart';
+import 'named_step_outcomes.dart';
 
 const String draftedKeyPrefix = 'drafted-';
 const String _createdIdPrefix = 'created-flow-';
@@ -101,6 +101,8 @@ final class ContractWorkflowImplementation {
 
   WorkflowId resolveKey(String key) => WorkflowId(idsByKey[key] ?? key);
 }
+
+const String _workflowStepLabel = 'workflow step';
 
 typedef WorkflowContractWorld = ({
   RustLikeWorkflowNode node,
@@ -212,20 +214,14 @@ List<String> describeContractWorkflows(
   return descriptions;
 }
 
-Future<WorkflowOutcome> _runOnWorkflowRepository(
+String? _describeReturnedWorkflow(
   ContractWorkflowImplementation implementation,
-  WorkflowStep step,
-) async {
-  final Object? returned;
-  try {
-    returned = await step(implementation);
-  } on Object catch (failure) {
-    return (name: implementation.name, failure: failure, returned: null);
+  Object? returned,
+) {
+  if (returned is Workflow) {
+    return describeContractWorkflow(implementation, returned);
   }
-  final String? description = returned is Workflow
-      ? describeContractWorkflow(implementation, returned)
-      : null;
-  return (name: implementation.name, failure: null, returned: description);
+  return null;
 }
 
 Future<List<WorkflowOutcome>> runOnEveryWorkflowRepository(
@@ -235,7 +231,13 @@ Future<List<WorkflowOutcome>> runOnEveryWorkflowRepository(
   final List<WorkflowOutcome> outcomes = <WorkflowOutcome>[];
   for (final ContractWorkflowImplementation implementation
       in world.implementations) {
-    outcomes.add(await _runOnWorkflowRepository(implementation, step));
+    final WorkflowOutcome outcome = await runDescribedContractStep<Object?>(
+      name: implementation.name,
+      step: () => step(implementation),
+      describeReturned: (Object? returned) =>
+          _describeReturnedWorkflow(implementation, returned),
+    );
+    outcomes.add(outcome);
   }
   return outcomes;
 }
@@ -245,16 +247,13 @@ bool isWorkflowStepRefused(List<WorkflowOutcome> outcomes) {
 }
 
 void expectWorkflowOutcomesAgree(List<WorkflowOutcome> outcomes) {
+  expectSameNamedOutcome(
+    listNamedOutcomes(outcomes),
+    label: _workflowStepLabel,
+  );
+
   final WorkflowOutcome first = outcomes.first;
   for (final WorkflowOutcome outcome in outcomes) {
-    final Object? failure = outcome.failure;
-    final String reason = '${outcome.name}: $failure vs ${first.failure}';
-    expect(failure != null, first.failure != null, reason: reason);
-    if (failure != null) {
-      final bool isExpected =
-          isContractRefusal(failure) || failure is RecordNotFound;
-      expect(isExpected, isTrue, reason: reason);
-    }
     expect(outcome.returned, first.returned, reason: outcome.name);
   }
 }

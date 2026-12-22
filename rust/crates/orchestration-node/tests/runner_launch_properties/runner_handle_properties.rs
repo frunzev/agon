@@ -27,6 +27,15 @@ fn open_runner_desk() -> Result<LaunchDesk, TestCaseError> {
     open_launch_desk(&local_settings(&[], 1), "runner").map_err(fail)
 }
 
+fn read_first_heartbeat_of(
+    labels: &[String],
+    slot_capacity: u32,
+) -> Result<Value, TestCaseError> {
+    let settings = local_settings(labels, slot_capacity);
+    let desk = open_launch_desk(&settings, "runner").map_err(fail)?;
+    wait_for_first_heartbeat(&desk.server).map_err(fail)
+}
+
 fn count_claims(server: &TestServer) -> usize {
     let mut claim_count = 0;
     for request in server.recorded_requests() {
@@ -59,10 +68,7 @@ proptest! {
     fn test_runner_handle_start_property_announces_itself_at_once(
         slot_capacity in 1..MOST_SLOTS,
     ) {
-        let settings = local_settings(&[], slot_capacity);
-        let desk = open_launch_desk(&settings, "runner").map_err(fail)?;
-
-        let heartbeat = wait_for_first_heartbeat(&desk.server).map_err(fail)?;
+        let heartbeat = read_first_heartbeat_of(&[], slot_capacity)?;
 
         prop_assert_eq!(&heartbeat["slots_busy"], &json!(0));
         prop_assert_eq!(&heartbeat["offers"], &json!(["local_process"]));
@@ -152,10 +158,7 @@ proptest! {
     fn test_configure_for_device_property_heartbeats_carry_the_labels(
         labels in prop::collection::vec(LABEL_PATTERN, 0..4),
     ) {
-        let settings = local_settings(&labels, 1);
-        let desk = open_launch_desk(&settings, "runner").map_err(fail)?;
-
-        let heartbeat = wait_for_first_heartbeat(&desk.server).map_err(fail)?;
+        let heartbeat = read_first_heartbeat_of(&labels, 1)?;
 
         prop_assert_eq!(&heartbeat["labels"], &json!(labels));
     }
@@ -164,10 +167,7 @@ proptest! {
     fn test_configure_for_device_property_heartbeats_count_the_slots(
         slot_capacity in 1..MOST_SLOTS,
     ) {
-        let settings = local_settings(&[], slot_capacity);
-        let desk = open_launch_desk(&settings, "runner").map_err(fail)?;
-
-        let heartbeat = wait_for_first_heartbeat(&desk.server).map_err(fail)?;
+        let heartbeat = read_first_heartbeat_of(&[], slot_capacity)?;
 
         prop_assert_eq!(&heartbeat["slots_total"], &json!(slot_capacity));
     }

@@ -70,6 +70,17 @@ void expectTaskInvariants(FakeTaskRepository repository) {
   }
 }
 
+typedef _TaskRuns = ({Task task, List<Run> runs});
+
+Future<_TaskRuns> _listRunsOfChangedTask(
+  FakeTaskRepository repository,
+  Random random,
+) async {
+  await applyRandomTaskOperation(repository, random);
+  final Task task = pickOne(random, repository.listTasks());
+  return (task: task, runs: repository.listRuns(task.id));
+}
+
 void main() {
   test(
     'test_list_tasks_property_ids_stay_unique_after_any_sequence',
@@ -120,9 +131,11 @@ void main() {
     final FakeTaskRepository repository = buildGalleryTaskRepository();
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      await applyRandomTaskOperation(repository, random);
-      final Task task = pickOne(random, repository.listTasks());
-      for (final Run run in repository.listRuns(task.id)) {
+      final (:Task task, :List<Run> runs) = await _listRunsOfChangedTask(
+        repository,
+        random,
+      );
+      for (final Run run in runs) {
         expect(run.taskId, task.id);
       }
     }
@@ -133,9 +146,11 @@ void main() {
     final FakeTaskRepository repository = buildGalleryTaskRepository();
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      await applyRandomTaskOperation(repository, random);
-      final Task task = pickOne(random, repository.listTasks());
-      for (final Run run in repository.listRuns(task.id)) {
+      final _TaskRuns changed = await _listRunsOfChangedTask(
+        repository,
+        random,
+      );
+      for (final Run run in changed.runs) {
         expect(repository.findRun(run.id).number, run.number);
       }
     }

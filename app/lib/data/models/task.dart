@@ -4,6 +4,7 @@ import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/schedule.dart';
+import 'package:agent_orchestration/data/models/wire_named.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 
 @immutable
@@ -39,7 +40,20 @@ final class WorkflowDoer extends TaskDoer {
   int get hashCode => workflowId.hashCode;
 }
 
-enum TaskStatus { toDo, running, waitingForApproval, failed, done }
+enum TaskStatus implements WireNamed {
+  toDo('to_do'),
+  running('running'),
+  waitingForApproval('waiting_for_approval'),
+  failed('failed'),
+  done('done');
+
+  TaskStatus(this.wireName);
+
+  @override
+  final String wireName;
+
+  static TaskStatus decode(Object? json) => decodeWireName(values, json);
+}
 
 final class TaskDraft {
   TaskDraft({
@@ -73,22 +87,6 @@ final class JobDraft {
 }
 
 final class Task {
-  Task({
-    required this.id,
-    required this.title,
-    required this.details,
-    required this.projectId,
-    required this.doer,
-    required this.runsOn,
-    required this.agentPlace,
-    required List<SkillId> skills,
-    required this.usesAutomaticSkills,
-    required this.approvalPolicy,
-    required this.schedule,
-    required this.status,
-    required this.createdAt,
-  }) : skills = List<SkillId>.unmodifiable(skills);
-
   Task.fromDraft({
     required this.id,
     required TaskDraft draft,

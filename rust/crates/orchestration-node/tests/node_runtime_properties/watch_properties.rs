@@ -11,8 +11,11 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::node_runtime_properties::fake_runner::RunnerAnswer;
+use crate::node_runtime_properties::refusal_desk::{
+    REFUSAL_REASON_PATTERN, REFUSAL_START, open_refusing_desk,
+};
 use crate::node_runtime_properties::watch_desk::{
-    NO_ACTIVE_RUNNER, UNREACHABLE_LINK, change_claimed_step,
+    NO_ACTIVE_RUNNER, UNREACHABLE_LINK, WatchDesk, change_claimed_step,
     open_unclaimed_desk, open_watch_desk, read_watch_problem,
     watch_claimed_run, watch_run,
 };
@@ -24,7 +27,6 @@ const LINK_ANSWER_LIMIT: Duration = Duration::from_secs(5);
 const LATE_ANSWER_SLACK: Duration = Duration::from_secs(10);
 const LATE_ANSWER_PROBLEM: &str =
     "the runner did not answer the live link in time";
-const REFUSAL_START: &str = "the runner refused the live link: ";
 const CLOSED_LINK_REASON: &str = "the runner closed the link";
 const EARLY_EVENTS_PROBLEM: &str = "the live link message could not be read: \
      the runner sent events before accepting";
@@ -69,6 +71,30 @@ fn is_linked(view: &Value) -> bool {
     view["link"] != json!(UNREACHABLE_LINK) && view["problem"].is_null()
 }
 
+fn watch_claimed_run_repeatedly(
+    desk: &WatchDesk,
+    watch_count: usize,
+) -> Result<Vec<Value>, String> {
+    let mut views = Vec::new();
+    for _ in 0..watch_count {
+        views.push(watch_claimed_run(desk)?);
+    }
+    Ok(views)
+}
+
+fn check_views_link_the_claimed_run(
+    desk: &WatchDesk,
+    views: &[Value],
+) -> Result<(), TestCaseError> {
+    for view in views {
+        prop_assert!(is_linked(view), "{}", view);
+    }
+    let run_id = desk.claimed.assignment.run.id;
+    let received = desk.fake_runner.received();
+    prop_assert_eq!(watched_run_ids(&received), vec![run_id]);
+    Ok(())
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(WATCH_CASES))]
 
@@ -78,27 +104,18 @@ proptest! {
     ) {
         let desk = open_watch_desk(accepting_answer()).map_err(fail)?;
 
-        let mut views = Vec::new();
-        for _ in 0..watch_count {
-            views.push(watch_claimed_run(&desk).map_err(fail)?);
-        }
+        let views =
+            watch_claimed_run_repeatedly(&desk, watch_count).map_err(fail)?;
 
-        for view in &views {
-            prop_assert!(is_linked(view), "{}", view);
-        }
-        let run_id = desk.claimed.assignment.run.id;
-        let received = desk.fake_runner.received();
-        prop_assert_eq!(watched_run_ids(&received), vec![run_id]);
-        prop_assert_eq!(received.len(), 1);
+        check_views_link_the_claimed_run(&desk, &views)?;
+        prop_assert_eq!(desk.fake_runner.received().len(), 1);
     }
 
     #[test]
     fn test_open_watch_property_a_refusal_carries_the_reason(
-        reason in "[a-zA-Z0-9 .,]{1,40}",
+        reason in REFUSAL_REASON_PATTERN,
     ) {
-        let refusal = RunnerMessage::Refused { reason: reason.clone() };
-        let desk =
-            open_watch_desk(RunnerAnswer::Reply(refusal)).map_err(fail)?;
+        let desk = open_refusing_desk(&reason).map_err(fail)?;
 
         let view = watch_claimed_run(&desk).map_err(fail)?;
 
@@ -162,17 +179,10 @@ proptest! {
         change_claimed_step(&desk, StepStatus::WaitingForApproval)
             .map_err(fail)?;
 
-        let mut views = Vec::new();
-        for _ in 0..watch_count {
-            views.push(watch_claimed_run(&desk).map_err(fail)?);
-        }
+        let views =
+            watch_claimed_run_repeatedly(&desk, watch_count).map_err(fail)?;
 
-        for view in &views {
-            prop_assert!(is_linked(view), "{}", view);
-        }
-        let run_id = desk.claimed.assignment.run.id;
-        let received = desk.fake_runner.received();
-        prop_assert_eq!(watched_run_ids(&received), vec![run_id]);
+        check_views_link_the_claimed_run(&desk, &views)?;
     }
 
     #[test]

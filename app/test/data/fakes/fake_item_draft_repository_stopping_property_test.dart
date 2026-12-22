@@ -4,11 +4,10 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_item_drafts.dart';
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/item_draft.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/gallery_item_drafting.dart';
 import 'support/item_draft_inputs.dart';
 
 final class _StopWhenRunning {
@@ -31,28 +30,19 @@ void main() {
       'once', () async {
     final Random random = seededRandom(64808);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeItemDraftRepository repository = buildItemDraftRepository(
-        buildGalleryItemDrafts(),
-        drafterDeviceId: const DeviceId('drafter'),
-      );
-      final ItemDraftRequest request = randomItemDraftRequest(
-        random,
-        kind: pickOne(random, DraftKind.values),
-      );
-      final Future<List<ItemDraftProgress>> stopped = draftItemToTheEnd(
+    for (final (:FakeItemDraftRepository repository, :ItemDraftRequest request)
+        in buildRandomGalleryDraftingSetups(random)) {
+      final StoppedDraft stopped = await startThenStopOnceRunning(
         repository,
         request,
       );
-      await Future<void>.delayed(Duration.zero);
-      await repository.stopDrafting(request);
 
       final List<ItemDraftProgress> again = await draftItemToTheEnd(
         repository,
         request,
       );
 
-      expect(await stopped, isEmpty);
+      expect(await stopped.progress, isEmpty);
       expect(again.length, 2);
       expect(again.last, isA<DraftFinished>());
     }
@@ -60,16 +50,11 @@ void main() {
 
   test('test_stop_drafting_property_idle_requests_are_refused', () async {
     final Random random = seededRandom(64809);
-    final FakeItemDraftRepository repository = buildItemDraftRepository(
-      buildGalleryItemDrafts(),
-      drafterDeviceId: const DeviceId('drafter'),
-    );
+    final FakeItemDraftRepository repository =
+        buildGalleryItemDraftRepository();
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ItemDraftRequest request = randomItemDraftRequest(
-        random,
-        kind: pickOne(random, DraftKind.values),
-      );
+      final ItemDraftRequest request = randomRequestOfAnyKind(random);
       repository.draftItem(request);
 
       await expectLater(repository.stopDrafting(request), throwsStateError);
@@ -80,15 +65,8 @@ void main() {
       'finishes', () async {
     final Random random = seededRandom(64810);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeItemDraftRepository repository = buildItemDraftRepository(
-        buildGalleryItemDrafts(),
-        drafterDeviceId: const DeviceId('drafter'),
-      );
-      final ItemDraftRequest request = randomItemDraftRequest(
-        random,
-        kind: pickOne(random, DraftKind.values),
-      );
+    for (final (:FakeItemDraftRepository repository, :ItemDraftRequest request)
+        in buildRandomGalleryDraftingSetups(random)) {
       final _StopWhenRunning log = _StopWhenRunning(
         repository: repository,
         request: request,
@@ -106,10 +84,8 @@ void main() {
     final Random random = seededRandom(64811);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeItemDraftRepository repository = buildItemDraftRepository(
-        buildGalleryItemDrafts(),
-        drafterDeviceId: const DeviceId('drafter'),
-      );
+      final FakeItemDraftRepository repository =
+          buildGalleryItemDraftRepository();
       final DraftKind kind = pickOne(random, DraftKind.values);
       final ItemDraftRequest stoppedRequest = randomItemDraftRequest(
         random,
@@ -127,7 +103,7 @@ void main() {
         repository,
         keptRequest,
       );
-      await Future<void>.delayed(Duration.zero);
+      await letDraftingRun();
 
       await repository.stopDrafting(stoppedRequest);
 
@@ -139,16 +115,11 @@ void main() {
   test('test_stop_drafting_property_a_finished_draft_cannot_be_'
       'stopped', () async {
     final Random random = seededRandom(64812);
-    final FakeItemDraftRepository repository = buildItemDraftRepository(
-      buildGalleryItemDrafts(),
-      drafterDeviceId: const DeviceId('drafter'),
-    );
+    final FakeItemDraftRepository repository =
+        buildGalleryItemDraftRepository();
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ItemDraftRequest request = randomItemDraftRequest(
-        random,
-        kind: pickOne(random, DraftKind.values),
-      );
+      final ItemDraftRequest request = randomRequestOfAnyKind(random);
       await draftItemToTheEnd(repository, request);
 
       await expectLater(repository.stopDrafting(request), throwsStateError);
@@ -159,27 +130,18 @@ void main() {
       'run', () async {
     final Random random = seededRandom(64813);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeItemDraftRepository repository = buildItemDraftRepository(
-        buildGalleryItemDrafts(),
-        drafterDeviceId: const DeviceId('drafter'),
-      );
-      final ItemDraftRequest request = randomItemDraftRequest(
-        random,
-        kind: pickOne(random, DraftKind.values),
-      );
-      final Future<List<ItemDraftProgress>> first = draftItemToTheEnd(
+    for (final (:FakeItemDraftRepository repository, :ItemDraftRequest request)
+        in buildRandomGalleryDraftingSetups(random)) {
+      final StoppedDraft first = await startThenStopOnceRunning(
         repository,
         request,
       );
-      await Future<void>.delayed(Duration.zero);
-      await repository.stopDrafting(request);
       final Future<List<ItemDraftProgress>> second = draftItemToTheEnd(
         repository,
         request,
       );
-      await Future<void>.delayed(Duration.zero);
-      await first;
+      await letDraftingRun();
+      await first.progress;
 
       await repository.stopDrafting(request);
 
@@ -190,16 +152,11 @@ void main() {
   test('test_is_still_running_property_a_finished_run_frees_the_'
       'request', () async {
     final Random random = seededRandom(64814);
-    final FakeItemDraftRepository repository = buildItemDraftRepository(
-      buildGalleryItemDrafts(),
-      drafterDeviceId: const DeviceId('drafter'),
-    );
+    final FakeItemDraftRepository repository =
+        buildGalleryItemDraftRepository();
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ItemDraftRequest request = randomItemDraftRequest(
-        random,
-        kind: pickOne(random, DraftKind.values),
-      );
+      final ItemDraftRequest request = randomRequestOfAnyKind(random);
       final int roundCount = 1 + random.nextInt(3);
 
       for (int round = 0; round < roundCount; round += 1) {
@@ -215,25 +172,15 @@ void main() {
   test('test_is_still_running_property_a_second_stop_is_refused', () async {
     final Random random = seededRandom(64815);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeItemDraftRepository repository = buildItemDraftRepository(
-        buildGalleryItemDrafts(),
-        drafterDeviceId: const DeviceId('drafter'),
-      );
-      final ItemDraftRequest request = randomItemDraftRequest(
-        random,
-        kind: pickOne(random, DraftKind.values),
-      );
-      final Future<List<ItemDraftProgress>> stopped = draftItemToTheEnd(
+    for (final (:FakeItemDraftRepository repository, :ItemDraftRequest request)
+        in buildRandomGalleryDraftingSetups(random)) {
+      final StoppedDraft stopped = await startThenStopOnceRunning(
         repository,
         request,
       );
-      await Future<void>.delayed(Duration.zero);
-
-      await repository.stopDrafting(request);
 
       await expectLater(repository.stopDrafting(request), throwsStateError);
-      expect(await stopped, isEmpty);
+      expect(await stopped.progress, isEmpty);
     }
   });
 }

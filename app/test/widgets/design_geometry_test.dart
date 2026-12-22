@@ -11,7 +11,6 @@ import 'package:agent_orchestration/widgets/forms/select_field.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
-import 'package:agent_orchestration/widgets/log_block.dart';
 import 'package:agent_orchestration/widgets/route_line.dart';
 import 'package:agent_orchestration/widgets/route_line_painter.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
@@ -27,7 +26,6 @@ const List<String> _deviceNames = <String>[
   'office-server',
 ];
 const List<String> _statusTexts = <String>['Done', 'Running', 'Next', 'Fail'];
-const String _widgetSpanCharacter = '￼';
 
 ResponsiveList _buildPlainList(List<String> statuses) {
   return ResponsiveList.plain(
@@ -149,31 +147,6 @@ void main() {
         final Rect rect = tester.getRect(labels.at(index));
         expect(rect.right, closeTo(width - AppSpacing.space3, 0.5));
       }
-    }
-  });
-
-  testWidgets('test_log_block_property_space_follows_the_time_gap', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(2605);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final String text = randomWordPhrase(random);
-      await pumpScrollableAtWidth(
-        tester,
-        width: randomWidth(random, least: 320, most: 1600),
-        child: LogBlock(
-          cursor: CursorVisibility.hidden,
-          lines: <LogBlockLine>[
-            LogBlockLine(time: '14:02:11', text: text, tone: LineTone.normal),
-          ],
-        ),
-      );
-
-      expect(
-        find.textContaining('14:02:11$_widgetSpanCharacter $text'),
-        findsOneWidget,
-      );
     }
   });
 }

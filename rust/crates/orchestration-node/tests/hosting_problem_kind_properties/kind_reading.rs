@@ -4,9 +4,10 @@ use std::net::{Ipv4Addr, TcpListener};
 use serde_json::Value;
 use tempfile::TempDir;
 
+use crate::node_leftover_properties::groupless_hosting::prepare_hosted_data_without_group;
 use crate::node_leftover_properties::hosting_problem_steps::{
-    FailedHosting, HostedData, HostingFailure, prepare_hosted_data,
-    read_status_on, start_after_failure,
+    FailedHosting, HostingFailure, prepare_hosted_data, read_status_on,
+    start_after_failure,
 };
 use crate::server_hosting_backup_properties::runtime_steps::{
     hosted_record_in, start_runtime,
@@ -24,7 +25,6 @@ pub const KNOWN_KINDS: [&str; 3] = [
     RECORD_DAMAGED_KIND,
     SERVER_FAILED_KIND,
 ];
-const GROUP_FILE_NAME: &str = "server-group.json";
 const UNFINISHED_RECORD: &[u8] = b"{";
 
 #[derive(Clone, Copy, Debug)]
@@ -51,7 +51,7 @@ pub fn start_with_record_bytes(
 }
 
 pub fn start_with_port_held() -> Result<FailedHosting, String> {
-    let hosted = prepare_without_group()?;
+    let hosted = prepare_hosted_data_without_group()?;
     let holder = TcpListener::bind((Ipv4Addr::LOCALHOST, hosted.port))
         .map_err(describe)?;
     let runtime = start_runtime(hosted.data_directory.path(), hosted.port)?;
@@ -63,7 +63,7 @@ pub fn start_with_port_held() -> Result<FailedHosting, String> {
 }
 
 pub fn start_with_record_as_folder() -> Result<FailedHosting, String> {
-    let hosted = prepare_without_group()?;
+    let hosted = prepare_hosted_data_without_group()?;
     let data_directory = hosted.data_directory.path();
     let record_path = hosted_record_in(data_directory);
     fs::remove_file(&record_path).map_err(describe)?;
@@ -74,13 +74,6 @@ pub fn start_with_record_as_folder() -> Result<FailedHosting, String> {
         runtime,
         occupier: None,
     })
-}
-
-fn prepare_without_group() -> Result<HostedData, String> {
-    let hosted = prepare_hosted_data()?;
-    let group_path = hosted.data_directory.path().join(GROUP_FILE_NAME);
-    fs::remove_file(group_path).map_err(describe)?;
-    Ok(hosted)
 }
 
 pub fn read_status_at_stage(stage: DeviceStage) -> Result<Value, String> {

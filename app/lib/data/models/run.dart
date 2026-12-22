@@ -1,15 +1,23 @@
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/tool_activity.dart';
+import 'package:agent_orchestration/data/models/wire_named.dart';
 
-enum StepStatus {
-  waiting,
-  running,
-  waitingForApproval,
-  waitingForPerson,
-  done,
-  failed,
-  skipped,
+enum StepStatus implements WireNamed {
+  waiting('waiting'),
+  running('running'),
+  waitingForApproval('waiting_for_approval'),
+  waitingForPerson('waiting_for_person'),
+  done('done'),
+  failed('failed'),
+  skipped('skipped');
+
+  StepStatus(this.wireName);
+
+  @override
+  final String wireName;
+
+  static StepStatus decode(Object? json) => decodeWireName(values, json);
 }
 
 final class EarlierRound {
@@ -52,33 +60,6 @@ final class RunStep {
   final String? outcome;
   final String? loopSource;
   final List<EarlierRound> earlierRounds;
-
-  RunStep withStatus(StepStatus nextStatus) {
-    return RunStep(
-      name: name,
-      agentId: agentId,
-      runner: runner,
-      status: nextStatus,
-      startedAt: startedAt,
-      finishedAt: finishedAt,
-      result: result,
-      outcome: outcome,
-      loopSource: loopSource,
-      earlierRounds: earlierRounds,
-    );
-  }
-}
-
-final class LoopRounds {
-  const LoopRounds({
-    required this.from,
-    required this.to,
-    required this.rounds,
-  });
-
-  final String from;
-  final String to;
-  final int rounds;
 }
 
 final class RunNote {
@@ -88,7 +69,21 @@ final class RunNote {
   final String text;
 }
 
-enum RunStatus { queued, running, waitingForApproval, failed, cancelled, done }
+enum RunStatus implements WireNamed {
+  queued('queued'),
+  running('running'),
+  waitingForApproval('waiting_for_approval'),
+  failed('failed'),
+  cancelled('cancelled'),
+  done('done');
+
+  RunStatus(this.wireName);
+
+  @override
+  final String wireName;
+
+  static RunStatus decode(Object? json) => decodeWireName(values, json);
+}
 
 final class LogLine {
   const LogLine({
@@ -106,7 +101,18 @@ final class LogLine {
   final ToolActivity? toolActivity;
 }
 
-enum ChatAuthor { you, agent, tool }
+enum ChatAuthor implements WireNamed {
+  you('you'),
+  agent('agent'),
+  tool('tool');
+
+  ChatAuthor(this.wireName);
+
+  @override
+  final String wireName;
+
+  static ChatAuthor decode(Object? json) => decodeWireName(values, json);
+}
 
 final class ChatMessage {
   const ChatMessage({
@@ -155,12 +161,10 @@ final class Run {
     required this.startedBy,
     required this.startedAt,
     required this.finishedAt,
-    required List<LoopRounds> loopRounds,
     required List<RunNote> notes,
   }) : steps = List<RunStep>.unmodifiable(steps),
        log = List<LogLine>.unmodifiable(log),
        chat = List<ChatMessage>.unmodifiable(chat),
-       loopRounds = List<LoopRounds>.unmodifiable(loopRounds),
        notes = List<RunNote>.unmodifiable(notes);
 
   final RunId id;
@@ -178,7 +182,6 @@ final class Run {
   final DeviceId startedBy;
   final DateTime startedAt;
   final DateTime? finishedAt;
-  final List<LoopRounds> loopRounds;
   final List<RunNote> notes;
 
   Run withProgress({
@@ -202,7 +205,6 @@ final class Run {
       startedBy: startedBy,
       startedAt: startedAt,
       finishedAt: nextFinishedAt,
-      loopRounds: loopRounds,
       notes: notes,
     );
   }
@@ -224,7 +226,6 @@ final class Run {
       startedBy: startedBy,
       startedAt: startedAt,
       finishedAt: finishedAt,
-      loopRounds: loopRounds,
       notes: notes,
     );
   }

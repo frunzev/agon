@@ -10,15 +10,14 @@ import 'package:agent_orchestration/screens/files/file_frames.dart';
 import 'package:agent_orchestration/screens/files/image_preview.dart';
 
 import '../../support/random_inputs.dart';
-import '../../support/widget_harness.dart';
 import 'file_property_inputs.dart';
+import 'support/decoded_image_previews.dart';
 
 const double _largestPreviewWidth = 256;
 const int _largestSide = 3000;
 const int _smallestSide = 1;
 const int _thinSide = 12;
 const int _largestGarbageLength = 64;
-const Duration _decodingTime = Duration(milliseconds: 200);
 const List<int> _pngSignature = <int>[137, 80, 78, 71, 13, 10, 26, 10];
 
 typedef _ImageSides = ({int width, int height});
@@ -66,20 +65,18 @@ Uint8List _randomUnreadableBytes(Random random) {
   };
 }
 
-Future<void> _pumpAndDecode(
+Future<double> _pumpRandomUnreadablePreview(
   WidgetTester tester,
   Random random,
-  ImagePreview preview,
-) async {
-  final double width = randomWidth(
+) {
+  return pumpAndDecodePreview(
+    tester,
     random,
-    least: narrowestWidth,
-    most: widestWidth,
+    ImagePreview(
+      bytes: _randomUnreadableBytes(random),
+      name: randomHostileFileName(random),
+    ),
   );
-  await pumpScrollableAtWidth(tester, width: width, child: preview);
-  await tester.runAsync(() => Future<void>.delayed(_decodingTime));
-  await tester.pump();
-  expect(tester.takeException(), isNull, reason: 'width $width');
 }
 
 void main() {
@@ -93,7 +90,7 @@ void main() {
         () => _encodePng(sides),
       ))!;
 
-      await _pumpAndDecode(
+      await pumpAndDecodePreview(
         tester,
         random,
         ImagePreview(bytes: bytes, name: randomHostileFileName(random)),
@@ -117,7 +114,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final String name = 'image ${randomHostileFileName(random)}';
 
-      await _pumpAndDecode(
+      await pumpAndDecodePreview(
         tester,
         random,
         ImagePreview(bytes: galleryIconBytes, name: name),
@@ -136,7 +133,7 @@ void main() {
     final Random random = seededRandom(100503);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await _pumpAndDecode(
+      await pumpAndDecodePreview(
         tester,
         random,
         ImagePreview(bytes: galleryIconBytes, name: 'icon.png'),
@@ -156,14 +153,7 @@ void main() {
     final Random random = seededRandom(100504);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await _pumpAndDecode(
-        tester,
-        random,
-        ImagePreview(
-          bytes: _randomUnreadableBytes(random),
-          name: randomHostileFileName(random),
-        ),
-      );
+      await _pumpRandomUnreadablePreview(tester, random);
 
       expect(find.byType(ImageFrame), findsOneWidget);
     }
@@ -174,14 +164,7 @@ void main() {
     final Random random = seededRandom(100505);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await _pumpAndDecode(
-        tester,
-        random,
-        ImagePreview(
-          bytes: _randomUnreadableBytes(random),
-          name: randomHostileFileName(random),
-        ),
-      );
+      await _pumpRandomUnreadablePreview(tester, random);
 
       expect(find.byType(RawImage), findsNothing);
     }
@@ -192,14 +175,7 @@ void main() {
     final Random random = seededRandom(100506);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await _pumpAndDecode(
-        tester,
-        random,
-        ImagePreview(
-          bytes: _randomUnreadableBytes(random),
-          name: randomHostileFileName(random),
-        ),
-      );
+      await _pumpRandomUnreadablePreview(tester, random);
 
       final Rect frame = tester.getRect(find.byType(ImageFrame));
       expect(frame.left, greaterThanOrEqualTo(0));

@@ -56,6 +56,21 @@ const List<String> _settingsTexts = <String>[
   'Remove agent',
 ];
 
+Future<AppDependencies> _openGalleryBuilder(WidgetTester tester) async {
+  final AppDependencies dependencies = buildGalleryDependencies();
+  await openPipelineBuilder(
+    tester,
+    size: tallDesktopSize,
+    dependencies: dependencies,
+  );
+  return dependencies;
+}
+
+Future<void> _addBlankAgent(WidgetTester tester) async {
+  await tester.tap(find.text('Add agent'));
+  await pumpFrames(tester);
+}
+
 void main() {
   for (final Size size in <Size>[phoneSize, desktopSize]) {
     testWidgets('builder matches the gallery at ${size.width}', (
@@ -98,15 +113,9 @@ void main() {
   testWidgets('add agent drops a blank agent and opens it', (
     WidgetTester tester,
   ) async {
-    final AppDependencies dependencies = buildGalleryDependencies();
-    await openPipelineBuilder(
-      tester,
-      size: tallDesktopSize,
-      dependencies: dependencies,
-    );
+    final AppDependencies dependencies = await _openGalleryBuilder(tester);
 
-    await tester.tap(find.text('Add agent'));
-    await pumpFrames(tester);
+    await _addBlankAgent(tester);
 
     expect(readPipeline(dependencies).agents.length, 6);
     expect(
@@ -123,12 +132,7 @@ void main() {
   testWidgets('editing settings saves the workflow', (
     WidgetTester tester,
   ) async {
-    final AppDependencies dependencies = buildGalleryDependencies();
-    await openPipelineBuilder(
-      tester,
-      size: tallDesktopSize,
-      dependencies: dependencies,
-    );
+    final AppDependencies dependencies = await _openGalleryBuilder(tester);
     await selectDiagramNode(tester, 'ios');
     final WorkflowAgentId iosId = findAgentNamed(
       readPipeline(dependencies),
@@ -169,14 +173,8 @@ void main() {
   testWidgets('fill in with agent completes a blank agent', (
     WidgetTester tester,
   ) async {
-    final AppDependencies dependencies = buildGalleryDependencies();
-    await openPipelineBuilder(
-      tester,
-      size: tallDesktopSize,
-      dependencies: dependencies,
-    );
-    await tester.tap(find.text('Add agent'));
-    await pumpFrames(tester);
+    final AppDependencies dependencies = await _openGalleryBuilder(tester);
+    await _addBlankAgent(tester);
 
     await tapVisible(tester, find.text('Fill in with agent'));
     await pumpFrames(tester);

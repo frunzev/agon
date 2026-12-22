@@ -3,8 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/person_step_values.dart'
     as node;
-import 'package:agent_orchestration/bridge/commands/person_step_commands.dart'
-    as node;
+import 'package:agent_orchestration/bridge/commands/person_step_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
@@ -30,7 +29,7 @@ final class NodeBackedPersonStepRepository extends ChangeNotifier
     final int fetch = _fetches.startFetch();
     final List<node.OpenPersonStep> openSteps = await executeNodeCommand(
       _channel,
-      const node.ListPersonStepsCommand(),
+      const ListPersonStepsCommand(),
     );
     if (!_fetches.acceptIfNewest(fetch)) {
       return;
@@ -63,7 +62,7 @@ final class NodeBackedPersonStepRepository extends ChangeNotifier
     refuseBlankAnswer(answer);
     await executeNodeCommand(
       _channel,
-      node.AnswerPersonStepCommand(
+      AnswerPersonStepCommand(
         runId: runId,
         stepName: stepName,
         answer: answer,

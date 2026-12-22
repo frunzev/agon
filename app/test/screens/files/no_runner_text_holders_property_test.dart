@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/screens/files/no_runner_text.dart';
@@ -24,7 +23,6 @@ RepositoryHolder _randomHolder(Random random, DateTime now, int index) {
   final int minutes =
       random.nextInt(_largestMinuteOffset) - _largestMinuteOffset ~/ 10;
   return RepositoryHolder(
-    deviceId: DeviceId('device-$index'),
     name: random.nextBool()
         ? pickOne(random, _runnerNames)
         : randomHostileText(random),
@@ -42,6 +40,18 @@ List<RepositoryHolder> _randomHolders(
     for (int index = 0; index < count; index += 1)
       _randomHolder(random, now, index),
   ];
+}
+
+typedef _HolderScene = ({DateTime now, List<RepositoryHolder> holders});
+
+_HolderScene _randomHolderScene(Random random, {required int least}) {
+  final DateTime now = randomLocalMoment(random);
+  final List<RepositoryHolder> holders = _randomHolders(
+    random,
+    now,
+    least: least,
+  );
+  return (now: now, holders: holders);
 }
 
 List<TextSegment> _explain(List<RepositoryHolder> holders, DateTime now) {
@@ -73,12 +83,8 @@ void main() {
     final Random random = seededRandom(100411);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final DateTime now = randomLocalMoment(random);
-      final List<RepositoryHolder> holders = _randomHolders(
-        random,
-        now,
-        least: 2,
-      );
+      final (:DateTime now, :List<RepositoryHolder> holders) =
+          _randomHolderScene(random, least: 2);
 
       final List<TextSegment> explanation = _explain(holders, now);
 
@@ -97,12 +103,8 @@ void main() {
     final Random random = seededRandom(100412);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final DateTime now = randomLocalMoment(random);
-      final List<RepositoryHolder> holders = _randomHolders(
-        random,
-        now,
-        least: 2,
-      );
+      final (:DateTime now, :List<RepositoryHolder> holders) =
+          _randomHolderScene(random, least: 2);
 
       final List<TextSegment> names = _explain(holders, now).sublist(1);
 
@@ -140,12 +142,8 @@ void main() {
     final Random random = seededRandom(100414);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final DateTime now = randomLocalMoment(random);
-      final List<RepositoryHolder> holders = _randomHolders(
-        random,
-        now,
-        least: 1,
-      );
+      final (:DateTime now, :List<RepositoryHolder> holders) =
+          _randomHolderScene(random, least: 1);
       DateTime mostRecent = holders.first.lastSeen;
       for (final RepositoryHolder holder in holders) {
         if (holder.lastSeen.isAfter(mostRecent)) {
@@ -165,12 +163,8 @@ void main() {
     final Random random = seededRandom(100415);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final DateTime now = randomLocalMoment(random);
-      final List<RepositoryHolder> holders = _randomHolders(
-        random,
-        now,
-        least: 1,
-      );
+      final (:DateTime now, :List<RepositoryHolder> holders) =
+          _randomHolderScene(random, least: 1);
       final List<RepositoryHolder> shuffled = <RepositoryHolder>[...holders]
         ..shuffle(random);
 
@@ -186,12 +180,8 @@ void main() {
     final Random random = seededRandom(100416);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final DateTime now = randomLocalMoment(random);
-      final List<RepositoryHolder> holders = _randomHolders(
-        random,
-        now,
-        least: 2,
-      );
+      final (:DateTime now, :List<RepositoryHolder> holders) =
+          _randomHolderScene(random, least: 2);
       DateTime earliest = holders.first.lastSeen;
       for (final RepositoryHolder holder in holders) {
         if (holder.lastSeen.isBefore(earliest)) {
@@ -199,7 +189,6 @@ void main() {
         }
       }
       final RepositoryHolder older = RepositoryHolder(
-        deviceId: const DeviceId('older'),
         name: 'older',
         lastSeen: earliest.subtract(Duration(minutes: 1 + random.nextInt(99))),
       );

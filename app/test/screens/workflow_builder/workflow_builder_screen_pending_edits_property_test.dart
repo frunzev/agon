@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -13,8 +12,8 @@ import '../../support/builder_harness.dart';
 import '../../support/random_inputs.dart';
 import '../support/refused_action_properties.dart';
 import 'support/held_builder_page.dart';
+import 'support/opened_held_pipeline_pages.dart';
 
-const String _plannerName = 'plan';
 const String _questionLabel = 'Question';
 const int _mostTypedLetters = 12;
 const String _typedLetters = 'abcdefghij klmnopqrstuvwxyz0123456789';
@@ -36,15 +35,16 @@ AgentKind _pickOtherKind(Random random, AgentKind? current) {
   return pickOne(random, others);
 }
 
-Future<HeldBuilderPage> _openOnPlanner(
+typedef _PlannerWithOtherKind = ({HeldBuilderPage page, AgentKind chosenKind});
+
+Future<_PlannerWithOtherKind> _openPlannerWithOtherKind(
   WidgetTester tester,
   Random random,
 ) async {
-  final HeldBuilderPage page = HeldBuilderPage(workflowId: pipelineId);
-  await tester.pumpWidget(const SizedBox.shrink());
-  await page.open(tester, size: randomActionWindowSize(random));
-  await selectDiagramNode(tester, _plannerName);
-  return page;
+  final HeldBuilderPage page = await openHeldPipelineOnPlanner(tester, random);
+  final WorkflowAgent planner = page.readSavedAgentNamed(pipelinePlannerName);
+  final AgentKind chosenKind = _pickOtherKind(random, planner.kind);
+  return (page: page, chosenKind: chosenKind);
 }
 
 void main() {
@@ -53,9 +53,8 @@ void main() {
     final Random random = seededRandom(1190801);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final HeldBuilderPage page = await _openOnPlanner(tester, random);
-      final WorkflowAgent planner = page.readSavedAgentNamed(_plannerName);
-      final AgentKind chosenKind = _pickOtherKind(random, planner.kind);
+      final (:HeldBuilderPage page, :AgentKind chosenKind) =
+          await _openPlannerWithOtherKind(tester, random);
       final String typedTask = _randomTask(random);
 
       chooseSelectValue(tester, AgentKindChoice(chosenKind));
@@ -63,7 +62,9 @@ void main() {
       await typeIntoField(tester, label: taskFieldLabel, text: typedTask);
       await page.releaseEveryReply(tester);
 
-      final WorkflowAgent saved = page.readSavedAgentNamed(_plannerName);
+      final WorkflowAgent saved = page.readSavedAgentNamed(
+        pipelinePlannerName,
+      );
       expect(saved.kind, chosenKind);
       expect(saved.task, typedTask);
       expect(page.held.mostSavesInFlight, 1);
@@ -77,7 +78,10 @@ void main() {
     final Random random = seededRandom(1190802);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final HeldBuilderPage page = await _openOnPlanner(tester, random);
+      final HeldBuilderPage page = await openHeldPipelineOnPlanner(
+        tester,
+        random,
+      );
       final String finalTask = _randomTask(random);
 
       for (int length = 1; length <= finalTask.length; length += 1) {
@@ -92,7 +96,7 @@ void main() {
       await page.releaseEveryReply(tester);
 
       expect(readFieldInputText(tester, taskFieldLabel), finalTask);
-      expect(page.readSavedAgentNamed(_plannerName).task, finalTask);
+      expect(page.readSavedAgentNamed(pipelinePlannerName).task, finalTask);
     }
   });
 
@@ -102,8 +106,13 @@ void main() {
     final Random random = seededRandom(1190803);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final HeldBuilderPage page = await _openOnPlanner(tester, random);
-      final WorkflowAgent planner = page.readSavedAgentNamed(_plannerName);
+      final HeldBuilderPage page = await openHeldPipelineOnPlanner(
+        tester,
+        random,
+      );
+      final WorkflowAgent planner = page.readSavedAgentNamed(
+        pipelinePlannerName,
+      );
       final Offset dragShift = Offset(
         20 + random.nextDouble() * 40,
         10 + random.nextDouble() * 20,
@@ -111,7 +120,7 @@ void main() {
       final String typedTask = _randomTask(random);
 
       await tester.dragFrom(
-        tester.getCenter(findDiagramNode(_plannerName)),
+        tester.getCenter(findDiagramNode(pipelinePlannerName)),
         dragShift,
       );
       await tester.pump();
@@ -133,9 +142,7 @@ void main() {
     final Random random = seededRandom(1190804);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final HeldBuilderPage page = HeldBuilderPage(workflowId: pipelineId);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await page.open(tester, size: randomActionWindowSize(random));
+      final HeldBuilderPage page = await openHeldPipelinePage(tester, random);
       await tapButtonLabelled(tester, addPersonStepLabel);
       await page.releaseEveryReply(tester);
       final WorkflowAgent added = page.readSaved().agents.last;
@@ -157,8 +164,13 @@ void main() {
     final Random random = seededRandom(1190805);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final HeldBuilderPage page = await _openOnPlanner(tester, random);
-      final String savedTask = page.readSavedAgentNamed(_plannerName).task;
+      final HeldBuilderPage page = await openHeldPipelineOnPlanner(
+        tester,
+        random,
+      );
+      final String savedTask = page
+          .readSavedAgentNamed(pipelinePlannerName)
+          .task;
       final String refusal = 'Refused ${randomWordPhrase(random)}'.trim();
 
       await typeIntoField(
@@ -173,7 +185,7 @@ void main() {
 
       expect(find.text(refusal), findsNothing);
       expect(readFieldInputText(tester, taskFieldLabel), savedTask);
-      expect(page.readSavedAgentNamed(_plannerName).task, savedTask);
+      expect(page.readSavedAgentNamed(pipelinePlannerName).task, savedTask);
     }
   });
 
@@ -183,9 +195,7 @@ void main() {
     final Random random = seededRandom(1190806);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final HeldBuilderPage page = HeldBuilderPage(workflowId: pipelineId);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await page.open(tester, size: randomActionWindowSize(random));
+      final HeldBuilderPage page = await openHeldPipelinePage(tester, random);
       final int stepsBefore = page.readSaved().agents.length;
       final int addedCount = 2 + random.nextInt(3);
 
@@ -207,9 +217,7 @@ void main() {
     final Random random = seededRandom(1190807);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final HeldBuilderPage page = HeldBuilderPage(workflowId: pipelineId);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await page.open(tester, size: randomActionWindowSize(random));
+      final HeldBuilderPage page = await openHeldPipelinePage(tester, random);
       final bool addsPerson = random.nextBool();
 
       await tapButtonLabelled(
@@ -235,9 +243,8 @@ void main() {
     final Random random = seededRandom(1190808);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final HeldBuilderPage page = await _openOnPlanner(tester, random);
-      final WorkflowAgent planner = page.readSavedAgentNamed(_plannerName);
-      final AgentKind chosenKind = _pickOtherKind(random, planner.kind);
+      final (:HeldBuilderPage page, :AgentKind chosenKind) =
+          await _openPlannerWithOtherKind(tester, random);
 
       chooseSelectValue(tester, AgentKindChoice(chosenKind));
       await pumpFrames(tester);
@@ -245,7 +252,7 @@ void main() {
       expect(page.held.heldReplyCount, 1);
       expect(
         find.descendant(
-          of: findDiagramNode(_plannerName),
+          of: findDiagramNode(pipelinePlannerName),
           matching: find.text(chosenKind.label),
         ),
         findsOneWidget,

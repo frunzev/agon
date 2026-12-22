@@ -7,6 +7,7 @@ import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import '../../support/random_inputs.dart';
 import '../support/arbitrary_json.dart';
 import '../support/node_json_primitives.dart';
+import '../support/random_json_lists.dart';
 
 const String _fieldName = 'labels';
 const int _largestOtherFieldCount = 5;
@@ -122,9 +123,10 @@ void main() {
     final Random random = seededRandom(5146);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Object?> texts = List<Object?>.of(randomTexts(random));
-      final int badIndex = random.nextInt(texts.length + 1);
-      texts.insert(badIndex, _randomNonTextValue(random));
+      final List<Object?> texts = randomTextsWithOneBadElement(
+        random,
+        randomBadElement: _randomNonTextValue,
+      );
       final JsonObject fields = <String, Object?>{_fieldName: texts};
 
       expect(

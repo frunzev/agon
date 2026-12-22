@@ -37,7 +37,7 @@ void main() {
       );
 
       expect(
-        () => buildApprovalRepository(random, duplicated),
+        () => FakeApprovalRepository(approvals: duplicated),
         throwsArgumentError,
       );
     }
@@ -55,7 +55,7 @@ void main() {
       ];
 
       expect(
-        () => buildApprovalRepository(random, duplicated),
+        () => FakeApprovalRepository(approvals: duplicated),
         throwsA(
           isA<ArgumentError>().having(
             (ArgumentError e) => e.invalidValue,
@@ -75,9 +75,8 @@ void main() {
       final List<ApprovalRequest> approvals = randomApprovals(random);
       approvals.shuffle(random);
 
-      final FakeApprovalRepository repository = buildApprovalRepository(
-        random,
-        approvals,
+      final FakeApprovalRepository repository = FakeApprovalRepository(
+        approvals: approvals,
       );
       await decideRandomPendingApprovals(random, repository);
 

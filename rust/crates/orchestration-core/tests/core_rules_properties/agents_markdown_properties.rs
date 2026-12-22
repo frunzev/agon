@@ -1,15 +1,11 @@
-use chrono::DateTime;
 use orchestration_core::agents_markdown::render_agents_markdown;
-use orchestration_core::identifiers::{ProjectId, RuleId, WorkspaceId};
-use orchestration_core::library::Rule;
-use orchestration_core::scope::Scope;
 use proptest::collection::vec;
 use proptest::prelude::*;
-use uuid::Uuid;
 
 use crate::entity_strategies::{
     project_identifier, rule_with_text, workspace_identifier,
 };
+use crate::everywhere_rule::{render_lone_rule, rule_everywhere};
 
 const MAXIMUM_RULES: usize = 5;
 const HEADER: &str = "# Rules\n\n";
@@ -28,23 +24,6 @@ fn whitespace_run() -> impl Strategy<Value = String> {
 fn any_detail_text() -> impl Strategy<Value = String> {
     vec("[ \t]{0,2}[a-z]{0,5}( [a-z]{1,4}){0,2}[ \t]{0,2}", 0..4)
         .prop_map(|lines| lines.join("\n"))
-}
-
-fn rule_everywhere(title: String, details: String) -> Rule {
-    Rule {
-        id: RuleId(Uuid::nil()),
-        title,
-        details,
-        scope: Scope::everywhere(),
-        enabled: true,
-        added_at: DateTime::UNIX_EPOCH,
-    }
-}
-
-fn render_one(rule: Rule) -> String {
-    let workspace_id = WorkspaceId(Uuid::nil());
-    let project_id = ProjectId(Uuid::nil());
-    render_agents_markdown(&[rule], workspace_id, project_id)
 }
 
 fn remove_header(markdown: &str) -> &str {
@@ -93,10 +72,10 @@ proptest! {
             spaced_title.push_str(gap);
         }
 
-        let from_spaced = render_one(rule_everywhere(
+        let from_spaced = render_lone_rule(rule_everywhere(
             spaced_title, details.clone(),
         ));
-        let from_single = render_one(rule_everywhere(
+        let from_single = render_lone_rule(rule_everywhere(
             single_spaced_title, details,
         ));
 
@@ -108,7 +87,8 @@ proptest! {
         title in plain_title(),
         details in any_detail_text(),
     ) {
-        let markdown = render_one(rule_everywhere(title.clone(), details));
+        let rule = rule_everywhere(title.clone(), details);
+        let markdown = render_lone_rule(rule);
 
         let title_line = remove_header(&markdown).lines().next();
         let title_text = title_line
@@ -125,7 +105,8 @@ proptest! {
         title in plain_title(),
         details in any_detail_text(),
     ) {
-        let markdown = render_one(rule_everywhere(title, details.clone()));
+        let rule = rule_everywhere(title, details.clone());
+        let markdown = render_lone_rule(rule);
 
         let rendered_details: Vec<String> = remove_header(&markdown)
             .lines()

@@ -52,6 +52,27 @@ String _uniqueValidName(Random random) {
   return '${pickOne(random, _validNames)}-${random.nextInt(1 << 20)}';
 }
 
+typedef _CreatedWorkspace = ({SwitcherPage page, String name});
+
+Future<WorkspaceRepository> _openCreateFormOverWorkspaces(
+  WidgetTester tester,
+  Random random,
+) async {
+  final SwitcherPage page = await _openCreateForm(tester, random);
+  return page.dependencies.workspaceRepository;
+}
+
+Future<_CreatedWorkspace> _createRandomlyNamedWorkspace(
+  WidgetTester tester,
+  Random random,
+) async {
+  final SwitcherPage page = await _openCreateForm(tester, random);
+  final String name = _uniqueValidName(random);
+  await _typeName(tester, name);
+  await tapButtonLabelled(tester, createWorkspaceLabel);
+  return (page: page, name: name);
+}
+
 void main() {
   final List<SharedNamingCase> namingCases = readSharedNamingCases();
 
@@ -76,9 +97,8 @@ void main() {
     final Random random = seededRandom(1062202);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SwitcherPage page = await _openCreateForm(tester, random);
       final WorkspaceRepository workspaces =
-          page.dependencies.workspaceRepository;
+          await _openCreateFormOverWorkspaces(tester, random);
       final List<String> before = _names(workspaces);
       await _typeName(tester, _uniqueValidName(random));
 
@@ -139,9 +159,8 @@ void main() {
     final Random random = seededRandom(1062205);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SwitcherPage page = await _openCreateForm(tester, random);
       final WorkspaceRepository workspaces =
-          page.dependencies.workspaceRepository;
+          await _openCreateFormOverWorkspaces(tester, random);
       final int before = workspaces.listWorkspaces().length;
       final String name = _uniqueValidName(random);
       await _typeName(tester, name);
@@ -183,10 +202,11 @@ void main() {
     final Random random = seededRandom(1062207);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SwitcherPage page = await _openCreateForm(tester, random);
-      final String name = _uniqueValidName(random);
-      await _typeName(tester, name);
-      await tapButtonLabelled(tester, createWorkspaceLabel);
+      final _CreatedWorkspace created = await _createRandomlyNamedWorkspace(
+        tester,
+        random,
+      );
+      final SwitcherPage page = created.page;
 
       page.navigation.openRoute(const WorkspaceSwitcherRoute());
       await pumpFrames(tester);
@@ -195,7 +215,7 @@ void main() {
         for (final row in findSwitcherRows(tester)) row.title,
       ];
       expect(titles, _names(page.dependencies.workspaceRepository));
-      expect(titles, contains(name));
+      expect(titles, contains(created.name));
     }
   });
 
@@ -204,9 +224,8 @@ void main() {
     final Random random = seededRandom(1062208);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SwitcherPage page = await _openCreateForm(tester, random);
       final WorkspaceRepository workspaces =
-          page.dependencies.workspaceRepository;
+          await _openCreateFormOverWorkspaces(tester, random);
       final List<String> before = _names(workspaces);
       final String name = _uniqueValidName(random);
       await _typeName(tester, name);
@@ -227,15 +246,14 @@ void main() {
     final Random random = seededRandom(1062209);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SwitcherPage page = await _openCreateForm(tester, random);
-      final String name = _uniqueValidName(random);
-      await _typeName(tester, name);
+      final _CreatedWorkspace created = await _createRandomlyNamedWorkspace(
+        tester,
+        random,
+      );
 
-      await tapButtonLabelled(tester, createWorkspaceLabel);
-
-      final Workspace current = page.dependencies.workspaceRepository
+      final Workspace current = created.page.dependencies.workspaceRepository
           .currentWorkspace();
-      expect(current.name, name);
+      expect(current.name, created.name);
       expect(find.text('No projects yet'), findsOneWidget);
     }
   });

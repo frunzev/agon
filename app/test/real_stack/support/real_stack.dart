@@ -20,11 +20,13 @@ import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
 
+import '../../bridge/node/support/peer_relay_choices.dart';
 import '../../bridge/support/host_node_files.dart';
 import '../../bridge/support/local_orchestration_server.dart';
 import '../../support/app_harness.dart';
 import '../../support/fixed_folder_picker.dart';
 import '../../support/fixed_qr_code_scanner.dart';
+import '../../support/memory_device_role_store.dart';
 import '../../support/memory_workspace_choice_store.dart';
 import '../../support/recording_runner_presence.dart';
 import '../../support/widget_harness.dart';
@@ -228,7 +230,7 @@ final class RealStack {
         dataDirectory: '${workingDirectory.path}/node',
         identityStore: const FileIdentityStore(),
         runner: runner,
-        peerRelay: PeerRelayChoice.disabled,
+        peerRelay: const DisabledPeerRelay(),
         appServerPort: appServerPort,
       ),
     );
@@ -253,6 +255,7 @@ final class RealStack {
     final StartedApp started = await startAppOnNode(
       channel: channel,
       nodeDependencies: nodeDependencies,
+      roleStore: MemoryDeviceRoleStore(),
     );
     final RealStack stack = RealStack._(
       workingDirectory: workingDirectory,

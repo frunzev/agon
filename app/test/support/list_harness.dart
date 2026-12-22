@@ -40,11 +40,7 @@ AppDependencies buildDependenciesWithApprovals(
 
   return replaceRepositories(
     base,
-    approvalRepository: FakeApprovalRepository(
-      approvals: approvals,
-      clock: base.clock,
-      currentDeviceId: GalleryDeviceIds.airLaptop,
-    ),
+    approvalRepository: FakeApprovalRepository(approvals: approvals),
   );
 }
 

@@ -2,8 +2,8 @@ use proptest::prelude::*;
 use serde_json::json;
 
 use crate::command_handler_properties::drafting_context_steps::{
-    DRAFTING_CASES, DRAFTING_DEVICE_NAME, FIRST_WORKSPACE_NAME,
-    SECTION_HEADINGS, draft_command, open_drafting_table,
+    DRAFTING_CASES, DRAFTING_DEVICE_NAME, DraftingTable, FIRST_WORKSPACE_NAME,
+    SECTION_HEADINGS, draft_command, open_drafting_table, open_table_or_fail,
 };
 use crate::command_handler_properties::handler_desk::{
     POST_METHOD, count_requests_to, create_workspace, name_strategy,
@@ -21,6 +21,15 @@ fn count_lines_starting(prompt: &str, start: &str) -> usize {
         .count()
 }
 
+fn read_prompt_of_new_workspace(
+    table: &DraftingTable,
+    workspace_name: &str,
+) -> Result<(String, String), String> {
+    let workspace_id = create_workspace(&table.device, workspace_name)?;
+    let prompt = table.read_drafting_prompt(&workspace_id)?;
+    Ok((workspace_id, prompt))
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(DRAFTING_CASES))]
 
@@ -28,7 +37,7 @@ proptest! {
     fn test_read_drafting_context_property_an_unknown_workspace_queues_nothing(
         workspace_id in uuid_text_strategy(),
     ) {
-        let table = open_drafting_table(DRAFTING_DEVICE_NAME).map_err(fail)?;
+        let table = open_table_or_fail()?;
         let server = &table.server;
         let tasks_before = count_requests_to(server, POST_METHOD, TASKS_PATH);
 
@@ -44,14 +53,12 @@ proptest! {
     fn test_read_drafting_context_property_names_workspace_and_computer(
         workspace_name in name_strategy(),
     ) {
-        let table = open_drafting_table(DRAFTING_DEVICE_NAME).map_err(fail)?;
-        let workspace_id =
-            create_workspace(&table.device, &workspace_name)
-                .map_err(fail)?;
-        let device_id =
-            read_own_device_id(&table.device).map_err(fail)?;
+        let table = open_table_or_fail()?;
+        let device_id = read_own_device_id(&table.device).map_err(fail)?;
 
-        let prompt = table.read_drafting_prompt(&workspace_id).map_err(fail)?;
+        let (workspace_id, prompt) =
+            read_prompt_of_new_workspace(&table, &workspace_name)
+                .map_err(fail)?;
 
         let workspace_line =
             format!("Workspace: {workspace_name} (id {workspace_id})");
@@ -65,12 +72,10 @@ proptest! {
     fn test_read_drafting_context_property_each_section_once_in_order(
         workspace_name in name_strategy(),
     ) {
-        let table = open_drafting_table(DRAFTING_DEVICE_NAME).map_err(fail)?;
-        let workspace_id =
-            create_workspace(&table.device, &workspace_name)
-                .map_err(fail)?;
+        let table = open_table_or_fail()?;
 
-        let prompt = table.read_drafting_prompt(&workspace_id).map_err(fail)?;
+        let (_, prompt) = read_prompt_of_new_workspace(&table, &workspace_name)
+            .map_err(fail)?;
 
         let mut last_position = 0;
         for heading in SECTION_HEADINGS {
@@ -87,7 +92,7 @@ proptest! {
             prop::collection::vec(name_strategy(), 1..MOST_WORKSPACES),
         chosen in any::<prop::sample::Index>(),
     ) {
-        let table = open_drafting_table(DRAFTING_DEVICE_NAME).map_err(fail)?;
+        let table = open_table_or_fail()?;
         let mut workspace_ids = Vec::new();
         for workspace_name in &workspace_names {
             let workspace_id =
@@ -111,7 +116,7 @@ proptest! {
     fn test_read_workspace_property_a_deleted_workspace_is_not_found(
         workspace_name in name_strategy(),
     ) {
-        let table = open_drafting_table(DRAFTING_DEVICE_NAME).map_err(fail)?;
+        let table = open_table_or_fail()?;
         let workspace_id =
             create_workspace(&table.device, &workspace_name)
                 .map_err(fail)?;
@@ -133,7 +138,7 @@ proptest! {
         workspace_names in
             prop::collection::vec(name_strategy(), 0..MOST_WORKSPACES),
     ) {
-        let table = open_drafting_table(DRAFTING_DEVICE_NAME).map_err(fail)?;
+        let table = open_table_or_fail()?;
         for workspace_name in &workspace_names {
             create_workspace(&table.device, workspace_name)
                 .map_err(fail)?;
@@ -166,14 +171,11 @@ proptest! {
     fn test_drafting_find_device_property_names_this_computer_once(
         workspace_name in name_strategy(),
     ) {
-        let table = open_drafting_table(DRAFTING_DEVICE_NAME).map_err(fail)?;
-        let workspace_id =
-            create_workspace(&table.device, &workspace_name)
-                .map_err(fail)?;
-        let device_id =
-            read_own_device_id(&table.device).map_err(fail)?;
+        let table = open_table_or_fail()?;
+        let device_id = read_own_device_id(&table.device).map_err(fail)?;
 
-        let prompt = table.read_drafting_prompt(&workspace_id).map_err(fail)?;
+        let (_, prompt) = read_prompt_of_new_workspace(&table, &workspace_name)
+            .map_err(fail)?;
 
         prop_assert_eq!(count_lines_starting(&prompt, "This computer: "), 1);
         let computer_line = prompt
@@ -188,12 +190,10 @@ proptest! {
     fn test_drafting_find_device_property_comes_before_the_sections(
         workspace_name in name_strategy(),
     ) {
-        let table = open_drafting_table(DRAFTING_DEVICE_NAME).map_err(fail)?;
-        let workspace_id =
-            create_workspace(&table.device, &workspace_name)
-                .map_err(fail)?;
+        let table = open_table_or_fail()?;
 
-        let prompt = table.read_drafting_prompt(&workspace_id).map_err(fail)?;
+        let (_, prompt) = read_prompt_of_new_workspace(&table, &workspace_name)
+            .map_err(fail)?;
 
         let computer_position = prompt.find("This computer: ");
         let projects_position = prompt.find(SECTION_HEADINGS[0]);

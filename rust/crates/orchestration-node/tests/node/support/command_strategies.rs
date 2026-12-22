@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use orchestration_node::commands::command_names;
 use proptest::prelude::*;
+use proptest::strategy::Union;
 use serde_json::{Map, Value};
 
 const DEEPEST_FUZZ_VALUE: u32 = 3;
@@ -26,13 +27,21 @@ const FUZZ_ARGUMENT_NAMES: [&str; 12] = [
 
 type NamedArgument = (&'static str, Value);
 
-pub fn arbitrary_json() -> impl Strategy<Value = Value> {
-    let leaf = prop_oneof![
-        Just(Value::Null),
-        any::<bool>().prop_map(Value::Bool),
-        any::<i64>().prop_map(Value::from),
-        "\\PC{0,24}".prop_map(Value::String),
+pub fn scalar_json_with(
+    extra_scalars: Vec<BoxedStrategy<Value>>,
+) -> Union<BoxedStrategy<Value>> {
+    let mut scalars = vec![
+        Just(Value::Null).boxed(),
+        any::<bool>().prop_map(Value::Bool).boxed(),
+        any::<i64>().prop_map(Value::from).boxed(),
     ];
+    scalars.extend(extra_scalars);
+    Union::new(scalars)
+}
+
+pub fn arbitrary_json() -> impl Strategy<Value = Value> {
+    let text = "\\PC{0,24}".prop_map(Value::String).boxed();
+    let leaf = scalar_json_with(vec![text]);
     leaf.prop_recursive(
         DEEPEST_FUZZ_VALUE,
         WIDEST_FUZZ_VALUE,

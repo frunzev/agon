@@ -3,10 +3,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -20,36 +17,11 @@ import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import '../../support/recording_native_windows.dart';
 import '../../support/run_window_harness.dart';
-import 'support/random_shown_runs.dart';
+import 'support/decided_pushes.dart';
 import 'support/run_page_retry_harness.dart';
 import 'support/task_run_screen_scenes.dart';
 
 const int _mostDecisionsPerRepository = 2;
-
-ApprovalRequest _decidePush(
-  Random random, {
-  required Run run,
-  required String repository,
-  required int index,
-}) {
-  return ApprovalRequest(
-    id: ApprovalId('push-$index'),
-    runId: run.id,
-    action: PushCommitsAction(
-      repository: repository,
-      branch: 'task/kept-$index-${randomWordPhrase(random).length}',
-      commits: <String>['commit $index'],
-    ),
-    requestedBy: pickOne(random, shownRunners),
-    requestedAt: galleryNow,
-    decision: SignedDecision(
-      decision: pickOne(random, ApprovalDecision.values),
-      decidedBy: GalleryDeviceIds.airLaptop,
-      decidedAt: galleryNow,
-      signature: const <int>[0],
-    ),
-  );
-}
 
 List<ApprovalRequest> _randomPushDecisions(
   Random random, {
@@ -62,12 +34,15 @@ List<ApprovalRequest> _randomPushDecisions(
   for (final Repository repository in project.repositories) {
     final int count = random.nextInt(_mostDecisionsPerRepository + 1);
     for (int i = 0; i < count; i += 1) {
+      final int index = approvals.length;
+      final int phraseLength = randomWordPhrase(random).length;
       approvals.add(
-        _decidePush(
+        buildDecidedPush(
           random,
           run: run,
           repository: repository.address,
-          index: approvals.length,
+          branch: 'task/kept-$index-$phraseLength',
+          index: index,
         ),
       );
     }
@@ -119,6 +94,19 @@ _BranchScene _randomSceneWithKeptWork(Random random) {
   }
 }
 
+Future<AppNavigation> _openBranchRunPage(
+  WidgetTester tester,
+  Random random,
+  _BranchScene branchScene,
+) {
+  return openRunPage(
+    tester,
+    random: random,
+    dependencies: branchScene.scene.dependencies,
+    runId: branchScene.scene.run.id,
+  );
+}
+
 void main() {
   testWidgets(
     'test_task_run_screen_offer_branch_browsing_property_link_per_kept_branch',
@@ -127,12 +115,7 @@ void main() {
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final _BranchScene branchScene = _randomBranchScene(random);
-        await openRunPage(
-          tester,
-          random: random,
-          dependencies: branchScene.scene.dependencies,
-          runId: branchScene.scene.run.id,
-        );
+        await _openBranchRunPage(tester, random, branchScene);
 
         final bool isKept = branchScene.kept.isNotEmpty;
         expect(find.text(keptBranchesTitle), findsNWidgets(isKept ? 1 : 0));
@@ -173,12 +156,7 @@ void main() {
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final _BranchScene branchScene = _randomSceneWithKeptWork(random);
-        await openRunPage(
-          tester,
-          random: random,
-          dependencies: branchScene.scene.dependencies,
-          runId: branchScene.scene.run.id,
-        );
+        await _openBranchRunPage(tester, random, branchScene);
 
         final Set<String> repositories = <String>{
           for (final KeptBranch branch in branchScene.kept)
@@ -200,11 +178,10 @@ void main() {
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final _BranchScene branchScene = _randomSceneWithKeptWork(random);
-        final AppNavigation navigation = await openRunPage(
+        final AppNavigation navigation = await _openBranchRunPage(
           tester,
-          random: random,
-          dependencies: branchScene.scene.dependencies,
-          runId: branchScene.scene.run.id,
+          random,
+          branchScene,
         );
         final KeptBranch branch = pickOne(random, branchScene.kept);
 
@@ -227,11 +204,10 @@ void main() {
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final _BranchScene branchScene = _randomSceneWithKeptWork(random);
-        final AppNavigation navigation = await openRunPage(
+        final AppNavigation navigation = await _openBranchRunPage(
           tester,
-          random: random,
-          dependencies: branchScene.scene.dependencies,
-          runId: branchScene.scene.run.id,
+          random,
+          branchScene,
         );
         final List<AppRoute> routesBefore = navigation.routes;
 
@@ -253,11 +229,10 @@ void main() {
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final _BranchScene branchScene = _randomSceneWithKeptWork(random);
-        final AppNavigation navigation = await openRunPage(
+        final AppNavigation navigation = await _openBranchRunPage(
           tester,
-          random: random,
-          dependencies: branchScene.scene.dependencies,
-          runId: branchScene.scene.run.id,
+          random,
+          branchScene,
         );
         await _tapBrowseLink(tester, pickOne(random, branchScene.kept));
 

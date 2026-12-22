@@ -4,15 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 
 import '../../bridge/support/random_moments.dart';
 import '../../bridge/support/random_run_json.dart';
 import '../../support/random_inputs.dart';
+import 'support/instant_polling_repositories.dart';
 import 'support/node_backed_harness.dart';
-import 'support/simulated_node_replies.dart';
 import 'support/simulated_work_node.dart';
 
 const int _clockIterations = 12;
@@ -31,25 +30,17 @@ _Fixture _buildFixture(Random random) {
   final SimulatedWorkNode simulated = SimulatedWorkNode(thisDeviceId: 'me');
   final WorkspaceRepository workspaces = buildSingleWorkspaceRepository();
   final DateTime now = randomPreciseMoment(random);
-  final NodeBackedTaskRepository repository = NodeBackedTaskRepository(
-    clock: FixedClock(now),
-    channel: buildSimulatedChannel(simulated.answer),
-    workspaceRepository: workspaces,
-    livePollInterval: Duration.zero,
-    jobRepository: NodeBackedJobRepository(
-      channel: buildSimulatedChannel(simulated.answer),
-      workspaceRepository: workspaces,
-      clock: const SystemClock(),
-    ),
-  );
+  final NodeBackedTaskRepository repository =
+      buildInstantPollingTaskRepository(
+        answer: simulated.answer,
+        workspaces: workspaces,
+        clock: FixedClock(now),
+      );
   return (node: simulated, repository: repository, now: now);
 }
 
 Future<Run> _startHeldRun(Random random, _Fixture fixture) async {
-  final Task task = await fixture.repository.createTask(
-    randomTaskDraft(random),
-  );
-  final Run started = await fixture.repository.startTask(task.id);
+  final Run started = await startRandomTaskRun(random, fixture.repository);
   fixture.node.runs[started.id.value]!['steps'] = <Object?>[
     <String, Object?>{
       'name': _stepName,

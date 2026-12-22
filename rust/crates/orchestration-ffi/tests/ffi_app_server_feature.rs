@@ -1,7 +1,13 @@
+#[path = "support/hosting_request.rs"]
+mod hosting_request;
+#[path = "support/node_turn.rs"]
+mod node_turn;
 mod support;
 
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::MutexGuard;
 
+use hosting_request::ask_to_host;
+use node_turn::{STATUS_COMMAND, take_the_node};
 use proptest::prelude::*;
 use serde_json::{Value, json};
 use support::replies::{handle_bytes, is_defined_reply};
@@ -10,36 +16,36 @@ use tempfile::TempDir;
 
 const HOSTING_CASES: u32 = 8;
 const HOSTING_UNAVAILABLE: &str = "this device cannot host the app server";
-const STATUS_COMMAND: &[u8] = br#"{"command":"status"}"#;
 
-static ONE_NODE_AT_A_TIME: Mutex<()> = Mutex::new(());
-
-fn take_the_node() -> MutexGuard<'static, ()> {
-    ONE_NODE_AT_A_TIME
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
+struct HostingAttempt {
+    _node_turn: MutexGuard<'static, ()>,
+    _data_directory: TempDir,
+    started: Value,
+    reply: Value,
+    status: Value,
 }
 
-fn start_node() -> Result<(TempDir, Value), TestCaseError> {
+fn try_to_host(workspace_name: &str) -> Result<HostingAttempt, TestCaseError> {
+    let node_turn = take_the_node();
     let data_directory = TempDir::new()
         .map_err(|error| TestCaseError::fail(error.to_string()))?;
-    let reply = start_with(&json!({
+    let started = start_with(&json!({
         "data_directory": data_directory.path(),
         "identity_store": "file",
         "peer_relay": "disabled",
         "runner": "off",
     }));
-    Ok((data_directory, reply))
-}
 
-fn ask_to_host(workspace_name: &str) -> Value {
-    let command = json!({
-        "command": "create_hosted_account",
-        "workspace_name": workspace_name,
-        "device_name": "main-mac",
-        "role": "client",
-    });
-    handle_bytes(command.to_string().as_bytes())
+    let reply = ask_to_host(workspace_name);
+    let status = handle_bytes(STATUS_COMMAND);
+
+    Ok(HostingAttempt {
+        _node_turn: node_turn,
+        _data_directory: data_directory,
+        started,
+        reply,
+        status,
+    })
 }
 
 proptest! {
@@ -50,15 +56,12 @@ proptest! {
     fn test_create_hosted_account_property_phones_refuse_to_host(
         workspace_name in "[a-z]{1,12}",
     ) {
-        let _node_turn = take_the_node();
-        let (_data_directory, started) = start_node()?;
+        let attempt = try_to_host(&workspace_name)?;
 
-        let reply = ask_to_host(&workspace_name);
-        let status = handle_bytes(STATUS_COMMAND);
-
-        prop_assert_eq!(started, json!({ "ok": null }));
-        prop_assert_eq!(reply, json!({ "error": HOSTING_UNAVAILABLE }));
-        prop_assert!(is_defined_reply(&status));
+        prop_assert_eq!(attempt.started, json!({ "ok": null }));
+        let refusal = json!({ "error": HOSTING_UNAVAILABLE });
+        prop_assert_eq!(attempt.reply, refusal);
+        prop_assert!(is_defined_reply(&attempt.status));
     }
 
     #[cfg(feature = "app-server")]
@@ -66,16 +69,14 @@ proptest! {
     fn test_create_hosted_account_property_bad_names_fail_before_hosting(
         workspace_name in "[A-Z ]{1,12}",
     ) {
-        let _node_turn = take_the_node();
-        let (_data_directory, started) = start_node()?;
+        let attempt = try_to_host(&workspace_name)?;
 
-        let reply = ask_to_host(&workspace_name);
-        let status = handle_bytes(STATUS_COMMAND);
-
-        prop_assert_eq!(started, json!({ "ok": null }));
-        prop_assert!(is_defined_reply(&reply));
+        let reply = &attempt.reply;
+        let hosted_address = &attempt.status["ok"]["hosted_server_address"];
+        prop_assert_eq!(&attempt.started, &json!({ "ok": null }));
+        prop_assert!(is_defined_reply(reply));
         prop_assert!(reply["error"].is_string(), "{}", reply);
         prop_assert_ne!(&reply["error"], &json!(HOSTING_UNAVAILABLE));
-        prop_assert_eq!(&status["ok"]["hosted_server_address"], &Value::Null);
+        prop_assert_eq!(hosted_address, &Value::Null);
     }
 }

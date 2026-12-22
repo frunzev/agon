@@ -19,6 +19,8 @@ import '../support/random_run_json.dart';
 import '../support/random_typed_values.dart';
 import '../support/random_wire_numbers.dart';
 import '../support/wire_contract_checks.dart';
+import '../support/wire_encoded_model.dart';
+import '../support/wire_encoded_runs.dart';
 import '../support/wire_json_edits.dart';
 
 const WireFields _runFields = WireFields(
@@ -41,40 +43,32 @@ const WireFields _runFields = WireFields(
     'worktree_branch',
     'finished_at',
   ],
-  defaultedListFields: <String>['loop_rounds', 'notes'],
+  defaultedListFields: <String>['notes'],
 );
 
 final class _RunLists {
   _RunLists(Random random)
-    : steps = _decodeEach(random, randomRunStepJson, RunStep.fromJson),
-      log = _decodeEach(random, randomLogLineJson, LogLine.fromJson),
-      chat = _decodeEach(random, randomChatMessageJson, ChatMessage.fromJson),
-      loopRounds = _decodeEach(
-        random,
-        randomLoopRoundsJson,
-        LoopRounds.fromJson,
-      ),
-      notes = _decodeEach(random, randomRunNoteJson, RunNote.fromJson);
+    : steps = _decodeEach(random, randomRunStepJson, decodeRunStep),
+      log = _decodeEach(random, randomLogLineJson, decodeLogLine),
+      chat = _decodeEach(random, randomChatMessageJson, decodeChatMessage),
+      notes = _decodeEach(random, randomRunNoteJson, decodeRunNote);
 
   final List<RunStep> steps;
   final List<LogLine> log;
   final List<ChatMessage> chat;
-  final List<LoopRounds> loopRounds;
   final List<RunNote> notes;
 }
 
 final class _RunExtras {
   _RunExtras(Random random)
-    : step = RunStep.fromJson(randomRunStepJson(random)),
-      logLine = LogLine.fromJson(randomLogLineJson(random)),
-      message = ChatMessage.fromJson(randomChatMessageJson(random)),
-      loop = LoopRounds.fromJson(randomLoopRoundsJson(random)),
-      note = RunNote.fromJson(randomRunNoteJson(random));
+    : step = decodeRunStep(randomRunStepJson(random)),
+      logLine = decodeLogLine(randomLogLineJson(random)),
+      message = decodeChatMessage(randomChatMessageJson(random)),
+      note = decodeRunNote(randomRunNoteJson(random));
 
   final RunStep step;
   final LogLine logLine;
   final ChatMessage message;
-  final LoopRounds loop;
   final RunNote note;
 }
 
@@ -98,7 +92,7 @@ Run _buildLocalRun(Random random, _RunLists lists) {
     log: lists.log,
     chat: lists.chat,
     failure: hasFailure
-        ? RunFailure.fromJson(randomRunFailureJson(random))
+        ? decodeRunFailure(randomRunFailureJson(random))
         : null,
     link: pickOne(random, RunnerLink.values),
     linkLostAt: randomOptionalMoment(random),
@@ -107,9 +101,15 @@ Run _buildLocalRun(Random random, _RunLists lists) {
     startedBy: randomDeviceId(random),
     startedAt: randomLocalMoment(random),
     finishedAt: randomOptionalMoment(random),
-    loopRounds: lists.loopRounds,
     notes: lists.notes,
   );
+}
+
+JsonObject? _encodeOptionalFailure(RunFailure? failure) {
+  if (failure == null) {
+    return null;
+  }
+  return encodeRunFailure(failure);
 }
 
 void main() {
@@ -124,7 +124,6 @@ void main() {
       expect(run.steps, orderedEquals(lists.steps));
       expect(run.log, orderedEquals(lists.log));
       expect(run.chat, orderedEquals(lists.chat));
-      expect(run.loopRounds, orderedEquals(lists.loopRounds));
       expect(run.notes, orderedEquals(lists.notes));
     }
   });
@@ -150,11 +149,6 @@ void main() {
         extras.message,
       );
       expectListIgnoresCallerChanges(
-        lists.loopRounds,
-        () => run.loopRounds,
-        extras.loop,
-      );
-      expectListIgnoresCallerChanges(
         lists.notes,
         () => run.notes,
         extras.note,
@@ -173,7 +167,6 @@ void main() {
       expectListRefusesChanges(run.steps, extras.step);
       expectListRefusesChanges(run.log, extras.logLine);
       expectListRefusesChanges(run.chat, extras.message);
-      expectListRefusesChanges(run.loopRounds, extras.loop);
       expectListRefusesChanges(run.notes, extras.note);
     }
   });
@@ -184,8 +177,13 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject json = randomRunJson(random);
 
-      expectRequiredFieldsAreNeeded(json, _runFields, Run.fromJson);
-      expectOptionalFieldsMayBeLeftOut(random, json, _runFields, Run.fromJson);
+      expectRequiredFieldsAreNeeded(json, _runFields, decodeWireEncodedRun);
+      expectOptionalFieldsMayBeLeftOut(
+        random,
+        json,
+        _runFields,
+        decodeWireEncodedRun,
+      );
     }
   });
 
@@ -196,7 +194,7 @@ void main() {
       expectWrongKindValuesAreRejected(
         random,
         randomRunJson(random),
-        Run.fromJson,
+        decodeWireEncodedRun,
       );
     }
   });
@@ -207,16 +205,16 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject json = randomRunJson(random);
 
-      final Run run = Run.fromJson(addUnknownWireFields(random, json));
+      final Run run = decodeRun(addUnknownWireFields(random, json));
 
       expect(run.id, RunId(json['id']!.toString()));
       expect(run.taskId, TaskId(json['task_id']!.toString()));
       expect(run.number, json['number']);
       expect(run.status.wireName, json['status']);
-      expect(encodeList(run.steps), equals(json['steps']));
-      expect(encodeList(run.log), equals(json['log']));
-      expect(encodeList(run.chat), equals(json['chat']));
-      expect(run.failure?.toJson(), equals(json['failure']));
+      expect(encodeEach(run.steps, encodeRunStep), equals(json['steps']));
+      expect(encodeEach(run.log, encodeLogLine), equals(json['log']));
+      expect(encodeEach(run.chat, encodeChatMessage), equals(json['chat']));
+      expect(_encodeOptionalFailure(run.failure), equals(json['failure']));
       expect(run.link.wireName, json['link']);
       expectSameMoment(run.linkLostAt, json['link_lost_at']);
       expect(run.agentSession, json['agent_session']);
@@ -224,8 +222,7 @@ void main() {
       expect(run.startedBy, DeviceId(json['started_by']!.toString()));
       expectSameMoment(run.startedAt, json['started_at']);
       expectSameMoment(run.finishedAt, json['finished_at']);
-      expect(encodeList(run.loopRounds), equals(json['loop_rounds']));
-      expect(encodeList(run.notes), equals(json['notes']));
+      expect(encodeEach(run.notes, encodeRunNote), equals(json['notes']));
     }
   });
 
@@ -235,7 +232,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final Run run = _buildLocalRun(random, _RunLists(random));
 
-      expect(run.toJson().keys.toSet(), equals(_runFields.everyField));
+      expect(encodeRun(run).keys.toSet(), equals(_runFields.everyField));
     }
   });
 
@@ -245,16 +242,16 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final Run run = _buildLocalRun(random, _RunLists(random));
 
-      final JsonObject encoded = run.toJson();
+      final JsonObject encoded = encodeRun(run);
 
       expect(encoded['id'], run.id.value);
       expect(encoded['task_id'], run.taskId.value);
       expect(encoded['number'], run.number);
       expect(encoded['status'], run.status.wireName);
-      expect(encoded['steps'], equals(encodeList(run.steps)));
-      expect(encoded['log'], equals(encodeList(run.log)));
-      expect(encoded['chat'], equals(encodeList(run.chat)));
-      expect(encoded['failure'], equals(run.failure?.toJson()));
+      expect(encoded['steps'], equals(encodeEach(run.steps, encodeRunStep)));
+      expect(encoded['log'], equals(encodeEach(run.log, encodeLogLine)));
+      expect(encoded['chat'], equals(encodeEach(run.chat, encodeChatMessage)));
+      expect(encoded['failure'], equals(_encodeOptionalFailure(run.failure)));
       expect(encoded['link'], run.link.wireName);
       expectOptionalUtcMomentText(encoded['link_lost_at'], run.linkLostAt);
       expect(encoded['agent_session'], run.agentSession);
@@ -262,8 +259,7 @@ void main() {
       expect(encoded['started_by'], run.startedBy.value);
       expectUtcMomentText(encoded['started_at'], run.startedAt);
       expectOptionalUtcMomentText(encoded['finished_at'], run.finishedAt);
-      expect(encoded['loop_rounds'], equals(encodeList(run.loopRounds)));
-      expect(encoded['notes'], equals(encodeList(run.notes)));
+      expect(encoded['notes'], equals(encodeEach(run.notes, encodeRunNote)));
     }
   });
 
@@ -272,8 +268,11 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       expectPlainJsonThatDecodesBack(
-        _buildLocalRun(random, _RunLists(random)),
-        Run.fromJson,
+        WireEncodedModel<Run>(
+          model: _buildLocalRun(random, _RunLists(random)),
+          encodeModel: encodeRun,
+        ),
+        decodeWireEncodedRun,
       );
     }
   });

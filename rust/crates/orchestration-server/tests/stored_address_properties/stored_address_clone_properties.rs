@@ -1,14 +1,15 @@
-use orchestration_api::routes::PROJECTS;
 use orchestration_core::workspace::Project;
 use orchestration_hub::clone_source::CloneSource;
 use proptest::prelude::*;
 use tempfile::TempDir;
 
-use crate::fixtures::{create_account, create_project};
 use crate::stored_address_properties::old_stored_addresses::{
     OldAddress, distinct_old_addresses, list_addresses, list_stored_addresses,
-    project_at, restart_with_stored_addresses, state_with, store_then_load,
+    project_at, state_with, store_then_load,
     two_old_spellings_of_one_repository,
+};
+use crate::stored_address_properties::restarted_project::{
+    list_first_project_addresses, restart_project_with_old_addresses,
 };
 use crate::test_client::{TestServer, block_on};
 
@@ -23,17 +24,10 @@ fn load_project_addresses(project: &Project) -> Vec<String> {
 fn list_after_restart(old_addresses: &[OldAddress]) -> Vec<String> {
     let test = TestServer::start();
     block_on(async {
-        let account = create_account(&test).await;
-        let project = create_project(&test, &account).await;
-        let stored_addresses = list_stored_addresses(old_addresses);
-        let restarted = restart_with_stored_addresses(
-            &test,
-            project.id,
-            &stored_addresses,
-        );
-        let projects: Vec<Project> =
-            restarted.get(&account.owner, PROJECTS).await.json();
-        list_addresses(&projects[0].repositories)
+        let restarted =
+            restart_project_with_old_addresses(&test, old_addresses).await;
+        list_first_project_addresses(&restarted.server, &restarted.account)
+            .await
     })
 }
 

@@ -6,8 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -28,6 +26,7 @@ import 'package:agent_orchestration/shell/app_section.dart';
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
+import 'support/decided_pushes.dart';
 import 'support/random_shown_runs.dart';
 import 'support/task_run_screen_scenes.dart';
 
@@ -81,26 +80,6 @@ Run _randomBannerRun(Random random, Task task) {
   return progressed.withFailure(failure);
 }
 
-ApprovalRequest _decidePush(Random random, Run run, int index) {
-  return ApprovalRequest(
-    id: ApprovalId('push-$index'),
-    runId: run.id,
-    action: PushCommitsAction(
-      repository: 'github.com/acme/repo-${random.nextInt(2)}',
-      branch: 'task/kept-$index',
-      commits: <String>['commit $index'],
-    ),
-    requestedBy: pickOne(random, shownRunners),
-    requestedAt: galleryNow,
-    decision: SignedDecision(
-      decision: pickOne(random, ApprovalDecision.values),
-      decidedBy: GalleryDeviceIds.airLaptop,
-      decidedAt: galleryNow,
-      signature: const <int>[0],
-    ),
-  );
-}
-
 _BannerScene _randomBannerScene(Random random) {
   final Task task = pickOne(random, listGalleryWork());
   final Run run = _randomBannerRun(random, task);
@@ -114,7 +93,13 @@ _BannerScene _randomBannerScene(Random random) {
     ],
     approvals: <ApprovalRequest>[
       for (int index = 0; index < decisionCount; index += 1)
-        _decidePush(random, run, index),
+        buildDecidedPush(
+          random,
+          run: run,
+          repository: 'github.com/acme/repo-${random.nextInt(2)}',
+          branch: 'task/kept-$index',
+          index: index,
+        ),
     ],
     navigation: random.nextBool()
         ? AppNavigation(initialRoute: const SectionRoute(AppSection.tasks))
@@ -125,11 +110,7 @@ _BannerScene _randomBannerScene(Random random) {
 List<Widget> _buildBanners(_BannerScene scene) {
   final AppDependencies gallery = buildGalleryDependencies();
   final RunBanners banners = RunBanners(
-    approvalRepository: FakeApprovalRepository(
-      approvals: scene.approvals,
-      clock: gallery.clock,
-      currentDeviceId: GalleryDeviceIds.airLaptop,
-    ),
+    approvalRepository: FakeApprovalRepository(approvals: scene.approvals),
     runnerRepository: FakeRunnerRepository(
       runners: scene.runners,
       deviceRepository: gallery.deviceRepository,

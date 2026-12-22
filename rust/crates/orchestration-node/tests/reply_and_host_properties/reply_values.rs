@@ -1,6 +1,8 @@
 use proptest::prelude::*;
 use serde_json::{Map, Value};
 
+use crate::support::command_strategies::scalar_json_with;
+
 const TRICKY_CHARACTERS: [char; 12] = [
     '\n', '\r', '\t', '"', '\\', '\u{0}', '\u{1b}', '\u{2028}', '\u{2029}',
     '\u{feff}', 'é', '𝄞',
@@ -22,14 +24,11 @@ pub fn tricky_text_strategy() -> impl Strategy<Value = String> {
 }
 
 pub fn json_value_strategy() -> impl Strategy<Value = Value> {
-    let leaf = prop_oneof![
-        Just(Value::Null),
-        any::<bool>().prop_map(Value::Bool),
-        any::<i64>().prop_map(Value::from),
-        any::<u64>().prop_map(Value::from),
-        exact_number_strategy(),
-        tricky_text_strategy().prop_map(Value::String),
-    ];
+    let leaf = scalar_json_with(vec![
+        any::<u64>().prop_map(Value::from).boxed(),
+        exact_number_strategy().boxed(),
+        tricky_text_strategy().prop_map(Value::String).boxed(),
+    ]);
     leaf.prop_recursive(
         NESTING_DEPTH,
         DESIRED_NODE_COUNT,

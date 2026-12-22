@@ -10,6 +10,7 @@ import 'package:agent_orchestration/data/rules/naming.dart';
 import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
 import 'support/notification_counter.dart';
+import 'support/seeded_workspace_picks.dart';
 import 'support/workspace_inputs.dart';
 
 void _expectSameExceptPatterns(Workspace actual, Workspace expected) {
@@ -70,8 +71,8 @@ void main() {
     final Random random = seededRandom(68003);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SeededWorkspaces seeded = seedRandomWorkspaces(random);
-      final Workspace current = seeded.repository.currentWorkspace();
+      final (:SeededWorkspaces seeded, :Workspace current) =
+          seedAndReadCurrent(random);
       final NotificationCounter notifications = NotificationCounter();
       seeded.repository.addListener(notifications.record);
 
@@ -86,8 +87,8 @@ void main() {
     final Random random = seededRandom(68004);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SeededWorkspaces seeded = seedRandomWorkspaces(random);
-      final Workspace target = pickOne(random, seeded.workspaces);
+      final (:SeededWorkspaces seeded, :Workspace target) =
+          seedAndPickWorkspace(random);
       final List<String> patterns = randomPatterns(random);
 
       final Workspace saved = await seeded.repository.saveProtectedFiles(
@@ -109,8 +110,8 @@ void main() {
     final Random random = seededRandom(68005);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SeededWorkspaces seeded = seedRandomWorkspaces(random);
-      final Workspace target = pickOne(random, seeded.workspaces);
+      final (:SeededWorkspaces seeded, :Workspace target) =
+          seedAndPickWorkspace(random);
       final List<String> patterns = randomPatterns(random);
       final List<String> expected = List<String>.of(patterns);
 
@@ -131,8 +132,8 @@ void main() {
     final Random random = seededRandom(68006);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SeededWorkspaces seeded = seedRandomWorkspaces(random);
-      final Workspace target = pickOne(random, seeded.workspaces);
+      final (:SeededWorkspaces seeded, :Workspace target) =
+          seedAndPickWorkspace(random);
       final List<String> patterns = randomPatterns(random);
 
       final Workspace once = await seeded.repository.saveProtectedFiles(
@@ -153,8 +154,8 @@ void main() {
     final Random random = seededRandom(68007);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SeededWorkspaces seeded = seedRandomWorkspaces(random);
-      final Workspace target = pickOne(random, seeded.workspaces);
+      final (:SeededWorkspaces seeded, :Workspace target) =
+          seedAndPickWorkspace(random);
 
       final Workspace reset = await seeded.repository.resetProtectedFiles(
         target.id,
@@ -190,8 +191,8 @@ void main() {
     final Random random = seededRandom(68009);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SeededWorkspaces seeded = seedRandomWorkspaces(random);
-      final Workspace target = pickOne(random, seeded.workspaces);
+      final (:SeededWorkspaces seeded, :Workspace target) =
+          seedAndPickWorkspace(random);
       await seeded.repository.saveProtectedFiles(
         workspaceId: target.id,
         patterns: randomPatterns(random),
@@ -214,10 +215,13 @@ void main() {
     final Random random = seededRandom(68010);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SeededWorkspaces seeded = seedRandomWorkspaces(random);
-      final NotificationCounter notifications = NotificationCounter();
-      seeded.repository.addListener(notifications.record);
-      final Workspace target = pickOne(random, seeded.workspaces);
+      final (
+        :SeededWorkspaces seeded,
+        :NotificationCounter notifications,
+        :Workspace target,
+      ) = seedWatchAndPickWorkspace(
+        random,
+      );
 
       if (random.nextBool()) {
         await seeded.repository.resetProtectedFiles(target.id);
@@ -250,8 +254,8 @@ void main() {
     final Random random = seededRandom(68012);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SeededWorkspaces seeded = seedRandomWorkspaces(random);
-      final Workspace current = seeded.repository.currentWorkspace();
+      final (:SeededWorkspaces seeded, :Workspace current) =
+          seedAndReadCurrent(random);
       final Workspace target = pickOne(random, seeded.workspaces);
 
       final Workspace saved = await seeded.repository.saveProtectedFiles(

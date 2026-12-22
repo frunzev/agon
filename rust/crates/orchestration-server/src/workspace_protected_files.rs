@@ -13,7 +13,7 @@ use crate::authentication::SignedRequest;
 use crate::change::Change;
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
-use crate::memberships::require_workspace_member;
+use crate::member_workspaces::find_member_workspace_mut;
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
 
@@ -56,11 +56,7 @@ fn store_protected_files(
     workspace_id: WorkspaceId,
     protected_files: &ProtectedFiles,
 ) -> Result<Change<Workspace>, ServerError> {
-    require_workspace_member(state, caller_id, workspace_id)?;
-    let workspace = state
-        .workspaces
-        .get_mut(&workspace_id)
-        .ok_or(ServerError::NotFound("the workspace"))?;
+    let workspace = find_member_workspace_mut(state, caller_id, workspace_id)?;
     workspace.protected_files = protected_files.clone();
 
     let event_text = format!(

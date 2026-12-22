@@ -38,10 +38,6 @@ final RegExp _identifierStart = RegExp(r'[\p{L}_$]', unicode: true);
 final RegExp _identifierPart = RegExp(r'[\p{L}\p{M}\p{N}_$]', unicode: true);
 final RegExp _whiteSpace = RegExp(r'\s');
 
-List<SyntaxToken> highlightLine(String line, SyntaxLanguage language) {
-  return highlightLines(<String>[line], language).single;
-}
-
 List<List<SyntaxToken>> highlightLines(
   List<String> lines,
   SyntaxLanguage language,

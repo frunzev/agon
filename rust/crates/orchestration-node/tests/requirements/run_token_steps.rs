@@ -8,6 +8,7 @@ use crate::fleet_text::describe;
 use crate::fleet_work::{release_agent, wait_for_step_status};
 use crate::runners_steps::captured;
 use crate::secure_world::SecureWorld;
+use crate::stored_runs::read_stored_run;
 use crate::watched_runs::{WatchedRun, start_run_on};
 
 const TOKEN_KEY_PART: &str = "token";
@@ -54,12 +55,7 @@ fn read_run_token(
     world: &mut SecureWorld,
     run_id: &str,
 ) -> Result<Option<Value>, String> {
-    let stored_state = world.fleet()?.server.read_stored_state()?;
-    let stored_run = stored_state
-        .runs
-        .values()
-        .find(|record| record.run.id.0.to_string() == run_id)
-        .ok_or("the app server holds no such run")?;
+    let stored_run = read_stored_run(&world.fleet()?.server, run_id)?;
     let stored_run = serde_json::to_value(stored_run).map_err(describe)?;
     Ok(find_token_part(&stored_run))
 }

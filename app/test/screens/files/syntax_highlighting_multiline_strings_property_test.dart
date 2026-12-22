@@ -7,9 +7,18 @@ import 'package:agent_orchestration/screens/files/syntax_languages.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
+import 'single_line_highlighting.dart';
+import 'support/highlighted_line_checks.dart';
+import 'support/highlighted_random_lines.dart';
 import 'syntax_highlighting_inputs.dart';
 
 typedef _MultiLineCase = ({String extension, String delimiter});
+
+typedef _MultiLinePick = ({
+  _MultiLineCase multiLine,
+  SyntaxLanguage language,
+  String inside,
+});
 
 const List<_MultiLineCase> _multiLineCases = <_MultiLineCase>[
   (extension: 'py', delimiter: '"""'),
@@ -80,8 +89,11 @@ String _randomLineWithOpeners(Random random) {
   return '$line"""`\'\'\'';
 }
 
-List<SyntaxKind> _listKinds(List<SyntaxToken> tokens) {
-  return <SyntaxKind>[for (final SyntaxToken token in tokens) token.kind];
+_MultiLinePick _pickMultiLineWithInside(Random random) {
+  final _MultiLineCase multiLine = pickOne(random, _multiLineCases);
+  final SyntaxLanguage language = findEverySyntaxLanguage(multiLine.extension);
+  final String inside = _randomInsideText(random, multiLine.delimiter);
+  return (multiLine: multiLine, language: language, inside: inside);
 }
 
 void main() {
@@ -104,7 +116,7 @@ void main() {
       );
 
       for (int index = 1; index < lines.length - 1; index += 1) {
-        expect(_listKinds(highlighted[index]), <SyntaxKind>[
+        expect(listTokenKinds(highlighted[index]), <SyntaxKind>[
           SyntaxKind.string,
         ], reason: lines[index]);
         expect(highlighted[index].single.text, lines[index]);
@@ -123,24 +135,13 @@ void main() {
     final Random random = seededRandom(53902);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SyntaxLanguage language = randomSyntaxLanguage(random);
-      final List<String> lines = <String>[
-        for (int line = 0; line < random.nextInt(8); line += 1)
-          _randomLineWithOpeners(random),
-      ];
-
-      final List<List<SyntaxToken>> highlighted = highlightLines(
-        lines,
-        language,
+      final HighlightedRandomLines highlightedLines = highlightRandomLines(
+        random,
+        _randomLineWithOpeners,
       );
 
-      expect(highlighted, hasLength(lines.length));
-      for (int index = 0; index < lines.length; index += 1) {
-        expect(joinTokenTexts(highlighted[index]), lines[index]);
-        for (final SyntaxToken token in highlighted[index]) {
-          expect(token.text, isNotEmpty);
-        }
-      }
+      expectEveryLineRejoined(highlightedLines);
+      expectNoEmptyTokens(highlightedLines.highlighted);
     }
   });
 
@@ -165,8 +166,8 @@ void main() {
 
       final List<SyntaxToken> alone = highlightLine(laterLine, language);
       expect(
-        _listKinds(highlighted.last),
-        _listKinds(alone),
+        listTokenKinds(highlighted.last),
+        listTokenKinds(alone),
         reason: laterLine,
       );
     }
@@ -176,24 +177,21 @@ void main() {
     final Random random = seededRandom(53904);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _MultiLineCase multiLine = pickOne(random, _multiLineCases);
-      final SyntaxLanguage language = findEverySyntaxLanguage(
-        multiLine.extension,
-      );
-      final String inside = _randomInsideText(random, multiLine.delimiter);
+      final _MultiLinePick pick = _pickMultiLineWithInside(random);
+      final String delimiter = pick.multiLine.delimiter;
       final List<String> lines = <String>[
-        'value = ${multiLine.delimiter}$inside',
-        '$inside\\${multiLine.delimiter}',
-        inside,
+        'value = $delimiter${pick.inside}',
+        '${pick.inside}\\$delimiter',
+        pick.inside,
       ];
 
       final List<List<SyntaxToken>> highlighted = highlightLines(
         lines,
-        language,
+        pick.language,
       );
 
       for (int index = 1; index < lines.length; index += 1) {
-        expect(_listKinds(highlighted[index]), <SyntaxKind>[
+        expect(listTokenKinds(highlighted[index]), <SyntaxKind>[
           SyntaxKind.string,
         ], reason: lines[index]);
       }
@@ -216,7 +214,7 @@ void main() {
       ], language);
 
       final List<SyntaxToken> alone = highlightLine(nextLine, language);
-      expect(_listKinds(highlighted.last), _listKinds(alone));
+      expect(listTokenKinds(highlighted.last), listTokenKinds(alone));
     }
   });
 
@@ -224,19 +222,14 @@ void main() {
     final Random random = seededRandom(53906);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _MultiLineCase multiLine = pickOne(random, _multiLineCases);
-      final SyntaxLanguage language = findEverySyntaxLanguage(
-        multiLine.extension,
-      );
-      final String inside = _randomInsideText(random, multiLine.delimiter);
-      final String literal =
-          '${multiLine.delimiter}$inside'
-          '${multiLine.delimiter}';
+      final _MultiLinePick pick = _pickMultiLineWithInside(random);
+      final String delimiter = pick.multiLine.delimiter;
+      final String literal = '$delimiter${pick.inside}$delimiter';
 
       final List<List<SyntaxToken>> highlighted = highlightLines(<String>[
         'x = $literal;',
         'after',
-      ], language);
+      ], pick.language);
 
       final List<SyntaxToken> strings = <SyntaxToken>[
         for (final SyntaxToken token in highlighted.first)
@@ -244,7 +237,7 @@ void main() {
       ];
       expect(strings, hasLength(1));
       expect(strings.single.text, literal);
-      expect(_listKinds(highlighted.last), <SyntaxKind>[SyntaxKind.plain]);
+      expect(listTokenKinds(highlighted.last), <SyntaxKind>[SyntaxKind.plain]);
     }
   });
 

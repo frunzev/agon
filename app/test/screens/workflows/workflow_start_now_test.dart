@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
@@ -15,7 +14,7 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 
 import '../../support/app_harness.dart';
-import '../../support/fake_task_work_links.dart';
+import '../../support/gallery_without_projects.dart';
 import '../../support/random_inputs.dart';
 
 List<Workflow> _listStartableWorkflows(AppDependencies dependencies) {
@@ -60,6 +59,37 @@ Future<void> _tapStartNow(WidgetTester tester) async {
   await pumpFrames(tester);
 }
 
+typedef _StartNowAttempt = ({
+  Workflow workflow,
+  int taskCountBefore,
+  AppNavigation navigation,
+});
+
+Future<_StartNowAttempt> _startNowOnRandomWorkflow(
+  WidgetTester tester,
+  Random random,
+  AppDependencies dependencies,
+) async {
+  final Workflow workflow = pickOne(
+    random,
+    _listStartableWorkflows(dependencies),
+  );
+  final int taskCountBefore = dependencies.taskRepository.listTasks().length;
+  final AppNavigation navigation = await _openWorkflowPage(
+    tester,
+    dependencies: dependencies,
+    workflowId: workflow.id,
+  );
+
+  await _tapStartNow(tester);
+
+  return (
+    workflow: workflow,
+    taskCountBefore: taskCountBefore,
+    navigation: navigation,
+  );
+}
+
 void main() {
   testWidgets('test_start_now_property_opens_the_run_of_a_new_task', (
     WidgetTester tester,
@@ -68,20 +98,14 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final AppDependencies dependencies = buildGalleryDependencies();
-      final Workflow workflow = pickOne(
-        random,
-        _listStartableWorkflows(dependencies),
-      );
-      final int taskCountBefore = dependencies.taskRepository
-          .listTasks()
-          .length;
-      final AppNavigation navigation = await _openWorkflowPage(
+      final _StartNowAttempt attempt = await _startNowOnRandomWorkflow(
         tester,
-        dependencies: dependencies,
-        workflowId: workflow.id,
+        random,
+        dependencies,
       );
-
-      await _tapStartNow(tester);
+      final Workflow workflow = attempt.workflow;
+      final int taskCountBefore = attempt.taskCountBefore;
+      final AppNavigation navigation = attempt.navigation;
 
       final List<Task> tasks = dependencies.taskRepository.listTasks();
       expect(tasks.length, taskCountBefore + 1);
@@ -124,28 +148,15 @@ void main() {
     final Random random = seededRandom(7703);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies galleryBase = buildGalleryDependencies();
-      final AppDependencies dependencies = replaceRepositories(
-        galleryBase,
-        projectRepository: buildProjectRepositoryOver(
-          galleryBase,
-          const <Project>[],
-        ),
-      );
-      final Workflow workflow = pickOne(
-        random,
-        _listStartableWorkflows(dependencies),
-      );
-      final int taskCountBefore = dependencies.taskRepository
-          .listTasks()
-          .length;
-      final AppNavigation navigation = await _openWorkflowPage(
+      final AppDependencies dependencies =
+          buildGalleryDependenciesWithoutProjects();
+      final _StartNowAttempt attempt = await _startNowOnRandomWorkflow(
         tester,
-        dependencies: dependencies,
-        workflowId: workflow.id,
+        random,
+        dependencies,
       );
-
-      await _tapStartNow(tester);
+      final int taskCountBefore = attempt.taskCountBefore;
+      final AppNavigation navigation = attempt.navigation;
 
       expect(navigation.routes.last, isA<NewProjectRoute>());
       expect(dependencies.taskRepository.listTasks().length, taskCountBefore);

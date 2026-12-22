@@ -9,35 +9,18 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/workflow_edits.dart';
 
 import '../../support/random_inputs.dart';
-import '../../support/random_workflows.dart';
+import '../../support/rearranged_workflows.dart';
+import 'support/maybe_signed_workflows.dart';
 import 'support/workflow_inputs.dart';
-
-Workflow _randomWorkflow(Random random, int index) {
-  return randomValidWorkflow(
-    random,
-    index: index,
-    signature: random.nextBool() ? buildSampleSignature() : null,
-  );
-}
-
-Workflow _moveEveryStep(Random random, Workflow workflow) {
-  return workflow.withGraph(
-    agents: <WorkflowAgent>[
-      for (final WorkflowAgent agent in workflow.agents)
-        agent.copyWith(position: randomCanvasPosition(random)),
-    ],
-    connections: workflow.connections,
-  );
-}
 
 void main() {
   test('test_has_same_signed_content_property_reflexive_symmetric', () {
     final Random random = seededRandom(67701);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow first = _randomWorkflow(random, i);
+      final Workflow first = randomMaybeSignedWorkflow(random, i);
       final Workflow second = random.nextBool()
-          ? _moveEveryStep(random, first)
+          ? moveEveryWorkflowStep(random, first)
           : addBlankStep(first);
 
       expect(hasSameSignedContent(first, first), isTrue);
@@ -52,7 +35,7 @@ void main() {
     final Random random = seededRandom(67702);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = _randomWorkflow(random, i);
+      final Workflow workflow = randomMaybeSignedWorkflow(random, i);
 
       expect(hasSameSignedContent(workflow, addBlankStep(workflow)), isFalse);
       expect(
@@ -71,14 +54,14 @@ void main() {
     }
   });
 
-  test('test_replace_signature_property_keeps_every_other_field', () {
+  test('test_with_signature_property_keeps_every_other_field', () {
     final Random random = seededRandom(67705);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = _randomWorkflow(random, i);
+      final Workflow workflow = randomMaybeSignedWorkflow(random, i);
       final WorkflowSignature signature = buildSampleSignature();
 
-      final Workflow replaced = replaceSignature(workflow, signature);
+      final Workflow replaced = workflow.withSignature(signature);
 
       expect(replaced.id, workflow.id);
       expect(replaced.availability, same(workflow.availability));
@@ -87,28 +70,26 @@ void main() {
     }
   });
 
-  test('test_replace_signature_property_clearing_is_unsigned', () {
+  test('test_with_signature_property_clearing_is_unsigned', () {
     final Random random = seededRandom(67706);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = _randomWorkflow(random, i);
+      final Workflow workflow = randomMaybeSignedWorkflow(random, i);
 
-      expect(replaceSignature(workflow, null).signature, isNull);
+      expect(workflow.withSignature(null).signature, isNull);
     }
   });
 
-  test('test_replace_signature_property_last_replacement_wins', () {
+  test('test_with_signature_property_last_replacement_wins', () {
     final Random random = seededRandom(67707);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = _randomWorkflow(random, i);
+      final Workflow workflow = randomMaybeSignedWorkflow(random, i);
       final WorkflowSignature first = buildSampleSignature();
       final WorkflowSignature second = buildSampleSignature();
 
-      final Workflow twice = replaceSignature(
-        replaceSignature(workflow, first),
-        second,
-      );
+      final Workflow signedOnce = workflow.withSignature(first);
+      final Workflow twice = signedOnce.withSignature(second);
 
       expect(twice.signature, same(second));
       expect(hasSameDesign(twice, workflow), isTrue);
@@ -119,7 +100,7 @@ void main() {
     final Random random = seededRandom(67708);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = _randomWorkflow(random, i);
+      final Workflow workflow = randomMaybeSignedWorkflow(random, i);
       final String document = describeFakeWorkflowDocument(workflow);
 
       expect(document, startsWith('name: ${workflow.name}'));
@@ -131,7 +112,7 @@ void main() {
     final Random random = seededRandom(67709);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = _randomWorkflow(random, i);
+      final Workflow workflow = randomMaybeSignedWorkflow(random, i);
       final Workflow renamed = workflow.withName('renamed-$i');
 
       expect(
@@ -145,7 +126,7 @@ void main() {
     final Random random = seededRandom(67710);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = _randomWorkflow(random, i);
+      final Workflow workflow = randomMaybeSignedWorkflow(random, i);
 
       expect(
         describeFakeWorkflowDocument(addBlankStep(workflow)),
@@ -205,7 +186,7 @@ void main() {
     final Random random = seededRandom(67714);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow edited = _randomWorkflow(random, i);
+      final Workflow edited = randomMaybeSignedWorkflow(random, i);
       final DateTime changedAt = randomUtcMoment(random);
 
       final WorkflowChange change = describeUnsignedEdit(
@@ -226,7 +207,7 @@ void main() {
     final Random random = seededRandom(67715);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow edited = _randomWorkflow(random, i);
+      final Workflow edited = randomMaybeSignedWorkflow(random, i);
       final WorkflowSignature signature = buildSampleSignature();
 
       final WorkflowChange change = describeUnsignedEdit(
@@ -246,7 +227,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final WorkflowChange change = describeUnsignedEdit(
-        edited: _randomWorkflow(random, i),
+        edited: randomMaybeSignedWorkflow(random, i),
         signature: buildSampleSignature(),
         changedBy: GalleryDeviceIds.airLaptop,
         changedAt: randomUtcMoment(random),

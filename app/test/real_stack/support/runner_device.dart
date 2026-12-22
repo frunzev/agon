@@ -6,6 +6,7 @@ import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 
 import '../../bridge/support/local_orchestration_server.dart';
 import 'runner_node_process.dart';
+import 'stack_folders.dart';
 
 const String localRepositoryAddress = 'local.test/acme/app';
 const String releaseFileName = 'release';
@@ -17,16 +18,6 @@ const String _runnerLabel = 'mac';
 const String _runnerRole = 'runner';
 const String _approvedState = 'approved';
 const String _taskBranchPattern = 'task/*';
-const List<String> _gitTestSettings = <String>[
-  '-c',
-  'user.name=Real Stack Test',
-  '-c',
-  'user.email=real-stack@example.com',
-  '-c',
-  'commit.gpgsign=false',
-  '-c',
-  'core.hooksPath=/dev/null',
-];
 
 final class RunnerDevice {
   RunnerDevice._({
@@ -147,7 +138,7 @@ final class RunnerDevice {
   }
 
   Future<List<String>> listPushedTaskBranches() async {
-    final String branches = await _runGit(originDirectory, <String>[
+    final String branches = await runTestGit(originDirectory, <String>[
       'branch',
       '--list',
       _taskBranchPattern,
@@ -161,16 +152,16 @@ final class RunnerDevice {
 
 Future<Directory> _createLocalOrigin(Directory originRoot) async {
   final Directory seed = Directory('${originRoot.path}/seed')..createSync();
-  await _runGit(seed, <String>['init', '--quiet', '--initial-branch=main']);
+  await runTestGit(seed, <String>['init', '--quiet', '--initial-branch=main']);
   File('${seed.path}/README.md').writeAsStringSync('hello\n');
-  await _runGit(seed, <String>['add', '--all']);
-  await _runGit(seed, <String>['commit', '--quiet', '--message', 'Start']);
+  await runTestGit(seed, <String>['add', '--all']);
+  await runTestGit(seed, <String>['commit', '--quiet', '--message', 'Start']);
 
   final Directory origin = Directory(
     '${originRoot.path}/$localRepositoryAddress',
   );
   origin.parent.createSync(recursive: true);
-  await _runGit(originRoot, <String>[
+  await runTestGit(originRoot, <String>[
     'clone',
     '--quiet',
     '--bare',
@@ -178,15 +169,4 @@ Future<Directory> _createLocalOrigin(Directory originRoot) async {
     origin.path,
   ]);
   return origin;
-}
-
-Future<String> _runGit(Directory directory, List<String> arguments) async {
-  final ProcessResult outcome = await Process.run('git', <String>[
-    ..._gitTestSettings,
-    ...arguments,
-  ], workingDirectory: directory.path);
-  if (outcome.exitCode != 0) {
-    throw StateError('git ${arguments.first} failed: ${outcome.stderr}');
-  }
-  return '${outcome.stdout}';
 }

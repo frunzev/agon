@@ -12,6 +12,7 @@ import '../support/hostile_texts.dart';
 import '../support/list_copy_properties.dart';
 import '../support/random_catalog_json.dart';
 import '../support/random_typed_values.dart';
+import 'support/repeated_labels.dart';
 
 const String _anyFreeRunnerKind = 'any_free_runner';
 const String _specificRunnerKind = 'specific_runner';
@@ -42,7 +43,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject json = randomRunnerTargetJson(random);
 
-      final RunnerTarget target = RunnerTarget.fromJson(json);
+      final RunnerTarget target = decodeRunnerTarget(json);
 
       switch (json['kind']) {
         case _anyFreeRunnerKind:
@@ -74,22 +75,22 @@ void main() {
       };
 
       expect(
-        () => RunnerTarget.fromJson(<String, Object?>{'kind': unknownKind}),
+        () => decodeRunnerTarget(<String, Object?>{'kind': unknownKind}),
         throwsFormatException,
       );
       expect(
-        () => RunnerTarget.fromJson(specificWithoutDevice),
+        () => decodeRunnerTarget(specificWithoutDevice),
         throwsFormatException,
       );
       expect(
-        () => RunnerTarget.fromJson(labelsWithoutList),
+        () => decodeRunnerTarget(labelsWithoutList),
         throwsFormatException,
       );
       if (_nodeTargetKinds.contains(arbitraryKind)) {
         continue;
       }
       expect(
-        () => RunnerTarget.fromJson(<String, Object?>{'kind': arbitraryKind}),
+        () => decodeRunnerTarget(<String, Object?>{'kind': arbitraryKind}),
         throwsFormatException,
       );
     }
@@ -99,7 +100,7 @@ void main() {
     const AnyFreeRunner target = AnyFreeRunner();
 
     expect(
-      target.toJson(),
+      encodeRunnerTarget(target),
       equals(<String, Object?>{'kind': _anyFreeRunnerKind}),
     );
   });
@@ -108,12 +109,10 @@ void main() {
     final Random random = seededRandom(50503);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonObject json = const AnyFreeRunner().toJson();
+      final JsonObject json = encodeRunnerTarget(const AnyFreeRunner());
       json['labels'] = randomHostileTexts(random);
 
-      final RunnerTarget decoded = RunnerTarget.fromJson(
-        _decodeJsonText(json),
-      );
+      final RunnerTarget decoded = decodeRunnerTarget(_decodeJsonText(json));
 
       expect(decoded, isA<AnyFreeRunner>());
     }
@@ -122,10 +121,10 @@ void main() {
   test(
     'test_any_free_runner_to_json_property_gives_a_fresh_map_each_time',
     () {
-      final JsonObject firstJson = const AnyFreeRunner().toJson();
+      final JsonObject firstJson = encodeRunnerTarget(const AnyFreeRunner());
       firstJson['kind'] = _specificRunnerKind;
 
-      final JsonObject secondJson = const AnyFreeRunner().toJson();
+      final JsonObject secondJson = encodeRunnerTarget(const AnyFreeRunner());
 
       expect(secondJson['kind'], _anyFreeRunnerKind);
     },
@@ -135,12 +134,10 @@ void main() {
     final Random random = seededRandom(50504);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SpecificRunner target = SpecificRunner(
-        deviceId: randomDeviceId(random),
-      );
+      final SpecificRunner target = SpecificRunner(randomDeviceId(random));
 
-      final RunnerTarget decoded = RunnerTarget.fromJson(
-        _decodeJsonText(target.toJson()),
+      final RunnerTarget decoded = decodeRunnerTarget(
+        _decodeJsonText(encodeRunnerTarget(target)),
       );
 
       expect((decoded as SpecificRunner).deviceId, target.deviceId);
@@ -151,12 +148,10 @@ void main() {
     final Random random = seededRandom(50505);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SpecificRunner target = SpecificRunner(
-        deviceId: randomDeviceId(random),
-      );
+      final SpecificRunner target = SpecificRunner(randomDeviceId(random));
 
       expect(
-        target.toJson(),
+        encodeRunnerTarget(target),
         equals(<String, Object?>{
           'kind': _specificRunnerKind,
           'device_id': target.deviceId.value,
@@ -174,7 +169,7 @@ void main() {
         'device_id': randomHostileText(random),
       };
 
-      expect(RunnerTarget.fromJson(json).toJson(), equals(json));
+      expect(encodeRunnerTarget(decodeRunnerTarget(json)), equals(json));
     }
   });
 
@@ -184,7 +179,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<String> labels = randomHostileTexts(random);
 
-      final RunnerWithLabels target = RunnerWithLabels(labels: labels);
+      final RunnerWithLabels target = RunnerWithLabels(labels);
 
       expectListIgnoresCallerChanges(
         labels,
@@ -199,7 +194,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final RunnerWithLabels target = RunnerWithLabels(
-        labels: randomHostileTexts(random),
+        randomHostileTexts(random),
       );
 
       expectListRefusesChanges(target.labels, randomHostileText(random));
@@ -210,14 +205,9 @@ void main() {
     final Random random = seededRandom(50509);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final String repeatedLabel = randomHostileText(random);
-      final List<String> labels = <String>[
-        repeatedLabel,
-        ...randomHostileTexts(random),
-        repeatedLabel,
-      ];
+      final List<String> labels = randomLabelsWithRepeatedEnds(random);
 
-      final RunnerWithLabels target = RunnerWithLabels(labels: labels);
+      final RunnerWithLabels target = RunnerWithLabels(labels);
 
       expect(target.labels, orderedEquals(labels));
     }
@@ -229,8 +219,8 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<String> labels = randomHostileTexts(random);
 
-      final RunnerTarget decoded = RunnerTarget.fromJson(
-        _decodeJsonText(RunnerWithLabels(labels: labels).toJson()),
+      final RunnerTarget decoded = decodeRunnerTarget(
+        _decodeJsonText(encodeRunnerTarget(RunnerWithLabels(labels))),
       );
 
       expect((decoded as RunnerWithLabels).labels, orderedEquals(labels));
@@ -243,7 +233,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<String> labels = randomHostileTexts(random);
 
-      final JsonObject json = RunnerWithLabels(labels: labels).toJson();
+      final JsonObject json = encodeRunnerTarget(RunnerWithLabels(labels));
 
       expect(json.keys.toSet(), equals(<String>{'kind', 'labels'}));
       expect(json['kind'], _runnerWithLabelsKind);
@@ -260,7 +250,7 @@ void main() {
         'labels': randomHostileTexts(random),
       };
 
-      expect(RunnerTarget.fromJson(json).toJson(), equals(json));
+      expect(encodeRunnerTarget(decodeRunnerTarget(json)), equals(json));
     }
   });
 }

@@ -50,6 +50,25 @@ Future<void> _tapBackLink(WidgetTester tester) async {
   await pumpFrames(tester);
 }
 
+typedef _HeldCancel = ({PairingPage page, Completer<void> slowNode});
+
+Future<_HeldCancel> _tapCancelWhileNodeIsSlow(
+  WidgetTester tester,
+  Random random,
+) async {
+  final PairingPage page = await _openLiveCodePage(tester, random);
+  final Completer<void> slowNode = Completer<void>();
+  page.pairing.heldAction = slowNode;
+  await tapButtonLabelled(tester, _cancelLabel);
+  return (page: page, slowNode: slowNode);
+}
+
+Future<void> _letNodeAnswer(WidgetTester tester, _HeldCancel held) async {
+  held.page.pairing.heldAction = null;
+  held.slowNode.complete();
+  await pumpFrames(tester);
+}
+
 void main() {
   test('test_pairing_code_screen_create_state_property_every_call_makes_a_'
       'fresh_state', () {
@@ -89,19 +108,14 @@ void main() {
     final Random random = seededRandom(104703);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final PairingPage page = await _openLiveCodePage(tester, random);
-      final Completer<void> slowNode = Completer<void>();
-      page.pairing.heldAction = slowNode;
-      await tapButtonLabelled(tester, _cancelLabel);
+      final _HeldCancel held = await _tapCancelWhileNodeIsSlow(tester, random);
       await _tapBackLink(tester);
 
-      page.navigation.openRoute(const PairingCodeRoute());
+      held.page.navigation.openRoute(const PairingCodeRoute());
       await pumpFrames(tester);
 
       expect(isButtonEnabled(tester, _cancelLabel), isTrue);
-      page.pairing.heldAction = null;
-      slowNode.complete();
-      await pumpFrames(tester);
+      await _letNodeAnswer(tester, held);
       expect(tester.takeException(), isNull);
     }
   });
@@ -111,18 +125,12 @@ void main() {
     final Random random = seededRandom(104704);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final PairingPage page = await _openLiveCodePage(tester, random);
-      final Completer<void> slowNode = Completer<void>();
-      page.pairing.heldAction = slowNode;
-
-      await tapButtonLabelled(tester, _cancelLabel);
+      final _HeldCancel held = await _tapCancelWhileNodeIsSlow(tester, random);
       expect(isButtonEnabled(tester, _cancelLabel), isFalse);
-      page.pairing.heldAction = null;
-      slowNode.complete();
-      await pumpFrames(tester);
+      await _letNodeAnswer(tester, held);
 
-      expect(page.pairing.calls, <String>['cancel']);
-      expect(page.navigation.routes, <AppRoute>[devicesRoute]);
+      expect(held.page.pairing.calls, <String>['cancel']);
+      expect(held.page.navigation.routes, <AppRoute>[devicesRoute]);
     }
   });
 
@@ -131,15 +139,10 @@ void main() {
     final Random random = seededRandom(104705);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final PairingPage page = await _openLiveCodePage(tester, random);
-      final Completer<void> slowNode = Completer<void>();
-      page.pairing.heldAction = slowNode;
-      await tapButtonLabelled(tester, _cancelLabel);
+      final _HeldCancel held = await _tapCancelWhileNodeIsSlow(tester, random);
 
-      page.pairing.session = null;
-      page.pairing.heldAction = null;
-      slowNode.complete();
-      await pumpFrames(tester);
+      held.page.pairing.session = null;
+      await _letNodeAnswer(tester, held);
 
       expect(find.text(describeRefusalTitle(_cancelLabel)), findsOneWidget);
       expect(find.text(noShowingPairingCode), findsOneWidget);
@@ -154,18 +157,12 @@ void main() {
     final Random random = seededRandom(104706);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final PairingPage page = await _openLiveCodePage(tester, random);
-      final Completer<void> slowNode = Completer<void>();
-      page.pairing.heldAction = slowNode;
-
-      await tapButtonLabelled(tester, _cancelLabel);
+      final _HeldCancel held = await _tapCancelWhileNodeIsSlow(tester, random);
       await _tapBackLink(tester);
-      page.pairing.heldAction = null;
-      slowNode.complete();
-      await pumpFrames(tester);
+      await _letNodeAnswer(tester, held);
 
       expect(tester.takeException(), isNull);
-      expect(page.navigation.routes, <AppRoute>[devicesRoute]);
+      expect(held.page.navigation.routes, <AppRoute>[devicesRoute]);
     }
   });
 }

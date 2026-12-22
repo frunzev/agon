@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/connection_rules.dart';
 import 'package:agent_orchestration/data/rules/workflow_graph.dart';
 
+import '../../support/picked_branching_connections.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_workflows.dart';
@@ -48,25 +49,29 @@ void main() {
       final Random random = seededRandom(77301);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final Workflow workflow = randomBranchingWorkflow(random);
-        if (workflow.connections.isEmpty) {
+        final PickedBranchingConnection? picked =
+            pickRandomBranchingConnection(random);
+        if (picked == null) {
           continue;
         }
-        final AgentConnection original = pickOne(random, workflow.connections);
-        final AgentConnection copy = _randomCopy(random, original);
-        final Workflow repeated = _withConnection(workflow, copy);
+        final AgentConnection copy = _randomCopy(random, picked.connection);
+        final Workflow repeated = _withConnection(picked.workflow, copy);
 
         final String? problem = describeConnectionsProblem(repeated);
 
-        expect(describeConnectionsProblem(workflow), isNull);
+        expect(describeConnectionsProblem(picked.workflow), isNull);
         expect(problem, isNotNull);
         final bool isPlainForwardCopy =
             copy.condition == null &&
             copy.roundLimit == null &&
-            !original.isLoop;
+            !picked.connection.isLoop;
         if (isPlainForwardCopy) {
-          final String fromName = workflow.findAgent(original.from).name;
-          final String toName = workflow.findAgent(original.to).name;
+          final String fromName = picked.workflow
+              .findAgent(picked.connection.from)
+              .name;
+          final String toName = picked.workflow
+              .findAgent(picked.connection.to)
+              .name;
           expect(problem, contains('from $fromName to $toName'));
         }
       }

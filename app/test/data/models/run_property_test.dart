@@ -1,10 +1,8 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../bridge/support/list_copy_properties.dart';
@@ -21,8 +19,7 @@ const int _logFieldIndex = 5;
 const int _chatFieldIndex = 6;
 const int _failureFieldIndex = 7;
 const int _finishedAtFieldIndex = 14;
-const int _loopRoundsFieldIndex = 15;
-const int _notesFieldIndex = 16;
+const int _notesFieldIndex = 15;
 const Set<int> _progressFieldIndexes = <int>{
   _statusFieldIndex,
   _stepsFieldIndex,
@@ -46,7 +43,6 @@ ModelFieldValues _randomRunFields(Random random) {
     randomDeviceId(random),
     randomPreciseMoment(random),
     randomOptionalMoment(random),
-    randomRecordsOf(random, randomLoopRounds),
     randomRecordsOf(random, randomRunNote),
   ];
 }
@@ -68,7 +64,6 @@ Run _buildRun(ModelFieldValues fieldValues) {
     startedBy: fieldValues[12]! as DeviceId,
     startedAt: fieldValues[13]! as DateTime,
     finishedAt: fieldValues[_finishedAtFieldIndex] as DateTime?,
-    loopRounds: fieldValues[_loopRoundsFieldIndex]! as List<LoopRounds>,
     notes: fieldValues[_notesFieldIndex]! as List<RunNote>,
   );
 }
@@ -90,7 +85,6 @@ ModelFieldValues _readRunFields(Run run) {
     run.startedBy,
     run.startedAt,
     run.finishedAt,
-    run.loopRounds,
     run.notes,
   ];
 }
@@ -180,13 +174,6 @@ void main() {
     buildElement: randomChatMessage,
     readList: (Run run) => run.chat,
   );
-  _testRunListCopy<LoopRounds>(
-    fieldName: 'loop_rounds',
-    seed: 691941,
-    listIndex: _loopRoundsFieldIndex,
-    buildElement: randomLoopRounds,
-    readList: (Run run) => run.loopRounds,
-  );
   _testRunListCopy<RunNote>(
     fieldName: 'notes',
     seed: 691951,
@@ -228,15 +215,6 @@ void main() {
       applyChange: (Run run, RunFailure? failure) => run.withFailure(failure),
       readChangedField: (Run run) => run.failure,
       readOtherFields: _readFieldsBesidesFailure,
-    ),
-  );
-
-  testNodeEnumMappingProperties(
-    const NodeEnumMapping<RunStatus, node.RunStatus>(
-      testNamePrefix: 'test_run_status_values_property',
-      choices: RunStatus.values,
-      nodeChoices: node.RunStatus.values,
-      mapFromNode: mapRunStatusFromNode,
     ),
   );
 }

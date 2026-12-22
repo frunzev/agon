@@ -8,8 +8,8 @@ import 'package:agent_orchestration/theme/app_spacing.dart';
 import '../../support/random_inputs.dart';
 import 'markdown_github_inputs.dart';
 import 'markdown_view_inputs.dart';
+import 'support/random_markdown_tables.dart';
 
-const int _mostColumns = 8;
 const String _checkedBox = '☑';
 
 String _renderTaskLine(
@@ -34,12 +34,7 @@ void main() {
     final Random random = seededRandom(105801);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TableCells cells = randomTableCells(
-        random,
-        1 + random.nextInt(_mostColumns),
-      );
-
-      await pumpMarkdown(tester, random, renderMarkdownTable(cells));
+      final TableCells cells = await pumpRandomMarkdownTable(tester, random);
 
       final List<String> shown = readShownMarkdownTexts(tester);
       expect(shown.where((String text) => text.contains('|')), isEmpty);
@@ -100,12 +95,7 @@ void main() {
     final Random random = seededRandom(105804);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TableCells cells = randomTableCells(
-        random,
-        1 + random.nextInt(_mostColumns),
-      );
-
-      await pumpMarkdown(tester, random, renderMarkdownTable(cells));
+      final TableCells cells = await pumpRandomMarkdownTable(tester, random);
 
       for (int row = 0; row < cells.length; row += 1) {
         for (int column = 0; column < cells[row].length; column += 1) {
@@ -135,7 +125,10 @@ void main() {
       final Random random = seededRandom(105805);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final TableCells cells = randomTableCells(random, _mostColumns);
+        final TableCells cells = randomTableCells(
+          random,
+          mostMarkdownTableColumns,
+        );
 
         final double width = await pumpMarkdown(
           tester,
@@ -155,7 +148,7 @@ void main() {
     final Random random = seededRandom(105806);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final int columns = 1 + random.nextInt(_mostColumns);
+      final int columns = 1 + random.nextInt(mostMarkdownTableColumns);
       final TableCells cells = randomTableCells(random, columns);
       final List<String> lines = renderMarkdownTable(cells).split('\n');
       final String ragged = <String>[

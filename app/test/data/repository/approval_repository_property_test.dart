@@ -7,6 +7,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/repository/approval_repository.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
+import '../../support/approval_lookup.dart';
 import '../../support/random_inputs.dart';
 import 'support/approval_contract_rigs.dart';
 import 'support/contract_step_failures.dart';

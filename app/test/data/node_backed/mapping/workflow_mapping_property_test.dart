@@ -5,28 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/bridge/codecs/workflow_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
-import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
+    show encodeWorkspaceScope;
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/screens/workflows/workflow_text.dart';
 
-import '../../../bridge/support/hostile_texts.dart';
 import '../../../support/random_inputs.dart';
 import 'support/workflow_view_values.dart';
-
-List<Object?> _encodeAgents(List<WorkflowAgent> agents) {
-  return <Object?>[
-    for (final WorkflowAgent agent in agents)
-      mapWorkflowAgentToNode(agent).toJson(),
-  ];
-}
-
-List<Object?> _encodeConnections(List<AgentConnection> connections) {
-  return <Object?>[
-    for (final AgentConnection connection in connections)
-      mapAgentConnectionToNode(connection).toJson(),
-  ];
-}
 
 List<node.DiffLine> _insertAddedLines(
   Random random,
@@ -110,14 +96,11 @@ void main() {
       expect(workflow.id, wire.id);
       expect(workflow.name, wire.name);
       expect(
-        mapWorkspaceScopeToNode(workflow.availability).toJson(),
-        wire.availability.toJson(),
+        encodeWorkspaceScope(workflow.availability),
+        encodeWorkspaceScope(wire.availability),
       );
-      expect(_encodeAgents(workflow.agents), wire.toJson()['agents']);
-      expect(
-        _encodeConnections(workflow.connections),
-        wire.toJson()['connections'],
-      );
+      expect(workflow.agents, wire.agents);
+      expect(workflow.connections, wire.connections);
     }
   });
 
@@ -143,75 +126,6 @@ void main() {
 
       expect(workflow.agents.clear, throwsUnsupportedError);
       expect(workflow.connections.clear, throwsUnsupportedError);
-    }
-  });
-
-  test('test_map_workflow_to_node_property_model_round_trips', () {
-    final Random random = seededRandom(74207);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = mapWorkflowFromNode(
-        randomNodeRuleView(random),
-      );
-      final node.Workflow wire = mapWorkflowToNode(workflow);
-      final node.WorkflowView unsignedView = node.WorkflowView.fromJson(
-        <String, Object?>{
-          ...buildNodeRuleViewJson(random, node.SignatureState.notSignedYet),
-          'workflow': wire.toJson(),
-        },
-      );
-      final Workflow returned = mapWorkflowFromNode(unsignedView);
-
-      expect(returned.id, workflow.id);
-      expect(returned.name, workflow.name);
-      expect(returned.agents, workflow.agents);
-      expect(returned.connections, workflow.connections);
-      expect(returned.signature, isNull);
-    }
-  });
-
-  test('test_map_workflow_to_node_property_sends_a_renamed_workflow', () {
-    final Random random = seededRandom(74208);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = mapWorkflowFromNode(
-        randomNodeRuleView(random),
-      );
-      final String newName = randomHostileText(random);
-      final Map<String, Object?> renamed = mapWorkflowToNode(
-        workflow.withName(newName),
-      ).toJson();
-
-      expect(renamed, <String, Object?>{
-        ...mapWorkflowToNode(workflow).toJson(),
-        'name': newName,
-      });
-    }
-  });
-
-  test('test_map_workflow_to_node_property_keeps_graph_order', () {
-    final Random random = seededRandom(74209);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = mapWorkflowFromNode(
-        randomNodeRuleView(random),
-      );
-      final List<WorkflowAgent> agents = List<WorkflowAgent>.of(
-        workflow.agents,
-      );
-      final List<AgentConnection> connections = List<AgentConnection>.of(
-        workflow.connections,
-      );
-      agents.shuffle(random);
-      connections.shuffle(random);
-      final node.Workflow wire = mapWorkflowToNode(
-        workflow.withGraph(agents: agents, connections: connections),
-      );
-
-      expect(
-        <WorkflowAgentId>[
-          for (final node.WorkflowAgent agent in wire.agents) agent.id,
-        ],
-        <WorkflowAgentId>[for (final WorkflowAgent agent in agents) agent.id],
-      );
-      expect(_encodeConnections(connections), wire.toJson()['connections']);
     }
   });
 }

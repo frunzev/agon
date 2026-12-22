@@ -2,17 +2,14 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 
 import '../../bridge/support/random_work_json.dart';
 import '../../support/random_inputs.dart';
 import 'support/held_next_reply_transport.dart';
-import 'support/node_backed_harness.dart';
+import 'support/held_reply_task_repositories.dart';
 import 'support/simulated_work_node.dart';
 import 'support/task_repository_rig.dart';
 
@@ -107,21 +104,12 @@ void main() {
       final HeldNextReplyTransport transport = HeldNextReplyTransport(
         answer: simulated.answer,
       );
-      final NodeCommandChannel channel = NodeCommandChannel(
-        transport: transport,
-      );
-      final WorkspaceRepository workspaces = buildSingleWorkspaceRepository();
-      final NodeBackedJobRepository jobs = NodeBackedJobRepository(
-        channel: channel,
-        workspaceRepository: workspaces,
-        clock: FixedClock(taskRigMoment),
-      );
-      final NodeBackedTaskRepository tasks = buildRigTaskRepository(
-        channel: channel,
-        workspaces: workspaces,
-        jobs: jobs,
-        livePollInterval: quietLivePollInterval,
-      );
+      final HeldReplyTaskRepositories repositories =
+          buildHeldReplyTaskRepositories(
+            transport: transport,
+            livePollInterval: quietLivePollInterval,
+          );
+      final NodeBackedTaskRepository tasks = repositories.tasks;
       simulated.runs[runId]!['status'] = 'running';
       transport.holdNextReply('list_runs');
 
@@ -134,7 +122,7 @@ void main() {
 
       expect(tasks.findRun(RunId(runId)).status, RunStatus.done);
       tasks.dispose();
-      jobs.dispose();
+      repositories.jobs.dispose();
     }
   });
 }

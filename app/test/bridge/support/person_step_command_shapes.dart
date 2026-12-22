@@ -5,6 +5,7 @@ import 'package:agent_orchestration/bridge/commands/person_step_commands.dart';
 
 import '../../support/random_inputs.dart';
 import 'command_shape.dart';
+import 'model_reply_encoders.dart';
 import 'node_json_primitives.dart';
 import 'random_branching_json.dart';
 import 'random_run_json.dart';
@@ -23,7 +24,7 @@ const List<CommandShape> personStepCommandShapes = <CommandShape>[
     argumentFields: <String>{'run_id', 'step_name', 'answer'},
     buildCommand: _buildAnswerPersonStep,
     buildReplyJson: randomRunJson,
-    encodeReply: encodeValueReply,
+    encodeReply: encodeRunReply,
   ),
 ];
 

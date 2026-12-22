@@ -10,8 +10,8 @@ import '../../support/app_harness.dart';
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
 import '../support/refused_action_properties.dart';
+import 'opened_workspace_approvals.dart';
 import 'pairing_approval_steps.dart';
-import 'pairing_flow_harness.dart';
 
 const String _noWorkspaceProblem = 'Choose at least one workspace';
 const String _approveLabel = 'Approve';
@@ -22,12 +22,13 @@ void main() {
     final Random random = seededRandom(104901);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Workspace> workspaces = randomWorkspaces(random);
-
-      await openRandomApproval(tester, random, workspaces);
+      final OpenedApproval opened = await openApprovalOfRandomWorkspaces(
+        tester,
+        random,
+      );
 
       final TagInputField field = tester.widget(find.byType(TagInputField));
-      expect(field.suggestions, listWorkspaceNames(workspaces));
+      expect(field.suggestions, listWorkspaceNames(opened.workspaces));
     }
   });
 
@@ -36,21 +37,22 @@ void main() {
     final Random random = seededRandom(104902);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Workspace> workspaces = randomWorkspaces(random);
-      final PairingPage page = await openRandomApproval(
+      final OpenedApproval opened = await openApprovalOfRandomWorkspaces(
         tester,
         random,
-        workspaces,
       );
       final String created = 'new-${random.nextInt(1000)}';
 
-      await page.dependencies.workspaceRepository.createWorkspace(
+      await opened.page.dependencies.workspaceRepository.createWorkspace(
         name: created,
       );
       await pumpFrames(tester);
       await addFieldTag(tester, label: workspacesLabel, tag: created);
 
-      expect(readShownTags(tester), <String>[workspaces.first.name, created]);
+      expect(readShownTags(tester), <String>[
+        opened.workspaces.first.name,
+        created,
+      ]);
     }
   });
 
@@ -59,23 +61,16 @@ void main() {
     final Random random = seededRandom(104903);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Workspace> workspaces = <Workspace>[
-        ...randomWorkspaces(random),
-        ...randomWorkspaces(random).map(renameAsSpare),
-      ];
-      final PairingPage page = await openRandomApproval(
+      final OpenedApproval opened = await deleteFirstChosenOfSpareWorkspaces(
         tester,
         random,
-        workspaces,
       );
-
-      await page.dependencies.workspaceRepository.deleteWorkspace(
-        workspaces.first.id,
-      );
-      await pumpFrames(tester);
 
       expect(tester.takeException(), isNull);
-      expect(readShownTags(tester), isNot(contains(workspaces.first.name)));
+      expect(
+        readShownTags(tester),
+        isNot(contains(opened.workspaces.first.name)),
+      );
     }
   });
 
@@ -84,23 +79,21 @@ void main() {
     final Random random = seededRandom(104904);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Workspace> workspaces = randomWorkspaces(random);
-      final PairingPage page = await openRandomApproval(
+      final OpenedApproval opened = await openApprovalOfRandomWorkspaces(
         tester,
         random,
-        workspaces,
       );
 
-      await removeWorkspaceTag(tester, workspaces.first.name);
+      await removeWorkspaceTag(tester, opened.workspaces.first.name);
       expect(find.text(_noWorkspaceProblem), findsNothing);
       await tapButtonLabelled(tester, _approveLabel);
 
       expect(find.text(_noWorkspaceProblem), findsOneWidget);
-      expect(page.pairing.calls, isEmpty);
+      expect(opened.page.pairing.calls, isEmpty);
       await addFieldTag(
         tester,
         label: workspacesLabel,
-        tag: pickOne(random, listWorkspaceNames(workspaces)),
+        tag: pickOne(random, listWorkspaceNames(opened.workspaces)),
       );
       expect(find.text(_noWorkspaceProblem), findsNothing);
     }
@@ -111,16 +104,12 @@ void main() {
     final Random random = seededRandom(104905);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Workspace> workspaces = randomWorkspaces(random);
-      await openRandomApproval(tester, random, workspaces);
-
-      final List<String> chosen = await changeChosenWorkspacesRandomly(
+      final ChangedApproval changed = await changeChosenOfRandomWorkspaces(
         tester,
         random,
-        workspaces,
       );
 
-      expect(readShownTags(tester), chosen);
+      expect(readShownTags(tester), changed.chosen);
       expect(tester.takeException(), isNull);
     }
   });
@@ -130,14 +119,14 @@ void main() {
     final Random random = seededRandom(104906);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Workspace> workspaces = randomWorkspaces(random);
-      await openRandomApproval(tester, random, workspaces);
+      final OpenedApproval opened = await openApprovalOfRandomWorkspaces(
+        tester,
+        random,
+      );
 
-      for (final String name in listWorkspaceNames(workspaces)) {
-        await addFieldTag(tester, label: workspacesLabel, tag: name);
-      }
+      await chooseEveryWorkspace(tester, opened.workspaces);
 
-      expect(readShownTags(tester), listWorkspaceNames(workspaces));
+      expect(readShownTags(tester), listWorkspaceNames(opened.workspaces));
       expect(tester.takeException(), isNull);
     }
   });
@@ -147,25 +136,23 @@ void main() {
     final Random random = seededRandom(104916);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Workspace> workspaces = <Workspace>[
-        ...randomWorkspaces(random),
-        ...randomWorkspaces(random).map(renameAsSpare),
-      ];
-      final PairingPage page = await openRandomApproval(
+      final OpenedApproval opened = await openApprovalWithSpareWorkspaces(
         tester,
         random,
-        workspaces,
       );
-      final Workspace kept = workspaces.last;
+      final Workspace kept = opened.workspaces.last;
       await addFieldTag(tester, label: workspacesLabel, tag: kept.name);
 
-      await page.dependencies.workspaceRepository.deleteWorkspace(
-        workspaces.first.id,
+      await deleteWorkspaceDuringApproval(
+        tester,
+        page: opened.page,
+        workspaceId: opened.workspaces.first.id,
       );
-      await pumpFrames(tester);
       await tapButtonLabelled(tester, _approveLabel);
 
-      expect(page.pairing.approvedWorkspaces.single, <WorkspaceId>[kept.id]);
+      expect(opened.page.pairing.approvedWorkspaces.single, <WorkspaceId>[
+        kept.id,
+      ]);
     }
   });
 
@@ -174,23 +161,19 @@ void main() {
     final Random random = seededRandom(104917);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Workspace> workspaces = <Workspace>[
-        ...randomWorkspaces(random),
-        ...randomWorkspaces(random).map(renameAsSpare),
-      ];
-      final PairingPage page = await openRandomApproval(
+      final OpenedApproval opened = await openApprovalWithSpareWorkspaces(
         tester,
         random,
-        workspaces,
       );
-      final List<String> names = listWorkspaceNames(workspaces);
-      for (final String name in names) {
-        await addFieldTag(tester, label: workspacesLabel, tag: name);
-      }
-      final Workspace deleted = pickOne(random, workspaces);
+      final List<String> names = listWorkspaceNames(opened.workspaces);
+      await chooseEveryWorkspace(tester, opened.workspaces);
+      final Workspace deleted = pickOne(random, opened.workspaces);
 
-      await page.dependencies.workspaceRepository.deleteWorkspace(deleted.id);
-      await pumpFrames(tester);
+      await deleteWorkspaceDuringApproval(
+        tester,
+        page: opened.page,
+        workspaceId: deleted.id,
+      );
 
       expect(readShownTags(tester), <String>[
         for (final String name in names)
@@ -204,25 +187,15 @@ void main() {
     final Random random = seededRandom(104918);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Workspace> workspaces = <Workspace>[
-        ...randomWorkspaces(random),
-        ...randomWorkspaces(random).map(renameAsSpare),
-      ];
-      final PairingPage page = await openRandomApproval(
+      final OpenedApproval opened = await deleteFirstChosenOfSpareWorkspaces(
         tester,
         random,
-        workspaces,
       );
-
-      await page.dependencies.workspaceRepository.deleteWorkspace(
-        workspaces.first.id,
-      );
-      await pumpFrames(tester);
       await tapButtonLabelled(tester, _approveLabel);
 
       expect(find.text(_noWorkspaceProblem), findsOneWidget);
-      expect(page.pairing.approvedWorkspaces, isEmpty);
-      expect(page.pairing.findPendingRequest(), isNotNull);
+      expect(opened.page.pairing.approvedWorkspaces, isEmpty);
+      expect(opened.page.pairing.findPendingRequest(), isNotNull);
     }
   });
 }

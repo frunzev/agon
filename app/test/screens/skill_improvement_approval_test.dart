@@ -15,6 +15,8 @@ import 'package:agent_orchestration/widgets/app_dialog.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
 
 import '../support/app_harness.dart';
+import '../support/approval_lookup.dart';
+import '../support/gallery_approval_requests.dart';
 import '../support/list_harness.dart';
 import '../support/random_inputs.dart';
 
@@ -168,7 +170,6 @@ void main() {
   ) async {
     final ImproveSkillAction galleryAction = _readGalleryAction();
     final ImproveSkillAction deleted = ImproveSkillAction(
-      skillId: galleryAction.skillId,
       summary: galleryAction.summary,
       preview: null,
     );

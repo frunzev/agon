@@ -34,6 +34,19 @@ final class _PlaceRecorder {
 
 void _ignorePlace(AgentPlace _) {}
 
+Future<AgentPlace> _pumpFieldOnRandomPlace(
+  WidgetTester tester,
+  Random random,
+) async {
+  final AgentPlace place = pickOne(random, AgentPlace.values);
+  await pumpScrollingPage(
+    tester,
+    random: random,
+    page: AgentPlaceField(place: place, onChanged: _ignorePlace),
+  );
+  return place;
+}
+
 void main() {
   test('test_agent_place_field_constructor_property_keeps_the_place', () {
     final Random random = seededRandom(1132501);
@@ -92,13 +105,7 @@ void main() {
     final Random random = seededRandom(1132504);
     final String designText = readDesignPageText(_designPage);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AgentPlace place = pickOne(random, AgentPlace.values);
-
-      await pumpScrollingPage(
-        tester,
-        random: random,
-        page: AgentPlaceField(place: place, onChanged: _ignorePlace),
-      );
+      final AgentPlace place = await _pumpFieldOnRandomPlace(tester, random);
 
       expect(tester.takeException(), isNull, reason: 'round $i');
       final FormFieldBlock block = tester.widget(find.byType(FormFieldBlock));
@@ -117,13 +124,7 @@ void main() {
     final Random random = seededRandom(1132505);
     final String designText = readDesignPageText(_designPage);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AgentPlace place = pickOne(random, AgentPlace.values);
-
-      await pumpScrollingPage(
-        tester,
-        random: random,
-        page: AgentPlaceField(place: place, onChanged: _ignorePlace),
-      );
+      final AgentPlace place = await _pumpFieldOnRandomPlace(tester, random);
 
       final SelectField<AgentPlace> select = tester.widget(
         find.byType(SelectField<AgentPlace>),

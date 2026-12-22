@@ -7,15 +7,15 @@ import 'package:agent_orchestration/bridge/codecs/run_round_values.dart';
 import 'package:agent_orchestration/bridge/codecs/run_values.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 
+import '../../data/models/support/random_run_records.dart';
 import '../../support/random_inputs.dart';
-import '../support/hostile_texts.dart';
 import '../support/list_copy_properties.dart';
 import '../support/node_json_primitives.dart';
 import '../support/random_branching_json.dart';
-import '../support/random_moments.dart';
 import '../support/random_run_json.dart';
-import '../support/random_typed_values.dart';
 import '../support/wire_contract_checks.dart';
+import '../support/wire_encoded_model.dart';
+import '../support/wire_encoded_runs.dart';
 import '../support/wire_json_edits.dart';
 import '../support/wire_name_checks.dart';
 
@@ -36,24 +36,22 @@ const WireFields _runStepFields = WireFields(
 List<EarlierRound> _randomEarlierRounds(Random random) {
   final List<EarlierRound> rounds = <EarlierRound>[];
   for (final Object? json in randomListOf(random, randomEarlierRoundJson)) {
-    rounds.add(EarlierRound.fromJson(json));
+    rounds.add(decodeEarlierRound(json));
   }
   return rounds;
 }
 
 RunStep _buildLocalRunStep(Random random, List<EarlierRound> earlierRounds) {
   final bool hasAgent = random.nextBool();
-  return RunStep(
-    name: randomText(random),
-    agentId: hasAgent ? WorkflowAgentId(randomUuidText(random)) : null,
-    runner: random.nextBool() ? null : randomDeviceId(random),
-    status: pickOne(random, StepStatus.values),
-    startedAt: randomOptionalMoment(random),
-    finishedAt: randomOptionalMoment(random),
-    result: randomOptionalHostileText(random),
-    outcome: randomOptionalHostileText(random),
-    loopSource: randomOptionalHostileText(random),
-    earlierRounds: earlierRounds,
+  final String name = randomText(random);
+  final WorkflowAgentId? agentId = hasAgent
+      ? WorkflowAgentId(randomUuidText(random))
+      : null;
+  return buildRunStepWithRandomProgress(
+    random,
+    name: name,
+    agentId: agentId,
+    buildEarlierRounds: (Random _) => earlierRounds,
   );
 }
 
@@ -131,7 +129,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<EarlierRound> rounds = _randomEarlierRounds(random);
-      final EarlierRound extra = EarlierRound.fromJson(
+      final EarlierRound extra = decodeEarlierRound(
         randomEarlierRoundJson(random),
       );
 
@@ -149,7 +147,7 @@ void main() {
         random,
         _randomEarlierRounds(random),
       );
-      final EarlierRound extra = EarlierRound.fromJson(
+      final EarlierRound extra = decodeEarlierRound(
         randomEarlierRoundJson(random),
       );
 
@@ -163,12 +161,16 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject json = randomRunStepJson(random);
 
-      expectRequiredFieldsAreNeeded(json, _runStepFields, RunStep.fromJson);
+      expectRequiredFieldsAreNeeded(
+        json,
+        _runStepFields,
+        decodeWireEncodedRunStep,
+      );
       expectOptionalFieldsMayBeLeftOut(
         random,
         json,
         _runStepFields,
-        RunStep.fromJson,
+        decodeWireEncodedRunStep,
       );
     }
   });
@@ -180,7 +182,7 @@ void main() {
       expectWrongKindValuesAreRejected(
         random,
         randomRunStepJson(random),
-        RunStep.fromJson,
+        decodeWireEncodedRunStep,
       );
     }
   });
@@ -191,9 +193,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject json = randomRunStepJson(random);
 
-      final RunStep step = RunStep.fromJson(
-        addUnknownWireFields(random, json),
-      );
+      final RunStep step = decodeRunStep(addUnknownWireFields(random, json));
 
       expect(step.name, json['name']);
       expect(step.agentId?.value, json['agent_id']);
@@ -204,7 +204,10 @@ void main() {
       expect(step.result, json['result']);
       expect(step.outcome, json['outcome']);
       expect(step.loopSource, json['loop_source']);
-      expect(encodeList(step.earlierRounds), equals(json['earlier_rounds']));
+      expect(
+        encodeEach(step.earlierRounds, encodeEarlierRound),
+        equals(json['earlier_rounds']),
+      );
     }
   });
 
@@ -217,7 +220,10 @@ void main() {
         _randomEarlierRounds(random),
       );
 
-      expect(step.toJson().keys.toSet(), equals(_runStepFields.everyField));
+      expect(
+        encodeRunStep(step).keys.toSet(),
+        equals(_runStepFields.everyField),
+      );
     }
   });
 
@@ -230,7 +236,7 @@ void main() {
         _randomEarlierRounds(random),
       );
 
-      final JsonObject encoded = step.toJson();
+      final JsonObject encoded = encodeRunStep(step);
 
       expect(encoded['name'], step.name);
       expect(encoded['agent_id'], step.agentId?.value);
@@ -243,7 +249,7 @@ void main() {
       expect(encoded['loop_source'], step.loopSource);
       expect(
         encoded['earlier_rounds'],
-        equals(encodeList(step.earlierRounds)),
+        equals(encodeEach(step.earlierRounds, encodeEarlierRound)),
       );
     }
   });
@@ -257,7 +263,10 @@ void main() {
         _randomEarlierRounds(random),
       );
 
-      expectPlainJsonThatDecodesBack(step, RunStep.fromJson);
+      expectPlainJsonThatDecodesBack(
+        WireEncodedModel<RunStep>(model: step, encodeModel: encodeRunStep),
+        decodeWireEncodedRunStep,
+      );
     }
   });
 }

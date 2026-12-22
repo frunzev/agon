@@ -13,6 +13,7 @@ import '../../data/rules/support/protected_pattern_inputs.dart';
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
 import 'support/protected_files_section_harness.dart';
+import 'support/protected_files_section_steps.dart';
 
 Future<void> _pumpListeningSection(
   WidgetTester tester, {
@@ -31,11 +32,17 @@ Future<void> _pumpListeningSection(
   );
 }
 
-List<String> _readShownPatterns(List<String> candidates) {
-  return <String>[
-    for (final String pattern in candidates)
-      if (find.text(pattern).evaluate().isNotEmpty) pattern,
-  ];
+Future<double> _pumpEmptySectionAtRandomWidth(
+  WidgetTester tester,
+  Random random,
+) async {
+  final double width = randomSectionWidth(random);
+  await pumpProtectedFiles(
+    tester,
+    width: width,
+    repository: await buildRepositoryWithPatterns(const <String>[]),
+  );
+  return width;
 }
 
 void main() {
@@ -63,7 +70,7 @@ void main() {
         findPatternButton(removePatternLabel),
         findsNWidgets(changed.length),
       );
-      expect(_readShownPatterns(changed), changed);
+      expect(readShownPatterns(changed), changed);
     }
   });
 
@@ -88,7 +95,7 @@ void main() {
       await repository.switchWorkspace(GalleryWorkspaceIds.personal);
       await tester.pump();
 
-      expect(_readShownPatterns(personalPatterns), personalPatterns);
+      expect(readShownPatterns(personalPatterns), personalPatterns);
       expect(
         findPatternButton(removePatternLabel),
         findsNWidgets(personalPatterns.length),
@@ -101,12 +108,10 @@ void main() {
   ) async {
     final Random random = seededRandom(310943);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FakeWorkspaceRepository repository =
-          await buildRepositoryWithPatterns(randomStoredPatterns(random));
-      await pumpProtectedFiles(
+      final FakeWorkspaceRepository repository = await pumpSectionWithPatterns(
         tester,
-        width: randomSectionWidth(random),
-        repository: repository,
+        random: random,
+        patterns: randomStoredPatterns(random),
       );
       final List<String> changedElsewhere = randomDistinctPatterns(random);
       await repository.saveProtectedFiles(
@@ -129,11 +134,9 @@ void main() {
   ) async {
     final Random random = seededRandom(310944);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final double width = randomSectionWidth(random);
-      await pumpProtectedFiles(
+      final double width = await _pumpEmptySectionAtRandomWidth(
         tester,
-        width: width,
-        repository: await buildRepositoryWithPatterns(const <String>[]),
+        random,
       );
 
       final double expectedHeight = AppSizes.controlHeightFor(
@@ -149,10 +152,10 @@ void main() {
   ) async {
     final Random random = seededRandom(310945);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await pumpProtectedFiles(
+      await pumpSectionWithPatterns(
         tester,
-        width: randomSectionWidth(random),
-        repository: await buildRepositoryWithPatterns(const <String>[]),
+        random: random,
+        patterns: const <String>[],
       );
 
       final TextField field = tester.widget<TextField>(
@@ -170,11 +173,9 @@ void main() {
   ) async {
     final Random random = seededRandom(310946);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final double width = randomSectionWidth(random);
-      await pumpProtectedFiles(
+      final double width = await _pumpEmptySectionAtRandomWidth(
         tester,
-        width: width,
-        repository: await buildRepositoryWithPatterns(const <String>[]),
+        random,
       );
 
       final Rect field = tester.getRect(

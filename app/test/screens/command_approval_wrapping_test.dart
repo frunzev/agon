@@ -5,13 +5,13 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/gallery/gallery_approvals.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 
 import '../support/app_harness.dart';
+import '../support/gallery_approval_requests.dart';
 import '../support/list_harness.dart';
 import '../support/random_inputs.dart';
 import '../support/recording_native_windows.dart';
@@ -72,15 +72,33 @@ void _expectShownInFull(WidgetTester tester, Finder shownText) {
   );
 }
 
+typedef _LongApproval = ({
+  String summary,
+  String command,
+  AppDependencies dependencies,
+});
+
+Future<_LongApproval> _prepareLongApproval(
+  WidgetTester tester,
+  Random random,
+) async {
+  final String summary = 'Run ${randomWordPhrase(random)}';
+  final String command = _buildLongCommand(random);
+  final AppDependencies dependencies = buildDependenciesWithApprovals(
+    <ApprovalRequest>[_buildApproval(summary, command)],
+  );
+  await tester.pumpWidget(const SizedBox.shrink());
+  return (summary: summary, command: command, dependencies: dependencies);
+}
+
 Future<void> _expectDialogShowsAll(
-  WidgetTester tester, {
-  required String summary,
-  required String command,
-}) async {
-  expect(find.text('$summary?'), findsOneWidget);
-  await tester.ensureVisible(find.text(command));
+  WidgetTester tester,
+  _LongApproval approval,
+) async {
+  expect(find.text('${approval.summary}?'), findsOneWidget);
+  await tester.ensureVisible(find.text(approval.command));
   await pumpFrames(tester);
-  _expectShownInFull(tester, find.text(command));
+  _expectShownInFull(tester, find.text(approval.command));
 }
 
 void main() {
@@ -90,21 +108,22 @@ void main() {
       (WidgetTester tester) async {
         final Random random = seededRandom(7201);
         for (int i = 0; i < _rounds; i += 1) {
-          final String summary = 'Run ${randomWordPhrase(random)}';
-          final String command = _buildLongCommand(random);
-          final AppDependencies dependencies = buildDependenciesWithApprovals(
-            <ApprovalRequest>[_buildApproval(summary, command)],
+          final _LongApproval approval = await _prepareLongApproval(
+            tester,
+            random,
           );
-          await tester.pumpWidget(const SizedBox.shrink());
           await pumpApp(
             tester,
             size: size,
             route: _approvalsRoute,
-            dependencies: dependencies,
+            dependencies: approval.dependencies,
           );
 
-          expect(find.text(summary), findsOneWidget);
-          _expectShownInFull(tester, find.text('$_runLabel · $command'));
+          expect(find.text(approval.summary), findsOneWidget);
+          _expectShownInFull(
+            tester,
+            find.text('$_runLabel · ${approval.command}'),
+          );
         }
       },
     );
@@ -115,21 +134,19 @@ void main() {
   ) async {
     final Random random = seededRandom(7202);
     for (int i = 0; i < _rounds; i += 1) {
-      final String summary = 'Run ${randomWordPhrase(random)}';
-      final String command = _buildLongCommand(random);
-      final AppDependencies dependencies = buildDependenciesWithApprovals(
-        <ApprovalRequest>[_buildApproval(summary, command)],
+      final _LongApproval approval = await _prepareLongApproval(
+        tester,
+        random,
       );
-      await tester.pumpWidget(const SizedBox.shrink());
       await pumpApp(
         tester,
         size: phoneSize,
         route: _chatRoute,
-        dependencies: dependencies,
+        dependencies: approval.dependencies,
       );
       await pumpFrames(tester);
 
-      await _expectDialogShowsAll(tester, summary: summary, command: command);
+      await _expectDialogShowsAll(tester, approval);
     }
   });
 
@@ -138,21 +155,19 @@ void main() {
   ) async {
     final Random random = seededRandom(7203);
     for (int i = 0; i < _rounds; i += 1) {
-      final String summary = 'Run ${randomWordPhrase(random)}';
-      final String command = _buildLongCommand(random);
-      final AppDependencies dependencies = buildDependenciesWithApprovals(
-        <ApprovalRequest>[_buildApproval(summary, command)],
+      final _LongApproval approval = await _prepareLongApproval(
+        tester,
+        random,
       );
-      await tester.pumpWidget(const SizedBox.shrink());
       await pumpRunWindow(
         tester,
         runId: GalleryRunIds.release42,
-        dependencies: dependencies,
+        dependencies: approval.dependencies,
         onTopSwitch: RecordingOnTopSwitch(),
       );
       await pumpFrames(tester);
 
-      await _expectDialogShowsAll(tester, summary: summary, command: command);
+      await _expectDialogShowsAll(tester, approval);
     }
   });
 }

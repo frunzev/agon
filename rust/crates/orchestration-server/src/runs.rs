@@ -26,6 +26,12 @@ use crate::tasks::require_task_access;
 
 const UNKNOWN_RUN: &str = "the run";
 
+type StoredRunChange = fn(
+    &mut StoredState,
+    RunId,
+    DateTime<Utc>,
+) -> Result<Change<Run>, ServerError>;
+
 pub async fn list_runs(
     State(server): State<SharedServer>,
     request: SignedRequest,
@@ -77,12 +83,7 @@ pub async fn cancel_run(
     PathValue(run_uuid): PathValue<Uuid>,
     request: SignedRequest,
 ) -> Result<Json<Run>, ServerError> {
-    request.caller.require_client()?;
-    let run_id = RunId(run_uuid);
-    let run = server.apply(&request.caller.device_id, |state, now| {
-        cancel_stored_run(state, run_id, now)
-    })?;
-    Ok(Json(run))
+    change_client_run(&server, &request, run_uuid, cancel_stored_run)
 }
 
 pub async fn retry_run(
@@ -90,12 +91,7 @@ pub async fn retry_run(
     PathValue(run_uuid): PathValue<Uuid>,
     request: SignedRequest,
 ) -> Result<Json<Run>, ServerError> {
-    request.caller.require_client()?;
-    let run_id = RunId(run_uuid);
-    let run = server.apply(&request.caller.device_id, |state, now| {
-        retry_stored_run(state, run_id, now)
-    })?;
-    Ok(Json(run))
+    change_client_run(&server, &request, run_uuid, retry_stored_run)
 }
 
 pub async fn send_chat_message(
@@ -109,6 +105,20 @@ pub async fn send_chat_message(
     let run_id = RunId(run_uuid);
     let run = server.apply(&request.caller.device_id, |state, _now| {
         send_person_message(state, run_id, &message_request)
+    })?;
+    Ok(Json(run))
+}
+
+fn change_client_run(
+    server: &SharedServer,
+    request: &SignedRequest,
+    run_uuid: Uuid,
+    change: StoredRunChange,
+) -> Result<Json<Run>, ServerError> {
+    request.caller.require_client()?;
+    let run_id = RunId(run_uuid);
+    let run = server.apply(&request.caller.device_id, |state, now| {
+        change(state, run_id, now)
     })?;
     Ok(Json(run))
 }
@@ -213,16 +223,16 @@ fn retry_stored_run(
     Ok(store_changed_run(state, settled, "Retried"))
 }
 
-fn store_changed_run(
+pub fn store_changed_run(
     state: &mut StoredState,
     changed: RunRecord,
-    verb: &str,
+    event_prefix: &str,
 ) -> Change<Run> {
     let run = changed.run.clone();
     let run_id = run.id;
     state.runs.insert(run_id, changed);
     sync_task_status(state, run.task_id);
-    let event_text = format!("{verb} {}", describe_run(state, &run));
+    let event_text = format!("{event_prefix} {}", describe_run(state, &run));
     let detail = describe_run_detail(state, &run);
     Change::recorded(run, ChangeTopic::Run { run_id }, event_text)
         .with_detail(detail)

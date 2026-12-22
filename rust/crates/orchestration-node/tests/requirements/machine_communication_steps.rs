@@ -22,7 +22,7 @@ use crate::watch_trust_steps::WATCH_TRUST_STEPS;
 pub const MACHINE_COMMUNICATION_FEATURE: &str =
     "machine-communication.feature";
 
-fn join_step_tables<World>(
+pub fn join_step_tables<World>(
     step_tables: &[&[StepDefinition<World>]],
 ) -> Vec<StepDefinition<World>> {
     let mut steps = Vec::new();

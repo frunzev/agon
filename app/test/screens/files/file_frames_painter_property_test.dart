@@ -64,6 +64,17 @@ List<_PaintedRect> _paint(CustomPainter painter, Size size) {
   return canvas.paintedRects;
 }
 
+typedef _PaintedArea = ({Size size, List<_PaintedRect> painted});
+
+List<_PaintedArea> _paintRandomAreas(Random random, CustomPainter painter) {
+  final List<_PaintedArea> areas = <_PaintedArea>[];
+  for (int i = 0; i < propertyIterations; i += 1) {
+    final Size size = _randomSize(random);
+    areas.add((size: size, painted: _paint(painter, size)));
+  }
+  return areas;
+}
+
 void main() {
   testWidgets('test_checkerboard_painter_new_property_one_shared_painter', (
     WidgetTester tester,
@@ -118,10 +129,10 @@ void main() {
     final Random random = seededRandom(100104);
     final CustomPainter painter = await _pumpCheckerboard(tester, random);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Size size = _randomSize(random);
-      final List<_PaintedRect> painted = _paint(painter, size);
-
+    for (final (:Size size, :List<_PaintedRect> painted) in _paintRandomAreas(
+      random,
+      painter,
+    )) {
       expect(painted.first.rect, Offset.zero & size);
       expect(painted.first.color, AppColors.paper.toARGB32());
       for (final _PaintedRect square in painted.skip(1)) {
@@ -137,9 +148,10 @@ void main() {
     final Random random = seededRandom(100105);
     final CustomPainter painter = await _pumpCheckerboard(tester, random);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<_PaintedRect> painted = _paint(painter, _randomSize(random));
-
+    for (final (size: _, :List<_PaintedRect> painted) in _paintRandomAreas(
+      random,
+      painter,
+    )) {
       for (final _PaintedRect square in painted.skip(1)) {
         final int column = (square.rect.left / _square).round();
         final int row = (square.rect.top / _square).round();
@@ -154,9 +166,10 @@ void main() {
     final Random random = seededRandom(100106);
     final CustomPainter painter = await _pumpCheckerboard(tester, random);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Size size = _randomSize(random);
-      final List<_PaintedRect> painted = _paint(painter, size);
+    for (final (:Size size, :List<_PaintedRect> painted) in _paintRandomAreas(
+      random,
+      painter,
+    )) {
       final int columns = (size.width / _square).ceil();
       final int rows = (size.height / _square).ceil();
       int oddCells = 0;

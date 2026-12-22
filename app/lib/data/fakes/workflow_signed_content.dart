@@ -7,7 +7,7 @@ import 'package:agent_orchestration/data/rules/workflow_graph.dart';
 
 const String _unsignedEditSummary = 'Changed since it was signed';
 const List<int> _fakeSignature = <int>[0];
-const CanvasPosition _unplacedPosition = CanvasPosition(
+final CanvasPosition _unplacedPosition = CanvasPosition(
   horizontal: 0,
   vertical: 0,
 );
@@ -44,17 +44,6 @@ bool hasSameSignedContent(Workflow first, Workflow second) {
       hasSameAvailability &&
       hasSameSteps &&
       hasSameConnections;
-}
-
-Workflow replaceSignature(Workflow workflow, WorkflowSignature? signature) {
-  return Workflow(
-    id: workflow.id,
-    name: workflow.name,
-    availability: workflow.availability,
-    agents: workflow.agents,
-    connections: workflow.connections,
-    signature: signature,
-  );
 }
 
 String describeFakeWorkflowDocument(Workflow workflow) {

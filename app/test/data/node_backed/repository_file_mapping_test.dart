@@ -38,7 +38,6 @@ void _expectUnavailableSource(JsonObject json, FilesWithoutRunner source) {
   for (int index = 0; index < holders.length; index += 1) {
     final JsonObject holder = decodeObject(holders[index]);
     final RepositoryHolder mapped = source.holders[index];
-    expect(mapped.deviceId.value, holder['device_id']);
     expect(mapped.name, holder['name']);
     expect(mapped.lastSeen, decodeMoment(holder['last_seen']));
   }

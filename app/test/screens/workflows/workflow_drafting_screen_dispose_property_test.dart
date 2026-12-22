@@ -9,6 +9,7 @@ import 'package:agent_orchestration/screens/workflows/workflow_drafting_screen.d
 
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
+import 'support/random_draft_progress.dart';
 import 'workflow_drafting_scene.dart';
 
 Future<void> _leaveByAnyOtherRoute(WidgetTester tester) async {
@@ -26,12 +27,7 @@ void main() {
         tester,
         random,
       );
-      for (int step = 0; step < random.nextInt(3); step += 1) {
-        scene.workflows.progress.add(
-          buildWorkflowDraftProgress(random, pending: 1 + random.nextInt(3)),
-        );
-        await tester.pump();
-      }
+      await pushRandomDraftProgress(tester, random, scene.workflows.progress);
 
       await _leaveByAnyOtherRoute(tester);
 

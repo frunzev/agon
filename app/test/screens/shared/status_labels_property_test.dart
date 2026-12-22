@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/rules/kept_branches.dart';
@@ -11,6 +10,7 @@ import 'package:agent_orchestration/screens/shared/status_labels.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 
 import '../../support/random_inputs.dart';
+import '../support/random_kept_branches.dart';
 
 const Map<TaskStatus, String> _taskWords = <TaskStatus, String>{
   TaskStatus.toDo: 'To do',
@@ -39,18 +39,6 @@ typedef _LabelReading = ({String text, StatusTone tone, AppIconKind? icon});
 
 _LabelReading _read(StatusLabel label) {
   return (text: label.text, tone: label.tone, icon: label.icon);
-}
-
-List<KeptBranch> _randomKeptBranches(Random random) {
-  final int count = random.nextInt(3);
-  return <KeptBranch>[
-    for (int index = 0; index < count; index += 1)
-      KeptBranch(
-        repositoryAddress: 'github.com/acme/repo-$index',
-        branch: 'task/kept-${random.nextInt(1000)}',
-        runner: DeviceId('runner-$index'),
-      ),
-  ];
 }
 
 void _expectDistinctTexts(List<StatusLabel> labels) {
@@ -120,7 +108,7 @@ void main() {
     final Random random = seededRandom(112005);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<KeptBranch> keptBranches = _randomKeptBranches(random);
+      final List<KeptBranch> keptBranches = randomKeptBranches(random);
       if (keptBranches.isEmpty) {
         continue;
       }
@@ -149,7 +137,7 @@ void main() {
     final Random random = seededRandom(112006);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<KeptBranch> keptBranches = _randomKeptBranches(random);
+      final List<KeptBranch> keptBranches = randomKeptBranches(random);
 
       final StatusLabel label = buildTaskOutcomeLabel(
         status: pickOne(random, TaskStatus.values),

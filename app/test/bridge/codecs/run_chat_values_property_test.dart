@@ -9,6 +9,8 @@ import 'package:agent_orchestration/bridge/codecs/tool_activity_values.dart';
 import '../../support/random_inputs.dart';
 import '../support/random_run_json.dart';
 import '../support/wire_contract_checks.dart';
+import '../support/wire_encoded_model.dart';
+import '../support/wire_encoded_runs.dart';
 import '../support/wire_json_edits.dart';
 import '../support/wire_name_checks.dart';
 
@@ -33,8 +35,8 @@ const WireFields _chatMessageFields = WireFields(
 ToolActivity? _randomToolActivity(Random random) {
   return pickOne(random, <ToolActivity?>[
     null,
-    ToolCall.fromJson(randomToolCallJson(random)),
-    ToolOutput.fromJson(randomToolOutputJson(random)),
+    decodeToolCall(randomToolCallJson(random)),
+    decodeToolOutput(randomToolOutputJson(random)),
   ]);
 }
 
@@ -94,7 +96,7 @@ void main() {
       expectRequiredFieldsAreNeeded(
         randomLogLineJson(random),
         _logLineFields,
-        LogLine.fromJson,
+        decodeWireEncodedLogLine,
       );
     }
   });
@@ -106,7 +108,7 @@ void main() {
       expectWrongKindValuesAreRejected(
         random,
         randomLogLineJson(random),
-        LogLine.fromJson,
+        decodeWireEncodedLogLine,
       );
     }
   });
@@ -117,9 +119,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject json = randomLogLineJson(random);
 
-      final LogLine line = LogLine.fromJson(
-        addUnknownWireFields(random, json),
-      );
+      final LogLine line = decodeLogLine(addUnknownWireFields(random, json));
 
       expectSameMoment(line.at, json['at']);
       expect(line.stepName, json['step_name']);
@@ -140,7 +140,7 @@ void main() {
         random,
         randomLogLineJson(random),
         _logLineFields,
-        LogLine.fromJson,
+        decodeWireEncodedLogLine,
       );
     }
   });
@@ -149,7 +149,7 @@ void main() {
     final Random random = seededRandom(52806);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonObject encoded = _randomLocalLogLine(random).toJson();
+      final JsonObject encoded = encodeLogLine(_randomLocalLogLine(random));
 
       expect(encoded.keys.toSet(), equals(_logLineFields.everyField));
     }
@@ -161,7 +161,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final LogLine line = _randomLocalLogLine(random);
 
-      final JsonObject encoded = line.toJson();
+      final JsonObject encoded = encodeLogLine(line);
 
       expectUtcMomentText(encoded['at'], line.at);
       expect(encoded['step_name'], line.stepName);
@@ -179,8 +179,11 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       expectPlainJsonThatDecodesBack(
-        _randomLocalLogLine(random),
-        LogLine.fromJson,
+        WireEncodedModel<LogLine>(
+          model: _randomLocalLogLine(random),
+          encodeModel: encodeLogLine,
+        ),
+        decodeWireEncodedLogLine,
       );
     }
   });
@@ -192,7 +195,7 @@ void main() {
       expectRequiredFieldsAreNeeded(
         randomChatMessageJson(random),
         _chatMessageFields,
-        ChatMessage.fromJson,
+        decodeWireEncodedChatMessage,
       );
     }
   });
@@ -204,7 +207,7 @@ void main() {
       expectWrongKindValuesAreRejected(
         random,
         randomChatMessageJson(random),
-        ChatMessage.fromJson,
+        decodeWireEncodedChatMessage,
       );
     }
   });
@@ -215,7 +218,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject json = randomChatMessageJson(random);
 
-      final ChatMessage message = ChatMessage.fromJson(
+      final ChatMessage message = decodeChatMessage(
         addUnknownWireFields(random, json),
       );
 
@@ -231,7 +234,9 @@ void main() {
     final Random random = seededRandom(52812);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonObject encoded = _randomLocalChatMessage(random).toJson();
+      final JsonObject encoded = encodeChatMessage(
+        _randomLocalChatMessage(random),
+      );
 
       expect(encoded.keys.toSet(), equals(_chatMessageFields.everyField));
     }
@@ -243,7 +248,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final ChatMessage message = _randomLocalChatMessage(random);
 
-      final JsonObject encoded = message.toJson();
+      final JsonObject encoded = encodeChatMessage(message);
 
       expectUtcMomentText(encoded['at'], message.at);
       expect(encoded['author'], message.author.wireName);
@@ -258,8 +263,11 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       expectPlainJsonThatDecodesBack(
-        _randomLocalChatMessage(random),
-        ChatMessage.fromJson,
+        WireEncodedModel<ChatMessage>(
+          model: _randomLocalChatMessage(random),
+          encodeModel: encodeChatMessage,
+        ),
+        decodeWireEncodedChatMessage,
       );
     }
   });

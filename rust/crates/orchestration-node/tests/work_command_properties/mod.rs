@@ -1,6 +1,7 @@
 mod account_update_properties;
 mod agent_desk;
 mod chat_message_properties;
+mod claimed_workflow_task;
 mod dart_command_shapes;
 mod dart_shape_properties;
 mod dart_shape_tables;
@@ -8,7 +9,9 @@ mod draft_answer_properties;
 mod draft_desk;
 mod draft_status_properties;
 mod fingerprint_word_properties;
+mod finished_drafts;
 mod known_account_properties;
+pub(crate) mod race_desk;
 mod run_command_properties;
 mod runner_view_properties;
 mod server_backup_properties;

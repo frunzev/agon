@@ -46,6 +46,15 @@ pub async fn start_claimed_run(test: &TestServer) -> ClaimedRun {
     }
     let task = one_agent_task(project.id, RunnerTarget::AnyFreeRunner, None);
     save_task(test, &account, task, TaskStart::Now).await;
+    claim_by_either(test, account, first, second).await
+}
+
+pub async fn claim_by_either(
+    test: &TestServer,
+    account: Account,
+    first: DeviceIdentity,
+    second: DeviceIdentity,
+) -> ClaimedRun {
     if let Some(run) = claim_by(test, &first).await {
         return ClaimedRun {
             account,

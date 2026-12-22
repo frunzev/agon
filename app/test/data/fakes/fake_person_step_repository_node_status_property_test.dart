@@ -10,11 +10,13 @@ import 'package:agent_orchestration/data/repository/person_step_repository.dart'
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../support/random_inputs.dart';
-import '../node_backed/support/simulated_node_replies.dart';
 import '../node_backed/support/simulated_person_step_node.dart';
+import 'support/asked_person_step_nodes.dart';
 import 'support/person_step_inputs.dart';
 import 'support/person_step_rigs.dart';
 import 'support/person_step_runs.dart';
+import 'support/twin_refusals.dart';
+import 'support/twin_step_sequences.dart';
 
 const String _typePrefix = 'test_fake_person_step_repository';
 const int _sequenceIterations = 40;
@@ -61,17 +63,12 @@ Set<RunId> _finishedRunIds(_Pair pair) {
 }
 
 Future<_Pair> _buildPair(Random random) async {
-  final SimulatedPersonStepNode simulated = SimulatedPersonStepNode();
-  final int count = 1 + random.nextInt(_largestNodeStepCount);
-  for (int i = 0; i < count; i += 1) {
-    simulated.askFromElsewhere(random);
-    simulated.openSteps.last['choices'] = randomStepChoices(random);
-  }
-  final NodeBackedPersonStepRepository nodeBacked =
-      NodeBackedPersonStepRepository(
-        channel: buildSimulatedChannel(simulated.answer),
-      );
-  await nodeBacked.load();
+  final AskedPersonStepNode asked = await loadNodeAskingSteps(
+    random,
+    askedCount: 1 + random.nextInt(_largestNodeStepCount),
+  );
+  final SimulatedPersonStepNode simulated = asked.simulated;
+  final NodeBackedPersonStepRepository nodeBacked = asked.nodeBacked;
   final List<OpenPersonStep> everyStep = nodeBacked.listOpenPersonSteps();
   final FakeTaskRepository taskRepository = buildRunsAskingSteps(
     random,
@@ -158,12 +155,6 @@ String _expectOutcome(_Pair pair, _AskedAnswer askedAnswer) {
 
 String _reportAccepted(Object? answered) => _acceptedOutcome;
 
-bool _isAnswerRefusal(Object error) {
-  return error is ArgumentError ||
-      error is StateError ||
-      error is RecordNotFound;
-}
-
 String _describeRefusal(Object error) {
   if (error is RecordNotFound) {
     return '$_notFoundOutcome ${error.identifier}';
@@ -181,7 +172,10 @@ Future<String> _describeOutcome(
     answer: askedAnswer.answer,
   );
   final Future<String> accepted = answering.then(_reportAccepted);
-  return accepted.catchError(_describeRefusal, test: _isAnswerRefusal);
+  return accepted.catchError(
+    _describeRefusal,
+    test: refusesAsInvalidOrMissing,
+  );
 }
 
 Future<_Outcomes> _answerOnBoth(Random random, _Pair pair) async {
@@ -201,6 +195,32 @@ void _expectSameListing(_Pair pair) {
     orderedEquals(_describeSteps(pair.nodeBacked.listOpenPersonSteps())),
   );
 }
+
+Future<void> _toggleOrAnswerThenCompare(Random random, _Pair pair) async {
+  if (random.nextBool()) {
+    await _toggleRandomRun(random, pair);
+  } else {
+    await _answerOnBoth(random, pair);
+  }
+
+  _expectSameListing(pair);
+}
+
+Future<void> _maybeToggleThenAnswer(Random random, _Pair pair) async {
+  if (random.nextInt(3) == 0) {
+    await _toggleRandomRun(random, pair);
+  }
+  final _Outcomes outcomes = await _answerOnBoth(random, pair);
+
+  expect(outcomes.fake, outcomes.expected);
+  expect(outcomes.node, outcomes.expected);
+}
+
+const TwinSequences<_Pair> _sequences = TwinSequences<_Pair>(
+  sequenceCount: _sequenceIterations,
+  longestSequence: _longestSequence,
+  buildPair: _buildPair,
+);
 
 void main() {
   test('${_typePrefix}_constructor_property_hides_runs_the_node_finished_'
@@ -222,42 +242,12 @@ void main() {
 
   test('${_typePrefix}_list_open_person_steps_property_agrees_with_the_'
       'node_as_runs_finish', () async {
-    final Random random = seededRandom(67302);
-
-    for (int i = 0; i < _sequenceIterations; i += 1) {
-      final _Pair pair = await _buildPair(random);
-      final int stepCount = 1 + random.nextInt(_longestSequence);
-
-      for (int step = 0; step < stepCount; step += 1) {
-        if (random.nextBool()) {
-          await _toggleRandomRun(random, pair);
-        } else {
-          await _answerOnBoth(random, pair);
-        }
-
-        _expectSameListing(pair);
-      }
-    }
+    await _sequences.run(seed: 67302, runStep: _toggleOrAnswerThenCompare);
   });
 
   test('${_typePrefix}_answer_person_step_property_refuses_like_the_node_'
       'as_runs_finish', () async {
-    final Random random = seededRandom(67303);
-
-    for (int i = 0; i < _sequenceIterations; i += 1) {
-      final _Pair pair = await _buildPair(random);
-      final int stepCount = 1 + random.nextInt(_longestSequence);
-
-      for (int step = 0; step < stepCount; step += 1) {
-        if (random.nextInt(3) == 0) {
-          await _toggleRandomRun(random, pair);
-        }
-        final _Outcomes outcomes = await _answerOnBoth(random, pair);
-
-        expect(outcomes.fake, outcomes.expected);
-        expect(outcomes.node, outcomes.expected);
-      }
-    }
+    await _sequences.run(seed: 67303, runStep: _maybeToggleThenAnswer);
   });
 
   test('test_is_run_still_active_property_follows_the_node_finished_'

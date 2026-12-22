@@ -7,22 +7,23 @@ import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/rule_repository.dart';
 
 import '../../support/random_inputs.dart';
 import '../node_backed/support/simulated_catalog_node.dart';
-import 'support/refusals.dart';
+import 'support/operation_agreement_tests.dart';
 import 'support/rule_inputs.dart';
+import 'support/rule_twin_picks.dart';
+import 'support/seeded_catalog_nodes.dart';
 import 'support/simulated_scoped_rules.dart';
-import 'support/workspace_inputs.dart';
+import 'support/twin_refusals.dart';
+import 'support/twin_step_sequences.dart';
 import 'support/workspace_scope_inputs.dart';
 
 const String _typePrefix = 'test_fake_rule_repository';
 const int _sequenceIterations = 40;
 const int _longestSequence = 12;
 const int _largestSeededCount = 5;
-const RuleId _missingRuleId = RuleId('rule-missing');
 
 enum _Focus {
   listRules('list_rules'),
@@ -63,18 +64,12 @@ typedef _Pair = ({
   List<WorkspaceId> workspaceIds,
 });
 
-bool _isRuleRefusal(Object error) {
-  return error is ArgumentError ||
-      error is StateError ||
-      error is RecordNotFound;
-}
-
 Future<_Pair> _buildPair(Random random) async {
-  final SeededWorkspaces seeded = seedRandomWorkspaces(random);
-  final List<WorkspaceId> workspaceIds = listWorkspaceIds(seeded.workspaces);
-  final SimulatedCatalogNode simulated = SimulatedCatalogNode(
-    hasAccount: true,
+  final CatalogOverRandomWorkspaces catalog = openCatalogOverRandomWorkspaces(
+    random,
   );
+  final List<WorkspaceId> workspaceIds = catalog.workspaceIds;
+  final SimulatedCatalogNode simulated = catalog.simulated;
   final List<Rule> modelRules = seedSimulatedRules(
     random: random,
     simulated: simulated,
@@ -83,18 +78,18 @@ Future<_Pair> _buildPair(Random random) async {
   );
   final NodeBackedRuleRepository nodeBacked = NodeBackedRuleRepository(
     channel: simulated.channel,
-    workspaceRepository: seeded.repository,
+    workspaceRepository: catalog.workspaces,
   );
   await nodeBacked.load();
   final FakeRuleRepository fake = FakeRuleRepository(
     rules: modelRules,
     clock: FixedClock(randomUtcMoment(random)),
-    workspaceRepository: seeded.repository,
+    workspaceRepository: catalog.workspaces,
   );
   return (
     fake: fake,
     nodeBacked: nodeBacked,
-    workspaces: seeded.repository,
+    workspaces: catalog.workspaces,
     workspaceIds: workspaceIds,
   );
 }
@@ -118,13 +113,9 @@ _Step _planStep(Random random, _Pair pair, _Focus focus) {
   final _RuleEdit edit = roll == 1
       ? _RuleEdit.createRule
       : _pickFocusedEdit(random, focus);
-  final RuleDraft draft = RuleDraft(
-    title: pickOne(random, <String>[
-      randomWordPhrase(random),
-      'Keep ${randomWordPhrase(random)}',
-    ]),
-    details: randomText(random),
-    scope: randomScopeOver(random, pair.workspaceIds),
+  final RuleDraft draft = randomTwinRuleDraft(
+    random,
+    pickScope: (Random random) => randomScopeOver(random, pair.workspaceIds),
   );
   final int listedCount = pair.nodeBacked.listRules().length;
   return _EditStep(
@@ -134,16 +125,8 @@ _Step _planStep(Random random, _Pair pair, _Focus focus) {
   );
 }
 
-RuleId _pickRuleId(RuleRepository repository, int at) {
-  final List<Rule> listed = repository.listRules();
-  if (at >= listed.length) {
-    return _missingRuleId;
-  }
-  return listed[at].id;
-}
-
 Future<Object?> _applyEdit(RuleRepository repository, _EditStep step) {
-  final RuleId ruleId = _pickRuleId(repository, step.at);
+  final RuleId ruleId = pickListedRuleId(repository, step.at);
   return switch (step.edit) {
     _RuleEdit.createRule => repository.createRule(step.draft),
     _RuleEdit.updateRule => repository.updateRule(ruleId, step.draft),
@@ -156,15 +139,13 @@ Future<void> _applyStep(_Pair pair, _Step step) async {
     case _SwitchStep():
       await pair.workspaces.switchWorkspace(step.target);
     case _EditStep():
-      final bool isFakeRefused = await isRefused(
-        () => _applyEdit(pair.fake, step),
-        isRefusal: _isRuleRefusal,
+      await expectBothRefuseAlike<RuleRepository>(
+        apply: (RuleRepository target) => _applyEdit(target, step),
+        fake: pair.fake,
+        nodeBacked: pair.nodeBacked,
+        isRefusal: refusesAsInvalidOrMissing,
+        reason: '${step.edit}',
       );
-      final bool isNodeRefused = await isRefused(
-        () => _applyEdit(pair.nodeBacked, step),
-        isRefusal: _isRuleRefusal,
-      );
-      expect(isFakeRefused, isNodeRefused, reason: '${step.edit}');
   }
 }
 
@@ -178,43 +159,43 @@ void _expectSameFoundRules(_Pair pair) {
   }
 }
 
-Future<void> _expectAgreementUnderFocus({
-  required _Focus focus,
-  required int seed,
-}) async {
-  final Random random = seededRandom(seed);
-
-  for (int i = 0; i < _sequenceIterations; i += 1) {
-    final _Pair pair = await _buildPair(random);
-    expect(
-      describeRuleListing(pair.fake),
-      orderedEquals(describeRuleListing(pair.nodeBacked)),
-    );
-    final int stepCount = 1 + random.nextInt(_longestSequence);
-
-    for (int step = 0; step < stepCount; step += 1) {
-      await _applyStep(pair, _planStep(random, pair, focus));
-
-      await pair.nodeBacked.load();
-      expect(
-        describeRuleListing(pair.fake),
-        orderedEquals(describeRuleListing(pair.nodeBacked)),
-      );
-      _expectSameFoundRules(pair);
-    }
-    pair.nodeBacked.dispose();
-    pair.fake.dispose();
-  }
+Future<_Pair> _buildAgreeingPair(Random random) async {
+  final _Pair pair = await _buildPair(random);
+  expect(
+    describeRuleListing(pair.fake),
+    orderedEquals(describeRuleListing(pair.nodeBacked)),
+  );
+  return pair;
 }
 
+Future<void> _runFocusedStep(Random random, _Pair pair, _Focus focus) async {
+  await _applyStep(pair, _planStep(random, pair, focus));
+
+  await pair.nodeBacked.load();
+  expect(
+    describeRuleListing(pair.fake),
+    orderedEquals(describeRuleListing(pair.nodeBacked)),
+  );
+  _expectSameFoundRules(pair);
+}
+
+const TwinSequences<_Pair> _sequences = TwinSequences<_Pair>(
+  sequenceCount: _sequenceIterations,
+  longestSequence: _longestSequence,
+  buildPair: _buildAgreeingPair,
+);
+
 void main() {
-  for (final _Focus focus in _Focus.values) {
-    test('${_typePrefix}_${focus.methodName}_property_agrees_with_the_node_'
-        'across_workspaces', () async {
-      await _expectAgreementUnderFocus(
-        focus: focus,
-        seed: 76101 + focus.index,
-      );
-    });
-  }
+  testEachFocusAgreesAcrossWorkspaces<
+    FakeRuleRepository,
+    NodeBackedRuleRepository,
+    _Focus
+  >(
+    typePrefix: _typePrefix,
+    focuses: _Focus.values,
+    firstSeed: 76101,
+    methodNameOf: (_Focus focus) => focus.methodName,
+    sequences: _sequences,
+    runStep: _runFocusedStep,
+  );
 }

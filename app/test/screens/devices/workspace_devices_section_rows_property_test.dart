@@ -20,13 +20,12 @@ import 'package:agent_orchestration/widgets/slots_indicator.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
+import 'support/random_devices_checks.dart';
 import 'support/random_devices_page.dart';
 
 const String _noSlotsText = '—';
 const String _noneFreeText = 'None free';
 const String _unknownSlotsText = 'Unknown';
-
-typedef _MemberRowCheck = void Function(_MemberRow memberRow);
 
 final class _MemberRow {
   const _MemberRow({
@@ -63,35 +62,27 @@ Runner? _findRunnerByModel(AppDependencies dependencies, DeviceId deviceId) {
   return null;
 }
 
+_MemberRow _buildMemberRow(AppDependencies dependencies, Device device) {
+  return _MemberRow(
+    device: device,
+    runner: _findRunnerByModel(dependencies, device.id),
+    row: findSectionRow(workspaceSectionTitle, device.id),
+    dependencies: dependencies,
+  );
+}
+
 Future<void> _checkEveryMemberRow(
   WidgetTester tester, {
   required int seed,
-  required _MemberRowCheck check,
+  required ShownRowCheck<_MemberRow> check,
 }) async {
-  final Random random = seededRandom(seed);
-
-  for (int i = 0; i < widgetPropertyIterations; i += 1) {
-    final AppDependencies dependencies = buildRandomDevicesDependencies(
-      random,
-    );
-    await pumpCompactDevicesPage(
-      tester,
-      random: random,
-      dependencies: dependencies,
-    );
-    expect(tester.takeException(), isNull);
-
-    for (final Device device in listLiveMembers(dependencies)) {
-      check(
-        _MemberRow(
-          device: device,
-          runner: _findRunnerByModel(dependencies, device.id),
-          row: findSectionRow(workspaceSectionTitle, device.id),
-          dependencies: dependencies,
-        ),
-      );
-    }
-  }
+  await checkEveryShownRow<_MemberRow>(
+    tester,
+    seed: seed,
+    listShown: listLiveMembers,
+    buildRow: _buildMemberRow,
+    check: check,
+  );
 }
 
 void _expectDeviceLine(_MemberRow memberRow) {

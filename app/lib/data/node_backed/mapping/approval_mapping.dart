@@ -5,27 +5,8 @@ import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/diff_line.dart';
 
-ApprovalDecision mapApprovalDecisionFromNode(node.ApprovalDecision decision) {
-  return switch (decision) {
-    node.ApprovalDecision.approved => ApprovalDecision.approved,
-    node.ApprovalDecision.denied => ApprovalDecision.denied,
-  };
-}
-
-node.ApprovalDecision mapApprovalDecisionToNode(ApprovalDecision decision) {
-  return switch (decision) {
-    ApprovalDecision.approved => node.ApprovalDecision.approved,
-    ApprovalDecision.denied => node.ApprovalDecision.denied,
-  };
-}
-
 DiffLine _mapDiffLineFromNode(node.DiffLine line) {
-  final DiffLineChange change = switch (line.change) {
-    node.DiffLineChange.unchanged => DiffLineChange.unchanged,
-    node.DiffLineChange.added => DiffLineChange.added,
-    node.DiffLineChange.removed => DiffLineChange.removed,
-  };
-  return DiffLine(change: change, text: line.text);
+  return DiffLine(change: line.change, text: line.text);
 }
 
 SkillChangePreview? _mapSkillChangePreviewFromNode(
@@ -66,7 +47,6 @@ ApprovalAction mapApprovalActionFromNode(
       command: action.command,
     ),
     node.ImproveSkill() => ImproveSkillAction(
-      skillId: action.skillId,
       summary: action.summary,
       preview: _mapSkillChangePreviewFromNode(skillChange),
     ),
@@ -75,9 +55,7 @@ ApprovalAction mapApprovalActionFromNode(
 
 SignedDecision mapSignedDecisionFromNode(node.SignedDecision decision) {
   return SignedDecision(
-    decision: mapApprovalDecisionFromNode(decision.decision),
-    decidedBy: decision.decidedBy,
-    decidedAt: decision.decidedAt,
+    decision: decision.decision,
     signature: decision.signature,
   );
 }

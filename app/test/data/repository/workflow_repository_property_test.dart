@@ -11,6 +11,7 @@ import 'support/contract_step_failures.dart';
 import 'support/workflow_contract_checks.dart';
 import 'support/workflow_contract_rigs.dart';
 import 'support/workflow_contract_steps.dart';
+import 'support/workflow_key_picks.dart';
 
 const String _typePrefix = 'test_workflow_repository';
 
@@ -87,11 +88,10 @@ Future<void> _expectDeletedNotFound(
   Random random,
   WorkflowContractWorld world,
 ) async {
-  final List<String> keys = listWorkflowKeys(world);
-  if (keys.isEmpty) {
+  final String? key = pickListedWorkflowKey(random, world);
+  if (key == null) {
     return;
   }
-  final String key = pickOne(random, keys);
   final List<WorkflowOutcome> outcomes = await performAndExpectAgreement(
     random,
     world,
@@ -106,44 +106,37 @@ Future<void> _expectRenamingSignedRecordsAChange(
   Random random,
   WorkflowContractWorld world,
 ) async {
-  final List<String> keys = listUndraftedKeys(world);
-  if (keys.isEmpty) {
+  final WorkflowEditTarget? target = pickEditTarget(random, world);
+  if (target == null) {
     return;
   }
-  final String key = pickOne(random, keys);
-  final Workflow before = findFirstListedWorkflow(world, key)!;
-  final bool wasPending = hasFirstPendingChange(world, key);
 
   final List<WorkflowOutcome> outcomes = await saveRenamedOnEveryRepository(
     world,
-    key: key,
-    name: '${before.name}-renamed',
+    key: target.key,
+    name: '${target.before.name}-renamed',
   );
 
   expectWorkflowOutcomesAgree(outcomes);
   expectWorkflowStateAgrees(world);
-  final bool isSigned = before.signature != null;
-  expect(hasFirstPendingChange(world, key), isSigned || wasPending);
+  expectPendingChangeAfterEdit(world, target);
 }
 
 Future<void> _expectSigningClearsTheChange(
   Random random,
   WorkflowContractWorld world,
 ) async {
-  final List<String> keys = listWorkflowKeys(world);
-  if (keys.isEmpty) {
+  final String? key = pickListedWorkflowKey(random, world);
+  if (key == null) {
     return;
   }
-  final String key = pickOne(random, keys);
 
   final List<WorkflowOutcome> outcomes = await signOnEveryRepository(
     world,
     key,
   );
 
-  expectWorkflowOutcomesAgree(outcomes);
-  expectWorkflowStateAgrees(world);
-  expect(isWorkflowStepRefused(outcomes), isFalse);
+  expectAcceptedEverywhere(world, outcomes);
   expect(hasFirstPendingChange(world, key), isFalse);
 }
 

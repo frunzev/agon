@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
@@ -10,7 +11,9 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
 import '../../support/sample_scopes.dart';
+import 'support/rule_change_checks.dart';
 import 'support/rule_inputs.dart';
+import 'support/seeded_rule_picks.dart';
 
 const String _typePrefix = 'test_fake_rule_repository';
 const int _largestCreatedCount = 4;
@@ -87,8 +90,7 @@ void main() {
         throwsPeopleFacingRefusal,
       );
 
-      expect(counted.repository.listRules(), orderedEquals(seeded));
-      expect(counted.notifications.count, 0);
+      expectRulesUntouched(counted);
     }
   });
 
@@ -96,27 +98,20 @@ void main() {
       'time', () async {
     final Random random = seededRandom(66204);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Rule> seeded = randomSeededRules(random);
-      if (seeded.isEmpty) {
-        continue;
-      }
-      final CountedRules counted = buildCountedRules(random, seeded);
-      final Rule picked = pickOne(random, seeded);
+    for (final SeededRulePick pick in generateSeededRulePicks(random)) {
+      final FakeRuleRepository repository = pick.counted.repository;
+      final Rule picked = pick.rule;
       final RuleDraft draft = randomRuleDraft(random);
 
-      final Rule updated = await counted.repository.updateRule(
-        picked.id,
-        draft,
-      );
+      final Rule updated = await repository.updateRule(picked.id, draft);
 
       expect(updated.id, picked.id);
       expect(updated.enabled, picked.enabled);
       expect(updated.addedAt, picked.addedAt);
       expect(updated.details, draft.details);
       expect(describeScope(updated.scope), describeScope(draft.scope));
-      expect(listRuleIds(counted.repository), <RuleId>[
-        for (final Rule rule in seeded) rule.id,
+      expect(listRuleIds(repository), <RuleId>[
+        for (final Rule rule in pick.counted.seeded) rule.id,
       ]);
     }
   });
@@ -145,8 +140,7 @@ void main() {
         throwsA(isBlank ? isA<PeopleFacingRefusal>() : isA<RecordNotFound>()),
       );
 
-      expect(counted.repository.listRules(), orderedEquals(seeded));
-      expect(counted.notifications.count, 0);
+      expectRulesUntouched(counted);
     }
   });
 
@@ -154,21 +148,16 @@ void main() {
       'idempotent', () async {
     final Random random = seededRandom(66206);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Rule> seeded = randomSeededRules(random);
-      if (seeded.isEmpty) {
-        continue;
-      }
-      final CountedRules counted = buildCountedRules(random, seeded);
-      final RuleId picked = pickOne(random, seeded).id;
+    for (final SeededRulePick pick in generateSeededRulePicks(random)) {
+      final FakeRuleRepository repository = pick.counted.repository;
       final RuleDraft draft = randomRuleDraft(random);
 
-      final Rule once = await counted.repository.updateRule(picked, draft);
-      final Rule twice = await counted.repository.updateRule(picked, draft);
+      final Rule once = await repository.updateRule(pick.rule.id, draft);
+      final Rule twice = await repository.updateRule(pick.rule.id, draft);
 
       expect(describeRuleContent(twice), describeRuleContent(once));
       expect(twice.addedAt, once.addedAt);
-      expect(counted.repository.listRules().length, seeded.length);
+      expect(repository.listRules().length, pick.counted.seeded.length);
     }
   });
 }

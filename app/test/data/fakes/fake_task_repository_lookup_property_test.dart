@@ -6,10 +6,11 @@ import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/task_inputs.dart';
+import 'support/task_rig_picks.dart';
+import 'support/task_rigs.dart';
 
 void main() {
   test('test_find_task_property_finds_every_task_and_job', () {
@@ -45,13 +46,9 @@ void main() {
   test('test_find_task_property_shows_the_latest_update', () async {
     final Random random = seededRandom(66812);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskSeed seed = randomTaskSeed(random);
-      if (seed.tasks.isEmpty) {
-        continue;
-      }
-      final FakeTaskRepository repository = buildSeededTaskRepository(seed);
-      final Task edited = pickOne(random, seed.tasks);
+    for (final SeededTaskPick pick in pickSeededTasks(random)) {
+      final FakeTaskRepository repository = pick.repository;
+      final Task edited = pick.task;
 
       final Task updated = await repository.updateTask(
         edited.id,
@@ -149,10 +146,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final TaskSeed seed = randomTaskSeed(random);
       final FakeTaskRepository repository = buildSeededTaskRepository(seed);
-      final List<Task> idle = <Task>[
-        for (final Task task in seed.tasks)
-          if (!repository.listRuns(task.id).any(isRunActive)) task,
-      ];
+      final List<Task> idle = listIdleTasks(repository);
       if (idle.isEmpty) {
         continue;
       }

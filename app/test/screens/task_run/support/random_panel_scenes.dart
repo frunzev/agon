@@ -11,8 +11,11 @@ import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/task_run/run_conversation_panel.dart';
 
 import '../../../support/random_inputs.dart';
+import '../../../support/run_copies.dart';
 import 'random_step_conversations.dart';
 import 'timed_run_steps.dart';
+
+export '../../../support/run_copies.dart' show placeStepOnRunner;
 
 const String unassignedRunnerName = 'Agent';
 const DeviceId unknownRunnerDevice = DeviceId('device-nobody-paired');
@@ -23,40 +26,14 @@ Future<ActionOutcome> acceptSentMessage(String text) async {
   return ActionOutcome.done;
 }
 
-RunStep placeStepOnRunner(RunStep step, DeviceId? runner) {
-  return RunStep(
-    name: step.name,
-    agentId: step.agentId,
-    runner: runner,
-    status: step.status,
-    startedAt: step.startedAt,
-    finishedAt: step.finishedAt,
-    result: step.result,
-    outcome: step.outcome,
-    loopSource: step.loopSource,
-    earlierRounds: step.earlierRounds,
-  );
-}
-
 Run replaceRunSteps(Run run, List<RunStep> steps, RunStatus status) {
-  return Run(
+  return copyRunWith(
+    run,
     id: run.id,
     taskId: run.taskId,
     number: run.number,
     status: status,
     steps: steps,
-    log: run.log,
-    chat: run.chat,
-    failure: run.failure,
-    link: run.link,
-    linkLostAt: run.linkLostAt,
-    agentSession: run.agentSession,
-    worktreeBranch: run.worktreeBranch,
-    startedBy: run.startedBy,
-    startedAt: run.startedAt,
-    finishedAt: run.finishedAt,
-    loopRounds: run.loopRounds,
-    notes: run.notes,
   );
 }
 

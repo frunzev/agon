@@ -22,6 +22,7 @@ import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_dialog.dart';
 
 import '../support/app_harness.dart';
+import '../support/approval_decision_taps.dart';
 import '../support/arriving_approval_repository.dart';
 import '../support/person_step_dependencies.dart';
 import '../support/random_inputs.dart';
@@ -29,11 +30,6 @@ import '../support/recording_native_windows.dart';
 import '../support/run_window_harness.dart';
 
 const TaskRunRoute _releaseRunRoute = TaskRunRoute(GalleryRunIds.release42);
-const Map<ApprovalDecision, String> _decisionButtons =
-    <ApprovalDecision, String>{
-      ApprovalDecision.approved: 'Approve',
-      ApprovalDecision.denied: 'Deny',
-    };
 
 Future<AppNavigation> _pumpReleaseWindow(
   WidgetTester tester,
@@ -113,13 +109,9 @@ void main() {
       await _pumpReleaseWindow(tester, dependencies);
       expect(find.byType(AppDialog), findsOneWidget);
 
-      await tester.tap(find.text(_decisionButtons[decision]!));
-      await pumpFrames(tester);
+      await tapApprovalDecision(tester, decision);
 
-      final ApprovalRequest request = dependencies.approvalRepository
-          .findApproval(GalleryApprovalIds.pushRelease);
-      expect(request.decision?.decision, decision);
-      expect(find.byType(AppDialog), findsNothing);
+      expectReleasePushDecided(dependencies, decision);
     }
   });
 
@@ -150,8 +142,7 @@ void main() {
       approvals.raiseApproval(_askToPush(GalleryRunIds.release42, i));
       await pumpFrames(tester);
       expect(find.byType(AppDialog), findsOneWidget);
-      await tester.tap(find.text(_decisionButtons[decision]!));
-      await pumpFrames(tester);
+      await tapApprovalDecision(tester, decision);
 
       final ApprovalRequest decided = approvals.listApprovals().last;
       expect(decided.decision?.decision, decision);

@@ -9,6 +9,7 @@ import 'package:agent_orchestration/screens/workflow_builder.dart';
 import '../../support/hovered_cursor.dart';
 import '../../support/random_inputs.dart';
 import 'support/editable_diagram_scene.dart';
+import 'support/opened_diagram_targets.dart';
 import 'support/random_diagram_layouts.dart';
 
 Offset _findPortOf(Random random, WorkflowAgent agent) {
@@ -71,24 +72,53 @@ Offset? _findLonelyDrawnLoopLabel(WidgetTester tester, Workflow workflow) {
   return isNearSavedDrawing(workflow, centre) ? null : global;
 }
 
+Future<TestGesture?> _openAndPressMouseOnStep(
+  WidgetTester tester,
+  Random random,
+) async {
+  final DiagramAtAgent? target = await openDiagramAtReachableStep(
+    tester,
+    random,
+  );
+  if (target == null) {
+    return null;
+  }
+  final Offset stepPoint = target.agent.global;
+  final TestGesture mouse = await hoverMouseAt(tester, stepPoint);
+  await mouse.down(stepPoint);
+  return mouse;
+}
+
+typedef _DrawnLoopLabel = ({OpenDiagram open, Offset label});
+
+Future<_DrawnLoopLabel?> _openAtLonelyDrawnLoopLabel(
+  WidgetTester tester,
+  Random random,
+) async {
+  final OpenDiagram? open = await _openWithDrawnLoop(tester, random);
+  if (open == null) {
+    return null;
+  }
+  final Offset? label = _findLonelyDrawnLoopLabel(tester, open.workflow);
+  if (label == null) {
+    return null;
+  }
+  return (open: open, label: label);
+}
+
 void main() {
   testWidgets('test_choose_shown_cursor_property_moving_a_step_grabs', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(1191501);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final OpenDiagram open = await openLaidOutDiagram(tester, random);
-      final ReachableAgent? grabbed = pickReachableAgent(
+      final TestGesture? mouse = await _openAndPressMouseOnStep(
         tester,
-        random: random,
-        workflow: open.workflow,
-        findPoint: findNodeCentre,
+        random,
       );
-      if (grabbed == null) {
+      if (mouse == null) {
         continue;
       }
-      final TestGesture mouse = await hoverMouseAt(tester, grabbed.global);
-      await mouse.down(grabbed.global);
       await mouse.moveBy(Offset(40 + random.nextDouble() * 40, 30));
       await tester.pump();
 
@@ -103,18 +133,13 @@ void main() {
       'drop', (WidgetTester tester) async {
     final Random random = seededRandom(1191502);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final OpenDiagram open = await openLaidOutDiagram(tester, random);
-      final ReachableAgent? grabbed = pickReachableAgent(
+      final TestGesture? mouse = await _openAndPressMouseOnStep(
         tester,
-        random: random,
-        workflow: open.workflow,
-        findPoint: findNodeCentre,
+        random,
       );
-      if (grabbed == null) {
+      if (mouse == null) {
         continue;
       }
-      final TestGesture mouse = await hoverMouseAt(tester, grabbed.global);
-      await mouse.down(grabbed.global);
       await mouse.moveBy(const Offset(50, 40));
       await tester.pump();
       await mouse.up();
@@ -131,17 +156,18 @@ void main() {
   ) async {
     final Random random = seededRandom(1191503);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final OpenDiagram open = await openLaidOutDiagram(tester, random);
-      final Offset? empty = pickEmptyGlobalPoint(
+      final DiagramAtEmptyPoint? target = await openDiagramAtEmptyPoint(
         tester,
         random,
-        open.workflow,
       );
-      if (empty == null) {
+      if (target == null) {
         continue;
       }
 
-      expect(await readCursorOver(tester, empty), SystemMouseCursors.basic);
+      expect(
+        await readCursorOver(tester, target.empty),
+        SystemMouseCursors.basic,
+      );
     }
   });
 
@@ -150,11 +176,9 @@ void main() {
   ) async {
     final Random random = seededRandom(1191504);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final OpenDiagram open = await openLaidOutDiagram(tester, random);
-      final ReachableAgent? port = pickReachableAgent(
+      final DiagramAtAgent? port = await openDiagramAtReachableAgent(
         tester,
-        random: random,
-        workflow: open.workflow,
+        random,
         findPoint: (WorkflowAgent agent) => _findPortOf(random, agent),
       );
       if (port == null) {
@@ -162,7 +186,7 @@ void main() {
       }
 
       expect(
-        await readCursorOver(tester, port.global),
+        await readCursorOver(tester, port.agent.global),
         SystemMouseCursors.click,
       );
     }
@@ -173,19 +197,16 @@ void main() {
   ) async {
     final Random random = seededRandom(1191505);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final OpenDiagram open = await openLaidOutDiagram(tester, random);
-      final ReachableAgent? body = pickReachableAgent(
+      final DiagramAtAgent? body = await openDiagramAtReachableStep(
         tester,
-        random: random,
-        workflow: open.workflow,
-        findPoint: findNodeCentre,
+        random,
       );
       if (body == null) {
         continue;
       }
 
       expect(
-        await readCursorOver(tester, body.global),
+        await readCursorOver(tester, body.agent.global),
         SystemMouseCursors.grab,
       );
     }
@@ -195,27 +216,22 @@ void main() {
       'basic', (WidgetTester tester) async {
     final Random random = seededRandom(1191506);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final OpenDiagram open = await openLaidOutDiagram(tester, random);
-      final ReachableAgent? body = pickReachableAgent(
-        tester,
-        random: random,
-        workflow: open.workflow,
-        findPoint: findNodeCentre,
-      );
-      final Offset? empty = pickEmptyGlobalPoint(
-        tester,
-        random,
-        open.workflow,
-      );
-      if (body == null || empty == null) {
+      final DiagramAtAgentAndEmptyPoint? target =
+          await openDiagramAtAgentAndEmptyPoint(
+            tester,
+            random,
+            findPoint: findNodeCentre,
+          );
+      if (target == null) {
         continue;
       }
-      final TestGesture mouse = await hoverMouseAt(tester, body.global);
+      final Offset body = target.agent.global;
+      final TestGesture mouse = await hoverMouseAt(tester, body);
 
-      await mouse.moveTo(empty);
+      await mouse.moveTo(target.empty);
       await tester.pump();
       expect(readMouseCursor(), SystemMouseCursors.basic);
-      await mouse.moveTo(body.global);
+      await mouse.moveTo(body);
       await tester.pump();
       expect(readMouseCursor(), SystemMouseCursors.grab);
       await mouse.removePointer();
@@ -243,16 +259,18 @@ void main() {
       'clickable', (WidgetTester tester) async {
     final Random random = seededRandom(1191508);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final OpenDiagram? open = await _openWithDrawnLoop(tester, random);
-      if (open == null) {
-        continue;
-      }
-      final Offset? label = _findLonelyDrawnLoopLabel(tester, open.workflow);
-      if (label == null) {
+      final _DrawnLoopLabel? drawn = await _openAtLonelyDrawnLoopLabel(
+        tester,
+        random,
+      );
+      if (drawn == null) {
         continue;
       }
 
-      expect(await readCursorOver(tester, label), SystemMouseCursors.basic);
+      expect(
+        await readCursorOver(tester, drawn.label),
+        SystemMouseCursors.basic,
+      );
     }
   });
 
@@ -260,20 +278,19 @@ void main() {
       'clears', (WidgetTester tester) async {
     final Random random = seededRandom(1191509);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final OpenDiagram? open = await _openWithDrawnLoop(tester, random);
-      if (open == null) {
-        continue;
-      }
-      final Offset? label = _findLonelyDrawnLoopLabel(tester, open.workflow);
-      if (label == null) {
+      final _DrawnLoopLabel? drawn = await _openAtLonelyDrawnLoopLabel(
+        tester,
+        random,
+      );
+      if (drawn == null) {
         continue;
       }
 
-      await tester.tapAt(label);
+      await tester.tapAt(drawn.label);
       await tester.pump();
 
-      expect(open.scene.selectedConnections, isEmpty);
-      expect(open.scene.clearCount, 1);
+      expect(drawn.open.scene.selectedConnections, isEmpty);
+      expect(drawn.open.scene.clearCount, 1);
     }
   });
 }

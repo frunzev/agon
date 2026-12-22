@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/task.dart';
@@ -11,14 +10,12 @@ import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/screens/projects.dart';
-import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 
 import '../../support/app_harness.dart';
-import '../../support/list_harness.dart';
 import '../../support/random_inputs.dart';
 import '../support/random_page_windows.dart';
 import 'projects_page_inputs.dart';
@@ -37,20 +34,15 @@ bool _isCompact(ProjectsPage page) {
 Future<ProjectsPage> _openWithGalleryProjects(
   WidgetTester tester,
   Random random,
-) async {
-  final AppDependencies dependencies = buildDependenciesWithProjects(<Project>[
-    ...galleryProjects,
-    ...randomWorkspaceProjects(random),
-  ]);
-  final Size window = randomPageWindowSize(random);
-  await tester.pumpWidget(const SizedBox.shrink());
-  final AppNavigation navigation = await pumpApp(
+) {
+  return openProjectsPageListing(
     tester,
-    size: window,
-    route: projectsSectionRoute,
-    dependencies: dependencies,
+    random,
+    projects: <Project>[
+      ...galleryProjects,
+      ...randomWorkspaceProjects(random),
+    ],
   );
-  return (dependencies: dependencies, navigation: navigation, window: window);
 }
 
 int _countProjectTasks(ProjectsPage page, Project project) {

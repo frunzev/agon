@@ -3,6 +3,7 @@ use std::fs;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
+use crate::node_leftover_properties::failed_hosting_status::read_status_after_failure;
 use crate::node_leftover_properties::hosting_problem_steps::{
     HostingFailure, damaged_record_strategy, forget_device_on,
     hosting_failure_strategy, prepare_hosted_data, read_status_on,
@@ -55,9 +56,8 @@ proptest! {
         damaged_bytes in damaged_record_strategy(),
     ) {
         let failure = HostingFailure::DamagedRecord(damaged_bytes);
-        let failed = start_after_failure(&failure).map_err(fail)?;
 
-        let status = read_status_on(&failed.runtime).map_err(fail)?;
+        let status = read_status_after_failure(&failure)?.status;
 
         let problem = read_hosting_problem(&status);
         let problem_text = problem.as_str().unwrap_or_default();

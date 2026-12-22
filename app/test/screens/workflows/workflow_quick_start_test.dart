@@ -32,24 +32,13 @@ Workflow _pickWorkflow(Random random) {
   return pickOne(random, startable);
 }
 
-Workflow _renameWorkflow(Workflow workflow, String name) {
-  return Workflow(
-    id: workflow.id,
-    name: name,
-    availability: workflow.availability,
-    agents: workflow.agents,
-    connections: workflow.connections,
-    signature: workflow.signature,
-  );
-}
-
 void main() {
   test('test_build_quick_start_task_property_title_names_the_workflow', () {
     final Random random = seededRandom(7601);
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final String name = 'flow-${random.nextInt(1000)}';
-      final Workflow workflow = _renameWorkflow(_pickWorkflow(random), name);
+      final Workflow workflow = _pickWorkflow(random).withName(name);
 
       final TaskDraft draft = buildQuickStartTask(
         workflow: workflow,

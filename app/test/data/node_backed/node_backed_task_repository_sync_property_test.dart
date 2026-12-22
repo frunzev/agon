@@ -20,6 +20,68 @@ Set<String> _listedIds(List<Task> tasks) {
   return <String>{for (final Task task in tasks) task.id.value};
 }
 
+typedef _PickedRunCheck = Future<void> Function(
+  Random random,
+  TaskRepositoryRig rig,
+  Run run,
+);
+
+Future<void> _checkEachRigWithRuns({
+  required int seed,
+  required _PickedRunCheck check,
+}) async {
+  final Random random = seededRandom(seed);
+  for (int i = 0; i < _rigIterations; i += 1) {
+    final TaskRepositoryRig rig = await openSeededTaskRepositoryRig(random);
+    final List<Run> runs = listEveryListedRun(rig.tasks);
+    if (runs.isEmpty) {
+      closeTaskRepositoryRig(rig);
+      continue;
+    }
+    final Run run = pickOne(random, runs);
+    await check(random, rig, run);
+    closeTaskRepositoryRig(rig);
+  }
+}
+
+Future<void> _checkRunChangeUpdatesTheRunAndItsTask(
+  Random random,
+  TaskRepositoryRig rig,
+  Run run,
+) async {
+  rig.node.changeRunFromElsewhere(random, run.id.value);
+
+  await rig.tasks.applyChange(node.RunChanged(runId: run.id));
+
+  final WireRecord wireRun = rig.node.runs[run.id.value]!;
+  final Run refreshed = rig.tasks.findRun(run.id);
+  expect(refreshed.chat.length, (wireRun['chat']! as List<Object?>).length);
+  expect(
+    rig.tasks.findTask(run.taskId).status,
+    findSimulatedTaskStatus(rig.node, run.taskId.value),
+  );
+}
+
+Future<void> _checkRefreshRunReturnsTheNodeRunAndNotifiesOnce(
+  Random random,
+  TaskRepositoryRig rig,
+  Run run,
+) async {
+  final RunId runId = run.id;
+  rig.node.changeRunFromElsewhere(random, runId.value);
+  int notifications = 0;
+  rig.tasks.addListener(() => notifications += 1);
+
+  final Run refreshed = await rig.tasks.refreshRun(runId);
+
+  final WireRecord wireRun = rig.node.runs[runId.value]!;
+  expect(refreshed.id, runId);
+  expect(refreshed.number, wireRun['number']);
+  expect(refreshed.chat.length, (wireRun['chat']! as List<Object?>).length);
+  expect(rig.tasks.findRun(runId), same(refreshed));
+  expect(notifications, 1);
+}
+
 void main() {
   test('test_node_backed_task_repository_load_property_reloading_changes_'
       'nothing', () async {
@@ -37,61 +99,18 @@ void main() {
 
   test('test_node_backed_task_repository_apply_change_property_run_change_'
       'updates_the_run_and_its_task', () async {
-    final Random random = seededRandom(51802);
-    for (int i = 0; i < _rigIterations; i += 1) {
-      final TaskRepositoryRig rig = await openSeededTaskRepositoryRig(random);
-      final List<Run> runs = listEveryListedRun(rig.tasks);
-      if (runs.isEmpty) {
-        closeTaskRepositoryRig(rig);
-        continue;
-      }
-      final Run run = pickOne(random, runs);
-      rig.node.changeRunFromElsewhere(random, run.id.value);
-
-      await rig.tasks.applyChange(node.RunChanged(runId: run.id));
-
-      final WireRecord wireRun = rig.node.runs[run.id.value]!;
-      final Run refreshed = rig.tasks.findRun(run.id);
-      expect(
-        refreshed.chat.length,
-        (wireRun['chat']! as List<Object?>).length,
-      );
-      expect(
-        rig.tasks.findTask(run.taskId).status,
-        findSimulatedTaskStatus(rig.node, run.taskId.value),
-      );
-      closeTaskRepositoryRig(rig);
-    }
+    await _checkEachRigWithRuns(
+      seed: 51802,
+      check: _checkRunChangeUpdatesTheRunAndItsTask,
+    );
   });
 
   test('test_node_backed_task_repository_refresh_run_property_returns_the_'
       'node_run_and_notifies_once', () async {
-    final Random random = seededRandom(51803);
-    for (int i = 0; i < _rigIterations; i += 1) {
-      final TaskRepositoryRig rig = await openSeededTaskRepositoryRig(random);
-      final List<Run> runs = listEveryListedRun(rig.tasks);
-      if (runs.isEmpty) {
-        closeTaskRepositoryRig(rig);
-        continue;
-      }
-      final RunId runId = pickOne(random, runs).id;
-      rig.node.changeRunFromElsewhere(random, runId.value);
-      int notifications = 0;
-      rig.tasks.addListener(() => notifications += 1);
-
-      final Run refreshed = await rig.tasks.refreshRun(runId);
-
-      final WireRecord wireRun = rig.node.runs[runId.value]!;
-      expect(refreshed.id, runId);
-      expect(refreshed.number, wireRun['number']);
-      expect(
-        refreshed.chat.length,
-        (wireRun['chat']! as List<Object?>).length,
-      );
-      expect(rig.tasks.findRun(runId), same(refreshed));
-      expect(notifications, 1);
-      closeTaskRepositoryRig(rig);
-    }
+    await _checkEachRigWithRuns(
+      seed: 51803,
+      check: _checkRefreshRunReturnsTheNodeRunAndNotifiesOnce,
+    );
   });
 
   test('test_node_backed_task_repository_refresh_run_property_unknown_run_'

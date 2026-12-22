@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/models/workflow.dart';
@@ -13,19 +12,7 @@ import '../../support/builder_harness.dart';
 import '../../support/random_inputs.dart';
 import '../support/refused_action_properties.dart';
 import 'support/held_builder_page.dart';
-
-const String _plannerName = 'plan';
-
-Future<HeldBuilderPage> _openOnPlanner(
-  WidgetTester tester,
-  Random random,
-) async {
-  final HeldBuilderPage page = HeldBuilderPage(workflowId: pipelineId);
-  await tester.pumpWidget(const SizedBox.shrink());
-  await page.open(tester, size: randomActionWindowSize(random));
-  await selectDiagramNode(tester, _plannerName);
-  return page;
-}
+import 'support/opened_held_pipeline_pages.dart';
 
 String _randomTask(Random random) => 'task ${random.nextInt(99999)}';
 
@@ -41,18 +28,28 @@ Future<String> _typeTaskThenLeave(
   return typed;
 }
 
+typedef _SavedAfterLeaving = ({HeldBuilderPage page, String typed});
+
+Future<_SavedAfterLeaving> _saveTypedTaskAfterLeaving(
+  WidgetTester tester,
+  Random random,
+) async {
+  final HeldBuilderPage page = await openHeldPipelineOnPlanner(tester, random);
+  final String typed = await _typeTaskThenLeave(tester, random, page);
+  await page.releaseEveryReply(tester);
+  return (page: page, typed: typed);
+}
+
 void main() {
   testWidgets('test_workflow_builder_screen_dispose_property_leaving_mid_'
       'save_still_saves', (WidgetTester tester) async {
     final Random random = seededRandom(1192401);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final HeldBuilderPage page = await _openOnPlanner(tester, random);
-
-      final String typed = await _typeTaskThenLeave(tester, random, page);
-      await page.releaseEveryReply(tester);
+      final (:HeldBuilderPage page, :String typed) =
+          await _saveTypedTaskAfterLeaving(tester, random);
 
       expect(find.byType(WorkflowBuilderScreen), findsNothing);
-      expect(page.readSavedAgentNamed(_plannerName).task, typed);
+      expect(page.readSavedAgentNamed(pipelinePlannerName).task, typed);
       expect(tester.takeException(), isNull);
     }
   });
@@ -61,8 +58,13 @@ void main() {
       'is_quiet', (WidgetTester tester) async {
     final Random random = seededRandom(1192402);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final HeldBuilderPage page = await _openOnPlanner(tester, random);
-      final String savedTask = page.readSavedAgentNamed(_plannerName).task;
+      final HeldBuilderPage page = await openHeldPipelineOnPlanner(
+        tester,
+        random,
+      );
+      final String savedTask = page
+          .readSavedAgentNamed(pipelinePlannerName)
+          .task;
       await _typeTaskThenLeave(tester, random, page);
 
       page.held.refuseNextReply(PeopleFacingRefusal('Refused $i'));
@@ -72,7 +74,7 @@ void main() {
       }
 
       expect(tester.takeException(), isNull);
-      expect(page.readSavedAgentNamed(_plannerName).task, savedTask);
+      expect(page.readSavedAgentNamed(pipelinePlannerName).task, savedTask);
     }
   });
 
@@ -80,9 +82,8 @@ void main() {
       'shows_the_saved_edit', (WidgetTester tester) async {
     final Random random = seededRandom(1192403);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final HeldBuilderPage page = await _openOnPlanner(tester, random);
-      final String typed = await _typeTaskThenLeave(tester, random, page);
-      await page.releaseEveryReply(tester);
+      final (:HeldBuilderPage page, :String typed) =
+          await _saveTypedTaskAfterLeaving(tester, random);
 
       page.navigation.openRoute(
         const WorkflowBuilderRoute(
@@ -91,7 +92,7 @@ void main() {
         ),
       );
       await pumpFrames(tester);
-      await selectDiagramNode(tester, _plannerName);
+      await selectDiagramNode(tester, pipelinePlannerName);
 
       expect(readFieldInputText(tester, taskFieldLabel), typed);
     }
@@ -102,9 +103,7 @@ void main() {
   ) async {
     final Random random = seededRandom(1192404);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final HeldBuilderPage page = HeldBuilderPage(workflowId: pipelineId);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await page.open(tester, size: randomActionWindowSize(random));
+      final HeldBuilderPage page = await openHeldPipelinePage(tester, random);
       final int stepsBefore = page.readSaved().agents.length;
 
       await tapButtonLabelled(tester, addAgentLabel);
@@ -120,13 +119,18 @@ void main() {
       'reply', (WidgetTester tester) async {
     final Random random = seededRandom(1192405);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final HeldBuilderPage page = await _openOnPlanner(tester, random);
+      final HeldBuilderPage page = await openHeldPipelineOnPlanner(
+        tester,
+        random,
+      );
       final String typed = _randomTask(random);
       await typeIntoField(tester, label: taskFieldLabel, text: typed);
 
       await page.releaseEveryReply(tester);
 
-      final WorkflowAgent saved = page.readSavedAgentNamed(_plannerName);
+      final WorkflowAgent saved = page.readSavedAgentNamed(
+        pipelinePlannerName,
+      );
       expect(saved.task, typed);
       expect(readFieldInputText(tester, taskFieldLabel), saved.task);
       expect(page.held.heldReplyCount, 0);

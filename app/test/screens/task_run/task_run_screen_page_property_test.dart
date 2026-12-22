@@ -13,7 +13,7 @@ import 'package:agent_orchestration/presentation/doer_text.dart';
 import 'package:agent_orchestration/presentation/run_text.dart';
 
 import '../../support/random_inputs.dart';
-import 'support/run_page_retry_harness.dart';
+import 'support/opened_random_run_pages.dart';
 import 'support/task_run_screen_scenes.dart';
 
 final DeviceNames _deviceNames = DeviceNames(galleryDevices);
@@ -38,13 +38,7 @@ void main() {
       final Random random = seededRandom(115607);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final RunPageScene scene = randomRunPageScene(random);
-        await openRunPage(
-          tester,
-          random: random,
-          dependencies: scene.dependencies,
-          runId: scene.run.id,
-        );
+        final RunPageScene scene = await openRandomRunPage(tester, random);
 
         final Workflow? workflow = findWorkflowForDoer(
           scene.task.doer,
@@ -62,13 +56,7 @@ void main() {
       final Random random = seededRandom(115608);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final RunPageScene scene = randomRunPageScene(random);
-        await openRunPage(
-          tester,
-          random: random,
-          dependencies: scene.dependencies,
-          runId: scene.run.id,
-        );
+        final RunPageScene scene = await openRandomRunPage(tester, random);
 
         final String projectName = scene.dependencies.projectRepository
             .findProject(scene.task.projectId)
@@ -86,13 +74,7 @@ void main() {
       final Random random = seededRandom(115609);
 
       for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
-        final RunPageScene scene = randomRunPageScene(random);
-        await openRunPage(
-          tester,
-          random: random,
-          dependencies: scene.dependencies,
-          runId: scene.run.id,
-        );
+        final RunPageScene scene = await openRandomRunPage(tester, random);
 
         final String? title = _describeExpectedFailureTitle(scene.run);
         if (title == null) {

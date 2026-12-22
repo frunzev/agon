@@ -1,6 +1,9 @@
 use serde_json::{Value, json};
 
 use crate::support::command_builders::{PreparedWorkspace, prepare_workspace};
+use crate::support::workflow_step_builder::{
+    build_agent_step, canvas_position,
+};
 
 pub const START_ID: &str = "00000000-0000-0000-0000-000000000041";
 pub const BUILD_ID: &str = "00000000-0000-0000-0000-000000000042";
@@ -16,17 +19,7 @@ pub fn prepared_or_panic() -> PreparedWorkspace {
 }
 
 fn step(agent_id: &str, name: &str) -> Value {
-    json!({
-        "id": agent_id,
-        "name": name,
-        "kind": "claude_code",
-        "task": STEP_TASK,
-        "runs_on": { "kind": "any_free_runner" },
-        "skills": [],
-        "uses_automatic_skills": false,
-        "approval_policy": "never_ask",
-        "position": { "horizontal": 0.0, "vertical": 0.0 },
-    })
+    build_agent_step(agent_id, name, STEP_TASK, &canvas_position(0.0, 0.0))
 }
 
 pub fn connection(from: &str, to: &str, outcome: Option<&str>) -> Value {

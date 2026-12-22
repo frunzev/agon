@@ -11,18 +11,13 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use tempfile::TempDir;
 
+use crate::support::temporary_identity_store::{
+    IDENTITY_FILE_NAME, temporary_store,
+};
 use crate::support::test_device::fail;
 
-const IDENTITY_FILE_NAME: &str = "device-identity.key";
 const LONGEST_ARBITRARY_FILE: usize = 160;
 const IDENTITY_STORE_CASES: u32 = 32;
-
-fn temporary_store() -> Result<(TempDir, FileIdentityStore), TestCaseError> {
-    let directory = TempDir::new().map_err(fail)?;
-    let store =
-        FileIdentityStore::new(directory.path().join(IDENTITY_FILE_NAME));
-    Ok((directory, store))
-}
 
 #[test]
 fn keychain_identity_store_can_be_created_without_touching_the_keychain()

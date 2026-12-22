@@ -6,9 +6,10 @@ use crate::hosting_problem_kind_properties::kind_reading::{
     DeviceStage, KIND_FIELD, KNOWN_KINDS, read_kind, read_problem,
     read_status_at_stage,
 };
+use crate::node_leftover_properties::failed_hosting_status::forget_after_failure;
 use crate::node_leftover_properties::hosting_problem_steps::{
-    forget_device_on, has_hosted_files, hosting_failure_strategy,
-    read_status_on, start_after_failure,
+    has_hosted_files, hosting_failure_strategy, read_status_on,
+    start_after_failure,
 };
 use crate::server_hosting_backup_properties::runtime_steps::start_runtime;
 use crate::support::hosting_steps::pick_free_port;
@@ -62,14 +63,12 @@ proptest! {
     fn test_forget_hosting_problem_property_forgetting_clears_the_kind(
         failure in hosting_failure_strategy(),
     ) {
-        let failed = start_after_failure(&failure).map_err(fail)?;
+        let forgetting = forget_after_failure(&failure)?;
 
-        let forgotten = forget_device_on(&failed.runtime);
-        let status = read_status_on(&failed.runtime).map_err(fail)?;
-
+        let forgotten = &forgetting.forgotten;
         prop_assert!(forgotten.is_ok(), "{:?}", forgotten);
-        prop_assert_eq!(read_kind(&status), Value::Null);
-        prop_assert_eq!(read_problem(&status), Value::Null);
+        prop_assert_eq!(read_kind(&forgetting.status), Value::Null);
+        prop_assert_eq!(read_problem(&forgetting.status), Value::Null);
     }
 
     #[test]

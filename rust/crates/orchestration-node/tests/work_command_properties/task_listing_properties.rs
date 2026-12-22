@@ -12,7 +12,7 @@ use crate::work_command_properties::task_creation_properties::{
     list_task_views, list_view,
 };
 use crate::work_command_properties::work_desk::{
-    START_LATER, check_on_workspace, create_task, list_task_runs,
+    START_LATER, WorkPlace, check_on_workspace, create_task, list_task_runs,
     open_work_place, run_on_run,
 };
 
@@ -28,6 +28,14 @@ pub fn start_task(
     task_id: &str,
 ) -> Result<Value, String> {
     device.run(&json!({ "command": "start_task", "task_id": task_id }))
+}
+
+pub fn open_place_with_later_task(
+    device: &TestDevice,
+) -> Result<(WorkPlace, String), String> {
+    let place = open_work_place(device)?;
+    let task_id = create_task(device, &place, "work", START_LATER)?;
+    Ok((place, task_id))
 }
 
 fn read_listed_ids(views: &[Value]) -> Result<BTreeSet<String>, String> {
@@ -120,9 +128,8 @@ fn test_list_workspace_tasks_property_an_unknown_workspace_lists_nothing() {
 fn test_handle_task_command_property_start_task_numbers_runs_per_task() {
     check_on_workspace(&(1..=MOST_RUNS), |prepared, run_count| {
         let device = &prepared.device;
-        let place = open_work_place(device).map_err(fail)?;
-        let task_id =
-            create_task(device, &place, "work", START_LATER).map_err(fail)?;
+        let (place, task_id) =
+            open_place_with_later_task(device).map_err(fail)?;
         let other_task =
             create_task(device, &place, "work", START_LATER).map_err(fail)?;
 
@@ -153,9 +160,7 @@ fn test_handle_task_command_property_start_task_numbers_runs_per_task() {
 fn test_handle_task_command_property_one_active_run_per_task() {
     check_on_workspace(&(2..=MOST_RUNS), |prepared, attempts| {
         let device = &prepared.device;
-        let place = open_work_place(device).map_err(fail)?;
-        let task_id =
-            create_task(device, &place, "work", START_LATER).map_err(fail)?;
+        let (_, task_id) = open_place_with_later_task(device).map_err(fail)?;
         start_task(device, &task_id).map_err(fail)?;
 
         for _ in 1..attempts {

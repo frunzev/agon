@@ -22,41 +22,46 @@ List<Project> _listHomeProjects(RealStack stack) {
 }
 
 void main() {
-  testWidgets('test_new_work_property_without_a_project_opens_its_own_form', (
-    WidgetTester tester,
-  ) async {
-    final RealStack stack = await RealStack.openWithAccount(tester);
-    expect(_listHomeProjects(stack), isEmpty);
+  final bool isStackMissing = findRealStackSkipReason() != null;
 
-    for (final MapEntry<String, String> section in _newWorkButtons.entries) {
+  testWidgets(
+    'test_new_work_property_without_a_project_opens_its_own_form',
+    (WidgetTester tester) async {
+      final RealStack stack = await RealStack.openWithAccount(tester);
+      expect(_listHomeProjects(stack), isEmpty);
+
+      for (final MapEntry<String, String> section in _newWorkButtons.entries) {
+        await openRailSection(
+          tester,
+          label: section.key,
+          pageTitle: section.key,
+        );
+        await tapAndWait(
+          tester,
+          find.text(section.value).first,
+          expected: findPageTitle(section.value),
+        );
+        await waitUntilTrue(
+          tester,
+          description: 'a project made for ${section.value}',
+          isReached: () => _listHomeProjects(stack).isNotEmpty,
+        );
+
+        expect(tester.takeException(), isNull, reason: section.value);
+        expect(find.text(_createProjectLabel), findsNothing);
+        expect(find.textContaining(_missingProjectProblem), findsNothing);
+      }
+
+      expect(_listHomeProjects(stack).single.name, firstProjectName);
       await openRailSection(
         tester,
-        label: section.key,
-        pageTitle: section.key,
+        label: _projectsTitle,
+        pageTitle: _projectsTitle,
       );
-      await tapAndWait(
-        tester,
-        find.text(section.value).first,
-        expected: findPageTitle(section.value),
-      );
-      await waitUntilTrue(
-        tester,
-        description: 'a project made for ${section.value}',
-        isReached: () => _listHomeProjects(stack).isNotEmpty,
-      );
-
-      expect(tester.takeException(), isNull, reason: section.value);
-      expect(find.text(_createProjectLabel), findsNothing);
-      expect(find.textContaining(_missingProjectProblem), findsNothing);
-    }
-
-    expect(_listHomeProjects(stack).single.name, firstProjectName);
-    await openRailSection(
-      tester,
-      label: _projectsTitle,
-      pageTitle: _projectsTitle,
-    );
-    await waitUntilShown(tester, find.text(firstProjectName));
-    await stack.close(tester);
-  });
+      await waitUntilShown(tester, find.text(firstProjectName));
+      await stack.close(tester);
+    },
+    skip: isStackMissing,
+    timeout: realStackTimeout,
+  );
 }

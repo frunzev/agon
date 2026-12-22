@@ -15,6 +15,7 @@ import 'package:agent_orchestration/widgets/page_header.dart';
 
 import '../support/app_harness.dart';
 import '../support/random_inputs.dart';
+import '../support/random_windows.dart';
 import '../support/widget_harness.dart';
 
 List<AppRoute> galleryRoutes() {
@@ -43,18 +44,13 @@ void main() {
     final Random random = seededRandom(3101);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final double width = randomWidth(
-        random,
-        least: narrowestWidth,
-        most: widestWidth,
-      );
-      await pumpApp(
+      final AppAtWidth app = await pumpAppAtRandomWidth(
         tester,
-        size: Size(width, desktopHeight),
+        random: random,
         route: const SectionRoute(AppSection.tasks),
         dependencies: buildGalleryDependencies(),
       );
-      final bool isCompact = LayoutSize.forWidth(width).isCompact;
+      final bool isCompact = LayoutSize.forWidth(app.width).isCompact;
 
       expect(find.byType(BottomTabs).evaluate().isNotEmpty, isCompact);
       expect(find.byType(SideRail).evaluate().isNotEmpty, !isCompact);

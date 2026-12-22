@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/screens/new_items/new_item_texts.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
-import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:agent_orchestration/widgets/forms/message_composer_bar.dart';
 import 'package:agent_orchestration/widgets/forms/message_field.dart';
 
 class ChangeRequestComposer extends StatefulWidget {
@@ -32,29 +31,17 @@ class _ChangeRequestComposerState extends State<ChangeRequestComposer> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.only(top: AppSpacing.space3),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.line)),
+    return MessageComposerBar(
+      messageField: MessageField(
+        controller: _noteController,
+        hintText: widget.example,
+        fieldLabel: changeFieldLabel,
+        onSend: _send,
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: <Widget>[
-          Expanded(
-            child: MessageField(
-              controller: _noteController,
-              hintText: widget.example,
-              fieldLabel: changeFieldLabel,
-              onSend: _send,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.space2),
-          AppButton.secondary(
-            label: sendChangeLabel,
-            icon: AppIconKind.send,
-            onPressed: _send,
-          ),
-        ],
+      sendButton: AppButton.secondary(
+        label: sendChangeLabel,
+        icon: AppIconKind.send,
+        onPressed: _send,
       ),
     );
   }

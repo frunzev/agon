@@ -4,9 +4,11 @@ use serde_json::{Value, json};
 use crate::command_handler_properties::handler_desk::{
     read_problem, uuid_text_strategy,
 };
-use crate::sealing_properties::workflow_view_properties::{
-    sign_then_change, step_task_strategy,
+use crate::sealing_properties::workflow_signing_steps::{
+    create_and_sign, save_changed_plan_task, sign_then_change,
+    task_change_strategy,
 };
+use crate::sealing_properties::workflow_view_properties::step_task_strategy;
 use crate::support::command_builders::PreparedWorkspace;
 use crate::support::pairing_steps::pair_into_workspace;
 use crate::support::test_device::{TestDevice, fail};
@@ -21,29 +23,24 @@ pub const CHANGED_NOT_SIGNED: &str = "changed_not_signed";
 
 #[test]
 fn test_read_signature_state_property_follows_the_signing_lifecycle() {
-    let cases = (step_task_strategy(), step_task_strategy());
-    check_on_workspace(&cases, |prepared, (plan_task, changed_task)| {
-        prop_assume!(plan_task != changed_task);
-        let created =
-            create_workflow(prepared, &plan_task, "build").map_err(fail)?;
-        let workflow_id = created["workflow"]["id"].clone();
-        let signed =
-            run_on_workflow(&prepared.device, "sign_workflow", &workflow_id)
-                .map_err(fail)?;
+    check_on_workspace(&task_change_strategy(), |prepared, task_change| {
+        let signing =
+            create_and_sign(prepared, &task_change.plan_task).map_err(fail)?;
         let resaved = save_workflow(
             prepared,
             &prepared.workspace_id,
-            &signed["workflow"],
+            &signing.signed["workflow"],
         )
         .map_err(fail)?;
-        let mut changed_workflow = signed["workflow"].clone();
-        changed_workflow["agents"][0]["task"] = json!(changed_task);
-        let changed =
-            save_workflow(prepared, &prepared.workspace_id, &changed_workflow)
-                .map_err(fail)?;
+        let changed = save_changed_plan_task(
+            prepared,
+            &signing.signed,
+            &task_change.changed_task,
+        )
+        .map_err(fail)?;
 
-        prop_assert_eq!(&created["signature_state"], NOT_SIGNED_YET);
-        prop_assert_eq!(&signed["signature_state"], SIGNED);
+        prop_assert_eq!(&signing.created["signature_state"], NOT_SIGNED_YET);
+        prop_assert_eq!(&signing.signed["signature_state"], SIGNED);
         prop_assert_eq!(&resaved["signature_state"], SIGNED);
         prop_assert_eq!(&changed["signature_state"], CHANGED_NOT_SIGNED);
         Ok(())
@@ -53,17 +50,16 @@ fn test_read_signature_state_property_follows_the_signing_lifecycle() {
 #[test]
 fn test_read_signature_state_property_unchanged_states_list_no_changes() {
     check_on_workspace(&step_task_strategy(), |prepared, plan_task| {
-        let created =
-            create_workflow(prepared, &plan_task, "build").map_err(fail)?;
-        let workflow_id = created["workflow"]["id"].clone();
-        let signed =
-            run_on_workflow(&prepared.device, "sign_workflow", &workflow_id)
-                .map_err(fail)?;
-        let signed_again =
-            run_on_workflow(&prepared.device, "sign_workflow", &workflow_id)
-                .map_err(fail)?;
+        let signing = create_and_sign(prepared, &plan_task).map_err(fail)?;
+        let signed = &signing.signed;
+        let signed_again = run_on_workflow(
+            &prepared.device,
+            "sign_workflow",
+            &signing.workflow_id,
+        )
+        .map_err(fail)?;
 
-        prop_assert_eq!(&created["changes"], &json!([]));
+        prop_assert_eq!(&signing.created["changes"], &json!([]));
         prop_assert_eq!(&signed["changes"], &json!([]));
         prop_assert_eq!(&signed_again["workflow"], &signed["workflow"]);
         prop_assert_eq!(&signed_again["document"], &signed["document"]);
@@ -75,11 +71,9 @@ fn test_read_signature_state_property_unchanged_states_list_no_changes() {
 
 #[test]
 fn test_read_signature_state_property_a_changed_state_lists_changes() {
-    let cases = (step_task_strategy(), step_task_strategy());
-    check_on_workspace(&cases, |prepared, (plan_task, changed_task)| {
-        prop_assume!(plan_task != changed_task);
-        let (_, saved) = sign_then_change(prepared, &plan_task, &changed_task)
-            .map_err(fail)?;
+    check_on_workspace(&task_change_strategy(), |prepared, task_change| {
+        let (_, saved) =
+            sign_then_change(prepared, &task_change).map_err(fail)?;
         let listed = find_workflow_view(prepared, &saved["workflow"]["id"])
             .map_err(fail)?;
 
@@ -137,12 +131,9 @@ fn test_read_stored_workflow_property_finds_the_asked_workflow_among_many() {
 
 #[test]
 fn test_read_stored_workflow_property_discarding_restores_the_signed_text() {
-    let cases = (step_task_strategy(), step_task_strategy());
-    check_on_workspace(&cases, |prepared, (plan_task, changed_task)| {
-        prop_assume!(plan_task != changed_task);
+    check_on_workspace(&task_change_strategy(), |prepared, task_change| {
         let (signed, saved) =
-            sign_then_change(prepared, &plan_task, &changed_task)
-                .map_err(fail)?;
+            sign_then_change(prepared, &task_change).map_err(fail)?;
 
         let discarded = run_on_workflow(
             &prepared.device,
@@ -176,6 +167,16 @@ pub fn sign_on_joined_device(
     Ok((joining_device, joined_id, workflow_id))
 }
 
+fn sign_then_revoke_signer(
+    prepared: &PreparedWorkspace,
+    plan_task: &str,
+) -> Result<(TestDevice, Value), String> {
+    let (joining_device, joined_id, workflow_id) =
+        sign_on_joined_device(prepared, plan_task)?;
+    revoke(&prepared.device, &joined_id)?;
+    Ok((joining_device, workflow_id))
+}
+
 fn read_listed_state(
     prepared: &PreparedWorkspace,
     workflow_id: &Value,
@@ -201,10 +202,8 @@ fn test_find_signer_property_another_live_device_vouches_for_it() {
 #[test]
 fn test_find_signer_property_a_revoked_signer_no_longer_vouches() {
     check_on_workspace(&step_task_strategy(), |prepared, plan_task| {
-        let (_joining_device, joined_id, workflow_id) =
-            sign_on_joined_device(prepared, &plan_task).map_err(fail)?;
-
-        revoke(&prepared.device, &joined_id).map_err(fail)?;
+        let (_joining_device, workflow_id) =
+            sign_then_revoke_signer(prepared, &plan_task).map_err(fail)?;
 
         let state = read_listed_state(prepared, &workflow_id).map_err(fail)?;
         prop_assert_eq!(state, json!(CHANGED_NOT_SIGNED));
@@ -215,9 +214,8 @@ fn test_find_signer_property_a_revoked_signer_no_longer_vouches() {
 #[test]
 fn test_find_signer_property_a_live_device_can_sign_again_after_revoking() {
     check_on_workspace(&step_task_strategy(), |prepared, plan_task| {
-        let (_joining_device, joined_id, workflow_id) =
-            sign_on_joined_device(prepared, &plan_task).map_err(fail)?;
-        revoke(&prepared.device, &joined_id).map_err(fail)?;
+        let (_joining_device, workflow_id) =
+            sign_then_revoke_signer(prepared, &plan_task).map_err(fail)?;
 
         let signed_again =
             run_on_workflow(&prepared.device, "sign_workflow", &workflow_id)

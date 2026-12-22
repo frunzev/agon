@@ -1,7 +1,6 @@
-use std::net::TcpListener as StandardTcpListener;
 use std::path::Path;
 use std::sync::Arc;
-use std::thread::{self, JoinHandle};
+use std::thread::JoinHandle;
 use std::time::Duration;
 
 use chrono::TimeDelta;
@@ -13,9 +12,9 @@ use tempfile::TempDir;
 use tokio::sync::oneshot;
 
 use crate::fleet_text::describe;
+use crate::thread_serving::{bind_on_loopback, spawn_serving_thread};
 
-const LOOPBACK_ADDRESS: &str = "127.0.0.1:0";
-const ADDRESS_SCHEME: &str = "http://";
+const SERVER_NAME: &str = "fleet server";
 
 pub const FLEET_TIMINGS: ServerTimings = ServerTimings {
     scheduler_interval: Duration::from_secs(1),
@@ -34,32 +33,29 @@ pub struct FleetServer {
 
 impl FleetServer {
     pub fn start_with_clock(clock: Arc<dyn Clock>) -> Result<Self, String> {
-        let listener =
-            StandardTcpListener::bind(LOOPBACK_ADDRESS).map_err(describe)?;
-        listener.set_nonblocking(true).map_err(describe)?;
-        let local_address = listener.local_addr().map_err(describe)?;
-        let address = format!("{ADDRESS_SCHEME}{local_address}");
+        let bound = bind_on_loopback()?;
 
         let data_directory = TempDir::new().map_err(describe)?;
         let settings = ServerSettings {
             data_directory: data_directory.path().to_path_buf(),
-            public_address: address.clone(),
+            public_address: bound.address.clone(),
             long_poll_timeout: EVENTS_LONG_POLL_TIMEOUT,
             timings: FLEET_TIMINGS,
         };
         let server = Server::open(settings, clock).map_err(describe)?;
         let server: SharedServer = Arc::new(server);
 
-        let (shutdown, shutdown_signal) = oneshot::channel();
         let served_server = Arc::clone(&server);
-        let serving_thread = thread::spawn(move || {
-            serve_until_stopped(listener, served_server, shutdown_signal);
-        });
+        let serving = spawn_serving_thread(
+            bound.listener,
+            |listener| serve_app_server(listener, served_server),
+            SERVER_NAME,
+        );
         Ok(Self {
-            address,
+            address: bound.address,
             server,
-            shutdown: Some(shutdown),
-            serving_thread: Some(serving_thread),
+            shutdown: Some(serving.shutdown),
+            serving_thread: Some(serving.thread),
             data_directory,
         })
     }
@@ -87,30 +83,4 @@ impl Drop for FleetServer {
             let _serving_outcome = serving_thread.join();
         }
     }
-}
-
-fn serve_until_stopped(
-    listener: StandardTcpListener,
-    server: SharedServer,
-    shutdown_signal: oneshot::Receiver<()>,
-) {
-    let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-    else {
-        return;
-    };
-    runtime.block_on(async move {
-        let Ok(listener) = tokio::net::TcpListener::from_std(listener) else {
-            return;
-        };
-        tokio::select! {
-            serving_outcome = serve_app_server(listener, server) => {
-                if let Err(error) = serving_outcome {
-                    eprintln!("the fleet server stopped: {error}");
-                }
-            }
-            _ = shutdown_signal => {}
-        }
-    });
 }

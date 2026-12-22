@@ -7,10 +7,10 @@ import 'package:agent_orchestration/bridge/codecs/live_run_values.dart'
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
-import '../../../bridge/support/random_live_json.dart';
 import '../../../support/random_inputs.dart';
 import '../../models/support/random_run_records.dart';
 import 'support/live_run_views.dart';
+import 'support/random_watched_runs.dart';
 
 LogLine _newLogLine(Random random, int index) {
   final LogLine line = randomLogLine(random);
@@ -176,10 +176,7 @@ void main() {
     final Random random = seededRandom(72109);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Run run = randomLiveRun(random);
-      final node.WatchView view = node.WatchView.fromJson(
-        randomWatchViewJson(random),
-      );
+      final (:Run run, :node.WatchView view) = randomWatchedRun(random);
       final List<node.RunEvent> logEvents = <node.RunEvent>[
         ...view.events.whereType<node.LogAppended>(),
       ];

@@ -11,6 +11,7 @@ import '../../../bridge/support/random_live_json.dart';
 import '../../../support/random_inputs.dart';
 import '../../models/support/random_run_records.dart';
 import 'support/live_run_views.dart';
+import 'support/random_watched_runs.dart';
 
 ChatMessage _newChatMessage(Random random, int index) {
   final ChatMessage message = randomChatMessage(random);
@@ -167,10 +168,7 @@ void main() {
     final Random random = seededRandom(72112);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Run run = randomLiveRun(random);
-      final node.WatchView view = node.WatchView.fromJson(
-        randomWatchViewJson(random),
-      );
+      final (:Run run, :node.WatchView view) = randomWatchedRun(random);
       final List<node.RunEvent> chatEvents = <node.RunEvent>[
         ...view.events.whereType<node.ChatAppended>(),
       ];

@@ -19,6 +19,7 @@ import '../../support/fake_task_work_links.dart';
 import '../../support/fixed_folder_picker.dart';
 import '../../support/random_inputs.dart';
 import 'project_form_steps.dart';
+import 'support/random_new_project_pages.dart';
 
 const String _pageTitle = 'New project';
 const String _cancelLabel = 'Cancel';
@@ -38,13 +39,6 @@ NewProjectScreen _buildScreen(
     navigation: AppNavigation(initialRoute: projectsRoute),
     key: key,
   );
-}
-
-TargetPlatform _randomPlatform(Random random) {
-  return pickOne(random, <TargetPlatform>[
-    ...computerPlatforms,
-    ...phonePlatforms,
-  ]);
 }
 
 Future<List<String>> _addRandomRepositories(
@@ -108,12 +102,7 @@ void main() {
     final Random random = seededRandom(105203);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await openNewProjectPage(
-        tester,
-        size: randomProjectWindow(random),
-        platform: _randomPlatform(random),
-        projectRepository: null,
-      );
+      await openRandomNewProjectPage(tester, random);
 
       expect(find.byType(NewProjectScreen), findsOneWidget);
     }
@@ -130,7 +119,7 @@ void main() {
       await openNewProjectPage(
         tester,
         size: size,
-        platform: _randomPlatform(random),
+        platform: randomProjectPlatform(random),
         projectRepository: null,
       );
 
@@ -155,15 +144,9 @@ void main() {
     final Random random = seededRandom(105205);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NewProjectPage page = await openNewProjectPage(
+      final NewProjectPage page = await openRandomNewProjectPageWithRepository(
         tester,
-        size: randomProjectWindow(random),
-        platform: _randomPlatform(random),
-        projectRepository: null,
-      );
-      await addTypedRepository(
-        tester,
-        randomTypedGitHubRepository(random).typed,
+        random,
       );
 
       if (random.nextBool()) {
@@ -184,12 +167,7 @@ void main() {
     final Random random = seededRandom(105206);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await openNewProjectPage(
-        tester,
-        size: randomProjectWindow(random),
-        platform: _randomPlatform(random),
-        projectRepository: null,
-      );
+      await openRandomNewProjectPage(tester, random);
 
       expect(readRepositoryRowTitles(tester), isEmpty);
       final EditableText name = tester.widget(
@@ -210,11 +188,9 @@ void main() {
     final Random random = seededRandom(105207);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NewProjectPage page = await openNewProjectPage(
+      final NewProjectPage page = await openRandomNewProjectPage(
         tester,
-        size: randomProjectWindow(random),
-        platform: _randomPlatform(random),
-        projectRepository: null,
+        random,
       );
       final List<String> canonicals = await _addRandomRepositories(
         tester,
@@ -243,11 +219,9 @@ void main() {
     final Random random = seededRandom(105208);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NewProjectPage page = await openNewProjectPage(
+      final NewProjectPage page = await openRandomNewProjectPage(
         tester,
-        size: randomProjectWindow(random),
-        platform: _randomPlatform(random),
-        projectRepository: null,
+        random,
       );
       await _addRandomRepositories(tester, random);
       final AgentAccess access = pickOne(random, AgentAccess.values);
@@ -275,7 +249,7 @@ void main() {
       final NewProjectPage page = await openNewProjectPage(
         tester,
         size: randomProjectWindow(random),
-        platform: _randomPlatform(random),
+        platform: randomProjectPlatform(random),
         projectRepository: held,
       );
       await _addRandomRepositories(tester, random);

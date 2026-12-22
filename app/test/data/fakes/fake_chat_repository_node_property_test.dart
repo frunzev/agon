@@ -14,10 +14,12 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 
 import '../../support/random_inputs.dart';
+import '../node_backed/support/instant_polling_repositories.dart';
 import '../node_backed/support/node_backed_harness.dart';
 import '../node_backed/support/simulated_node_replies.dart';
 import '../node_backed/support/simulated_work_node.dart';
 import 'support/chat_inputs.dart';
+import 'support/twin_step_sequences.dart';
 
 const String _typePrefix = 'test_fake_chat_repository';
 const String _thisDeviceText = 'this-device';
@@ -40,16 +42,10 @@ Future<_Pair> _buildPair(Random random) async {
     thisDeviceId: _thisDeviceText,
   );
   final WorkspaceRepository workspaces = buildSingleWorkspaceRepository();
-  final NodeBackedTaskRepository nodeTasks = NodeBackedTaskRepository(
+  final NodeBackedTaskRepository nodeTasks = buildInstantPollingTaskRepository(
+    answer: simulated.answer,
+    workspaces: workspaces,
     clock: const SystemClock(),
-    channel: buildSimulatedChannel(simulated.answer),
-    workspaceRepository: workspaces,
-    livePollInterval: Duration.zero,
-    jobRepository: NodeBackedJobRepository(
-      channel: buildSimulatedChannel(simulated.answer),
-      workspaceRepository: workspaces,
-      clock: const SystemClock(),
-    ),
   );
   final List<RunId> runIds = <RunId>[];
   final List<Run> runs = <Run>[];
@@ -144,19 +140,29 @@ void _expectSameConversations(_Pair pair) {
   }
 }
 
+void _expectMissingRunRefusedByBoth(Random random, _Pair pair) {
+  final RunId missing = randomMissingChatRunId(random);
+
+  expect(
+    () => pair.fake.findConversation(missing),
+    throwsA(isA<RecordNotFound>()),
+  );
+  expect(
+    () => pair.nodeBacked.findConversation(missing),
+    throwsA(isA<RecordNotFound>()),
+  );
+}
+
+const TwinSequences<_Pair> _sequences = TwinSequences<_Pair>(
+  sequenceCount: _sequenceIterations,
+  longestSequence: _longestSequence,
+  buildPair: _buildPair,
+);
+
 void main() {
   test('${_typePrefix}_send_message_property_agrees_with_the_node_backed_'
       'repository', () async {
-    final Random random = seededRandom(66201);
-
-    for (int i = 0; i < _sequenceIterations; i += 1) {
-      final _Pair pair = await _buildPair(random);
-      final int stepCount = 1 + random.nextInt(_longestSequence);
-
-      for (int step = 0; step < stepCount; step += 1) {
-        await _sendOnBoth(random, pair);
-      }
-    }
+    await _sequences.run(seed: 66201, runStep: _sendOnBoth);
   });
 
   test('${_typePrefix}_find_conversation_property_agrees_with_the_node_'
@@ -177,24 +183,10 @@ void main() {
 
   test('${_typePrefix}_find_conversation_property_missing_runs_are_'
       'refused_by_both', () async {
-    final Random random = seededRandom(66203);
-
-    for (int i = 0; i < _sequenceIterations; i += 1) {
-      final _Pair pair = await _buildPair(random);
-      final int stepCount = random.nextInt(_longestSequence);
-      for (int step = 0; step < stepCount; step += 1) {
-        await _sendOnBoth(random, pair);
-      }
-      final RunId missing = randomMissingChatRunId(random);
-
-      expect(
-        () => pair.fake.findConversation(missing),
-        throwsA(isA<RecordNotFound>()),
-      );
-      expect(
-        () => pair.nodeBacked.findConversation(missing),
-        throwsA(isA<RecordNotFound>()),
-      );
-    }
+    await _sequences.runPossiblyEmptyThenCheck(
+      seed: 66203,
+      runStep: _sendOnBoth,
+      checkAfterSequence: _expectMissingRunRefusedByBoth,
+    );
   });
 }

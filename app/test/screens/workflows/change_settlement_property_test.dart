@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/fakes/workflow_signed_content.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
@@ -20,20 +19,31 @@ Matcher _isStillUnsignedRefusal() {
   );
 }
 
+typedef _WaitingChange = ({
+  Workflow workflow,
+  FakeWorkflowRepository workflows,
+});
+
+_WaitingChange _randomWorkflowWithWaitingChange(Random random) {
+  final Workflow workflow = randomSignableWorkflow(random);
+  final FakeWorkflowRepository workflows = buildRecordRepository(
+    workflows: <Workflow>[workflow],
+    changes: <WorkflowChange>[randomChangeOf(random, workflow)],
+  );
+  return (workflow: workflow, workflows: workflows);
+}
+
 void main() {
   test('test_settle_to_signed_version_property_refuses_while_a_change_'
       'still_waits', () async {
     final Random random = seededRandom(1231001);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomSignableWorkflow(random);
-      final FakeWorkflowRepository workflows = buildRecordRepository(
-        workflows: <Workflow>[workflow],
-        changes: <WorkflowChange>[randomChangeOf(random, workflow)],
-      );
+      final _WaitingChange waiting = _randomWorkflowWithWaitingChange(random);
+      final Workflow workflow = waiting.workflow;
 
       final Future<void> settling = settleToSignedVersion(
-        workflowRepository: workflows,
+        workflowRepository: waiting.workflows,
         workflowId: workflow.id,
         settle: (WorkflowId _) async => workflow,
       );
@@ -48,7 +58,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final Workflow signed = randomSignableWorkflow(random);
-      final Workflow unsigned = replaceSignature(signed, null);
+      final Workflow unsigned = signed.withSignature(null);
       final FakeWorkflowRepository workflows = buildRecordRepository(
         workflows: <Workflow>[signed],
         changes: const <WorkflowChange>[],
@@ -94,17 +104,14 @@ void main() {
     final Random random = seededRandom(1231004);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomSignableWorkflow(random);
-      final FakeWorkflowRepository workflows = buildRecordRepository(
-        workflows: <Workflow>[workflow],
-        changes: <WorkflowChange>[randomChangeOf(random, workflow)],
-      );
+      final _WaitingChange waiting = _randomWorkflowWithWaitingChange(random);
+      final Workflow workflow = waiting.workflow;
       final PeopleFacingRefusal refusal = PeopleFacingRefusal(
         'Refused ${randomText(random)}',
       );
 
       final Future<void> settling = settleToSignedVersion(
-        workflowRepository: workflows,
+        workflowRepository: waiting.workflows,
         workflowId: workflow.id,
         settle: (WorkflowId _) async => throw refusal,
       );

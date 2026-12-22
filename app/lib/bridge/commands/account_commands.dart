@@ -18,41 +18,6 @@ final class StatusCommand implements NodeCommand<StatusView> {
   StatusView decodeReply(Object? okValue) => StatusView.fromJson(okValue);
 }
 
-final class CreateAccountCommand implements NodeCommand<AccountSummary> {
-  const CreateAccountCommand({
-    required this.serverAddress,
-    required this.setupCode,
-    required this.deviceName,
-    required this.role,
-    required this.workspaceName,
-  });
-
-  final String serverAddress;
-  final String setupCode;
-  final String deviceName;
-  final DeviceRole role;
-  final String workspaceName;
-
-  @override
-  String get name => 'create_account';
-
-  @override
-  JsonObject get arguments {
-    return <String, Object?>{
-      'server_address': serverAddress,
-      'setup_code': setupCode,
-      'device_name': deviceName,
-      'role': role.wireName,
-      'workspace_name': workspaceName,
-    };
-  }
-
-  @override
-  AccountSummary decodeReply(Object? okValue) {
-    return AccountSummary.fromJson(okValue);
-  }
-}
-
 final class CreateHostedAccountCommand implements NodeCommand<AccountSummary> {
   const CreateHostedAccountCommand({
     required this.workspaceName,

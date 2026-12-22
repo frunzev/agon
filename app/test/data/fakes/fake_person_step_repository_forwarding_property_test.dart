@@ -12,6 +12,7 @@ import 'support/notification_counter.dart';
 import 'support/person_step_inputs.dart';
 import 'support/person_step_rigs.dart';
 import 'support/person_step_runs.dart';
+import 'support/person_step_seedings.dart';
 import 'support/task_inputs.dart';
 
 const String _typePrefix = 'test_fake_person_step_repository';
@@ -85,30 +86,39 @@ _SharedRepositories _buildShared(Random random, List<OpenPersonStep> seeded) {
   );
 }
 
+typedef _CountedRig = ({
+  List<OpenPersonStep> seeded,
+  PersonStepRig rig,
+  NotificationCounter taskNotifications,
+});
+
+_CountedRig _seedRigCountingTaskChanges(Random random) {
+  final List<OpenPersonStep> seeded = randomOpenSteps(random);
+  final PersonStepRig rig = buildPersonStepRig(random, seeded);
+  final NotificationCounter taskNotifications = NotificationCounter();
+  rig.taskRepository.addListener(taskNotifications.record);
+  return (seeded: seeded, rig: rig, taskNotifications: taskNotifications);
+}
+
 void main() {
   test('${_typePrefix}_constructor_property_forwards_each_task_'
       'repository_change', () async {
     final Random random = seededRandom(67201);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<OpenPersonStep> seeded = randomOpenSteps(random);
-      final PersonStepRig rig = buildPersonStepRig(random, seeded);
-      final NotificationCounter taskNotifications = NotificationCounter();
-      rig.taskRepository.addListener(taskNotifications.record);
+      final _CountedRig counted = _seedRigCountingTaskChanges(random);
+      final List<OpenPersonStep> seeded = counted.seeded;
+      final PersonStepRig rig = counted.rig;
+      final NotificationCounter taskNotifications = counted.taskNotifications;
       final int storeCount = random.nextInt(_largestChangeCount);
       final int toggleCount = seeded.isEmpty
           ? 0
           : random.nextInt(_largestChangeCount);
 
       _changeTasks(random, rig.taskRepository, storeCount);
-      Set<RunId> cancelled = <RunId>{};
+      final StepRunToggler toggler = StepRunToggler(seeded: seeded, rig: rig);
       for (int toggle = 0; toggle < toggleCount; toggle += 1) {
-        cancelled = await toggleRandomRun(
-          random: random,
-          taskRepository: rig.taskRepository,
-          runIds: listStepRunIds(seeded),
-          cancelledRunIds: cancelled,
-        );
+        await toggler.toggle(random);
       }
 
       expect(taskNotifications.count, storeCount + toggleCount);
@@ -210,16 +220,14 @@ void main() {
     final Random random = seededRandom(67205);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<OpenPersonStep> seeded = randomOpenSteps(random);
-      final PersonStepRig rig = buildPersonStepRig(random, seeded);
-      final NotificationCounter taskNotifications = NotificationCounter();
-      rig.taskRepository.addListener(taskNotifications.record);
+      final _CountedRig counted = _seedRigCountingTaskChanges(random);
+      final PersonStepRig rig = counted.rig;
       final int changeCount = 1 + random.nextInt(_largestChangeCount);
 
       rig.repository.dispose();
       _changeTasks(random, rig.taskRepository, changeCount);
 
-      expect(taskNotifications.count, changeCount);
+      expect(counted.taskNotifications.count, changeCount);
     }
   });
 

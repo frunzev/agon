@@ -84,14 +84,6 @@ List<SkillId> _randomSkillIds(Random random) {
   return skillIds;
 }
 
-ProjectId? _randomProjectChoice(Random random, TaskFormOptions options) {
-  return pickOne(random, <ProjectId?>[
-    null,
-    ProjectId('$_unknownPrefix${random.nextInt(4)}'),
-    pickOne(random, options.projects).value,
-  ]);
-}
-
 void main() {
   test('test_first_project_id_property_is_the_first_listed_project', () {
     final Random random = seededRandom(1132001);
@@ -226,61 +218,6 @@ void main() {
       for (final String nearName in nearNames) {
         expect(() => options.findSkillId(nearName), throwsArgumentError);
       }
-    }
-  });
-
-  test('test_pick_shown_project_property_listed_projects_stay', () {
-    final Random random = seededRandom(1132009);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskFormOptions options = _buildProjectOptions(
-        _randomProjectOptions(random),
-      );
-
-      for (final SelectOption<ProjectId> project in options.projects) {
-        expect(options.pickShownProject(project.value), project.value);
-      }
-    }
-  });
-
-  test('test_pick_shown_project_property_always_listed_and_idempotent', () {
-    final Random random = seededRandom(1132010);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskFormOptions options = _buildProjectOptions(
-        _randomProjectOptions(random),
-      );
-      final ProjectId? choice = _randomProjectChoice(random, options);
-
-      final ProjectId shown = options.pickShownProject(choice);
-
-      expect(listOptionValues(options.projects), contains(shown));
-      expect(options.pickShownProject(shown), shown);
-    }
-  });
-
-  test('test_pick_shown_doer_property_listed_doers_stay', () {
-    final Random random = seededRandom(1132011);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskFormOptions options = buildRandomTaskFormOptions(random);
-
-      for (final TaskDoer doer in listOptionValues(options.doers)) {
-        expect(options.pickShownDoer(doer), doer);
-      }
-    }
-  });
-
-  test('test_pick_shown_doer_property_always_listed_and_idempotent', () {
-    final Random random = seededRandom(1132012);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskFormOptions options = buildRandomTaskFormOptions(random);
-      final TaskDoer doer = pickOne(random, <TaskDoer>[
-        randomTaskDoer(random),
-        WorkflowDoer(WorkflowId('$_unknownPrefix${random.nextInt(4)}')),
-      ]);
-
-      final TaskDoer shown = options.pickShownDoer(doer);
-
-      expect(listOptionValues(options.doers), contains(shown));
-      expect(options.pickShownDoer(shown), shown);
     }
   });
 }

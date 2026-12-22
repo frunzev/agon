@@ -2,11 +2,12 @@ import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/data/gallery/gallery_pairing.dart';
 import 'package:agent_orchestration/data/models/device.dart';
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
+
+import 'joining_only_pairing.dart';
 
 typedef HostedAccountRequest = ({
   String workspaceName,
@@ -15,6 +16,7 @@ typedef HostedAccountRequest = ({
 });
 
 final class RecordingPairingRepository extends ChangeNotifier
+    with JoiningOnlyPairing
     implements PairingRepository {
   RecordingPairingRepository({required this.hostingProblem});
 
@@ -75,24 +77,4 @@ final class RecordingPairingRepository extends ChangeNotifier
 
   @override
   WaitingJoin? findWaitingJoin() => null;
-
-  @override
-  PairingSession? findActiveSession() => null;
-
-  @override
-  PairingRequest? findPendingRequest() => null;
-
-  @override
-  Future<PairingSession> startPairing() => throw UnimplementedError();
-
-  @override
-  Future<Device> approvePairing(List<WorkspaceId> workspaces) {
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<void> rejectPairing() => throw UnimplementedError();
-
-  @override
-  Future<void> cancelPairing() => throw UnimplementedError();
 }

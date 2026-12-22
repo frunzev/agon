@@ -8,48 +8,15 @@ use orchestration_core::workflow_graph::{
 use orchestration_core::workflow_layout::lay_out_workflow;
 use proptest::prelude::*;
 
-use crate::branching_strategies::{
-    BranchingPlan, branching_plan_with_agent_counts, build_branching_workflow,
+use crate::drawn_step_overlap::do_steps_overlap;
+use crate::workflow_graph_properties::layout_reading::{
+    ROW_PITCH, drafted_workflow, drafted_workflow_without_forks,
+    is_same_coordinate,
 };
 use crate::workflow_strategies::arbitrary_workflow;
 
-const DRAWN_STEP_WIDTH: f64 = 160.0;
 const DRAWN_STEP_HEIGHT: f64 = 88.0;
-const ROW_PITCH: f64 = 152.0;
 const TOP_ROW_VERTICAL: f64 = 0.0;
-const SMALLEST_DRAFTED_STEP_COUNT: usize = 1;
-const LARGEST_DRAFTED_STEP_COUNT: usize = 10;
-
-fn valid_drafted_workflow() -> impl Strategy<Value = Workflow> {
-    branching_plan_with_agent_counts(
-        SMALLEST_DRAFTED_STEP_COUNT..=LARGEST_DRAFTED_STEP_COUNT,
-    )
-    .prop_map(|plan| build_branching_workflow(&plan))
-}
-
-fn drafted_workflow_without_forks() -> impl Strategy<Value = Workflow> {
-    branching_plan_with_agent_counts(
-        SMALLEST_DRAFTED_STEP_COUNT..=LARGEST_DRAFTED_STEP_COUNT,
-    )
-    .prop_map(|plan| {
-        let conditioned = vec![false; plan.conditioned.len()];
-        build_branching_workflow(&BranchingPlan {
-            conditioned,
-            ..plan
-        })
-    })
-}
-
-fn is_same_coordinate(first: f64, second: f64) -> bool {
-    first.total_cmp(&second).is_eq()
-}
-
-fn do_steps_overlap(first: CanvasPosition, second: CanvasPosition) -> bool {
-    let horizontal_distance = (first.horizontal - second.horizontal).abs();
-    let vertical_distance = (first.vertical - second.vertical).abs();
-    horizontal_distance < DRAWN_STEP_WIDTH
-        && vertical_distance < DRAWN_STEP_HEIGHT
-}
 
 fn count_overlapping_pairs(workflow: &Workflow) -> usize {
     let agents = &workflow.agents;
@@ -154,7 +121,7 @@ fn restore_drafted_positions(
 proptest! {
     #[test]
     fn test_lay_out_workflow_property_no_two_steps_overlap(
-        workflow in valid_drafted_workflow(),
+        workflow in drafted_workflow(),
     ) {
         let laid_out = lay_out_workflow(&workflow);
 
@@ -173,7 +140,7 @@ proptest! {
 
     #[test]
     fn test_lay_out_workflow_property_forward_connections_point_down(
-        workflow in valid_drafted_workflow(),
+        workflow in drafted_workflow(),
     ) {
         let laid_out = lay_out_workflow(&workflow);
 
@@ -191,7 +158,7 @@ proptest! {
 
     #[test]
     fn test_lay_out_workflow_property_each_step_sits_below_deepest_input(
-        workflow in valid_drafted_workflow(),
+        workflow in drafted_workflow(),
     ) {
         let laid_out = lay_out_workflow(&workflow);
 
@@ -231,7 +198,7 @@ proptest! {
 
     #[test]
     fn test_lay_out_workflow_property_is_deterministic(
-        workflow in valid_drafted_workflow(),
+        workflow in drafted_workflow(),
     ) {
         let first_layout = lay_out_workflow(&workflow);
         let second_layout = lay_out_workflow(&workflow);
@@ -241,7 +208,7 @@ proptest! {
 
     #[test]
     fn test_lay_out_workflow_property_ignores_the_drafted_positions(
-        workflow in valid_drafted_workflow(),
+        workflow in drafted_workflow(),
         spacing in 1.0..500.0_f64,
     ) {
         let scattered = scatter_positions(&workflow, spacing);
@@ -254,7 +221,7 @@ proptest! {
 
     #[test]
     fn test_lay_out_workflow_property_is_idempotent_on_its_output(
-        workflow in valid_drafted_workflow(),
+        workflow in drafted_workflow(),
     ) {
         let laid_out = lay_out_workflow(&workflow);
 

@@ -7,7 +7,6 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
-import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../../support/app_harness.dart';
@@ -32,23 +31,6 @@ Finder _findChatField() {
         widget is TextField &&
         widget.decoration?.hintText == chatRequestExample,
   );
-}
-
-Future<void> _openPipelineForEditing(
-  WidgetTester tester, {
-  required Size size,
-  required AppDependencies dependencies,
-}) async {
-  final AppNavigation navigation = await pumpApp(
-    tester,
-    size: size,
-    route: workflowsSectionRoute,
-    dependencies: dependencies,
-  );
-  navigation.openRoute(
-    const WorkflowBuilderRoute(pipelineId, opening: BuilderOpening.forEditing),
-  );
-  await pumpFrames(tester);
 }
 
 Future<void> _tapText(WidgetTester tester, String text) async {
@@ -110,10 +92,11 @@ void main() {
     final Random random = seededRandom(7303);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await _openPipelineForEditing(
+      await openPipelineBuilderAs(
         tester,
         size: _pickDesktopSize(random),
         dependencies: buildGalleryDependencies(),
+        opening: BuilderOpening.forEditing,
       );
       expect(find.byType(WorkflowChatPanel), findsNothing);
 

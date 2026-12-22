@@ -11,7 +11,6 @@ import 'package:agent_orchestration/widgets/code_block.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
 import 'package:agent_orchestration/widgets/fact_list.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
-import 'package:agent_orchestration/widgets/log_block.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
@@ -64,16 +63,6 @@ Widget buildRandomPage(Random random) {
                 CodeBlockLine(randomText(random)),
                 CodeBlockLine.added(randomText(random)),
                 CodeBlockLine.removed(randomText(random)),
-              ],
-            ),
-            LogBlock(
-              cursor: pickOne(random, CursorVisibility.values),
-              lines: <LogBlockLine>[
-                LogBlockLine(
-                  time: '14:02:11',
-                  text: randomText(random),
-                  tone: pickOne(random, LineTone.values),
-                ),
               ],
             ),
           ],

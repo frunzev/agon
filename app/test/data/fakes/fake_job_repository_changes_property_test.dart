@@ -28,6 +28,18 @@ Task? _pickJob(Random random, List<Task> records) {
   ]);
 }
 
+typedef _SeededJob = ({List<Task> seeds, CountedJobs counted, Task job});
+
+_SeededJob? _seedWithRandomJob(Random random) {
+  final List<Task> seeds = randomStoredRecords(random);
+  final CountedJobs counted = buildCountedJobRepository(random, seeds);
+  final Task? job = _pickJob(random, seeds);
+  if (job == null) {
+    return null;
+  }
+  return (seeds: seeds, counted: counted, job: job);
+}
+
 Task? _pickPlainTask(Random random, List<Task> records) {
   return _pickOne(random, <Task>[
     for (final Task record in records)
@@ -179,22 +191,29 @@ void main() {
     final Random random = seededRandom(65006);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Task> seeds = randomStoredRecords(random);
-      final CountedJobs counted = buildCountedJobRepository(random, seeds);
-      final Task? job = _pickJob(random, seeds);
-      if (job == null) {
+      final _SeededJob? seeded = _seedWithRandomJob(random);
+      if (seeded == null) {
         continue;
       }
       final JobDraft draft = randomJobDraft(random);
 
-      final Task first = await counted.repository.updateJob(job.id, draft);
-      final List<String> idsAfterFirst = describeTaskIds(
-        counted.repository.listJobs(),
+      final Task first = await seeded.counted.repository.updateJob(
+        seeded.job.id,
+        draft,
       );
-      final Task second = await counted.repository.updateJob(job.id, draft);
+      final List<String> idsAfterFirst = describeTaskIds(
+        seeded.counted.repository.listJobs(),
+      );
+      final Task second = await seeded.counted.repository.updateJob(
+        seeded.job.id,
+        draft,
+      );
 
       expect(describeJobContent(second), describeJobContent(first));
-      expect(describeTaskIds(counted.repository.listJobs()), idsAfterFirst);
+      expect(
+        describeTaskIds(seeded.counted.repository.listJobs()),
+        idsAfterFirst,
+      );
     }
   });
 
@@ -202,23 +221,21 @@ void main() {
     final Random random = seededRandom(65007);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Task> seeds = randomStoredRecords(random);
-      final CountedJobs counted = buildCountedJobRepository(random, seeds);
-      final Task? job = _pickJob(random, seeds);
-      if (job == null) {
+      final _SeededJob? seeded = _seedWithRandomJob(random);
+      if (seeded == null) {
         continue;
       }
 
-      await counted.repository.deleteJob(job.id);
+      await seeded.counted.repository.deleteJob(seeded.job.id);
 
       expect(
-        describeTaskIds(counted.taskRepository.listTasksAndJobs()),
+        describeTaskIds(seeded.counted.taskRepository.listTasksAndJobs()),
         describeTaskIds(<Task>[
-          for (final Task seed in seeds)
-            if (seed.id != job.id) seed,
+          for (final Task seed in seeded.seeds)
+            if (seed.id != seeded.job.id) seed,
         ]),
       );
-      expect(counted.notifications.count, 1);
+      expect(seeded.counted.notifications.count, 1);
     }
   });
 

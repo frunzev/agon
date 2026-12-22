@@ -6,7 +6,9 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use super::git_origin::{LOCAL_REPOSITORY_ADDRESS, create_local_origin};
+use super::local_app_server::create_account_command;
 use super::node_process::{NodeProcess, ProcessSetup};
+use super::task_runs::read_done_run;
 use super::test_device::{describe, read_text};
 use super::test_server::TestServer;
 use super::waiting::wait_for;
@@ -98,14 +100,9 @@ impl LoginRunner {
             configuration: &configuration,
             environment: &environment,
         })?;
-        let account = runner.run(&json!({
-            "command": "create_account",
-            "server_address": server.address,
-            "setup_code": server.read_setup_code()?,
-            "device_name": "air-laptop",
-            "role": "client_and_runner",
-            "workspace_name": "acme",
-        }))?;
+        let setup_code = server.read_setup_code()?;
+        let account = runner
+            .run(&create_account_command(&server.address, &setup_code))?;
         let workspace_id = read_text(&account, "/workspaces/0/id")?;
         Ok(Self {
             server,
@@ -184,11 +181,7 @@ impl LoginRunner {
                 "command": "show_run",
                 "run_id": run_id,
             }))?;
-            let status = &shown["run"]["status"];
-            if status == "failed" || status == "cancelled" {
-                return Err(format!("the run ended early: {}", shown["run"]));
-            }
-            Ok((status == "done").then_some(()))
+            Ok(read_done_run(shown)?.map(|_| ()))
         })
     }
 

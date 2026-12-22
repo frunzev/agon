@@ -54,6 +54,23 @@ AppRoute _expectedRoute(String label, RuleId ruleId) {
   return EditRuleRoute(ruleId);
 }
 
+typedef _ClickedRule = ({RulesScreenPage page, Rule rule});
+
+Future<_ClickedRule?> _openRulesAndPickClickable(
+  WidgetTester tester,
+  Random random,
+) async {
+  final RulesScreenPage page = await _openRules(tester, random);
+  final List<Rule> clickable = listUniquelyTitled(
+    _listRules(page),
+    titleOf: _titleOf,
+  );
+  if (clickable.isEmpty) {
+    return null;
+  }
+  return (page: page, rule: pickOne(random, clickable));
+}
+
 void main() {
   testWidgets('test_rules_screen_build_row_property_every_rule_offers_open_'
       'edit_and_delete', (WidgetTester tester) async {
@@ -78,22 +95,21 @@ void main() {
     final Random random = seededRandom(97602);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RulesScreenPage page = await _openRules(tester, random);
-      final List<Rule> clickable = listUniquelyTitled(
-        _listRules(page),
-        titleOf: _titleOf,
+      final _ClickedRule? clicked = await _openRulesAndPickClickable(
+        tester,
+        random,
       );
-      if (clickable.isEmpty) {
+      if (clicked == null) {
         continue;
       }
-      final Rule rule = pickOne(random, clickable);
+      final Rule rule = clicked.rule;
       final String label = pickOne(random, const <String>['Open', 'Edit']);
 
       await rightClick(tester, _findRuleTitle(rule));
       expect(readMenuLabels(), _ruleLabels);
       await chooseMenuEntry(tester, label);
 
-      expect(page.navigation.routes, <AppRoute>[
+      expect(clicked.page.navigation.routes, <AppRoute>[
         rulesRoute,
         _expectedRoute(label, rule.id),
       ]);
@@ -105,24 +121,22 @@ void main() {
     final Random random = seededRandom(97603);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RulesScreenPage page = await _openRules(tester, random);
-      final List<Rule> clickable = listUniquelyTitled(
-        _listRules(page),
-        titleOf: _titleOf,
+      final _ClickedRule? clicked = await _openRulesAndPickClickable(
+        tester,
+        random,
       );
-      if (clickable.isEmpty) {
+      if (clicked == null) {
         continue;
       }
-      final Rule rule = pickOne(random, clickable);
 
       await expectMenuDeletionConfirmedFirst<RuleId>(
         tester,
-        rowTarget: _findRuleTitle(rule),
-        confirmationTitle: 'Delete "${rule.title}"?',
+        rowTarget: _findRuleTitle(clicked.rule),
+        confirmationTitle: 'Delete "${clicked.rule.title}"?',
         confirmLabel: _confirmDeleteLabel,
-        listIds: () => _listRuleIds(page),
-        deletedId: rule.id,
-        navigation: page.navigation,
+        listIds: () => _listRuleIds(clicked.page),
+        deletedId: clicked.rule.id,
+        navigation: clicked.page.navigation,
       );
     }
   });

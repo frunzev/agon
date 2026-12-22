@@ -10,23 +10,18 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflows/workflow_quick_start.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import '../support/held_save_repositories.dart';
 import 'random_workflow_records.dart';
+import 'support/moving_on_while_held.dart';
 import 'workflow_detail_scene.dart';
 
 const String _keepLabel = 'Keep workflow';
 const String _deleteLabel = 'Delete workflow';
 const Duration _betweenTwoTaps = Duration(milliseconds: 80);
-const List<AppRoute> _placesToMoveOn = <AppRoute>[
-  SectionRoute(AppSection.devices),
-  NewWorkflowRoute(),
-  NewProjectRoute(),
-];
 
 Future<DetailPage> _openSignedPage(
   WidgetTester tester,
@@ -43,6 +38,27 @@ Future<DetailPage> _openSignedPage(
   );
 }
 
+typedef _HeldStartPage = ({
+  DetailPage page,
+  SaveHold taskHold,
+  Completer<void> hold,
+});
+
+Future<_HeldStartPage> _openHeldStartPage(
+  WidgetTester tester,
+  Random random,
+) async {
+  final SaveHold taskHold = SaveHold();
+  final DetailPage page = await _openSignedPage(
+    tester,
+    random,
+    taskHold: taskHold,
+  );
+  final Completer<void> hold = Completer<void>();
+  taskHold.hold = hold;
+  return (page: page, taskHold: taskHold, hold: hold);
+}
+
 Future<void> _useInATask(DetailPage page) async {
   final List<Project> projects = page.dependencies.projectRepository
       .listProjects(
@@ -51,14 +67,6 @@ Future<void> _useInATask(DetailPage page) async {
   await page.tasks.createTask(
     buildQuickStartTask(workflow: page.workflow, projectId: projects.first.id),
   );
-}
-
-void _moveOn(DetailPage page, AppRoute place) {
-  if (place is SectionRoute) {
-    page.navigation.openSection(place);
-  } else {
-    page.navigation.openRoute(place);
-  }
 }
 
 void main() {
@@ -139,14 +147,8 @@ void main() {
     final Random random = seededRandom(1220504);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SaveHold taskHold = SaveHold();
-      final DetailPage page = await _openSignedPage(
-        tester,
-        random,
-        taskHold: taskHold,
-      );
-      final Completer<void> hold = Completer<void>();
-      taskHold.hold = hold;
+      final _HeldStartPage held = await _openHeldStartPage(tester, random);
+      final DetailPage page = held.page;
 
       final Finder startNow = find.widgetWithText(AppButton, startNowLabel);
       await tester.ensureVisible(startNow);
@@ -154,11 +156,11 @@ void main() {
       await tester.pump(_betweenTwoTaps);
       await tester.tap(startNow, warnIfMissed: false);
       await tester.pump(_betweenTwoTaps);
-      hold.complete();
+      held.hold.complete();
       await pumpFrames(tester);
 
       expect(tester.takeException(), isNull);
-      expect(taskHold.saveCount, 1);
+      expect(held.taskHold.saveCount, 1);
       expect(page.tasks.listTasks().length, 1);
       expect(page.navigation.currentRoute, isA<TaskRunRoute>());
     }
@@ -169,24 +171,17 @@ void main() {
     final Random random = seededRandom(1220505);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SaveHold taskHold = SaveHold();
-      final DetailPage page = await _openSignedPage(
-        tester,
-        random,
-        taskHold: taskHold,
-      );
-      final Completer<void> hold = Completer<void>();
-      taskHold.hold = hold;
+      final _HeldStartPage held = await _openHeldStartPage(tester, random);
+      final DetailPage page = held.page;
 
       await tapDetailButton(tester, startNowLabel);
-      _moveOn(page, pickOne(random, _placesToMoveOn));
-      await pumpFrames(tester);
-      final List<AppRoute> wentTo = page.navigation.routes;
-      hold.complete();
-      await pumpFrames(tester);
+      await checkMovingOnOutlastsHeldSave(
+        tester,
+        random: random,
+        navigation: page.navigation,
+        hold: held.hold,
+      );
 
-      expect(tester.takeException(), isNull);
-      expect(page.navigation.routes, wentTo);
       expect(page.tasks.listTasks().length, 1);
     }
   });

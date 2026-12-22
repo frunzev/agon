@@ -4,13 +4,11 @@ import 'package:agent_orchestration/data/models/runner.dart';
 final class PairingSession {
   const PairingSession({
     required this.code,
-    required this.createdAt,
     required this.expiresAt,
     required this.rendezvousProblem,
   });
 
   final String code;
-  final DateTime createdAt;
   final DateTime expiresAt;
   final String? rendezvousProblem;
 }

@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
+import '../../../bridge/support/scripted_node_transport.dart';
 import '../../../support/random_inputs.dart';
 import '../../fakes/support/project_inputs.dart';
 import 'out_of_order_replies.dart';
@@ -52,18 +53,21 @@ void addProjectElsewhere(Random random, SimulatedCatalogNode simulated) {
   });
 }
 
-Future<ProjectReplyRace> openProjectReplyRace(Random random) async {
-  final SimulatedCatalogNode simulated = SimulatedCatalogNode(
-    hasAccount: true,
-  );
-  _workspaceNames.forEach(simulated.addWorkspace);
-  final int seededCount = random.nextInt(_largestSeededProjectCount);
-  for (int i = 0; i < seededCount; i += 1) {
-    addProjectElsewhere(random, simulated);
-  }
+typedef HeldProjectRepositories = ({
+  AnnouncingNodeAnswer announcements,
+  OutOfOrderReplyTransport transport,
+  NodeBackedWorkspaceRepository workspaces,
+  NodeBackedProjectRepository projects,
+});
+
+Future<HeldProjectRepositories> openProjectsHoldingReplies(
+  Random random, {
+  required NodeAnswer answer,
+  required Set<String> changeCommands,
+}) async {
   final AnnouncingNodeAnswer announcements = AnnouncingNodeAnswer(
-    answer: simulated.answer,
-    changeCommands: _projectChangeCommands,
+    answer: answer,
+    changeCommands: changeCommands,
   );
   final OutOfOrderReplyTransport transport = OutOfOrderReplyTransport(
     answer: announcements.answerAndAnnounce,
@@ -80,11 +84,33 @@ Future<ProjectReplyRace> openProjectReplyRace(Random random) async {
   await projects.load();
   transport.isHoldingReplies = true;
   return (
-    node: simulated,
-    transport: transport,
     announcements: announcements,
+    transport: transport,
     workspaces: workspaces,
     projects: projects,
+  );
+}
+
+Future<ProjectReplyRace> openProjectReplyRace(Random random) async {
+  final SimulatedCatalogNode simulated = SimulatedCatalogNode(
+    hasAccount: true,
+  );
+  _workspaceNames.forEach(simulated.addWorkspace);
+  final int seededCount = random.nextInt(_largestSeededProjectCount);
+  for (int i = 0; i < seededCount; i += 1) {
+    addProjectElsewhere(random, simulated);
+  }
+  final HeldProjectRepositories held = await openProjectsHoldingReplies(
+    random,
+    answer: simulated.answer,
+    changeCommands: _projectChangeCommands,
+  );
+  return (
+    node: simulated,
+    transport: held.transport,
+    announcements: held.announcements,
+    workspaces: held.workspaces,
+    projects: held.projects,
     pendingWork: PendingRaceWork(),
   );
 }

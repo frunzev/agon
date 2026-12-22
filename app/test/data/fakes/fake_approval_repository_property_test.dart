@@ -24,13 +24,20 @@ List<ApprovalId> _listIdentifiers(List<ApprovalRequest> approvals) {
   return identifiers;
 }
 
+FakeApprovalRepository _buildRepository(
+  Random random,
+  List<ApprovalRequest> approvals,
+) {
+  return FakeApprovalRepository(approvals: approvals);
+}
+
 void main() {
   testListCopyProperties(
     const ListCopy<FakeApprovalRepository, ApprovalRequest>(
       testNamePrefix: '${_typePrefix}_constructor_property_approvals',
       seed: 63701,
       buildElement: randomListedApproval,
-      construct: buildApprovalRepository,
+      construct: _buildRepository,
       readList: _readApprovals,
     ),
   );
@@ -41,9 +48,8 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<ApprovalRequest> seeded = randomApprovals(random);
-      final FakeApprovalRepository repository = buildApprovalRepository(
-        random,
-        seeded,
+      final FakeApprovalRepository repository = FakeApprovalRepository(
+        approvals: seeded,
       );
 
       await decideRandomPendingApprovals(random, repository);
@@ -65,9 +71,8 @@ void main() {
     final Random random = seededRandom(63705);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeApprovalRepository repository = buildApprovalRepository(
-        random,
-        randomApprovals(random),
+      final FakeApprovalRepository repository = FakeApprovalRepository(
+        approvals: randomApprovals(random),
       );
       await decideRandomPendingApprovals(random, repository);
       final List<ApprovalRequest> listed = repository.listApprovals();
@@ -83,9 +88,8 @@ void main() {
     final Random random = seededRandom(63706);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeApprovalRepository repository = buildApprovalRepository(
-        random,
-        randomApprovals(random),
+      final FakeApprovalRepository repository = FakeApprovalRepository(
+        approvals: randomApprovals(random),
       );
       await decideRandomPendingApprovals(random, repository);
       final List<ApprovalRequest> expected = <ApprovalRequest>[];
@@ -106,9 +110,8 @@ void main() {
     final Random random = seededRandom(63707);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeApprovalRepository repository = buildApprovalRepository(
-        random,
-        randomApprovals(random),
+      final FakeApprovalRepository repository = FakeApprovalRepository(
+        approvals: randomApprovals(random),
       );
       await decideRandomPendingApprovals(random, repository);
       final List<ApprovalRequest> pending = repository.listPendingApprovals();

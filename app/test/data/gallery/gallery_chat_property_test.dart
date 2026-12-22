@@ -9,8 +9,6 @@ import 'package:agent_orchestration/data/models/runner.dart';
 
 final Map<String, Conversation> _conversationsByName = <String, Conversation>{
   'awaiting_approval': galleryConversationAwaitingApproval,
-  'replying': galleryConversationReplying,
-  'reconnecting': galleryConversationReconnecting,
 };
 
 Run _findRun(Conversation conversation) {
@@ -95,46 +93,5 @@ void main() {
       galleryConversationAwaitingApproval.agentActivity,
       AgentActivity.idle,
     );
-  });
-
-  test('test_gallery_conversation_replying_property_streams_the_last_'
-      'reply', () {
-    final List<ChatMessage> streaming = galleryConversationReplying.messages;
-    final List<ChatMessage> finished = galleryRunChat;
-    final int lastIndex = finished.length - 1;
-
-    expect(streaming.length, finished.length);
-    for (int index = 0; index < lastIndex; index += 1) {
-      expect(streaming[index].text, finished[index].text);
-      expect(streaming[index].at, finished[index].at);
-    }
-    expect(finished[lastIndex].text, startsWith(streaming[lastIndex].text));
-    expect(
-      streaming[lastIndex].text.length,
-      lessThan(finished[lastIndex].text.length),
-    );
-    expect(galleryConversationReplying.agentActivity, AgentActivity.replying);
-  });
-
-  test('test_gallery_conversation_reconnecting_property_queues_after_the_'
-      'link_is_lost', () {
-    final Conversation conversation = galleryConversationReconnecting;
-    final DateTime linkLostAt = conversation.linkLostAt!;
-    final List<ChatMessage> waiting = <ChatMessage>[
-      for (final ChatMessage message in conversation.messages)
-        if (message.waitingToSend) message,
-    ];
-    final List<ChatMessage> sent = <ChatMessage>[
-      for (final ChatMessage message in conversation.messages)
-        if (!message.waitingToSend) message,
-    ];
-
-    expect(waiting, isNotEmpty);
-    expect(sent, galleryRunChat);
-    for (final ChatMessage message in waiting) {
-      expect(message.author, ChatAuthor.you);
-      expect(message.at.isBefore(linkLostAt), isFalse);
-    }
-    expect(sent.last.at.isAfter(linkLostAt), isFalse);
   });
 }

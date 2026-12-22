@@ -12,6 +12,7 @@ import 'package:agent_orchestration/screens/devices/workspace_devices_section.da
 import '../../support/random_device_records.dart';
 import '../../support/random_inputs.dart';
 import '../../support/sample_scopes.dart';
+import 'support/random_devices_checks.dart';
 import 'support/random_devices_page.dart';
 
 const String _removeLabel = 'Remove';
@@ -40,6 +41,14 @@ List<DeviceId> _randomDeviceIds(Random random) {
   return <DeviceId>[
     for (final Device device in randomPageDevices(random)) device.id,
   ];
+}
+
+typedef _RunnersOnDevices = ({List<DeviceId> deviceIds, List<Runner> runners});
+
+_RunnersOnDevices _randomRunnersOnDevices(Random random) {
+  final List<DeviceId> deviceIds = _randomDeviceIds(random);
+  final List<Runner> runners = _randomRunnersOn(random, deviceIds);
+  return (deviceIds: deviceIds, runners: runners);
 }
 
 void main() {
@@ -102,16 +111,15 @@ void main() {
     final Random random = seededRandom(73104);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<DeviceId> deviceIds = _randomDeviceIds(random);
-      final List<Runner> runners = _randomRunnersOn(random, deviceIds);
-      final DeviceId asked = pickOne(random, deviceIds);
+      final _RunnersOnDevices placed = _randomRunnersOnDevices(random);
+      final DeviceId asked = pickOne(random, placed.deviceIds);
 
       final Runner? found = findDeviceRunner(
-        runners: runners,
+        runners: placed.runners,
         deviceId: asked,
       );
 
-      final bool hasRunner = runners.any(
+      final bool hasRunner = placed.runners.any(
         (Runner runner) => runner.deviceId == asked,
       );
       expect(found != null, hasRunner);
@@ -122,19 +130,18 @@ void main() {
     final Random random = seededRandom(73105);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<DeviceId> deviceIds = _randomDeviceIds(random);
-      final List<Runner> runners = _randomRunnersOn(random, deviceIds);
-      if (runners.isEmpty) {
+      final _RunnersOnDevices placed = _randomRunnersOnDevices(random);
+      if (placed.runners.isEmpty) {
         continue;
       }
-      final DeviceId asked = pickOne(random, runners).deviceId;
+      final DeviceId asked = pickOne(random, placed.runners).deviceId;
 
       final Runner? found = findDeviceRunner(
-        runners: runners,
+        runners: placed.runners,
         deviceId: asked,
       );
 
-      final Runner firstThere = runners.firstWhere(
+      final Runner firstThere = placed.runners.firstWhere(
         (Runner runner) => runner.deviceId == asked,
       );
       expect(identical(found, firstThere), isTrue);
@@ -145,20 +152,19 @@ void main() {
     final Random random = seededRandom(73106);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<DeviceId> deviceIds = _randomDeviceIds(random);
-      final List<Runner> runners = _randomRunnersOn(random, deviceIds);
-      final DeviceId asked = pickOne(random, deviceIds);
+      final _RunnersOnDevices placed = _randomRunnersOnDevices(random);
+      final DeviceId asked = pickOne(random, placed.deviceIds);
       final List<Runner> others = <Runner>[
-        for (final Runner runner in _randomRunnersOn(random, deviceIds))
+        for (final Runner runner in _randomRunnersOn(random, placed.deviceIds))
           if (runner.deviceId != asked) runner,
       ];
 
       final Runner? alone = findDeviceRunner(
-        runners: runners,
+        runners: placed.runners,
         deviceId: asked,
       );
       final Runner? amongOthers = findDeviceRunner(
-        runners: <Runner>[...others, ...runners, ...others],
+        runners: <Runner>[...others, ...placed.runners, ...others],
         deviceId: asked,
       );
 
@@ -172,13 +178,9 @@ void main() {
     final Random random = seededRandom(73107);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildRandomDevicesDependencies(
-        random,
-      );
-      await pumpCompactDevicesPage(
+      final AppDependencies dependencies = await pumpRandomCompactDevicesPage(
         tester,
-        random: random,
-        dependencies: dependencies,
+        random,
       );
 
       expect(tester.takeException(), isNull);
@@ -197,14 +199,8 @@ void main() {
       final Random random = seededRandom(73108);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final AppDependencies dependencies = buildRandomDevicesDependencies(
-          random,
-        );
-        await pumpCompactDevicesPage(
-          tester,
-          random: random,
-          dependencies: dependencies,
-        );
+        final AppDependencies dependencies =
+            await pumpRandomCompactDevicesPage(tester, random);
 
         final DeviceId thisDeviceId = dependencies.deviceRepository
             .currentDevice()

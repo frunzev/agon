@@ -3,10 +3,11 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
+    show encodeScope;
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/fakes/fake_workspace_contents.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/device.dart';
@@ -16,7 +17,6 @@ import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/rule_repository.dart';
 
 import '../../support/fake_task_work_links.dart';
@@ -52,7 +52,7 @@ WorkspaceScope _randomWorkspaceScope(Random random, List<String> ids) {
 }
 
 Object? _encodeScope(Scope scope) {
-  return jsonDecode(jsonEncode(mapScopeToNode(scope).toJson()));
+  return jsonDecode(jsonEncode(encodeScope(scope)));
 }
 
 FakeWorkspaceContents _buildContents(
@@ -67,8 +67,6 @@ FakeWorkspaceContents _buildContents(
     taskWork: buildEmptyTaskWork(),
     approvalRepository: FakeApprovalRepository(
       approvals: const <ApprovalRequest>[],
-      clock: FixedClock(galleryNow),
-      currentDeviceId: GalleryDeviceIds.airLaptop,
     ),
   );
   return FakeWorkspaceContents(

@@ -20,6 +20,7 @@ import 'package:agent_orchestration/widgets/status_label.dart';
 
 import '../../support/random_inputs.dart';
 import 'random_workflow_records.dart';
+import 'support/workflow_screen_repositories.dart';
 import 'workflow_detail_scene.dart';
 
 const String _unsignedSourceNote = 'Sign it to see the version runners use.';
@@ -81,13 +82,13 @@ void main() {
       );
 
       expect(screen.workflowId, workflow.id);
-      expect(screen.workflowRepository, same(dependencies.workflowRepository));
-      expect(
-        screen.workspaceRepository,
-        same(dependencies.workspaceRepository),
+      expectScreenSharesWorkflowRepositories(
+        dependencies,
+        workflowRepository: screen.workflowRepository,
+        workspaceRepository: screen.workspaceRepository,
+        deviceRepository: screen.deviceRepository,
+        runnerRepository: screen.runnerRepository,
       );
-      expect(screen.deviceRepository, same(dependencies.deviceRepository));
-      expect(screen.runnerRepository, same(dependencies.runnerRepository));
       expect(screen.projectRepository, same(dependencies.projectRepository));
       expect(screen.taskRepository, same(dependencies.taskRepository));
       expect(screen.clock, same(dependencies.clock));

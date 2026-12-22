@@ -48,6 +48,18 @@ void _expectEachZoomNameOnce() {
   }
 }
 
+Future<String> _pumpRandomIgnoredTag(
+  WidgetTester tester,
+  Random random,
+) async {
+  final String label = _randomTagLabel(random);
+  await _pumpOnDesktop(
+    tester,
+    RemovableTag(label: label, onRemoved: (String _) {}),
+  );
+  return label;
+}
+
 void main() {
   testWidgets('test_canvas_zoom_buttons_build_property_symbol_buttons_'
       'explain_themselves_on_hover', (WidgetTester tester) async {
@@ -119,11 +131,7 @@ void main() {
     final Random random = seededRandom(98104);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final String label = _randomTagLabel(random);
-      await _pumpOnDesktop(
-        tester,
-        RemovableTag(label: label, onRemoved: (String _) {}),
-      );
+      final String label = await _pumpRandomIgnoredTag(tester, random);
       final String hint = 'Remove $label';
       expect(find.text(hint), findsNothing);
 
@@ -163,11 +171,7 @@ void main() {
     final SemanticsHandle semantics = tester.ensureSemantics();
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final String label = _randomTagLabel(random);
-      await _pumpOnDesktop(
-        tester,
-        RemovableTag(label: label, onRemoved: (String _) {}),
-      );
+      final String label = await _pumpRandomIgnoredTag(tester, random);
       expect(find.bySemanticsLabel('Remove $label'), findsOneWidget);
 
       final TestGesture mouse = await hoverOver(tester, find.byType(InkWell));

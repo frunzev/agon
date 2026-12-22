@@ -8,25 +8,12 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/workflow_edits.dart';
 import 'package:agent_orchestration/data/rules/workflow_graph.dart';
 
+import '../../support/loop_connections.dart';
+import '../../support/picked_branching_connections.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
 import 'support/connection_proposals.dart';
-
-Workflow? _randomNonEmptyWorkflow(Random random) {
-  final Workflow workflow = randomBranchingWorkflow(random);
-  if (workflow.agents.isEmpty) {
-    return null;
-  }
-  return workflow;
-}
-
-Workflow? _randomConnectedWorkflow(Random random) {
-  final Workflow workflow = randomBranchingWorkflow(random);
-  if (workflow.connections.isEmpty) {
-    return null;
-  }
-  return workflow;
-}
+import 'support/proposed_branching_connections.dart';
 
 Workflow _randomEdit(Random random, Workflow workflow) {
   final WorkflowAgent blank = buildBlankAgent(workflow);
@@ -83,7 +70,7 @@ void main() {
     final Random random = seededRandom(91204);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow? workflow = _randomNonEmptyWorkflow(random);
+      final Workflow? workflow = randomNonEmptyBranchingWorkflow(random);
       if (workflow == null) {
         continue;
       }
@@ -100,15 +87,14 @@ void main() {
     final Random random = seededRandom(91205);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-      final List<AgentConnection> loops = <AgentConnection>[
-        for (final AgentConnection connection in workflow.connections)
-          if (connection.isLoop) connection,
-      ];
-      if (loops.isEmpty) {
+      final PickedBranchingConnection? picked = pickRandomLoopConnection(
+        random,
+      );
+      if (picked == null) {
         continue;
       }
-      final AgentConnection removed = pickOne(random, loops);
+      final Workflow workflow = picked.workflow;
+      final AgentConnection removed = picked.connection;
 
       final Workflow edited = removeConnection(workflow, removed);
 
@@ -124,11 +110,14 @@ void main() {
     final Random random = seededRandom(91206);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow? workflow = _randomConnectedWorkflow(random);
-      if (workflow == null) {
+      final PickedBranchingConnection? picked = pickRandomBranchingConnection(
+        random,
+      );
+      if (picked == null) {
         continue;
       }
-      final AgentConnection removed = pickOne(random, workflow.connections);
+      final Workflow workflow = picked.workflow;
+      final AgentConnection removed = picked.connection;
       final Workflow withoutOnly = workflow.withGraph(
         agents: workflow.agents,
         connections: <AgentConnection>[
@@ -152,7 +141,7 @@ void main() {
     final Random random = seededRandom(91207);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow? workflow = _randomNonEmptyWorkflow(random);
+      final Workflow? workflow = randomNonEmptyBranchingWorkflow(random);
       if (workflow == null) {
         continue;
       }
@@ -172,18 +161,20 @@ void main() {
     final Random random = seededRandom(91208);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow? workflow = _randomConnectedWorkflow(random);
-      if (workflow == null) {
+      final PickedBranchingConnection? picked = pickRandomBranchingConnection(
+        random,
+      );
+      if (picked == null) {
         continue;
       }
-      final AgentConnection stored = pickOne(random, workflow.connections);
+      final AgentConnection stored = picked.connection;
       final AgentConnection probe = proposeConnection(
         stored.from,
         stored.to,
         roundLimit: random.nextBool() ? null : 7,
       );
 
-      expect(findConnection(workflow, probe), same(stored));
+      expect(findConnection(picked.workflow, probe), same(stored));
     }
   });
 
@@ -191,11 +182,14 @@ void main() {
     final Random random = seededRandom(91209);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow? workflow = _randomNonEmptyWorkflow(random);
-      if (workflow == null) {
+      final ProposedConnection? proposed = proposeRandomBranchingConnection(
+        random,
+      );
+      if (proposed == null) {
         continue;
       }
-      final AgentConnection probe = randomConnectionProposal(random, workflow);
+      final Workflow workflow = proposed.workflow;
+      final AgentConnection probe = proposed.proposal;
       final bool isStored = workflow.connections.any(
         (AgentConnection connection) => connection.joinsSameSteps(probe),
       );
@@ -209,21 +203,17 @@ void main() {
     final Random random = seededRandom(91210);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow? workflow = _randomNonEmptyWorkflow(random);
-      if (workflow == null) {
-        continue;
-      }
-      final AgentConnection proposal = randomConnectionProposal(
+      final AllowedConnection? allowed = connectRandomAllowedConnection(
         random,
-        workflow,
       );
-      if (isConnectionRefused(workflow, proposal)) {
+      if (allowed == null) {
         continue;
       }
 
-      final Workflow connected = connectAgents(workflow, proposal);
-
-      expect(findConnection(connected, proposal), proposal);
+      expect(
+        findConnection(allowed.connected, allowed.proposal),
+        allowed.proposal,
+      );
     }
   });
 
@@ -247,15 +237,19 @@ void main() {
     final Random random = seededRandom(91212);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow? workflow = _randomConnectedWorkflow(random);
-      if (workflow == null) {
+      final PickedBranchingConnection? picked = pickRandomBranchingConnection(
+        random,
+      );
+      if (picked == null) {
         continue;
       }
-      final AgentConnection stored = pickOne(random, workflow.connections);
 
-      final Workflow replaced = replaceConnection(workflow, stored);
+      final Workflow replaced = replaceConnection(
+        picked.workflow,
+        picked.connection,
+      );
 
-      expect(hasSameDesign(replaced, workflow), isTrue);
+      expect(hasSameDesign(replaced, picked.workflow), isTrue);
     }
   });
 

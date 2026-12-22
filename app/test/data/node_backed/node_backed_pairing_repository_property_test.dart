@@ -107,9 +107,7 @@ void main() {
       final PairingSession started = await rig.repository.startPairing();
       final int seconds =
           random.nextInt(_largestSecondsAround * 2) - _largestSecondsAround;
-      final DateTime moment = started.createdAt.add(
-        Duration(seconds: seconds),
-      );
+      final DateTime moment = rig.clock.now().add(Duration(seconds: seconds));
 
       rig.clock.moment = moment;
       final bool isLive = started.expiresAt.isAfter(moment);
@@ -139,7 +137,6 @@ void main() {
 
       expect(shown?.code, rig.node.currentDisplayCode);
       expect(shown?.code, started?.code);
-      expect(shown?.createdAt, started?.createdAt);
       expect(shown?.expiresAt, started?.expiresAt);
       rig.dispose();
     }

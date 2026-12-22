@@ -94,7 +94,7 @@ NodeCommand<Object?> _buildListWorkflows(Random random) {
 }
 
 NodeCommand<Object?> _buildCreateWorkflow(Random random) {
-  final Workflow workflow = Workflow.fromJson(randomWorkflowJson(random));
+  final Workflow workflow = decodeWorkflow(randomWorkflowJson(random));
   return CreateWorkflowCommand(
     workspaceId: randomWorkspaceId(random),
     workflowName: workflow.name,
@@ -107,7 +107,7 @@ NodeCommand<Object?> _buildCreateWorkflow(Random random) {
 NodeCommand<Object?> _buildSaveWorkflow(Random random) {
   return SaveWorkflowCommand(
     workspaceId: randomWorkspaceId(random),
-    workflow: Workflow.fromJson(randomWorkflowJson(random)),
+    workflow: decodeWorkflow(randomWorkflowJson(random)),
   );
 }
 

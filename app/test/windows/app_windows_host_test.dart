@@ -53,6 +53,7 @@ final class _HostedWindows {
       navigation: AppNavigation(
         initialRoute: const SectionRoute(AppSection.tasks),
       ),
+      runningNode: null,
     );
   }
 

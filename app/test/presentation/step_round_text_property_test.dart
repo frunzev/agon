@@ -36,6 +36,14 @@ List<RunStep> _randomStepsFor(Random random, Workflow workflow) {
   ];
 }
 
+typedef _BranchingRun = ({Workflow workflow, List<RunStep> steps, Run run});
+
+_BranchingRun _randomBranchingRun(Random random) {
+  final Workflow workflow = randomBranchingWorkflow(random);
+  final List<RunStep> steps = _randomStepsFor(random, workflow);
+  return (workflow: workflow, steps: steps, run: _runOf(steps));
+}
+
 bool _feeds(Workflow workflow, RunStep step, WorkflowAgent target) {
   return workflow.connections.any(
     (AgentConnection connection) =>
@@ -88,13 +96,12 @@ void main() {
     final Random random = seededRandom(94724);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-      final Run run = _runOf(_randomStepsFor(random, workflow));
+      final _BranchingRun drawn = _randomBranchingRun(random);
 
       expect(
         findIncomingResults(
-          run: run,
-          workflow: workflow,
+          run: drawn.run,
+          workflow: drawn.workflow,
           stepName: 'missing-${randomHostileText(random)}',
         ),
         isEmpty,
@@ -106,12 +113,11 @@ void main() {
     final Random random = seededRandom(94725);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-      if (workflow.agents.isEmpty) {
+      final _BranchingRun drawn = _randomBranchingRun(random);
+      if (drawn.workflow.agents.isEmpty) {
         continue;
       }
-      final Run run = _runOf(_randomStepsFor(random, workflow));
-      final String name = pickOne(random, workflow.agents).name;
+      final String name = pickOne(random, drawn.workflow.agents).name;
       final String nearMiss = pickOne(random, <String>[
         ' $name',
         '$name ',
@@ -119,7 +125,11 @@ void main() {
       ]);
 
       expect(
-        findIncomingResults(run: run, workflow: workflow, stepName: nearMiss),
+        findIncomingResults(
+          run: drawn.run,
+          workflow: drawn.workflow,
+          stepName: nearMiss,
+        ),
         isEmpty,
       );
     }
@@ -129,20 +139,19 @@ void main() {
     final Random random = seededRandom(94726);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-      final List<RunStep> steps = _randomStepsFor(random, workflow);
-      final Run run = _runOf(steps);
+      final _BranchingRun drawn = _randomBranchingRun(random);
 
-      for (final WorkflowAgent target in workflow.agents) {
+      for (final WorkflowAgent target in drawn.workflow.agents) {
         final List<RunStep> incoming = findIncomingResults(
-          run: run,
-          workflow: workflow,
+          run: drawn.run,
+          workflow: drawn.workflow,
           stepName: target.name,
         );
 
         expect(incoming, <RunStep>[
-          for (final RunStep step in steps)
-            if (_feeds(workflow, step, target) && step.result != null) step,
+          for (final RunStep step in drawn.steps)
+            if (_feeds(drawn.workflow, step, target) && step.result != null)
+              step,
         ]);
       }
     }
@@ -152,17 +161,16 @@ void main() {
     final Random random = seededRandom(94727);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-      if (workflow.agents.isEmpty) {
+      final _BranchingRun drawn = _randomBranchingRun(random);
+      if (drawn.workflow.agents.isEmpty) {
         continue;
       }
-      final Run run = _runOf(_randomStepsFor(random, workflow));
 
       expect(
         findIncomingResults(
-          run: run,
+          run: drawn.run,
           workflow: null,
-          stepName: pickOne(random, workflow.agents).name,
+          stepName: pickOne(random, drawn.workflow.agents).name,
         ),
         isEmpty,
       );
@@ -173,21 +181,19 @@ void main() {
     final Random random = seededRandom(94728);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-      final List<RunStep> steps = _randomStepsFor(random, workflow);
-      final Run run = _runOf(steps);
+      final _BranchingRun drawn = _randomBranchingRun(random);
 
-      for (final AgentConnection loop in workflow.connections) {
+      for (final AgentConnection loop in drawn.workflow.connections) {
         if (!loop.isLoop) {
           continue;
         }
-        final RunStep sourceStep = steps.firstWhere(
+        final RunStep sourceStep = drawn.steps.firstWhere(
           (RunStep step) => step.agentId == loop.from,
         );
         final List<RunStep> incoming = findIncomingResults(
-          run: run,
-          workflow: workflow,
-          stepName: workflow.findAgent(loop.to).name,
+          run: drawn.run,
+          workflow: drawn.workflow,
+          stepName: drawn.workflow.findAgent(loop.to).name,
         );
 
         expect(incoming.contains(sourceStep), sourceStep.result != null);

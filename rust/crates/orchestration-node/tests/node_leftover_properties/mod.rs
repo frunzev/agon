@@ -1,4 +1,6 @@
 mod approver_expiry_properties;
+pub(crate) mod failed_hosting_status;
+pub(crate) mod groupless_hosting;
 mod hosting_problem_access_properties;
 mod hosting_problem_properties;
 pub(crate) mod hosting_problem_steps;

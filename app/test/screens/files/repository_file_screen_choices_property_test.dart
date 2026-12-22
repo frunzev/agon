@@ -16,6 +16,7 @@ import 'file_screen_steps.dart';
 import 'files_screen_pumps.dart';
 import 'files_screen_scenarios.dart';
 import 'repository_file_screen_steps.dart';
+import 'support/opened_random_file_pages.dart';
 
 void main() {
   testWidgets('test_repository_file_screen_choose_repository_property_bare', (
@@ -24,18 +25,12 @@ void main() {
     final Random random = seededRandom(742007);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilePage page = randomFilePage(random);
-      final AppNavigation navigation = await openStackedFilePage(
-        tester,
-        page: page,
-        size: randomLargeScreenSize(random),
-      );
-      final Repository picked = pickOne(random, page.$1.project.repositories);
-      pickRepository(tester, picked.address);
+      final FilePageWithPickedRepository chosen =
+          await openStackedPageAndPickRepository(tester, random);
 
       final ProjectFilesRoute route =
-          navigation.currentRoute as ProjectFilesRoute;
-      expect(route.repositoryAddress, picked.address);
+          chosen.navigation.currentRoute as ProjectFilesRoute;
+      expect(route.repositoryAddress, chosen.picked.address);
       expect(route.branch, isNull);
       expect(route.preferredRunnerId, isNull);
     }
@@ -47,16 +42,15 @@ void main() {
       final Random random = seededRandom(742008);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final FilePage page = randomFilePage(random);
-        final AppNavigation navigation = await openStackedFilePage(
+        final OpenedFilePage opened = await openRandomStackedFilePage(
           tester,
-          page: page,
-          size: randomLargeScreenSize(random),
+          random,
         );
+        final FilePage page = opened.page;
         pickRepository(tester, page.$2.filesRoute.repositoryAddress);
 
         final ProjectFilesRoute route =
-            navigation.currentRoute as ProjectFilesRoute;
+            opened.navigation.currentRoute as ProjectFilesRoute;
         expect(route.projectId, page.$2.filesRoute.projectId);
         expect(route.repositoryAddress, page.$2.filesRoute.repositoryAddress);
       }
@@ -97,22 +91,17 @@ void main() {
     final Random random = seededRandom(742010);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilePage page = randomFilePage(random);
-      final AppNavigation navigation = await openStackedFilePage(
-        tester,
-        page: page,
-        size: randomLargeScreenSize(random),
-      );
-      final String branch = pickOne(random, listBranchesOf(page.$1));
-      pickBranch(tester, branch);
+      final FilePageWithPickedBranch picked =
+          await openStackedPageAndPickBranch(tester, random);
+      final RepositoryFileRoute fileRoute = picked.page.$2;
 
       expect(
-        navigation.currentRoute,
+        picked.navigation.currentRoute,
         ProjectFilesRoute(
           projectId: scenarioProjectId,
-          repositoryAddress: page.$2.filesRoute.repositoryAddress,
-          branch: branch,
-          preferredRunnerId: page.$2.source.runnerId,
+          repositoryAddress: fileRoute.filesRoute.repositoryAddress,
+          branch: picked.branch,
+          preferredRunnerId: fileRoute.source.runnerId,
         ),
       );
     }
@@ -124,19 +113,13 @@ void main() {
     final Random random = seededRandom(742011);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilePage page = randomFilePage(random);
-      final AppNavigation navigation = await openStackedFilePage(
-        tester,
-        page: page,
-        size: randomLargeScreenSize(random),
-      );
-      final String branch = pickOne(random, listBranchesOf(page.$1));
-      pickBranch(tester, branch);
+      final FilePageWithPickedBranch picked =
+          await openStackedPageAndPickBranch(tester, random);
 
       final ProjectFilesRoute route =
-          navigation.currentRoute as ProjectFilesRoute;
-      expect(route.branch, branch);
-      expect(navigation.routes.length, 2);
+          picked.navigation.currentRoute as ProjectFilesRoute;
+      expect(route.branch, picked.branch);
+      expect(picked.navigation.routes.length, 2);
     }
   });
 
@@ -174,22 +157,21 @@ void main() {
     final Random random = seededRandom(742013);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilePage page = randomFilePage(random);
-      final AppNavigation navigation = await openStackedFilePage(
+      final OpenedFilePage opened = await openRandomStackedFilePage(
         tester,
-        page: page,
-        size: randomLargeScreenSize(random),
+        random,
       );
+      final RepositoryFileRoute openedRoute = opened.page.$2;
       final String path = randomHostileText(random);
       tester.widget<FileTreeView>(find.byType(FileTreeView)).onOpenFile(path);
 
       final RepositoryFileRoute route =
-          navigation.currentRoute as RepositoryFileRoute;
-      expect(navigation.routes.length, 3);
+          opened.navigation.currentRoute as RepositoryFileRoute;
+      expect(opened.navigation.routes.length, 3);
       expect(route.path, path);
-      expect(route.branch, page.$2.branch);
-      expect(route.filesRoute, page.$2.filesRoute);
-      expect(identical(route.source, page.$2.source), isTrue);
+      expect(route.branch, openedRoute.branch);
+      expect(route.filesRoute, openedRoute.filesRoute);
+      expect(identical(route.source, openedRoute.source), isTrue);
     }
   });
 
@@ -199,11 +181,9 @@ void main() {
     final Random random = seededRandom(742014);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilePage page = randomFilePage(random);
-      final AppNavigation navigation = await openStackedFilePage(
+      final OpenedFilePage opened = await openRandomStackedFilePage(
         tester,
-        page: page,
-        size: randomLargeScreenSize(random),
+        random,
       );
       final Finder rootFiles = find.byWidgetPredicate(
         (Widget widget) =>
@@ -220,9 +200,9 @@ void main() {
       await settleFilesScreen(tester);
 
       final RepositoryFileRoute route =
-          navigation.currentRoute as RepositoryFileRoute;
+          opened.navigation.currentRoute as RepositoryFileRoute;
       expect(route.path, row.name);
-      expect(navigation.routes.length, 3);
+      expect(opened.navigation.routes.length, 3);
     }
   });
 
@@ -232,11 +212,9 @@ void main() {
     final Random random = seededRandom(742015);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilePage page = randomFilePage(random);
-      final AppNavigation navigation = await openStackedFilePage(
+      final OpenedFilePage opened = await openRandomStackedFilePage(
         tester,
-        page: page,
-        size: randomLargeScreenSize(random),
+        random,
       );
       final List<String> paths = <String>[
         randomHostileText(random),
@@ -249,9 +227,9 @@ void main() {
       paths.forEach(fileTree.onOpenFile);
 
       final RepositoryFileRoute route =
-          navigation.currentRoute as RepositoryFileRoute;
+          opened.navigation.currentRoute as RepositoryFileRoute;
       expect(route.path, paths.last);
-      expect(navigation.routes.length, 3);
+      expect(opened.navigation.routes.length, 3);
     }
   });
 }

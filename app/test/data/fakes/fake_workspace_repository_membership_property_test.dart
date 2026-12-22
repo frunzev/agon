@@ -10,6 +10,7 @@ import 'package:agent_orchestration/data/models/workspace.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/device_inputs.dart';
+import 'support/membership_refusal_sequences.dart';
 import 'support/membership_twin_world.dart';
 import 'support/workspace_work_checks.dart';
 
@@ -39,39 +40,37 @@ FakeDeviceRepository _buildDevices(Random random, List<WorkspaceId> joined) {
   return buildDeviceRepository(<Device>[device]);
 }
 
+Future<bool> _deleteRandomWorkspaceAlike(
+  Random random,
+  MembershipTwinWorld world,
+) async {
+  final WorkspaceId workspaceId = _pickWorkspaceId(random, world);
+  final bool isRefused = await expectSameRefusal(
+    fakeStep: () => world.fakeWorkspaces.deleteWorkspace(workspaceId),
+    nodeStep: () => world.nodeWorkspaces.deleteWorkspace(workspaceId),
+    reason: workspaceId.value,
+  );
+
+  expect(<String>[
+    for (final Workspace workspace in world.fakeWorkspaces.listWorkspaces())
+      workspace.id.value,
+  ], listTwinWorkspaceIds(world));
+  expect(
+    listFakeProjectIds(world),
+    unorderedEquals(listSimulatedProjectIds(world)),
+  );
+  return isRefused;
+}
+
 void main() {
   test('${_typePrefix}_delete_workspace_property_refuses_outsiders_like_'
       'the_node', () async {
-    final Random random = seededRandom(77501);
-    int refusedCount = 0;
-
-    for (int i = 0; i < _sequenceIterations; i += 1) {
-      final MembershipTwinWorld world = await buildMembershipTwinWorld(random);
-      final int stepCount = 1 + random.nextInt(_longestSequence);
-
-      for (int step = 0; step < stepCount; step += 1) {
-        final WorkspaceId workspaceId = _pickWorkspaceId(random, world);
-        final bool isRefused = await expectSameRefusal(
-          fakeStep: () => world.fakeWorkspaces.deleteWorkspace(workspaceId),
-          nodeStep: () => world.nodeWorkspaces.deleteWorkspace(workspaceId),
-          reason: workspaceId.value,
-        );
-        refusedCount += isRefused ? 1 : 0;
-
-        expect(<String>[
-          for (final Workspace workspace
-              in world.fakeWorkspaces.listWorkspaces())
-            workspace.id.value,
-        ], listTwinWorkspaceIds(world));
-        expect(
-          listFakeProjectIds(world),
-          unorderedEquals(listSimulatedProjectIds(world)),
-        );
-      }
-      await closeMembershipTwinWorld(world);
-    }
-
-    expect(refusedCount, greaterThan(0));
+    await expectSomeMembershipStepsRefused(
+      seed: 77501,
+      sequenceCount: _sequenceIterations,
+      longestSequence: _longestSequence,
+      runStep: _deleteRandomWorkspaceAlike,
+    );
   });
 
   test('${_typePrefix}_delete_workspace_property_outsider_changes_'

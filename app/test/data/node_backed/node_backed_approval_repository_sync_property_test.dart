@@ -3,14 +3,12 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../support/random_inputs.dart';
-import '../fakes/support/approval_inputs.dart';
 import '../fakes/support/refusals.dart';
 import 'support/node_backed_approval_rig.dart';
 
@@ -177,8 +175,6 @@ void main() {
       final ApprovalRig rig = await _buildLoadedRig(random);
       final FakeApprovalRepository fake = FakeApprovalRepository(
         approvals: rig.repository.listApprovals(),
-        clock: FixedClock(randomUtcMoment(random)),
-        currentDeviceId: approvalTestDevice,
       );
       final int stepCount = 1 + random.nextInt(_longestSequence);
 
@@ -249,7 +245,6 @@ void main() {
       );
 
       expect(decided.decision?.decision, decision);
-      expect(decided.decision?.decidedBy.value, rig.node.thisDeviceId);
       expect(rig.repository.findApproval(decided.id), same(decided));
       for (final ApprovalRequest other in before) {
         if (other.id == decided.id) {

@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import '../support/hostile_texts.dart';
 import '../support/random_catalog_json.dart';
 import '../support/simple_command_properties.dart';
+import '../support/test_side_node_commands.dart';
 import 'support/command_reply_properties.dart';
 import 'support/list_reply_properties.dart';
 import 'support/modelled_command_properties.dart';
@@ -120,7 +121,7 @@ ModelledCommand _buildCreateRule(Random random) {
   final String title = randomArgumentText(random);
   final String details = randomArgumentText(random);
   final JsonObject scopeJson = randomScopeJson(random);
-  final Scope scope = Scope.fromJson(scopeJson);
+  final Scope scope = decodeScope(scopeJson);
   final CreateRuleCommand command = CreateRuleCommand(
     workspaceId: workspaceId,
     title: title,
@@ -151,7 +152,7 @@ ModelledCommand _buildUpdateRule(Random random) {
   final String title = randomArgumentText(random);
   final String details = randomArgumentText(random);
   final JsonObject scopeJson = randomScopeJson(random);
-  final Scope scope = Scope.fromJson(scopeJson);
+  final Scope scope = decodeScope(scopeJson);
   final UpdateRuleCommand command = UpdateRuleCommand(
     workspaceId: workspaceId,
     ruleId: ruleId,

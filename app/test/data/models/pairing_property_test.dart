@@ -17,7 +17,6 @@ PairingSession _randomSession(Random random, String? rendezvousProblem) {
   final DateTime createdAt = randomUtcMoment(random);
   return PairingSession(
     code: randomText(random),
-    createdAt: createdAt,
     expiresAt: createdAt.add(Duration(seconds: random.nextInt(600))),
     rendezvousProblem: rendezvousProblem,
   );
@@ -29,19 +28,16 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final String code = randomText(random);
-      final DateTime createdAt = randomUtcMoment(random);
       final DateTime expiresAt = randomUtcMoment(random);
       final String problem = randomText(random);
 
       final PairingSession session = PairingSession(
         code: code,
-        createdAt: createdAt,
         expiresAt: expiresAt,
         rendezvousProblem: problem,
       );
 
       expect(session.code, code);
-      expect(session.createdAt, createdAt);
       expect(session.expiresAt, expiresAt);
       expect(session.rendezvousProblem, problem);
     }
@@ -69,7 +65,6 @@ void main() {
       final PairingSession session = _randomSession(random, null);
 
       expect(session.rendezvousProblem, isNull);
-      expect(session.expiresAt.isBefore(session.createdAt), isFalse);
     }
   });
 }

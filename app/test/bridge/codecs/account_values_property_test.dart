@@ -159,7 +159,7 @@ AccountSummary _buildAccountSummary(
   Random random,
   List<Workspace> workspaces,
 ) {
-  final Device device = Device.fromJson(randomDeviceJson(random));
+  final Device device = decodeDevice(randomDeviceJson(random));
   return AccountSummary(device: device, workspaces: workspaces);
 }
 

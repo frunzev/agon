@@ -68,7 +68,10 @@ void main() {
     expect(nameField.controller!.text, isEmpty);
     expect(find.byType(AgentNodeBox), findsNothing);
     expect(find.text(emptyCanvasText), findsOneWidget);
-    expect(find.text('0 agents · acme · not signed yet'), findsOneWidget);
+    expect(
+      find.text('0 agents · all workspaces · not signed yet'),
+      findsOneWidget,
+    );
     expect(find.text('Add agent'), findsOneWidget);
   });
 

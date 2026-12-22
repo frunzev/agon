@@ -18,6 +18,7 @@ import 'package:agent_orchestration/widgets/page_header.dart';
 import '../../support/app_harness.dart';
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
+import '../support/kept_scoped_library_wiring.dart';
 import 'rules_screen_page.dart';
 
 const List<String> _monthNames = <String>[
@@ -93,12 +94,11 @@ void main() {
 
       expect(screen.ruleId, ruleId);
       expect(screen.ruleRepository, same(dependencies.ruleRepository));
-      expect(
-        screen.workspaceRepository,
-        same(dependencies.workspaceRepository),
+      expectScopedLibraryWiringKept(
+        screen,
+        dependencies: dependencies,
+        navigation: navigation,
       );
-      expect(screen.projectRepository, same(dependencies.projectRepository));
-      expect(screen.navigation, same(navigation));
     }
   });
 

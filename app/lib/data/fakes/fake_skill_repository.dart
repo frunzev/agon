@@ -8,14 +8,12 @@ import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/skill_change.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/skill_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/scope_cleanup.dart';
-import 'package:agent_orchestration/data/rules/skill_names.dart';
+import 'package:agent_orchestration/data/rules/skill_records.dart';
 import 'package:agent_orchestration/data/rules/skill_undo.dart';
 
-const String _skillKind = 'skill';
 const String _createdSkillPrefix = 'created-skill-';
 const int _keptSkillChanges = 20;
 
@@ -48,18 +46,12 @@ final class FakeSkillRepository extends ChangeNotifier
 
   @override
   Skill findSkill(SkillId skillId) {
-    return findRecord(
-      listSkills(),
-      matches: (Skill skill) => skill.id == skillId,
-      kind: _skillKind,
-      identifier: skillId.value,
-    );
+    return findSkillById(listSkills(), skillId);
   }
 
   @override
   Future<Skill> createSkill(SkillDraft draft) async {
-    requireValidSkillName(draft.name);
-    requireFreeSkillName(name: draft.name, otherSkills: listSkills());
+    requireCreatableSkillName(name: draft.name, existingSkills: listSkills());
 
     final Skill skill = Skill(
       id: _nextFreeSkillId(),
@@ -80,13 +72,11 @@ final class FakeSkillRepository extends ChangeNotifier
 
   @override
   Future<Skill> updateSkill(SkillId skillId, SkillDraft draft) async {
-    requireValidSkillName(draft.name);
-    final Skill original = findSkill(skillId);
-    final List<Skill> otherSkills = removeRecord(
-      listSkills(),
-      matches: (Skill skill) => skill.id == skillId,
+    final Skill original = requireUpdatableSkill(
+      skillId: skillId,
+      name: draft.name,
+      skills: listSkills(),
     );
-    requireFreeSkillName(name: draft.name, otherSkills: otherSkills);
 
     final bool hasNewInstructions =
         draft.instructions != original.instructions;

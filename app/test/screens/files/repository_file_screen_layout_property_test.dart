@@ -37,6 +37,19 @@ List<String> _listOptionValues(List<SelectEntry<String>> entries) {
   ];
 }
 
+typedef _FilePageWithHeader = ({FilePage page, PageHeader header});
+
+Future<_FilePageWithHeader> _pumpRandomFilePageHeader(
+  WidgetTester tester,
+  Random random,
+) async {
+  final FilePage page = randomFilePage(random);
+  await pumpFilePageAt(tester, page: page, size: randomScreenSize(random));
+
+  final PageHeader header = tester.widget(find.byType(PageHeader));
+  return (page: page, header: header);
+}
+
 void main() {
   testWidgets('test_repository_file_screen_build_property_title_is_the_name', (
     WidgetTester tester,
@@ -44,12 +57,13 @@ void main() {
     final Random random = seededRandom(741007);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilePage page = randomFilePage(random);
-      await pumpFilePageAt(tester, page: page, size: randomScreenSize(random));
+      final _FilePageWithHeader shown = await _pumpRandomFilePageHeader(
+        tester,
+        random,
+      );
 
-      final PageHeader header = tester.widget(find.byType(PageHeader));
-      expect(header.title, fileNameOf(page.$2.path));
-      expect(header.backLink, isNull);
+      expect(shown.header.title, fileNameOf(shown.page.$2.path));
+      expect(shown.header.backLink, isNull);
       expect(tester.takeException(), isNull);
     }
   });
@@ -77,10 +91,12 @@ void main() {
     final Random random = seededRandom(741009);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilePage page = randomFilePage(random);
-      await pumpFilePageAt(tester, page: page, size: randomScreenSize(random));
+      final _FilePageWithHeader shown = await _pumpRandomFilePageHeader(
+        tester,
+        random,
+      );
+      final FilePage page = shown.page;
 
-      final PageHeader header = tester.widget(find.byType(PageHeader));
       final FakeRepositoryFile? read = predictReadFile(page.$1, page.$2.path);
       final List<TextSegment> expected = read == null
           ? <TextSegment>[TextSegment.monospace(page.$2.branch)]
@@ -92,7 +108,10 @@ void main() {
                 preview: read.preview,
               ),
             );
-      expect(_describeSegments(header.summary), _describeSegments(expected));
+      expect(
+        _describeSegments(shown.header.summary),
+        _describeSegments(expected),
+      );
     }
   });
 

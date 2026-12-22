@@ -10,6 +10,7 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/notification_counter.dart';
+import 'support/seeded_workspace_picks.dart';
 import 'support/workspace_inputs.dart';
 
 const String _typePrefix = 'test_fake_workspace_repository';
@@ -189,8 +190,8 @@ void main() {
     final Random random = seededRandom(67908);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SeededWorkspaces seeded = seedRandomWorkspaces(random);
-      final Workspace target = pickOne(random, seeded.workspaces);
+      final (:SeededWorkspaces seeded, :Workspace target) =
+          seedAndPickWorkspace(random);
 
       await seeded.repository.switchWorkspace(target.id);
 
@@ -202,11 +203,11 @@ void main() {
     final Random random = seededRandom(67909);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SeededWorkspaces seeded = seedRandomWorkspaces(random);
+      final (:SeededWorkspaces seeded, :Workspace current) =
+          seedAndReadCurrent(random);
       if (seeded.workspaces.length < 2) {
         continue;
       }
-      final Workspace current = seeded.repository.currentWorkspace();
 
       await seeded.repository.deleteWorkspace(current.id);
 
@@ -240,10 +241,13 @@ void main() {
     final Random random = seededRandom(67911);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SeededWorkspaces seeded = seedRandomWorkspaces(random);
-      final NotificationCounter notifications = NotificationCounter();
-      seeded.repository.addListener(notifications.record);
-      final Workspace target = pickOne(random, seeded.workspaces);
+      final (
+        :SeededWorkspaces seeded,
+        :NotificationCounter notifications,
+        :Workspace target,
+      ) = seedWatchAndPickWorkspace(
+        random,
+      );
 
       final Workspace switched = await seeded.repository.switchWorkspace(
         target.id,
@@ -258,8 +262,8 @@ void main() {
     final Random random = seededRandom(67912);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SeededWorkspaces seeded = seedRandomWorkspaces(random);
-      final Workspace target = pickOne(random, seeded.workspaces);
+      final (:SeededWorkspaces seeded, :Workspace target) =
+          seedAndPickWorkspace(random);
 
       await seeded.repository.switchWorkspace(target.id);
       await seeded.repository.switchWorkspace(target.id);

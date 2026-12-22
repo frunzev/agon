@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -20,13 +19,8 @@ bool _asksToSign(ApprovalRequest request, WorkflowId workflowId) {
 
 final class FakeApprovalRepository extends ChangeNotifier
     implements ApprovalRepository {
-  FakeApprovalRepository({
-    required List<ApprovalRequest> approvals,
-    required Clock clock,
-    required DeviceId currentDeviceId,
-  }) : _approvals = List<ApprovalRequest>.unmodifiable(approvals),
-       _clock = clock,
-       _currentDeviceId = currentDeviceId {
+  FakeApprovalRepository({required List<ApprovalRequest> approvals})
+    : _approvals = List<ApprovalRequest>.unmodifiable(approvals) {
     refuseDuplicateIdentifiers(
       approvals,
       identify: _identifyApproval,
@@ -34,8 +28,6 @@ final class FakeApprovalRepository extends ChangeNotifier
     );
   }
 
-  final Clock _clock;
-  final DeviceId _currentDeviceId;
   List<ApprovalRequest> _approvals;
 
   @override
@@ -48,7 +40,6 @@ final class FakeApprovalRepository extends ChangeNotifier
     );
   }
 
-  @override
   ApprovalRequest findApproval(ApprovalId approvalId) {
     return findRecord(
       _approvals,
@@ -71,12 +62,7 @@ final class FakeApprovalRepository extends ChangeNotifier
     }
 
     final ApprovalRequest decided = request.withDecision(
-      SignedDecision(
-        decision: decision,
-        decidedBy: _currentDeviceId,
-        decidedAt: _clock.now(),
-        signature: _fakeSignature,
-      ),
+      SignedDecision(decision: decision, signature: _fakeSignature),
     );
     _approvals = replaceRecord(
       _approvals,

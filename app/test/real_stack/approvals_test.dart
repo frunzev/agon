@@ -6,9 +6,8 @@ import 'package:agent_orchestration/bridge/codecs/approval_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/run_chat_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
-import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
-    as node;
 
+import 'support/push_approval_stacks.dart';
 import 'support/real_stack.dart';
 import 'support/runner_device.dart';
 import 'support/stack_approvals.dart';
@@ -28,24 +27,6 @@ Future<node.ApprovalDecision?> _readSingleDecision(
   final node.ApprovalsView approvals = await listNodeApprovals(tester, stack);
   expect(approvals.waitingCount, 0);
   return approvals.approvals.single.approval.decision?.decision;
-}
-
-Future<void> _startPublishingTask(
-  WidgetTester tester, {
-  required RealStack stack,
-  required String title,
-}) async {
-  await startNewTaskNow(
-    tester,
-    title: title,
-    details: 'Commit it and push the branch.',
-  );
-  await waitUntilRunStatus(
-    tester,
-    stack: stack,
-    title: title,
-    status: node.RunStatus.waitingForApproval,
-  );
 }
 
 Future<bool> _hasPushedBranch(RunnerDevice runner) async {
@@ -69,14 +50,9 @@ void main() {
   testWidgets(
     'test_chat_approval_property_approve_pushes_the_task_branch',
     (WidgetTester tester) async {
-      final RealStack stack = await RealStack.openWithAccount(tester);
-      final RunnerDevice runner = await pairRunnerWithProject(
-        tester,
-        stack: stack,
-        agentAccess: node.AgentAccess.pushAfterApproval,
-      );
-      await askBeforeCommandsInHomeWorkspace(tester, stack: stack);
-      await _startPublishingTask(tester, stack: stack, title: _approvedTitle);
+      final (:RealStack stack, :RunnerDevice runner) =
+          await openStackAskingBeforePushes(tester);
+      await startPublishingTask(tester, stack: stack, title: _approvedTitle);
       final node.PushCommits push = await readWaitingPush(tester, stack);
       final String pushDialogTitle = describePushDialogTitle(push);
       final List<String> pushedBefore = await askNode(
@@ -123,14 +99,9 @@ void main() {
   testWidgets(
     'test_approvals_property_deny_on_the_run_page_pushes_nothing',
     (WidgetTester tester) async {
-      final RealStack stack = await RealStack.openWithAccount(tester);
-      final RunnerDevice runner = await pairRunnerWithProject(
-        tester,
-        stack: stack,
-        agentAccess: node.AgentAccess.pushAfterApproval,
-      );
-      await askBeforeCommandsInHomeWorkspace(tester, stack: stack);
-      await _startPublishingTask(tester, stack: stack, title: _deniedTitle);
+      final (:RealStack stack, :RunnerDevice runner) =
+          await openStackAskingBeforePushes(tester);
+      await startPublishingTask(tester, stack: stack, title: _deniedTitle);
       final node.PushCommits push = await readWaitingPush(tester, stack);
       final String pushRowTitle = describePushRowTitle(push);
       final String pushDialogTitle = describePushDialogTitle(push);

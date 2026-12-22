@@ -12,15 +12,12 @@ import 'package:agent_orchestration/shell/app_route.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/builder_harness.dart';
+import 'canvas_zoom_scene.dart';
 
-const String _movedStep = 'review';
-const Offset _screenDrag = Offset(60, 40);
 const Offset _wheelTowardsYou = Offset(0, 120);
 const Offset _wheelAwayFromYou = Offset(0, -120);
 const Offset _trackpadPan = Offset(-30, -50);
 const double _pinchScale = 1.5;
-const double _pixelTolerance = 1;
-const double _scaleTolerance = 0.01;
 const int _clicksPastEitherLimit = 12;
 const double _wheelClicksToZoomOut = 4;
 const double _oneStepLarger = 1 + CanvasZoom.buttonStep;
@@ -31,156 +28,22 @@ const WorkflowDraftingRoute _draftingRoute = WorkflowDraftingRoute(
   WorkflowDraft(description: 'Plan, build and review, then ship.'),
 );
 
-final class _ButtonZoom {
-  const _ButtonZoom({required this.label, required this.clicks});
-
-  final String label;
-  final int clicks;
-
-  double get expectedScale {
-    final double direction = label == zoomInLabel ? 1 : -1;
-    return 1 + direction * clicks * CanvasZoom.buttonStep;
-  }
-}
-
-const List<_ButtonZoom> _buttonZooms = <_ButtonZoom>[
-  _ButtonZoom(label: zoomOutLabel, clicks: 2),
-  _ButtonZoom(label: zoomInLabel, clicks: 2),
-];
-
-double _readScale(WidgetTester tester) {
-  final Rect box = tester.getRect(findDiagramNode(_movedStep));
-  return box.width / CanvasMetrics.nodeWidth;
-}
-
-Future<void> _clickZoomButton(
-  WidgetTester tester,
-  String label, {
-  required int clicks,
-}) async {
-  for (int i = 0; i < clicks; i += 1) {
-    await tester.tap(find.text(label));
-    await tester.pump();
-  }
-  await pumpFrames(tester);
-}
-
-Future<void> _scrollWheelAt(
-  WidgetTester tester, {
-  required Offset location,
-  required Offset scrollDelta,
-}) async {
-  final TestPointer mouse = TestPointer(1, PointerDeviceKind.mouse);
-  await tester.sendEventToBinding(mouse.hover(location));
-  await tester.sendEventToBinding(mouse.scroll(scrollDelta));
-  await pumpFrames(tester);
-}
-
-Future<void> _zoomWithButtons(
-  WidgetTester tester,
-  _ButtonZoom zoom, {
-  required String keptInView,
-}) async {
-  await _clickZoomButton(tester, zoom.label, clicks: zoom.clicks);
-  final Offset nodeCentre = tester.getCenter(findDiagramNode(keptInView));
-  final Offset canvasCentre = tester.getCenter(find.byType(CanvasFrame));
-  await _scrollWheelAt(
-    tester,
-    location: canvasCentre,
-    scrollDelta: nodeCentre - canvasCentre,
-  );
-}
-
-void _expectSamePoint(Offset actual, Offset expected) {
-  expect(actual.dx, closeTo(expected.dx, _pixelTolerance));
-  expect(actual.dy, closeTo(expected.dy, _pixelTolerance));
-}
-
-Future<AppDependencies> _openBuilder(WidgetTester tester, Size size) async {
-  final AppDependencies dependencies = buildGalleryDependencies();
-  await openPipelineBuilder(tester, size: size, dependencies: dependencies);
-  return dependencies;
-}
-
 void main() {
-  for (final _ButtonZoom zoom in _buttonZooms) {
-    testWidgets(
-      'a box drag at ${zoom.expectedScale}x moves it on the canvas',
-      (WidgetTester tester) async {
-        final AppDependencies dependencies = await _openBuilder(
-          tester,
-          tallDesktopSize,
-        );
-        await _zoomWithButtons(tester, zoom, keptInView: _movedStep);
-        expect(
-          _readScale(tester),
-          closeTo(zoom.expectedScale, _scaleTolerance),
-        );
-        final CanvasPosition start = findAgentNamed(
-          readPipeline(dependencies),
-          _movedStep,
-        ).position;
-        final Offset centre = tester.getCenter(findDiagramNode(_movedStep));
-
-        await dragBetween(tester, start: centre, end: centre + _screenDrag);
-
-        final CanvasPosition moved = findAgentNamed(
-          readPipeline(dependencies),
-          _movedStep,
-        ).position;
-        final Offset canvasDrag = _screenDrag / zoom.expectedScale;
-        expect(
-          moved.horizontal,
-          closeTo(start.horizontal + canvasDrag.dx, _pixelTolerance),
-        );
-        expect(
-          moved.vertical,
-          closeTo(start.vertical + canvasDrag.dy, _pixelTolerance),
-        );
-      },
-    );
-
-    testWidgets('drawing a connection works at ${zoom.expectedScale}x', (
-      WidgetTester tester,
-    ) async {
-      final AppDependencies dependencies = await _openBuilder(
-        tester,
-        tallDesktopSize,
-      );
-      await _zoomWithButtons(tester, zoom, keptInView: 'backend');
-      final Workflow before = readPipeline(dependencies);
-      final AgentConnection backendToIos = AgentConnection(
-        from: findAgentNamed(before, 'backend').id,
-        to: findAgentNamed(before, 'ios').id,
-        condition: null,
-        roundLimit: null,
-      );
-
-      await dragBetween(
-        tester,
-        start: tester.getRect(findDiagramNode('backend')).bottomCenter,
-        end: tester.getCenter(findDiagramNode('ios')),
-      );
-
-      expect(readPipeline(dependencies).connections, contains(backendToIos));
-    });
-  }
-
   testWidgets('plain wheel scroll moves the diagram and keeps its size', (
     WidgetTester tester,
   ) async {
-    await _openBuilder(tester, tallDesktopSize);
-    final Offset centre = tester.getCenter(findDiagramNode(_movedStep));
+    await openZoomBuilder(tester, tallDesktopSize);
+    final Offset centre = tester.getCenter(findDiagramNode(movedStepName));
 
-    await _scrollWheelAt(
+    await scrollWheelAt(
       tester,
       location: centre,
       scrollDelta: _wheelTowardsYou,
     );
 
-    expect(_readScale(tester), 1);
-    _expectSamePoint(
-      tester.getCenter(findDiagramNode(_movedStep)),
+    expect(readCanvasScale(tester), 1);
+    expectSamePoint(
+      tester.getCenter(findDiagramNode(movedStepName)),
       centre - _wheelTowardsYou,
     );
   });
@@ -192,17 +55,17 @@ void main() {
     testWidgets('${modifier.keyLabel} and the wheel zoom around the pointer', (
       WidgetTester tester,
     ) async {
-      await _openBuilder(tester, tallDesktopSize);
-      final Offset centre = tester.getCenter(findDiagramNode(_movedStep));
+      await openZoomBuilder(tester, tallDesktopSize);
+      final Offset centre = tester.getCenter(findDiagramNode(movedStepName));
 
       await tester.sendKeyDownEvent(modifier);
-      await _scrollWheelAt(
+      await scrollWheelAt(
         tester,
         location: centre,
         scrollDelta: _wheelAwayFromYou,
       );
-      final double zoomedIn = _readScale(tester);
-      await _scrollWheelAt(
+      final double zoomedIn = readCanvasScale(tester);
+      await scrollWheelAt(
         tester,
         location: centre,
         scrollDelta: _wheelTowardsYou * _wheelClicksToZoomOut,
@@ -210,20 +73,23 @@ void main() {
       await tester.sendKeyUpEvent(modifier);
 
       expect(zoomedIn, greaterThan(1));
-      expect(_readScale(tester), lessThan(1));
-      _expectSamePoint(tester.getCenter(findDiagramNode(_movedStep)), centre);
+      expect(readCanvasScale(tester), lessThan(1));
+      expectSamePoint(
+        tester.getCenter(findDiagramNode(movedStepName)),
+        centre,
+      );
     });
   }
 
   testWidgets('a trackpad pinch zooms around the pointer, two fingers pan', (
     WidgetTester tester,
   ) async {
-    final AppDependencies dependencies = await _openBuilder(
+    final AppDependencies dependencies = await openZoomBuilder(
       tester,
       tallDesktopSize,
     );
     final Workflow before = readPipeline(dependencies);
-    final Offset centre = tester.getCenter(findDiagramNode(_movedStep));
+    final Offset centre = tester.getCenter(findDiagramNode(movedStepName));
     final TestGesture trackpad = await tester.createGesture(
       kind: PointerDeviceKind.trackpad,
     );
@@ -232,16 +98,16 @@ void main() {
     await trackpad.panZoomUpdate(centre, scale: _pinchScale);
     await trackpad.panZoomEnd();
     await pumpFrames(tester);
-    expect(_readScale(tester), closeTo(_pinchScale, _scaleTolerance));
-    _expectSamePoint(tester.getCenter(findDiagramNode(_movedStep)), centre);
+    expect(readCanvasScale(tester), closeTo(_pinchScale, scaleTolerance));
+    expectSamePoint(tester.getCenter(findDiagramNode(movedStepName)), centre);
 
     await trackpad.panZoomStart(centre);
     await trackpad.panZoomUpdate(centre, pan: _trackpadPan);
     await trackpad.panZoomEnd();
     await pumpFrames(tester);
-    expect(_readScale(tester), closeTo(_pinchScale, _scaleTolerance));
-    _expectSamePoint(
-      tester.getCenter(findDiagramNode(_movedStep)),
+    expect(readCanvasScale(tester), closeTo(_pinchScale, scaleTolerance));
+    expectSamePoint(
+      tester.getCenter(findDiagramNode(movedStepName)),
       centre + _trackpadPan,
     );
     expect(readPipeline(dependencies), before);
@@ -250,43 +116,35 @@ void main() {
   testWidgets('the zoom buttons step the size and stop at the limits', (
     WidgetTester tester,
   ) async {
-    await _openBuilder(tester, tallDesktopSize);
+    await openZoomBuilder(tester, tallDesktopSize);
 
-    await _clickZoomButton(tester, zoomInLabel, clicks: 1);
-    expect(_readScale(tester), closeTo(_oneStepLarger, _scaleTolerance));
+    await clickZoomButton(tester, zoomInLabel, clicks: 1);
+    expect(readCanvasScale(tester), closeTo(_oneStepLarger, scaleTolerance));
 
-    await _clickZoomButton(
-      tester,
-      zoomInLabel,
-      clicks: _clicksPastEitherLimit,
-    );
+    await clickZoomButton(tester, zoomInLabel, clicks: _clicksPastEitherLimit);
     expect(
-      _readScale(tester),
-      closeTo(CanvasZoom.largestScale, _scaleTolerance),
+      readCanvasScale(tester),
+      closeTo(CanvasZoom.largestScale, scaleTolerance),
     );
 
-    await _clickZoomButton(
+    await clickZoomButton(
       tester,
       zoomOutLabel,
       clicks: _clicksPastEitherLimit,
     );
     expect(
-      _readScale(tester),
-      closeTo(CanvasZoom.smallestScale, _scaleTolerance),
+      readCanvasScale(tester),
+      closeTo(CanvasZoom.smallestScale, scaleTolerance),
     );
   });
 
   testWidgets('Fit shows every box inside the canvas', (
     WidgetTester tester,
   ) async {
-    await _openBuilder(tester, desktopSize);
-    await _clickZoomButton(
-      tester,
-      zoomInLabel,
-      clicks: _clicksPastEitherLimit,
-    );
+    await openZoomBuilder(tester, desktopSize);
+    await clickZoomButton(tester, zoomInLabel, clicks: _clicksPastEitherLimit);
 
-    await _clickZoomButton(tester, fitLabel, clicks: 1);
+    await clickZoomButton(tester, fitLabel, clicks: 1);
 
     final Rect canvas = tester.getRect(find.byType(CanvasFrame));
     final Finder boxes = find.byType(AgentNodeBox);
@@ -296,7 +154,10 @@ void main() {
       expect(canvas.contains(box.topLeft), true);
       expect(canvas.contains(box.bottomRight), true);
     }
-    expect(_readScale(tester), lessThanOrEqualTo(CanvasZoom.largestFitScale));
+    expect(
+      readCanvasScale(tester),
+      lessThanOrEqualTo(CanvasZoom.largestFitScale),
+    );
   });
 
   testWidgets('the drafting diagram zooms and pans like the builder', (
@@ -318,17 +179,14 @@ void main() {
     await tester.pump();
 
     final double zoomedWidth = tester.getRect(findDiagramNode('plan')).width;
-    expect(
-      zoomedWidth,
-      closeTo(actualWidth * _oneStepLarger, _scaleTolerance),
-    );
+    expect(zoomedWidth, closeTo(actualWidth * _oneStepLarger, scaleTolerance));
 
     final Offset planCentre = tester.getCenter(findDiagramNode('plan'));
-    await tester.dragFrom(planCentre, _screenDrag);
+    await tester.dragFrom(planCentre, screenDrag);
     await tester.pump();
-    _expectSamePoint(
+    expectSamePoint(
       tester.getCenter(findDiagramNode('plan')),
-      planCentre + _screenDrag,
+      planCentre + screenDrag,
     );
     await tester.pump(_draftStep * _stepsUntilDraftFinishes);
     await pumpFrames(tester);

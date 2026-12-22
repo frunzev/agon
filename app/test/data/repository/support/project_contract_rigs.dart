@@ -6,7 +6,6 @@ import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 import '../../../screens/support/planned_refusal.dart';
 import '../../../screens/support/refusing_place_repositories.dart';
@@ -17,7 +16,7 @@ import '../../fakes/support/catalog_twin_steps.dart';
 import '../../fakes/support/catalog_twin_world.dart';
 import '../../fakes/support/project_inputs.dart';
 import '../../fakes/support/task_inputs.dart';
-import 'contract_step_failures.dart';
+import 'named_step_outcomes.dart';
 
 const String projectKind = 'project';
 const int projectSequenceIterations = 12;
@@ -100,32 +99,11 @@ void expectProjectListingsAgree(ProjectContractWorld world) {
 Future<List<ProjectStepOutcome>> runOnProjectRepositories(
   ProjectContractWorld world,
   ProjectStep step,
-) async {
-  final List<ProjectStepOutcome> outcomes = <ProjectStepOutcome>[];
-  for (final NamedProjectRepository implementation in world.implementations) {
-    final Object? failure = await findStepFailure(
-      () => step(implementation.repository),
-    );
-    outcomes.add((name: implementation.name, failure: failure));
-  }
-  return outcomes;
+) {
+  return runOnNamedRepositories(world.implementations, step);
 }
 
-void expectSameProjectOutcome(
-  List<ProjectStepOutcome> outcomes, {
-  required String label,
-}) {
-  final bool isFirstRefused = outcomes.first.failure != null;
-  for (final ProjectStepOutcome outcome in outcomes) {
-    expect(outcome.failure != null, isFirstRefused, reason: '$label $outcome');
-    if (outcome.failure != null) {
-      final bool isExpected =
-          isContractRefusal(outcome.failure) ||
-          outcome.failure is RecordNotFound;
-      expect(isExpected, isTrue, reason: '$label $outcome');
-    }
-  }
-}
+const ExpectSameNamedOutcome expectSameProjectOutcome = expectSameNamedOutcome;
 
 Project? pickSeededProject(Random random, ProjectContractWorld world) {
   final Set<ProjectId> listed = <ProjectId>{

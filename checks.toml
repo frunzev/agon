@@ -24,6 +24,9 @@ source_directories = [
 ]
 stable = "pre-commit"
 
+[checks.coverage]
+when = "pre-push"
+
 [checks.file-length]
 max-lines = 300
 

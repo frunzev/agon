@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/item_draft_values.dart';
+import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/commands/item_draft_commands.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
 
@@ -12,7 +13,12 @@ import 'random_catalog_json.dart';
 import 'random_typed_values.dart';
 import 'random_work_json.dart';
 
-const List<String> nodeDraftKinds = <String>['task', 'job', 'skill', 'rule'];
+const List<String> nodeWorkDraftKinds = <String>['task', 'job'];
+const List<String> nodeDraftKinds = <String>[
+  ...nodeWorkDraftKinds,
+  'skill',
+  'rule',
+];
 
 const List<CommandShape> itemDraftCommandShapes = <CommandShape>[
   CommandShape(
@@ -37,9 +43,9 @@ const List<CommandShape> itemDraftCommandShapes = <CommandShape>[
   ),
 ];
 
-Map<String, Object?> _randomWorkDraftJson(Random random, String kind) {
+Map<String, Object?> randomWorkDraftJson(Random random) {
   return <String, Object?>{
-    'kind': kind,
+    'kind': pickOne(random, nodeWorkDraftKinds),
     'title': randomText(random),
     'details': randomText(random),
     'project_id': randomOptional(random, randomUuidText),
@@ -53,26 +59,33 @@ Map<String, Object?> _randomWorkDraftJson(Random random, String kind) {
   };
 }
 
-Map<String, Object?> randomItemDraftJson(Random random) {
-  final String kind = pickOne(random, nodeDraftKinds);
-  return switch (kind) {
-    'skill' => <String, Object?>{
-      'kind': kind,
-      'name': randomText(random),
-      'summary': randomText(random),
-      'instructions': randomText(random),
-      'scope': randomScopeJson(random),
-      'usage': pickOne(random, nodeSkillUsages),
-      'improvement': pickOne(random, nodeSkillImprovements),
-    },
-    'rule' => <String, Object?>{
-      'kind': kind,
-      'title': randomText(random),
-      'details': randomText(random),
-      'scope': randomScopeJson(random),
-    },
-    _ => _randomWorkDraftJson(random, kind),
+Map<String, Object?> randomSkillDraftJson(Random random) {
+  return <String, Object?>{
+    'kind': 'skill',
+    'name': randomText(random),
+    'summary': randomText(random),
+    'instructions': randomText(random),
+    'scope': randomScopeJson(random),
+    'usage': pickOne(random, nodeSkillUsages),
+    'improvement': pickOne(random, nodeSkillImprovements),
   };
+}
+
+Map<String, Object?> randomRuleDraftJson(Random random) {
+  return <String, Object?>{
+    'kind': 'rule',
+    'title': randomText(random),
+    'details': randomText(random),
+    'scope': randomScopeJson(random),
+  };
+}
+
+Map<String, Object?> randomItemDraftJson(Random random) {
+  return pickOne(random, <Map<String, Object?>>[
+    randomWorkDraftJson(random),
+    randomSkillDraftJson(random),
+    randomRuleDraftJson(random),
+  ]);
 }
 
 Map<String, Object?> randomItemDraftStatusJson(Random random) {
@@ -98,23 +111,24 @@ DraftKind _randomDraftKind(Random random) {
   return pickOne(random, DraftKind.values);
 }
 
-DraftChange? _randomDraftChange(Random random) {
+ItemDraftChange? _randomDraftChange(Random random, JsonObject draftJson) {
   if (random.nextBool()) {
     return null;
   }
-  return DraftChange(
-    draft: ItemDraft.fromJson(randomItemDraftJson(random)),
+  return ItemDraftChange(
+    draft: decodeDraftedItem(draftJson),
     note: randomText(random),
   );
 }
 
 NodeCommand<Object?> _buildDraftItem(Random random) {
+  final JsonObject draftJson = randomItemDraftJson(random);
   return DraftItemCommand(
     workspaceId: randomWorkspaceId(random),
-    kind: _randomDraftKind(random),
+    kind: readDraftKind(draftJson),
     wish: randomText(random),
     startedFrom: random.nextBool() ? null : randomText(random),
-    change: _randomDraftChange(random),
+    change: _randomDraftChange(random, draftJson),
   );
 }
 

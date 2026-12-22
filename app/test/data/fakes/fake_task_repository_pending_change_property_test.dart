@@ -13,8 +13,10 @@ import '../../support/random_signature_workflows.dart';
 import '../../support/sample_records.dart';
 import 'support/notification_counter.dart';
 import 'support/refusals.dart';
+import 'support/signature_state_task_repositories.dart';
 import 'support/startable_drafts.dart';
 import 'support/task_inputs.dart';
+import 'support/task_rig_picks.dart';
 import 'support/task_rigs.dart';
 
 typedef _WorkflowTask = ({
@@ -25,21 +27,23 @@ typedef _WorkflowTask = ({
 });
 
 Future<_WorkflowTask> _createRandomWorkflowTask(Random random) async {
-  final List<WorkflowInSignatureState> choices =
-      randomWorkflowsInSignatureStates(random);
-  final FakeWorkflowRepository flows = buildSignatureStateRepository(choices);
-  final FakeTaskRepository tasks = buildTaskRepository(
-    tasks: const <Task>[],
-    runs: const <Run>[],
-    workflows: flows,
+  final SignatureStateRepositories repositories =
+      buildRandomSignatureStateRepositories(random);
+  final WorkflowInSignatureState choice = pickOne(
+    random,
+    repositories.choices,
   );
-  final WorkflowInSignatureState choice = pickOne(random, choices);
   final TaskDraft draft = replaceDraftDoer(
     randomTaskDraft(random),
     WorkflowDoer(choice.workflow.id),
   );
-  final Task task = await tasks.createTask(draft);
-  return (tasks: tasks, flows: flows, task: task, choice: choice);
+  final Task task = await repositories.tasks.createTask(draft);
+  return (
+    tasks: repositories.tasks,
+    flows: repositories.flows,
+    task: task,
+    choice: choice,
+  );
 }
 
 List<String> _listStepNames(Run run) {
@@ -132,9 +136,8 @@ void main() {
     final Random random = seededRandom(68204);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskRig rig = buildTaskRig(randomTaskSeed(random));
-      final Task task = await rig.repository.createTask(
-        randomStartableTaskDraft(random, rig.flows),
+      final (:TaskRig rig, :Task task) = await createRandomStartableTask(
+        random,
       );
 
       final Run run = await rig.repository.startTask(task.id);

@@ -80,7 +80,6 @@ OpenPersonStep randomQuestionOn(Random random, Run run) {
   return OpenPersonStep(
     runId: run.id,
     taskId: run.taskId,
-    workspaceId: GalleryWorkspaceIds.acme,
     stepName: pickOne(random, stepNames),
     question: randomHostileText(random),
     choices: randomHostileTexts(random),
@@ -96,7 +95,6 @@ OpenPersonStep randomQuestionWithIdentity(
   return OpenPersonStep(
     runId: runId,
     taskId: TaskId(randomHostileText(random)),
-    workspaceId: GalleryWorkspaceIds.acme,
     stepName: stepName,
     question: randomHostileText(random),
     choices: randomHostileTexts(random),

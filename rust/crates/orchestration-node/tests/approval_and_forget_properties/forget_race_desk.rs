@@ -10,7 +10,8 @@ use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
 use crate::support::test_device::{TestDevice, describe, fail};
-use crate::work_command_properties::stalling_account_server::StallingAccountServer;
+pub use crate::work_command_properties::race_desk::create_workspace_command;
+use crate::work_command_properties::race_desk::{RaceDesk, open_race_desk};
 
 pub const NO_ACCOUNT_KIND: &str = "no_account";
 pub const NO_ACCOUNT_PROBLEM: &str = "this device has no account yet";
@@ -24,12 +25,6 @@ pub struct ForgetRace {
     pub stall: Duration,
     pub forget_delay: Duration,
     pub workspace_name: String,
-}
-
-#[derive(Debug)]
-pub struct RaceDesk {
-    pub server: StallingAccountServer,
-    pub device: TestDevice,
 }
 
 #[derive(Debug)]
@@ -58,19 +53,8 @@ pub fn status_command() -> Value {
     json!({ "command": "status" })
 }
 
-pub fn create_workspace_command(name: &str) -> Value {
-    json!({ "command": "create_workspace", "name": name })
-}
-
 pub fn forget_command() -> Value {
     json!({ "command": "forget_this_device" })
-}
-
-fn open_race_desk() -> Result<RaceDesk, String> {
-    let server = StallingAccountServer::start()?;
-    let device = TestDevice::start()?;
-    server.create_account(&device)?;
-    Ok(RaceDesk { server, device })
 }
 
 pub fn check_forget_races(

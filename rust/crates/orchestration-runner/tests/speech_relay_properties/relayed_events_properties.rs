@@ -1,3 +1,4 @@
+use orchestration_api::work::RunEvent;
 use orchestration_core::workflow::AgentKind;
 use proptest::collection::vec;
 use proptest::prelude::*;
@@ -71,6 +72,17 @@ fn expect_turn_texts(
     texts
 }
 
+fn relay_gemini_turns(
+    turns: &[SpeechAndCommand],
+    last_parts: &[String],
+) -> Result<Vec<RunEvent>, TestCaseError> {
+    let lines = build_turn_lines(turns, last_parts);
+    let (_ending, events) =
+        relay_until_output_ends(AgentKind::GeminiCli, &lines)
+            .map_err(to_case_error)?;
+    Ok(events)
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(RELAY_CASES))]
 
@@ -79,11 +91,7 @@ proptest! {
         turns in vec(any_turn(), 0..LARGEST_TURN_COUNT),
         last_parts in any_speech_parts(),
     ) {
-        let lines = build_turn_lines(&turns, &last_parts);
-
-        let (_ending, events) =
-            relay_until_output_ends(AgentKind::GeminiCli, &lines)
-                .map_err(to_case_error)?;
+        let events = relay_gemini_turns(&turns, &last_parts)?;
 
         let expected = expect_turn_texts(&turns, &last_parts, "");
         prop_assert_eq!(chat_texts(&events), expected);
@@ -94,11 +102,7 @@ proptest! {
         turns in vec(any_turn(), 0..LARGEST_TURN_COUNT),
         last_parts in any_speech_parts(),
     ) {
-        let lines = build_turn_lines(&turns, &last_parts);
-
-        let (_ending, events) =
-            relay_until_output_ends(AgentKind::GeminiCli, &lines)
-                .map_err(to_case_error)?;
+        let events = relay_gemini_turns(&turns, &last_parts)?;
 
         let expected = expect_turn_texts(&turns, &last_parts, SAID_PREFIX);
         prop_assert_eq!(log_texts(&events), expected);

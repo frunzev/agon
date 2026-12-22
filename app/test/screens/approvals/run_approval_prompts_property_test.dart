@@ -9,6 +9,7 @@ import 'package:agent_orchestration/screens/approvals/run_approval_prompts.dart'
 
 import '../../support/arriving_approval_repository.dart';
 import '../../support/random_inputs.dart';
+import 'support/raised_run_approvals.dart';
 import 'support/run_prompts_scene.dart';
 
 const int _promptIterations = 6;
@@ -92,15 +93,12 @@ void main() {
     final Random random = seededRandom(616702);
     for (int i = 0; i < _promptIterations; i += 1) {
       final ArrivingApprovalRepository approvals =
-          ArrivingApprovalRepository();
-      approvals.raiseApproval(
-        buildRunApproval(runId: promptedRunId, number: i, random: random),
-      );
-      await pumpRunPrompts(
-        tester,
-        random: random,
-        approvalRepository: approvals,
-      );
+          await pumpRunPromptsAfterRaising(
+            tester,
+            random: random,
+            runId: promptedRunId,
+            number: i,
+          );
       await dismissDialog(tester);
 
       await pumpRunPrompts(
@@ -134,16 +132,11 @@ void main() {
       'the_dialog', (WidgetTester tester) async {
     final Random random = seededRandom(616704);
     for (int i = 0; i < _promptIterations; i += 1) {
-      final ArrivingApprovalRepository approvals =
-          ArrivingApprovalRepository();
-      approvals.raiseApproval(
-        buildRunApproval(runId: promptedRunId, number: i, random: random),
-      );
-
-      await pumpRunPrompts(
+      await pumpRunPromptsAfterRaising(
         tester,
         random: random,
-        approvalRepository: approvals,
+        runId: promptedRunId,
+        number: i,
       );
 
       expect(tester.takeException(), isNull);
@@ -181,16 +174,11 @@ void main() {
   ) async {
     final Random random = seededRandom(616706);
     for (int i = 0; i < _promptIterations; i += 1) {
-      final ArrivingApprovalRepository approvals =
-          ArrivingApprovalRepository();
-      approvals.raiseApproval(
-        buildRunApproval(runId: promptedRunId, number: i, random: random),
-      );
-
-      await pumpRunPrompts(
+      await pumpRunPromptsAfterRaising(
         tester,
         random: random,
-        approvalRepository: approvals,
+        runId: promptedRunId,
+        number: i,
       );
 
       expect(countOpenDialogs(), 1);
@@ -202,16 +190,11 @@ void main() {
   ) async {
     final Random random = seededRandom(616707);
     for (int i = 0; i < _promptIterations; i += 1) {
-      final ArrivingApprovalRepository approvals =
-          ArrivingApprovalRepository();
-      approvals.raiseApproval(
-        buildRunApproval(runId: otherRunId, number: i, random: random),
-      );
-
-      await pumpRunPrompts(
+      await pumpRunPromptsAfterRaising(
         tester,
         random: random,
-        approvalRepository: approvals,
+        runId: otherRunId,
+        number: i,
       );
 
       expect(countOpenDialogs(), 0);
@@ -231,11 +214,12 @@ void main() {
         approvalRepository: approvals,
       );
 
-      approvals.raiseApproval(
-        buildRunApproval(runId: promptedRunId, number: i, random: random),
+      await raisePromptedRunApproval(
+        tester,
+        approvals: approvals,
+        random: random,
+        number: i,
       );
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
 
       expect(countOpenDialogs(), 1);
     }

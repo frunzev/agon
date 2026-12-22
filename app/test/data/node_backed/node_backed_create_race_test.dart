@@ -28,6 +28,48 @@ int _countMatches<Listed>(
   return count;
 }
 
+typedef _AddEarlierRecord = void Function(
+  SimulatedCatalogNode simulated,
+  int index,
+);
+
+typedef _RaceAfterEarlierRecords = ({HeldReplyRace race, int earlierCount});
+
+void _addEarlierRule(SimulatedCatalogNode simulated, int index) {
+  simulated.addRule(
+    workspaceId: readHomeWorkspaceId(simulated),
+    title: 'Earlier rule $index',
+  );
+}
+
+void _addEarlierSkill(SimulatedCatalogNode simulated, int index) {
+  simulated.addSkill(
+    workspaceId: readHomeWorkspaceId(simulated),
+    name: 'earlier-$index',
+  );
+}
+
+void _addEarlierWorkspace(SimulatedCatalogNode simulated, int index) {
+  simulated.addWorkspace('earlier-$index');
+}
+
+Future<_RaceAfterEarlierRecords> _openRaceAfterEarlierRecords(
+  Random random, {
+  required String heldCommandName,
+  required _AddEarlierRecord addEarlier,
+}) async {
+  final SimulatedCatalogNode simulated = buildSimulatedHomeNode();
+  final int earlierCount = random.nextInt(_mostEarlierRecords);
+  for (int index = 0; index < earlierCount; index += 1) {
+    addEarlier(simulated, index);
+  }
+  final HeldReplyRace race = await openHeldReplyRace(
+    simulated: simulated,
+    heldCommandName: heldCommandName,
+  );
+  return (race: race, earlierCount: earlierCount);
+}
+
 void main() {
   test(
     'test_create_project_property_listed_once_after_a_seen_fetch',
@@ -81,17 +123,13 @@ void main() {
   test('test_create_rule_property_listed_once_after_a_seen_fetch', () async {
     final Random random = seededRandom(13102);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SimulatedCatalogNode simulated = buildSimulatedHomeNode();
-      final int earlierCount = random.nextInt(_mostEarlierRecords);
-      for (int index = 0; index < earlierCount; index += 1) {
-        simulated.addRule(
-          workspaceId: readHomeWorkspaceId(simulated),
-          title: 'Earlier rule $index',
-        );
-      }
-      final HeldReplyRace race = await openHeldReplyRace(
-        simulated: simulated,
+      final (
+        :HeldReplyRace race,
+        :int earlierCount,
+      ) = await _openRaceAfterEarlierRecords(
+        random,
         heldCommandName: 'create_rule',
+        addEarlier: _addEarlierRule,
       );
 
       final Rule created = await createWhileAFetchSeesIt(
@@ -116,17 +154,13 @@ void main() {
   test('test_create_skill_property_listed_once_after_a_seen_fetch', () async {
     final Random random = seededRandom(13103);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SimulatedCatalogNode simulated = buildSimulatedHomeNode();
-      final int earlierCount = random.nextInt(_mostEarlierRecords);
-      for (int index = 0; index < earlierCount; index += 1) {
-        simulated.addSkill(
-          workspaceId: readHomeWorkspaceId(simulated),
-          name: 'earlier-$index',
-        );
-      }
-      final HeldReplyRace race = await openHeldReplyRace(
-        simulated: simulated,
+      final (
+        :HeldReplyRace race,
+        :int earlierCount,
+      ) = await _openRaceAfterEarlierRecords(
+        random,
         heldCommandName: 'create_skill',
+        addEarlier: _addEarlierSkill,
       );
 
       final Skill created = await createWhileAFetchSeesIt(
@@ -159,14 +193,13 @@ void main() {
     () async {
       final Random random = seededRandom(13104);
       for (int i = 0; i < propertyIterations; i += 1) {
-        final SimulatedCatalogNode simulated = buildSimulatedHomeNode();
-        final int earlierCount = random.nextInt(_mostEarlierRecords);
-        for (int index = 0; index < earlierCount; index += 1) {
-          simulated.addWorkspace('earlier-$index');
-        }
-        final HeldReplyRace race = await openHeldReplyRace(
-          simulated: simulated,
+        final (
+          :HeldReplyRace race,
+          :int earlierCount,
+        ) = await _openRaceAfterEarlierRecords(
+          random,
           heldCommandName: 'create_workspace',
+          addEarlier: _addEarlierWorkspace,
         );
 
         final Workspace created = await createWhileAFetchSeesIt(

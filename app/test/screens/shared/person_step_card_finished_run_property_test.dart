@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -22,7 +21,6 @@ OpenPersonStep _randomQuestionOnRun(Random random, Run run, int index) {
   return OpenPersonStep(
     runId: run.id,
     taskId: run.taskId,
-    workspaceId: GalleryWorkspaceIds.acme,
     stepName: 'step-$index',
     question: randomHostileText(random),
     choices: <String>[

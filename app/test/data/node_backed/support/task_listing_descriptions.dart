@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:agent_orchestration/bridge/codecs/task_values.dart' as node;
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../../support/random_inputs.dart';
 import 'node_backed_harness.dart';
@@ -28,7 +27,7 @@ TaskStatus findSimulatedTaskStatus(
   final node.TaskStatus status = node.TaskStatus.decode(
     simulated.tasks[taskId]!['status'],
   );
-  return mapTaskStatusFromNode(status);
+  return status;
 }
 
 List<String> describeSimulatedStatuses(SimulatedWorkNode simulated) {

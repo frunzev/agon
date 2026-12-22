@@ -2,8 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/bridge/codecs/approval_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
-import 'package:agent_orchestration/bridge/commands/approval_commands.dart'
-    as node;
+import 'package:agent_orchestration/bridge/commands/approval_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -35,7 +34,6 @@ final class NodeBackedApprovalRepository extends ChangeNotifier
     return List<ApprovalRequest>.unmodifiable(pending);
   }
 
-  @override
   ApprovalRequest findApproval(ApprovalId approvalId) {
     return findRecord(
       _approvals,
@@ -50,7 +48,7 @@ final class NodeBackedApprovalRepository extends ChangeNotifier
     final int fetch = _fetches.startFetch();
     final node.ApprovalsView view = await executeNodeCommand(
       _channel,
-      const node.ListApprovalsCommand(),
+      const ListApprovalsCommand(),
     );
     if (!_fetches.acceptIfNewest(fetch)) {
       return;
@@ -83,10 +81,7 @@ final class NodeBackedApprovalRepository extends ChangeNotifier
   ) async {
     await executeNodeCommand(
       _channel,
-      node.DecideApprovalCommand(
-        approvalId: approvalId,
-        decision: mapApprovalDecisionToNode(decision),
-      ),
+      DecideApprovalCommand(approvalId: approvalId, decision: decision),
     );
 
     await load();

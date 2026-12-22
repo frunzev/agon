@@ -2,12 +2,10 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/bridge/codecs/library_values.dart' as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/skill_change.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../bridge/support/list_copy_properties.dart';
@@ -111,36 +109,6 @@ void main() {
       );
     }
   });
-
-  const NodeEnumMapping<SkillUsage, node.SkillUsage> usageMapping =
-      NodeEnumMapping<SkillUsage, node.SkillUsage>(
-        testNamePrefix: 'test_skill_usage_values_property',
-        choices: SkillUsage.values,
-        nodeChoices: node.SkillUsage.values,
-        mapFromNode: mapSkillUsageFromNode,
-      );
-  testNodeEnumMappingProperties(usageMapping);
-  testNodeEnumRoundTripProperty(usageMapping, mapSkillUsageToNode);
-
-  testNodeEnumMappingProperties(
-    const NodeEnumMapping<SkillSource, node.SkillSource>(
-      testNamePrefix: 'test_skill_source_values_property',
-      choices: SkillSource.values,
-      nodeChoices: node.SkillSource.values,
-      mapFromNode: mapSkillSourceFromNode,
-    ),
-  );
-
-  const NodeEnumMapping<SkillImprovement, node.SkillImprovement>
-  improvementMapping =
-      NodeEnumMapping<SkillImprovement, node.SkillImprovement>(
-        testNamePrefix: 'test_skill_improvement_values_property',
-        choices: SkillImprovement.values,
-        nodeChoices: node.SkillImprovement.values,
-        mapFromNode: mapSkillImprovementFromNode,
-      );
-  testNodeEnumMappingProperties(improvementMapping);
-  testNodeEnumRoundTripProperty(improvementMapping, mapSkillImprovementToNode);
 
   testModelConstructorProperties(
     ModelConstructor<Skill>(

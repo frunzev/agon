@@ -2,18 +2,16 @@ import 'package:agent_orchestration/bridge/codecs/approval_values.dart';
 import 'package:agent_orchestration/bridge/codecs/identifier_codecs.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/project.dart' show AgentAccess;
+import 'package:agent_orchestration/data/models/scope.dart';
 
-enum AgentAccess implements WireNamed {
-  readOnly('read_only'),
-  pushAfterApproval('push_after_approval');
+export 'package:agent_orchestration/data/models/project.dart' show AgentAccess;
+export 'package:agent_orchestration/data/models/scope.dart';
 
-  AgentAccess(this.wireName);
-
-  @override
-  final String wireName;
-
-  static AgentAccess decode(Object? json) => decodeWireName(values, json);
-}
+const String _allWorkspacesKind = 'all_workspaces';
+const String _onlyWorkspacesKind = 'only_workspaces';
+const String _allProjectsKind = 'all_projects';
+const String _onlyProjectsKind = 'only_projects';
 
 final class Workspace implements JsonEncodable {
   Workspace({
@@ -163,103 +161,63 @@ final class Project implements JsonEncodable {
   }
 }
 
-sealed class WorkspaceScope implements JsonEncodable {
-  const WorkspaceScope();
+WorkspaceScope decodeWorkspaceScope(Object? json) {
+  final JsonObject fields = decodeObject(json);
+  final String kind = readField(fields, 'kind', decodeText);
 
-  factory WorkspaceScope.fromJson(Object? json) {
-    final JsonObject fields = decodeObject(json);
-    final String kind = readField(fields, 'kind', decodeText);
-    return switch (kind) {
-      AllWorkspaces.kind => const AllWorkspaces(),
-      OnlyWorkspaces.kind => OnlyWorkspaces(
-        workspaces: readListField(fields, 'workspaces', decodeWorkspaceId),
-      ),
-      _ => throw FormatException('unknown workspace scope $kind'),
-    };
-  }
+  return switch (kind) {
+    _allWorkspacesKind => const AllWorkspaces(),
+    _onlyWorkspacesKind => OnlyWorkspaces(
+      readListField(fields, 'workspaces', decodeWorkspaceId),
+    ),
+    _ => throw FormatException('unknown workspace scope $kind'),
+  };
 }
 
-final class AllWorkspaces extends WorkspaceScope {
-  const AllWorkspaces();
-
-  static const String kind = 'all_workspaces';
-
-  @override
-  JsonObject toJson() => <String, Object?>{'kind': kind};
+JsonObject encodeWorkspaceScope(WorkspaceScope scope) {
+  return switch (scope) {
+    AllWorkspaces() => <String, Object?>{'kind': _allWorkspacesKind},
+    OnlyWorkspaces(:final List<WorkspaceId> workspaces) => <String, Object?>{
+      'kind': _onlyWorkspacesKind,
+      'workspaces': workspaces,
+    },
+  };
 }
 
-final class OnlyWorkspaces extends WorkspaceScope {
-  OnlyWorkspaces({required List<WorkspaceId> workspaces})
-    : workspaces = List<WorkspaceId>.unmodifiable(workspaces);
+ProjectScope decodeProjectScope(Object? json) {
+  final JsonObject fields = decodeObject(json);
+  final String kind = readField(fields, 'kind', decodeText);
 
-  static const String kind = 'only_workspaces';
-
-  final List<WorkspaceId> workspaces;
-
-  @override
-  JsonObject toJson() {
-    return <String, Object?>{'kind': kind, 'workspaces': workspaces};
-  }
+  return switch (kind) {
+    _allProjectsKind => const AllProjects(),
+    _onlyProjectsKind => OnlyProjects(
+      readListField(fields, 'projects', decodeProjectId),
+    ),
+    _ => throw FormatException('unknown project scope $kind'),
+  };
 }
 
-sealed class ProjectScope implements JsonEncodable {
-  const ProjectScope();
-
-  factory ProjectScope.fromJson(Object? json) {
-    final JsonObject fields = decodeObject(json);
-    final String kind = readField(fields, 'kind', decodeText);
-    return switch (kind) {
-      AllProjects.kind => const AllProjects(),
-      OnlyProjects.kind => OnlyProjects(
-        projects: readListField(fields, 'projects', decodeProjectId),
-      ),
-      _ => throw FormatException('unknown project scope $kind'),
-    };
-  }
+JsonObject encodeProjectScope(ProjectScope scope) {
+  return switch (scope) {
+    AllProjects() => <String, Object?>{'kind': _allProjectsKind},
+    OnlyProjects(:final List<ProjectId> projects) => <String, Object?>{
+      'kind': _onlyProjectsKind,
+      'projects': projects,
+    },
+  };
 }
 
-final class AllProjects extends ProjectScope {
-  const AllProjects();
-
-  static const String kind = 'all_projects';
-
-  @override
-  JsonObject toJson() => <String, Object?>{'kind': kind};
+Scope decodeScope(Object? json) {
+  final JsonObject fields = decodeObject(json);
+  return Scope(
+    workspaces: readField(fields, 'workspaces', decodeWorkspaceScope),
+    projects: readField(fields, 'projects', decodeProjectScope),
+  );
 }
 
-final class OnlyProjects extends ProjectScope {
-  OnlyProjects({required List<ProjectId> projects})
-    : projects = List<ProjectId>.unmodifiable(projects);
-
-  static const String kind = 'only_projects';
-
-  final List<ProjectId> projects;
-
-  @override
-  JsonObject toJson() {
-    return <String, Object?>{'kind': kind, 'projects': projects};
-  }
-}
-
-final class Scope implements JsonEncodable {
-  const Scope({required this.workspaces, required this.projects});
-
-  factory Scope.fromJson(Object? json) {
-    final JsonObject fields = decodeObject(json);
-    return Scope(
-      workspaces: readField(fields, 'workspaces', WorkspaceScope.fromJson),
-      projects: readField(fields, 'projects', ProjectScope.fromJson),
-    );
-  }
-
-  final WorkspaceScope workspaces;
-  final ProjectScope projects;
-
-  @override
-  JsonObject toJson() {
-    return <String, Object?>{
-      'workspaces': workspaces.toJson(),
-      'projects': projects.toJson(),
-    };
-  }
+JsonObject encodeScope(Scope scope) {
+  return <String, Object?>{
+    'workspaces': encodeWorkspaceScope(scope.workspaces),
+    'projects': encodeProjectScope(scope.projects),
+  };
 }

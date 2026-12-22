@@ -133,8 +133,6 @@ AppDependencies buildDependenciesWithoutTasks() {
     ),
     approvalRepository: FakeApprovalRepository(
       approvals: const <ApprovalRequest>[],
-      clock: base.clock,
-      currentDeviceId: GalleryDeviceIds.airLaptop,
     ),
   );
 }
@@ -152,8 +150,6 @@ AppDependencies buildDependenciesWithConversation(Conversation conversation) {
     ),
     approvalRepository: FakeApprovalRepository(
       approvals: const <ApprovalRequest>[],
-      clock: clock,
-      currentDeviceId: GalleryDeviceIds.airLaptop,
     ),
   );
 }

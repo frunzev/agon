@@ -4,28 +4,16 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/data/models/conversation.dart';
-import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/screens/chat/conversation_view.dart';
-import 'package:agent_orchestration/screens/task_run/step_conversation.dart';
 import 'package:agent_orchestration/screens/task_run/step_conversation_entries.dart';
 import 'package:agent_orchestration/widgets/blinking_cursor.dart';
 
 import '../support/random_inputs.dart';
 import '../support/widget_harness.dart';
-import 'task_run/support/random_step_conversations.dart';
+import 'task_run/support/random_step_entries.dart';
 
 const int _conversationIterations = 40;
 const Size _tallPhone = Size(phoneWidth, phoneHeight * 8);
-
-List<StepConversationEntry> _randomEntries(Random random) {
-  final ConversationScene scene = randomConversationScene(random);
-  final RunStep step = pickOne(random, scene.run.steps);
-  return buildStepConversation(
-    run: scene.run,
-    step: step,
-    messages: scene.messages,
-  );
-}
 
 Future<void> _pumpConversation(
   WidgetTester tester, {
@@ -53,7 +41,7 @@ void main() {
 
         await _pumpConversation(
           tester,
-          entries: _randomEntries(random),
+          entries: randomStepEntries(random),
           activity: activity,
         );
 

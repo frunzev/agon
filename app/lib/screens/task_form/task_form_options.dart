@@ -70,15 +70,6 @@ final class TaskFormOptions {
     return findSkillIdByName(skills: skills, skillName: skillName);
   }
 
-  ProjectId pickShownProject(ProjectId? projectId) {
-    for (final SelectOption<ProjectId> option in projects) {
-      if (option.value == projectId) {
-        return option.value;
-      }
-    }
-    return firstProjectId;
-  }
-
   List<SkillId> pickShownSkills(List<SkillId> skillIds) {
     final Set<SkillId> listedSkillIds = <SkillId>{
       for (final Skill skill in skills) skill.id,
@@ -137,13 +128,6 @@ final class TaskFormOptions {
       return null;
     }
     return deletedChoiceProblem;
-  }
-
-  TaskDoer pickShownDoer(TaskDoer doer) {
-    if (_isListed(doers, doer)) {
-      return doer;
-    }
-    return defaultTaskDoer;
   }
 }
 

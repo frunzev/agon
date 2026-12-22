@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/held_live_watches.dart';
 import 'support/live_watch_node.dart';
 
 const int _iterations = 20;
@@ -16,6 +17,27 @@ const int _largestRunIdNumber = 9;
 List<RunId> _randomRunIds(Random random) {
   final int runCount = 1 + random.nextInt(_largestRunCount);
   return <RunId>[for (int i = 0; i < runCount; i += 1) RunId('live-run-$i')];
+}
+
+typedef _RunsWithOneStopped = ({
+  LiveWatchRig rig,
+  List<RunId> runIds,
+  RunId stoppedRun,
+});
+
+_RunsWithOneStopped _pickRunToStop(Random random) {
+  final LiveWatchRig rig = LiveWatchRig(random);
+  final List<RunId> runIds = _randomRunIds(random);
+  final RunId stoppedRun = pickOne(random, runIds);
+  return (rig: rig, runIds: runIds, stoppedRun: stoppedRun);
+}
+
+Future<void> _expectOnlyTheOthersPolled(_RunsWithOneStopped scene) async {
+  final Set<String> expectedPolled = <String>{
+    for (final RunId runId in scene.runIds)
+      if (runId != scene.stoppedRun) runId.value,
+  };
+  expect(await scene.rig.listRunsPolledWhileWaiting(), expectedPolled);
 }
 
 void main() {
@@ -57,15 +79,10 @@ void main() {
     final Random random = seededRandom(96202);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final LiveWatchRig rig = LiveWatchRig(random);
-      const RunId runId = RunId('live-run-0');
+      final LiveWatchRig rig = await openRigHoldingOneRun(random);
 
-      rig.watches.watch(runId);
-      await rig.settle();
-      rig.liveNode.isHoldingPolls = true;
-      await rig.settle();
       final int handedBeforeStop = rig.handedViews.length;
-      rig.watches.stopWatching(runId);
+      rig.watches.stopWatching(heldLiveRunId);
       rig.liveNode.releaseHeldPolls();
       await rig.settle();
 
@@ -79,21 +96,15 @@ void main() {
     final Random random = seededRandom(96203);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final LiveWatchRig rig = LiveWatchRig(random);
-      final List<RunId> runIds = _randomRunIds(random);
-      final RunId stoppedRun = pickOne(random, runIds);
+      final _RunsWithOneStopped scene = _pickRunToStop(random);
 
-      runIds.forEach(rig.watches.watch);
-      await rig.settle();
-      rig.watches.stopWatching(stoppedRun);
-      await rig.settle();
+      scene.runIds.forEach(scene.rig.watches.watch);
+      await scene.rig.settle();
+      scene.rig.watches.stopWatching(scene.stoppedRun);
+      await scene.rig.settle();
 
-      final Set<String> expectedPolled = <String>{
-        for (final RunId runId in runIds)
-          if (runId != stoppedRun) runId.value,
-      };
-      expect(await rig.listRunsPolledWhileWaiting(), expectedPolled);
-      rig.watches.stopAll();
+      await _expectOnlyTheOthersPolled(scene);
+      scene.rig.watches.stopAll();
     }
   });
 
@@ -105,10 +116,7 @@ void main() {
       final LiveWatchRig rig = LiveWatchRig(random);
       final List<RunId> runIds = _randomRunIds(random);
 
-      runIds.forEach(rig.watches.watch);
-      await rig.settle();
-      rig.liveNode.isHoldingPolls = true;
-      await rig.settle();
+      await watchRunsThenHoldPolls(rig, runIds);
       final int handedBeforeStop = rig.handedViews.length;
       rig.watches.stopAll();
       rig.liveNode.releaseHeldPolls();
@@ -221,21 +229,15 @@ void main() {
     final Random random = seededRandom(96209);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final LiveWatchRig rig = LiveWatchRig(random);
-      final List<RunId> runIds = _randomRunIds(random);
-      final RunId stoppedRun = pickOne(random, runIds);
+      final _RunsWithOneStopped scene = _pickRunToStop(random);
 
-      rig.liveNode.refusedStops.add(stoppedRun.value);
-      runIds.forEach(rig.watches.watch);
-      rig.watches.stopWatching(stoppedRun);
-      await rig.settle();
+      scene.rig.liveNode.refusedStops.add(scene.stoppedRun.value);
+      scene.runIds.forEach(scene.rig.watches.watch);
+      scene.rig.watches.stopWatching(scene.stoppedRun);
+      await scene.rig.settle();
 
-      final Set<String> expectedPolled = <String>{
-        for (final RunId runId in runIds)
-          if (runId != stoppedRun) runId.value,
-      };
-      expect(await rig.listRunsPolledWhileWaiting(), expectedPolled);
-      rig.watches.stopAll();
+      await _expectOnlyTheOthersPolled(scene);
+      scene.rig.watches.stopAll();
     }
   });
 }

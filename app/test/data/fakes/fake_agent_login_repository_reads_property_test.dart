@@ -10,6 +10,7 @@ import '../../support/random_inputs.dart';
 import '../node_backed/support/simulated_agent_login_node.dart';
 import 'support/agent_login_inputs.dart';
 import 'support/agent_login_steps.dart';
+import 'support/counted_login_starts.dart';
 
 const String _typePrefix = 'test_fake_agent_login_repository';
 const int _longestSequence = 8;
@@ -21,10 +22,8 @@ void main() {
       final Random random = seededRandom(63307);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final CountedRepository counted = buildCountedRepository(
-          randomAgentLoginStatus(random),
-        );
-        await runRandomLoginSteps(random, counted.repository);
+        final CountedRepository counted =
+            await buildCountedRepositoryAfterRandomSteps(random);
         final int notificationsBefore = counted.notifications.count;
         final LoginTerminal? firstRead = counted.repository.findTerminal();
 
@@ -113,10 +112,8 @@ void main() {
       final Random random = seededRandom(63311);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final CountedRepository counted = buildCountedRepository(
-          randomAgentLoginStatus(random),
-        );
-        await runRandomLoginSteps(random, counted.repository);
+        final CountedRepository counted =
+            await buildCountedRepositoryAfterRandomSteps(random);
         final int notificationsBefore = counted.notifications.count;
         final int checks = 1 + random.nextInt(_longestSequence);
 

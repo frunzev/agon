@@ -1,5 +1,4 @@
 use std::collections::BTreeMap;
-use std::path::PathBuf;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -10,32 +9,16 @@ use orchestration_hub::interactive_terminal::{
 use orchestration_hub::terminal_screen::TerminalSize;
 use proptest::prelude::*;
 
+pub use crate::shell_support::shell_command;
+
 pub const TERMINAL_CASES: u32 = 8;
 
-const SHELL: &str = "/bin/sh";
 const OUTPUT_LIMIT: Duration = Duration::from_secs(10);
 const POLL_PAUSE: Duration = Duration::from_millis(10);
 const TERMINAL_SIZE: TerminalSize = TerminalSize {
     columns: 200,
     rows: 30,
 };
-
-pub fn shell_command(
-    script: &str,
-    arguments: &[String],
-    environment: BTreeMap<String, String>,
-    working_directory: Option<PathBuf>,
-) -> CommandSpecification {
-    let mut shell_arguments =
-        vec!["-c".to_owned(), script.to_owned(), "sh".to_owned()];
-    shell_arguments.extend(arguments.iter().cloned());
-    CommandSpecification {
-        program: SHELL.to_owned(),
-        arguments: shell_arguments,
-        environment,
-        working_directory,
-    }
-}
 
 pub fn start_script(
     script: &str,

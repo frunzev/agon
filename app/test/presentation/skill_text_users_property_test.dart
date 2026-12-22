@@ -8,49 +8,11 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/skill_text.dart';
 
 import '../support/random_inputs.dart';
-import '../support/random_scope_catalogs.dart';
 import '../support/random_workflows.dart';
 import '../support/sample_records.dart';
+import 'support/skill_users_scenes.dart';
 
 const String _unusedLabel = 'Not used yet';
-const int _mostTasks = 6;
-const int _mostWorkflows = 4;
-
-Task _taskWithSkills(Random random, List<SkillId> skills) {
-  final TaskDraft draft = randomTaskDraft(random);
-  return Task(
-    id: TaskId('task-${random.nextInt(1 << 30)}'),
-    title: draft.title,
-    details: draft.details,
-    projectId: draft.projectId,
-    doer: draft.doer,
-    runsOn: draft.runsOn,
-    agentPlace: draft.agentPlace,
-    skills: skills,
-    usesAutomaticSkills: draft.usesAutomaticSkills,
-    approvalPolicy: draft.approvalPolicy,
-    schedule: null,
-    status: pickOne(random, TaskStatus.values),
-    createdAt: randomUtcMoment(random),
-  );
-}
-
-List<Task> _randomTasks(Random random) {
-  final int taskCount = random.nextInt(_mostTasks);
-  return <Task>[
-    for (int i = 0; i < taskCount; i += 1)
-      _taskWithSkills(random, randomTaskDraft(random).skills),
-  ];
-}
-
-List<Workflow> _randomNamedWorkflows(Random random) {
-  final int workflowCount = random.nextInt(_mostWorkflows);
-  return <Workflow>[
-    for (int i = 0; i < workflowCount; i += 1)
-      randomAcyclicWorkflow(random)
-          .withName(randomUniqueHostileName(random, i)),
-  ];
-}
 
 bool _usesSkill(Workflow workflow, SkillId skillId) {
   for (final WorkflowAgent agent in workflow.agents) {
@@ -94,11 +56,11 @@ void main() {
   test('test_count_tasks_using_property_singular_only_for_one', () {
     final Random random = seededRandom(94311);
 
-    for (int count = 0; count < _mostTasks * 2; count += 1) {
+    for (int count = 0; count < largestRandomTaskCount * 2; count += 1) {
       final SkillId skillId = pickOne(random, sampleSkillIds);
       final List<Task> jobs = <Task>[
         for (int i = 0; i < count; i += 1)
-          _taskWithSkills(random, <SkillId>[skillId]),
+          buildTaskWithSkills(random, <SkillId>[skillId]),
       ];
 
       final String users = describeSkillUsers(
@@ -122,7 +84,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final SkillId skillId = pickOne(random, sampleSkillIds);
       final int repeats = 1 + random.nextInt(4);
-      final Task task = _taskWithSkills(random, <SkillId>[
+      final Task task = buildTaskWithSkills(random, <SkillId>[
         for (int j = 0; j < repeats; j += 1) skillId,
       ]);
 
@@ -142,27 +104,19 @@ void main() {
     final Random random = seededRandom(94313);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SkillId skillId = pickOne(random, sampleSkillIds);
-      final List<Workflow> workflows = _randomNamedWorkflows(random);
-      final List<Task> jobs = _randomTasks(random);
-      final List<Task> tasks = _randomTasks(random);
+      final SkillUsersScene scene = randomSkillUsersScene(random);
       final List<SkillId> otherSkills = <SkillId>[
         for (final SkillId candidate in sampleSkillIds)
-          if (candidate != skillId) candidate,
+          if (candidate != scene.skillId) candidate,
       ];
-      final Task unrelated = _taskWithSkills(random, otherSkills);
+      final Task unrelated = buildTaskWithSkills(random, otherSkills);
 
-      final String before = describeSkillUsers(
-        skillId: skillId,
-        workflows: workflows,
-        jobs: jobs,
-        tasks: tasks,
-      );
+      final String before = describeSceneUsers(scene);
       final String after = describeSkillUsers(
-        skillId: skillId,
-        workflows: workflows,
-        jobs: <Task>[...jobs, unrelated],
-        tasks: <Task>[unrelated, ...tasks],
+        skillId: scene.skillId,
+        workflows: scene.workflows,
+        jobs: <Task>[...scene.jobs, unrelated],
+        tasks: <Task>[unrelated, ...scene.tasks],
       );
 
       expect(after, before);
@@ -174,7 +128,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final SkillId skillId = pickOne(random, sampleSkillIds);
-      final List<Workflow> workflows = _randomNamedWorkflows(random);
+      final List<Workflow> workflows = randomNamedWorkflows(random);
 
       final String users = describeSkillUsers(
         skillId: skillId,
@@ -223,7 +177,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final SkillId skillId = pickOne(random, sampleSkillIds);
-      final List<Workflow> workflows = _randomNamedWorkflows(random);
+      final List<Workflow> workflows = randomNamedWorkflows(random);
       final List<Workflow> reversed = workflows.reversed.toList();
       final List<String> usingNames = <String>[
         for (final Workflow workflow in reversed)
@@ -249,23 +203,15 @@ void main() {
     final Random random = seededRandom(94317);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final SkillId skillId = pickOne(random, sampleSkillIds);
-      final List<Workflow> workflows = _randomNamedWorkflows(random);
-      final List<Task> jobs = _randomTasks(random);
-      final List<Task> tasks = _randomTasks(random);
+      final SkillUsersScene scene = randomSkillUsersScene(random);
 
       expect(
-        describeSkillUsers(
-          skillId: skillId,
-          workflows: workflows,
-          jobs: jobs,
-          tasks: tasks,
-        ),
+        describeSceneUsers(scene),
         _expectedUsers(
-          skillId: skillId,
-          workflows: workflows,
-          jobs: jobs,
-          tasks: tasks,
+          skillId: scene.skillId,
+          workflows: scene.workflows,
+          jobs: scene.jobs,
+          tasks: scene.tasks,
         ),
       );
     }
@@ -276,12 +222,12 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final SkillId skillId = pickOne(random, sampleSkillIds);
-      final List<Task> jobs = _randomTasks(random);
-      final List<Task> tasks = _randomTasks(random);
+      final List<Task> jobs = randomTasksWithSkills(random);
+      final List<Task> tasks = randomTasksWithSkills(random);
 
       final String users = describeSkillUsers(
         skillId: skillId,
-        workflows: _randomNamedWorkflows(random),
+        workflows: randomNamedWorkflows(random),
         jobs: jobs,
         tasks: tasks,
       );

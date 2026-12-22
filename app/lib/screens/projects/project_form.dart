@@ -12,14 +12,13 @@ import 'package:agent_orchestration/data/rules/naming.dart';
 import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
 import 'package:agent_orchestration/presentation/approval_policy_text.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
-import 'package:agent_orchestration/screens/projects.dart';
+import 'package:agent_orchestration/screens/projects/agent_access_field.dart';
 import 'package:agent_orchestration/screens/projects/new_project_repos_field.dart';
 import 'package:agent_orchestration/screens/projects/project_repositories_editor.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/shared/approval_policy_field.dart';
 import 'package:agent_orchestration/screens/task_form/submit_refusal.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
-import 'package:agent_orchestration/widgets/forms/choice_list_field.dart';
 import 'package:agent_orchestration/widgets/forms/form_action.dart';
 import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 
@@ -120,16 +119,9 @@ class _ProjectFormState extends State<ProjectForm> {
               : _buildLocalFolderActions(folderPicker),
           onRemoved: _repositoriesEditor.removeRepository,
         ),
-        FormFieldBlock(
-          label: 'What agents can do',
-          children: <Widget>[
-            ChoiceListField<AgentAccess>(
-              options: buildAgentAccessChoices(),
-              selected: _access,
-              onChanged: (AgentAccess access) =>
-                  setState(() => _access = access),
-            ),
-          ],
+        AgentAccessField(
+          selected: _access,
+          onChanged: (AgentAccess access) => setState(() => _access = access),
         ),
         ApprovalPolicyField(
           fallback: ApprovalPolicyFallback.workspace,

@@ -10,26 +10,9 @@ import 'package:agent_orchestration/data/rules/workflow_edits.dart';
 import 'package:agent_orchestration/data/rules/workflow_graph.dart';
 
 import '../../support/random_inputs.dart';
-import '../../support/random_workflows.dart';
+import '../../support/rearranged_workflows.dart';
+import 'support/maybe_signed_workflows.dart';
 import 'support/workflow_inputs.dart';
-
-Workflow _randomWorkflow(Random random, int index) {
-  return randomValidWorkflow(
-    random,
-    index: index,
-    signature: random.nextBool() ? buildSampleSignature() : null,
-  );
-}
-
-Workflow _moveEveryStep(Random random, Workflow workflow) {
-  return workflow.withGraph(
-    agents: <WorkflowAgent>[
-      for (final WorkflowAgent agent in workflow.agents)
-        agent.copyWith(position: randomCanvasPosition(random)),
-    ],
-    connections: workflow.connections,
-  );
-}
 
 Workflow _shiftEveryStep(Workflow workflow, double offset) {
   return workflow.withGraph(
@@ -57,8 +40,8 @@ void main() {
     final Random random = seededRandom(67703);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = _randomWorkflow(random, i);
-      final Workflow moved = _moveEveryStep(random, workflow);
+      final Workflow workflow = randomMaybeSignedWorkflow(random, i);
+      final Workflow moved = moveEveryWorkflowStep(random, workflow);
       final bool keepsOrder = listEquals(
         _listOrder(workflow),
         _listOrder(moved),
@@ -72,9 +55,8 @@ void main() {
     final Random random = seededRandom(67704);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = _randomWorkflow(random, i);
-      final Workflow resigned = replaceSignature(
-        workflow,
+      final Workflow workflow = randomMaybeSignedWorkflow(random, i);
+      final Workflow resigned = workflow.withSignature(
         workflow.signature == null ? buildSampleSignature() : null,
       );
 
@@ -86,7 +68,7 @@ void main() {
     final Random random = seededRandom(67717);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow first = _randomWorkflow(random, i);
+      final Workflow first = randomMaybeSignedWorkflow(random, i);
       final Workflow second = _shiftEveryStep(first, 7);
       final Workflow third = _shiftEveryStep(second, 11);
 
@@ -100,7 +82,7 @@ void main() {
     final Random random = seededRandom(67718);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = _randomWorkflow(random, i);
+      final Workflow workflow = randomMaybeSignedWorkflow(random, i);
       final Workflow shifted = _shiftEveryStep(
         workflow,
         random.nextInt(500).toDouble(),
@@ -115,15 +97,8 @@ void main() {
     final Random random = seededRandom(67719);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = _randomWorkflow(random, i);
-      final List<WorkflowAgent> shuffled = List<WorkflowAgent>.of(
-        workflow.agents,
-      );
-      shuffled.shuffle(random);
-      final Workflow reordered = workflow.withGraph(
-        agents: shuffled,
-        connections: workflow.connections,
-      );
+      final Workflow workflow = randomMaybeSignedWorkflow(random, i);
+      final Workflow reordered = shuffleWorkflowSteps(random, workflow);
 
       expect(hasSameSignedContent(workflow, reordered), isTrue);
     }
@@ -133,8 +108,8 @@ void main() {
     final Random random = seededRandom(67720);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = _randomWorkflow(random, i);
-      final Workflow moved = _moveEveryStep(random, workflow);
+      final Workflow workflow = randomMaybeSignedWorkflow(random, i);
+      final Workflow moved = moveEveryWorkflowStep(random, workflow);
 
       expect(
         hasSameSignedContent(workflow, moved),
@@ -148,7 +123,7 @@ void main() {
     final Random random = seededRandom(67721);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = _randomWorkflow(random, i);
+      final Workflow workflow = randomMaybeSignedWorkflow(random, i);
       if (workflow.agents.isEmpty) {
         continue;
       }

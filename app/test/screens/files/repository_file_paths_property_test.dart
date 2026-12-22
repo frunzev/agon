@@ -7,6 +7,7 @@ import 'package:agent_orchestration/screens/files/repository_file_paths.dart';
 import '../../bridge/support/hostile_texts.dart';
 import '../../data/repository/support/rust_repository_files_model.dart';
 import '../../support/random_inputs.dart';
+import 'parent_folder_paths.dart';
 
 const String _separator = '/';
 const List<String> _rawPathPieces = <String>[
@@ -120,48 +121,6 @@ void main() {
       final String name = fileNameOf(rawPath);
 
       expect(fileNameOf(name), name, reason: rawPath);
-    }
-  });
-
-  test('test_parent_folder_of_property_is_a_proper_prefix_or_root', () {
-    final Random random = seededRandom(731004);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final String path = _randomNormalizedFilePath(random);
-      final String parent = parentFolderOf(path);
-
-      expect(parent.length, lessThan(path.length), reason: path);
-      final bool isRootOrPrefix =
-          parent.isEmpty || path.startsWith('$parent$_separator');
-      expect(isRootOrPrefix, isTrue, reason: path);
-    }
-  });
-
-  test('test_parent_folder_of_property_matches_the_node_split', () {
-    final Random random = seededRandom(731005);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final String path = _randomNormalizedFilePath(random);
-      final (String nodeFolder, String _) = _splitLikeTheNode(path);
-
-      expect(parentFolderOf(path), nodeFolder, reason: path);
-    }
-  });
-
-  test('test_parent_folder_of_property_reaches_root_once_per_folder', () {
-    final Random random = seededRandom(731006);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final String path = _randomNormalizedFilePath(random);
-      final int folderCount = path.split(_separator).length - 1;
-      String folder = parentFolderOf(path);
-
-      for (int step = 0; step < folderCount; step += 1) {
-        expect(folder, isNotEmpty, reason: path);
-        expect(normalizeRepositoryFolderPath(folder), folder, reason: path);
-        folder = parentFolderOf(folder);
-      }
-      expect(folder, isEmpty, reason: path);
     }
   });
 

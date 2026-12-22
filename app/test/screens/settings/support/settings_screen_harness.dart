@@ -13,6 +13,7 @@ import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/tab_strip.dart';
 
 import '../../../support/app_harness.dart';
+import '../../../support/form_finders.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/widget_harness.dart';
 
@@ -85,17 +86,12 @@ Future<void> selectSettingsTab(WidgetTester tester, SettingsTab tab) async {
     of: find.byType(TabStrip),
     matching: find.text(tab.label),
   );
-  await tester.ensureVisible(label);
-  await tester.pump();
-  await tester.tap(label);
+  await tapVisible(tester, label);
   await pumpFrames(tester);
 }
 
 Future<void> tapLastButton(WidgetTester tester, String label) async {
-  final Finder button = find.widgetWithText(AppButton, label).last;
-  await tester.ensureVisible(button);
-  await tester.pump();
-  await tester.tap(button);
+  await tapVisible(tester, find.widgetWithText(AppButton, label).last);
   await pumpFrames(tester);
 }
 

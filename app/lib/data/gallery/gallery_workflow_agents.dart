@@ -58,7 +58,7 @@ final List<WorkflowAgent> featurePipelineAgents =
         name: 'backend',
         kind: AgentKind.codex,
         runsOn: onOfficeServer,
-        position: const CanvasPosition(
+        position: CanvasPosition(
           horizontal: _columnStart,
           vertical: _firstRow + _rowHeight,
         ),
@@ -68,7 +68,7 @@ final List<WorkflowAgent> featurePipelineAgents =
         name: 'ios',
         kind: AgentKind.claudeCode,
         runsOn: onMacStudio,
-        position: const CanvasPosition(
+        position: CanvasPosition(
           horizontal: _columnEnd,
           vertical: _firstRow + _rowHeight,
         ),

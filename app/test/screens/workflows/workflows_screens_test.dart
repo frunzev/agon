@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -19,8 +17,7 @@ import 'package:agent_orchestration/shell/app_section.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/form_finders.dart';
-import '../../support/random_inputs.dart';
-import '../../support/widget_harness.dart';
+import '../support/random_width_app_routes.dart';
 
 const SectionRoute _workflowsRoute = SectionRoute(AppSection.workflows);
 const List<String> _listTexts = <String>[
@@ -242,34 +239,20 @@ void main() {
   testWidgets('test_workflow_screens_fuzz_property_render_at_any_width', (
     WidgetTester tester,
   ) async {
-    final Random random = seededRandom(9101);
-    final List<AppRoute> routes = <AppRoute>[
-      _workflowsRoute,
-      const WorkflowDetailRoute(GalleryWorkflowIds.release),
-      const WorkflowChangeRoute(GalleryWorkflowIds.trainRanker),
-      const NewWorkflowRoute(),
-      const WorkflowRequestRoute(),
-      const WorkflowBuilderRoute(
-        GalleryWorkflowIds.featurePipeline,
-        opening: BuilderOpening.afterDrafting,
-      ),
-    ];
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final double width = randomWidth(
-        random,
-        least: narrowestWidth,
-        most: widestWidth,
-      );
-      final AppRoute route = pickOne(random, routes);
-      await pumpApp(
-        tester,
-        size: Size(width, desktopHeight),
-        route: route,
-        dependencies: buildGalleryDependencies(),
-      );
-
-      expect(tester.takeException(), isNull, reason: '$route at $width');
-    }
+    await expectAppRoutesRenderAtRandomWidths(
+      tester,
+      seed: 9101,
+      routes: <AppRoute>[
+        _workflowsRoute,
+        const WorkflowDetailRoute(GalleryWorkflowIds.release),
+        const WorkflowChangeRoute(GalleryWorkflowIds.trainRanker),
+        const NewWorkflowRoute(),
+        const WorkflowRequestRoute(),
+        const WorkflowBuilderRoute(
+          GalleryWorkflowIds.featurePipeline,
+          opening: BuilderOpening.afterDrafting,
+        ),
+      ],
+    );
   });
 }

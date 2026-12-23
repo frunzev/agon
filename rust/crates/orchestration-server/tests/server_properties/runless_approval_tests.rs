@@ -81,24 +81,24 @@ proptest! {
 
     #[test]
     fn test_count_commits_property_names_one_commit_or_many(
-        commits in vec("[0-9a-f]{7}", 1..=MOST_QUESTIONS),
+        commit in "[0-9a-f]{7}",
     ) {
         let test = TestServer::start();
-        let commit_count = commits.len();
-        let event = block_on(async {
-            let (account, runner) = pair_ready_runner(&test).await;
+        let (account, runner) = block_on(pair_ready_runner(&test));
+
+        for commit_count in 1..=MOST_QUESTIONS {
             let action = ApprovalAction::PushCommits {
                 repository: "github.com/acme/app".to_owned(),
                 branch: "release".to_owned(),
-                commits,
+                commits: vec![commit.clone(); commit_count],
             };
-            ask_without_a_run(&test, &runner, action).await;
-            read_newest_event(&test, &account).await
-        });
+            block_on(ask_without_a_run(&test, &runner, action));
+            let event = block_on(read_newest_event(&test, &account));
 
-        let noun = if commit_count == 1 { "commit" } else { "commits" };
-        let expected = format!("Asked to push {commit_count} {noun}");
-        prop_assert_eq!(event, expected);
+            let noun = if commit_count == 1 { "commit" } else { "commits" };
+            let expected = format!("Asked to push {commit_count} {noun}");
+            prop_assert_eq!(event, expected);
+        }
     }
 
     #[test]

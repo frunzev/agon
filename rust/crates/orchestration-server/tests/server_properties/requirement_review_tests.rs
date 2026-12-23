@@ -180,6 +180,30 @@ proptest! {
     }
 
     #[test]
+    fn test_set_requirement_review_property_an_empty_choice_clears_it(
+        choice in review_choice(),
+    ) {
+        let test = TestServer::start();
+        let empty_choice = RequirementReviewChoice {
+            importance: None,
+            approved: false,
+            ..choice.clone()
+        };
+
+        let cleared = block_on(async {
+            let account = create_account(&test).await;
+            let project = create_project(&test, &account).await;
+            let owner = &account.owner;
+            put_review(&test, owner, project.id, choice).await;
+            put_review(&test, owner, project.id, empty_choice).await.1
+        });
+
+        prop_assert_eq!(cleared, Some(Vec::new()));
+        let state = test.server.snapshot_state()?;
+        prop_assert!(state.requirement_reviews.is_empty());
+    }
+
+    #[test]
     fn test_set_requirement_review_property_approval_keeps_its_first_moment(
         choice in review_choice(),
     ) {

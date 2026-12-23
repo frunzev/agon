@@ -10,6 +10,7 @@ use uuid::Uuid;
 const TITLE_CASES: u32 = 64;
 const UNLISTED_WORKFLOW_TITLE: &str = "Sign a workflow";
 const MOST_OTHER_WORKFLOWS: usize = 4;
+const MOST_COMMITS: usize = 3;
 
 type WorkflowNames = BTreeMap<WorkflowId, String>;
 
@@ -77,6 +78,26 @@ proptest! {
         let title = describe_signing(workflow_id, &workflow_names);
 
         prop_assert_eq!(title, format!("Sign workflow {workflow_name}"));
+    }
+
+    #[test]
+    fn test_describe_approval_action_property_a_push_counts_its_commits(
+        commit in "[0-9a-f]{7}",
+        branch in "[a-z]{1,12}",
+    ) {
+        for commit_count in 1..=MOST_COMMITS {
+            let action = ApprovalAction::PushCommits {
+                repository: "acme/app".to_owned(),
+                branch: branch.clone(),
+                commits: vec![commit.clone(); commit_count],
+            };
+
+            let title = describe_approval_action(&action, &BTreeMap::new());
+
+            let noun = if commit_count == 1 { "commit" } else { "commits" };
+            let expected = format!("Push {commit_count} {noun} to {branch}");
+            prop_assert_eq!(title, expected);
+        }
     }
 
     #[test]

@@ -94,19 +94,21 @@ proptest! {
 
     #[test]
     fn test_handle_deletion_command_property_unknown_ids_are_not_found(
-        shape in shape_strategy(&DELETION_SHAPES),
         identifier in uuid_text_strategy(),
     ) {
         let prepared = shared_workspace()?;
 
-        let reply = prepared.device.send(&build_deletion(shape, &identifier));
+        for shape in DELETION_SHAPES {
+            let deletion = build_deletion(shape, &identifier);
+            let reply = prepared.device.send(&deletion);
 
-        let problem = read_reply_problem(&reply);
-        let missing_text =
-            format!("the {} was not found", name_deleted_kind(shape));
-        prop_assert!(problem.starts_with(NOT_FOUND_START), "{}", problem);
-        prop_assert!(problem.ends_with(&missing_text), "{}", problem);
-        prop_assert_eq!(read_error_kind(&reply), None);
+            let problem = read_reply_problem(&reply);
+            let missing_text =
+                format!("the {} was not found", name_deleted_kind(shape));
+            prop_assert!(problem.starts_with(NOT_FOUND_START), "{}", problem);
+            prop_assert!(problem.ends_with(&missing_text), "{}", problem);
+            prop_assert_eq!(read_error_kind(&reply), None);
+        }
     }
 
     #[test]

@@ -1,8 +1,9 @@
+#[path = "process_survival/mod.rs"]
+mod process_survival;
 #[path = "shell_support/mod.rs"]
 mod shell_support;
 
 use std::collections::BTreeMap;
-use std::process::Command;
 use std::time::Duration;
 
 use orchestration_hub::command_specification::CommandSpecification;
@@ -11,11 +12,10 @@ use proptest::prelude::*;
 use tokio::runtime::Runtime;
 use tokio::time::timeout;
 
+use crate::process_survival::outlives_the_stop;
 use crate::shell_support::shell_command;
 
 const OUTPUT_TIMEOUT: Duration = Duration::from_secs(10);
-const KILL_PROGRAM: &str = "/bin/kill";
-const PROCESS_EXISTS_SIGNAL: &str = "-0";
 
 fn failure(problem: &impl ToString) -> TestCaseError {
     TestCaseError::fail(problem.to_string())
@@ -32,14 +32,6 @@ fn script_starting_background_processes(count: usize) -> String {
 
 fn script_command(script: &str) -> CommandSpecification {
     shell_command(script, &[], BTreeMap::new(), None)
-}
-
-fn is_process_alive(process_id: &str) -> Result<bool, TestCaseError> {
-    let status = Command::new(KILL_PROGRAM)
-        .args([PROCESS_EXISTS_SIGNAL, process_id])
-        .status()
-        .map_err(|problem| failure(&problem))?;
-    Ok(status.success())
 }
 
 fn stop_and_list_survivors(
@@ -72,7 +64,9 @@ fn stop_and_list_survivors(
 
     let mut survivors = Vec::new();
     for process_id in background_process_ids {
-        if is_process_alive(&process_id)? {
+        let has_survived = outlives_the_stop(&process_id)
+            .map_err(|problem| failure(&problem))?;
+        if has_survived {
             survivors.push(process_id);
         }
     }

@@ -18,17 +18,10 @@ use proptest::prelude::*;
 use tokio::time::timeout;
 
 const RELAY_CASES: u32 = 2;
-const BINDING_CASES: u32 = 8;
+const BINDING_CASES: u32 = 4;
 const RELAY_LIMIT: Duration = Duration::from_secs(20);
 const UNPARSABLE_RELAY_PATTERN: &str = "[a-z ]{0,24}";
 const RELAY_URL_PATTERN: &str = "https://[a-z]{1,12}\\.example\\.org/";
-
-fn relay_choices() -> impl Strategy<Value = RelayChoice> {
-    prop_oneof![
-        Just(RelayChoice::Default),
-        RELAY_URL_PATTERN.prop_map(RelayChoice::Custom),
-    ]
-}
 
 async fn read_port_with_relay(
     secret_key: SecretKeyBytes,
@@ -126,14 +119,21 @@ proptest! {
     #[test]
     fn test_bind_property_every_relay_choice_opens_a_port(
         secret_key in any::<SecretKeyBytes>(),
-        relay in relay_choices(),
+        relay_url in RELAY_URL_PATTERN,
     ) {
         let runtime = build_runtime()?;
+        let every_relay_choice = [
+            RelayChoice::Disabled,
+            RelayChoice::Default,
+            RelayChoice::Custom(relay_url),
+        ];
 
-        let port =
-            runtime.block_on(read_port_with_relay(secret_key, relay))?;
+        for relay in every_relay_choice {
+            let binding = read_port_with_relay(secret_key, relay);
+            let port = runtime.block_on(binding)?;
 
-        prop_assert_ne!(port, 0);
+            prop_assert_ne!(port, 0);
+        }
     }
 }
 

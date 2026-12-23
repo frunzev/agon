@@ -3,6 +3,7 @@ use std::time::Duration;
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_p2p::peer_configuration::{PeerConfiguration, RelayChoice};
 use orchestration_p2p::peer_connection::PeerConnection;
+use orchestration_p2p::peer_error::PeerError;
 use orchestration_p2p::service_endpoint::{
     APP_SERVER_PROTOCOL_NAME, ServiceEndpoint,
 };
@@ -17,6 +18,10 @@ use crate::node_error::NodeError;
 pub const PEER_CONNECT_LIMIT: Duration = Duration::from_secs(10);
 const MOVED_SERVER_SEARCH_LIMIT: Duration = Duration::from_secs(5);
 const LATE_CONNECTION: &str = "the app server did not accept in time";
+
+pub(super) fn describe_lost_peer(problem: &PeerError) -> NodeError {
+    NodeError::ServerUnreachable(problem.to_string())
+}
 
 #[derive(Debug)]
 pub struct PeerDialer {
@@ -48,9 +53,7 @@ impl PeerDialer {
                 LATE_CONNECTION.to_owned(),
             ));
         };
-        connected.map_err(|problem| {
-            NodeError::ServerUnreachable(problem.to_string())
-        })
+        connected.map_err(|problem| describe_lost_peer(&problem))
     }
 
     pub(super) async fn find_moved_server(

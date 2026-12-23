@@ -12,7 +12,7 @@ use tokio::time::timeout;
 
 use super::ServerAnswer;
 use super::outgoing_request::OutgoingRequest;
-use super::peer_dialer::PeerDialer;
+use super::peer_dialer::{PeerDialer, describe_lost_peer};
 use crate::node_error::NodeError;
 
 const LATE_ANSWER: &str = "the app server did not answer in time";
@@ -107,9 +107,8 @@ async fn send_over_connection(
     connection: &PeerConnection,
     http_request: Request<RequestBody>,
 ) -> Result<ServerAnswer, NodeError> {
-    let stream = connection.open_stream().await.map_err(|problem| {
-        NodeError::ServerUnreachable(problem.to_string())
-    })?;
+    let opened = connection.open_stream().await;
+    let stream = opened.map_err(|problem| describe_lost_peer(&problem))?;
     let (mut sender, link) = http1::handshake(TokioIo::new(stream)).await?;
 
     let exchanging = async move {

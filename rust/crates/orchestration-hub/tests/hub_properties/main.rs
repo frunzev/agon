@@ -26,6 +26,8 @@ mod json_texts;
 mod parallel_creation;
 #[path = "../process_and_cover_properties/mod.rs"]
 mod process_and_cover_properties;
+#[path = "../process_survival/mod.rs"]
+mod process_survival;
 #[path = "../protection_and_paths_properties/mod.rs"]
 mod protection_and_paths_properties;
 #[path = "../sandbox_and_screen_properties/mod.rs"]

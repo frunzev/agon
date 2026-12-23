@@ -11,6 +11,7 @@ use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
 
 use crate::process_and_cover_properties::target_folders::fail_with;
+use crate::process_survival::outlives_the_stop;
 use crate::shell_support;
 
 pub type CaseOutcome = Result<(), TestCaseError>;
@@ -20,7 +21,6 @@ pub const SIGNAL_NAMES: [&str; 6] =
     ["HUP", "INT", "TERM", "KILL", "USR1", "USR2"];
 const TIME_LIMIT: Duration = Duration::from_secs(30);
 const KILL_PROGRAM: &str = "/bin/kill";
-const PROCESS_EXISTS_SIGNAL: &str = "-0";
 const FORCED_KILL_SIGNAL: &str = "-KILL";
 const PROCESS_STATUS_PROGRAM: &str = "/bin/ps";
 
@@ -87,21 +87,14 @@ pub fn run_piped_to_end(
     Ok((lines, exit))
 }
 
-pub fn is_process_alive(process_id: &str) -> Result<bool, TestCaseError> {
-    let status = Command::new(KILL_PROGRAM)
-        .args([PROCESS_EXISTS_SIGNAL, process_id])
-        .output()
-        .map_err(|problem| fail_with(&problem))?
-        .status;
-    Ok(status.success())
-}
-
 pub fn list_survivors(
     process_ids: &[String],
 ) -> Result<Vec<String>, TestCaseError> {
     let mut survivors = Vec::new();
     for process_id in process_ids {
-        if is_process_alive(process_id)? {
+        let has_survived = outlives_the_stop(process_id)
+            .map_err(|problem| fail_with(&problem))?;
+        if has_survived {
             survivors.push(process_id.clone());
         }
     }

@@ -34,8 +34,7 @@ impl RecordBoard {
         let http_client = Client::builder()
             .tls_backend_preconfigured(tls_configuration)
             .timeout(BOARD_REQUEST_TIMEOUT)
-            .build()
-            .map_err(|problem| describe_board_problem(&problem))?;
+            .build()?;
         Ok(Self {
             http_client,
             board_address: board_address.to_owned(),
@@ -96,8 +95,7 @@ impl RecordBoard {
             .put(record_address)
             .body(payload)
             .send()
-            .await
-            .map_err(|problem| describe_board_problem(&problem))?;
+            .await?;
         let status = response.status();
         if !status.is_success() {
             return Err(PeerError::RecordRefused(status.as_u16()));
@@ -109,12 +107,7 @@ impl RecordBoard {
         &self,
         record_address: &str,
     ) -> Result<Option<RelayPayload>, PeerError> {
-        let response = self
-            .http_client
-            .get(record_address)
-            .send()
-            .await
-            .map_err(|problem| describe_board_problem(&problem))?;
+        let response = self.http_client.get(record_address).send().await?;
         let status = response.status();
         if status == StatusCode::NOT_FOUND {
             return Ok(None);
@@ -123,10 +116,7 @@ impl RecordBoard {
             return Err(PeerError::RecordRefused(status.as_u16()));
         }
 
-        let payload = response
-            .bytes()
-            .await
-            .map_err(|problem| describe_board_problem(&problem))?;
+        let payload = response.bytes().await?;
         Ok(Some(payload.to_vec()))
     }
 
@@ -136,13 +126,15 @@ impl RecordBoard {
     }
 }
 
-fn describe_board_problem(problem: &reqwest::Error) -> PeerError {
-    let mut description = problem.to_string();
-    let mut cause = problem.source();
-    while let Some(inner_problem) = cause {
-        description.push_str(CAUSE_SEPARATOR);
-        description.push_str(&inner_problem.to_string());
-        cause = inner_problem.source();
+impl From<reqwest::Error> for PeerError {
+    fn from(problem: reqwest::Error) -> Self {
+        let mut description = problem.to_string();
+        let mut cause = problem.source();
+        while let Some(inner_problem) = cause {
+            description.push_str(CAUSE_SEPARATOR);
+            description.push_str(&inner_problem.to_string());
+            cause = inner_problem.source();
+        }
+        Self::RecordBoardUnreachable(description)
     }
-    PeerError::RecordBoardUnreachable(description)
 }

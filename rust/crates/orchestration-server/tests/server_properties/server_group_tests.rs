@@ -75,6 +75,36 @@ proptest! {
     }
 
     #[test]
+    fn test_register_member_property_a_moved_server_keeps_one_membership(
+        relay_name in "[a-z]{1,12}",
+    ) {
+        let fixture = block_on(start_group());
+        let group_before =
+            read_group(&fixture.active, crate::fixtures::OWNER_SEED).group;
+        let backup_id = fixture.backup.server.device_id();
+        let mut moved = group_before
+            .find_member(&backup_id)
+            .cloned()
+            .expect("the backup is a member");
+        moved.address.relay_url =
+            Some(format!("https://{relay_name}.example.org/"));
+
+        for _ in 0..2 {
+            let joined = block_on(join_group(
+                &fixture.active,
+                &fixture.backup_device,
+                moved.clone(),
+            ));
+            prop_assert_eq!(joined.status, StatusCode::OK);
+        }
+
+        let group =
+            read_group(&fixture.active, crate::fixtures::OWNER_SEED).group;
+        prop_assert_eq!(group.members.len(), group_before.members.len());
+        prop_assert_eq!(group.find_member(&backup_id), Some(&moved));
+    }
+
+    #[test]
     fn test_register_member_property_refuses_another_devices_membership(
         offset in 0u8..4,
     ) {

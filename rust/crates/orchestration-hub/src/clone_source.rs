@@ -1,6 +1,6 @@
 use orchestration_core::identifiers::DeviceId;
 use orchestration_core::local_folders::{
-    is_local_address, parse_local_address,
+    LocalFolderProblem, is_local_address, parse_local_address,
 };
 use orchestration_core::repository_address::parse_repository_address;
 use thiserror::Error;
@@ -26,6 +26,8 @@ pub enum CloneSourceProblem {
     NonCanonicalAddress(String),
     #[error("{0:?} is a folder on another computer")]
     FolderOnAnotherDevice(String),
+    #[error(transparent)]
+    InvalidFolder(#[from] LocalFolderProblem),
 }
 
 impl CloneSource {
@@ -83,12 +85,11 @@ impl CloneSource {
         &self,
         address: &str,
     ) -> Result<String, CloneSourceProblem> {
-        let on_another_device =
-            || CloneSourceProblem::FolderOnAnotherDevice(address.to_owned());
-        let folder =
-            parse_local_address(address).map_err(|_| on_another_device())?;
+        let folder = parse_local_address(address)?;
         if self.folder_device.as_ref() != Some(&folder.device_id) {
-            return Err(on_another_device());
+            return Err(CloneSourceProblem::FolderOnAnotherDevice(
+                address.to_owned(),
+            ));
         }
         Ok(folder.path)
     }

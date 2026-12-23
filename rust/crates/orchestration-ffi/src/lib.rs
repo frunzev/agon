@@ -67,8 +67,8 @@ unsafe fn read_input(input: *const c_char) -> Result<String, &'static str> {
 }
 
 fn guard_call(call: impl FnOnce() -> String) -> String {
-    catch_unwind(AssertUnwindSafe(call))
-        .unwrap_or_else(|_| render_error_reply(PANIC_MESSAGE))
+    let panic_reply = render_error_reply(PANIC_MESSAGE);
+    catch_unwind(AssertUnwindSafe(call)).unwrap_or(panic_reply)
 }
 
 fn start_node(configuration_json: &str) -> String {
@@ -112,7 +112,6 @@ fn handle_command(command: &str) -> String {
 }
 
 fn into_raw_reply(reply: String) -> *mut c_char {
-    CString::new(reply)
-        .unwrap_or_else(|_| UNENCODABLE_REPLY.to_owned())
-        .into_raw()
+    let unencodable_reply = UNENCODABLE_REPLY.to_owned();
+    CString::new(reply).unwrap_or(unencodable_reply).into_raw()
 }

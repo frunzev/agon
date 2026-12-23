@@ -12,9 +12,7 @@ use orchestration_security::server_group::{
     ServerKeys, sign_server_membership, sign_server_term,
 };
 
-pub(super) use keeper_signals::{
-    describe_own_address, describe_server_problem,
-};
+use keeper_signals::describe_own_address;
 
 use super::HostedAppServer;
 use crate::node::Node;
@@ -38,10 +36,7 @@ fn keep_hosted_group(
     let mut hosted_server = node.lock_hosted_app_server();
     let hosted = hosted_server.as_mut().ok_or(NodeError::NotKeepingServer)?;
     found_group_if_missing(hosted, &identity)?;
-    let hosted_view = hosted
-        .server()
-        .describe_group()
-        .map_err(|problem| describe_server_problem(&problem))?;
+    let hosted_view = hosted.server().describe_group()?;
     node.device_files().save_server_group(&hosted_view.group)?;
     if hosted.is_keeping() {
         return Ok(());
@@ -79,21 +74,17 @@ fn found_group_if_missing(
 ) -> Result<(), NodeError> {
     let server = hosted.server();
     let device_id = identity.device_id();
-    let needs_founding = server
-        .read(|state| {
-            let has_group = state.server_group.term.is_some();
-            Ok(!has_group && state.devices.contains_key(&device_id))
-        })
-        .map_err(|problem| describe_server_problem(&problem))?;
-    if !needs_founding {
+    let needs_founding = server.read(|state| {
+        let has_group = state.server_group.term.is_some();
+        Ok(!has_group && state.devices.contains_key(&device_id))
+    });
+    if !needs_founding? {
         return Ok(());
     }
     let server_key = server.public_identity().signing_public_key;
     let founder = sign_own_member(identity, &hosted.endpoint(), server_key);
     let term =
         sign_server_term(identity, FOUNDING_TERM_NUMBER, server.device_id());
-    server
-        .found_group(&founder, &term)
-        .map_err(|problem| describe_server_problem(&problem))?;
+    server.found_group(&founder, &term)?;
     Ok(())
 }

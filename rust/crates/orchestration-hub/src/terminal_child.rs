@@ -52,7 +52,8 @@ pub(crate) fn lock_terminal_child(
 fn stop_program(child: &mut (dyn Child + Send + Sync)) -> io::Result<()> {
     let process_id = child
         .process_id()
-        .ok_or_else(|| io::Error::other(NO_PROCESS_ID))?;
+        .ok_or(NO_PROCESS_ID)
+        .map_err(io::Error::other)?;
     stop_process_group(find_group(process_id)?)
 }
 

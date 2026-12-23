@@ -17,15 +17,16 @@ pub enum RequirementLoadError {
         path: String,
         source: std::io::Error,
     },
+    #[error("cannot list the requirements: {0}")]
+    Unlisted(#[from] std::io::Error),
     #[error(transparent)]
     Unparseable(#[from] FeatureParseError),
 }
 
 pub fn read_requirement_file_names()
 -> Result<Vec<String>, RequirementLoadError> {
-    let entries: Vec<fs::DirEntry> = fs::read_dir(requirements_folder())
-        .and_then(Iterator::collect)
-        .map_err(|source| describe_unreadable(REQUIREMENTS_LABEL, source))?;
+    let entries: Vec<fs::DirEntry> =
+        fs::read_dir(requirements_folder()).and_then(Iterator::collect)?;
 
     let mut file_names = Vec::new();
     for entry in entries {
@@ -45,20 +46,14 @@ pub fn load_requirement_feature(
     let file_label = format!("{REQUIREMENTS_LABEL}/{file_name}");
     let path = requirements_folder().join(file_name);
 
-    let text = fs::read_to_string(path)
-        .map_err(|source| describe_unreadable(&file_label, source))?;
+    let text = fs::read_to_string(path).map_err(|source| {
+        RequirementLoadError::Unreadable {
+            path: file_label.clone(),
+            source,
+        }
+    })?;
 
     Ok(parse_feature(&text, &file_label)?)
-}
-
-fn describe_unreadable(
-    label: &str,
-    source: std::io::Error,
-) -> RequirementLoadError {
-    RequirementLoadError::Unreadable {
-        path: label.to_owned(),
-        source,
-    }
 }
 
 fn requirements_folder() -> PathBuf {

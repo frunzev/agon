@@ -35,8 +35,8 @@ pub async fn list_workflows(
 ) -> Result<Json<Vec<WorkflowListing>>, ServerError> {
     let listings = server.read(|state| {
         Ok(state.workflows.values().map(describe_listing).collect())
-    })?;
-    Ok(Json(listings))
+    });
+    Ok(Json(listings?))
 }
 
 pub async fn create_workflow(
@@ -123,13 +123,11 @@ pub fn signed_workflow(
 ) -> Result<&Workflow, ServerError> {
     let record = find_workflow(state, workflow_id)?;
     let current = &record.current;
+    let unsigned = describe_unsigned(current);
     if read_signature_state(state, current) != SignatureState::Signed {
-        return Err(describe_unsigned(current));
+        return Err(unsigned);
     }
-    record
-        .last_signed
-        .as_ref()
-        .ok_or_else(|| describe_unsigned(current))
+    record.last_signed.as_ref().ok_or(unsigned)
 }
 
 fn describe_unsigned(workflow: &Workflow) -> ServerError {

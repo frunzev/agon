@@ -1,4 +1,5 @@
 use std::io;
+use std::num::ParseIntError;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -62,6 +63,8 @@ pub enum RepositoryReadError {
     GitFailed { arguments: String, output: String },
     #[error("git gave an answer that cannot be read: {0}")]
     UnreadableAnswer(String),
+    #[error("git gave a file size that cannot be read: {0}")]
+    UnreadableSize(#[from] ParseIntError),
 }
 
 #[derive(Debug)]

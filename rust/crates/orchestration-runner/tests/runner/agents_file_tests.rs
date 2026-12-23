@@ -1,5 +1,5 @@
-use std::fs;
-use std::os::unix::fs::symlink;
+use std::fs::{self, Permissions};
+use std::os::unix::fs::{PermissionsExt, symlink};
 
 use orchestration_runner::agents_file::{
     AGENTS_FILE_NAME, AgentsFileError, merge_agents_markdown,
@@ -10,6 +10,8 @@ use proptest::prelude::*;
 
 use crate::support::{TestResult, to_case_error};
 
+const LOCKED_FILE_MODES: [u32; 2] = [0o000, 0o444];
+const READABLE_MODE: u32 = 0o644;
 const RULES: &str = "# Rules\n\n- Never push to main.\n  Ask first.\n";
 
 fn any_rules() -> impl Strategy<Value = String> {
@@ -117,6 +119,26 @@ proptest! {
         );
         prop_assert!(names_the_file, "{written:?}");
         prop_assert_eq!(fs::read_to_string(&not_a_worktree)?, content);
+    }
+
+    #[test]
+    fn test_write_agents_file_property_reports_a_locked_file(
+        project in any_project_markdown(),
+        rules in any_rules(),
+        locked_mode in prop::sample::select(LOCKED_FILE_MODES.to_vec()),
+    ) {
+        let worktree = tempfile::tempdir().map_err(to_case_error)?;
+        let path = worktree.path().join(AGENTS_FILE_NAME);
+        fs::write(&path, &project)?;
+        fs::set_permissions(&path, Permissions::from_mode(locked_mode))?;
+
+        let written = write_agents_file(worktree.path(), &rules);
+
+        let is_refused =
+            matches!(written, Err(AgentsFileError::Access { .. }));
+        prop_assert!(is_refused, "{written:?}");
+        fs::set_permissions(&path, Permissions::from_mode(READABLE_MODE))?;
+        prop_assert_eq!(fs::read_to_string(&path)?, project);
     }
 
     #[test]

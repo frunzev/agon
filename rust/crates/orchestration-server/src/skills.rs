@@ -33,8 +33,8 @@ pub async fn save_skill(
     let save_request: SaveSkillRequest = parse_json_body(&request.body)?;
     let skill = server.apply(&request.caller.device_id, |state, _now| {
         store_skill(state, &save_request.skill)
-    })?;
-    Ok(Json(skill))
+    });
+    Ok(Json(skill?))
 }
 
 pub async fn update_skill(

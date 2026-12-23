@@ -9,7 +9,7 @@ use orchestration_hub::interactive_terminal::{
     TerminalKeyboard, TerminalProcess, TerminalStopper,
     start_interactive_terminal,
 };
-use orchestration_hub::process_supervisor::ProcessExit;
+use orchestration_hub::process_supervisor::{ProcessExit, SupervisorError};
 use serde::Serialize;
 use tokio::sync::mpsc::UnboundedReceiver;
 
@@ -64,8 +64,7 @@ impl LoginSession {
         let terminal = start_interactive_terminal(
             &describe_login_command(place),
             LOGIN_TERMINAL_SIZE,
-        )
-        .map_err(|problem| NodeError::LoginTerminal(problem.to_string()))?;
+        )?;
         let progress = Arc::new(Mutex::new(LoginProgress::default()));
         let follower = LoginFollower {
             place,
@@ -112,9 +111,7 @@ impl LoginSession {
     }
 
     pub(crate) fn type_keys(&mut self, keys: &str) -> Result<(), NodeError> {
-        self.keyboard
-            .send_keys(keys)
-            .map_err(|problem| NodeError::LoginTerminal(problem.to_string()))
+        Ok(self.keyboard.send_keys(keys)?)
     }
 
     pub(crate) fn stop(&mut self) -> Result<(), NodeError> {
@@ -128,11 +125,15 @@ impl LoginSession {
         let stopped = self.stopper.stop();
         let has_exited_meanwhile = lock_progress(&self.progress).has_exited;
         match stopped {
-            Err(problem) if !has_exited_meanwhile => {
-                Err(NodeError::LoginTerminal(problem.to_string()))
-            }
+            Err(problem) if !has_exited_meanwhile => Err(problem.into()),
             _ => Ok(()),
         }
+    }
+}
+
+impl From<SupervisorError> for NodeError {
+    fn from(problem: SupervisorError) -> Self {
+        Self::LoginTerminal(problem.to_string())
     }
 }
 

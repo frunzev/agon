@@ -53,6 +53,22 @@ proptest! {
     }
 
     #[test]
+    fn test_read_control_line_property_any_result_ends_the_turn(
+        session_id in any::<String>(),
+        is_error in any::<bool>(),
+    ) {
+        let line = json!({
+            "type": "result",
+            "session_id": session_id,
+            "is_error": is_error,
+        });
+
+        let control_line = read_control_line(&line.to_string());
+
+        prop_assert_eq!(control_line, ClaudeControlLine::TurnEnded);
+    }
+
+    #[test]
     fn test_write_permission_answer_property_answers_the_same_request(
         request in any_request(),
         decision in any_decision(),

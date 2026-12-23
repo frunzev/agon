@@ -30,9 +30,7 @@ pub(crate) async fn read_cached_clone(
     let reading = tokio::task::spawn_blocking(move || {
         read_repository(&cached_clone, request)
     });
-    reading
-        .await
-        .map_err(|problem| NodeError::RepositoryRead(problem.to_string()))?
+    reading.await?
 }
 
 fn read_repository(

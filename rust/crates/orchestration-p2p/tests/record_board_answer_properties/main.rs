@@ -3,6 +3,8 @@ mod endpoint_setup;
 mod stub_board;
 
 use endpoint_setup::SecretKeyBytes;
+use iroh::SecretKey;
+use iroh_dns::pkarr::SignedPacket;
 use orchestration_p2p::peer_error::PeerError;
 use proptest::prelude::*;
 use stub_board::{BoardAnswer, ask_answering_board, ask_missing_board};
@@ -11,6 +13,8 @@ const BOARD_CASES: u32 = 16;
 const NOT_FOUND: u16 = 404;
 const TOO_MANY_REQUESTS: u16 = 429;
 const FOUND: u16 = 200;
+const RECORD_NAME: &str = "_agents-orchestration";
+const RECORD_SECONDS: u32 = 30;
 const RECORD_SECRET: SecretKeyBytes = [37; 32];
 
 fn permanent_refusal() -> impl Strategy<Value = u16> {
@@ -66,6 +70,32 @@ proptest! {
             );
             prop_assert!(is_refused, "{read:?}");
         }
+    }
+
+    #[test]
+    fn test_read_property_a_signed_record_gives_its_fields_back(
+        record_secret in any::<SecretKeyBytes>(),
+        fields in proptest::collection::vec("[a-z]{1,8}", 1..4),
+    ) {
+        let signed = SignedPacket::from_txt_strings(
+            &SecretKey::from_bytes(&record_secret),
+            RECORD_NAME,
+            &fields,
+            RECORD_SECONDS,
+        );
+        let packet = signed
+            .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
+        let answer = BoardAnswer {
+            status: FOUND,
+            body: packet.to_relay_payload(),
+        };
+
+        let read = ask_answering_board(&answer, async |board| {
+            board.publish(&record_secret, &fields).await?;
+            board.read(&record_secret).await
+        });
+
+        prop_assert_eq!(read?, fields);
     }
 
     #[test]

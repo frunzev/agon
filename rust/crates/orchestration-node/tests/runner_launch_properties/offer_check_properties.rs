@@ -32,7 +32,7 @@ proptest! {
         for (offer, sandbox) in offers.iter().zip(&sandboxes) {
             prop_assert_eq!(offer.place, find_settings_place(sandbox));
             let expected =
-                describe_image_problem(sandbox, answer_with(&outcome));
+                describe_image_problem(sandbox, &answer_with(&outcome));
             prop_assert_eq!(&offer.problem, &expected);
         }
     }

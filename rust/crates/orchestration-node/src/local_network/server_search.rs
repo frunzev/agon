@@ -6,10 +6,7 @@ use orchestration_core::peer_address::{
     ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
 };
 
-use super::{
-    APP_SERVER_SERVICE_TYPE, SERVER_ADDRESS_PROPERTY,
-    describe_local_network_problem,
-};
+use super::{APP_SERVER_SERVICE_TYPE, SERVER_ADDRESS_PROPERTY};
 use crate::node_error::NodeError;
 use crate::server_address::ServerAddress;
 
@@ -21,11 +18,8 @@ pub(crate) struct LocalNetworkSearch {
 
 impl LocalNetworkSearch {
     pub(crate) fn start() -> Result<Self, NodeError> {
-        let daemon = ServiceDaemon::new()
-            .map_err(|problem| describe_local_network_problem(&problem))?;
-        let events = daemon
-            .browse(APP_SERVER_SERVICE_TYPE)
-            .map_err(|problem| describe_local_network_problem(&problem))?;
+        let daemon = ServiceDaemon::new()?;
+        let events = daemon.browse(APP_SERVER_SERVICE_TYPE)?;
         Ok(Self {
             daemon,
             events,

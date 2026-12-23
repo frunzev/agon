@@ -100,9 +100,7 @@ fn build_http_request(
     for (name, value) in request.headers {
         builder = builder.header(name, value);
     }
-    builder
-        .body(Full::new(Bytes::from(request.body)))
-        .map_err(|_| NodeError::InvalidRouteValue(request.path))
+    Ok(builder.body(Full::new(Bytes::from(request.body)))?)
 }
 
 async fn send_over_connection(
@@ -112,22 +110,13 @@ async fn send_over_connection(
     let stream = connection.open_stream().await.map_err(|problem| {
         NodeError::ServerUnreachable(problem.to_string())
     })?;
-    let (mut sender, link) = http1::handshake(TokioIo::new(stream))
-        .await
-        .map_err(|problem| describe_unreachable(&problem))?;
+    let (mut sender, link) = http1::handshake(TokioIo::new(stream)).await?;
 
     let exchanging = async move {
-        let response = sender
-            .send_request(http_request)
-            .await
-            .map_err(|problem| describe_unreachable(&problem))?;
-        let status = response.status().as_u16();
-        let collected = response
-            .into_body()
-            .collect()
-            .await
-            .map_err(|problem| describe_unreachable(&problem))?;
-        Ok(ServerAnswer {
+        let response = sender.send_request(http_request).await?;
+        let status = response.status();
+        let collected = response.into_body().collect().await?;
+        Ok::<ServerAnswer, NodeError>(ServerAnswer {
             status,
             body: collected.to_bytes().to_vec(),
         })
@@ -136,6 +125,8 @@ async fn send_over_connection(
     answer
 }
 
-fn describe_unreachable(problem: &hyper::Error) -> NodeError {
-    NodeError::ServerUnreachable(problem.to_string())
+impl From<hyper::Error> for NodeError {
+    fn from(problem: hyper::Error) -> Self {
+        Self::ServerUnreachable(problem.to_string())
+    }
 }

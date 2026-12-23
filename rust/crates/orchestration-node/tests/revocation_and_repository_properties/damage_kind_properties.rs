@@ -7,10 +7,10 @@ use crate::node_leftover_properties::hosting_problem_steps::{
     forget_device_on, has_hosted_files,
 };
 use crate::revocation_and_repository_properties::damaged_hosting_steps::{
-    RECORD_DAMAGED_KIND, SERVER_FAILED_KIND, SERVER_KEY_FILE_NAME,
-    STATE_FILE_NAME, damaged_hosted_bytes_strategy, hosted_file_strategy,
-    read_kind_text, read_problem_text, start_with_file_bytes,
-    start_with_folder_instead_of,
+    HOSTED_FILE_NAMES, RECORD_DAMAGED_KIND, SERVER_FAILED_KIND,
+    SERVER_KEY_FILE_NAME, STATE_FILE_NAME, damaged_hosted_bytes_strategy,
+    hosted_file_strategy, read_kind_text, read_problem_text,
+    start_with_file_bytes, start_with_folder_instead_of,
 };
 use crate::support::test_device::fail;
 
@@ -18,6 +18,20 @@ const DAMAGE_CASES: u32 = 4;
 const FAILED_PREFIX: &str = "the app server on this device failed: ";
 const DAMAGED_TEXT: &str = "damaged";
 const SERVER_FILE_NAMES: [&str; 2] = [SERVER_KEY_FILE_NAME, STATE_FILE_NAME];
+
+#[test]
+fn test_describe_failed_start_property_an_unopenable_file_is_not_damage() {
+    for file_name in HOSTED_FILE_NAMES {
+        let status = start_with_folder_instead_of(file_name)
+            .and_then(|failed| failed.read_status());
+
+        let Ok(status) = status else {
+            panic!("the status is read: {status:?}");
+        };
+        assert_eq!(read_kind_text(&status), SERVER_FAILED_KIND);
+        assert!(!read_problem_text(&status).is_empty(), "{status}");
+    }
+}
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(DAMAGE_CASES))]
@@ -51,18 +65,6 @@ proptest! {
         prop_assert_eq!(&status["hosting_problem"], &Value::Null);
         prop_assert_eq!(&status["hosting_problem_kind"], &Value::Null);
         prop_assert!(!has_hosted_files(&damaged.hosted));
-    }
-
-    #[test]
-    fn test_describe_failed_start_property_an_unopenable_file_is_not_damage(
-        file_name in hosted_file_strategy(),
-    ) {
-        let failed = start_with_folder_instead_of(file_name).map_err(fail)?;
-
-        let status = failed.read_status().map_err(fail)?;
-
-        prop_assert_eq!(read_kind_text(&status), SERVER_FAILED_KIND);
-        prop_assert!(!read_problem_text(&status).is_empty(), "{}", status);
     }
 
     #[test]

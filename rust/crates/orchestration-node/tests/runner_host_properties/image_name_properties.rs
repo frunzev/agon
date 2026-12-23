@@ -72,7 +72,7 @@ fn probe_and_record(
     let asked_programs = RefCell::new(Vec::new());
     let problem = describe_image_problem(
         &container(engine, image),
-        |engine_program: &str, _image: &str| {
+        &|engine_program: &str, _image: &str| {
             asked_programs.borrow_mut().push(engine_program.to_owned());
             outcome.clone()
         },

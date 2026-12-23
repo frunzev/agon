@@ -59,6 +59,10 @@ pub enum NodeError {
     Workflow(#[from] WorkflowProblem),
     #[error("the node could not start: {0}")]
     Startup(String),
+    #[error("the node could not start: {0}")]
+    RuntimeNotStarted(std::io::Error),
+    #[error("a background task stopped early: {0}")]
+    BackgroundTaskStopped(#[from] tokio::task::JoinError),
     #[error("the server address {0} is not an http, https or peer address")]
     InvalidServerAddress(String),
     #[error(
@@ -72,6 +76,10 @@ pub enum NodeError {
     ServerRejected { status: u16, message: String },
     #[error("the app server sent an unexpected answer: {0}")]
     UnexpectedAnswer(String),
+    #[error("the app server sent an unexpected answer: {0}")]
+    UnreadableAnswer(serde_json::Error),
+    #[error("the request to the app server could not be built: {0}")]
+    UnsendableRequest(#[from] hyper::http::Error),
     #[error("{0:?} cannot be used inside a route")]
     InvalidRouteValue(String),
     #[error("the route {0} still has a placeholder without a value")]
@@ -173,6 +181,8 @@ pub enum NodeError {
     HostedServerFailed(String),
     #[error("the app server on this device failed: {0}")]
     HostedServerDamaged(String),
+    #[error("the app server on this device failed: {0}")]
+    HostedListenerFailed(std::io::Error),
     #[error("the saved {0} record is damaged")]
     DamagedRecord(&'static str),
     #[error("the app server on this device already has an account")]

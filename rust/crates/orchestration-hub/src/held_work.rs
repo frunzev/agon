@@ -73,7 +73,9 @@ pub(crate) fn list_real_clones(
 fn list_task_folders(
     worktrees_root: &Path,
 ) -> Result<Vec<TaskFolder>, WorktreeError> {
-    let folder_entries = match fs::read_dir(worktrees_root) {
+    let listing: io::Result<Vec<fs::DirEntry>> =
+        fs::read_dir(worktrees_root).and_then(Iterator::collect);
+    let folder_entries = match listing {
         Ok(folder_entries) => folder_entries,
         Err(problem) if problem.kind() == io::ErrorKind::NotFound => {
             return Ok(Vec::new());
@@ -83,8 +85,6 @@ fn list_task_folders(
 
     let mut task_folders = Vec::new();
     for folder_entry in folder_entries {
-        let folder_entry = folder_entry
-            .map_err(|source| read_folder_error(worktrees_root, source))?;
         let folder = folder_entry.path();
         let task_id = folder_entry.file_name().to_str().and_then(read_task_id);
         if let (true, Some(task_id)) = (is_real_folder(&folder), task_id) {

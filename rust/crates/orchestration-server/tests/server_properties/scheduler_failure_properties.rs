@@ -51,6 +51,13 @@ fn open_impatient_server(test: &TestServer) -> SharedServer {
     Arc::new(server)
 }
 
+fn open_server_with_due_work(test: &TestServer, minute: u32) -> SharedServer {
+    block_on(leave_work(test, minute));
+    let server = open_impatient_server(test);
+    test.clock.advance(TimeDelta::hours(1));
+    server
+}
+
 fn block_state_file(test: &TestServer) -> PathBuf {
     let state_path = test.directory.path().join(STATE_FILE_NAME);
     fs::remove_file(&state_path).expect("the state file is removed");
@@ -69,13 +76,28 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(FAILURE_CASES))]
 
     #[test]
+    fn test_run_scheduler_property_a_backup_starts_nothing(
+        minute in 0..MINUTES_PER_HOUR,
+    ) {
+        let test = TestServer::start();
+        let server = open_server_with_due_work(&test, minute);
+        server.step_down()?;
+        let state_before = server.snapshot_state()?;
+
+        let kept_running = watch_scheduler(&server);
+        let started = start_due_jobs(&server);
+
+        prop_assert!(kept_running);
+        prop_assert_eq!(started, Err(ServerError::NotActive));
+        prop_assert_eq!(server.snapshot_state()?, state_before);
+    }
+
+    #[test]
     fn test_run_scheduler_property_failed_saves_are_made_up_for_later(
         minute in 0..MINUTES_PER_HOUR,
     ) {
         let test = TestServer::start();
-        block_on(leave_work(&test, minute));
-        let server = open_impatient_server(&test);
-        test.clock.advance(TimeDelta::hours(1));
+        let server = open_server_with_due_work(&test, minute);
         let state_before = server.snapshot_state()?;
         let state_path = block_state_file(&test);
 

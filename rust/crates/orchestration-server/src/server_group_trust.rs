@@ -41,7 +41,7 @@ pub fn check_term_claim(
         .map_err(|_| ServerError::Forbidden("the server term does not verify"))
 }
 
-pub fn check_group(state: &StoredState) -> Result<(), ServerError> {
+pub fn check_group(state: &StoredState) -> Result<&ServerTerm, ServerError> {
     let group = &state.server_group;
     let term = group.term.as_ref().ok_or_else(|| {
         ServerError::Invalid("the copy has no server term".to_owned())
@@ -56,7 +56,7 @@ pub fn check_group(state: &StoredState) -> Result<(), ServerError> {
     for member in &group.members {
         check_member(state, member)?;
     }
-    Ok(())
+    Ok(term)
 }
 
 fn find_device_key<'state>(

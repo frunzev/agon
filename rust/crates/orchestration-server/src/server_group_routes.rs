@@ -13,6 +13,7 @@ use tokio::time::timeout;
 use crate::authentication::SignedRequest;
 use crate::error::ServerError;
 use crate::extractors::{PathValue, QueryValue, parse_json_body};
+use crate::persistence::storage_error;
 use crate::server::SharedServer;
 use crate::server_group_changes::remove_member;
 
@@ -58,8 +59,8 @@ pub async fn fetch_replica(
     let is_member = server.read(|state| {
         let member = state.server_group.find_member_of_device(caller);
         Ok(member.is_some())
-    })?;
-    if !is_member {
+    });
+    if !is_member? {
         return Err(ServerError::Forbidden(
             "only a device keeping the app server can copy it",
         ));
@@ -75,10 +76,8 @@ pub async fn fetch_replica(
     if !changed_in_time {
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
-    let replica_bytes = server.read(|state| {
-        serde_json::to_vec(state)
-            .map_err(|problem| ServerError::Storage(problem.to_string()))
-    })?;
+    let replica_bytes = server
+        .read(|state| serde_json::to_vec(state).map_err(storage_error))?;
     let content_type = [(header::CONTENT_TYPE, JSON_CONTENT_TYPE)];
     Ok((content_type, replica_bytes).into_response())
 }

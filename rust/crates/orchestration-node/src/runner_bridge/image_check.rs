@@ -23,7 +23,7 @@ pub enum ImageProbeOutcome {
 
 pub fn describe_image_problem(
     sandbox: &SandboxSettings,
-    probe: impl Fn(&str, &str) -> ImageProbeOutcome,
+    probe: &dyn Fn(&str, &str) -> ImageProbeOutcome,
 ) -> Option<String> {
     let SandboxSettings::Container { engine, image, .. } = sandbox else {
         return None;

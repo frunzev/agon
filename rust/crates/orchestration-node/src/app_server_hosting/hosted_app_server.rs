@@ -45,14 +45,14 @@ impl HostedAppServer {
             timings: STANDARD_SERVER_TIMINGS,
         };
         let server = Server::open(settings, Arc::new(SystemClock))
-            .map_err(|problem| describe_opening_problem(&problem))?;
+            .map_err(describe_opening_problem)?;
         let server = Arc::new(server);
         let local_port = listener
             .local_addr()
-            .map_err(|problem| describe_hosted_server_problem(&problem))?
+            .map_err(NodeError::HostedListenerFailed)?
             .port();
         let listener = TcpListener::from_std(listener)
-            .map_err(|problem| describe_hosted_server_problem(&problem))?;
+            .map_err(NodeError::HostedListenerFailed)?;
         let server_id = server.device_id().0;
         let peer_port = endpoint.bound_ipv4_port()?;
         let announcement =
@@ -108,10 +108,7 @@ impl HostedAppServer {
     pub(super) fn describe_access(
         &self,
     ) -> Result<HostedServerAccess, NodeError> {
-        let setup_code = self
-            .server
-            .read_setup_code()
-            .map_err(|problem| describe_hosted_server_problem(&problem))?;
+        let setup_code = self.server.read_setup_code()?;
         Ok(HostedServerAccess {
             local_address: self.local_address.clone(),
             setup_code,
@@ -129,13 +126,9 @@ impl HostedAppServer {
     }
 }
 
-fn describe_hosted_server_problem(problem: &impl ToString) -> NodeError {
-    NodeError::HostedServerFailed(problem.to_string())
-}
-
-fn describe_opening_problem(problem: &ServerError) -> NodeError {
+fn describe_opening_problem(problem: ServerError) -> NodeError {
     if matches!(problem, ServerError::DamagedSavedData(_)) {
         return NodeError::HostedServerDamaged(problem.to_string());
     }
-    describe_hosted_server_problem(problem)
+    NodeError::from(problem)
 }

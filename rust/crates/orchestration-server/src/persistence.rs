@@ -118,7 +118,7 @@ fn write_private_file(path: &Path, contents: &[u8]) -> io::Result<()> {
     file.sync_all()
 }
 
-fn storage_error(problem: impl Display) -> ServerError {
+pub(crate) fn storage_error(problem: impl Display) -> ServerError {
     ServerError::Storage(problem.to_string())
 }
 

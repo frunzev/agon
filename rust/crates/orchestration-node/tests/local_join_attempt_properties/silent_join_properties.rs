@@ -6,18 +6,20 @@ use serde_json::json;
 use crate::local_join_attempt_properties::silent_server::{
     HeldConnection, SilentServer,
 };
-use crate::support::code_join_retries::join_until_a_server_accepts;
+use crate::support::code_join_retries::ask_until_a_server_answers;
 use crate::support::hosting_steps::{
     NO_SERVER_ACCEPTED_CODE, start_hosting_device,
 };
 use crate::support::pairing_steps::join_on_local_network;
 use crate::support::test_device::{TestDevice, fail, read_text};
+use crate::support::waiting::wait_for;
 
 const JOIN_CASES: u32 = 2;
 const CODE_PATTERN: &str = "[0-9A-HJKMNP-TV-Z]{3}-[0-9A-HJKMNP-TV-Z]{3}";
 const ATTEMPT_LIMIT: Duration = Duration::from_secs(5);
 const ATTEMPT_SLACK: Duration = Duration::from_secs(3);
 const MOST_SILENT_SERVERS: usize = 3;
+const ASKING_LIMIT: Duration = Duration::from_secs(120);
 const CODE_GROUP_SEPARATOR: &str = "-";
 
 fn start_silent_servers(count: usize) -> Result<Vec<SilentServer>, String> {
@@ -64,10 +66,32 @@ fn check_left_in_time(
     Ok(())
 }
 
-fn check_no_server_accepts(code: &str) -> Result<(), TestCaseError> {
+fn are_all_asked(
+    silent_servers: &[SilentServer],
+    code: &str,
+) -> Result<bool, String> {
+    for silent in silent_servers {
+        let held_connections = silent.wait_for_closed_connections()?;
+        if select_joins_with_code(held_connections, code).is_empty() {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+fn check_no_server_accepts(
+    silent_servers: &[SilentServer],
+    code: &str,
+) -> Result<(), TestCaseError> {
     let joining = TestDevice::start().map_err(fail)?;
-    let joined = join_on_local_network(&joining, code);
-    prop_assert_eq!(joined, Err(NO_SERVER_ACCEPTED_CODE.to_owned()));
+    let refused = wait_for(ASKING_LIMIT, "each server to be asked", || {
+        let joined = join_on_local_network(&joining, code);
+        let is_finished =
+            joined.is_ok() || are_all_asked(silent_servers, code)?;
+        Ok(is_finished.then_some(joined))
+    });
+    let expected = Err(NO_SERVER_ACCEPTED_CODE.to_owned());
+    prop_assert_eq!(refused.map_err(fail)?, expected);
     Ok(())
 }
 
@@ -82,10 +106,10 @@ proptest! {
     fn test_join_server_on_local_network_property_a_silent_server_is_left(
         code in CODE_PATTERN,
     ) {
-        let silent = SilentServer::start().map_err(fail)?;
+        let silent_servers = start_silent_servers(1).map_err(fail)?;
 
-        check_no_server_accepts(&code)?;
-        check_left_in_time(&silent, &code)?;
+        check_no_server_accepts(&silent_servers, &code)?;
+        check_left_in_time(&silent_servers[0], &code)?;
     }
 
     #[test]
@@ -95,7 +119,7 @@ proptest! {
     ) {
         let silent_servers = start_silent_servers(silent_count).map_err(fail)?;
 
-        check_no_server_accepts(&code)?;
+        check_no_server_accepts(&silent_servers, &code)?;
         for silent in &silent_servers {
             check_left_in_time(silent, &code)?;
         }
@@ -114,7 +138,7 @@ proptest! {
             .map_err(fail)?;
         let code = read_text(&session, "/display_code").map_err(fail)?;
 
-        let joined = join_until_a_server_accepts(|| {
+        let joined = ask_until_a_server_answers(|| {
             join_on_local_network(&joining, &code)
         });
 

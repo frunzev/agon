@@ -9,7 +9,7 @@ use orchestration_core::server_group::{ServerMember, ServerStanding};
 use orchestration_p2p::service_endpoint::ServiceEndpoint;
 use orchestration_server::{REPLICA_WAIT, Server, StateStorage};
 
-use super::group_keeping::{describe_server_problem, sign_own_member};
+use super::group_keeping::sign_own_member;
 use super::hosted_endpoint::bind_hosted_endpoint;
 use super::hosted_listener::bind_hosted_listener;
 use super::hosting_logging::{BACKUP_CLEANUP_FAILURE, log_failure};
@@ -45,8 +45,7 @@ pub(crate) async fn start_server_backup(node: &Node) -> Result<(), NodeError> {
     let endpoint =
         bind_hosted_endpoint(&server_directory, node.peer_relay()).await?;
     let server_identity = StateStorage::new(server_directory.clone())
-        .load_or_create_identity()
-        .map_err(|problem| describe_server_problem(&problem))?;
+        .load_or_create_identity()?;
     let server_key = server_identity.public_identity().signing_public_key;
     let member = sign_own_member(&session.identity, &endpoint, server_key);
     let copied =
@@ -96,8 +95,8 @@ async fn join_and_copy(
         .fetch_replica(WHOLE_STATE_REVISION, longest_wait)
         .await?
         .ok_or(NodeError::NoServerCopy)?;
-    Server::seed_replica(server_directory, &replica_bytes, leader_id)
-        .map_err(|problem| describe_server_problem(&problem))
+    Server::seed_replica(server_directory, &replica_bytes, leader_id)?;
+    Ok(())
 }
 
 fn serve_backup(

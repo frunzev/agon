@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use axum::http::StatusCode;
 use orchestration_api::updates::{ChangeTopic, EventsResponse};
 use proptest::prelude::*;
 
@@ -39,6 +40,20 @@ proptest! {
         let last_sequence =
             last_notification.map(|notification| notification.sequence);
         prop_assert_eq!(last_sequence, Some(events.latest_sequence));
+    }
+
+    #[test]
+    fn test_poll_events_property_refuses_a_position_that_is_no_number(
+        position in "[a-z]{1,12}",
+    ) {
+        let test = TestServer::start();
+        let status = block_on(async {
+            let account = create_account(&test).await;
+            let path = format!("/events?after={position}");
+            test.get(&account.owner, &path).await.status
+        });
+
+        prop_assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     }
 
     #[test]

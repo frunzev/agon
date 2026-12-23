@@ -7,6 +7,8 @@ use crate::test_client::block_on;
 
 const REPLICA_CASES: u32 = 6;
 const MOST_NEWER_REVISIONS: u64 = 1_000;
+const FORGED_EVENT_PATTERN: &str = "[a-z]{1,20}";
+const REFUSED_COPY_START: &str = "the copy was refused: ";
 
 fn install_changed_copy(
     newer_revisions: u64,
@@ -61,6 +63,27 @@ proptest! {
             "the term's server is not a member".to_owned(),
         );
         prop_assert_eq!(refusal, expected);
+    }
+
+    #[test]
+    fn test_verify_replica_property_a_forged_audit_entry_is_refused(
+        newer_revisions in 1..=MOST_NEWER_REVISIONS,
+        forged_event in FORGED_EVENT_PATTERN,
+    ) {
+        let refusal = install_changed_copy(newer_revisions, |offered| {
+            let mut forged_entries = offered.audit_log.clone();
+            for entry in &mut forged_entries {
+                entry.event.clone_from(&forged_event);
+            }
+            offered.audit_log.append(&mut forged_entries);
+        })?;
+
+        let is_refused_copy = matches!(
+            refusal,
+            ServerError::Conflict(ref reason)
+                if reason.starts_with(REFUSED_COPY_START)
+        );
+        prop_assert!(is_refused_copy, "{refusal:?}");
     }
 
     #[test]

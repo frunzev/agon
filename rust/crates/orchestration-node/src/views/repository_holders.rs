@@ -1,3 +1,5 @@
+use std::cmp::Reverse;
+
 use chrono::{DateTime, Utc};
 use orchestration_core::device::{Device, Runner};
 use orchestration_core::identifiers::DeviceId;
@@ -36,11 +38,8 @@ pub fn find_repository_holders(
             });
         }
     }
-    holders.sort_by(|first, second| {
-        second
-            .last_seen
-            .cmp(&first.last_seen)
-            .then_with(|| first.device_id.0.cmp(&second.device_id.0))
+    holders.sort_by_key(|holder| {
+        (Reverse(holder.last_seen), holder.device_id.0.clone())
     });
     holders
 }

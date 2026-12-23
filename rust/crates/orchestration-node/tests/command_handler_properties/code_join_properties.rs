@@ -4,7 +4,7 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::command_handler_properties::local_search_bound::join_locally_within_search_bound;
-use crate::support::code_join_retries::join_until_a_server_accepts;
+use crate::support::code_join_retries::ask_until_a_server_answers;
 use crate::support::command_builders::prepare_workspace;
 use crate::support::hosting_steps::{
     HostingDevice, NO_SERVER_ACCEPTED_CODE, read_hosted_address,
@@ -64,7 +64,7 @@ fn join_hosting_device() -> Result<HostedJoin, TestCaseError> {
     let joining = start_joining_device()?;
     let code = start_pairing_code(&hosting.device).map_err(fail)?;
     let joined =
-        join_until_a_server_accepts(|| join_on_local_network(&joining, &code));
+        ask_until_a_server_answers(|| join_on_local_network(&joining, &code));
     Ok(HostedJoin {
         hosting,
         joining,

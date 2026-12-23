@@ -19,12 +19,7 @@ pub fn verify_replica(
     offered: &StoredState,
     source_server_id: &DeviceId,
 ) -> Result<(), ServerError> {
-    check_group(offered)?;
-    let offered_term = offered
-        .server_group
-        .term
-        .as_ref()
-        .ok_or_else(|| refuse("the copy has no server term"))?;
+    let offered_term = check_group(offered)?;
     if &offered_term.server_id != source_server_id {
         return Err(refuse("the copy does not come from its term's server"));
     }

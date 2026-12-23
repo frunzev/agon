@@ -69,8 +69,8 @@ impl ChildKiller for ProcessGroupKiller {
 }
 
 pub(crate) fn find_group(process_id: u32) -> io::Result<Pid> {
-    let raw_process_id = i32::try_from(process_id)
-        .map_err(|problem| io::Error::other(problem.to_string()))?;
+    let raw_process_id =
+        i32::try_from(process_id).map_err(io::Error::other)?;
     Ok(Pid::from_raw(raw_process_id))
 }
 

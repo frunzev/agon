@@ -6,17 +6,16 @@ use crate::node_error::NodeError;
 pub(super) fn bind_hosted_listener(
     port: u16,
 ) -> Result<TcpListener, NodeError> {
-    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port))
-        .map_err(|problem| describe_unavailable_port(port, &problem))?;
-    listener
-        .set_nonblocking(true)
-        .map_err(|problem| describe_unavailable_port(port, &problem))?;
-    Ok(listener)
+    open_local_listener(port).map_err(|problem| {
+        NodeError::AppServerPortUnavailable {
+            port,
+            problem: problem.to_string(),
+        }
+    })
 }
 
-fn describe_unavailable_port(port: u16, problem: &io::Error) -> NodeError {
-    NodeError::AppServerPortUnavailable {
-        port,
-        problem: problem.to_string(),
-    }
+fn open_local_listener(port: u16) -> io::Result<TcpListener> {
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port))?;
+    listener.set_nonblocking(true)?;
+    Ok(listener)
 }

@@ -100,6 +100,7 @@ fn is_well_formed_condition(condition: &str) -> bool {
 }
 
 fn name_agent(workflow: &Workflow, agent_id: WorkflowAgentId) -> String {
+    let unnamed_agent = agent_id.0.to_string();
     find_agent_by_id(workflow, agent_id)
-        .map_or_else(|| agent_id.0.to_string(), |agent| agent.name.clone())
+        .map_or(unnamed_agent, |agent| agent.name.clone())
 }

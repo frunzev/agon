@@ -1,5 +1,5 @@
+use mdns_sd::Error as LocalNetworkProblem;
 use orchestration_node::command_reply::render_node_error_reply;
-use orchestration_node::describe_local_network_problem;
 use orchestration_node::node_error::NodeError;
 use proptest::prelude::*;
 use serde_json::Value;
@@ -9,7 +9,8 @@ const SERVICE_FAILURE_PREFIX: &str = "the local network service failed: ";
 const PROBLEM_PATTERN: &str = "\\PC{0,60}";
 
 fn render_problem_reply(problem_text: &str) -> Result<Value, TestCaseError> {
-    let problem = describe_local_network_problem(&problem_text);
+    let problem =
+        NodeError::from(LocalNetworkProblem::Msg(problem_text.to_owned()));
     let reply_text = render_node_error_reply(&problem);
     serde_json::from_str(&reply_text)
         .map_err(|error| TestCaseError::fail(error.to_string()))
@@ -19,10 +20,11 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(PROBLEM_CASES))]
 
     #[test]
-    fn test_describe_local_network_problem_property_keeps_the_problem_text(
+    fn test_from_local_network_problem_property_keeps_the_problem_text(
         problem_text in PROBLEM_PATTERN,
     ) {
-        let described = describe_local_network_problem(&problem_text);
+        let problem = LocalNetworkProblem::Msg(problem_text.clone());
+        let described = NodeError::from(problem);
 
         let NodeError::LocalNetwork(kept_text) = described else {
             return Err(TestCaseError::fail("not a local network error"));
@@ -31,10 +33,11 @@ proptest! {
     }
 
     #[test]
-    fn test_describe_local_network_problem_property_names_the_service(
+    fn test_from_local_network_problem_property_names_the_service(
         problem_text in PROBLEM_PATTERN,
     ) {
-        let described = describe_local_network_problem(&problem_text);
+        let problem = LocalNetworkProblem::Msg(problem_text.clone());
+        let described = NodeError::from(problem);
 
         let message = described.to_string();
         let expected = format!("{SERVICE_FAILURE_PREFIX}{problem_text}");
@@ -42,7 +45,7 @@ proptest! {
     }
 
     #[test]
-    fn test_describe_local_network_problem_property_distinct_stay_distinct(
+    fn test_from_local_network_problem_property_distinct_stay_distinct(
         first_text in PROBLEM_PATTERN,
         second_text in PROBLEM_PATTERN,
     ) {

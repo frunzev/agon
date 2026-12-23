@@ -27,16 +27,23 @@ pub fn push_action() -> ApprovalAction {
     }
 }
 
-pub async fn request_approval(
+pub async fn pair_ready_runner(
     test: &TestServer,
-    action: ApprovalAction,
-) -> (Account, DeviceIdentity, ApprovalRequest) {
+) -> (Account, DeviceIdentity) {
     let account = create_account(test).await;
-    let project = create_project(test, &account).await;
     let runner = identity_from_seed(RUNNER_SEED);
     pair_device(test, &account, &runner, "mac-studio", DeviceRole::Runner)
         .await;
     send_heartbeat(test, &runner, &heartbeat_with(&[], 2, 0)).await;
+    (account, runner)
+}
+
+pub async fn request_approval(
+    test: &TestServer,
+    action: ApprovalAction,
+) -> (Account, DeviceIdentity, ApprovalRequest) {
+    let (account, runner) = pair_ready_runner(test).await;
+    let project = create_project(test, &account).await;
     let task = one_agent_task(project.id, RunnerTarget::AnyFreeRunner, None);
     save_task(test, &account, task, TaskStart::Now).await;
     let claim: ClaimResponse =

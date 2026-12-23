@@ -63,7 +63,7 @@ enum ServerRoute {
 
 #[derive(Debug)]
 struct ServerAnswer {
-    status: u16,
+    status: StatusCode,
     body: Vec<u8>,
 }
 
@@ -253,12 +253,10 @@ fn should_try_next_server(outcome: &Result<ServerAnswer, NodeError>) -> bool {
 }
 
 fn accept_answer(answer: ServerAnswer) -> Result<Vec<u8>, NodeError> {
-    let status = StatusCode::from_u16(answer.status)
-        .map_err(|error| NodeError::UnexpectedAnswer(error.to_string()))?;
-    if !status.is_success() {
+    if !answer.status.is_success() {
         return Err(NodeError::ServerRejected {
-            status: answer.status,
-            message: read_error_message(&answer.body, status),
+            status: answer.status.as_u16(),
+            message: read_error_message(&answer.body, answer.status),
         });
     }
     Ok(answer.body)
@@ -278,6 +276,5 @@ fn read_error_message(answer: &[u8], status: StatusCode) -> String {
 fn decode_answer<Answer: DeserializeOwned>(
     answer: &[u8],
 ) -> Result<Answer, NodeError> {
-    serde_json::from_slice(answer)
-        .map_err(|error| NodeError::UnexpectedAnswer(error.to_string()))
+    serde_json::from_slice(answer).map_err(NodeError::UnreadableAnswer)
 }

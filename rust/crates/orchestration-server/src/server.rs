@@ -173,23 +173,17 @@ impl Server {
         let now = self.clock.now();
         let mut draft = state.clone();
         let applied = change(&mut draft, now)?;
-        match applied.effect {
-            ChangeEffect::Discarded => return Ok(applied.outcome),
-            ChangeEffect::SavedWithoutRecord => {}
-            ChangeEffect::Recorded(record) => {
-                let audit_event = AuditEvent {
-                    acting_device,
-                    text: &record.event_text,
-                    detail: record.detail,
-                };
-                append_audit_event(
-                    &mut draft,
-                    &self.identity,
-                    &audit_event,
-                    now,
-                );
-                append_notification(&mut draft, record.topic);
-            }
+        if matches!(applied.effect, ChangeEffect::Discarded) {
+            return Ok(applied.outcome);
+        }
+        if let ChangeEffect::Recorded(record) = applied.effect {
+            let audit_event = AuditEvent {
+                acting_device,
+                text: &record.event_text,
+                detail: record.detail,
+            };
+            append_audit_event(&mut draft, &self.identity, &audit_event, now);
+            append_notification(&mut draft, record.topic);
         }
         draft.revision = draft.revision.saturating_add(1);
         self.replace_state(state, draft)?;

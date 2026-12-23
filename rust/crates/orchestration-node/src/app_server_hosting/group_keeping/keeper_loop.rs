@@ -14,12 +14,11 @@ use orchestration_core::server_keeping::{
 use orchestration_p2p::service_endpoint::ServiceEndpoint;
 use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::server_group::sign_server_term;
-use orchestration_server::{ServerError, SharedServer};
+use orchestration_server::SharedServer;
 use tokio::time::sleep;
 
 use super::keeper_signals::{
-    describe_own_address, describe_server_problem, is_refusal, is_silence,
-    remember_term,
+    describe_own_address, is_refusal, is_silence, remember_term,
 };
 use super::member_links::MemberLinks;
 use crate::app_server_hosting::hosting_logging::log_keeper_problem;
@@ -110,10 +109,9 @@ async fn follow_leader(
         WHOLE_STATE_REVISION
     };
     match memory.links.fetch_replica(&leader, after_revision).await {
-        Ok(Some(replica_bytes)) => context
-            .server
-            .install_replica(&replica_bytes, &leader)
-            .map_err(|problem| describe_server_problem(&problem))?,
+        Ok(Some(replica_bytes)) => {
+            context.server.install_replica(&replica_bytes, &leader)?;
+        }
         Ok(None) => {}
         Err(problem) if is_silence(&problem) => {
             sleep(RETRY_PAUSE).await;
@@ -178,7 +176,6 @@ fn apply_action(
     action: KeeperAction,
 ) -> Result<(), NodeError> {
     let server = &context.server;
-    let describe = |problem: ServerError| describe_server_problem(&problem);
     match action {
         KeeperAction::KeepGoing => {}
         KeeperAction::Follow(leader) => {
@@ -188,12 +185,12 @@ fn apply_action(
             memory.followed = Some(leader);
         }
         KeeperAction::StepDown(leader) => {
-            server.step_down().map_err(describe)?;
+            server.step_down()?;
             memory.followed = Some(leader);
             memory.last_contact = Instant::now();
         }
         KeeperAction::Resume => {
-            server.resume_as_active().map_err(describe)?;
+            server.resume_as_active()?;
             memory.followed = None;
         }
         KeeperAction::TakeOver { number } => {
@@ -202,7 +199,7 @@ fn apply_action(
                 number,
                 server.device_id(),
             );
-            server.take_over(&term).map_err(describe)?;
+            server.take_over(&term)?;
             memory.followed = None;
             memory.known_term = Some(term);
         }
@@ -217,8 +214,7 @@ fn register_own_address(context: &KeeperContext) -> Result<(), NodeError> {
     };
     context
         .server
-        .register_member(&context.identity.device_id(), &member)
-        .map_err(|problem| describe_server_problem(&problem))?;
+        .register_member(&context.identity.device_id(), &member)?;
     Ok(())
 }
 
@@ -254,10 +250,7 @@ fn choose_other_leader(
 fn describe_group(
     context: &KeeperContext,
 ) -> Result<ServerGroupView, NodeError> {
-    context
-        .server
-        .describe_group()
-        .map_err(|problem| describe_server_problem(&problem))
+    Ok(context.server.describe_group()?)
 }
 
 fn find_removal_record(context: &KeeperContext) -> PathBuf {

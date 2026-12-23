@@ -37,8 +37,8 @@ pub async fn start_pairing(
     let caller_id = &request.caller.device_id;
     let created = server.apply(caller_id, |state, now| {
         open_pairing_session(state, caller_id, now)
-    })?;
-    Ok((StatusCode::CREATED, Json(created)))
+    });
+    Ok((StatusCode::CREATED, Json(created?)))
 }
 
 pub async fn show_pairing_request(

@@ -1,16 +1,14 @@
 use std::io::{BufRead, BufReader, Write};
 use std::process::Stdio;
 
-use proptest::prelude::*;
 use tempfile::TempDir;
 
 use crate::reply_and_host_properties::host_inputs::STATUS_COMMAND;
 use crate::reply_and_host_properties::host_runs::{
     quiet_configuration, spawn_host, wait_for_host_end,
 };
-use crate::support::test_device::{describe, fail};
+use crate::support::test_device::describe;
 
-const PIPE_CASES: u32 = 6;
 const MOST_READ_REPLIES: usize = 4;
 const FAILURE_EXIT_CODE: i32 = 1;
 
@@ -43,15 +41,11 @@ fn stop_reading_after(read_count: usize) -> Result<Option<i32>, String> {
     wait_for_host_end(&mut host)
 }
 
-proptest! {
-    #![proptest_config(ProptestConfig::with_cases(PIPE_CASES))]
+#[test]
+fn test_main_property_an_app_that_stops_reading_ends_the_host() {
+    for read_count in 0..=MOST_READ_REPLIES {
+        let exit_code = stop_reading_after(read_count);
 
-    #[test]
-    fn test_main_property_an_app_that_stops_reading_ends_the_host(
-        read_count in 0..=MOST_READ_REPLIES,
-    ) {
-        let exit_code = stop_reading_after(read_count).map_err(fail)?;
-
-        prop_assert_eq!(exit_code, Some(FAILURE_EXIT_CODE));
+        assert_eq!(exit_code, Ok(Some(FAILURE_EXIT_CODE)), "{read_count}");
     }
 }

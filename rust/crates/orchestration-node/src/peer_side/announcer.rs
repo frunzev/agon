@@ -29,17 +29,6 @@ pub(crate) fn start_announcer(
 
 async fn announce_when_changed(node: &Node, peer_side: &PeerSide) {
     let address = peer_side.current_address();
-    let identity = match node.find_identity() {
-        Ok(Some(identity)) => identity,
-        Ok(None) => return,
-        Err(problem) => {
-            peer_side.record_problem(&problem);
-            return;
-        }
-    };
-    if peer_side.is_published(&address, &identity.device_id()) {
-        return;
-    }
     let session = match node.open_session() {
         Ok(session) => session,
         Err(NodeError::NoAccount | NodeError::NoAppServer) => return,
@@ -48,6 +37,9 @@ async fn announce_when_changed(node: &Node, peer_side: &PeerSide) {
             return;
         }
     };
+    if peer_side.is_published(&address, &session.identity.device_id()) {
+        return;
+    }
 
     let signed_address =
         sign_peer_address(&session.identity, &address, Utc::now());

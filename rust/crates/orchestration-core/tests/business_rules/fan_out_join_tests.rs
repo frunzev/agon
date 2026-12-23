@@ -127,6 +127,21 @@ proptest! {
     }
 
     #[test]
+    fn test_is_step_claimable_property_no_workflow_leaves_the_runner(
+        reviewer_count in FEWEST_REVIEWERS..=MOST_REVIEWERS,
+        claimed_reviewer in 1..=MOST_REVIEWERS,
+    ) {
+        let workflow = review_workflow(reviewer_count, None);
+        let claimed_name = name_step(claimed_reviewer);
+        let run = give_to_runner(&fresh_run(&workflow), &claimed_name);
+
+        for step in &run.steps {
+            let is_free = step.name != claimed_name;
+            prop_assert_eq!(is_step_claimable(&run, step, None), is_free);
+        }
+    }
+
+    #[test]
     fn test_is_step_claimable_property_join_waits_for_every_reviewer(
         finishing_order in reviewers_in_any_order(),
     ) {

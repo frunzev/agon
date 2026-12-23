@@ -27,8 +27,8 @@ pub async fn show_audit_log(
             server_identity.signing_public_key.clone(),
         );
         Ok(build_audit_view(&state.audit_log, &signer_keys))
-    })?;
-    Ok(Json(audit_view))
+    });
+    Ok(Json(audit_view?))
 }
 
 #[derive(Debug)]
@@ -62,11 +62,11 @@ fn build_audit_view(
     let entries = chain.iter().map(view_entry).collect();
     let head_hash = chain
         .last()
-        .map_or_else(|| GENESIS_HASH.to_owned(), |entry| entry.hash.clone());
+        .map_or(GENESIS_HASH, |entry| entry.hash.as_str());
     AuditView {
         entries,
         entry_count: chain.len() as u64,
-        head_hash,
+        head_hash: head_hash.to_owned(),
         intact,
     }
 }

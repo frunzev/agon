@@ -43,7 +43,8 @@ pub fn name_device(state: &StoredState, device_id: &DeviceId) -> String {
     state
         .devices
         .get(device_id)
-        .map_or_else(|| device_id.0.clone(), |device| device.name.clone())
+        .map_or(&device_id.0, |device| &device.name)
+        .clone()
 }
 
 pub fn describe_role(role: DeviceRole) -> &'static str {

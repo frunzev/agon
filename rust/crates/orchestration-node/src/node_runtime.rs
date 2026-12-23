@@ -53,7 +53,7 @@ impl NodeRuntime {
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .enable_all()
             .build()
-            .map_err(|error| NodeError::Startup(error.to_string()))?;
+            .map_err(NodeError::RuntimeNotStarted)?;
         let node = Arc::new(Node::open(configuration)?);
         #[cfg(feature = "app-server")]
         restart_off_the_calling_thread(&runtime, &node)?;
@@ -128,9 +128,7 @@ fn restart_off_the_calling_thread(
     let restarting = runtime.spawn(async move {
         restart_recorded_app_server(&restarting_node).await
     });
-    let restarted = runtime
-        .block_on(restarting)
-        .map_err(|problem| NodeError::Startup(problem.to_string()))?;
+    let restarted = runtime.block_on(restarting)?;
     if let Err(problem) = restarted {
         node.record_hosting_problem(problem);
     }

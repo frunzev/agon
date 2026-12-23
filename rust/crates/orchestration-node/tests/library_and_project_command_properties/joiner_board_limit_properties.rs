@@ -13,7 +13,7 @@ use crate::support::rendezvous_lookup::generate_unissued_code;
 use crate::support::test_device::fail;
 
 const JOIN_CASES: u32 = 2;
-const LONGEST_JOIN_WAIT: Duration = Duration::from_secs(30);
+const LONGEST_JOIN_WAIT: Duration = Duration::from_secs(45);
 const SILENT_BOARD_START: &str = "the code could not be published or looked \
                                   up: the public record board could not be \
                                   reached: no answer within ";

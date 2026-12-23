@@ -3,10 +3,7 @@ use std::time::Duration;
 
 use mdns_sd::{ServiceDaemon, ServiceInfo};
 
-use super::{
-    APP_SERVER_SERVICE_TYPE, SERVER_ADDRESS_PROPERTY,
-    describe_local_network_problem,
-};
+use super::{APP_SERVER_SERVICE_TYPE, SERVER_ADDRESS_PROPERTY};
 use crate::node_error::NodeError;
 use crate::server_address::ServerAddress;
 
@@ -39,21 +36,16 @@ impl ServerAnnouncement {
             (),
             peer_port,
             &properties[..],
-        )
-        .map_err(|problem| describe_local_network_problem(&problem))?
-        .enable_addr_auto();
+        );
+        let service = service?.enable_addr_auto();
 
         let service_name = service.get_fullname().to_owned();
-        let daemon = ServiceDaemon::new()
-            .map_err(|problem| describe_local_network_problem(&problem))?;
+        let daemon = ServiceDaemon::new()?;
         let announcement = Self {
             daemon,
             service_name,
         };
-        announcement
-            .daemon
-            .register(service)
-            .map_err(|problem| describe_local_network_problem(&problem))?;
+        announcement.daemon.register(service)?;
         Ok(announcement)
     }
 }

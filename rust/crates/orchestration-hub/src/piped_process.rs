@@ -22,9 +22,8 @@ pub struct PipedProcess {
 pub fn start_piped_process(
     command: &CommandSpecification,
 ) -> Result<PipedProcess, SupervisorError> {
-    let mut child = build_piped_command(command)
-        .spawn()
-        .map_err(|problem| refuse_start(&command.program, &problem))?;
+    let refuse = |problem: io::Error| refuse_start(&command.program, &problem);
+    let mut child = build_piped_command(command).spawn().map_err(refuse)?;
     let input = child.stdin.take().ok_or(SupervisorError::OpenPipes)?;
     let output = child.stdout.take().ok_or(SupervisorError::OpenPipes)?;
     let errors = child.stderr.take().ok_or(SupervisorError::OpenPipes)?;
@@ -40,8 +39,7 @@ pub fn start_piped_process(
 
     let (input_lines, unsent_lines) = unbounded_channel();
     thread::spawn(move || forward_input_lines(unsent_lines, input));
-    let supervised = supervise_with_its_children(child)
-        .map_err(|problem| refuse_start(&command.program, &problem))?;
+    let supervised = supervise_with_its_children(child).map_err(refuse)?;
     Ok(PipedProcess {
         process: RunningProcess::new(output_lines, supervised),
         input_lines,

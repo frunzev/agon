@@ -13,8 +13,10 @@ pub(crate) fn describe_own_address(endpoint: &ServiceEndpoint) -> PeerAddress {
     address
 }
 
-pub(crate) fn describe_server_problem(problem: &ServerError) -> NodeError {
-    NodeError::HostedServerFailed(problem.to_string())
+impl From<ServerError> for NodeError {
+    fn from(problem: ServerError) -> Self {
+        Self::HostedServerFailed(problem.to_string())
+    }
 }
 
 pub(super) fn remember_term(

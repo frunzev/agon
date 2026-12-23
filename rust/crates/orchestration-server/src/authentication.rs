@@ -1,5 +1,6 @@
 use axum::body::{Bytes, to_bytes};
 use axum::extract::{FromRequest, Request};
+use axum::http::uri::PathAndQuery;
 use axum::http::{HeaderMap, Uri};
 use orchestration_api::routes::{
     DEVICE_HEADER, NONCE_HEADER, SIGNATURE_HEADER, TIMESTAMP_HEADER,
@@ -141,5 +142,5 @@ fn read_header(
 
 fn read_signed_path(uri: &Uri) -> &str {
     uri.path_and_query()
-        .map_or_else(|| uri.path(), |path_and_query| path_and_query.as_str())
+        .map_or(uri.path(), PathAndQuery::as_str)
 }

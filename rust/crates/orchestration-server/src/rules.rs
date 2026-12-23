@@ -31,8 +31,8 @@ pub async fn save_rule(
     let save_request = read_rule_request(&request)?;
     let rule = server.apply(&request.caller.device_id, |state, _now| {
         Ok(store_rule(state, &save_request.rule))
-    })?;
-    Ok(Json(rule))
+    });
+    Ok(Json(rule?))
 }
 
 pub async fn set_rule_enabled(

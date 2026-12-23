@@ -4,7 +4,7 @@ use keyring_core::{CredentialStore, Entry, Error as KeychainError};
 use zeroize::Zeroizing;
 
 use super::IdentityStoreError;
-use super::platform_keychain::{describe_keychain_error, open_platform_store};
+use super::platform_keychain::build_platform_store;
 use super::secret_slots::{SecretSlot, SecretSlots};
 
 const IDENTITY_ACCOUNT_NAME: &str = "device-identity";
@@ -32,7 +32,7 @@ impl KeychainIdentityStore {
     pub fn open_platform(
         service_name: &str,
     ) -> Result<Self, IdentityStoreError> {
-        let credential_store = open_platform_store()?;
+        let credential_store = build_platform_store()?;
         Ok(Self::new(service_name, credential_store))
     }
 
@@ -41,9 +41,12 @@ impl KeychainIdentityStore {
         slot: SecretSlot,
     ) -> Result<Entry, IdentityStoreError> {
         let account_name = name_account(slot);
-        self.credential_store
-            .build(&self.service_name, account_name, None)
-            .map_err(|error| describe_keychain_error(&error))
+        let entry = self.credential_store.build(
+            &self.service_name,
+            account_name,
+            None,
+        )?;
+        Ok(entry)
     }
 }
 
@@ -56,7 +59,7 @@ impl SecretSlots for KeychainIdentityStore {
         match entry.get_secret() {
             Ok(secret_bytes) => Ok(Some(Zeroizing::new(secret_bytes))),
             Err(KeychainError::NoEntry) => Ok(None),
-            Err(error) => Err(describe_keychain_error(&error)),
+            Err(error) => Err(error.into()),
         }
     }
 
@@ -66,16 +69,15 @@ impl SecretSlots for KeychainIdentityStore {
         secret: &[u8],
     ) -> Result<(), IdentityStoreError> {
         let entry = self.open_entry(slot)?;
-        entry
-            .set_secret(secret)
-            .map_err(|error| describe_keychain_error(&error))
+        entry.set_secret(secret)?;
+        Ok(())
     }
 
     fn forget_slot(&self, slot: SecretSlot) -> Result<(), IdentityStoreError> {
         let entry = self.open_entry(slot)?;
         match entry.delete_credential() {
             Ok(()) | Err(KeychainError::NoEntry) => Ok(()),
-            Err(error) => Err(describe_keychain_error(&error)),
+            Err(error) => Err(error.into()),
         }
     }
 }

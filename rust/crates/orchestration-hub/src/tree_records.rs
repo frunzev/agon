@@ -21,12 +21,9 @@ pub(crate) fn parse_tree_record(
     line: &str,
     listing_arguments: &str,
 ) -> Result<Option<TreeRecord>, RepositoryReadError> {
-    let unreadable = || RepositoryReadError::UnreadableAnswer(line.into());
-    let (description, name) =
-        line.split_once(NAME_SEPARATOR).ok_or_else(unreadable)?;
-    let fields: Vec<&str> = description.split_whitespace().collect();
-    let [mode, object_type, object, size] =
-        <[&str; 4]>::try_from(fields).map_err(|_| unreadable())?;
+    let unreadable = RepositoryReadError::UnreadableAnswer(line.to_owned());
+    let ([mode, object_type, object, size], name) =
+        split_tree_line(line).ok_or(unreadable)?;
     if size == MISSING_OBJECT_SIZE {
         return Err(RepositoryReadError::GitFailed {
             arguments: listing_arguments.to_owned(),
@@ -43,7 +40,7 @@ pub(crate) fn parse_tree_record(
     let size = match kind {
         RepositoryEntryKind::Folder => None,
         RepositoryEntryKind::File | RepositoryEntryKind::Link => {
-            Some(size.parse::<u64>().map_err(|_| unreadable())?)
+            Some(size.parse::<u64>()?)
         }
     };
     let entry = RepositoryEntry {
@@ -55,4 +52,11 @@ pub(crate) fn parse_tree_record(
         entry,
         object: object.to_owned(),
     }))
+}
+
+fn split_tree_line(line: &str) -> Option<([&str; 4], &str)> {
+    let (description, name) = line.split_once(NAME_SEPARATOR)?;
+    let fields: Vec<&str> = description.split_whitespace().collect();
+    let fields = <[&str; 4]>::try_from(fields).ok()?;
+    Some((fields, name))
 }

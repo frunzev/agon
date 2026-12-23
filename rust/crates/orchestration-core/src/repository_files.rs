@@ -49,12 +49,12 @@ pub fn order_repository_entries(
     entries: &[RepositoryEntry],
 ) -> Vec<RepositoryEntry> {
     let mut ordered = entries.to_vec();
-    ordered.sort_by(|first, second| {
-        let first_key = (!is_folder(first), first.name.to_lowercase());
-        let second_key = (!is_folder(second), second.name.to_lowercase());
-        first_key
-            .cmp(&second_key)
-            .then_with(|| first.name.cmp(&second.name))
+    ordered.sort_by_cached_key(|entry| {
+        (
+            !is_folder(entry),
+            entry.name.to_lowercase(),
+            entry.name.clone(),
+        )
     });
     ordered
 }

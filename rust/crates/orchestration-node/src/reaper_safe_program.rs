@@ -116,8 +116,5 @@ fn wait_for_exit_code(status_file: &Path) -> io::Result<i32> {
         thread::sleep(STATUS_CHECK_INTERVAL);
     }
     let status_text = fs::read_to_string(status_file)?;
-    status_text
-        .trim()
-        .parse::<i32>()
-        .map_err(|problem| io::Error::other(problem.to_string()))
+    status_text.trim().parse::<i32>().map_err(io::Error::other)
 }

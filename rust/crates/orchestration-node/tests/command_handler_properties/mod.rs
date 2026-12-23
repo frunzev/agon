@@ -19,6 +19,7 @@ mod git_start_properties;
 mod guarded_starts;
 pub(crate) mod handler_desk;
 mod local_search_bound;
+mod locked_folder_properties;
 mod name_checks;
 mod paired_view_properties;
 mod refused_device_properties;

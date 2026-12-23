@@ -19,8 +19,7 @@ impl WebRoute {
         install_crypto_provider();
         let http_client = reqwest::Client::builder()
             .connect_timeout(CONNECT_TIMEOUT)
-            .build()
-            .map_err(|error| NodeError::Startup(error.to_string()))?;
+            .build()?;
         Ok(Self {
             http_client,
             base_address: base_address.to_owned(),
@@ -41,15 +40,9 @@ impl WebRoute {
             builder = builder.header(name, value);
         }
 
-        let response = builder
-            .send()
-            .await
-            .map_err(|error| describe_unreachable(&error))?;
-        let status = response.status().as_u16();
-        let body = response
-            .bytes()
-            .await
-            .map_err(|error| describe_unreachable(&error))?;
+        let response = builder.send().await?;
+        let status = response.status();
+        let body = response.bytes().await?;
         Ok(ServerAnswer {
             status,
             body: body.to_vec(),
@@ -57,8 +50,10 @@ impl WebRoute {
     }
 }
 
-fn describe_unreachable(error: &reqwest::Error) -> NodeError {
-    NodeError::ServerUnreachable(error.to_string())
+impl From<reqwest::Error> for NodeError {
+    fn from(problem: reqwest::Error) -> Self {
+        Self::ServerUnreachable(problem.to_string())
+    }
 }
 
 fn install_crypto_provider() {

@@ -164,6 +164,18 @@ proptest! {
     }
 
     #[test]
+    fn test_workspace_key_fmt_property_never_shows_the_key(
+        (key_bytes, other_key_bytes) in distinct_workspace_keys_strategy(),
+    ) {
+        let workspace_key = WorkspaceKey::from_bytes(&key_bytes)?;
+        let other_key = WorkspaceKey::from_bytes(&other_key_bytes)?;
+
+        let described = format!("{workspace_key:?}");
+
+        prop_assert_eq!(described, format!("{other_key:?}"));
+    }
+
+    #[test]
     fn test_from_bytes_property_rejects_wrong_length(
         key_bytes in wrong_length_key_strategy(),
     ) {

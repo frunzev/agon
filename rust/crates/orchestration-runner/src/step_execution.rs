@@ -111,11 +111,10 @@ async fn finish_step<S: RunnerServer, P: BranchPusher>(
 ) -> Result<AgentEnding, RunError> {
     let departure =
         leave_worktree_with_changes(&context.workspace, step).await?;
-    if departure == Departure::LastOut {
-        let publishing = publish_commits(context, step).await?;
-        if publishing == Publishing::Cancelled {
-            return Ok(AgentEnding::Cancelled);
-        }
+    let is_cancelled = departure == Departure::LastOut
+        && publish_commits(context, step).await? == Publishing::Cancelled;
+    if is_cancelled {
+        return Ok(AgentEnding::Cancelled);
     }
 
     let FinishedWork {

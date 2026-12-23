@@ -57,7 +57,7 @@ proptest! {
 
         let problem = describe_image_problem(
             &SandboxSettings::LocalProcess,
-            |_engine: &str, _image: &str| {
+            &|_engine: &str, _image: &str| {
                 probed.replace(true);
                 outcome.clone()
             },
@@ -76,7 +76,7 @@ proptest! {
 
         let problem = describe_image_problem(
             &container(engine, &image),
-            |engine_program: &str, probed_image: &str| {
+            &|engine_program: &str, probed_image: &str| {
                 asked.replace(Some((
                     engine_program.to_owned(),
                     probed_image.to_owned(),
@@ -100,7 +100,7 @@ proptest! {
     ) {
         let problem = describe_image_problem(
             &container(engine, &image),
-            |_engine: &str, _image: &str| ImageProbeOutcome::Present,
+            &|_engine: &str, _image: &str| ImageProbeOutcome::Present,
         );
 
         prop_assert_eq!(problem, None);
@@ -113,7 +113,7 @@ proptest! {
     ) {
         let problem = describe_image_problem(
             &container(engine, &image),
-            |_engine: &str, _image: &str| ImageProbeOutcome::EngineStopped,
+            &|_engine: &str, _image: &str| ImageProbeOutcome::EngineStopped,
         );
 
         let name = engine_name(engine);
@@ -130,7 +130,7 @@ proptest! {
     ) {
         let problem = describe_image_problem(
             &container(engine, "agents-orchestration-runner:latest"),
-            |_engine: &str, _image: &str| {
+            &|_engine: &str, _image: &str| {
                 ImageProbeOutcome::EngineFailed(reason.clone())
             },
         );

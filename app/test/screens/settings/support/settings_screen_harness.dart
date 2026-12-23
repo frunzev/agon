@@ -1,27 +1,22 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/screens/settings.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/tab_strip.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/app_harness.dart';
 import '../../../support/form_finders.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/widget_harness.dart';
 
-const String deleteWorkspaceLabel = 'Delete workspace';
-const String keepWorkspaceLabel = 'Keep workspace';
 const String settingsTitle = 'Settings';
 const SectionRoute settingsRoute = SectionRoute(AppSection.settings);
-const SectionRoute projectsRoute = SectionRoute(AppSection.projects);
 const double _shortestWindowHeight = 600;
 const double _tallestWindowHeight = 1100;
 const int _mostCreatedWorkspaces = 4;
@@ -41,12 +36,6 @@ Finder findInSettingsScreen(Finder matching) {
   return find.descendant(
     of: find.byType(WorkspaceSettingsScreen),
     matching: matching,
-  );
-}
-
-Finder findSettingsDeleteButton() {
-  return findInSettingsScreen(
-    find.widgetWithText(AppButton, deleteWorkspaceLabel),
   );
 }
 
@@ -87,11 +76,6 @@ Future<void> selectSettingsTab(WidgetTester tester, SettingsTab tab) async {
     matching: find.text(tab.label),
   );
   await tapVisible(tester, label);
-  await pumpFrames(tester);
-}
-
-Future<void> tapLastButton(WidgetTester tester, String label) async {
-  await tapVisible(tester, find.widgetWithText(AppButton, label).last);
   await pumpFrames(tester);
 }
 

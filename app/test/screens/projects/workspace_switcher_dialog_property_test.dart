@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
@@ -12,8 +9,9 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import '../support/refused_action_properties.dart';
 import 'workspace_switcher_inputs.dart';
@@ -194,44 +192,6 @@ void main() {
       expect(page.navigation.routes, const <AppRoute>[
         SectionRoute(AppSection.devices),
       ]);
-    }
-  });
-
-  testWidgets('test_workspace_switcher_dialog_dispose_property_close_is_'
-      'clean', (WidgetTester tester) async {
-    final Random random = seededRandom(1062010);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SwitcherPage page = await openRandomSwitcher(tester, random);
-      if (random.nextBool()) {
-        await tapButtonLabelled(tester, createWorkspaceLabel);
-        await tester.enterText(find.byType(TextField), 'side');
-      }
-
-      page.navigation.returnTo(_projectsRoute);
-      await pumpFrames(tester);
-
-      expect(find.byType(WorkspaceSwitcherDialog), findsNothing);
-      expect(tester.takeException(), isNull);
-    }
-  });
-
-  testWidgets('test_workspace_switcher_dialog_dispose_property_reopening_'
-      'starts_over', (WidgetTester tester) async {
-    final Random random = seededRandom(1062011);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SwitcherPage page = await openRandomSwitcher(tester, random);
-      await tapButtonLabelled(tester, createWorkspaceLabel);
-      await tester.enterText(find.byType(TextField), 'x${random.nextInt(9)}');
-      page.navigation.returnTo(_projectsRoute);
-      await pumpFrames(tester);
-
-      page.navigation.openRoute(const WorkspaceSwitcherRoute());
-      await pumpFrames(tester);
-
-      expect(find.text(switchWorkspaceTitle), findsOneWidget);
-      expect(find.byType(TextField), findsNothing);
     }
   });
 

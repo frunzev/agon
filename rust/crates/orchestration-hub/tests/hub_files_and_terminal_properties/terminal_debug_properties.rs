@@ -10,6 +10,8 @@ const STOPPER_DEBUG: &str = "TerminalStopper { .. }";
 const PROCESS_DEBUG: &str = "TerminalProcess { .. }";
 const HIDDEN_FIELDS: [&str; 3] = ["writer", "killer", "child"];
 
+type PrintTerminalPart = fn(&InteractiveTerminal) -> String;
+
 fn start_finished_terminal(
     code: u8,
 ) -> Result<InteractiveTerminal, TestCaseError> {
@@ -22,6 +24,32 @@ fn shows_no_hidden_field(debug_text: &str) -> bool {
     HIDDEN_FIELDS
         .iter()
         .all(|field| !debug_text.contains(field))
+}
+
+fn expect_pretty_type_name(
+    code: u8,
+    type_name: &str,
+    print_part: PrintTerminalPart,
+) -> Result<(), TestCaseError> {
+    let terminal = start_finished_terminal(code)?;
+
+    let pretty = print_part(&terminal);
+
+    prop_assert!(pretty.starts_with(type_name));
+    prop_assert!(shows_no_hidden_field(&pretty), "{}", pretty);
+    Ok(())
+}
+
+fn expect_same_text(
+    first_code: u8,
+    second_code: u8,
+    print_part: PrintTerminalPart,
+) -> Result<(), TestCaseError> {
+    let first = start_finished_terminal(first_code)?;
+    let second = start_finished_terminal(second_code)?;
+
+    prop_assert_eq!(print_part(&first), print_part(&second));
+    Ok(())
 }
 
 proptest! {
@@ -40,12 +68,9 @@ proptest! {
     fn test_terminal_keyboard_fmt_property_pretty_form_hides_the_writer(
         code in any::<u8>(),
     ) {
-        let terminal = start_finished_terminal(code)?;
-
-        let pretty = format!("{:#?}", terminal.keyboard);
-
-        prop_assert!(pretty.starts_with("TerminalKeyboard"));
-        prop_assert!(shows_no_hidden_field(&pretty), "{}", pretty);
+        expect_pretty_type_name(code, "TerminalKeyboard", |terminal| {
+            format!("{:#?}", terminal.keyboard)
+        })?;
     }
 
     #[test]
@@ -53,11 +78,9 @@ proptest! {
         first_code in any::<u8>(),
         second_code in any::<u8>(),
     ) {
-        let first = start_finished_terminal(first_code)?;
-        let second = start_finished_terminal(second_code)?;
-
-        let first_text = format!("{:?}", first.keyboard);
-        prop_assert_eq!(first_text, format!("{:?}", second.keyboard));
+        expect_same_text(first_code, second_code, |terminal| {
+            format!("{:?}", terminal.keyboard)
+        })?;
     }
 
     #[test]
@@ -73,12 +96,9 @@ proptest! {
     fn test_terminal_stopper_fmt_property_pretty_form_hides_the_killer(
         code in any::<u8>(),
     ) {
-        let terminal = start_finished_terminal(code)?;
-
-        let pretty = format!("{:#?}", terminal.stopper);
-
-        prop_assert!(pretty.starts_with("TerminalStopper"));
-        prop_assert!(shows_no_hidden_field(&pretty), "{}", pretty);
+        expect_pretty_type_name(code, "TerminalStopper", |terminal| {
+            format!("{:#?}", terminal.stopper)
+        })?;
     }
 
     #[test]
@@ -86,11 +106,9 @@ proptest! {
         first_code in any::<u8>(),
         second_code in any::<u8>(),
     ) {
-        let first = start_finished_terminal(first_code)?;
-        let second = start_finished_terminal(second_code)?;
-
-        let first_text = format!("{:?}", first.stopper);
-        prop_assert_eq!(first_text, format!("{:?}", second.stopper));
+        expect_same_text(first_code, second_code, |terminal| {
+            format!("{:?}", terminal.stopper)
+        })?;
     }
 
     #[test]
@@ -106,12 +124,9 @@ proptest! {
     fn test_terminal_process_fmt_property_pretty_form_hides_the_child(
         code in any::<u8>(),
     ) {
-        let terminal = start_finished_terminal(code)?;
-
-        let pretty = format!("{:#?}", terminal.process);
-
-        prop_assert!(pretty.starts_with("TerminalProcess"));
-        prop_assert!(shows_no_hidden_field(&pretty), "{}", pretty);
+        expect_pretty_type_name(code, "TerminalProcess", |terminal| {
+            format!("{:#?}", terminal.process)
+        })?;
     }
 
     #[test]

@@ -1,16 +1,16 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/catalog_repository_rigs.dart';
 import 'support/project_reply_race.dart';
+import 'support/random_workspace_switches.dart';
 
 const int _rigIterations = 40;
-const int _largestSwitchCount = 6;
 const String _listProjectsCommand = 'list_projects';
 
 List<String> _describeShown(ProjectRig rig) {
@@ -105,19 +105,17 @@ void main() {
     final Random random = seededRandom(80795);
     for (int i = 0; i < _rigIterations; i += 1) {
       final ProjectRig rig = await openProjectRig(random);
-      final int switchCount = 1 + random.nextInt(_largestSwitchCount);
-      final List<Future<Workspace>> switches = <Future<Workspace>>[];
+      final List<WorkspaceId> workspaceIds = <WorkspaceId>[
+        for (final Workspace workspace in rig.workspaces.listWorkspaces())
+          workspace.id,
+      ];
 
-      for (int step = 0; step < switchCount; step += 1) {
-        addProjectElsewhere(random, rig.node.simulated);
-        switches.add(
-          rig.workspaces.switchWorkspace(
-            pickOne(random, rig.workspaces.listWorkspaces()).id,
-          ),
-        );
-      }
-      await Future.wait(switches);
-      await pumpEventQueue();
+      await switchQuicklyBetweenChanges(
+        random,
+        workspaces: rig.workspaces,
+        workspaceIds: workspaceIds,
+        changeNode: () => addProjectElsewhere(random, rig.node.simulated),
+      );
 
       expect(
         _describeShown(rig),

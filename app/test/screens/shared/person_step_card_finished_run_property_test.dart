@@ -1,13 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/rules/run_step_progress.dart';
 import 'package:agent_orchestration/screens/shared/person_step_card.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/app_harness.dart';

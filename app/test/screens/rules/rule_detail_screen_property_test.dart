@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
@@ -11,13 +9,14 @@ import 'package:agent_orchestration/screens/rules/rule_detail_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/label_chip.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
+import '../../support/route_stacks.dart';
 import '../support/kept_scoped_library_wiring.dart';
 import 'rules_screen_page.dart';
 
@@ -125,7 +124,7 @@ void main() {
       final _DetailPage page = await _openRandomRule(tester, random);
       final bool cameFromProjects = random.nextBool();
       if (cameFromProjects) {
-        page.navigation.restoreRoutes(<AppRoute>[
+        openRouteStack(page.navigation, <AppRoute>[
           const SectionRoute(AppSection.projects),
           RuleDetailRoute(page.rule.id),
         ]);
@@ -223,24 +222,6 @@ void main() {
       expect(find.text(page.rule.enabled ? 'On' : 'Off'), findsOneWidget);
       expect(find.text(_modelCalendarDate(page.rule.addedAt)), findsOneWidget);
       expect(find.text(page.rule.details), findsWidgets);
-    }
-  });
-
-  testWidgets('test_rule_detail_screen_build_page_property_edit_opens_the_'
-      'rule_form', (WidgetTester tester) async {
-    final Random random = seededRandom(107908);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _DetailPage page = await _openRandomRule(tester, random);
-
-      await tapVisible(tester, find.widgetWithText(AppButton, 'Edit'));
-      await pumpFrames(tester);
-
-      expect(page.navigation.routes, <AppRoute>[
-        rulesRoute,
-        RuleDetailRoute(page.rule.id),
-        EditRuleRoute(page.rule.id),
-      ]);
     }
   });
 

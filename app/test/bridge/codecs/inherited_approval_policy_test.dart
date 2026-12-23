@@ -1,9 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/approval_values.dart';
-import 'package:agent_orchestration/bridge/codecs/item_draft_values.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/task_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workflow_values.dart';
@@ -11,9 +8,9 @@ import 'package:agent_orchestration/bridge/codecs/workspace_values.dart';
 import 'package:agent_orchestration/bridge/commands/device_commands.dart';
 import 'package:agent_orchestration/bridge/commands/project_commands.dart';
 import 'package:agent_orchestration/bridge/commands/task_commands.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
-import '../support/item_draft_command_shapes.dart';
 import '../support/random_catalog_json.dart';
 import '../support/random_typed_values.dart';
 import '../support/random_work_json.dart';
@@ -64,26 +61,6 @@ void main() {
 
       expect(agent.approvalPolicy, isNull);
       expect(encodeWorkflowAgent(agent), _withPolicy(older, null));
-    }
-  });
-
-  test('test_item_draft_from_json_property_missing_policy_is_null', () {
-    final Random random = seededRandom(9704);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonObject json = randomItemDraftJson(random);
-      if (!json.containsKey(_policyField)) {
-        continue;
-      }
-      final JsonObject older = _withoutPolicy(json);
-
-      final DraftedItem draft = decodeDraftedItem(older);
-      final JsonObject reencoded = encodeDraftedItem(
-        draft,
-        readDraftKind(older),
-      );
-
-      expect(reencoded, _withPolicy(older, null));
     }
   });
 

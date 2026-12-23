@@ -3,14 +3,15 @@ use std::os::unix::fs::symlink;
 use std::path::{Component, Path, PathBuf};
 
 use orchestration_hub::clone_locks::CloneLocks;
-use orchestration_hub::worktree_plan::WorktreePlan;
+use orchestration_hub::worktree_plan::{WorktreeLifetime, WorktreePlan};
 use orchestration_hub::worktrees::{WorktreeError, create_worktrees};
 use proptest::prelude::*;
 
 use crate::git_support::RunnerFolders;
 use crate::hub_files_and_terminal_properties::held_folders::to_case_error;
 use crate::text_and_worktree_properties::worktree_folders::{
-    CaseResult, GIT_CASES, create, create_origins, plan_task, prepare_folders,
+    CaseResult, GIT_CASES, PreparedTask, create, create_origins,
+    plan_new_task, plan_task, prepare_folders,
 };
 use crate::worktree_support::{any_hostile_title, any_lifetime};
 
@@ -21,18 +22,38 @@ const LINKED_ROOTS_FOLDER: &str = "linked-roots";
 const CACHE_FOLDER_NAME: &str = "cache";
 const WORKTREES_FOLDER_NAME: &str = "worktrees";
 
+#[derive(Clone, Copy, Debug)]
+enum BlockedPlace {
+    TaskFolder,
+    Worktree,
+}
+
+fn any_blocked_place() -> impl Strategy<Value = BlockedPlace> {
+    prop_oneof![Just(BlockedPlace::TaskFolder), Just(BlockedPlace::Worktree)]
+}
+
 fn blocked_path(
     plan: &WorktreePlan,
-    is_worktree_blocked: bool,
+    blocked_place: BlockedPlace,
 ) -> CaseResult<PathBuf> {
-    if !is_worktree_blocked {
-        if let Some(parent) = plan.task_folder.parent() {
-            fs::create_dir_all(parent).map_err(to_case_error)?;
-        }
-        return Ok(plan.task_folder.clone());
+    let path = match blocked_place {
+        BlockedPlace::TaskFolder => &plan.task_folder,
+        BlockedPlace::Worktree => &plan.repositories[0].worktree,
+    };
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(to_case_error)?;
     }
-    fs::create_dir_all(&plan.task_folder).map_err(to_case_error)?;
-    Ok(plan.repositories[0].worktree.clone())
+    Ok(path.clone())
+}
+
+fn plan_blocked_task(
+    title: &str,
+    lifetime: WorktreeLifetime,
+    blocked_place: BlockedPlace,
+) -> CaseResult<(PreparedTask, PathBuf)> {
+    let task = plan_new_task(TASK_NUMBER, title, lifetime, 1)?;
+    let blocked = blocked_path(&task.plan, blocked_place)?;
+    Ok((task, blocked))
 }
 
 fn expect_blocked(plan: &WorktreePlan, blocked: &Path) -> CaseResult<()> {
@@ -76,17 +97,14 @@ proptest! {
     fn test_ensure_not_blocked_property_a_dangling_link_blocks(
         title in any_hostile_title(),
         lifetime in any_lifetime(),
-        is_worktree_blocked in any::<bool>(),
+        blocked_place in any_blocked_place(),
     ) {
-        let folders = prepare_folders()?;
-        let origins = create_origins(&folders, 1)?;
-        let plan =
-            plan_task(&folders, TASK_NUMBER, &title, lifetime, &origins)?;
-        let blocked = blocked_path(&plan, is_worktree_blocked)?;
-        let missing_target = folders.temporary.path().join("nowhere");
+        let (task, blocked) =
+            plan_blocked_task(&title, lifetime, blocked_place)?;
+        let missing_target = task.folders.temporary.path().join("nowhere");
         symlink(&missing_target, &blocked).map_err(to_case_error)?;
 
-        expect_blocked(&plan, &blocked)?;
+        expect_blocked(&task.plan, &blocked)?;
 
         prop_assert!(!missing_target.exists());
     }
@@ -95,21 +113,18 @@ proptest! {
     fn test_ensure_not_blocked_property_a_linked_folder_is_left_alone(
         title in any_hostile_title(),
         lifetime in any_lifetime(),
-        is_worktree_blocked in any::<bool>(),
+        blocked_place in any_blocked_place(),
         content in "[a-z]{0,20}",
     ) {
-        let folders = prepare_folders()?;
-        let origins = create_origins(&folders, 1)?;
-        let plan =
-            plan_task(&folders, TASK_NUMBER, &title, lifetime, &origins)?;
-        let blocked = blocked_path(&plan, is_worktree_blocked)?;
-        let target = folders.temporary.path().join("target");
+        let (task, blocked) =
+            plan_blocked_task(&title, lifetime, blocked_place)?;
+        let target = task.folders.temporary.path().join("target");
         fs::create_dir_all(&target).map_err(to_case_error)?;
         fs::write(target.join(KEPT_FILE_NAME), &content)
             .map_err(to_case_error)?;
         symlink(&target, &blocked).map_err(to_case_error)?;
 
-        expect_blocked(&plan, &blocked)?;
+        expect_blocked(&task.plan, &blocked)?;
 
         let names: Vec<_> = fs::read_dir(&target)
             .map_err(to_case_error)?
@@ -123,17 +138,14 @@ proptest! {
     fn test_ensure_not_blocked_property_a_file_keeps_its_content(
         title in any_hostile_title(),
         lifetime in any_lifetime(),
-        is_worktree_blocked in any::<bool>(),
+        blocked_place in any_blocked_place(),
         content in "[a-z]{0,20}",
     ) {
-        let folders = prepare_folders()?;
-        let origins = create_origins(&folders, 1)?;
-        let plan =
-            plan_task(&folders, TASK_NUMBER, &title, lifetime, &origins)?;
-        let blocked = blocked_path(&plan, is_worktree_blocked)?;
+        let (task, blocked) =
+            plan_blocked_task(&title, lifetime, blocked_place)?;
         fs::write(&blocked, &content).map_err(to_case_error)?;
 
-        expect_blocked(&plan, &blocked)?;
+        expect_blocked(&task.plan, &blocked)?;
 
         let kept = fs::read_to_string(&blocked).map_err(to_case_error)?;
         prop_assert_eq!(kept, content);
@@ -179,12 +191,10 @@ proptest! {
         title in any_hostile_title(),
         lifetime in any_lifetime(),
     ) {
-        let folders = prepare_folders()?;
-        let origins = create_origins(&folders, 1)?;
-        let plan =
-            plan_task(&folders, TASK_NUMBER, &title, lifetime, &origins)?;
+        let task = plan_new_task(TASK_NUMBER, &title, lifetime, 1)?;
+        let plan = &task.plan;
 
-        let prepared = create(&plan)?;
+        let prepared = create(plan)?;
 
         let all_mounts = prepared
             .mounts

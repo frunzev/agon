@@ -1,3 +1,7 @@
+#[path = "../rule_samples/all_weekdays.rs"]
+mod all_weekdays;
+
+use all_weekdays::ALL_WEEKDAYS;
 use chrono::Weekday;
 use orchestration_core::schedule_rules::describe_schedule;
 use orchestration_core::task::{Schedule, TimeOfDay};
@@ -10,15 +14,6 @@ const NIGHT_ENDS_BEFORE_HOUR: u32 = 6;
 const HOURS_PER_DAY: u32 = 24;
 const MINUTES_PER_HOUR: u32 = 60;
 const NIGHT_WORD: &str = "night";
-const ALL_WEEKDAYS: [Weekday; 7] = [
-    Weekday::Mon,
-    Weekday::Tue,
-    Weekday::Wed,
-    Weekday::Thu,
-    Weekday::Fri,
-    Weekday::Sat,
-    Weekday::Sun,
-];
 
 #[derive(Debug, Deserialize)]
 struct SharedDescriptionTable {

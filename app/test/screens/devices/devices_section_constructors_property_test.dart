@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/screens/devices/all_devices_section.dart';
@@ -12,6 +9,8 @@ import 'package:agent_orchestration/screens/shared/scope_catalog_lookup.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';

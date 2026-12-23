@@ -13,6 +13,8 @@ abstract interface class TaskRepository implements Listenable {
 
   Run findRun(RunId runId);
 
+  Future<Run> refreshRun(RunId runId);
+
   Future<Task> createTask(TaskDraft draft);
 
   Future<Task> updateTask(TaskId taskId, TaskDraft draft);

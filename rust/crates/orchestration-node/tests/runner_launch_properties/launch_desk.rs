@@ -2,11 +2,7 @@ use std::time::Duration;
 
 use orchestration_core::identifiers::RunId;
 use orchestration_core::peer_address::PeerAddress;
-use orchestration_node::live_link_messages::{
-    ClientMessage, RunnerMessage, decode_link_message, encode_link_message,
-};
-use orchestration_p2p::peer_configuration::{PeerConfiguration, RelayChoice};
-use orchestration_p2p::peer_endpoint::PeerEndpoint;
+use orchestration_node::live_link_messages::{ClientMessage, RunnerMessage};
 use orchestration_security::peer_addresses::generate_peer_secret;
 use serde_json::{Value, json};
 use tokio::time::timeout;
@@ -15,6 +11,8 @@ use uuid::Uuid;
 use crate::runner_launch_properties::engine_desk::{
     CLAIM_PATH, HEARTBEAT_PATH, RUNNER_LIMIT,
 };
+use crate::support::direct_endpoint::bind_direct_endpoint;
+use crate::support::live_link_exchange::exchange_message;
 use crate::support::runner_access::test_runtime;
 use crate::support::test_device::{TestDevice, describe};
 use crate::support::test_server::TestServer;
@@ -24,7 +22,6 @@ pub const LAUNCH_CASES: u32 = 1;
 pub const QUIET_PERIOD: Duration = Duration::from_secs(2);
 pub const SILENCE_LIMIT: Duration = Duration::from_secs(5);
 const ANSWER_LIMIT: Duration = Duration::from_secs(20);
-const RUNNER_HUNG_UP: &str = "the runner hung up";
 
 #[derive(Debug)]
 pub struct LaunchDesk {
@@ -112,21 +109,12 @@ async fn ask_over_a_fresh_endpoint(
     number: u128,
 ) -> Result<RunnerMessage, String> {
     let peer_secret = generate_peer_secret().map_err(describe)?;
-    let configuration = PeerConfiguration {
-        secret_key: *peer_secret,
-        relay: RelayChoice::Disabled,
-    };
-    let endpoint =
-        PeerEndpoint::bind(configuration).await.map_err(describe)?;
+    let endpoint = bind_direct_endpoint(*peer_secret).await?;
     let mut link = endpoint.connect(address).await.map_err(describe)?;
     let watch = ClientMessage::Watch {
         run_id: RunId(Uuid::from_u128(number)),
     };
-    let frame = encode_link_message(&watch).map_err(describe)?;
-    link.sender.send_frame(&frame).await.map_err(describe)?;
-    let reply = link.receiver.receive_frame().await.map_err(describe)?;
-    let reply = reply.ok_or_else(|| RUNNER_HUNG_UP.to_owned())?;
-    decode_link_message(&reply).map_err(describe)
+    exchange_message(&mut link, &watch).await
 }
 
 pub fn ask_live_host(

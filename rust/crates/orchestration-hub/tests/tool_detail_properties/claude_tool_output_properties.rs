@@ -4,6 +4,7 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
+use crate::claude_tool_results::any_is_error;
 use crate::tool_detail_properties::tool_detail_support::{
     MAXIMUM_OUTPUT_CHARACTERS, any_call_id, any_long_text, any_plain_text,
     any_relative_path, claude_tool_result_block, claude_tool_result_line,
@@ -46,19 +47,25 @@ fn expected_text(content: &ResultContent) -> String {
     }
 }
 
-fn any_is_error() -> impl Strategy<Value = Value> {
-    prop_oneof![
-        Just(json!(true)),
-        Just(json!(false)),
-        Just(Value::Null),
-        Just(json!("true")),
-        Just(json!(1)),
-    ]
-}
-
 fn read_claude_answers(line: &str) -> Vec<ToolAnswer> {
     let lines = vec![line.to_owned()];
     read_tool_answers(&read_events(AgentKind::ClaudeCode, &lines))
+}
+
+fn read_single_answer(block: Value) -> Result<ToolAnswer, TestCaseError> {
+    let answers = read_claude_answers(&claude_tool_result_line(&[block]));
+    match answers.as_slice() {
+        [answer] => Ok(answer.clone()),
+        _ => Err(TestCaseError::fail(format!("{answers:?}"))),
+    }
+}
+
+fn read_answer_texts(block: Value) -> Vec<String> {
+    let mut texts = Vec::new();
+    for answer in read_claude_answers(&claude_tool_result_line(&[block])) {
+        texts.push(answer.output.text);
+    }
+    texts
 }
 
 proptest! {
@@ -99,11 +106,8 @@ proptest! {
             &is_error,
         );
 
-        let answers = read_claude_answers(&claude_tool_result_line(&[block]));
+        let answer = read_single_answer(block)?;
 
-        let [answer] = answers.as_slice() else {
-            return Err(TestCaseError::fail(format!("{answers:?}")));
-        };
         prop_assert_eq!(answer.has_failed, is_error == json!(true));
     }
 
@@ -132,11 +136,8 @@ proptest! {
         let block =
             claude_tool_result_block(Some("toolu_1"), &json!(text), &is_error);
 
-        let answers = read_claude_answers(&claude_tool_result_line(&[block]));
+        let answer = read_single_answer(block)?;
 
-        let [answer] = answers.as_slice() else {
-            return Err(TestCaseError::fail("expected one answer"));
-        };
         let shown = &answer.output.text;
         prop_assert!(shown.chars().count() <= MAXIMUM_OUTPUT_CHARACTERS);
         prop_assert!(is_capped_copy(shown, &text, MAXIMUM_OUTPUT_CHARACTERS));
@@ -157,14 +158,9 @@ proptest! {
             &json!(true),
         );
 
-        let answers = read_claude_answers(&claude_tool_result_line(&[block]));
+        let texts = read_answer_texts(block);
 
-        let texts: Vec<&str> = answers
-            .iter()
-            .map(|answer| answer.output.text.as_str())
-            .collect();
-        let plain_text = words.join(" ");
-        prop_assert_eq!(texts, vec![plain_text.as_str()]);
+        prop_assert_eq!(texts, vec![words.join(" ")]);
     }
 
     #[test]
@@ -178,13 +174,9 @@ proptest! {
         let block =
             claude_tool_result_block(Some("toolu_1"), &content, &json!(true));
 
-        let answers = read_claude_answers(&claude_tool_result_line(&[block]));
+        let texts = read_answer_texts(block);
 
-        let texts: Vec<&str> = answers
-            .iter()
-            .map(|answer| answer.output.text.as_str())
-            .collect();
-        prop_assert_eq!(texts, vec![""]);
+        prop_assert_eq!(texts, vec![String::new()]);
     }
 
     #[test]
@@ -218,12 +210,8 @@ proptest! {
             &json!(true),
         );
 
-        let answers = read_claude_answers(&claude_tool_result_line(&[block]));
+        let texts = read_answer_texts(block);
 
-        let texts: Vec<String> = answers
-            .iter()
-            .map(|answer| answer.output.text.clone())
-            .collect();
         let expected =
             format!("{relative_path}: {message}\n  at {relative_path}:12");
         prop_assert_eq!(texts, vec![expected]);
@@ -245,12 +233,8 @@ proptest! {
             &json!(false),
         );
 
-        let answers = read_claude_answers(&claude_tool_result_line(&[block]));
+        let texts = read_answer_texts(block);
 
-        let texts: Vec<&str> = answers
-            .iter()
-            .map(|answer| answer.output.text.as_str())
-            .collect();
-        prop_assert_eq!(texts, vec![output.as_str()]);
+        prop_assert_eq!(texts, vec![output]);
     }
 }

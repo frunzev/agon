@@ -1,26 +1,26 @@
-use std::io;
-
-use orchestration_server::ServerError;
+use std::fmt::Display;
 
 use crate::node_error::NodeError;
+
+pub(super) const BACKUP_CLEANUP_FAILURE: &str =
+    "the unfinished app server backup was not removed";
+pub(super) const WRITE_STOPPING_FAILURE: &str =
+    "the stopped app server could not refuse writes";
 
 pub(super) fn log_keeper_problem(problem: &NodeError) {
     eprintln!("the app server group keeper hit a problem: {problem}");
 }
 
-pub(super) fn log_backup_cleanup_problem(problem: &NodeError) {
-    eprintln!("the unfinished app server backup was not removed: {problem}");
-}
-
-pub(super) fn log_web_serving_problem(problem: &io::Error) {
-    eprintln!("the hosted app server stopped serving: {problem}");
+pub(super) fn log_failure<Success, Problem: Display>(
+    failure: &str,
+    outcome: Result<Success, Problem>,
+) {
+    if let Err(problem) = outcome {
+        eprintln!("{}", describe_failure(failure, &problem));
+    }
 }
 
 #[must_use]
-pub fn describe_write_stopping_problem(problem: &ServerError) -> String {
-    format!("the stopped app server could not refuse writes: {problem}")
-}
-
-pub(super) fn log_write_stopping_problem(problem: &ServerError) {
-    eprintln!("{}", describe_write_stopping_problem(problem));
+pub fn describe_failure(failure: &str, problem: &impl Display) -> String {
+    format!("{failure}: {problem}")
 }

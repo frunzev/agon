@@ -10,11 +10,13 @@ import '../../support/random_inputs.dart';
 import '../support/hostile_texts.dart';
 import '../support/random_work_json.dart';
 import 'support/modelled_command_properties.dart';
+import 'support/single_field_commands.dart';
 import 'support/task_argument_models.dart';
 
 const int _firstMemberSeed = 7362000;
 
 const Map<TaskStart, String> _rustTaskStartNames = <TaskStart, String>{
+  TaskStart.now: 'now',
   TaskStart.later: 'later',
 };
 
@@ -62,12 +64,13 @@ void main() {
 
 ModelledCommand _buildListTasks(Random random) {
   final WorkspaceId workspaceId = WorkspaceId(randomHostileText(random));
-  final ListTasksCommand command = ListTasksCommand(workspaceId: workspaceId);
-  return (
-    command: command,
-    givenFields: <Object?>[workspaceId],
-    keptFields: <Object?>[command.workspaceId],
-    expectedArguments: <String, Object?>{'workspace_id': workspaceId.value},
+  return modelSingleFieldCommand<ListTasksCommand, WorkspaceId>(
+    wireField: 'workspace_id',
+    wireText: workspaceId.value,
+    givenField: workspaceId,
+    construct: (WorkspaceId workspaceId) =>
+        ListTasksCommand(workspaceId: workspaceId),
+    readField: (ListTasksCommand command) => command.workspaceId,
   );
 }
 
@@ -109,12 +112,13 @@ ModelledCommand _buildUpdateTask(Random random) {
 
 ModelledCommand _buildListJobs(Random random) {
   final WorkspaceId workspaceId = WorkspaceId(randomHostileText(random));
-  final ListJobsCommand command = ListJobsCommand(workspaceId: workspaceId);
-  return (
-    command: command,
-    givenFields: <Object?>[workspaceId],
-    keptFields: <Object?>[command.workspaceId],
-    expectedArguments: <String, Object?>{'workspace_id': workspaceId.value},
+  return modelSingleFieldCommand<ListJobsCommand, WorkspaceId>(
+    wireField: 'workspace_id',
+    wireText: workspaceId.value,
+    givenField: workspaceId,
+    construct: (WorkspaceId workspaceId) =>
+        ListJobsCommand(workspaceId: workspaceId),
+    readField: (ListJobsCommand command) => command.workspaceId,
   );
 }
 
@@ -161,11 +165,11 @@ ModelledCommand _buildUpdateJob(Random random) {
 
 ModelledCommand _buildStartTask(Random random) {
   final TaskId taskId = TaskId(randomHostileText(random));
-  final StartTaskCommand command = StartTaskCommand(taskId: taskId);
-  return (
-    command: command,
-    givenFields: <Object?>[taskId],
-    keptFields: <Object?>[command.taskId],
-    expectedArguments: <String, Object?>{'task_id': taskId.value},
+  return modelSingleFieldCommand<StartTaskCommand, TaskId>(
+    wireField: 'task_id',
+    wireText: taskId.value,
+    givenField: taskId,
+    construct: (TaskId taskId) => StartTaskCommand(taskId: taskId),
+    readField: (StartTaskCommand command) => command.taskId,
   );
 }

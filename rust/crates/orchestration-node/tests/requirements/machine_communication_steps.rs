@@ -5,7 +5,7 @@ use orchestration_requirements::scenario_running::{
 };
 
 use crate::agent_trust_steps::AGENT_TRUST_STEPS;
-use crate::bound_features::{RUNNER_TAG, SERVER_TAG, keep_bound_rules};
+use crate::bound_features::{RUNNER_TAG, SERVER_TAG, keep_built_scenarios};
 use crate::checked_link_steps::CHECKED_LINK_STEPS;
 use crate::communication_world::CommunicationWorld;
 use crate::fleet_text::describe;
@@ -60,7 +60,7 @@ pub fn list_runner_steps() -> Vec<StepDefinition<LinkWorld>> {
 pub fn load_bound_feature() -> Result<Feature, String> {
     let feature = load_requirement_feature(MACHINE_COMMUNICATION_FEATURE)
         .map_err(describe)?;
-    Ok(keep_bound_rules(MACHINE_COMMUNICATION_FEATURE, feature))
+    Ok(keep_built_scenarios(MACHINE_COMMUNICATION_FEATURE, feature))
 }
 
 #[test]

@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+mod approval_decisions;
 mod approval_tests;
 mod audit_tests;
 mod authentication_tests;
@@ -38,6 +39,7 @@ mod pairing_exchange_example_tests;
 mod pairing_exchange_tests;
 mod pairing_fixtures;
 mod pairing_tests;
+mod parallel_runtime;
 mod parallel_unfinished_work_tests;
 mod peer_link_tests;
 mod persistence_tests;
@@ -59,6 +61,8 @@ mod run_requests;
 mod run_status_summary;
 mod run_tests;
 mod runner_death_tests;
+mod saved_state;
+mod scheduler_failure_properties;
 mod scheduler_tests;
 mod server_group_fixtures;
 mod server_group_tests;
@@ -90,16 +94,24 @@ mod approval_and_retry_properties;
 mod backup_route_properties;
 #[path = "../chat_follow_up_properties/mod.rs"]
 mod chat_follow_up_properties;
+#[path = "../dangling_record_properties/mod.rs"]
+mod dangling_record_properties;
 #[path = "../finished_run_properties/mod.rs"]
 mod finished_run_properties;
 #[path = "../live_run_event_table_properties/mod.rs"]
 mod live_run_event_table_properties;
+#[path = "../request_refusal_properties/mod.rs"]
+mod request_refusal_properties;
 #[path = "../rule_title_properties/mod.rs"]
 mod rule_title_properties;
+#[path = "../run_recovery_properties/mod.rs"]
+mod run_recovery_properties;
 #[path = "../runner_audit_properties/mod.rs"]
 mod runner_audit_properties;
 #[path = "../runner_slot_properties/mod.rs"]
 mod runner_slot_properties;
+#[path = "../server_group_refusal_properties/mod.rs"]
+mod server_group_refusal_properties;
 #[path = "../single_active_run_properties/mod.rs"]
 mod single_active_run_properties;
 #[path = "../stored_address_properties/mod.rs"]

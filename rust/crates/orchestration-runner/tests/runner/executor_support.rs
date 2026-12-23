@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use orchestration_api::work::RunAssignment;
+use orchestration_api::work::{RunAssignment, RunEvent};
 use orchestration_core::approval::ApprovalDecision;
 use orchestration_core::run::StepStatus;
 use orchestration_runner::agent_run_executor::AgentRunExecutor;
@@ -25,6 +25,17 @@ pub async fn execute_with_git_pusher(
         configuration,
     )?;
     Ok(executor.execute(assignment).await)
+}
+
+pub async fn execute_and_read_events(
+    server: &Arc<FakeServer>,
+    configuration: &RunnerConfiguration,
+    assignment: RunAssignment,
+) -> TestResult<(RunOutcome, Vec<RunEvent>)> {
+    let run_id = assignment.run.id;
+    let outcome =
+        execute_with_git_pusher(server, configuration, assignment).await?;
+    Ok((outcome, server.events_of(run_id)))
 }
 
 pub fn server_answering(decision: ApprovalDecision) -> Arc<FakeServer> {

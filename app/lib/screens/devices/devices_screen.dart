@@ -16,7 +16,6 @@ import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 
 const String _pageTitle = 'Devices';
-const String _missingAllDevicesProblem = 'All your devices is not on screen';
 
 class DevicesScreen extends StatefulWidget {
   const DevicesScreen({
@@ -102,10 +101,6 @@ class _DevicesScreenState extends State<DevicesScreen> {
   }
 
   void _showAllDevices() {
-    final BuildContext? allDevicesContext = _allDevicesKey.currentContext;
-    if (allDevicesContext == null) {
-      throw StateError(_missingAllDevicesProblem);
-    }
-    Scrollable.ensureVisible(allDevicesContext);
+    Scrollable.ensureVisible(_allDevicesKey.currentContext!);
   }
 }

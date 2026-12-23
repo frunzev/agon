@@ -5,7 +5,9 @@ use orchestration_p2p::peer_configuration::{
 };
 use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use orchestration_p2p::peer_error::PeerError;
-use orchestration_p2p::record_board::{RecordBoard, RecordFields};
+use orchestration_p2p::record_board::{
+    PUBLIC_RECORD_BOARD, RecordBoard, RecordFields,
+};
 use orchestration_security::peer_addresses::generate_peer_secret;
 use tokio::runtime::{Builder, Runtime};
 
@@ -51,7 +53,7 @@ fn with_board<Found>(
             relay: RelayChoice::Disabled,
         })
         .await?;
-        let board = endpoint.open_record_board()?;
+        let board = endpoint.open_record_board(PUBLIC_RECORD_BOARD)?;
         let outcome = use_board(&board).await;
         endpoint.close().await;
         outcome

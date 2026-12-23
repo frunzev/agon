@@ -10,15 +10,10 @@ const String _folderCasesFile = 'local_folder_address_cases.json';
 typedef JsonObject = Map<String, Object?>;
 
 final class SharedNamingCase {
-  const SharedNamingCase({
-    required this.name,
-    required this.problem,
-    required this.projectName,
-  });
+  const SharedNamingCase({required this.name, required this.problem});
 
   final String name;
   final String? problem;
-  final String projectName;
 }
 
 final class SharedAnswerCase {
@@ -103,7 +98,6 @@ List<SharedNamingCase> readSharedNamingCases() {
       SharedNamingCase(
         name: _readField<String>(entry, 'name'),
         problem: _readField<String?>(entry, 'problem'),
-        projectName: _readField<String>(entry, 'project_name'),
       ),
   ];
 }

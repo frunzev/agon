@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -10,6 +7,8 @@ import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/rising_page.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/random_inputs.dart';
@@ -37,6 +36,23 @@ Widget _buildNavigatorShowing(String screenText) {
 
 void _ignoreRemovedPage(Page<Object?> page) {}
 
+Future<int> _openJobsPartway(WidgetTester tester, Random random) async {
+  final AppNavigation navigation = await pumpApp(
+    tester,
+    size: desktopSize,
+    route: const SectionRoute(AppSection.tasks),
+    dependencies: buildGalleryDependencies(),
+  );
+
+  navigation.openSection(const SectionRoute(AppSection.jobs));
+  await tester.pump();
+  final int progressMilliseconds = random.nextInt(
+    AppDurations.enter.inMilliseconds,
+  );
+  await tester.pump(Duration(milliseconds: progressMilliseconds));
+  return progressMilliseconds;
+}
+
 void main() {
   testWidgets('test_rising_page_property_rebuilt_page_shows_its_new_screen', (
     WidgetTester tester,
@@ -63,19 +79,10 @@ void main() {
       final Random random = seededRandom(7501);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final AppNavigation navigation = await pumpApp(
+        final int progressMilliseconds = await _openJobsPartway(
           tester,
-          size: desktopSize,
-          route: const SectionRoute(AppSection.tasks),
-          dependencies: buildGalleryDependencies(),
+          random,
         );
-
-        navigation.openSection(const SectionRoute(AppSection.jobs));
-        await tester.pump();
-        final int progressMilliseconds = random.nextInt(
-          AppDurations.enter.inMilliseconds,
-        );
-        await tester.pump(Duration(milliseconds: progressMilliseconds));
 
         final Finder newPageTitle = find.text(_jobsTitle).last;
         final Finder coveringBox = find.ancestor(
@@ -92,4 +99,28 @@ void main() {
       }
     },
   );
+
+  testWidgets('test_rising_page_property_reduced_motion_shows_it_at_once', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(7503);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      await _openJobsPartway(tester, random);
+
+      final Finder fades = find.ancestor(
+        of: find.text(_jobsTitle).last,
+        matching: find.byType(FadeTransition),
+      );
+      for (final FadeTransition fade in tester.widgetList<FadeTransition>(
+        fades,
+      )) {
+        expect(fade.opacity.value, 1);
+      }
+      await tester.pump(AppDurations.enter);
+    }
+  });
 }

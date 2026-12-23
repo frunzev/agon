@@ -1,9 +1,6 @@
 use std::fs;
 
-use keyring_core::mock;
-use orchestration_node::identity_store::{
-    FileIdentityStore, IdentityStore, KeychainIdentityStore,
-};
+use orchestration_node::identity_store::{FileIdentityStore, IdentityStore};
 use orchestration_security::identity::{
     DeviceIdentity, IDENTITY_SECRET_LENGTH,
 };
@@ -18,17 +15,6 @@ use crate::support::test_device::fail;
 
 const LONGEST_ARBITRARY_FILE: usize = 160;
 const IDENTITY_STORE_CASES: u32 = 32;
-
-#[test]
-fn keychain_identity_store_can_be_created_without_touching_the_keychain()
--> Result<(), keyring_core::Error> {
-    let credential_store = mock::Store::new()?;
-    let store =
-        KeychainIdentityStore::new("orchestration-tests", credential_store);
-
-    assert!(format!("{store:?}").contains("KeychainIdentityStore"));
-    Ok(())
-}
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(IDENTITY_STORE_CASES))]

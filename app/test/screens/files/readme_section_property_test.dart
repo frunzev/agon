@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/screens/files/file_content_view.dart';
 import 'package:agent_orchestration/screens/files/file_sizes.dart';
 import 'package:agent_orchestration/screens/files/readme_section.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';

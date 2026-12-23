@@ -28,6 +28,20 @@ fn assert_refused_before_the_server(
     Ok(())
 }
 
+fn check_names_are_refused(
+    device_name: String,
+    workspace_name: String,
+) -> Result<(), TestCaseError> {
+    let (device, server) = start_device_and_server()?;
+    let mut request = AccountRequest::for_server(&server)?;
+    request.device_name = device_name;
+    request.workspace_name = workspace_name;
+
+    let reply = device.send(&request.to_command());
+
+    assert_refused_before_the_server(&device, &server, &reply)
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(NODE_CASES))]
 
@@ -36,14 +50,7 @@ proptest! {
         device_name in invalid_name_strategy(),
         workspace_name in valid_name_strategy(),
     ) {
-        let (device, server) = start_device_and_server()?;
-        let mut request = AccountRequest::for_server(&server)?;
-        request.device_name = device_name;
-        request.workspace_name = workspace_name;
-
-        let reply = device.send(&request.to_command());
-
-        assert_refused_before_the_server(&device, &server, &reply)?;
+        check_names_are_refused(device_name, workspace_name)?;
     }
 
     #[test]
@@ -51,14 +58,7 @@ proptest! {
         device_name in valid_name_strategy(),
         workspace_name in invalid_name_strategy(),
     ) {
-        let (device, server) = start_device_and_server()?;
-        let mut request = AccountRequest::for_server(&server)?;
-        request.device_name = device_name;
-        request.workspace_name = workspace_name;
-
-        let reply = device.send(&request.to_command());
-
-        assert_refused_before_the_server(&device, &server, &reply)?;
+        check_names_are_refused(device_name, workspace_name)?;
     }
 
     #[test]

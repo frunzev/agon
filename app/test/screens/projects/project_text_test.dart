@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
@@ -20,10 +18,11 @@ import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
-import '../support/random_gallery_runners.dart';
 import '../../support/sample_folder_paths.dart';
+import '../support/random_gallery_runners.dart';
 
 final ScopeCatalog _catalog = ScopeCatalog(
   workspaces: galleryWorkspaces,

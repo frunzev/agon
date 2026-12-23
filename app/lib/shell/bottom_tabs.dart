@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/icons/app_icon.dart';
+import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/section_link_look.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
@@ -14,12 +16,14 @@ class BottomTabs extends StatelessWidget {
     required this.currentSection,
     required this.pendingApprovalCount,
     required this.onSectionSelected,
+    required this.onAgonPressed,
     super.key,
   });
 
   final AppSection currentSection;
   final int pendingApprovalCount;
   final ValueChanged<AppSection> onSectionSelected;
+  final VoidCallback onAgonPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +51,11 @@ class BottomTabs extends StatelessWidget {
                   onSelected: onSectionSelected,
                 ),
               ),
+            IconButton(
+              tooltip: askAgonLabel,
+              onPressed: onAgonPressed,
+              icon: const AppIcon(AppIconKind.send, color: AppColors.action),
+            ),
           ],
         ),
       ),

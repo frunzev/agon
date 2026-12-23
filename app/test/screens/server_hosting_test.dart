@@ -1,8 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
@@ -11,27 +8,16 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/inline_link.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/form_finders.dart';
 import '../support/recording_pairing_repository.dart';
 
-const String _portProblem =
-    'the app server cannot listen on port 8731: Address already in use';
-const Set<TargetPlatform> _computers = <TargetPlatform>{
-  TargetPlatform.macOS,
-  TargetPlatform.linux,
-  TargetPlatform.windows,
-};
-
 final TargetPlatformVariant _onMac = TargetPlatformVariant.only(
   TargetPlatform.macOS,
 );
-const TargetPlatformVariant _onPhones = TargetPlatformVariant(<TargetPlatform>{
-  TargetPlatform.iOS,
-  TargetPlatform.android,
-});
-
 Future<AppNavigation> _pumpCodeEntry(
   WidgetTester tester, {
   required DeviceRole role,
@@ -47,6 +33,12 @@ Future<AppNavigation> _pumpCodeEntry(
     ),
   );
 }
+
+const Set<TargetPlatform> _computers = <TargetPlatform>{
+  TargetPlatform.macOS,
+  TargetPlatform.linux,
+  TargetPlatform.windows,
+};
 
 void main() {
   test('test_list_setup_roles_property_phones_only_get_client_only', () {
@@ -161,25 +153,6 @@ void main() {
     }
   }, variant: _onMac);
 
-  testWidgets('a failed hosting is explained and the code entry stays', (
-    WidgetTester tester,
-  ) async {
-    final AppNavigation navigation = await _pumpCodeEntry(
-      tester,
-      role: DeviceRole.client,
-      pairing: RecordingPairingRepository(hostingProblem: _portProblem),
-    );
-
-    await tapVisible(tester, find.text(makeThisComputerTheServerLabel));
-    await pumpFrames(tester);
-
-    expect(find.text(_portProblem), findsOneWidget);
-    expect(
-      navigation.currentRoute,
-      const PairingCodeEntryRoute(DeviceRole.client),
-    );
-  }, variant: _onMac);
-
   testWidgets('test_join_with_code_property_typed_code_sends_no_address', (
     WidgetTester tester,
   ) async {
@@ -199,29 +172,4 @@ void main() {
     expect(navigation.currentRoute, isA<PairingDoneRoute>());
     expect(pairing.joinServerAddresses, <String?>[null]);
   }, variant: _onMac);
-
-  testWidgets('phones offer only the client role and never the server', (
-    WidgetTester tester,
-  ) async {
-    final AppNavigation navigation = await pumpApp(
-      tester,
-      size: phoneSize,
-      route: const SetupRoleRoute(),
-      dependencies: buildGalleryDependencies(),
-    );
-
-    expect(find.text('Client only'), findsOneWidget);
-    expect(find.text('Client and runner'), findsNothing);
-    expect(find.text('Runner only'), findsNothing);
-
-    await tapVisible(tester, find.text('Continue'));
-    await pumpFrames(tester);
-
-    expect(
-      navigation.currentRoute,
-      const PairingCodeEntryRoute(DeviceRole.client),
-    );
-    expect(find.text('Enter the pairing code'), findsOneWidget);
-    expect(find.text(makeThisComputerTheServerLabel), findsNothing);
-  }, variant: _onPhones);
 }

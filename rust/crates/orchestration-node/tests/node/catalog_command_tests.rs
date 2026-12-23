@@ -1,23 +1,17 @@
 use proptest::prelude::*;
-use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
 use crate::support::command_builders::{
     PreparedWorkspace, create_task_command, create_workflow_command,
-    prepare_workspace,
+    nightly_job_command,
 };
+use crate::support::folder_checks::prepared_or_panic;
+use crate::support::prepared_workspace_checks::check_on_prepared_workspace;
+use crate::support::reachable_workspace::start_reachable_workspace;
 use crate::support::test_device::{TestDevice, fail, read_text};
-use crate::support::test_server::TestServer;
 
 const UPDATE_CASES: u32 = 6;
 const CONCURRENT_COMMANDS: usize = 24;
-
-fn prepared_or_panic() -> PreparedWorkspace {
-    match prepare_workspace() {
-        Ok(prepared) => prepared,
-        Err(message) => panic!("the workspace is prepared: {message}"),
-    }
-}
 
 fn update_command(
     prepared: &PreparedWorkspace,
@@ -40,49 +34,38 @@ fn update_command(
 
 #[test]
 fn test_update_task_property_keeps_the_id_and_changes_the_fields() {
-    let prepared = prepared_or_panic();
-    let device = &prepared.device;
-    let mut runner = TestRunner::new(Config::with_cases(UPDATE_CASES));
+    check_on_prepared_workspace(
+        UPDATE_CASES,
+        &"[A-Z][a-z ]{0,20}",
+        |prepared, title| {
+            let device = &prepared.device;
+            let created = device
+                .run(&create_task_command(
+                    &prepared.workspace_id,
+                    &prepared.project_id,
+                    "first details",
+                ))
+                .map_err(fail)?;
+            let task_id = read_text(&created, "/id").map_err(fail)?;
 
-    let outcome = runner.run(&"[A-Z][a-z ]{0,20}", |title| {
-        let created = device
-            .run(&create_task_command(
-                &prepared.workspace_id,
-                &prepared.project_id,
-                "first details",
-            ))
-            .map_err(fail)?;
-        let task_id = read_text(&created, "/id").map_err(fail)?;
+            let updated = device
+                .run(&update_command(prepared, &task_id, &title))
+                .map_err(fail)?;
 
-        let updated = device
-            .run(&update_command(&prepared, &task_id, &title))
-            .map_err(fail)?;
-
-        prop_assert_eq!(&updated["id"], &Value::String(task_id));
-        prop_assert_eq!(&updated["title"], &Value::String(title));
-        prop_assert_eq!(&updated["details"], "changed details");
-        prop_assert_eq!(&updated["created_at"], &created["created_at"]);
-        Ok(())
-    });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
+            prop_assert_eq!(&updated["id"], &Value::String(task_id));
+            prop_assert_eq!(&updated["title"], &Value::String(title));
+            prop_assert_eq!(&updated["details"], "changed details");
+            prop_assert_eq!(&updated["created_at"], &created["created_at"]);
+            Ok(())
+        },
+    );
 }
 
 #[test]
 fn update_job_changes_the_schedule() {
     let prepared = prepared_or_panic();
     let device = &prepared.device;
-    let mut job = create_task_command(
-        &prepared.workspace_id,
-        &prepared.project_id,
-        "nightly",
-    );
-    job["command"] = json!("create_job");
-    job["schedule"] =
-        json!({ "every": "day", "at": { "hour": 2, "minute": 0 } });
-    if let Some(fields) = job.as_object_mut() {
-        fields.remove("start");
-    }
+    let job = nightly_job_command(&prepared);
     let Ok(created) = device.run(&job) else {
         panic!("the job is created");
     };
@@ -233,15 +216,8 @@ fn audit_entries_carry_a_detail_line_for_runs() {
 
 #[test]
 fn a_published_peer_address_appears_on_the_device_list() {
-    let Ok(server) = TestServer::start() else {
-        panic!("the server starts");
-    };
-    let Ok(device) = TestDevice::start() else {
-        panic!("the device starts");
-    };
-    let Ok(_) = device.create_account(&server, "acme") else {
-        panic!("the account is created");
-    };
+    let workspace = start_reachable_workspace();
+    let device = &workspace.device;
 
     let published = crate::support::waiting::wait_for(
         std::time::Duration::from_secs(10),

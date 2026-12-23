@@ -1,8 +1,6 @@
 export 'mapping/agent_login_mapping.dart';
 export 'mapping/agent_place_mapping.dart';
 export 'mapping/approval_mapping.dart';
-export 'mapping/draft_progress_mapping.dart';
-export 'mapping/item_draft_mapping.dart';
 export 'mapping/live_run_mapping.dart';
 export 'mapping/pairing_mapping.dart';
 export 'mapping/person_step_mapping.dart';

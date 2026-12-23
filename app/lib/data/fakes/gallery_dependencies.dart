@@ -1,5 +1,4 @@
-import 'package:flutter/foundation.dart';
-
+import 'package:agent_orchestration/agon/agon_stage.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
@@ -10,7 +9,6 @@ import 'package:agent_orchestration/data/gallery/gallery_chat.dart';
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/gallery/gallery_files.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_item_drafts.dart';
 import 'package:agent_orchestration/data/gallery/gallery_library.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/gallery/gallery_pairing.dart';
@@ -20,15 +18,14 @@ import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agon_action.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/folders/folder_picker_choice.dart';
 import 'package:agent_orchestration/scanning/camera_qr_code_scanner.dart';
 
-const int _featurePipelineIndex = 2;
-const Duration _galleryDraftStepDelay = Duration(milliseconds: 700);
+const String _galleryAnswer = 'This is the gallery, so I change nothing here.';
 
 FakeWorkflowRepository _buildWorkflowRepository({
   required Clock clock,
@@ -39,9 +36,6 @@ FakeWorkflowRepository _buildWorkflowRepository({
     changes: galleryWorkflowChanges,
     clock: clock,
     currentDeviceId: GalleryDeviceIds.airLaptop,
-    draftTemplate: galleryWorkflows[_featurePipelineIndex],
-    drafterDeviceId: GalleryDeviceIds.officeServer,
-    draftStepDelay: _galleryDraftStepDelay,
     workspaceRepository: workspaceRepository,
   );
 }
@@ -179,17 +173,15 @@ AppDependencies buildGalleryDependencies() {
       sources: galleryFileSources,
       files: galleryRepositoryFiles,
     ),
-    requirementReviewRepository: FakeRequirementReviewRepository(
-      currentDeviceId: GalleryDeviceIds.airLaptop,
+    requirementReviewRepository: FakeRequirementReviewRepository(),
+    agonRepository: FakeAgonRepository(
       clock: clock,
+      answer: (String _) => _galleryAnswer,
+      lookUp: (AgonAction _) async => null,
     ),
-    itemDraftRepository: FakeItemDraftRepository(
-      drafts: buildGalleryItemDrafts(),
-      drafterDeviceId: GalleryDeviceIds.officeServer,
-      stepDelay: _galleryDraftStepDelay,
-    ),
+    agonPlacementStore: FakeAgonPlacementStore(),
+    agonStage: AgonStage(),
     qrCodeScanner: const CameraQrCodeScanner(),
-    folderPicker: buildPlatformFolderPicker(defaultTargetPlatform),
     runnerPresence: null,
   );
 }

@@ -8,6 +8,7 @@ use proptest::prelude::*;
 use crate::text_and_worktree_properties::worktree_folders::{
     CaseResult, REPOSITORY_NAMES,
 };
+use crate::worktree_requests::{any_request_titled, any_worktree_request};
 use crate::worktree_support::{
     any_canonical_address, any_hostile_title, any_lifetime, any_task_id,
     plan_or_fail, repository_at, request_for,
@@ -48,13 +49,8 @@ fn plan_single(
 proptest! {
     #[test]
     fn test_add_kept_branch_worktree_command_property_checks_out_the_branch(
-        task_id in any_task_id(),
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        address in any_canonical_address(),
+        request in any_worktree_request(),
     ) {
-        let repositories = vec![repository_at(&address)];
-        let request = request_for(task_id, &title, lifetime, repositories);
         let plan = plan_or_fail(&request)?;
 
         let planned = &plan.repositories[0];
@@ -75,14 +71,8 @@ proptest! {
 
     #[test]
     fn test_add_kept_branch_worktree_command_property_no_option_lookalikes(
-        task_id in any_task_id(),
-        title in any_option_like_title(),
-        lifetime in any_lifetime(),
-        address in any_canonical_address(),
+        request in any_request_titled(any_option_like_title()),
     ) {
-        let repositories = vec![repository_at(&address)];
-        let request = request_for(task_id, &title, lifetime, repositories);
-
         let plan = plan_or_fail(&request)?;
 
         let command = &plan.repositories[0].add_kept_branch_worktree_command;
@@ -93,14 +83,8 @@ proptest! {
 
     #[test]
     fn test_add_kept_branch_worktree_command_property_never_moves_a_branch(
-        task_id in any_task_id(),
-        title in any_option_like_title(),
-        lifetime in any_lifetime(),
-        address in any_canonical_address(),
+        request in any_request_titled(any_option_like_title()),
     ) {
-        let repositories = vec![repository_at(&address)];
-        let request = request_for(task_id, &title, lifetime, repositories);
-
         let plan = plan_or_fail(&request)?;
 
         let command = &plan.repositories[0].add_kept_branch_worktree_command;
@@ -120,14 +104,8 @@ proptest! {
 
     #[test]
     fn test_plan_repository_property_both_add_commands_share_the_place(
-        task_id in any_task_id(),
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        address in any_canonical_address(),
+        request in any_worktree_request(),
     ) {
-        let repositories = vec![repository_at(&address)];
-        let request = request_for(task_id, &title, lifetime, repositories);
-
         let plan = plan_or_fail(&request)?;
 
         let planned = &plan.repositories[0];

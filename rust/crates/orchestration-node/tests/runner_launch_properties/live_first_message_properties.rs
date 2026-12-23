@@ -7,12 +7,11 @@ use orchestration_node::live_link_messages::{
 use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use orchestration_p2p::peer_link::PeerLink;
 use proptest::prelude::*;
-use tokio::time::{Instant, timeout};
 use uuid::Uuid;
 
 use crate::runner_host_properties::live_link_steps::{
-    LinkSide, REPLY_LIMIT, ask, link_side, open_link, receive_message,
-    send_client_message,
+    LinkSide, ask, collect_frames_until_end, link_side, open_link,
+    receive_message, receive_message_from, send_client_message,
 };
 use crate::support::test_device::{describe, fail};
 
@@ -23,8 +22,6 @@ const CLOSED_EARLY_REASON: &str =
     "the peer closed the live link before asking for anything";
 const SILENT_REASON: &str =
     "the peer asked for nothing on the live link in time";
-const LINK_STAYED_OPEN: &str = "the runner kept a silent link open";
-const RUNNER_HUNG_UP: &str = "the runner hung up without a reason";
 
 fn unclaimed_watch(number: u128) -> ClientMessage {
     ClientMessage::Watch {
@@ -50,21 +47,12 @@ fn refusal(reason: &str) -> RunnerMessage {
 async fn hear_the_end_of_a_silent_link(
     mut link: PeerLink,
 ) -> Result<Vec<RunnerMessage>, String> {
-    let deadline = Instant::now() + REPLY_LIMIT;
+    let frames = collect_frames_until_end(&mut link).await?;
     let mut heard = Vec::new();
-    loop {
-        let remaining = deadline.saturating_duration_since(Instant::now());
-        let receiving = link.receiver.receive_frame();
-        let Ok(received) = timeout(remaining, receiving).await else {
-            return Err(LINK_STAYED_OPEN.to_owned());
-        };
-        match received {
-            Ok(Some(frame)) => {
-                heard.push(decode_link_message(&frame).map_err(describe)?);
-            }
-            Ok(None) | Err(_) => return Ok(heard),
-        }
+    for frame in frames {
+        heard.push(decode_link_message(&frame).map_err(describe)?);
     }
+    Ok(heard)
 }
 
 async fn open_silent_links(
@@ -96,11 +84,7 @@ async fn close_before_asking(
         mut receiver,
     } = link;
     drop(sender);
-    let receiving = receiver.receive_frame();
-    let received = timeout(REPLY_LIMIT, receiving).await.map_err(describe)?;
-    let frame = received.map_err(describe)?;
-    let frame = frame.ok_or_else(|| RUNNER_HUNG_UP.to_owned())?;
-    decode_link_message(&frame).map_err(describe)
+    receive_message_from(&mut receiver).await
 }
 
 async fn ask_after_pause(

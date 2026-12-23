@@ -2,7 +2,6 @@ use std::collections::BTreeSet;
 
 use orchestration_node::runner_bridge::{
     HostFacts, detect_container_sandbox, detect_runner_settings,
-    read_host_facts,
 };
 use orchestration_node::runner_settings::{
     ContainerEngineChoice, SandboxSettings,
@@ -39,17 +38,6 @@ fn any_host_facts() -> impl Strategy<Value = HostFacts> {
 
 fn has_program(facts: &HostFacts, program: &str) -> bool {
     facts.programs_found.contains(program)
-}
-
-#[test]
-fn this_machine_gives_usable_settings() {
-    let facts = read_host_facts();
-
-    let settings = detect_runner_settings(&facts);
-
-    assert!(settings.slot_capacity >= 1);
-    assert!(settings.labels.len() >= 2, "{:?}", settings.labels);
-    assert_eq!(settings.clone_url_template, None);
 }
 
 proptest! {

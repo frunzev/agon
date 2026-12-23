@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_files.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 
@@ -158,28 +157,5 @@ void main() {
 
     expect(unknown, isA<FilesWithoutRunner>());
     expect((unknown as FilesWithoutRunner).holders, isEmpty);
-  });
-
-  test('gallery root lists the design tree', () async {
-    final FakeFileRepository repository = FakeFileRepository(
-      sources: galleryFileSources,
-      files: galleryRepositoryFiles,
-    );
-    final List<RepositoryEntry> root = await repository.listFolder(
-      location: _locationOf(galleryAppRepositoryAddress),
-      folder: '',
-    );
-
-    expect(root.map((RepositoryEntry entry) => entry.name), <String>[
-      '.github',
-      'android',
-      'assets',
-      'ios',
-      'src',
-      '.gitignore',
-      'package.json',
-      'README.md',
-      'tsconfig.json',
-    ]);
   });
 }

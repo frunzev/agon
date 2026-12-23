@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
@@ -77,38 +75,6 @@ void main() {
     choices: SkillImprovement.values,
     readLabel: (SkillImprovement improvement) => improvement.label,
   );
-
-  test('test_skill_improvement_explanation_property_is_unique', () {
-    final Set<String> explanations = <String>{};
-
-    for (final SkillImprovement improvement in SkillImprovement.values) {
-      explanations.add(improvement.explanation);
-    }
-
-    expect(explanations, hasLength(SkillImprovement.values.length));
-  });
-
-  test('test_skill_improvement_explanation_property_is_a_sentence', () {
-    for (final SkillImprovement improvement in SkillImprovement.values) {
-      final String explanation = improvement.explanation;
-      final String firstLetter = explanation.substring(0, 1);
-
-      expect(explanation, explanation.trim());
-      expect(firstLetter, firstLetter.toUpperCase());
-      expect(explanation, endsWith('.'));
-      expect(explanation, isNot(contains('\n')));
-    }
-  });
-
-  test('test_skill_improvement_explanation_property_says_more_than_label', () {
-    for (final SkillImprovement improvement in SkillImprovement.values) {
-      expect(improvement.explanation, isNot(improvement.label));
-      expect(
-        improvement.explanation.length,
-        greaterThan(improvement.label.length),
-      );
-    }
-  });
 
   testModelConstructorProperties(
     ModelConstructor<Skill>(

@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/chat_composer_harness.dart';
@@ -17,6 +16,12 @@ import '../support/widget_harness.dart';
 
 const TaskRunRoute _chatRoute = TaskRunRoute(GalleryRunIds.release42);
 const List<String> _surroundingBlanks = <String>['', ' ', '\n', ' \t\n '];
+
+typedef _TypedMessage = ({
+  String text,
+  List<String> sentMessages,
+  String reason,
+});
 
 String _randomTypedMessage(Random random) {
   final String blankBefore = pickOne(random, _surroundingBlanks);
@@ -55,110 +60,106 @@ Future<String> _typeRandomMessage(WidgetTester tester, Random random) async {
 }
 
 void _expectMessageKeptUnsent(
-  WidgetTester tester, {
+  WidgetTester tester,
+  _TypedMessage typed, {
   required bool isHandled,
-  required List<String> sentMessages,
-  required String typedMessage,
-  required String reason,
 }) {
-  expect(isHandled, isFalse, reason: reason);
-  expect(sentMessages, isEmpty, reason: reason);
+  expect(isHandled, isFalse, reason: typed.reason);
+  expect(typed.sentMessages, isEmpty, reason: typed.reason);
   expect(
     readComposerInput(tester).controller.text,
-    typedMessage,
-    reason: reason,
+    typed.text,
+    reason: typed.reason,
   );
+}
+
+Future<void> _checkEachTypedMessage(
+  WidgetTester tester, {
+  required int seed,
+  required List<TargetPlatform> platforms,
+  required double width,
+  required Future<void> Function(_TypedMessage typed) check,
+}) async {
+  final Random random = seededRandom(seed);
+  final List<String> sentMessages = <String>[];
+
+  for (int i = 0; i < widgetPropertyIterations; i += 1) {
+    final TargetPlatform platform = await _pumpComposerOnRandomPlatform(
+      tester,
+      random: random,
+      platforms: platforms,
+      width: width,
+      sentMessages: sentMessages,
+    );
+    final String text = await _typeRandomMessage(tester, random);
+    await check((
+      text: text,
+      sentMessages: sentMessages,
+      reason: '$platform "$text"',
+    ));
+  }
 }
 
 void main() {
   testWidgets('test_chat_composer_property_enter_sends_trimmed_text', (
     WidgetTester tester,
   ) async {
-    final Random random = seededRandom(6101);
-    final List<String> sentMessages = <String>[];
+    await _checkEachTypedMessage(
+      tester,
+      seed: 6101,
+      platforms: computerPlatformList,
+      width: desktopWidth,
+      check: (_TypedMessage typed) async {
+        typed.sentMessages.clear();
 
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TargetPlatform platform = await _pumpComposerOnRandomPlatform(
-        tester,
-        random: random,
-        platforms: computerPlatformList,
-        width: desktopWidth,
-        sentMessages: sentMessages,
-      );
-      final String typedMessage = await _typeRandomMessage(tester, random);
-      sentMessages.clear();
+        final bool isHandled = await pressEnter(tester);
 
-      final bool isHandled = await pressEnter(tester);
-
-      final String trimmedMessage = typedMessage.trim();
-      final EditableText input = readComposerInput(tester);
-      final String reason = '$platform "$typedMessage"';
-      expect(isHandled, isTrue, reason: reason);
-      expect(input.focusNode.hasFocus, isTrue, reason: reason);
-      if (trimmedMessage.isEmpty) {
-        expect(sentMessages, isEmpty, reason: reason);
-        expect(input.controller.text, typedMessage, reason: reason);
-      } else {
-        expect(sentMessages, <String>[trimmedMessage], reason: reason);
-        expect(input.controller.text, isEmpty, reason: reason);
-      }
-    }
+        final String trimmedMessage = typed.text.trim();
+        final EditableText input = readComposerInput(tester);
+        final String reason = typed.reason;
+        expect(isHandled, isTrue, reason: reason);
+        expect(input.focusNode.hasFocus, isTrue, reason: reason);
+        if (trimmedMessage.isEmpty) {
+          expect(typed.sentMessages, isEmpty, reason: reason);
+          expect(input.controller.text, typed.text, reason: reason);
+        } else {
+          expect(typed.sentMessages, <String>[trimmedMessage], reason: reason);
+          expect(input.controller.text, isEmpty, reason: reason);
+        }
+      },
+    );
   });
 
   testWidgets('test_chat_composer_property_shift_enter_keeps_the_text', (
     WidgetTester tester,
   ) async {
-    final Random random = seededRandom(6102);
-    final List<String> sentMessages = <String>[];
+    await _checkEachTypedMessage(
+      tester,
+      seed: 6102,
+      platforms: computerPlatformList,
+      width: desktopWidth,
+      check: (_TypedMessage typed) async {
+        final bool isHandled = await pressShiftEnter(tester);
 
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TargetPlatform platform = await _pumpComposerOnRandomPlatform(
-        tester,
-        random: random,
-        platforms: computerPlatformList,
-        width: desktopWidth,
-        sentMessages: sentMessages,
-      );
-      final String typedMessage = await _typeRandomMessage(tester, random);
-
-      final bool isHandled = await pressShiftEnter(tester);
-
-      _expectMessageKeptUnsent(
-        tester,
-        isHandled: isHandled,
-        sentMessages: sentMessages,
-        typedMessage: typedMessage,
-        reason: '$platform "$typedMessage"',
-      );
-    }
+        _expectMessageKeptUnsent(tester, typed, isHandled: isHandled);
+      },
+    );
   });
 
   testWidgets(
     'test_chat_composer_property_enter_is_a_new_line_onphonePlatformList',
     (WidgetTester tester) async {
-      final Random random = seededRandom(6103);
-      final List<String> sentMessages = <String>[];
+      await _checkEachTypedMessage(
+        tester,
+        seed: 6103,
+        platforms: phonePlatformList,
+        width: phoneWidth,
+        check: (_TypedMessage typed) async {
+          final bool isHandled = await pressEnter(tester);
 
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final TargetPlatform platform = await _pumpComposerOnRandomPlatform(
-          tester,
-          random: random,
-          platforms: phonePlatformList,
-          width: phoneWidth,
-          sentMessages: sentMessages,
-        );
-        final String typedMessage = await _typeRandomMessage(tester, random);
-
-        final bool isHandled = await pressEnter(tester);
-
-        _expectMessageKeptUnsent(
-          tester,
-          isHandled: isHandled,
-          sentMessages: sentMessages,
-          typedMessage: typedMessage,
-          reason: '$platform "$typedMessage"',
-        );
-      }
+          _expectMessageKeptUnsent(tester, typed, isHandled: isHandled);
+        },
+      );
     },
   );
 

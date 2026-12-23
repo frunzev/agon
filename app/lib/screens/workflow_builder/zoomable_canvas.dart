@@ -108,11 +108,8 @@ class _ZoomableCanvasState extends State<ZoomableCanvas> {
   }
 
   void _scrollWithWheel(PointerSignalEvent event) {
-    if (event is! PointerScrollEvent) {
-      return;
-    }
-
-    _scrollAt(pointer: event.localPosition, scrollDelta: event.scrollDelta);
+    final PointerScrollEvent wheel = event as PointerScrollEvent;
+    _scrollAt(pointer: wheel.localPosition, scrollDelta: wheel.scrollDelta);
   }
 
   void _startPinch(PointerPanZoomStartEvent _) {

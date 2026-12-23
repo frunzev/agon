@@ -1,13 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/skill_change.dart';
 import 'package:agent_orchestration/presentation/skill_history_text.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import '../support/random_skill_change_origins.dart';
@@ -79,17 +78,12 @@ void main() {
     }
   });
 
-  test('test_skill_improvement_property_every_choice_explained', () {
+  test('test_skill_improvement_property_every_choice_is_named', () {
     final Set<String> labels = <String>{
       for (final SkillImprovement improvement in SkillImprovement.values)
         improvement.label,
     };
-    final Set<String> explanations = <String>{
-      for (final SkillImprovement improvement in SkillImprovement.values)
-        improvement.explanation,
-    };
 
     expect(labels, <String>{'Never', 'Ask me', 'Auto'});
-    expect(explanations.length, SkillImprovement.values.length);
   });
 }

@@ -1,19 +1,17 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/catalog_repository_rigs.dart';
+import 'support/random_workspace_switches.dart';
 import 'support/rule_reply_race.dart';
 import 'support/simulated_node_replies.dart';
 
 const int _rigIterations = 40;
-const int _largestSwitchCount = 6;
 const String _listRulesCommand = 'list_rules';
 
 List<String> _describeShown(RuleRig rig) {
@@ -92,17 +90,13 @@ void main() {
     final Random random = seededRandom(80834);
     for (int i = 0; i < _rigIterations; i += 1) {
       final RuleRig rig = await openRuleRig(random);
-      final int switchCount = 1 + random.nextInt(_largestSwitchCount);
-      final List<Future<Workspace>> switches = <Future<Workspace>>[];
 
-      for (int step = 0; step < switchCount; step += 1) {
-        _addRuleSomewhere(random, rig);
-        switches.add(
-          rig.workspaces.switchWorkspace(pickOne(random, rig.workspaceIds)),
-        );
-      }
-      await Future.wait(switches);
-      await pumpEventQueue();
+      await switchQuicklyBetweenChanges(
+        random,
+        workspaces: rig.workspaces,
+        workspaceIds: rig.workspaceIds,
+        changeNode: () => _addRuleSomewhere(random, rig),
+      );
 
       expect(
         _describeShown(rig),

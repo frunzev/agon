@@ -3,15 +3,10 @@ sealed class SelectEntry<T> {
 }
 
 final class SelectOption<T> extends SelectEntry<T> {
-  const SelectOption({required this.value, required this.label})
-    : isEnabled = true;
-
-  const SelectOption.disabled({required this.value, required this.label})
-    : isEnabled = false;
+  const SelectOption({required this.value, required this.label});
 
   final T value;
   final String label;
-  final bool isEnabled;
 }
 
 final class SelectGroupHeading<T> extends SelectEntry<T> {

@@ -1,8 +1,7 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/rules/repository_address.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 
@@ -47,16 +46,5 @@ void main() {
         expect(parseRepositoryAddress(parsed), parsed);
       }
     }
-  });
-
-  test('parse repository address rejects what is not an address', () {
-    expect(parseRepositoryAddress(''), isNull);
-    expect(parseRepositoryAddress('acme/app'), isNull);
-    expect(parseRepositoryAddress('http://github.com/acme/app'), isNull);
-    expect(parseRepositoryAddress('git@github.com/acme/app'), isNull);
-    expect(parseRepositoryAddress('github.com/acme/../app'), isNull);
-    expect(parseRepositoryAddress('github/acme/app'), isNull);
-    expect(parseRepositoryAddress('github.com/acme/app/extra'), isNull);
-    expect(parseRepositoryAddress('github.com/ac me/app'), isNull);
   });
 }

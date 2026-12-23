@@ -79,12 +79,14 @@ pub fn admit_member(
     }
 
     let group = &mut state.server_group;
-    let existing_index = group
+    let active_server_id = group.active_server_id().cloned();
+    let existing_member = group
         .members
-        .iter()
-        .position(|existing| &existing.membership.device_id == caller);
-    let event_text = if let Some(index) = existing_index {
-        replace_member(group, index, member, &device_name)?
+        .iter_mut()
+        .find(|existing| &existing.membership.device_id == caller);
+    let event_text = if let Some(existing) = existing_member {
+        let active_server_id = active_server_id.as_ref();
+        replace_member(existing, member, active_server_id, &device_name)?
     } else {
         group.members.push(member.clone());
         Some(format!("{device_name} keeps a backup of the app server"))
@@ -180,15 +182,11 @@ pub fn record_takeover(
 }
 
 fn replace_member(
-    group: &mut ServerGroup,
-    index: usize,
+    existing: &mut ServerMember,
     member: &ServerMember,
+    active_server_id: Option<&DeviceId>,
     device_name: &str,
 ) -> Result<Option<String>, ServerError> {
-    let active_server_id = group.active_server_id().cloned();
-    let Some(existing) = group.members.get_mut(index) else {
-        return Err(ServerError::Internal("the member index is stale"));
-    };
     if existing.membership == member.membership {
         if existing.address == member.address {
             return Ok(None);
@@ -198,7 +196,7 @@ fn replace_member(
             format!("Updated the address of {device_name}'s app server");
         return Ok(Some(event_text));
     }
-    if Some(&existing.membership.server_id) == active_server_id.as_ref() {
+    if Some(&existing.membership.server_id) == active_server_id {
         return Err(ServerError::Conflict(
             "this device is the active app server".to_owned(),
         ));

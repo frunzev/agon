@@ -1,13 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/screens/settings.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
@@ -31,20 +30,6 @@ void main() {
       }
     },
   );
-
-  testWidgets('test_build_page_property_delete_only_on_the_server_tab', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(311048);
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SettingsTab tab = await pumpSettingsOnRandomTab(tester, random);
-
-      final Matcher expected = tab == SettingsTab.server
-          ? findsOneWidget
-          : findsNothing;
-      expect(findSettingsDeleteButton(), expected, reason: tab.label);
-    }
-  });
 
   testWidgets('test_build_page_property_peer_banner_only_with_a_problem', (
     WidgetTester tester,

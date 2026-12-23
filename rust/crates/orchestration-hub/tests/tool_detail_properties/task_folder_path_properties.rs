@@ -193,4 +193,22 @@ proptest! {
 
         prop_assert_eq!(related, text);
     }
+
+    #[test]
+    fn test_relate_to_task_folder_property_a_detour_inside_stays_inside(
+        task_folder in any_task_folder(),
+        folders in proptest::collection::vec("[a-z]{1,6}", 1..4),
+        extra_steps_up in 0_usize..3,
+        file_name in "[a-z]{1,8}",
+    ) {
+        let way_down = folders.join("/");
+        let way_up = "../".repeat(folders.len() + extra_steps_up);
+        let inside_path = format!("{way_down}/{way_up}{file_name}");
+        let text = format!("{task_folder}/{inside_path}");
+
+        let related = relate_to_task_folder(&text, &task_folder);
+
+        let expected = if extra_steps_up == 0 { inside_path } else { text };
+        prop_assert_eq!(related, expected);
+    }
 }

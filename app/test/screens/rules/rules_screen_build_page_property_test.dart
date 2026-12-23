@@ -1,20 +1,20 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
+import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
 import 'package:agent_orchestration/screens/rules/agents_markdown_preview.dart';
-import 'package:agent_orchestration/widgets/forms/switch_field.dart';
+import 'package:agent_orchestration/widgets/status_label.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'rules_screen_page.dart';
 
 const String _emptyTitle = 'No rules yet';
 const String _emptyMessage =
-    'Write what every agent must follow, like never pushing to '
+    'Tell Agon what every agent must follow, like never pushing to '
     "main, and each run's AGENTS.md gets it.";
 const String _listSummary =
     "Each run's AGENTS.md gets the rules for its project.";
@@ -36,10 +36,9 @@ void main() {
 
       expect(find.text(_emptyTitle), findsOneWidget);
       expect(find.text(_emptyMessage), findsOneWidget);
-      expect(find.text('New rule'), findsOneWidget);
+      expect(find.byType(AskAgonButton), findsOneWidget);
       expect(find.text(_listSummary), findsNothing);
       expect(find.byType(AgentsMarkdownPreview), findsNothing);
-      expect(find.byType(SwitchToggle), findsNothing);
     }
   });
 
@@ -95,7 +94,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byType(AgentsMarkdownPreview), findsNothing);
       expect(find.text(_listSummary), findsOneWidget);
-      expect(find.byType(SwitchToggle), findsNWidgets(rules.length));
+      expect(find.byType(StatusLabel), findsNWidgets(rules.length));
     }
   });
 }

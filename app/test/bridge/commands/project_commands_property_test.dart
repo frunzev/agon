@@ -12,6 +12,7 @@ import 'support/command_reply_properties.dart';
 import 'support/list_reply_properties.dart';
 import 'support/modelled_command_properties.dart';
 import 'support/project_command_wire_models.dart';
+import 'support/single_field_commands.dart';
 
 const int _firstMemberSeed = 6060000;
 const int _firstObjectReplySeed = 6061000;
@@ -95,14 +96,13 @@ void main() {
 
 ModelledCommand _buildListProjects(Random random) {
   final WorkspaceId workspaceId = WorkspaceId(randomHostileText(random));
-  final ListProjectsCommand command = ListProjectsCommand(
-    workspaceId: workspaceId,
-  );
-  return (
-    command: command,
-    givenFields: <Object?>[workspaceId],
-    keptFields: <Object?>[command.workspaceId],
-    expectedArguments: <String, Object?>{'workspace_id': workspaceId.value},
+  return modelSingleFieldCommand<ListProjectsCommand, WorkspaceId>(
+    wireField: 'workspace_id',
+    wireText: workspaceId.value,
+    givenField: workspaceId,
+    construct: (WorkspaceId workspaceId) =>
+        ListProjectsCommand(workspaceId: workspaceId),
+    readField: (ListProjectsCommand command) => command.workspaceId,
   );
 }
 
@@ -142,14 +142,13 @@ ModelledCommand _buildCreateProject(Random random) {
 
 ModelledCommand _buildListRepositories(Random random) {
   final ProjectId projectId = ProjectId(randomHostileText(random));
-  final ListRepositoriesCommand command = ListRepositoriesCommand(
-    projectId: projectId,
-  );
-  return (
-    command: command,
-    givenFields: <Object?>[projectId],
-    keptFields: <Object?>[command.projectId],
-    expectedArguments: <String, Object?>{'project_id': projectId.value},
+  return modelSingleFieldCommand<ListRepositoriesCommand, ProjectId>(
+    wireField: 'project_id',
+    wireText: projectId.value,
+    givenField: projectId,
+    construct: (ProjectId projectId) =>
+        ListRepositoriesCommand(projectId: projectId),
+    readField: (ListRepositoriesCommand command) => command.projectId,
   );
 }
 

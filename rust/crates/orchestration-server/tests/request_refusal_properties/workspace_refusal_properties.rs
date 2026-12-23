@@ -1,0 +1,84 @@
+use axum::http::StatusCode;
+use orchestration_api::accounts::AccountView;
+use orchestration_api::catalog::{
+    AddWorkspaceDeviceRequest, CreateWorkspaceRequest,
+};
+use orchestration_api::routes::{ACCOUNTS, WORKSPACES};
+use proptest::collection::vec;
+use proptest::prelude::*;
+
+use crate::claim_fixtures::create_account_with_runner;
+use crate::deletion_fixtures::{create_workspace, workspace_path};
+use crate::fixtures::{create_account, read_workspace};
+use crate::requeue_fixtures::revoke_runner;
+use crate::saved_state::read_state;
+use crate::test_client::{TestServer, block_on};
+
+const REFUSAL_CASES: u32 = 8;
+const RUNNER_SLOTS: u32 = 1;
+const WORKSPACE_NAME_PATTERN: &str = "[a-z][a-z0-9-]{0,10}";
+const LONGEST_SEALED_KEY: usize = 16;
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(REFUSAL_CASES))]
+
+    #[test]
+    fn test_create_workspace_property_a_taken_id_keeps_its_workspace(
+        name in WORKSPACE_NAME_PATTERN,
+        sealed_key in vec(any::<u8>(), 0..LONGEST_SEALED_KEY),
+    ) {
+        let test = TestServer::start();
+        let (status, before, after) = block_on(async {
+            let account = create_account(&test).await;
+            let before: AccountView =
+                test.get(&account.owner, ACCOUNTS).await.json();
+            let stored = read_workspace(&test, &account).await;
+            let request = CreateWorkspaceRequest {
+                workspace_id: stored.id,
+                name,
+                sealed_workspace_key: sealed_key,
+            };
+            let response =
+                test.post(&account.owner, WORKSPACES, &request).await;
+            let after: AccountView =
+                test.get(&account.owner, ACCOUNTS).await.json();
+            (response.status, before, after)
+        });
+
+        prop_assert_eq!(status, StatusCode::CONFLICT);
+        prop_assert_eq!(after, before);
+    }
+
+    #[test]
+    fn test_add_workspace_device_property_a_revoked_device_gets_no_key(
+        name in WORKSPACE_NAME_PATTERN,
+        sealed_key in vec(any::<u8>(), 0..LONGEST_SEALED_KEY),
+    ) {
+        let test = TestServer::start();
+        let (response, state, workspace_id, runner_id) = block_on(async {
+            let (account, runner) =
+                create_account_with_runner(&test, RUNNER_SLOTS).await;
+            let workspace_id = create_workspace(&test, &account, &name).await;
+            let revoked = revoke_runner(&test, &account, &runner).await;
+            assert_eq!(revoked, StatusCode::OK);
+            let request = AddWorkspaceDeviceRequest {
+                device_id: runner.device_id(),
+                sealed_workspace_key: sealed_key,
+            };
+            let path = format!("{}/devices", workspace_path(workspace_id));
+            let response = test.post(&account.owner, &path, &request).await;
+            let state = read_state(&test);
+            (response, state, workspace_id, runner.device_id())
+        });
+
+        prop_assert_eq!(response.status, StatusCode::CONFLICT);
+        prop_assert_eq!(response.error_message(), "the device is revoked");
+        let runner_keys = state.workspace_keys.get(&runner_id);
+        let has_new_key = runner_keys.is_some_and(|sealed_keys| {
+            sealed_keys
+                .iter()
+                .any(|sealed| sealed.workspace_id == workspace_id)
+        });
+        prop_assert!(!has_new_key);
+    }
+}

@@ -8,7 +8,7 @@ use crate::command_handler_properties::handler_desk::HANDLER_CASES;
 use crate::command_handler_properties::shape_checks::{
     check_dart_command_is_accepted, check_missing_field_is_refused,
     check_mistyped_field_is_refused, check_stray_field_is_refused,
-    dart_command_strategy, shape_strategy, stray_field_strategy,
+    dart_command_strategy, shape_strategy, shape_with_stray_field,
 };
 use crate::support::command_strategies::arbitrary_json;
 
@@ -32,8 +32,7 @@ proptest! {
 
     #[test]
     fn test_agent_login_command_property_refuses_a_stray_field_anywhere(
-        (shape, stray_field) in shape_strategy(&AGENT_LOGIN_SHAPES)
-            .prop_flat_map(|shape| (Just(shape), stray_field_strategy(shape))),
+        (shape, stray_field) in shape_with_stray_field(&AGENT_LOGIN_SHAPES),
         stray_value in arbitrary_json(),
     ) {
         check_stray_field_is_refused(shape, &stray_field, stray_value)?;
@@ -64,8 +63,7 @@ proptest! {
 
     #[test]
     fn test_agent_place_command_property_refuses_a_stray_field_anywhere(
-        (shape, stray_field) in shape_strategy(&AGENT_PLACE_SHAPES)
-            .prop_flat_map(|shape| (Just(shape), stray_field_strategy(shape))),
+        (shape, stray_field) in shape_with_stray_field(&AGENT_PLACE_SHAPES),
         stray_value in arbitrary_json(),
     ) {
         check_stray_field_is_refused(shape, &stray_field, stray_value)?;
@@ -96,8 +94,7 @@ proptest! {
 
     #[test]
     fn test_approval_command_property_refuses_a_stray_field_anywhere(
-        (shape, stray_field) in shape_strategy(&APPROVAL_SHAPES)
-            .prop_flat_map(|shape| (Just(shape), stray_field_strategy(shape))),
+        (shape, stray_field) in shape_with_stray_field(&APPROVAL_SHAPES),
         stray_value in arbitrary_json(),
     ) {
         check_stray_field_is_refused(shape, &stray_field, stray_value)?;
@@ -128,8 +125,7 @@ proptest! {
 
     #[test]
     fn test_deletion_command_property_refuses_a_stray_field_anywhere(
-        (shape, stray_field) in shape_strategy(&DELETION_SHAPES)
-            .prop_flat_map(|shape| (Just(shape), stray_field_strategy(shape))),
+        (shape, stray_field) in shape_with_stray_field(&DELETION_SHAPES),
         stray_value in arbitrary_json(),
     ) {
         check_stray_field_is_refused(shape, &stray_field, stray_value)?;
@@ -160,8 +156,7 @@ proptest! {
 
     #[test]
     fn test_device_command_property_refuses_a_stray_field_anywhere(
-        (shape, stray_field) in shape_strategy(&DEVICE_SHAPES)
-            .prop_flat_map(|shape| (Just(shape), stray_field_strategy(shape))),
+        (shape, stray_field) in shape_with_stray_field(&DEVICE_SHAPES),
         stray_value in arbitrary_json(),
     ) {
         check_stray_field_is_refused(shape, &stray_field, stray_value)?;
@@ -192,8 +187,7 @@ proptest! {
 
     #[test]
     fn test_file_command_property_refuses_a_stray_field_anywhere(
-        (shape, stray_field) in shape_strategy(&FILE_SHAPES)
-            .prop_flat_map(|shape| (Just(shape), stray_field_strategy(shape))),
+        (shape, stray_field) in shape_with_stray_field(&FILE_SHAPES),
         stray_value in arbitrary_json(),
     ) {
         check_stray_field_is_refused(shape, &stray_field, stray_value)?;

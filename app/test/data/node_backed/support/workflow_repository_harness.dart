@@ -9,6 +9,5 @@ NodeBackedWorkflowRepository buildSimulatedWorkflowRepository(
   return NodeBackedWorkflowRepository(
     channel: simulated.channel,
     workspaceRepository: buildSingleWorkspaceRepository(),
-    draftPollInterval: Duration.zero,
   );
 }

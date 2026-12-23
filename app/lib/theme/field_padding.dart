@@ -5,11 +5,6 @@ import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/dense_font_size.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
 
-const EdgeInsets multiLineFieldPadding = EdgeInsets.symmetric(
-  horizontal: AppSpacing.space3,
-  vertical: AppSpacing.space2 + AppBorders.thin,
-);
-
 EdgeInsets singleLineFieldPaddingFor(LayoutDensity layoutDensity) {
   final double bodyFontSize = fontSizeForDensity(
     regularFontSize: AppFontSizes.body,

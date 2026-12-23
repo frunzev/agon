@@ -103,6 +103,9 @@ final class FakeTaskRepository extends ChangeNotifier
   }
 
   @override
+  Future<Run> refreshRun(RunId runId) async => findRun(runId);
+
+  @override
   Future<Task> createTask(TaskDraft draft) async {
     requireTaskTitle(draft.title);
     refuseDraftOutsideCurrentWorkspace(draft);

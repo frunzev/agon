@@ -1,12 +1,11 @@
 import 'dart:io';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/repository_file_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/node/runner_settings.dart' as node;
+import 'package:flutter_test/flutter_test.dart';
 
 import 'support/local_project_files.dart';
 import 'support/real_stack.dart';

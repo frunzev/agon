@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use orchestration_core::peer_address::PeerAddress;
 use orchestration_node::server_address::ServerAddress;
 use proptest::prelude::*;
 
@@ -37,6 +38,14 @@ pub fn watch_hosted_announcement(
     browser.wait_for_announcement(&wanted, ANNOUNCEMENT_LIMIT)
 }
 
+fn watch_shared_hosting() -> Result<(PeerAddress, WatchedAnnouncement), String>
+{
+    let hosting = shared_hosting()?;
+    let peer_address = read_hosted_peer_address(&hosting.device)?;
+    let announced = watch_hosted_announcement(hosting)?;
+    Ok((peer_address, announced))
+}
+
 fn read_server_id(hosting: &HostingDevice) -> Result<String, String> {
     let view = read_own_group(&hosting.device, hosting.port)?;
     let term = view.group.term.ok_or("the group has no term")?;
@@ -64,11 +73,8 @@ proptest! {
     fn test_server_announcement_start_property_carries_only_the_address(
         _round in 0_u8..1,
     ) {
-        let hosting = shared_hosting().map_err(fail)?;
-        let peer_address =
-            read_hosted_peer_address(&hosting.device).map_err(fail)?;
-
-        let announced = watch_hosted_announcement(hosting).map_err(fail)?;
+        let (peer_address, announced) =
+            watch_shared_hosting().map_err(fail)?;
 
         let expected = vec![(
             SERVER_ADDRESS_PROPERTY.to_owned(),
@@ -81,10 +87,8 @@ proptest! {
     fn test_server_announcement_start_property_the_address_parses_back(
         _round in 0_u8..1,
     ) {
-        let hosting = shared_hosting().map_err(fail)?;
-        let peer_address =
-            read_hosted_peer_address(&hosting.device).map_err(fail)?;
-        let announced = watch_hosted_announcement(hosting).map_err(fail)?;
+        let (peer_address, announced) =
+            watch_shared_hosting().map_err(fail)?;
         let announced_text = &announced.properties[0].1;
 
         let parsed = ServerAddress::parse(announced_text).map_err(fail)?;

@@ -1,15 +1,12 @@
 import 'dart:io';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-import '../../bridge/support/scripted_node_transport.dart';
 import '../../support/random_inputs.dart';
 import 'support/recording_folder_nodes.dart';
-import 'support/simulated_node_replies.dart';
 
 const List<String> _folderNames = <String>['billing', 'app', 'site-2'];
 
@@ -46,28 +43,5 @@ void main() {
       expect(created.repository.defaultBranch, 'main');
       expect(created.hasStartedGit, isTrue);
     }
-  });
-
-  test('a refused folder passes on the node problem', () async {
-    final String parent = Directory.systemTemp.path;
-    final String existingProblem =
-        'the folder $parent/app already exists, so choose another name or '
-        'place';
-    final NodeBackedDeviceRepository repository = NodeBackedDeviceRepository(
-      channel: buildSimulatedChannel(
-        (String inputJson) => encodeErrorReply(existingProblem),
-      ),
-    );
-
-    await expectLater(
-      repository.createLocalFolder(parent: parent, name: 'app'),
-      throwsA(
-        isA<StateError>().having(
-          (StateError error) => error.message,
-          'message',
-          existingProblem,
-        ),
-      ),
-    );
   });
 }

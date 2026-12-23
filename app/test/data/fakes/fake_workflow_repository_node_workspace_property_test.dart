@@ -1,8 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     show encodeWorkspaceScope;
@@ -16,6 +14,7 @@ import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_task_work_links.dart';
 import '../../support/random_inputs.dart';
@@ -152,7 +151,6 @@ Future<_Pair> _buildPair(Random random) async {
   final NodeBackedWorkflowRepository nodeBacked = NodeBackedWorkflowRepository(
     channel: opened.simulated.channel,
     workspaceRepository: opened.workspaces,
-    draftPollInterval: Duration.zero,
   );
   await nodeBacked.load();
   return (

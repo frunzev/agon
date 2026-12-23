@@ -1,38 +1,29 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/random_inputs.dart';
+import 'support/document_difference_descriptions.dart';
 import 'support/workflow_view_values.dart';
 
-const String _addedSubject = 'Added';
-const String _removedSubject = 'Removed';
-
-List<List<String>> _describeDifferences(List<WorkflowDifference> differences) {
-  return <List<String>>[
-    for (final WorkflowDifference difference in differences)
-      <String>[difference.subject, difference.change],
-  ];
-}
+typedef _PaddedDocument = ({
+  List<node.DiffLine> lines,
+  List<node.DiffLine> padded,
+});
 
 List<node.DiffLine> _insertUnchangedLines(
   Random random,
   List<node.DiffLine> lines,
 ) {
-  final List<node.DiffLine> padded = List<node.DiffLine>.of(lines);
-  final int insertedCount = 1 + random.nextInt(4);
-  for (int i = 0; i < insertedCount; i += 1) {
-    final node.DiffLine unchanged = node.DiffLine(
-      change: node.DiffLineChange.unchanged,
-      text: randomDocumentLine(random),
-    );
-    padded.insert(random.nextInt(padded.length + 1), unchanged);
-  }
-  return padded;
+  return insertDiffLines(random, lines, change: node.DiffLineChange.unchanged);
+}
+
+_PaddedDocument _randomPaddedDocument(Random random) {
+  final List<node.DiffLine> lines = randomNodeDiffLines(random, leastCount: 0);
+  return (lines: lines, padded: _insertUnchangedLines(random, lines));
 }
 
 Map<String, Object?> _changedViewJson(Random random) {
@@ -47,30 +38,22 @@ void main() {
         random,
         leastCount: 0,
       );
-      final List<List<String>> expected = <List<String>>[
-        for (final node.DiffLine line in lines)
-          if (line.change == node.DiffLineChange.added)
-            <String>[_addedSubject, line.text]
-          else if (line.change == node.DiffLineChange.removed)
-            <String>[_removedSubject, line.text],
-      ];
 
-      expect(_describeDifferences(listDocumentDifferences(lines)), expected);
+      expect(
+        describeDifferences(listDocumentDifferences(lines)),
+        expectShownLines(lines),
+      );
     }
   });
 
   test('test_list_document_differences_property_unchanged_lines_add_none', () {
     final Random random = seededRandom(74102);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<node.DiffLine> lines = randomNodeDiffLines(
-        random,
-        leastCount: 0,
-      );
-      final List<node.DiffLine> padded = _insertUnchangedLines(random, lines);
+      final _PaddedDocument document = _randomPaddedDocument(random);
 
       expect(
-        _describeDifferences(listDocumentDifferences(padded)),
-        _describeDifferences(listDocumentDifferences(lines)),
+        describeDifferences(listDocumentDifferences(document.padded)),
+        describeDifferences(listDocumentDifferences(document.lines)),
       );
     }
   });
@@ -82,7 +65,7 @@ void main() {
         randomNodeDiffLines(random, leastCount: 0),
       );
       const WorkflowDifference extra = WorkflowDifference(
-        subject: _addedSubject,
+        subject: addedSubject,
         change: '',
       );
 
@@ -120,7 +103,7 @@ void main() {
       int addedCount = 0;
       int removedCount = 0;
       for (final WorkflowDifference difference in differences) {
-        if (difference.subject == _addedSubject) {
+        if (difference.subject == addedSubject) {
           addedCount += 1;
         } else {
           removedCount += 1;
@@ -137,19 +120,15 @@ void main() {
   test('test_summarize_document_changes_property_unchanged_count_nothing', () {
     final Random random = seededRandom(74106);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<node.DiffLine> lines = randomNodeDiffLines(
-        random,
-        leastCount: 0,
-      );
-      final List<node.DiffLine> padded = _insertUnchangedLines(random, lines);
+      final _PaddedDocument document = _randomPaddedDocument(random);
       final List<node.DiffLine> onlyUnchanged = _insertUnchangedLines(
         random,
         const <node.DiffLine>[],
       );
 
       expect(
-        summarizeDocumentChanges(padded),
-        summarizeDocumentChanges(lines),
+        summarizeDocumentChanges(document.padded),
+        summarizeDocumentChanges(document.lines),
       );
       expect(
         summarizeDocumentChanges(onlyUnchanged),
@@ -191,8 +170,8 @@ void main() {
       expect(change.changedDocument, changedSide);
       expect(change.summary, summarizeDocumentChanges(view.changes));
       expect(
-        _describeDifferences(change.differences),
-        _describeDifferences(listDocumentDifferences(view.changes)),
+        describeDifferences(change.differences),
+        describeDifferences(listDocumentDifferences(view.changes)),
       );
     }
   });

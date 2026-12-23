@@ -170,7 +170,6 @@ final class WorkflowReplyRace implements ReplyRace {
     final NodeBackedWorkflowRepository reloaded = NodeBackedWorkflowRepository(
       channel: _reloadChannel,
       workspaceRepository: workspaces,
-      draftPollInterval: Duration.zero,
     );
     await reloaded.load();
     final List<String> described = _describeWorkflows(reloaded);
@@ -233,7 +232,6 @@ Future<WorkflowReplyRace> openWorkflowReplyRace(Random random) async {
   final NodeBackedWorkflowRepository workflows = NodeBackedWorkflowRepository(
     channel: NodeCommandChannel(transport: transport),
     workspaceRepository: workspaces,
-    draftPollInterval: Duration.zero,
   );
   await workflows.load();
   transport.isHoldingReplies = true;

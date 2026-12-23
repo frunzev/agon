@@ -51,6 +51,7 @@ class ProjectRequirementsScreen extends StatefulWidget {
 class _ProjectRequirementsScreenState
     extends State<ProjectRequirementsScreen> {
   RunId? _chatRunId;
+  Future<RunId>? _firstChatStart;
 
   Project get _project =>
       widget.projectRepository.findProject(widget.route.projectId);
@@ -75,16 +76,21 @@ class _ProjectRequirementsScreenState
     return runId;
   }
 
+  Future<RunId> _startFirstChat() async {
+    try {
+      return await _startChat();
+    } finally {
+      _firstChatStart = null;
+    }
+  }
+
   Future<void> _sendToAgent(String text) async {
-    final RunId runId = _chatRunId ?? await _startChat();
+    final RunId runId =
+        _chatRunId ?? await (_firstChatStart ??= _startFirstChat());
     await widget.chatRepository.sendMessage(runId, text);
   }
 
-  Future<ActionOutcome> _sendTypedMessage(String text) {
-    final RunId? runId = _chatRunId;
-    if (runId == null) {
-      return Future<ActionOutcome>.value(ActionOutcome.refused);
-    }
+  Future<ActionOutcome> _sendTypedMessage(RunId runId, String text) {
     return runShowingRefusal(
       context: context,
       title: requirementsChatTitle,

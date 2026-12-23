@@ -1,8 +1,3 @@
-import 'dart:math';
-
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_files.dart';
@@ -11,20 +6,12 @@ import 'package:agent_orchestration/data/gallery/gallery_pairing.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
-import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/models/workflow_draft.dart';
-import 'package:agent_orchestration/screens/jobs/job_form_screen.dart';
-import 'package:agent_orchestration/screens/task_form/task_form_options.dart';
-import 'package:agent_orchestration/screens/tasks/task_form_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/route_screens.dart';
-import 'package:agent_orchestration/shell/task_route_screens.dart';
-
-import '../support/random_inputs.dart';
-import '../support/sample_records.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 const ProjectFilesRoute _galleryFilesRoute = ProjectFilesRoute(
   projectId: GalleryProjectIds.acmeApp,
@@ -41,21 +28,15 @@ void main() {
     final List<AppRoute> routes = <AppRoute>[
       for (final AppSection section in AppSection.values)
         SectionRoute(section),
-      const NewTaskRoute(),
-      const EditTaskRoute(GalleryTaskIds.cleanUpBranches),
+      const AgonWorkRoute(AppSection.workflows),
+      const TaskDetailRoute(GalleryTaskIds.cleanUpBranches),
       const TaskRunRoute(GalleryRunIds.release42),
       const TaskRunRoute(GalleryRunIds.release42),
-      const NewJobRoute(),
-      const EditJobRoute(GalleryTaskIds.updateDependencies),
+      const JobDetailRoute(GalleryTaskIds.updateDependencies),
       const WorkflowChangeRoute(GalleryWorkflowIds.trainRanker),
       const WorkspaceSwitcherRoute(),
-      const NewSkillRoute(),
       const SkillDetailRoute(GallerySkillIds.iosRelease),
-      const EditSkillRoute(GallerySkillIds.gitCleanup),
       const RuleDetailRoute(RuleId('rule-never-push-to-main')),
-      const EditRuleRoute(RuleId('rule-follow-app-style-guide')),
-      const NewRuleRoute(presetProjectId: null),
-      const NewRuleRoute(presetProjectId: GalleryProjectIds.docs),
       const RunnerDetailRoute(GalleryDeviceIds.gpuBox),
       const PairingCodeRoute(),
       const PairingApprovalRoute(),
@@ -63,7 +44,6 @@ void main() {
       const PairingCodeEntryRoute(DeviceRole.runner),
       const PairingCodeEntryRoute(DeviceRole.client),
       PairingDoneRoute(galleryPairingOutcome),
-      const NewProjectRoute(),
       const ProjectRoute(GalleryProjectIds.acmeApp),
       _galleryFilesRoute,
       RepositoryFileRoute(
@@ -74,25 +54,7 @@ void main() {
         branch: 'main',
         path: 'README.md',
       ),
-      const NewWorkflowRoute(),
-      const WorkflowRequestRoute(),
-      const WorkflowDraftingRoute(WorkflowDraft(description: 'Ship it')),
       const WorkflowDetailRoute(GalleryWorkflowIds.release),
-      const WorkflowBuilderRoute(
-        GalleryWorkflowIds.featurePipeline,
-        opening: BuilderOpening.forEditing,
-      ),
-      const NewWorkflowTaskRoute(GalleryWorkflowIds.release),
-      ItemDraftingRoute(const NewTaskRoute()),
-      ItemDraftingRoute(const NewJobRoute()),
-      ItemDraftingRoute(const NewSkillRoute()),
-      ItemDraftingRoute(const NewRuleRoute(presetProjectId: null)),
-      ItemDraftingRoute(
-        const NewRuleRoute(presetProjectId: GalleryProjectIds.docs),
-      ),
-      ItemDraftingRoute(
-        const NewWorkflowTaskRoute(GalleryWorkflowIds.release),
-      ),
     ];
 
     for (final AppRoute route in routes) {
@@ -104,70 +66,6 @@ void main() {
           runWindowOpener: null,
         ),
         isA<Widget>(),
-      );
-    }
-  });
-
-  test('test_build_task_form_screen_property_keeps_the_task', () {
-    final Random random = seededRandom(7201);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Task> tasks = dependencies.taskRepository.listTasks();
-      final Task? task = random.nextBool() ? pickOne(random, tasks) : null;
-      final ItemDraftingRoute? draftingRoute = task == null
-          ? ItemDraftingRoute(const NewTaskRoute())
-          : null;
-      final Widget screen = buildTaskFormScreen(
-        existingTask: task,
-        draftingRoute: draftingRoute,
-        dependencies: dependencies,
-        navigation: navigation,
-      );
-
-      expect((screen as TaskFormScreen).existingTask, same(task));
-      expect(screen.draftingRoute, draftingRoute);
-    }
-  });
-
-  test('test_build_job_form_screen_property_keeps_the_job', () {
-    final Random random = seededRandom(7202);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Task> jobs = dependencies.jobRepository.listJobs();
-      final Task? job = random.nextBool() ? pickOne(random, jobs) : null;
-      final ItemDraftingRoute? draftingRoute = job == null
-          ? ItemDraftingRoute(const NewJobRoute())
-          : null;
-      final Widget screen = buildJobFormScreen(
-        existingJob: job,
-        draftingRoute: draftingRoute,
-        dependencies: dependencies,
-        navigation: navigation,
-      );
-
-      expect((screen as JobFormScreen).existingJob, same(job));
-      expect(screen.draftingRoute, draftingRoute);
-    }
-  });
-
-  test('test_build_task_form_options_for_property_current_workspace_only', () {
-    final Random random = seededRandom(7203);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final RunnerTarget target = randomRunnerTarget(random);
-      final TaskFormOptions options = buildTaskFormOptionsFor(
-        dependencies: dependencies,
-        chosenTarget: target,
-      );
-
-      expect(options.projects.map((option) => option.label).toList(), <String>[
-        'acme-app',
-        'ml-ranker',
-        'docs',
-      ]);
-      expect(
-        options.runners.where((option) => option.value == target).length,
-        1,
       );
     }
   });

@@ -70,9 +70,11 @@ fn drop_workspace(
     remove_tasks_with_runs(state, &task_ids);
     remove_projects_with_work(state, &project_ids);
     forget_workspace_in_scopes(state, workspace_id);
-    let device_ids: Vec<DeviceId> = state.devices.keys().cloned().collect();
-    for device_id in &device_ids {
-        withdraw_workspace(state, device_id, workspace_id);
+    for device in state.devices.values_mut() {
+        withdraw_workspace(device, workspace_id);
+    }
+    for sealed_keys in state.workspace_keys.values_mut() {
+        sealed_keys.retain(|sealed| sealed.workspace_id != workspace_id);
     }
     state.workspaces.remove(&workspace_id);
     remove_library_seen_in_no_workspace(state);

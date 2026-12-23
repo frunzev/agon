@@ -72,14 +72,4 @@ final class RefusingWorkflowRepository extends ForwardingWorkflowRepository {
   Future<Workflow> discardChange(WorkflowId workflowId) {
     return refusal.refuseOr(() => stored.discardChange(workflowId));
   }
-
-  @override
-  Future<Workflow> fillAgentSettings(
-    WorkflowId workflowId,
-    WorkflowAgentId agentId,
-  ) {
-    return refusal.refuseOr(
-      () => stored.fillAgentSettings(workflowId, agentId),
-    );
-  }
 }

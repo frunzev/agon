@@ -1,15 +1,19 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
+import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
+import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../fakes/support/notification_counter.dart';
 import '../fakes/support/workspace_work_checks.dart';
 import '../fakes/support/workspace_work_rig.dart';
+import 'support/held_next_reply_transport.dart';
 import 'support/job_repository_fixtures.dart';
+import 'support/node_backed_harness.dart';
 import 'support/simulated_work_node.dart';
 
 const String _typePrefix = 'test_node_backed_job_repository';
@@ -74,6 +78,39 @@ void main() {
       );
     }
   });
+
+  test(
+    '${_typePrefix}_load_property_a_late_older_reply_changes_nothing',
+    () async {
+      final Random random = seededRandom(77319);
+      for (int i = 0; i < _iterations; i += 1) {
+        final SimulatedWorkNode simulated = SimulatedWorkNode(
+          thisDeviceId: 'me',
+        );
+        final HeldNextReplyTransport transport = HeldNextReplyTransport(
+          answer: simulated.answer,
+        );
+        final NodeBackedJobRepository repository = NodeBackedJobRepository(
+          channel: NodeCommandChannel(transport: transport),
+          workspaceRepository: buildSingleWorkspaceRepository(),
+          clock: FixedClock(randomUtcMoment(random)),
+        );
+        transport.holdNextReply('list_jobs');
+        final Future<void> olderLoad = repository.load();
+        await transport.heldReplyArrival;
+        addOutsideWork(random, simulated);
+
+        await repository.load();
+        transport.releaseHeldReply();
+        await olderLoad;
+
+        expect(
+          listRepositoryJobIds(repository),
+          listSimulatedJobIds(simulated),
+        );
+      }
+    },
+  );
 
   test('${_typePrefix}_load_after_workspace_change_property_lists_the_new_'
       'workspace', () async {

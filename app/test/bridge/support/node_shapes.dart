@@ -3,7 +3,6 @@ import 'package:agent_orchestration/bridge/codecs/approval_values.dart';
 import 'package:agent_orchestration/bridge/codecs/approval_views.dart';
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart';
 import 'package:agent_orchestration/bridge/codecs/change_values.dart';
-import 'package:agent_orchestration/bridge/codecs/drafting_task_views.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/pairing_values.dart';
 import 'package:agent_orchestration/bridge/codecs/run_progress_values.dart';
@@ -133,11 +132,6 @@ const List<NodeShape> nodeShapes = <NodeShape>[
     decodeWireEncodedSchedule,
   ),
   NodeShape('task_from_json', randomTaskJson, decodeWireEncodedTask),
-  NodeShape(
-    'workflow_agent_task_view_from_json',
-    randomWorkflowAgentTaskJson,
-    WorkflowAgentTaskView.fromJson,
-  ),
   NodeShape('run_step_from_json', randomRunStepJson, decodeWireEncodedRunStep),
   NodeShape('log_line_from_json', randomLogLineJson, decodeWireEncodedLogLine),
   NodeShape(

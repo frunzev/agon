@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
@@ -11,6 +8,8 @@ import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'project_screen_inputs.dart';
@@ -233,8 +232,8 @@ void main() {
 
       expect(find.text(page.project.name), findsWidgets);
       expect(find.text('Projects'), findsWidgets);
-      expect(find.widgetWithText(AppButton, 'Delete'), findsOneWidget);
-      expect(find.widgetWithText(AppButton, 'Add repo'), findsOneWidget);
+      expect(find.widgetWithText(AppButton, 'Delete'), findsNothing);
+      expect(find.widgetWithText(AppButton, 'Add repo'), findsNothing);
     }
   });
 }

@@ -1,57 +1,20 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-import '../support/form_finders.dart';
-import 'support/drafted_workflows.dart';
 import 'support/real_stack.dart';
+import 'support/signed_workflows.dart';
 import 'support/stack_navigation.dart';
 import 'support/stack_waiting.dart';
 import 'support/workflow_node_steps.dart';
 import 'support/workflow_screen_steps.dart';
 
 const String _workflowName = 'changing-plan';
-const String _builderTask = 'Read the code and write a short plan.';
+const String _firstNodeTask = 'Read the code and write a short plan.';
 const String _nodeTask = 'Read the code, write a plan and list the risks.';
-const String _editDiagramLabel = 'Edit diagram';
 const String _discardLabel = 'Discard change';
 const String _signLabel = 'Sign change';
 const String _unsignedBanner = "This version won't run until you sign it";
-
-Future<void> _changeTaskInBuilder(
-  WidgetTester tester, {
-  required RealStack stack,
-  required WorkflowId workflowId,
-}) async {
-  await openWorkflowRow(
-    tester,
-    workflowName: _workflowName,
-    signatureLabel: signedLabel,
-    expected: find.text(_editDiagramLabel),
-  );
-  await tapAndWait(
-    tester,
-    find.text(_editDiagramLabel),
-    expected: findDiagramAgent(draftedAgentName),
-  );
-  await tapAndWait(
-    tester,
-    findDiagramAgent(draftedAgentName),
-    expected: find.text(agentSettingsTitle),
-  );
-  await enterFieldText(tester, label: 'Task', text: _builderTask);
-  await waitUntilNodeAgrees(
-    tester,
-    description: 'the builder edit waiting to be signed',
-    check: () => hasSignatureState(
-      stack,
-      workflowId: workflowId,
-      state: node.SignatureState.changedNotSigned,
-    ),
-  );
-  await returnThroughBackLink(tester, leavingTitle: _workflowName);
-}
 
 Future<void> _openChange(WidgetTester tester) async {
   await openWorkflowRow(
@@ -76,18 +39,24 @@ void main() {
     'test_workflow_change_property_discard_restores_and_sign_signs',
     (WidgetTester tester) async {
       final RealStack stack = await RealStack.openWithAccount(tester);
-      final SignedDraft signedDraft = await draftAndSignWorkflowOnNewStage(
+      final SignedWorkflow signedWorkflow = await createAndSignWorkflow(
         tester,
         stack: stack,
         workflowName: _workflowName,
       );
-      final WorkflowId workflowId = signedDraft.drafted.workflow.id;
-      final node.WorkflowView signed = signedDraft.signed;
+      final WorkflowId workflowId = signedWorkflow.created.workflow.id;
+      final node.WorkflowView signed = signedWorkflow.signed;
 
       await openWorkflowsSection(tester);
-      await _changeTaskInBuilder(tester, stack: stack, workflowId: workflowId);
+      await saveAgentTaskOnNode(
+        tester,
+        stack: stack,
+        workflow: signed.workflow,
+        agentName: plannerAgentName,
+        task: _firstNodeTask,
+      );
       await _openChange(tester);
-      expect(find.textContaining(_builderTask), findsWidgets);
+      expect(find.textContaining(_firstNodeTask), findsWidgets);
       await _leaveChange(tester, _discardLabel);
 
       final node.WorkflowView kept = await askNode(
@@ -98,15 +67,15 @@ void main() {
       expect(kept.changes, isEmpty);
       expect(kept.document, signed.document);
       expect(
-        findNodeAgentNamed(kept.workflow, draftedAgentName).task,
-        draftedAgentTask,
+        findNodeAgentNamed(kept.workflow, plannerAgentName).task,
+        plannerAgentTask,
       );
 
       await saveAgentTaskOnNode(
         tester,
         stack: stack,
         workflow: kept.workflow,
-        agentName: draftedAgentName,
+        agentName: plannerAgentName,
         task: _nodeTask,
       );
       await _openChange(tester);

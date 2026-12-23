@@ -1,17 +1,17 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
+import '../support/back_link_steps.dart';
 import '../support/planned_refusal.dart';
 import '../support/refused_action_properties.dart';
 import 'random_workflow_records.dart';
@@ -149,6 +149,19 @@ void main() {
 
       expect(refusal.attempts, 1);
       expect(page.stored.findPendingChange(page.workflow.id), isNull);
+      expect(page.navigation.routes, const <AppRoute>[changeWorkflowsRoute]);
+    }
+  });
+
+  testWidgets('test_workflow_change_screen_property_back_link_returns_to_'
+      'workflows', (WidgetTester tester) async {
+    final Random random = seededRandom(1220419);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final RandomChangePage page = await openRandomChangePage(tester, random);
+
+      await tapBackLink(tester);
+
       expect(page.navigation.routes, const <AppRoute>[changeWorkflowsRoute]);
     }
   });

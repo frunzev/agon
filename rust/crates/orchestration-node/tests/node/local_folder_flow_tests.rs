@@ -3,10 +3,11 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
+use crate::support::branch_subjects::read_branch_subject;
 use crate::support::folder_laptop::{
     LaptopWithFolder, start_laptop_with_folder,
 };
-use crate::support::git_origin::{read_branch_subject, run_git};
+use crate::support::git_origin::run_git;
 use crate::support::task_runs::read_done_run;
 use crate::support::test_device::{describe, read_text};
 use crate::support::waiting::wait_for;

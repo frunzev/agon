@@ -13,6 +13,7 @@ pub(crate) mod live_link_steps;
 mod live_peer_properties;
 mod live_refusal_properties;
 mod live_watch_properties;
+mod lost_watcher_properties;
 mod reader_trust_properties;
 pub(crate) mod run_view_steps;
 mod search_path_properties;

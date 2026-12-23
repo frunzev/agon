@@ -1,8 +1,7 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/presentation/time_phrases.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 
@@ -16,8 +15,6 @@ final RegExp _upcomingPattern = RegExp(
 );
 
 void main() {
-  final DateTime galleryNow = DateTime(2026, 10, 29, 14, 9, 40);
-
   test('test_describe_time_since_property_always_a_known_phrase', () {
     final Random random = seededRandom(41);
 
@@ -49,21 +46,6 @@ void main() {
     }
   });
 
-  test('describe_time_since matches the gallery phrases', () {
-    expect(
-      describeTimeSince(DateTime(2026, 10, 29, 14, 5, 40), galleryNow),
-      '4 min ago',
-    );
-    expect(
-      describeTimeSince(DateTime(2026, 10, 28, 18, 20), galleryNow),
-      'Yesterday 18:20',
-    );
-    expect(
-      describeTimeSince(DateTime(2026, 10, 29, 13, 9), galleryNow),
-      '1 h ago',
-    );
-  });
-
   test('test_describe_upcoming_time_property_always_a_known_phrase', () {
     final Random random = seededRandom(43);
 
@@ -77,21 +59,6 @@ void main() {
       expect(_upcomingPattern.hasMatch(phrase), isTrue, reason: phrase);
       expect(phrase, endsWith(formatClockTime(moment)));
     }
-  });
-
-  test('describe_upcoming_time matches the gallery jobs', () {
-    expect(
-      describeUpcomingTime(DateTime(2026, 10, 30, 2), galleryNow),
-      'Tonight 02:00',
-    );
-    expect(
-      describeUpcomingTime(DateTime(2026, 11, 2, 9), galleryNow),
-      'Monday 09:00',
-    );
-    expect(
-      describeUpcomingTime(DateTime(2026, 10, 29, 18), galleryNow),
-      'Today 18:00',
-    );
   });
 
   test('test_format_clock_time_property_two_digit_fields', () {

@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
@@ -12,16 +10,14 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/models/workflow_draft.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
-import 'package:agent_orchestration/screens/workflow_builder.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
-import '../../support/random_workflows.dart';
 
 final DeviceNames _deviceNames = DeviceNames(galleryDevices);
 final Workflow _pipeline = galleryWorkflows[2];
@@ -34,46 +30,6 @@ List<Run> _listGalleryRuns(TaskId taskId) {
 }
 
 void main() {
-  test('test_describe_agent_node_property_unconnected_agents_say_so', () {
-    final Random random = seededRandom(9205);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomAcyclicWorkflow(random);
-      for (final WorkflowAgent agent in workflow.agents) {
-        final DiagramNode node = describeAgentNode(
-          agent: agent,
-          workflow: workflow,
-          deviceNames: _deviceNames,
-          look: NodeLook.normal,
-        );
-
-        expect(node.name, agent.name);
-        expect(node.position, same(agent.position));
-        expect(
-          node.targetText == unconnectedTargetText,
-          isAgentUnconnected(workflow, agent.id),
-        );
-      }
-    }
-  });
-
-  test('test_describe_pending_node_property_pending_look_no_target', () {
-    final Random random = seededRandom(9206);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final PendingAgent pending = PendingAgent(
-        name: randomWordPhrase(random),
-        position: randomCanvasPosition(random),
-      );
-      final DiagramNode node = describePendingNode(pending);
-
-      expect(node.look, NodeLook.pending);
-      expect(node.targetText, isNull);
-      expect(node.kindText, pendingKindText);
-      expect(node.name, pending.name);
-    }
-  });
-
   test('test_find_last_workflow_use_property_latest_run_start', () {
     for (final WorkflowId workflowId in <WorkflowId>[
       GalleryWorkflowIds.release,
@@ -129,9 +85,8 @@ void main() {
 
       switch (state) {
         case SignatureState.signed:
-          expect(route, isA<WorkflowDetailRoute>());
         case SignatureState.notSignedYet:
-          expect(route, isA<WorkflowBuilderRoute>());
+          expect(route, isA<WorkflowDetailRoute>());
         case SignatureState.changedNotSigned:
           expect(route, isA<WorkflowChangeRoute>());
       }

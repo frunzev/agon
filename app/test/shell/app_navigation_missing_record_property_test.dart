@@ -1,11 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
+import '../support/route_stacks.dart';
 import 'app_navigation_form_stacks.dart';
 
 List<AppRoute> _expectClosedStack(List<AppRoute> stack, AppRoute missing) {
@@ -48,7 +48,7 @@ Iterable<_MissingPageCase> _generateMissingPageCases(Random random) sync* {
   for (int i = 0; i < propertyIterations; i += 1) {
     final List<AppRoute> stack = _randomStackWithRecordRoot(random);
     final AppNavigation navigation = openFormStack(randomFormStack(random));
-    navigation.restoreRoutes(stack);
+    openRouteStack(navigation, stack);
     final AppRoute missing = _pickMissingPage(random, stack);
 
     yield (stack: stack, navigation: navigation, missing: missing);

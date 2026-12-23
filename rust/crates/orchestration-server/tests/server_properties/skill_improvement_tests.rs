@@ -8,8 +8,8 @@ use proptest::prelude::*;
 
 use crate::library_fixtures::{CHANGED_DETAILS, skill_path};
 use crate::skill_improvement_fixtures::{
-    PROPOSAL_SUMMARY, PROPOSED_INSTRUCTIONS, decide, list_approvals, propose,
-    start_with_skill, stored_skill, undo_path,
+    ImprovableSkill, PROPOSAL_SUMMARY, PROPOSED_INSTRUCTIONS, decide,
+    list_approvals, propose, start_with_skill, stored_skill, undo_path,
 };
 use crate::test_client::{TestServer, block_on};
 
@@ -19,6 +19,17 @@ fn improvement() -> impl Strategy<Value = SkillImprovement> {
         Just(SkillImprovement::AskMe),
         Just(SkillImprovement::Auto),
     ]
+}
+
+async fn decide_on_proposal(
+    test: &TestServer,
+    decision: ApprovalDecision,
+) -> (ImprovableSkill, StatusCode) {
+    let improvable = start_with_skill(test, SkillImprovement::AskMe).await;
+    propose(test, &improvable.claimed.holder, &improvable).await;
+    let approval = list_approvals(test, &improvable).await.remove(0);
+    let status = decide(test, &improvable, &approval, decision).await;
+    (improvable, status)
 }
 
 #[test]
@@ -65,14 +76,8 @@ fn ask_me_raises_an_approval_and_keeps_the_skill_until_it_is_decided() {
 fn approving_an_improvement_saves_it_as_the_new_version() {
     let test = TestServer::start();
     block_on(async {
-        let improvable =
-            start_with_skill(&test, SkillImprovement::AskMe).await;
-        propose(&test, &improvable.claimed.holder, &improvable).await;
-        let approval = list_approvals(&test, &improvable).await.remove(0);
-
-        let status =
-            decide(&test, &improvable, &approval, ApprovalDecision::Approved)
-                .await;
+        let (improvable, status) =
+            decide_on_proposal(&test, ApprovalDecision::Approved).await;
 
         assert_eq!(status, StatusCode::OK);
         let stored = stored_skill(&test, &improvable).await;
@@ -92,14 +97,8 @@ fn approving_an_improvement_saves_it_as_the_new_version() {
 fn denying_an_improvement_keeps_the_skill() {
     let test = TestServer::start();
     block_on(async {
-        let improvable =
-            start_with_skill(&test, SkillImprovement::AskMe).await;
-        propose(&test, &improvable.claimed.holder, &improvable).await;
-        let approval = list_approvals(&test, &improvable).await.remove(0);
-
-        let status =
-            decide(&test, &improvable, &approval, ApprovalDecision::Denied)
-                .await;
+        let (improvable, status) =
+            decide_on_proposal(&test, ApprovalDecision::Denied).await;
 
         assert_eq!(status, StatusCode::OK);
         assert_eq!(stored_skill(&test, &improvable).await, improvable.skill);

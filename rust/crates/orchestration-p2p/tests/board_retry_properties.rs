@@ -121,38 +121,6 @@ fn failures_past_the_limit() -> impl Strategy<Value = Vec<PeerError>> {
     )
 }
 
-#[test]
-fn an_unreachable_board_is_transient_and_a_bad_record_is_not() {
-    let timed_out = PeerError::RecordBoardUnreachable("timed out".to_owned());
-    let rate_limited = PeerError::RecordRefused(TOO_MANY_REQUESTS);
-    let unavailable = PeerError::RecordRefused(503);
-    let not_found = PeerError::RecordRefused(404);
-    let oversized = PeerError::RecordNotBuilt("too long".to_owned());
-    let forged = PeerError::UnreadableRecord("bad signature".to_owned());
-
-    assert!(is_transient_board_problem(&timed_out));
-    assert!(is_transient_board_problem(&rate_limited));
-    assert!(is_transient_board_problem(&unavailable));
-    assert!(!is_transient_board_problem(&not_found));
-    assert!(!is_transient_board_problem(&oversized));
-    assert!(!is_transient_board_problem(&forged));
-}
-
-#[test]
-fn a_board_that_fails_once_answers_on_the_second_attempt() {
-    let hiccup = PeerError::RecordBoardUnreachable("reset".to_owned());
-    let fields = vec!["direct=1.2.3.4:5".to_owned()];
-    let board = FlakyBoard::failing_first_with(vec![hiccup], fields.clone());
-
-    let Ok(record) = retry_against(board) else {
-        panic!("a paused runtime is built");
-    };
-
-    assert_eq!(record.outcome, Ok(fields));
-    assert_eq!(record.attempts, 2);
-    assert_eq!(record.waited, BOARD_RETRY_PAUSES[0]);
-}
-
 proptest! {
     #[test]
     fn test_is_transient_board_problem_property_only_429_and_5xx_retry(

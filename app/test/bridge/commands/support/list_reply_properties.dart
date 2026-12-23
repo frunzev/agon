@@ -1,9 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/random_inputs.dart';
 import '../../support/command_shape.dart';
@@ -32,25 +31,51 @@ List<Object?> _randomElementJsons(Random random, ReplyRow row) {
   return elementJsons;
 }
 
+typedef _ElementRepliesCheck = void Function(
+  Random random,
+  NodeCommand<Object?> command,
+  List<Object?> replyJson,
+);
+
+void _checkEachElementsReply({
+  required int seed,
+  required CommandShape shape,
+  required ReplyRow row,
+  required _ElementRepliesCheck check,
+}) {
+  final Random random = seededRandom(seed);
+
+  for (int i = 0; i < propertyIterations; i += 1) {
+    final NodeCommand<Object?> command = shape.buildCommand(random);
+    final List<Object?> replyJson = _randomElementJsons(random, row);
+    check(random, command, replyJson);
+  }
+}
+
 void _testListReplyProperties(ReplyRow row, int seed) {
   final String testPrefix = 'test_${row.typeName}_decode_reply_property';
   final CommandShape shape = findCommandShape(row.commandName);
 
   test('${testPrefix}_keeps_every_element_in_order', () {
-    final Random random = seededRandom(seed);
+    _checkEachElementsReply(
+      seed: seed,
+      shape: shape,
+      row: row,
+      check:
+          (
+            Random random,
+            NodeCommand<Object?> command,
+            List<Object?> replyJson,
+          ) {
+            final Object? reencoded = reencodeReply(
+              shape: shape,
+              command: command,
+              replyJson: rereadThroughWire(replyJson),
+            );
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final NodeCommand<Object?> command = shape.buildCommand(random);
-      final List<Object?> replyJson = _randomElementJsons(random, row);
-
-      final Object? reencoded = reencodeReply(
-        shape: shape,
-        command: command,
-        replyJson: rereadThroughWire(replyJson),
-      );
-
-      expect(reencoded, equals(replyJson));
-    }
+            expect(reencoded, equals(replyJson));
+          },
+    );
   });
 
   test('${testPrefix}_rejects_one_broken_element', () {
@@ -100,20 +125,27 @@ void _testListReplyProperties(ReplyRow row, int seed) {
   });
 
   test('${testPrefix}_cannot_be_changed', () {
-    final Random random = seededRandom(seed + 3);
+    _checkEachElementsReply(
+      seed: seed + 3,
+      shape: shape,
+      row: row,
+      check:
+          (
+            Random random,
+            NodeCommand<Object?> command,
+            List<Object?> replyJson,
+          ) {
+            final Object? decodedReply = command.decodeReply(replyJson);
+            final List<Object?> decodedElements =
+                decodedReply! as List<Object?>;
+            final Object? extraReply = command.decodeReply(<Object?>[
+              row.buildObjectJson(random),
+            ]);
+            final List<Object?> extraElements = extraReply! as List<Object?>;
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final NodeCommand<Object?> command = shape.buildCommand(random);
-      final List<Object?> replyJson = _randomElementJsons(random, row);
-      final Object? decodedReply = command.decodeReply(replyJson);
-      final List<Object?> decodedElements = decodedReply! as List<Object?>;
-      final Object? extraReply = command.decodeReply(<Object?>[
-        row.buildObjectJson(random),
-      ]);
-      final List<Object?> extraElements = extraReply! as List<Object?>;
-
-      expectListRefusesChanges(decodedElements, extraElements.single);
-      expect(decodedElements, hasLength(replyJson.length));
-    }
+            expectListRefusesChanges(decodedElements, extraElements.single);
+            expect(decodedElements, hasLength(replyJson.length));
+          },
+    );
   });
 }

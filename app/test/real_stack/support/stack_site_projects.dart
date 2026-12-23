@@ -1,7 +1,6 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
+import 'package:flutter_test/flutter_test.dart';
 
 import 'real_stack.dart';
 import 'stack_catalog.dart';

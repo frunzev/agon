@@ -14,12 +14,16 @@ mod claude_lines;
 mod claude_tool_results;
 #[path = "../container_cases/mod.rs"]
 mod container_cases;
+#[path = "../git_branch_check/mod.rs"]
+mod git_branch_check;
 #[path = "../git_support/mod.rs"]
 mod git_support;
 #[path = "../hub_files_and_terminal_properties/mod.rs"]
 mod hub_files_and_terminal_properties;
 #[path = "../json_texts/mod.rs"]
 mod json_texts;
+#[path = "../parallel_creation/mod.rs"]
+mod parallel_creation;
 #[path = "../process_and_cover_properties/mod.rs"]
 mod process_and_cover_properties;
 #[path = "../protection_and_paths_properties/mod.rs"]
@@ -42,5 +46,7 @@ mod tool_detail_properties;
 mod unreadable_file_name_properties;
 #[path = "../worktree_recovery_properties/mod.rs"]
 mod worktree_recovery_properties;
+#[path = "../worktree_requests/mod.rs"]
+mod worktree_requests;
 #[path = "../worktree_support/mod.rs"]
 mod worktree_support;

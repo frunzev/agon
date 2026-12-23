@@ -1,12 +1,11 @@
 import 'dart:io';
 import 'dart:ui';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/icons/app_icon_painter.dart';
 import 'package:agent_orchestration/icons/icon_shape.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'support/random_icon_paths.dart';
 

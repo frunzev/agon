@@ -4,10 +4,10 @@ use serde_json::{Value, json};
 use crate::command_handler_properties::handler_desk::{
     NOT_FOUND_START, read_problem, uuid_text_strategy,
 };
-use crate::support::test_device::{fail, read_text};
+use crate::support::test_device::{TestDevice, fail, read_text};
 use crate::work_command_properties::work_desk::{
-    DETAILS_PATTERN, check_on_workspace, list_task_runs, open_work_place,
-    run_on_run, start_one_run,
+    CheckOutcome, DETAILS_PATTERN, check_on_workspace, list_task_runs,
+    open_work_place, run_on_run, start_one_run,
 };
 
 const MOST_TASKS: usize = 3;
@@ -19,6 +19,19 @@ const FINISHED_STATUSES: [&str; 3] = ["done", "failed", "cancelled"];
 
 fn read_status(run: &Value) -> Result<String, String> {
     read_text(run, "/status")
+}
+
+fn check_started_runs<Check>(check: Check)
+where
+    Check: Fn(&TestDevice, &str, &str) -> CheckOutcome,
+{
+    check_on_workspace(&DETAILS_PATTERN, |prepared, details| {
+        let device = &prepared.device;
+        let place = open_work_place(device).map_err(fail)?;
+        let (task_id, run_id) =
+            start_one_run(device, &place, &details).map_err(fail)?;
+        check(device, &task_id, &run_id)
+    });
 }
 
 #[test]
@@ -49,18 +62,13 @@ fn test_handle_run_command_property_list_runs_holds_only_its_task() {
 
 #[test]
 fn test_handle_run_command_property_retry_reopens_the_same_run() {
-    check_on_workspace(&DETAILS_PATTERN, |prepared, details| {
-        let device = &prepared.device;
-        let place = open_work_place(device).map_err(fail)?;
-        let (task_id, run_id) =
-            start_one_run(device, &place, &details).map_err(fail)?;
-
-        let cancelled = run_on_run(device, "cancel_run", &run_id);
-        let retried = run_on_run(device, "retry_run", &run_id);
+    check_started_runs(|device, task_id, run_id| {
+        let cancelled = run_on_run(device, "cancel_run", run_id);
+        let retried = run_on_run(device, "retry_run", run_id);
 
         prop_assert_eq!(cancelled, Ok(Value::Null));
         prop_assert_eq!(retried, Ok(Value::Null));
-        let runs = list_task_runs(device, &task_id).map_err(fail)?;
+        let runs = list_task_runs(device, task_id).map_err(fail)?;
         prop_assert_eq!(runs.len(), 1);
         prop_assert_eq!(&runs[0]["id"], &json!(run_id));
         prop_assert_eq!(&runs[0]["number"], &json!(1));
@@ -72,17 +80,12 @@ fn test_handle_run_command_property_retry_reopens_the_same_run() {
 
 #[test]
 fn test_handle_run_command_property_refusals_carry_the_server_reason() {
-    check_on_workspace(&DETAILS_PATTERN, |prepared, details| {
-        let device = &prepared.device;
-        let place = open_work_place(device).map_err(fail)?;
-        let (task_id, run_id) =
-            start_one_run(device, &place, &details).map_err(fail)?;
-
+    check_started_runs(|device, task_id, run_id| {
         let early_retry =
-            read_problem(run_on_run(device, "retry_run", &run_id));
-        run_on_run(device, "cancel_run", &run_id).map_err(fail)?;
+            read_problem(run_on_run(device, "retry_run", run_id));
+        run_on_run(device, "cancel_run", run_id).map_err(fail)?;
         let late_cancel =
-            read_problem(run_on_run(device, "cancel_run", &run_id));
+            read_problem(run_on_run(device, "cancel_run", run_id));
 
         prop_assert!(early_retry.contains(RETRY_REFUSAL), "{}", early_retry);
         prop_assert!(early_retry.contains("409"), "{}", early_retry);
@@ -91,7 +94,7 @@ fn test_handle_run_command_property_refusals_carry_the_server_reason() {
             "{}",
             late_cancel
         );
-        let runs = list_task_runs(device, &task_id).map_err(fail)?;
+        let runs = list_task_runs(device, task_id).map_err(fail)?;
         prop_assert_eq!(read_status(&runs[0]).map_err(fail)?, "cancelled");
         Ok(())
     });
@@ -99,13 +102,8 @@ fn test_handle_run_command_property_refusals_carry_the_server_reason() {
 
 #[test]
 fn test_handle_run_command_property_show_run_progress_matches_the_run() {
-    check_on_workspace(&DETAILS_PATTERN, |prepared, details| {
-        let device = &prepared.device;
-        let place = open_work_place(device).map_err(fail)?;
-        let (_, run_id) =
-            start_one_run(device, &place, &details).map_err(fail)?;
-
-        let view = run_on_run(device, "show_run", &run_id).map_err(fail)?;
+    check_started_runs(|device, _task_id, run_id| {
+        let view = run_on_run(device, "show_run", run_id).map_err(fail)?;
 
         let run = &view["run"];
         let progress = &view["progress"];

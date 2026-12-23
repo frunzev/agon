@@ -11,6 +11,7 @@ use orchestration_core::rule_titles::RuleTitleProblem;
 use orchestration_core::run_lifecycle::RunProblem;
 use orchestration_core::schedule_rules::ScheduleProblem;
 use orchestration_core::workflow_graph::WorkflowProblem;
+use orchestration_security::error::SecurityError;
 use thiserror::Error;
 
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
@@ -31,6 +32,8 @@ pub enum ServerError {
     DamagedSavedData(String),
     #[error("{0}")]
     Internal(&'static str),
+    #[error(transparent)]
+    Security(#[from] SecurityError),
     #[error("this app server is a backup")]
     NotActive,
     #[error("the answer names none of the choices: {}", .0.join(", "))]
@@ -49,7 +52,8 @@ impl ServerError {
             Self::UnmatchedAnswer(_) => StatusCode::BAD_REQUEST,
             Self::Storage(_)
             | Self::DamagedSavedData(_)
-            | Self::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            | Self::Internal(_)
+            | Self::Security(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
 }

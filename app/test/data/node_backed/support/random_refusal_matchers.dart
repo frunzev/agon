@@ -1,6 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/random_app_server_refusals.dart';
 

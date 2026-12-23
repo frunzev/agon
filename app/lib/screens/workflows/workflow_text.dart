@@ -19,7 +19,6 @@ import 'package:agent_orchestration/widgets/status_label.dart';
 const String _allWorkspacesLabel = 'All workspaces';
 const String _noWorkspaceLabel = 'No workspace';
 const String _listSeparator = ', ';
-const String _partSeparator = ' · ';
 const String _notSetUpLabel = 'Not set up';
 
 String describeAvailability(
@@ -122,29 +121,6 @@ String describeLastUse(DateTime? lastUsedAt, DateTime now) {
     return 'Never';
   }
   return describeTimeSince(lastUsedAt, now);
-}
-
-String describeBuilderSummary({
-  required Workflow workflow,
-  required SignatureState state,
-  required List<Workspace> workspaces,
-}) {
-  final String agents = describeCount(
-    workflow.agents.length,
-    singular: 'agent',
-    plural: 'agents',
-  );
-  final String availability = describeAvailability(
-    workflow.availability,
-    workspaces,
-  );
-  final String signature = describeSignatureState(state).toLowerCase();
-
-  return <String>[
-    agents,
-    lowercaseFirstLetter(availability),
-    signature,
-  ].join(_partSeparator);
 }
 
 String describeSignedSummary({

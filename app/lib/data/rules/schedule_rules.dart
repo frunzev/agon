@@ -2,8 +2,6 @@ import 'package:agent_orchestration/data/models/schedule.dart';
 
 const int _nightEndsBeforeHour = 6;
 const int _clockFieldWidth = 2;
-final RegExp _scheduleTimePattern = RegExp(r'^(\d{2}):(\d{2})$');
-
 DateTime findNextRunAfter(Schedule schedule, DateTime moment) {
   switch (schedule) {
     case HourlySchedule(:final int minute):
@@ -98,19 +96,4 @@ String formatScheduleTime(ScheduleTime time) {
   final String minute = time.minute.toString().padLeft(_clockFieldWidth, '0');
 
   return '$hour:$minute';
-}
-
-ScheduleTime? parseScheduleTime(String text) {
-  final RegExpMatch? match = _scheduleTimePattern.firstMatch(text.trim());
-  if (match == null) {
-    return null;
-  }
-
-  final int hour = int.parse(match.group(1)!);
-  final int minute = int.parse(match.group(2)!);
-  if (hour >= Duration.hoursPerDay || minute >= Duration.minutesPerHour) {
-    return null;
-  }
-
-  return ScheduleTime(hour: hour, minute: minute);
 }

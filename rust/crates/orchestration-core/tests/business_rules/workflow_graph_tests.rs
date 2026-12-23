@@ -9,7 +9,7 @@ use proptest::prelude::*;
 
 use crate::workflow_strategies::{
     acyclic_workflow, agent_identifier, arbitrary_workflow,
-    workflow_from_parts, workflow_with_cycle,
+    workflow_with_cycle,
 };
 
 const FUZZ_TARGET_IDENTIFIERS: u128 = 8;
@@ -58,11 +58,15 @@ fn with_connection(
     }
 }
 
-#[test]
-fn test_validate_workflow_rejects_a_workflow_without_agents() {
-    let workflow = workflow_from_parts(Vec::new(), Vec::new());
-
-    assert_eq!(validate_workflow(&workflow), Err(WorkflowProblem::NoAgents));
+fn workflow_with_chosen_agent()
+-> impl Strategy<Value = (Workflow, WorkflowAgentId)> {
+    (acyclic_workflow(), any::<prop::sample::Index>()).prop_map(
+        |(workflow, chosen)| {
+            let chosen_index = chosen.index(workflow.agents.len());
+            let agent_id = workflow.agents[chosen_index].id;
+            (workflow, agent_id)
+        },
+    )
 }
 
 proptest! {
@@ -84,10 +88,8 @@ proptest! {
 
     #[test]
     fn test_validate_workflow_property_rejects_self_connections(
-        workflow in acyclic_workflow(),
-        chosen in any::<prop::sample::Index>(),
+        (workflow, agent_id) in workflow_with_chosen_agent(),
     ) {
-        let agent_id = workflow.agents[chosen.index(workflow.agents.len())].id;
         let looped = with_connection(
             &workflow,
             AgentConnection::plain(agent_id, agent_id),
@@ -101,10 +103,8 @@ proptest! {
 
     #[test]
     fn test_validate_workflow_property_rejects_unknown_connection_ends(
-        workflow in acyclic_workflow(),
-        chosen in any::<prop::sample::Index>(),
+        (workflow, known_id) in workflow_with_chosen_agent(),
     ) {
-        let known_id = workflow.agents[chosen.index(workflow.agents.len())].id;
         let unknown_id = agent_identifier(u128::MAX);
         let dangling = with_connection(
             &workflow,
@@ -217,12 +217,8 @@ proptest! {
 
     #[test]
     fn test_upstream_agents_property_returns_exactly_the_connected_agents(
-        workflow in acyclic_workflow(),
-        chosen in any::<prop::sample::Index>(),
+        (workflow, target_id) in workflow_with_chosen_agent(),
     ) {
-        let target_index = chosen.index(workflow.agents.len());
-        let target_id = workflow.agents[target_index].id;
-
         let upstream = upstream_agents(&workflow, target_id);
 
         for agent in &workflow.agents {
@@ -237,11 +233,8 @@ proptest! {
 
     #[test]
     fn test_upstream_agents_property_lists_agents_in_run_order(
-        workflow in acyclic_workflow(),
-        chosen in any::<prop::sample::Index>(),
+        (workflow, target_id) in workflow_with_chosen_agent(),
     ) {
-        let target_index = chosen.index(workflow.agents.len());
-        let target_id = workflow.agents[target_index].id;
         let ordered = agents_in_order(&workflow);
 
         let upstream = upstream_agents(&workflow, target_id);

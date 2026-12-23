@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/models/workflow_draft.dart';
 
 import '../../../support/random_inputs.dart';
 import 'workflow_contract_rigs.dart';
@@ -10,7 +9,6 @@ import 'workflow_contract_rigs.dart';
 const String _missingPrefix = 'flow-missing-';
 const String _createdKeyPrefix = 'created-';
 const int _largestMissingNumber = 1 << 30;
-const List<String> _blankTexts = <String>['', '  ', '\n\t'];
 
 enum WorkflowContractAction {
   createWorkflow,
@@ -18,10 +16,6 @@ enum WorkflowContractAction {
   signWorkflow,
   discardChange,
   deleteWorkflow,
-  draftWorkflow,
-  stopDrafting,
-  changeWorkflow,
-  fillAgentSettings,
 }
 
 String missingWorkflowKey(Random random) {
@@ -52,10 +46,7 @@ String pickWorkflowKeyFor(
   if (action != WorkflowContractAction.createWorkflow) {
     return pickWorkflowKey(random, world);
   }
-  final List<String> sources = <String>[
-    for (final String key in listWorkflowKeys(world))
-      if (!key.startsWith(draftedKeyPrefix)) key,
-  ];
+  final List<String> sources = listWorkflowKeys(world);
   if (sources.isEmpty) {
     return missingWorkflowKey(random);
   }
@@ -132,37 +123,9 @@ Future<Workflow> _create(
   return created;
 }
 
-Future<Workflow> _draft(
-  ContractWorkflowImplementation implementation,
-  WorkflowDraft draft,
-  String key,
-) async {
-  final WorkflowDraftProgress finished = await implementation.repository
-      .draftWorkflow(draft)
-      .last;
-  implementation.idsByKey[key] = finished.workflow.id.value;
-  return finished.workflow;
-}
-
-Future<Workflow> _fill(
-  ContractWorkflowImplementation implementation,
-  String key,
-  int agentChoice,
-) {
-  final Workflow? listed = findListedWorkflow(implementation, key);
-  final List<WorkflowAgent> agents = listed?.agents ?? <WorkflowAgent>[];
-  final WorkflowAgentId agentId = agentChoice < agents.length
-      ? agents[agentChoice].id
-      : WorkflowAgentId('$key-missing-agent');
-  return implementation.repository.fillAgentSettings(
-    implementation.resolveKey(key),
-    agentId,
-  );
-}
-
-String _nextKey(WorkflowContractWorld world, String prefix) {
+String _nextKey(WorkflowContractWorld world) {
   final int count = world.implementations.first.idsByKey.length;
-  return '$prefix$count';
+  return '$_createdKeyPrefix$count';
 }
 
 String randomWorkflowName(Random random) {
@@ -172,22 +135,12 @@ String randomWorkflowName(Random random) {
   return 'flow-${random.nextInt(_largestMissingNumber)}';
 }
 
-String randomWorkflowText(Random random) {
-  if (random.nextInt(4) == 0) {
-    return pickOne(random, _blankTexts);
-  }
-  return 'please ${randomWordPhrase(random)}';
-}
-
 Future<Object?> _perform(
   ContractWorkflowImplementation implementation, {
   required WorkflowContractAction action,
   required String key,
-  required String text,
   required String name,
   required String newKey,
-  required AgentKind agent,
-  required int agentChoice,
 }) {
   final WorkflowId workflowId = implementation.resolveKey(key);
   return switch (action) {
@@ -207,20 +160,6 @@ Future<Object?> _perform(
       implementation.repository.discardChange(workflowId),
     WorkflowContractAction.deleteWorkflow =>
       implementation.repository.deleteWorkflow(workflowId),
-    WorkflowContractAction.draftWorkflow => _draft(
-      implementation,
-      WorkflowDraft(description: text),
-      newKey,
-    ),
-    WorkflowContractAction.stopDrafting =>
-      implementation.repository.stopDrafting(WorkflowDraft(description: text)),
-    WorkflowContractAction.changeWorkflow =>
-      implementation.repository.changeWorkflow(workflowId, text, agent),
-    WorkflowContractAction.fillAgentSettings => _fill(
-      implementation,
-      key,
-      agentChoice,
-    ),
   };
 }
 
@@ -230,25 +169,16 @@ Future<List<WorkflowOutcome>> performWorkflowAction(
   required WorkflowContractAction action,
   required String key,
 }) {
-  final String text = randomWorkflowText(random);
   final String name = randomWorkflowName(random);
-  final String prefix = action == WorkflowContractAction.draftWorkflow
-      ? draftedKeyPrefix
-      : _createdKeyPrefix;
-  final String newKey = _nextKey(world, prefix);
-  final AgentKind agent = pickOne(random, AgentKind.values);
-  final int agentChoice = random.nextInt(3);
+  final String newKey = _nextKey(world);
   return runOnEveryWorkflowRepository(
     world,
     (ContractWorkflowImplementation implementation) => _perform(
       implementation,
       action: action,
       key: key,
-      text: text,
       name: name,
       newKey: newKey,
-      agent: agent,
-      agentChoice: agentChoice,
     ),
   );
 }

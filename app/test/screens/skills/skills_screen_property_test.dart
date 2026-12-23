@@ -1,16 +1,16 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
+import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
 import 'package:agent_orchestration/screens/skills/skills_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
@@ -27,8 +27,8 @@ const String _skillsNote =
     'skills run only when a task, job or workflow agent picks them.';
 const String _emptyTitle = 'No skills yet';
 const String _emptyMessage =
-    'Write the steps an agent should follow for one kind of work, like '
-    'releasing the iOS app.';
+    'Tell Agon the steps an agent should follow for one kind of work, '
+    'like releasing the iOS app.';
 const List<String> _columnTitles = <String>[
   'Skill',
   'Applies to',
@@ -212,7 +212,7 @@ void main() {
       expect(find.text(_skillsNote), whenListed);
       expect(find.text(_emptyTitle), whenEmpty);
       expect(find.text(_emptyMessage), whenEmpty);
-      expect(find.text('New skill'), findsOneWidget);
+      expect(find.byType(AskAgonButton), whenEmpty);
     }
   });
 

@@ -6,6 +6,7 @@ use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{AccountView, CreateAccountRequest};
 use orchestration_api::updates::ChangeTopic;
 use orchestration_core::approval::ApprovalPolicy;
+use orchestration_core::device::Device;
 use orchestration_core::identifiers::DeviceId;
 use orchestration_core::naming::validate_name;
 use orchestration_core::protected_files::ProtectedFiles;
@@ -17,7 +18,7 @@ use crate::change::Change;
 use crate::device_registration::register_device;
 use crate::error::ServerError;
 use crate::extractors::parse_json_body;
-use crate::memberships::grant_workspace;
+use crate::memberships::store_workspace_key;
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
 
@@ -85,7 +86,10 @@ fn open_account(
         ));
     }
     validate_name(&request.workspace_name)?;
-    let device = register_device(&request.device, None, now)?;
+    let device = Device {
+        workspaces: vec![request.workspace_id],
+        ..register_device(&request.device, None, now)?
+    };
     let workspace = Workspace {
         id: request.workspace_id,
         name: request.workspace_name.clone(),
@@ -97,12 +101,12 @@ fn open_account(
     let device_id = device.id.clone();
     state.devices.insert(device_id.clone(), device);
     state.workspaces.insert(workspace.id, workspace);
-    grant_workspace(
+    store_workspace_key(
         state,
         &device_id,
         request.workspace_id,
         request.sealed_workspace_key.clone(),
-    )?;
+    );
 
     let account_view = build_account_view(state, &device_id)?;
     let event_text = format!(

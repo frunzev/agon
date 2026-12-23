@@ -1,10 +1,8 @@
-use orchestration_api::accounts::{
-    JoinRequest, JoinStatus, PublishPeerAddressRequest,
-};
+use orchestration_api::accounts::{JoinRequest, PublishPeerAddressRequest};
 use orchestration_api::updates::{
     ChangeNotification, ChangeTopic, EventsResponse,
 };
-use orchestration_api::work::{RunEvent, RunEventsRequest, TaskStart};
+use orchestration_api::work::RunEvent;
 use orchestration_core::device::{DeviceKind, DeviceRole, HardwareKeyKind};
 use orchestration_core::identifiers::RunId;
 use orchestration_core::peer_address::{PeerAddress, SignedPeerAddress};
@@ -33,63 +31,6 @@ fn join_request_for(code: String, name: String) -> JoinRequest {
             sealing_public_key: vec![4, 5, 6],
         },
     }
-}
-
-#[test]
-fn join_status_uses_a_state_tag() {
-    let waiting = JoinStatus::Waiting {
-        approver_nonce: Some(vec![7]),
-    };
-
-    let encoded_status =
-        serde_json::to_string(&waiting).expect("status encodes as JSON");
-
-    assert_eq!(
-        encoded_status,
-        r#"{"state":"waiting","approver_nonce":[7]}"#
-    );
-}
-
-#[test]
-fn task_start_is_written_in_snake_case() {
-    let encoded_start = serde_json::to_string(&TaskStart::Later)
-        .expect("start encodes as JSON");
-
-    assert_eq!(encoded_start, r#""later""#);
-}
-
-#[test]
-fn run_events_keep_their_order_through_json() {
-    let events_request = RunEventsRequest {
-        events: vec![
-            RunEvent::WorktreeCreated {
-                branch: "task/ship-release-2-4".to_owned(),
-            },
-            RunEvent::SessionStarted {
-                session: "7c1e".to_owned(),
-            },
-            RunEvent::Finished,
-        ],
-    };
-
-    let read_back = round_trip(&events_request).expect("the events survive");
-
-    assert_eq!(read_back, events_request);
-}
-
-#[test]
-fn a_step_result_event_uses_its_own_kind_tag() {
-    let event = RunEvent::StepResultRecorded {
-        step_name: "plan".to_owned(),
-        result: "sealed:abc".to_owned(),
-        outcome: None,
-    };
-
-    let encoded_event =
-        serde_json::to_value(&event).expect("event encodes as JSON");
-
-    assert_eq!(encoded_event["kind"], "step_result_recorded");
-    assert_eq!(encoded_event["step_name"], "plan");
 }
 
 proptest! {

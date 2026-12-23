@@ -1,3 +1,4 @@
+mod agent_ending_execution_tests;
 mod agents_file_tests;
 mod approval_execution_tests;
 mod approval_level_execution_tests;
@@ -6,7 +7,9 @@ mod approval_strategies;
 mod assignment_prompt_tests;
 mod assignments;
 mod change_commit_execution_tests;
+mod claude_runs;
 mod configuration_tests;
+mod container_execution_tests;
 mod earlier_rounds_prompt_tests;
 mod event_queries;
 mod executor_support;
@@ -37,9 +40,15 @@ mod rule_removal_tests;
 mod run_execution_tests;
 mod run_mixes;
 mod run_preparation_tests;
+mod runner_loop_failure_tests;
+#[cfg(target_os = "macos")]
+mod runner_loop_power_tests;
+mod runner_loop_runs;
 mod runner_loop_tests;
 mod runner_tests;
 mod sandbox_choice_tests;
+mod server_refusal_execution_tests;
+mod server_refusals;
 mod shared_worktree_execution_tests;
 mod skill_improvement_execution_tests;
 mod skill_selection_tests;
@@ -50,6 +59,7 @@ mod step_plan_tests;
 mod step_prompt_tests;
 mod support;
 mod uncommitted_changes_tests;
+mod unfinished_work_execution_tests;
 mod unfinished_work_tests;
 mod user_message_watch_tests;
 mod workflow_execution_tests;
@@ -60,5 +70,8 @@ mod worktree_failure_tests;
 mod worktree_isolation_tests;
 mod worktree_request_tests;
 
+#[cfg(target_os = "macos")]
+#[path = "../../../orchestration-hub/tests/restricted_rerun/mod.rs"]
+mod restricted_rerun;
 #[path = "../speech_relay_properties/mod.rs"]
 mod speech_relay_properties;

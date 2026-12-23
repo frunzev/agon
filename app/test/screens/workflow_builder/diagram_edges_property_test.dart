@@ -1,13 +1,12 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
+import '../../support/changed_workflows.dart';
 import '../../support/random_inputs.dart';
 import 'support/edge_distance_model.dart';
 import 'support/random_canvas_points.dart';
@@ -17,7 +16,6 @@ import 'support/routed_diagram_edges.dart';
 const double _hugeReach = 1000000000;
 const double _onPathTolerance = 1e-6;
 const double _controlBoxTolerance = 1;
-const int _largestRoundLimit = 1 << 31;
 
 EdgeCurve _randomCurve(Random random) {
   return EdgeCurve(
@@ -44,15 +42,6 @@ double _measureCurveMagnitude(EdgeCurve curve) {
       curve.controlStart.distance +
       curve.controlEnd.distance +
       curve.end.distance;
-}
-
-AgentConnection _randomConnection(Random random) {
-  return AgentConnection(
-    from: WorkflowAgentId(randomText(random)),
-    to: WorkflowAgentId(randomText(random)),
-    condition: random.nextBool() ? null : randomHostileText(random),
-    roundLimit: random.nextBool() ? null : random.nextInt(_largestRoundLimit),
-  );
 }
 
 void main() {
@@ -159,7 +148,10 @@ void main() {
         agents: <WorkflowAgent>[
           for (final WorkflowAgent agent in workflow.agents)
             agent.copyWith(
-              position: moveCanvasPosition(agent.position, shift),
+              position: CanvasPosition(
+                horizontal: agent.position.horizontal + shift.dx,
+                vertical: agent.position.vertical + shift.dy,
+              ),
             ),
         ],
         connections: workflow.connections,
@@ -182,40 +174,19 @@ void main() {
     final Random random = seededRandom(118407);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final AgentConnection connection = _randomConnection(random);
       final EdgeCurve route = _randomCurve(random);
       final String? label = randomOptionalHostileText(random);
       final EdgeLine line = pickOne(random, EdgeLine.values);
-      final EdgeLook look = pickOne(random, EdgeLook.values);
 
       final DiagramEdge edge = DiagramEdge(
-        connection: connection,
         route: route,
         label: label,
         line: line,
-        look: look,
       );
 
-      expect(edge.connection, same(connection));
       expect(edge.route, same(route));
       expect(edge.label, label);
       expect(edge.line, line);
-      expect(edge.look, look);
-    }
-  });
-
-  test('test_diagram_edge_new_property_described_edges_keep_connection', () {
-    final Random random = seededRandom(118408);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomDiagramWorkflow(random);
-      final List<DiagramEdge> edges = describeSavedEdges(workflow);
-
-      expect(edges.length, workflow.connections.length);
-      for (int index = 0; index < edges.length; index += 1) {
-        expect(edges[index].connection, same(workflow.connections[index]));
-        expect(edges[index].look, EdgeLook.normal);
-      }
     }
   });
 
@@ -225,11 +196,9 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final String label = randomHostileText(random);
       final DiagramEdge edge = DiagramEdge(
-        connection: _randomConnection(random),
         route: _randomCurve(random),
         label: label,
         line: EdgeLine.solid,
-        look: EdgeLook.selected,
       );
 
       expect(edge.label!.codeUnits, label.codeUnits);

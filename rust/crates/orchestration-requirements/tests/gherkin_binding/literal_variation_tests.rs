@@ -64,49 +64,6 @@ fn replacements_of(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
     replacements
 }
 
-#[test]
-fn every_occurrence_is_replaced() -> Result<(), EmptyLiteral> {
-    let original = one_step_scenario("office-pc and office-pc", "office-pc");
-    let replacements = replacements_of(&[("office-pc", "lab")]);
-
-    let varied = vary_scenario_literals(&original, &replacements)?;
-
-    assert_eq!(varied, one_step_scenario("lab and lab", "lab"));
-    Ok(())
-}
-
-#[test]
-fn replacements_happen_at_the_same_time() -> Result<(), EmptyLiteral> {
-    let original = one_step_scenario("a then b", "b a");
-    let replacements = replacements_of(&[("a", "b"), ("b", "a")]);
-
-    let varied = vary_scenario_literals(&original, &replacements)?;
-
-    assert_eq!(varied, one_step_scenario("b then a", "a b"));
-    Ok(())
-}
-
-#[test]
-fn the_longest_literal_wins() -> Result<(), EmptyLiteral> {
-    let original = one_step_scenario("office-pc", "office");
-    let replacements = replacements_of(&[("office", "X"), ("office-pc", "Y")]);
-
-    let varied = vary_scenario_literals(&original, &replacements)?;
-
-    assert_eq!(varied, one_step_scenario("Y", "X"));
-    Ok(())
-}
-
-#[test]
-fn an_empty_literal_is_refused() {
-    let original = one_step_scenario("x", "y");
-    let replacements = replacements_of(&[("", "z")]);
-
-    let varied = vary_scenario_literals(&original, &replacements);
-
-    assert_eq!(varied, Err(EmptyLiteral));
-}
-
 proptest! {
     #[test]
     fn test_vary_scenario_literals_property_replaces_every_occurrence(

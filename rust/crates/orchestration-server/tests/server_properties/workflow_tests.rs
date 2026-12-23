@@ -42,6 +42,11 @@ async fn sign_workflow(
     response.json()
 }
 
+async fn save_signed_sample(test: &TestServer, account: &Account) -> Workflow {
+    let created = create_workflow(test, account, sample_workflow()).await;
+    sign_workflow(test, account, &created).await
+}
+
 fn state_of(workflow: &Workflow, signer: &DeviceIdentity) -> SignatureState {
     let signer_key = signer.public_identity().signing_public_key;
     signature_state(
@@ -62,9 +67,7 @@ proptest! {
         let test = TestServer::start();
         let (owner, signed, changed) = block_on(async {
             let account = create_account(&test).await;
-            let created =
-                create_workflow(&test, &account, sample_workflow()).await;
-            let signed = sign_workflow(&test, &account, &created).await;
+            let signed = save_signed_sample(&test, &account).await;
             let mut edited = signed.clone();
             edited.agents[0].name = new_name;
             edited.signature = None;
@@ -112,9 +115,7 @@ fn discard_restores_the_last_signed_version() {
     let test = TestServer::start();
     let (owner, signed, restored) = block_on(async {
         let account = create_account(&test).await;
-        let created =
-            create_workflow(&test, &account, sample_workflow()).await;
-        let signed = sign_workflow(&test, &account, &created).await;
+        let signed = save_signed_sample(&test, &account).await;
         let mut edited = signed.clone();
         edited.agents[1].name = "train".to_owned();
         let request = SaveWorkflowRequest { workflow: edited };

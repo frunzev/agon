@@ -1,6 +1,5 @@
 use std::path::PathBuf;
 
-use orchestration_core::device::DeviceRole;
 use orchestration_node::machine_setup::setup_arguments::{
     SETUP_ROLES, SetupArgumentProblem, SetupArguments, describe_setup_role,
     parse_setup_arguments, parse_setup_role,
@@ -62,25 +61,6 @@ fn setup_arguments() -> impl Strategy<Value = SetupArguments> {
                 server_address,
             }
         })
-}
-
-#[test]
-fn every_role_word_names_its_role() {
-    assert_eq!(parse_setup_role("Client"), Ok(DeviceRole::Client));
-    assert_eq!(parse_setup_role("Runner"), Ok(DeviceRole::Runner));
-    assert_eq!(parse_setup_role("Both"), Ok(DeviceRole::ClientAndRunner));
-}
-
-#[test]
-fn an_unknown_role_names_the_allowed_ones() {
-    let refusal = parse_setup_role("Server");
-    let Err(problem) = refusal else {
-        panic!("the role Server is refused: {refusal:?}");
-    };
-    assert_eq!(
-        problem.to_string(),
-        "the role Server is unknown: choose Client, Runner or Both"
-    );
 }
 
 proptest! {

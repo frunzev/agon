@@ -1,16 +1,11 @@
-use std::io::Write;
-use std::process::{Command, Stdio};
-
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::protection_and_paths_properties::hook_running::{
-    Decision, HOOK_CASES, any_home, any_name, decide_tool, hook_for,
-    read_refusal, to_case_error,
+    Decision, HOOK_CASES, any_home, any_name, decide_tool, feed_hook,
+    hook_for, read_refusal,
 };
 
-const SHELL_PROGRAM: &str = "sh";
-const HOME_VARIABLE: &str = "HOME";
 const GLOB_TOOL: &str = "Glob";
 const GREP_TOOL: &str = "Grep";
 const WORKSPACE_FOLDER: &str = "/workspace";
@@ -41,24 +36,7 @@ fn decide_tool_named_first(
 ) -> Decision {
     let hook_input =
         format!(r#"{{"tool_name":"{tool_name}","tool_input":{tool_input}}}"#);
-    let mut child = Command::new(SHELL_PROGRAM)
-        .arg("-c")
-        .arg(hook)
-        .env(HOME_VARIABLE, home)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .map_err(to_case_error)?;
-    let mut input = child
-        .stdin
-        .take()
-        .ok_or_else(|| to_case_error("the hook takes no input"))?;
-    input
-        .write_all(hook_input.as_bytes())
-        .map_err(to_case_error)?;
-    drop(input);
-
-    let output = child.wait_with_output().map_err(to_case_error)?;
+    let output = feed_hook(hook, home, &hook_input)?;
     read_refusal(&String::from_utf8_lossy(&output.stdout))
 }
 

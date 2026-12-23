@@ -23,6 +23,7 @@ const LINE_PATTERN: &str = "[a-z][a-z ]{0,12}";
 const GARBAGE_HEX_PATTERN: &str = "([0-9a-f]{2}){0,40}";
 const SEALED_TEXT_PREFIX: &str = "sealed-v1:";
 const TASK_DETAILS: &str = "Improve the notes";
+const ASK_ME_IMPROVEMENT: &str = "ask_me";
 
 #[derive(Clone, Debug)]
 pub enum UnreadableText {
@@ -74,26 +75,36 @@ where
     assert!(outcome.is_ok(), "{outcome:?}");
 }
 
-pub fn create_asking_skill(
+pub fn create_improvable_skill(
     claimed: &ClaimedRun,
+    instructions: &str,
+    improvement: &str,
 ) -> Result<(String, String), String> {
     let prepared = &claimed.prepared;
     let mut command =
-        create_skill_command(&prepared.workspace_id, FIRST_INSTRUCTIONS);
+        create_skill_command(&prepared.workspace_id, instructions);
     let name = format!("skill-{}", Uuid::new_v4().simple());
     command["name"] = json!(name);
-    command["improvement"] = json!("ask_me");
+    command["improvement"] = json!(improvement);
     let skill = prepared.device.run(&command)?;
     Ok((read_text(&skill, "/id")?, name))
 }
 
+pub fn create_asking_skill(
+    claimed: &ClaimedRun,
+    instructions: &str,
+) -> Result<(String, String), String> {
+    create_improvable_skill(claimed, instructions, ASK_ME_IMPROVEMENT)
+}
+
 fn improvement_request(
     claimed: &ClaimedRun,
+    summary: &str,
     instructions: &str,
 ) -> ImproveSkillRequest {
     ImproveSkillRequest {
         run_id: claimed.assignment.run.id,
-        summary: SUMMARY.to_owned(),
+        summary: summary.to_owned(),
         instructions: instructions.to_owned(),
     }
 }
@@ -101,10 +112,11 @@ fn improvement_request(
 pub fn propose_readably(
     claimed: &ClaimedRun,
     skill_id: &str,
+    summary: &str,
     instructions: &str,
 ) -> Result<(), String> {
     let skill_uuid = Uuid::parse_str(skill_id).map_err(describe)?;
-    let request = improvement_request(claimed, instructions);
+    let request = improvement_request(claimed, summary, instructions);
     let proposing = claimed
         .runner
         .propose_skill_improvement(SkillId(skill_uuid), &request);
@@ -117,12 +129,22 @@ pub fn post_unreadable_proposal(
     sealed_text: &str,
 ) -> Result<(), String> {
     let skill_uuid = Uuid::parse_str(skill_id).map_err(describe)?;
-    let request = improvement_request(claimed, sealed_text);
+    let request = improvement_request(claimed, SUMMARY, sealed_text);
     let identity = claimed.prepared.device.load_identity()?;
     use_server_at(&claimed.prepared.server.address, async |server| {
         let client = server.signed(&identity);
         client.improve_skill(SkillId(skill_uuid), &request).await
     })
+}
+
+pub fn propose_unreadably(
+    claimed: &ClaimedRun,
+    unreadable: &UnreadableText,
+) -> Result<String, String> {
+    let (skill_id, _) = create_asking_skill(claimed, FIRST_INSTRUCTIONS)?;
+    let sealed = seal_unreadably(unreadable)?;
+    post_unreadable_proposal(claimed, &skill_id, &sealed)?;
+    Ok(skill_id)
 }
 
 pub fn list_approvals(claimed: &ClaimedRun) -> Result<Value, String> {
@@ -140,6 +162,18 @@ pub fn find_views_of_skill(listing: &Value, skill_id: &str) -> Vec<Value> {
         }
     }
     found
+}
+
+pub fn collect_side(changes: &Value, kept_kind: &str) -> Vec<String> {
+    let mut side = Vec::new();
+    for change in changes.as_array().cloned().unwrap_or_default() {
+        for kind in ["unchanged", kept_kind] {
+            if let Some(text) = change[kind].as_str() {
+                side.push(text.to_owned());
+            }
+        }
+    }
+    side
 }
 
 pub fn count_waiting_views(listing: &Value) -> usize {

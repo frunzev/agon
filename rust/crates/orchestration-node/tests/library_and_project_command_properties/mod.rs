@@ -1,8 +1,8 @@
 mod accept_account_properties;
 mod command_name_checks;
 mod command_name_properties;
+mod folder_creation_properties;
 pub(crate) mod folder_desk;
-mod item_draft_properties;
 mod join_status_properties;
 mod joiner_board_limit_properties;
 mod joining_screen_properties;
@@ -21,4 +21,5 @@ mod project_view_properties;
 mod protected_files_properties;
 pub(crate) mod repository_source_desk;
 mod repository_source_properties;
+mod requirement_review_properties;
 mod skill_lookup_properties;

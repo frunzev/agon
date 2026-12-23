@@ -3,13 +3,13 @@ use serde_json::{Value, json};
 
 use crate::command_handler_properties::command_shapes::DEVICE_SHAPES;
 use crate::command_handler_properties::handler_desk::{
-    HANDLER_CASES, NO_ACCOUNT_KIND, NO_ACCOUNT_PROBLEM, NOT_FOUND_START,
-    POST_METHOD, count_requests_to, read_error_kind, read_own_device_id,
-    read_problem, read_reply_problem, shared_fresh_device, shared_workspace,
-    uuid_text_strategy,
+    HANDLER_CASES, NOT_FOUND_START, POST_METHOD, count_requests_to,
+    read_own_device_id, read_problem, shared_workspace, uuid_text_strategy,
 };
-use crate::command_handler_properties::shape_checks::shape_strategy;
-use crate::support::command_builders::prepare_workspace;
+use crate::command_handler_properties::shape_checks::{
+    check_no_account_is_named, shape_strategy,
+};
+use crate::support::command_builders::{PreparedWorkspace, prepare_workspace};
 use crate::support::test_device::fail;
 
 const POLICY_NAMES: [&str; 2] = ["ask_before_risky_actions", "never_ask"];
@@ -24,6 +24,24 @@ const DELETE_METHOD: &str = "DELETE";
 const WORKSPACES_PATH: &str = "/workspaces/";
 const AUDIT_COUNT_POINTER: &str = "/entry_count";
 
+fn policy_choices() -> impl Strategy<Value = Vec<&'static str>> {
+    prop::collection::vec(prop::sample::select(POLICY_NAMES.to_vec()), 1..4)
+}
+
+fn change_policy(
+    prepared: &PreparedWorkspace,
+    policy: &str,
+) -> Result<Value, TestCaseError> {
+    prepared
+        .device
+        .run(&json!({
+            "command": "change_workspace_approval_policy",
+            "workspace_id": prepared.workspace_id,
+            "approval_policy": policy,
+        }))
+        .map_err(fail)
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(HANDLER_CASES))]
 
@@ -31,12 +49,7 @@ proptest! {
     fn test_handle_device_command_property_no_account_names_its_kind(
         shape in shape_strategy(&DEVICE_SHAPES),
     ) {
-        let device = shared_fresh_device()?;
-
-        let reply = device.send(&shape.build_command());
-
-        prop_assert_eq!(read_reply_problem(&reply), NO_ACCOUNT_PROBLEM);
-        prop_assert_eq!(read_error_kind(&reply), Some(NO_ACCOUNT_KIND));
+        check_no_account_is_named(shape)?;
     }
 
     #[test]
@@ -90,22 +103,13 @@ proptest! {
 
     #[test]
     fn test_handle_device_command_property_a_chosen_policy_is_kept(
-        policies in prop::collection::vec(
-            prop::sample::select(POLICY_NAMES.to_vec()),
-            1..4,
-        ),
+        policies in policy_choices(),
     ) {
         let prepared = prepare_workspace().map_err(fail)?;
         let device = &prepared.device;
 
         for policy in &policies {
-            let changed = device
-                .run(&json!({
-                    "command": "change_workspace_approval_policy",
-                    "workspace_id": prepared.workspace_id,
-                    "approval_policy": policy,
-                }))
-                .map_err(fail)?;
+            let changed = change_policy(&prepared, policy)?;
             prop_assert_eq!(&changed["approval_policy"], &json!(policy));
             prop_assert_eq!(&changed["id"], &json!(prepared.workspace_id));
         }
@@ -151,23 +155,14 @@ proptest! {
 
     #[test]
     fn test_handle_device_command_property_the_audit_only_grows(
-        policies in prop::collection::vec(
-            prop::sample::select(POLICY_NAMES.to_vec()),
-            1..4,
-        ),
+        policies in policy_choices(),
     ) {
         let prepared = prepare_workspace().map_err(fail)?;
         let device = &prepared.device;
         let mut last_count = 0;
 
         for policy in &policies {
-            device
-                .run(&json!({
-                    "command": "change_workspace_approval_policy",
-                    "workspace_id": prepared.workspace_id,
-                    "approval_policy": policy,
-                }))
-                .map_err(fail)?;
+            change_policy(&prepared, policy)?;
             let audit = device
                 .run(&json!({ "command": "list_audit" }))
                 .map_err(fail)?;

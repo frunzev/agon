@@ -1,11 +1,10 @@
 use axum::http::StatusCode;
 use orchestration_api::catalog::ImproveSkillRequest;
-use orchestration_api::work::DecideApprovalRequest;
 use orchestration_core::approval::{ApprovalDecision, ApprovalRequest};
 use orchestration_core::library::{Skill, SkillImprovement};
-use orchestration_security::decisions::sign_decision;
 use orchestration_security::identity::DeviceIdentity;
 
+use crate::approval_decisions::decide_approval;
 use crate::library_fixtures::{list_skills, sample_skill, save_skill};
 use crate::run_fixtures::{ClaimedRun, start_claimed_run};
 use crate::test_client::TestServer;
@@ -80,9 +79,5 @@ pub async fn decide(
     decision: ApprovalDecision,
 ) -> StatusCode {
     let owner = &improvable.claimed.account.owner;
-    let signed = sign_decision(owner, approval, decision, test.now())
-        .expect("the decision signs");
-    let request = DecideApprovalRequest { decision: signed };
-    let path = format!("/approvals/{}/decision", approval.id.0);
-    test.post(owner, &path, &request).await.status
+    decide_approval(test, owner, approval, decision).await
 }

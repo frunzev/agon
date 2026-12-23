@@ -1,9 +1,8 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart' as node;
 import 'package:agent_orchestration/bridge/commands/device_commands.dart'
     as node;
 import 'package:agent_orchestration/screens/pairing/fingerprint_words.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'support/real_stack.dart';
 import 'support/runner_device.dart';

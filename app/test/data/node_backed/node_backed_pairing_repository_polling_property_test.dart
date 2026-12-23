@@ -1,11 +1,10 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/node_backed_pairing_rig.dart';
@@ -28,6 +27,14 @@ Future<PairingSession> _startCatchingEscapes(
     rig.repository.startPairing,
     (Object error, StackTrace _) => escaped.add(error),
   )!;
+}
+
+Future<PairingRig> _startWithAHeldRequestRead() async {
+  final PairingRig rig = buildPairingRig(pollsBeforeJoin: _neverJoins);
+  rig.transport.holdNextReply(pairingRequestCommand);
+  await rig.repository.startPairing();
+  await rig.transport.heldReplyArrival;
+  return rig;
 }
 
 void _expectRequestNamesTheShownCode(PairingRig rig) {
@@ -81,10 +88,7 @@ void main() {
   test('${_typePrefix}_tick_countdown_property_reads_one_request_at_a_'
       'time', () async {
     for (int i = 0; i < _iterations; i += 1) {
-      final PairingRig rig = buildPairingRig(pollsBeforeJoin: _neverJoins);
-      rig.transport.holdNextReply(pairingRequestCommand);
-      await rig.repository.startPairing();
-      await rig.transport.heldReplyArrival;
+      final PairingRig rig = await _startWithAHeldRequestRead();
 
       await waitForPolls(_quietPolls);
       expect(rig.node.countCommands(pairingRequestCommand), 1);
@@ -214,10 +218,7 @@ void main() {
   test('${_typePrefix}_finish_reading_request_property_a_late_old_read_'
       'lets_the_new_code_read', () async {
     for (int i = 0; i < _iterations; i += 1) {
-      final PairingRig rig = buildPairingRig(pollsBeforeJoin: _neverJoins);
-      rig.transport.holdNextReply(pairingRequestCommand);
-      await rig.repository.startPairing();
-      await rig.transport.heldReplyArrival;
+      final PairingRig rig = await _startWithAHeldRequestRead();
       await rig.repository.startPairing();
 
       rig.transport.releaseHeldReply();

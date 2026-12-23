@@ -1,5 +1,7 @@
 use std::io::{BufRead, BufReader, Write};
-use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+use std::process::{
+    Child, ChildStdin, ChildStdout, Command, ExitStatus, Stdio,
+};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
@@ -78,10 +80,14 @@ impl NodeProcess {
     pub fn stop(mut self) -> Result<bool, String> {
         let closed_input = self.lock_pipes().commands.take();
         drop(closed_input);
-        let exit = wait_for(STOP_LIMIT, "the host to stop", || {
-            self.child.try_wait().map_err(describe)
-        })?;
+        let exit = self.wait_for_exit()?;
         Ok(exit.success())
+    }
+
+    fn wait_for_exit(&mut self) -> Result<ExitStatus, String> {
+        wait_for(STOP_LIMIT, "the host to stop", || {
+            self.child.try_wait().map_err(describe)
+        })
     }
 
     fn lock_pipes(&self) -> MutexGuard<'_, ProcessPipes> {
@@ -89,12 +95,18 @@ impl NodeProcess {
     }
 }
 
+pub fn kill_if_running(child: &mut Child) {
+    let is_running = matches!(child.try_wait(), Ok(None));
+    if is_running {
+        let _kill_outcome = child.kill();
+        let _exit = child.wait();
+    }
+}
+
 impl Drop for NodeProcess {
     fn drop(&mut self) {
-        let is_running = matches!(self.child.try_wait(), Ok(None));
-        if is_running {
-            let _kill_outcome = self.child.kill();
-            let _exit = self.child.wait();
-        }
+        drop(self.lock_pipes().commands.take());
+        let _ended_by_itself = self.wait_for_exit();
+        kill_if_running(&mut self.child);
     }
 }

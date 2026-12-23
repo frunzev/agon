@@ -1,17 +1,42 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/tool_activity.dart';
 import 'package:agent_orchestration/screens/chat/file_change_view.dart';
 import 'package:agent_orchestration/screens/chat/tool_call_view.dart';
 import 'package:agent_orchestration/screens/chat/tool_text_block.dart';
 import 'package:agent_orchestration/screens/task_run/step_conversation_entries.dart';
 import 'package:agent_orchestration/widgets/log_block.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/long_tool_texts.dart';
 import 'support/tool_view_scenes.dart';
+
+typedef _ShownCall = ({ToolCallEntry entry, double width});
+
+Future<_ShownCall> _pumpRandomCallWithoutChanges(
+  WidgetTester tester,
+  Random random,
+) async {
+  final ToolCallEntry entry = randomCallEntry(
+    random,
+    fileChanges: const <FileChange>[],
+  );
+  final double width = await pumpAtRandomWidth(
+    tester,
+    random,
+    ToolCallView(entry: entry),
+  );
+  return (entry: entry, width: width);
+}
+
+void _expectCallShownWhole(WidgetTester tester, _ShownCall call) {
+  final String shown = readShownText(tester);
+  expect(shown, contains(call.entry.line.text));
+  expect(shown, contains(call.entry.call.input));
+  expectNothingIsCutOff(tester);
+  expectEveryTextInside(tester, call.width);
+}
 
 void main() {
   testWidgets('test_tool_call_view_build_property_shows_call_and_output', (
@@ -20,30 +45,20 @@ void main() {
     final Random random = seededRandom(81007);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ToolCallEntry entry = randomCallEntry(
-        random,
-        fileChanges: const <FileChange>[],
-      );
-
-      final double width = await pumpAtRandomWidth(
+      final _ShownCall call = await _pumpRandomCallWithoutChanges(
         tester,
         random,
-        ToolCallView(entry: entry),
       );
 
-      final String shown = readShownText(tester);
-      expect(shown, contains(entry.line.text));
-      expect(shown, contains(entry.call.input));
-      final ToolAnswer? answer = entry.answer;
+      final ToolAnswer? answer = call.entry.answer;
       if (answer != null) {
-        expect(shown, contains(answer.output.text));
+        expect(readShownText(tester), contains(answer.output.text));
       }
       expect(
         find.byType(ToolTextBlock),
         findsNWidgets(answer == null ? 1 : 2),
       );
-      expectNothingIsCutOff(tester);
-      expectEveryTextInside(tester, width);
+      _expectCallShownWhole(tester, call);
     }
   });
 
@@ -203,21 +218,12 @@ void main() {
     final Random random = seededRandom(81013);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ToolCallEntry entry = randomCallEntry(
-        random,
-        fileChanges: const <FileChange>[],
-      );
-      final double width = await pumpAtRandomWidth(
+      final _ShownCall call = await _pumpRandomCallWithoutChanges(
         tester,
         random,
-        ToolCallView(entry: entry),
       );
 
-      final String shown = readShownText(tester);
-      expect(shown, contains(entry.line.text));
-      expect(shown, contains(entry.call.input));
-      expectNothingIsCutOff(tester);
-      expectEveryTextInside(tester, width);
+      _expectCallShownWhole(tester, call);
     }
   });
 }

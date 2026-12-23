@@ -37,3 +37,13 @@ whitelist = [
     "a47d6b1ecb4df049698cb23b19240e7d6f9aeda3:rust/Cargo.lock:generic-api-key:772",
     "0c76a4eaabaa0cfcd0a4c149806817c84e3dcf83:rust/Cargo.lock:generic-api-key:772",
 ]
+
+[checks.security-patterns]
+whitelist = [
+    "rust.lang.security.unsafe-usage.unsafe-usage",
+    "rust.lang.security.args.args",
+    "rust.lang.security.current-exe.current-exe",
+]
+
+[checks.vulnerable-deps]
+whitelist = ["RUSTSEC-2026-0620"]

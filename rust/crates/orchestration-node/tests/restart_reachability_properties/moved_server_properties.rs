@@ -8,9 +8,12 @@ use crate::hosting_properties::hosting_desk::{
 use crate::hosting_properties::local_announcements::{
     describe_announced_address, watch_for_announcement,
 };
+use crate::restart_reachability_properties::moved_servers::{
+    ServerOnNewPort, host_a_server_on_a_new_port,
+    host_an_announced_moved_server,
+};
 use crate::restart_reachability_properties::restart_support::{
-    check_health_at, read_hosted_ipv4_port, read_ipv4_peer_port,
-    restart_keeping_the_port_free, restart_with_the_port_taken,
+    check_health_at, read_hosted_ipv4_port, restart_keeping_the_port_free,
     retry_until_reached, wait_for_the_new_announcement,
 };
 use crate::support::test_device::{TestDevice, fail};
@@ -31,10 +34,7 @@ proptest! {
     fn test_find_moved_server_property_the_old_address_reaches_a_moved_one(
         _round in 0_u8..1,
     ) {
-        let hosting = host_a_server().map_err(fail)?;
-        let moved =
-            restart_with_the_port_taken(hosting.device).map_err(fail)?;
-        wait_for_the_new_announcement(&moved).map_err(fail)?;
+        let moved = host_an_announced_moved_server().map_err(fail)?;
 
         let answered =
             retry_until_reached(|| check_health_at(&moved.old_address));
@@ -79,11 +79,8 @@ proptest! {
     fn test_find_peer_address_property_the_announcement_names_the_move(
         _round in 0_u8..1,
     ) {
-        let hosting = host_a_server().map_err(fail)?;
-        let moved =
-            restart_with_the_port_taken(hosting.device).map_err(fail)?;
-        let old_port = read_ipv4_peer_port(&moved.old_address).map_err(fail)?;
-        let moved_port = read_hosted_ipv4_port(&moved.device).map_err(fail)?;
+        let ServerOnNewPort { moved, old_port, moved_port } =
+            host_a_server_on_a_new_port().map_err(fail)?;
 
         let announced = wait_for_the_new_announcement(&moved).map_err(fail)?;
 
@@ -113,10 +110,7 @@ proptest! {
     fn test_find_peer_address_property_keeps_the_endpoint_key(
         _round in 0_u8..1,
     ) {
-        let hosting = host_a_server().map_err(fail)?;
-        let moved =
-            restart_with_the_port_taken(hosting.device).map_err(fail)?;
-        wait_for_the_new_announcement(&moved).map_err(fail)?;
+        let moved = host_an_announced_moved_server().map_err(fail)?;
         let mut stranger_address = moved.old_address.clone();
         stranger_address.endpoint_public_key[0] ^= 1;
 

@@ -1,8 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/app.dart';
 import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
 import 'package:agent_orchestration/bridge/native/native_library_source.dart';
@@ -19,15 +16,16 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/node/support/peer_relay_choices.dart';
 import '../../bridge/support/host_node_files.dart';
 import '../../bridge/support/local_orchestration_server.dart';
+import '../../data/node_backed/support/node_dependencies_building.dart';
 import '../../support/app_harness.dart';
-import '../../support/fixed_folder_picker.dart';
 import '../../support/fixed_qr_code_scanner.dart';
 import '../../support/memory_device_role_store.dart';
-import '../../support/memory_workspace_choice_store.dart';
 import '../../support/recording_runner_presence.dart';
 import '../../support/widget_harness.dart';
 import 'counting_node_transport.dart';
@@ -242,16 +240,11 @@ final class RealStack {
     final RecordedRunnerPresence runnerPresence = RecordedRunnerPresence(
       isStartAtLoginChosen: true,
     );
-    final NodeDependencies nodeDependencies = buildNodeDependencies(
-      channel: channel,
+    final NodeDependencies nodeDependencies = buildDependenciesWith(channel, (
       clock: const SystemClock(),
       qrCodeScanner: FixedQrCodeScanner(null),
-      folderPicker: FixedFolderPicker(null),
-      workspaceChoiceStore: MemoryWorkspaceChoiceStore(
-        chosenWorkspaceId: null,
-      ),
       runnerPresence: runnerPresence.presence,
-    );
+    ));
     final StartedApp started = await startAppOnNode(
       channel: channel,
       nodeDependencies: nodeDependencies,

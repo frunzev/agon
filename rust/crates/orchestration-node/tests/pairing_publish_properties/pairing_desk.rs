@@ -1,3 +1,4 @@
+use std::future::pending;
 use std::sync::Arc;
 
 use orchestration_node::node_configuration::PeerRelayChoice;
@@ -71,9 +72,11 @@ impl LocalAppServer {
     pub fn start() -> Result<Self, String> {
         let opened = open_on_loopback(Arc::new(SystemClock))?;
         let shared_server = Arc::new(opened.server);
-        opened
-            .runtime
-            .spawn(serve_app_server(opened.listener, shared_server));
+        opened.runtime.spawn(serve_app_server(
+            opened.listener,
+            shared_server,
+            pending(),
+        ));
         Ok(Self {
             _serving_runtime: opened.runtime,
             address: opened.address,

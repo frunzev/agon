@@ -1,11 +1,10 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/runner_repository.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../../screens/support/planned_refusal.dart';
 import '../../../screens/support/refusing_work_repositories.dart';
@@ -29,6 +28,8 @@ typedef RunnerContractWorld = ({
   RunnerRig rig,
   List<NamedRunnerRepository> implementations,
 });
+
+typedef ListedRunnerWorld = ({RunnerContractWorld world, DeviceId deviceId});
 
 FakeRunnerRepository _copyIntoFake(RunnerRepository loaded) {
   return buildMemberRunnerRepository(
@@ -168,6 +169,18 @@ Future<RunnerContractWorld> buildRunnerWorldAfterRandomSteps(
     await runRandomRunnerStep(random, world);
   }
   return world;
+}
+
+Future<ListedRunnerWorld?> openListedRunnerWorld(Random random) async {
+  final RunnerContractWorld world = await buildRunnerWorldAfterRandomSteps(
+    random,
+  );
+  final DeviceId? deviceId = pickListedRunnerId(random, world);
+  if (deviceId == null) {
+    closeRunnerContractWorld(world);
+    return null;
+  }
+  return (world: world, deviceId: deviceId);
 }
 
 void closeRunnerContractWorld(RunnerContractWorld world) {

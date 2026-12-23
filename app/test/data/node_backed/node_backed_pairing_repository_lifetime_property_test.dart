@@ -1,9 +1,8 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/pairing.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/node_backed_pairing_rig.dart';
@@ -50,6 +49,12 @@ Future<void> _startWithAHeldRead(PairingRig rig, List<Object> escaped) async {
   await rig.transport.heldReplyArrival;
 }
 
+Future<PairingRig> _openWithAHeldJoinedRead(List<Object> escaped) async {
+  final PairingRig rig = buildPairingRig(pollsBeforeJoin: 0);
+  await _startWithAHeldRead(rig, escaped);
+  return rig;
+}
+
 Future<void> _releaseTheHeldRead(PairingRig rig) async {
   rig.transport.releaseHeldReply();
   await waitForPolls(_quietPolls);
@@ -78,8 +83,7 @@ void main() {
       'shows_its_request', () async {
     for (int i = 0; i < _iterations; i += 1) {
       final List<Object> escaped = <Object>[];
-      final PairingRig rig = buildPairingRig(pollsBeforeJoin: 0);
-      await _startWithAHeldRead(rig, escaped);
+      final PairingRig rig = await _openWithAHeldJoinedRead(escaped);
 
       await _guardEscapes(rig.repository.cancelPairing, escaped);
       await _releaseTheHeldRead(rig);
@@ -135,8 +139,7 @@ void main() {
   test('${_typePrefix}_dispose_property_a_late_read_stays_quiet', () async {
     for (int i = 0; i < _iterations; i += 1) {
       final List<Object> escaped = <Object>[];
-      final PairingRig rig = buildPairingRig(pollsBeforeJoin: 0);
-      await _startWithAHeldRead(rig, escaped);
+      final PairingRig rig = await _openWithAHeldJoinedRead(escaped);
 
       rig.dispose();
       await _releaseTheHeldRead(rig);

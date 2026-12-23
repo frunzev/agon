@@ -6,8 +6,13 @@ use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::sealing::{
     WorkspaceKey, open_sealed, open_text, seal_for,
 };
+use thiserror::Error;
 
 use crate::node_error::NodeError;
+
+#[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
+#[error("the sealed text cannot be opened with any workspace key")]
+pub struct UnreadableSealedText;
 
 #[derive(Debug, Default)]
 pub struct WorkspaceKeyring {
@@ -42,14 +47,25 @@ impl WorkspaceKeyring {
             .ok_or(NodeError::MissingWorkspaceKey(workspace_id.0))
     }
 
-    pub fn open_text(&self, sealed_text: &str) -> Result<String, NodeError> {
+    pub fn open_text(
+        &self,
+        sealed_text: &str,
+    ) -> Result<String, UnreadableSealedText> {
         for workspace_key in self.keys.values() {
             if let Ok(plain_text) = open_text(workspace_key, sealed_text) {
                 return Ok(plain_text);
             }
         }
-        Err(NodeError::UnreadableSealedText)
+        Err(UnreadableSealedText)
     }
+}
+
+pub fn seal_new_workspace_key(
+    owner: &DeviceIdentity,
+) -> Result<Vec<u8>, NodeError> {
+    let owner_keys = owner.public_identity();
+    let workspace_key = WorkspaceKey::generate()?;
+    seal_workspace_key(&owner_keys.sealing_public_key, &workspace_key)
 }
 
 pub fn seal_workspace_key(

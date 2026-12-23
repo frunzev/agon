@@ -4,6 +4,7 @@ import 'package:agent_orchestration/bridge/commands/project_commands.dart';
 
 import '../../support/hostile_texts.dart';
 import 'modelled_command_properties.dart';
+import 'single_field_commands.dart';
 
 const List<ModelledCommandRow> localFolderCommandRows = <ModelledCommandRow>[
   ModelledCommandRow(
@@ -20,12 +21,12 @@ const List<ModelledCommandRow> localFolderCommandRows = <ModelledCommandRow>[
 
 ModelledCommand _buildCheckLocalFolder(Random random) {
   final String path = randomHostileText(random);
-  final CheckLocalFolderCommand command = CheckLocalFolderCommand(path: path);
-  return (
-    command: command,
-    givenFields: <Object?>[path],
-    keptFields: <Object?>[command.path],
-    expectedArguments: <String, Object?>{'path': path},
+  return modelSingleFieldCommand<CheckLocalFolderCommand, String>(
+    wireField: 'path',
+    wireText: path,
+    givenField: path,
+    construct: (String path) => CheckLocalFolderCommand(path: path),
+    readField: (CheckLocalFolderCommand command) => command.path,
   );
 }
 

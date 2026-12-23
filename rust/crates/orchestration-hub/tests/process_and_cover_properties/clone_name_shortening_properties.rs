@@ -3,12 +3,12 @@ use proptest::prelude::*;
 use sha2::{Digest, Sha256};
 
 use crate::process_and_cover_properties::clone_name_support::{
-    ESCAPE_MARKER, LONGEST_FOLDER_NAME_BYTES, any_address, any_long_address,
-    escape_like_today, split_shortened_name,
+    ESCAPE_LENGTH, ESCAPE_MARKER, LONGEST_FOLDER_NAME_BYTES, any_address,
+    any_long_address, escape_like_today, has_whole_escapes_only,
+    split_shortened_name,
 };
 
 const HASH_LENGTH: usize = 64;
-const ESCAPE_LENGTH: usize = 3;
 const SHORTENED_START_BYTES: usize =
     LONGEST_FOLDER_NAME_BYTES - HASH_LENGTH - 1;
 
@@ -18,25 +18,6 @@ fn shortened_parts(address: &str) -> Result<(String, String), TestCaseError> {
         TestCaseError::fail(format!("not shortened: {name}"))
     })?;
     Ok((start.to_owned(), hash.to_owned()))
-}
-
-fn has_whole_escapes_only(text: &str) -> bool {
-    let characters: Vec<char> = text.chars().collect();
-    for (position, character) in characters.iter().enumerate() {
-        if *character != ESCAPE_MARKER {
-            continue;
-        }
-        let digits = characters.get(position + 1..position + ESCAPE_LENGTH);
-        let is_whole = digits.is_some_and(|digits| {
-            digits
-                .iter()
-                .all(|digit| matches!(digit, '0'..='9' | 'a'..='f'))
-        });
-        if !is_whole {
-            return false;
-        }
-    }
-    true
 }
 
 fn expected_hash(address: &str) -> String {

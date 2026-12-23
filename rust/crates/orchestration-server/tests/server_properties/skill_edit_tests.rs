@@ -1,13 +1,12 @@
 use axum::http::StatusCode;
-use orchestration_api::catalog::SaveSkillRequest;
 use orchestration_core::library::{Skill, SkillSource, SkillUsage};
 use proptest::prelude::*;
 use proptest::sample::Index;
 
 use crate::fixtures::create_account;
 use crate::library_fixtures::{
-    CHANGED_DETAILS, MOST_ITEMS, list_skills, sample_skill, save_skill,
-    skill_path,
+    CHANGED_DETAILS, DELETED_THEN_MISSING, MOST_ITEMS, delete_twice,
+    list_skills, sample_skill, save_skill, save_then_update_skill, skill_path,
 };
 use crate::test_client::{TestServer, block_on};
 
@@ -27,22 +26,16 @@ proptest! {
         } else {
             SkillUsage::WhenChosen
         };
-        let (status, stored) = block_on(async {
-            let account = create_account(&test).await;
-            save_skill(&test, &account, &original).await;
-            let changed = Skill {
-                name: name.clone(),
-                summary: summary.clone(),
-                instructions: CHANGED_DETAILS.to_owned(),
-                usage,
-                source: SkillSource::BuiltIn,
-                ..original.clone()
-            };
-            let request = SaveSkillRequest { skill: changed };
-            let path = skill_path(original.id);
-            let response = test.put(&account.owner, &path, &request).await;
-            (response.status, list_skills(&test, &account).await)
-        });
+        let changed = Skill {
+            name: name.clone(),
+            summary: summary.clone(),
+            instructions: CHANGED_DETAILS.to_owned(),
+            usage,
+            source: SkillSource::BuiltIn,
+            ..original.clone()
+        };
+        let (status, stored) =
+            block_on(save_then_update_skill(&test, &original, changed));
 
         prop_assert_eq!(status, StatusCode::OK);
         prop_assert_eq!(stored.len(), 1);
@@ -60,18 +53,12 @@ proptest! {
     ) {
         let test = TestServer::start();
         let original = sample_skill("ios-release");
-        let (status, stored) = block_on(async {
-            let account = create_account(&test).await;
-            save_skill(&test, &account, &original).await;
-            let changed = Skill {
-                name,
-                ..original.clone()
-            };
-            let request = SaveSkillRequest { skill: changed };
-            let path = skill_path(original.id);
-            let response = test.put(&account.owner, &path, &request).await;
-            (response.status, list_skills(&test, &account).await)
-        });
+        let changed = Skill {
+            name,
+            ..original.clone()
+        };
+        let (status, stored) =
+            block_on(save_then_update_skill(&test, &original, changed));
 
         prop_assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
         prop_assert_eq!(stored, vec![original]);
@@ -87,20 +74,17 @@ proptest! {
             .map(|number| sample_skill(&format!("skill-{number}")))
             .collect();
         let deleted = skills[position.index(count)].clone();
-        let (status, repeated, stored) = block_on(async {
+        let (statuses, stored) = block_on(async {
             let account = create_account(&test).await;
             for skill in &skills {
                 save_skill(&test, &account, skill).await;
             }
             let path = skill_path(deleted.id);
-            let response = test.delete(&account.owner, &path).await;
-            let repeated = test.delete(&account.owner, &path).await;
-            let stored = list_skills(&test, &account).await;
-            (response.status, repeated.status, stored)
+            let statuses = delete_twice(&test, &account, &path).await;
+            (statuses, list_skills(&test, &account).await)
         });
 
-        prop_assert_eq!(status, StatusCode::NO_CONTENT);
-        prop_assert_eq!(repeated, StatusCode::NOT_FOUND);
+        prop_assert_eq!(statuses, DELETED_THEN_MISSING);
         prop_assert_eq!(stored.len(), count - 1);
         prop_assert!(stored.iter().all(|skill| skill.id != deleted.id));
     }

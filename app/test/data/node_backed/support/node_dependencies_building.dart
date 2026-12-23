@@ -3,9 +3,9 @@ import 'dart:math';
 import 'package:agent_orchestration/background/runner_presence.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/clock.dart';
+import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 
-import '../../../support/fixed_folder_picker.dart';
 import '../../../support/fixed_qr_code_scanner.dart';
 import '../../../support/memory_workspace_choice_store.dart';
 import '../../../support/random_inputs.dart';
@@ -14,7 +14,6 @@ import '../../../support/recording_runner_presence.dart';
 typedef DependencyCollaborators = ({
   Clock clock,
   FixedQrCodeScanner qrCodeScanner,
-  FixedFolderPicker folderPicker,
   RunnerPresence? runnerPresence,
 });
 
@@ -26,7 +25,6 @@ DependencyCollaborators randomDependencyCollaborators(Random random) {
   return (
     clock: FixedClock(randomUtcMoment(random)),
     qrCodeScanner: FixedQrCodeScanner(null),
-    folderPicker: FixedFolderPicker(null),
     runnerPresence: runnerPresence,
   );
 }
@@ -36,10 +34,10 @@ NodeDependencies buildDependenciesWith(
   DependencyCollaborators collaborators,
 ) {
   return buildNodeDependencies(
+    agonPlacementStore: FakeAgonPlacementStore(),
     channel: channel,
     clock: collaborators.clock,
     qrCodeScanner: collaborators.qrCodeScanner,
-    folderPicker: collaborators.folderPicker,
     workspaceChoiceStore: MemoryWorkspaceChoiceStore(chosenWorkspaceId: null),
     runnerPresence: collaborators.runnerPresence,
   );

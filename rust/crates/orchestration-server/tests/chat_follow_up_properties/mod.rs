@@ -1,4 +1,4 @@
-mod follow_up_desk;
+pub mod follow_up_desk;
 mod latest_run_properties;
 mod legacy_active_run_properties;
 mod older_run_message_properties;

@@ -1,13 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/fakes/fake_task_work.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_task_work_links.dart';
 import '../../support/random_inputs.dart';
@@ -18,6 +17,8 @@ typedef _WorkRig = ({
   FakeTaskRepository repository,
   FakeTaskWork work,
 });
+
+typedef _IdleWorkRemoval = ({_WorkRig rig, Set<ProjectId> removed});
 
 _WorkRig _buildRig(Random random) {
   final ProjectWorkSeed seed = randomProjectWork(random);
@@ -54,6 +55,13 @@ Set<ProjectId> _pickIdleProjects(Random random, ProjectWorkSeed seed) {
     }
   }
   return idle;
+}
+
+Future<_IdleWorkRemoval> _removeIdleWork(Random random) async {
+  final _WorkRig rig = _buildRig(random);
+  final Set<ProjectId> removed = _pickIdleProjects(random, rig.seed);
+  await rig.work.removeWorkInProjects(removed);
+  return (rig: rig, removed: removed);
 }
 
 void main() {
@@ -106,12 +114,12 @@ void main() {
     final Random random = seededRandom(72104);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _WorkRig rig = _buildRig(random);
-      final Set<ProjectId> removed = _pickIdleProjects(random, rig.seed);
+      final _IdleWorkRemoval removal = await _removeIdleWork(random);
 
-      await rig.work.removeWorkInProjects(removed);
-
-      expect(listWorkIds(rig.repository), _listKeptWork(rig.seed, removed));
+      expect(
+        listWorkIds(removal.rig.repository),
+        _listKeptWork(removal.rig.seed, removal.removed),
+      );
     }
   });
 
@@ -120,17 +128,14 @@ void main() {
     final Random random = seededRandom(72105);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _WorkRig rig = _buildRig(random);
-      final Set<ProjectId> removed = _pickIdleProjects(random, rig.seed);
+      final _IdleWorkRemoval removal = await _removeIdleWork(random);
 
-      await rig.work.removeWorkInProjects(removed);
-
-      for (final Task task in rig.seed.tasks) {
-        final List<Run> runs = rig.repository.listRuns(task.id);
-        final int seededCount = rig.seed.runs
+      for (final Task task in removal.rig.seed.tasks) {
+        final List<Run> runs = removal.rig.repository.listRuns(task.id);
+        final int seededCount = removal.rig.seed.runs
             .where((Run run) => run.taskId == task.id)
             .length;
-        final bool isRemoved = removed.contains(task.projectId);
+        final bool isRemoved = removal.removed.contains(task.projectId);
         expect(runs.length, isRemoved ? 0 : seededCount);
       }
     }
@@ -140,14 +145,11 @@ void main() {
     final Random random = seededRandom(72106);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _WorkRig rig = _buildRig(random);
-      final Set<ProjectId> removed = _pickIdleProjects(random, rig.seed);
+      final _IdleWorkRemoval removal = await _removeIdleWork(random);
+      final List<TaskId> afterFirst = listWorkIds(removal.rig.repository);
+      await removal.rig.work.removeWorkInProjects(removal.removed);
 
-      await rig.work.removeWorkInProjects(removed);
-      final List<TaskId> afterFirst = listWorkIds(rig.repository);
-      await rig.work.removeWorkInProjects(removed);
-
-      expect(listWorkIds(rig.repository), afterFirst);
+      expect(listWorkIds(removal.rig.repository), afterFirst);
     }
   });
 
@@ -180,18 +182,15 @@ void main() {
     final Random random = seededRandom(72109);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _WorkRig rig = _buildRig(random);
-      final Set<ProjectId> removed = _pickIdleProjects(random, rig.seed);
-
-      await rig.work.removeWorkInProjects(removed);
+      final _IdleWorkRemoval removal = await _removeIdleWork(random);
 
       final ProjectWorkSeed remaining = (
-        tasks: rig.repository.listTasksAndJobs(),
-        runs: rig.seed.runs,
+        tasks: removal.rig.repository.listTasksAndJobs(),
+        runs: removal.rig.seed.runs,
       );
       for (final WorkflowId workflowId in workWorkflowIds) {
         expect(
-          rig.work.isWorkflowInUse(workflowId),
+          removal.rig.work.isWorkflowInUse(workflowId),
           _usesWorkflowLikeServer(remaining, workflowId),
         );
       }
@@ -237,14 +236,11 @@ void main() {
     final Random random = seededRandom(72112);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _WorkRig rig = _buildRig(random);
-      final Set<ProjectId> removed = _pickIdleProjects(random, rig.seed);
+      final _IdleWorkRemoval removal = await _removeIdleWork(random);
 
-      await rig.work.removeWorkInProjects(removed);
-
-      for (final Task job in rig.repository.listTasksAndJobs()) {
+      for (final Task job in removal.rig.repository.listTasksAndJobs()) {
         if (job.schedule != null) {
-          expect(removed, isNot(contains(job.projectId)));
+          expect(removal.removed, isNot(contains(job.projectId)));
         }
       }
     }

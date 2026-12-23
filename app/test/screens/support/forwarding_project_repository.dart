@@ -1,8 +1,7 @@
-import 'package:flutter/foundation.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
+import 'package:flutter/foundation.dart';
 
 abstract class ForwardingProjectRepository implements ProjectRepository {
   ForwardingProjectRepository({required this.stored});

@@ -14,7 +14,7 @@ use crate::review_loop_workflow::review_loop_workflow;
 use crate::test_client::{TestServer, block_on};
 
 const RUNNER_SLOTS: u32 = 2;
-const PERSON_STEPS_PATH: &str = "/person-steps";
+pub const PERSON_STEPS_PATH: &str = "/person-steps";
 
 const APPROVE_STEP: (&str, StepKind) = ("approve", StepKind::Person);
 const APPROVAL_ROUND_LIMIT: u32 = 1;
@@ -23,14 +23,14 @@ fn approval_workflow() -> Workflow {
     review_loop_workflow(APPROVE_STEP, APPROVAL_ROUND_LIMIT)
 }
 
-async fn reach_the_question(test: &TestServer) -> BranchingRun {
+pub async fn reach_the_question(test: &TestServer) -> BranchingRun {
     let started =
         start_branching_run(test, approval_workflow(), 1, RUNNER_SLOTS).await;
     claim_and_finish(test, &started.runners[0], "draft", None).await;
     started
 }
 
-async fn list_open_steps(
+pub async fn list_open_steps(
     test: &TestServer,
     started: &BranchingRun,
 ) -> Vec<OpenPersonStep> {

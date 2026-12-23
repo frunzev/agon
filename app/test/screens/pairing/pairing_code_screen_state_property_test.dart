@@ -1,24 +1,22 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/screens/pairing.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/widgets/page_header.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
+import '../support/back_link_steps.dart';
 import '../support/refused_action_properties.dart';
 import 'pairing_flow_harness.dart';
 
 const String _cancelLabel = 'Cancel';
-const String _devicesLabel = 'Devices';
 
 PairingCodeScreen _buildScreen() {
   final AppDependencies dependencies = buildGalleryDependencies();
@@ -38,16 +36,6 @@ Future<PairingPage> _openLiveCodePage(WidgetTester tester, Random random) {
     session: buildLiveSession(problem: null),
     request: null,
   );
-}
-
-Future<void> _tapBackLink(WidgetTester tester) async {
-  final Finder backLink = find.descendant(
-    of: find.byType(BackLinkButton),
-    matching: find.text(_devicesLabel),
-  );
-  await tester.ensureVisible(backLink);
-  await tester.tap(backLink);
-  await pumpFrames(tester);
 }
 
 typedef _HeldCancel = ({PairingPage page, Completer<void> slowNode});
@@ -109,7 +97,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final _HeldCancel held = await _tapCancelWhileNodeIsSlow(tester, random);
-      await _tapBackLink(tester);
+      await tapBackLink(tester);
 
       held.page.navigation.openRoute(const PairingCodeRoute());
       await pumpFrames(tester);
@@ -158,7 +146,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final _HeldCancel held = await _tapCancelWhileNodeIsSlow(tester, random);
-      await _tapBackLink(tester);
+      await tapBackLink(tester);
       await _letNodeAnswer(tester, held);
 
       expect(tester.takeException(), isNull);

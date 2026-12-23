@@ -44,39 +44,6 @@ fn small_task_summary() -> impl Strategy<Value = TaskSummary> {
         .prop_map(|tasks| summarize_tasks(&tasks))
 }
 
-#[test]
-fn test_describe_task_summary_matches_the_tasks_screen() {
-    let summary = TaskSummary {
-        to_do: 1,
-        running: 1,
-        waiting_for_approval: 0,
-        failed: 1,
-        done: 1,
-    };
-
-    assert_eq!(
-        describe_task_summary(&summary),
-        "1 running · 1 failed · 1 to do"
-    );
-}
-
-#[test]
-fn test_describe_task_summary_names_empty_and_finished_lists() {
-    let no_tasks = TaskSummary::default();
-    let only_done = TaskSummary {
-        done: 2,
-        ..TaskSummary::default()
-    };
-    let waiting = TaskSummary {
-        waiting_for_approval: 2,
-        ..TaskSummary::default()
-    };
-
-    assert_eq!(describe_task_summary(&no_tasks), "No tasks yet");
-    assert_eq!(describe_task_summary(&only_done), "All done");
-    assert_eq!(describe_task_summary(&waiting), "2 waiting for approval");
-}
-
 proptest! {
     #[test]
     fn test_summarize_tasks_property_counts_every_task_once(

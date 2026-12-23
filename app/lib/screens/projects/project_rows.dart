@@ -6,7 +6,6 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/presentation/count_text.dart';
 import 'package:agent_orchestration/screens/projects.dart';
-import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
@@ -91,7 +90,6 @@ ListRowData buildProjectRow({
   required ProjectWork work,
   required DateTime now,
   required VoidCallback onTap,
-  required List<ItemAction> menuActions,
 }) {
   return ListRowData(
     key: ValueKey<ProjectId>(project.id),
@@ -119,6 +117,5 @@ ListRowData buildProjectRow({
       now: now,
     ),
     onTap: onTap,
-    menuActions: menuActions,
   );
 }

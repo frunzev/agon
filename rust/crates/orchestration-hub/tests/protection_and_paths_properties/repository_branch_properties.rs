@@ -8,7 +8,8 @@ use proptest::prelude::*;
 
 use crate::protection_and_paths_properties::hook_running::to_case_error;
 use crate::protection_and_paths_properties::repository_copies::{
-    FileTree, MAIN_BRANCH, REPOSITORY_CASES, create_repository, list_branches,
+    CaseResult, FileTree, MAIN_BRANCH, REPOSITORY_CASES, RepositoryCopy,
+    create_repository, list_branches,
 };
 
 const MARKER_FILE: &str = "marker.txt";
@@ -44,6 +45,15 @@ fn text_preview(text: &str) -> FilePreview {
     FilePreview::Text {
         text: text.to_owned(),
     }
+}
+
+fn create_copy_with_local_branch(
+    name: &str,
+) -> CaseResult<(RepositoryCopy, String)> {
+    let copy = create_repository()?;
+    let commit = copy.commit_tree(&marker_tree("start"))?;
+    copy.git(&["branch", "--force", name, &commit])?;
+    Ok((copy, commit))
 }
 
 proptest! {
@@ -172,9 +182,7 @@ proptest! {
         ],
     ) {
         prop_assume!(name != MAIN_BRANCH);
-        let copy = create_repository()?;
-        let commit = copy.commit_tree(&marker_tree("start"))?;
-        copy.git(&["branch", "--force", &name, &commit])?;
+        let (copy, commit) = create_copy_with_local_branch(&name)?;
         copy.point_remote(&name, &commit)?;
         let reader = copy.open_reader()?;
         let spelled = spelling.replace("{name}", &name);
@@ -209,9 +217,7 @@ proptest! {
         name in "[a-z]{1,6}",
     ) {
         prop_assume!(name != MAIN_BRANCH);
-        let copy = create_repository()?;
-        let commit = copy.commit_tree(&marker_tree("start"))?;
-        copy.git(&["branch", "--force", &name, &commit])?;
+        let (copy, commit) = create_copy_with_local_branch(&name)?;
         let mut packed_line = format!("{commit} refs/heads/").into_bytes();
         packed_line.extend_from_slice(&UNREADABLE_BRANCH_BYTES);
         packed_line.push(b'\n');

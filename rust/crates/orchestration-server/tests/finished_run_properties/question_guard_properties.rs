@@ -1,10 +1,10 @@
 use axum::http::StatusCode;
-use orchestration_core::run::StepStatus;
+use orchestration_core::run::{Run, StepStatus};
 use orchestration_core::run_lifecycle::is_run_finished;
 use proptest::prelude::*;
 
 use crate::branching_fixtures::{
-    answer_step, claim_step, find_step, read_run,
+    BranchingRun, answer_step, claim_step, find_step, read_run,
 };
 use crate::finished_run_properties::finished_run_support::{
     LOOP_ANSWER, QUESTION_STEP, WORK_STATUSES, cancel_while_asking,
@@ -13,6 +13,18 @@ use crate::finished_run_properties::finished_run_support::{
 use crate::test_client::{TestServer, block_on};
 
 const ANSWERS: [&str; 2] = [LOOP_ANSWER, "approved"];
+
+async fn answer_question(
+    test: &TestServer,
+    started: &BranchingRun,
+    answer: &str,
+) -> (StatusCode, Run) {
+    let owner = &started.account.owner;
+    let response =
+        answer_step(test, owner, &started.run, QUESTION_STEP, answer).await;
+    let after = read_run(test, &started.account, &started.run).await;
+    (response.status, after)
+}
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(4))]
@@ -69,13 +81,9 @@ proptest! {
 
         let (cancelled, status, after) = block_on(async {
             let cancelled_run = cancel_while_asking(&test, work_status).await;
-            let started = &cancelled_run.started;
-            let owner = &started.account.owner;
-            let response =
-                answer_step(&test, owner, &started.run, QUESTION_STEP, answer)
-                    .await;
-            let after = read_run(&test, &started.account, &started.run).await;
-            (cancelled_run.cancelled, response.status, after)
+            let (status, after) =
+                answer_question(&test, &cancelled_run.started, answer).await;
+            (cancelled_run.cancelled, status, after)
         });
 
         prop_assert_eq!(status, StatusCode::CONFLICT);
@@ -90,12 +98,7 @@ proptest! {
 
         let (status, after) = block_on(async {
             let started = reach_question(&test).await;
-            let owner = &started.account.owner;
-            let response =
-                answer_step(&test, owner, &started.run, QUESTION_STEP, answer)
-                    .await;
-            let after = read_run(&test, &started.account, &started.run).await;
-            (response.status, after)
+            answer_question(&test, &started, answer).await
         });
 
         prop_assert_eq!(status, StatusCode::OK);

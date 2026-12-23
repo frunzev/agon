@@ -9,10 +9,10 @@ use crate::agent_streams::gemini_lines::{
     message_line, result_line, speech_lines, tool_result_line, tool_use_line,
 };
 use crate::agent_streams::stream_support::{
-    UNKNOWN_AGENT_ERROR, UNKNOWN_FAILURE_REASON, answered_tool,
+    LoggedCommand, UNKNOWN_AGENT_ERROR, UNKNOWN_FAILURE_REASON, answered_tool,
     any_relative_path, any_tool_detail, describe_container_log,
-    expect_given_text, normal_line, read_container_events, shows_no_raw_line,
-    strip_log_tool_details, strip_tool_calls, used_tool,
+    expect_command_log, expect_given_text, normal_line, read_container_events,
+    shows_no_raw_line, strip_tool_calls, used_tool,
 };
 use crate::json_texts::{join_words, reads_as_json};
 
@@ -42,6 +42,20 @@ fn with_line(lines: &[String], last_line: String) -> Vec<String> {
 
 fn any_printed_text() -> impl Strategy<Value = String> {
     "(\\PC|\n|\t){0,40}"
+}
+
+fn log_gemini_command(command: &str) -> LoggedCommand {
+    let parameters = json!({"command": command});
+    LoggedCommand {
+        lines: [
+            tool_use_line("run_shell_command", &parameters),
+            tool_result_line("success", Some(command), None),
+        ],
+        expected: [
+            normal_line(&format!("Ran {command}")),
+            normal_line(&join_words(command)),
+        ],
+    }
 }
 
 proptest! {
@@ -250,18 +264,7 @@ proptest! {
     fn test_describe_agent_log_lines_property_gemini_tools_show_both_lines(
         commands in proptest::collection::vec(any_tool_detail(), 0..6),
     ) {
-        let mut lines = Vec::new();
-        let mut expected = Vec::new();
-        for command in &commands {
-            let parameters = json!({"command": command});
-            lines.push(tool_use_line("run_shell_command", &parameters));
-            lines.push(tool_result_line("success", Some(command), None));
-            expected.push(normal_line(&format!("Ran {command}")));
-            expected.push(normal_line(&join_words(command)));
-        }
-
-        let log_lines = describe_container_log(AgentKind::GeminiCli, &lines);
-
-        prop_assert_eq!(strip_log_tool_details(log_lines), expected);
+        let gemini = AgentKind::GeminiCli;
+        expect_command_log(gemini, &commands, log_gemini_command)?;
     }
 }

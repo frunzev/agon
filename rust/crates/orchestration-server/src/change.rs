@@ -36,20 +36,19 @@ impl<Outcome> Change<Outcome> {
         }
     }
 
-    #[must_use]
-    pub fn with_detail(self, detail: String) -> Self {
-        let effect = match self.effect {
-            ChangeEffect::Recorded(record) => {
-                ChangeEffect::Recorded(ChangeRecord {
-                    detail: Some(detail),
-                    ..record
-                })
-            }
-            other_effect => other_effect,
-        };
+    pub fn recorded_with_detail(
+        outcome: Outcome,
+        topic: ChangeTopic,
+        event_text: String,
+        detail: String,
+    ) -> Self {
         Self {
-            outcome: self.outcome,
-            effect,
+            outcome,
+            effect: ChangeEffect::Recorded(ChangeRecord {
+                topic,
+                event_text,
+                detail: Some(detail),
+            }),
         }
     }
 

@@ -19,11 +19,6 @@ typedef OtherDevicePick = ({
   Device target,
 });
 
-typedef MembershipStep = Future<void> Function(
-  Random random,
-  DeviceContractWorld world,
-);
-
 Future<MembershipPick> pickMembershipInRandomWorld(Random random) async {
   final DeviceContractWorld world = await buildMembershipWorld(random);
   final DeviceRepository first = world.implementations.first.repository;

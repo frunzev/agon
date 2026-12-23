@@ -1,13 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/task_summary.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 
@@ -65,16 +64,5 @@ void main() {
 
       expect(countedTotal, unfinishedCount);
     }
-  });
-
-  test('describe_task_summary matches the gallery tasks page', () {
-    final List<Task> tasks = <Task>[
-      buildTaskWithStatus(1, TaskStatus.running),
-      buildTaskWithStatus(2, TaskStatus.toDo),
-      buildTaskWithStatus(3, TaskStatus.failed),
-      buildTaskWithStatus(4, TaskStatus.done),
-    ];
-
-    expect(describeTaskSummary(tasks), '1 running · 1 failed · 1 to do');
   });
 }

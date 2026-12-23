@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-use std::fs;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -7,9 +5,14 @@ use orchestration_hub::command_specification::CommandSpecification;
 use orchestration_hub::process_supervisor::{
     ProcessExit, RunningProcess, SupervisorError, start_process,
 };
-use proptest::collection::{btree_map, vec};
+use proptest::collection::vec;
 use proptest::prelude::*;
 
+use crate::process_and_cover_properties::command_run_checks::{
+    CommandRun, PRINT_EACH_VARIABLE, any_variables, expect_every_variable,
+    expect_run_in_working_folder, expect_unchanged_arguments,
+    print_folder_command,
+};
 use crate::process_and_cover_properties::process_support::{
     CaseOutcome, any_printed_word, finish_within_time_limit, read_every_line,
     read_next_line, run_piped_to_end, shell_command,
@@ -19,11 +22,6 @@ use crate::process_and_cover_properties::target_folders::{
 };
 
 const PROCESS_CASES: u32 = 6;
-const PRINT_EACH_ARGUMENT: &str =
-    "for argument in \"$@\"; do printf '%s\\n' \"$argument\"; done";
-const PRINT_EACH_VARIABLE: &str =
-    "for name in \"$@\"; do printf '%s\\n' \"$(printenv \"$name\")\"; done";
-const PRINT_WORKING_DIRECTORY: &str = "pwd -P";
 const PRINT_PLACE_AND_ARGUMENTS: &str =
     "pwd -P; for argument in \"$@\"; do printf '%s\\n' \"$argument\"; done";
 const WAIT_AFTER_GREETING: &str = "echo started; sleep 30";
@@ -37,9 +35,7 @@ fn start_terminal(
     start_process(command).map_err(|problem| fail_with(&problem))
 }
 
-fn run_terminal_to_end(
-    command: &CommandSpecification,
-) -> Result<(Vec<String>, ProcessExit), TestCaseError> {
+fn run_terminal_to_end(command: &CommandSpecification) -> CommandRun {
     let mut process = start_terminal(command)?;
     let lines = read_every_line(&mut process);
     let exit = process
@@ -51,14 +47,6 @@ fn run_terminal_to_end(
 fn any_folder_name() -> impl Strategy<Value = String> {
     "[a-zA-Z0-9é中 _.-]{1,16}"
         .prop_filter("a plain folder name", |name| name != "." && name != "..")
-}
-
-fn any_variables() -> impl Strategy<Value = BTreeMap<String, String>> {
-    btree_map(
-        "AGON_TEST_[A-Z0-9_]{1,10}",
-        "[a-zA-Z0-9é /:=._-]{0,20}",
-        0..5,
-    )
 }
 
 fn stop_a_waiting_process() -> Result<ProcessExit, TestCaseError> {
@@ -84,20 +72,7 @@ proptest! {
         folder_name in any_folder_name(),
     ) {
         finish_within_time_limit(move || -> CaseOutcome {
-            let root = create_target_folder()?;
-            let folder = root.path().join(&folder_name);
-            fs::create_dir_all(&folder)
-                .map_err(|problem| fail_with(&problem))?;
-            let mut command = shell_command(PRINT_WORKING_DIRECTORY, &[]);
-            command.working_directory = Some(folder.clone());
-
-            let (lines, exit) = run_terminal_to_end(&command)?;
-
-            let real_folder =
-                folder.canonicalize().map_err(|problem| fail_with(&problem))?;
-            prop_assert_eq!(lines, vec![real_folder.display().to_string()]);
-            prop_assert_eq!(exit, ProcessExit::Succeeded);
-            Ok(())
+            expect_run_in_working_folder(run_terminal_to_end, &folder_name)
         })?;
     }
 
@@ -107,8 +82,8 @@ proptest! {
     ) {
         finish_within_time_limit(move || -> CaseOutcome {
             let root = create_target_folder()?;
-            let mut command = shell_command(PRINT_WORKING_DIRECTORY, &[]);
-            command.working_directory = Some(root.path().join(missing_name));
+            let missing = root.path().join(missing_name);
+            let command = print_folder_command(&missing);
 
             match start_process(&command) {
                 Err(SupervisorError::StartProcess { .. }) => Ok(()),
@@ -127,13 +102,7 @@ proptest! {
         arguments in vec(any_printed_word(), 0..6),
     ) {
         finish_within_time_limit(move || -> CaseOutcome {
-            let command = shell_command(PRINT_EACH_ARGUMENT, &arguments);
-
-            let (lines, exit) = run_terminal_to_end(&command)?;
-
-            prop_assert_eq!(lines, arguments);
-            prop_assert_eq!(exit, ProcessExit::Succeeded);
-            Ok(())
+            expect_unchanged_arguments(run_terminal_to_end, &arguments)
         })?;
     }
 
@@ -142,15 +111,7 @@ proptest! {
         variables in any_variables(),
     ) {
         finish_within_time_limit(move || -> CaseOutcome {
-            let names: Vec<String> = variables.keys().cloned().collect();
-            let mut command = shell_command(PRINT_EACH_VARIABLE, &names);
-            command.environment.clone_from(&variables);
-
-            let (lines, _exit) = run_terminal_to_end(&command)?;
-
-            let values: Vec<String> = variables.values().cloned().collect();
-            prop_assert_eq!(lines, values);
-            Ok(())
+            expect_every_variable(run_terminal_to_end, &variables)
         })?;
     }
 

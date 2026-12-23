@@ -6,7 +6,8 @@ use crate::support::hosting_steps::{
     read_server_identity, read_status, start_hosting_device,
 };
 use crate::support::pairing_steps::{
-    approve_into_first_workspace, join_at_address, join_on_local_network,
+    check_join_is_approved, join_at_address, join_on_local_network,
+    start_pairing_or_panic,
 };
 use crate::support::test_device::{TestDevice, read_text};
 
@@ -27,29 +28,19 @@ fn start_hosting_and_joining() -> (HostingDevice, TestDevice) {
 #[test]
 fn test_join_with_code_property_the_code_alone_finds_the_hosted_server() {
     let (hosting, joining) = start_hosting_and_joining();
-    let Ok(session) =
-        hosting.device.run(&json!({ "command": "start_pairing" }))
-    else {
-        panic!("pairing starts");
-    };
-    let Ok(code) = read_text(&session, "/display_code") else {
-        panic!("the session shows a code");
-    };
+    let (session, code) = start_pairing_or_panic(&hosting.device);
 
     let joined =
         join_until_a_server_accepts(|| join_on_local_network(&joining, &code));
-    let approved = approve_into_first_workspace(
+    assert!(joined.is_ok(), "{joined:?}");
+    check_join_is_approved(
         &hosting.device,
+        &joining,
         &session,
         &hosting.account,
     );
-    let join_status = joining.run(&json!({ "command": "join_status" }));
     let joined_status = read_status(&joining);
 
-    assert!(joined.is_ok(), "{joined:?}");
-    assert!(approved.is_ok(), "{approved:?}");
-    let state = join_status.map(|status| status["state"].clone());
-    assert_eq!(state, Ok(json!("approved")));
     let joined_address =
         joined_status.and_then(|status| read_text(&status, "/server_address"));
     let hosted_address = read_hosted_address(&hosting.device);
@@ -76,25 +67,14 @@ fn test_join_with_code_property_an_explicit_address_still_joins() {
     let Ok(address) = read_hosted_address(&hosting.device) else {
         panic!("the hosted address is known");
     };
-    let Ok(session) =
-        hosting.device.run(&json!({ "command": "start_pairing" }))
-    else {
-        panic!("pairing starts");
-    };
-    let Ok(code) = read_text(&session, "/display_code") else {
-        panic!("the session shows a code");
-    };
+    let (session, code) = start_pairing_or_panic(&hosting.device);
 
     let joined = join_at_address(&joining, &address, &code);
-    let approved = approve_into_first_workspace(
+    assert!(joined.is_ok(), "{joined:?}");
+    check_join_is_approved(
         &hosting.device,
+        &joining,
         &session,
         &hosting.account,
     );
-    let join_status = joining.run(&json!({ "command": "join_status" }));
-
-    assert!(joined.is_ok(), "{joined:?}");
-    assert!(approved.is_ok(), "{approved:?}");
-    let state = join_status.map(|status| status["state"].clone());
-    assert_eq!(state, Ok(json!("approved")));
 }

@@ -3,9 +3,9 @@ use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::Value;
 
-use crate::fleet_origin::LOCAL_REPOSITORY_ADDRESS;
 use crate::fleet_text::describe;
 use crate::fleet_work::{release_agent, wait_for_step_status};
+use crate::git_origin::LOCAL_REPOSITORY_ADDRESS;
 use crate::runners_steps::captured;
 use crate::secure_world::SecureWorld;
 use crate::stored_runs::read_stored_run;

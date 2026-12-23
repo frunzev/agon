@@ -180,6 +180,17 @@ pub fn approval_for(
     approval_signed_over(account, &transcript)
 }
 
+pub async fn send_approval(
+    test: &TestServer,
+    account: &Account,
+    code: &str,
+    registration: &DeviceRegistration,
+) -> TestResponse {
+    let approval = approval_for(account, code, registration);
+    test.post(&account.owner, &approve_path(code), &approval)
+        .await
+}
+
 pub async fn approve_session(
     test: &TestServer,
     account: &Account,
@@ -189,7 +200,5 @@ pub async fn approve_session(
     let revealed =
         reveal_approver_nonce(test, account, code, &APPROVER_NONCE).await;
     assert_eq!(revealed.status, StatusCode::NO_CONTENT, "{revealed:?}");
-    let approval = approval_for(account, code, registration);
-    test.post(&account.owner, &approve_path(code), &approval)
-        .await
+    send_approval(test, account, code, registration).await
 }

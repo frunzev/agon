@@ -1,20 +1,18 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/screens/pairing.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/widgets/page_header.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
+import '../support/back_link_steps.dart';
 import '../support/refused_action_properties.dart';
 import 'pairing_flow_harness.dart';
 
 const String _approveLabel = 'Approve';
 const String _rejectLabel = 'Reject';
-const String _devicesLabel = 'Devices';
 const Map<String, String> _callOfButton = <String, String>{
   _approveLabel: 'approve',
   _rejectLabel: 'reject',
@@ -27,16 +25,6 @@ Future<PairingPage> _openRandomApproval(WidgetTester tester, Random random) {
     request: randomPairingRequest(random),
     workspaces: randomWorkspaces(random),
   );
-}
-
-Future<void> _tapBackLink(WidgetTester tester) async {
-  await tester.tap(
-    find.descendant(
-      of: find.byType(BackLinkButton),
-      matching: find.text(_devicesLabel),
-    ),
-  );
-  await pumpFrames(tester);
 }
 
 Future<void> _release(WidgetTester tester, PairingPage page) async {
@@ -66,7 +54,7 @@ void main() {
         workspaces: randomWorkspaces(random),
       );
 
-      await _tapBackLink(tester);
+      await tapBackLink(tester);
 
       expect(page.navigation.routes, <AppRoute>[devicesRoute]);
       expect(page.pairing.calls, isEmpty);
@@ -203,7 +191,7 @@ void main() {
         tester,
         pickOne(random, _callOfButton.keys.toList()),
       );
-      await _tapBackLink(tester);
+      await tapBackLink(tester);
       await _release(tester, page);
 
       expect(tester.takeException(), isNull);

@@ -1,15 +1,16 @@
 import 'dart:math';
 
-import 'package:flutter/services.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/screens/shared/person_step_card.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import '../../support/rule_title_white_space_table.dart';
 import '../../support/widget_harness.dart';
+import '../support/escaped_problems.dart';
+import '../support/planned_refusal.dart';
 import 'support/held_answer_cards.dart';
 import 'support/person_step_card_harness.dart';
 
@@ -238,6 +239,29 @@ void main() {
 
       expect(find.text('Refused $i'), findsNothing);
       expect(_listSentTexts(repository), <String>['first $i', 'second $i']);
+    }
+  });
+
+  testWidgets('test_send_answer_property_an_unexplained_problem_escapes', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(111609);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final HeldPersonStepRepository repository = await _pumpHeldCard(
+        tester,
+        random,
+        width: randomCardWidth(random),
+      );
+      final FormatException problem = randomUnexplainedProblem(random);
+      repository.refusal = problem;
+
+      final List<Object> escapedProblems = await collectEscapedProblems(
+        () => sendWrittenCardAnswer(tester, 'answer $i'),
+      );
+
+      expect(escapedProblems, <Object>[problem]);
+      expect(readWrittenAnswer(tester), 'answer $i');
     }
   });
 }

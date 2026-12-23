@@ -2,7 +2,10 @@ use std::fs::{self, Permissions};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
+use serde_json::Value;
+
 use crate::server_hosting_backup_properties::hosted_files::hosted_server_directory;
+use crate::support::server_backups::start_server_backup;
 use crate::support::test_device::{TestDevice, describe};
 
 pub const READ_ONLY_FOLDER_MODE: u32 = 0o500;
@@ -11,6 +14,23 @@ const LOCKED_FOLDER_NAME: &str = "locked";
 
 pub fn set_folder_mode(folder: &Path, mode: u32) -> Result<(), String> {
     fs::set_permissions(folder, Permissions::from_mode(mode)).map_err(describe)
+}
+
+#[derive(Debug)]
+pub struct LockedBackupStart {
+    pub refused: Result<Value, String>,
+    pub unlocked: Result<(), String>,
+}
+
+pub fn start_backup_in_locked_data_folder(
+    device: &TestDevice,
+) -> Result<LockedBackupStart, String> {
+    let data_directory = device.data_directory.path();
+    fs::create_dir_all(hosted_server_directory(device)).map_err(describe)?;
+    set_folder_mode(data_directory, READ_ONLY_FOLDER_MODE)?;
+    let refused = start_server_backup(device);
+    let unlocked = set_folder_mode(data_directory, OPEN_FOLDER_MODE);
+    Ok(LockedBackupStart { refused, unlocked })
 }
 
 pub fn lock_server_folder(

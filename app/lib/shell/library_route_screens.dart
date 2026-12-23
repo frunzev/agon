@@ -1,11 +1,8 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/screens/rules.dart';
 import 'package:agent_orchestration/screens/skills/skill_detail_screen.dart';
-import 'package:agent_orchestration/screens/skills/skill_form_screen.dart';
 import 'package:agent_orchestration/screens/skills/skills_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -43,22 +40,6 @@ Widget buildSkillDetailScreen({
   );
 }
 
-Widget buildSkillFormScreen({
-  required Skill? existingSkill,
-  required ItemDraftingRoute? draftingRoute,
-  required AppDependencies dependencies,
-  required AppNavigation navigation,
-}) {
-  return SkillFormScreen(
-    existingSkill: existingSkill,
-    draftingRoute: draftingRoute,
-    skillRepository: dependencies.skillRepository,
-    workspaceRepository: dependencies.workspaceRepository,
-    projectRepository: dependencies.projectRepository,
-    navigation: navigation,
-  );
-}
-
 Widget buildRulesScreen({
   required AppDependencies dependencies,
   required AppNavigation navigation,
@@ -78,24 +59,6 @@ Widget buildRuleDetailScreen({
 }) {
   return RuleDetailScreen(
     ruleId: route.ruleId,
-    ruleRepository: dependencies.ruleRepository,
-    workspaceRepository: dependencies.workspaceRepository,
-    projectRepository: dependencies.projectRepository,
-    navigation: navigation,
-  );
-}
-
-Widget buildRuleFormScreen({
-  required Rule? existingRule,
-  required ProjectId? presetProjectId,
-  required ItemDraftingRoute? draftingRoute,
-  required AppDependencies dependencies,
-  required AppNavigation navigation,
-}) {
-  return RuleFormScreen(
-    existingRule: existingRule,
-    presetProjectId: presetProjectId,
-    draftingRoute: draftingRoute,
     ruleRepository: dependencies.ruleRepository,
     workspaceRepository: dependencies.workspaceRepository,
     projectRepository: dependencies.projectRepository,

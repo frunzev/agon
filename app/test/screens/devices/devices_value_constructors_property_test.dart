@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
@@ -10,6 +7,8 @@ import 'package:agent_orchestration/screens/devices/add_workspace_device_dialog.
 import 'package:agent_orchestration/screens/devices/devices_screen.dart';
 import 'package:agent_orchestration/screens/devices/revoke_device_dialog.dart';
 import 'package:agent_orchestration/screens/devices/runner_notices.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_device_records.dart';
@@ -40,6 +39,25 @@ List<Object?> _describeRunnerState(AppDependencies dependencies) {
     status.state,
     status.lastConnectedAt,
   ];
+}
+
+typedef _OpenedDevicesPage = ({
+  AppDependencies dependencies,
+  BuildContext context,
+});
+
+Future<_OpenedDevicesPage> _openRandomDevicesPage(
+  WidgetTester tester,
+  Random random,
+) async {
+  final AppDependencies dependencies = await pumpRandomDevicesPage(
+    tester,
+    random,
+  );
+  return (
+    dependencies: dependencies,
+    context: tester.element(find.byType(DevicesScreen)),
+  );
 }
 
 Widget _randomAddDialog(Random random) {
@@ -93,20 +111,15 @@ void main() {
     final Random random = seededRandom(74102);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildRandomDevicesDependencies(
+      final _OpenedDevicesPage page = await _openRandomDevicesPage(
+        tester,
         random,
       );
-      await pumpDevicesPage(
-        tester,
-        random: random,
-        dependencies: dependencies,
-      );
-      final BuildContext context = tester.element(find.byType(DevicesScreen));
 
-      final List<Widget> first = _buildNotices(dependencies)
-          .buildNotices(context);
-      final List<Widget> second = _buildNotices(dependencies)
-          .buildNotices(context);
+      final List<Widget> first = _buildNotices(page.dependencies)
+          .buildNotices(page.context);
+      final List<Widget> second = _buildNotices(page.dependencies)
+          .buildNotices(page.context);
 
       expect(_listNoticeTypes(second), _listNoticeTypes(first));
     }
@@ -118,20 +131,15 @@ void main() {
     final Random random = seededRandom(74103);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildRandomDevicesDependencies(
+      final _OpenedDevicesPage page = await _openRandomDevicesPage(
+        tester,
         random,
       );
-      await pumpDevicesPage(
-        tester,
-        random: random,
-        dependencies: dependencies,
-      );
-      final BuildContext context = tester.element(find.byType(DevicesScreen));
-      final List<Object?> before = _describeRunnerState(dependencies);
+      final List<Object?> before = _describeRunnerState(page.dependencies);
 
-      _buildNotices(dependencies).buildNotices(context);
+      _buildNotices(page.dependencies).buildNotices(page.context);
 
-      expect(_describeRunnerState(dependencies), before);
+      expect(_describeRunnerState(page.dependencies), before);
     }
   });
 

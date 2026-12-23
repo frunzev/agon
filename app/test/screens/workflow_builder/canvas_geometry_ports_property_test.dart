@@ -1,10 +1,9 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/random_canvas_points.dart';
@@ -115,22 +114,6 @@ void main() {
         findOutputPort(position) + delta,
         magnitude: 0,
       );
-    }
-  });
-
-  test('test_find_output_port_property_input_and_output_are_distinct', () {
-    final Random random = seededRandom(117309);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final CanvasPosition position = randomPlacedPosition(
-        random,
-        reach: ordinaryCanvasReach,
-      );
-
-      final double gap =
-          (findOutputPort(position) - findInputPort(position)).distance;
-
-      expect(gap, greaterThan(2 * CanvasMetrics.portHitRadius));
     }
   });
 }

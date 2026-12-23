@@ -23,5 +23,6 @@ mod watch_lifecycle_properties;
 mod watch_link_properties;
 mod watch_message_properties;
 mod watch_reader_properties;
+mod watch_survival_properties;
 mod watch_view_properties;
 mod watched_event_properties;

@@ -1,4 +1,4 @@
-use crate::tool_description::{DetailKind, KnownTool, define_known_tool};
+use crate::tool_description::{DetailKind, KnownTool, ToolAction};
 use crate::tool_inputs::{InputShape, ShapedTool};
 
 const FILE_PATH_FIELD: &str = "file_path";
@@ -57,70 +57,151 @@ pub(crate) const GEMINI_SHAPED_TOOLS: [ShapedTool; 3] = [
 ];
 
 pub(crate) const CLAUDE_TOOLS: [KnownTool; 10] = [
-    define_known_tool("Bash", "command", "Ran", DetailKind::Text),
-    define_known_tool("Edit", "file_path", "Edited", DetailKind::FilePath),
-    define_known_tool(
-        "MultiEdit",
-        "file_path",
-        "Edited",
-        DetailKind::FilePath,
-    ),
-    define_known_tool(
-        "NotebookEdit",
-        "notebook_path",
-        "Edited",
-        DetailKind::FilePath,
-    ),
-    define_known_tool("Write", "file_path", "Wrote", DetailKind::FilePath),
-    define_known_tool("Read", "file_path", "Read", DetailKind::FilePath),
-    define_known_tool("Grep", "pattern", "Searched for", DetailKind::Text),
-    define_known_tool(
-        "Glob",
-        "pattern",
-        "Looked for files matching",
-        DetailKind::Text,
-    ),
-    define_known_tool("WebFetch", "url", "Fetched", DetailKind::Text),
-    define_known_tool(
-        "WebSearch",
-        "query",
-        "Searched the web for",
-        DetailKind::Text,
-    ),
+    KnownTool {
+        action: ToolAction {
+            tool_name: "Bash",
+            verb: "Ran",
+            detail_kind: DetailKind::Text,
+        },
+        input_field: "command",
+    },
+    KnownTool {
+        action: ToolAction {
+            tool_name: "Edit",
+            verb: "Edited",
+            detail_kind: DetailKind::FilePath,
+        },
+        input_field: FILE_PATH_FIELD,
+    },
+    KnownTool {
+        action: ToolAction {
+            tool_name: "MultiEdit",
+            verb: "Edited",
+            detail_kind: DetailKind::FilePath,
+        },
+        input_field: FILE_PATH_FIELD,
+    },
+    KnownTool {
+        action: ToolAction {
+            tool_name: "NotebookEdit",
+            verb: "Edited",
+            detail_kind: DetailKind::FilePath,
+        },
+        input_field: "notebook_path",
+    },
+    KnownTool {
+        action: ToolAction {
+            tool_name: "Write",
+            verb: "Wrote",
+            detail_kind: DetailKind::FilePath,
+        },
+        input_field: FILE_PATH_FIELD,
+    },
+    KnownTool {
+        action: ToolAction {
+            tool_name: "Read",
+            verb: "Read",
+            detail_kind: DetailKind::FilePath,
+        },
+        input_field: FILE_PATH_FIELD,
+    },
+    KnownTool {
+        action: ToolAction {
+            tool_name: "Grep",
+            verb: "Searched for",
+            detail_kind: DetailKind::Text,
+        },
+        input_field: "pattern",
+    },
+    KnownTool {
+        action: ToolAction {
+            tool_name: "Glob",
+            verb: "Looked for files matching",
+            detail_kind: DetailKind::Text,
+        },
+        input_field: "pattern",
+    },
+    KnownTool {
+        action: ToolAction {
+            tool_name: "WebFetch",
+            verb: "Fetched",
+            detail_kind: DetailKind::Text,
+        },
+        input_field: "url",
+    },
+    KnownTool {
+        action: ToolAction {
+            tool_name: "WebSearch",
+            verb: "Searched the web for",
+            detail_kind: DetailKind::Text,
+        },
+        input_field: "query",
+    },
 ];
 
 pub(crate) const GEMINI_TOOLS: [KnownTool; 8] = [
-    define_known_tool("run_shell_command", "command", "Ran", DetailKind::Text),
-    define_known_tool("replace", "file_path", "Edited", DetailKind::FilePath),
-    define_known_tool(
-        "write_file",
-        "file_path",
-        "Wrote",
-        DetailKind::FilePath,
-    ),
-    define_known_tool("read_file", "file_path", "Read", DetailKind::FilePath),
-    define_known_tool(
-        "list_directory",
-        "dir_path",
-        "Listed",
-        DetailKind::FilePath,
-    ),
-    define_known_tool(
-        "grep_search",
-        "pattern",
-        "Searched for",
-        DetailKind::Text,
-    ),
-    define_known_tool(
-        "glob",
-        "pattern",
-        "Looked for files matching",
-        DetailKind::Text,
-    ),
-    define_known_tool(
-        "google_web_search",
-        "query",
-        "Searched the web for",
-        DetailKind::Text,
-    ),
+    KnownTool {
+        action: ToolAction {
+            tool_name: "run_shell_command",
+            verb: "Ran",
+            detail_kind: DetailKind::Text,
+        },
+        input_field: "command",
+    },
+    KnownTool {
+        action: ToolAction {
+            tool_name: "replace",
+            verb: "Edited",
+            detail_kind: DetailKind::FilePath,
+        },
+        input_field: FILE_PATH_FIELD,
+    },
+    KnownTool {
+        action: ToolAction {
+            tool_name: "write_file",
+            verb: "Wrote",
+            detail_kind: DetailKind::FilePath,
+        },
+        input_field: FILE_PATH_FIELD,
+    },
+    KnownTool {
+        action: ToolAction {
+            tool_name: "read_file",
+            verb: "Read",
+            detail_kind: DetailKind::FilePath,
+        },
+        input_field: FILE_PATH_FIELD,
+    },
+    KnownTool {
+        action: ToolAction {
+            tool_name: "list_directory",
+            verb: "Listed",
+            detail_kind: DetailKind::FilePath,
+        },
+        input_field: "dir_path",
+    },
+    KnownTool {
+        action: ToolAction {
+            tool_name: "grep_search",
+            verb: "Searched for",
+            detail_kind: DetailKind::Text,
+        },
+        input_field: "pattern",
+    },
+    KnownTool {
+        action: ToolAction {
+            tool_name: "glob",
+            verb: "Looked for files matching",
+            detail_kind: DetailKind::Text,
+        },
+        input_field: "pattern",
+    },
+    KnownTool {
+        action: ToolAction {
+            tool_name: "google_web_search",
+            verb: "Searched the web for",
+            detail_kind: DetailKind::Text,
+        },
+        input_field: "query",
+    },
 ];

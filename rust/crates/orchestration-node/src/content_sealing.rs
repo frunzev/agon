@@ -13,4 +13,7 @@ pub use sealed_work::{
     open_chat_message, open_log_line, open_run, open_run_assignment,
     seal_chat_message, seal_log_line, seal_run_event,
 };
-pub use workspace_keyring::{WorkspaceKeyring, seal_workspace_key};
+pub use workspace_keyring::{
+    UnreadableSealedText, WorkspaceKeyring, seal_new_workspace_key,
+    seal_workspace_key,
+};

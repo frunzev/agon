@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/screens/chat/chat_composer.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'widget_harness.dart';
 

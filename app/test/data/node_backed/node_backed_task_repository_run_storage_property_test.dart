@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/clock.dart';
@@ -11,6 +9,7 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/held_next_reply_transport.dart';
@@ -26,6 +25,8 @@ typedef _HeldRig = ({
   HeldNextReplyTransport transport,
   NodeBackedTaskRepository tasks,
 });
+
+typedef _RigWithNewRun = ({_HeldRig rig, Task task, String runId});
 
 Future<_HeldRig> _openHeldRig(Random random) async {
   final SimulatedWorkNode simulated = SimulatedWorkNode(
@@ -50,6 +51,13 @@ Future<_HeldRig> _openHeldRig(Random random) async {
   );
   await tasks.load();
   return (node: simulated, transport: transport, tasks: tasks);
+}
+
+Future<_RigWithNewRun> _openRigWithNewRun(Random random) async {
+  final _HeldRig rig = await _openHeldRig(random);
+  final Task task = pickOne(random, rig.tasks.listTasks());
+  final String runId = rig.node.addRunFromElsewhere(random, task.id.value);
+  return (rig: rig, task: task, runId: runId);
 }
 
 void _finishRunsOf(SimulatedWorkNode simulated, TaskId taskId) {
@@ -122,19 +130,20 @@ void main() {
       'run', () async {
     final Random random = seededRandom(51703);
     for (int i = 0; i < _heldIterations; i += 1) {
-      final _HeldRig rig = await _openHeldRig(random);
-      final Task task = pickOne(random, rig.tasks.listTasks());
-      final String runId = rig.node.addRunFromElsewhere(random, task.id.value);
+      final _RigWithNewRun opened = await _openRigWithNewRun(random);
+      final _HeldRig rig = opened.rig;
       rig.transport.holdNextReply('show_run');
 
-      final Future<Run> olderRefresh = rig.tasks.refreshRun(RunId(runId));
+      final Future<Run> olderRefresh = rig.tasks.refreshRun(
+        RunId(opened.runId),
+      );
       await rig.transport.heldReplyArrival;
-      rig.node.changeRunFromElsewhere(random, runId);
-      final Run newer = await rig.tasks.refreshRun(RunId(runId));
+      rig.node.changeRunFromElsewhere(random, opened.runId);
+      final Run newer = await rig.tasks.refreshRun(RunId(opened.runId));
       rig.transport.releaseHeldReply();
       final Run returnedLate = await olderRefresh;
 
-      expect(rig.tasks.findRun(RunId(runId)), same(newer));
+      expect(rig.tasks.findRun(RunId(opened.runId)), same(newer));
       expect(returnedLate, same(newer));
       rig.tasks.dispose();
     }
@@ -145,24 +154,24 @@ void main() {
     () async {
       final Random random = seededRandom(51704);
       for (int i = 0; i < _heldIterations; i += 1) {
-        final _HeldRig rig = await _openHeldRig(random);
-        final Task task = pickOne(random, rig.tasks.listTasks());
-        final String runId = rig.node.addRunFromElsewhere(
-          random,
-          task.id.value,
-        );
+        final _RigWithNewRun opened = await _openRigWithNewRun(random);
+        final _HeldRig rig = opened.rig;
         final int refreshCount = 1 + random.nextInt(4);
 
         for (int refresh = 0; refresh < refreshCount; refresh += 1) {
-          rig.node.changeRunFromElsewhere(random, runId);
-          await rig.tasks.refreshRun(RunId(runId));
+          rig.node.changeRunFromElsewhere(random, opened.runId);
+          await rig.tasks.refreshRun(RunId(opened.runId));
         }
 
         final List<String> listedIds = <String>[
-          for (final Run run in rig.tasks.listRuns(task.id)) run.id.value,
+          for (final Run run in rig.tasks.listRuns(opened.task.id))
+            run.id.value,
         ];
         expect(listedIds.toSet().length, listedIds.length);
-        expect(listedIds.toSet(), listSimulatedRunIdsOf(rig.node, task.id));
+        expect(
+          listedIds.toSet(),
+          listSimulatedRunIdsOf(rig.node, opened.task.id),
+        );
         rig.tasks.dispose();
       }
     },
@@ -171,12 +180,11 @@ void main() {
   test('test_store_run_property_leaves_other_runs_untouched', () async {
     final Random random = seededRandom(51705);
     for (int i = 0; i < _heldIterations; i += 1) {
-      final _HeldRig rig = await _openHeldRig(random);
+      final _RigWithNewRun opened = await _openRigWithNewRun(random);
+      final _HeldRig rig = opened.rig;
       final List<Run> before = listEveryListedRun(rig.tasks);
-      final Task task = pickOne(random, rig.tasks.listTasks());
-      final String runId = rig.node.addRunFromElsewhere(random, task.id.value);
 
-      await rig.tasks.refreshRun(RunId(runId));
+      await rig.tasks.refreshRun(RunId(opened.runId));
 
       for (final Run run in before) {
         expect(rig.tasks.findRun(run.id), same(run));
@@ -188,17 +196,16 @@ void main() {
   test('test_store_run_property_stored_run_matches_the_node', () async {
     final Random random = seededRandom(51706);
     for (int i = 0; i < _heldIterations; i += 1) {
-      final _HeldRig rig = await _openHeldRig(random);
-      final Task task = pickOne(random, rig.tasks.listTasks());
-      final String runId = rig.node.addRunFromElsewhere(random, task.id.value);
+      final _RigWithNewRun opened = await _openRigWithNewRun(random);
+      final _HeldRig rig = opened.rig;
 
-      final Run refreshed = await rig.tasks.refreshRun(RunId(runId));
+      final Run refreshed = await rig.tasks.refreshRun(RunId(opened.runId));
 
       expect(
         _describeStoredRun(refreshed),
-        _describeSimulatedRun(rig.node, RunId(runId)),
+        _describeSimulatedRun(rig.node, RunId(opened.runId)),
       );
-      expect(rig.tasks.findRun(RunId(runId)), same(refreshed));
+      expect(rig.tasks.findRun(RunId(opened.runId)), same(refreshed));
       rig.tasks.dispose();
     }
   });
@@ -207,20 +214,21 @@ void main() {
       'back', () async {
     final Random random = seededRandom(51707);
     for (int i = 0; i < _heldIterations; i += 1) {
-      final _HeldRig rig = await _openHeldRig(random);
-      final Task task = pickOne(random, rig.tasks.listTasks());
-      final String runId = rig.node.addRunFromElsewhere(random, task.id.value);
-      await rig.tasks.refreshRun(RunId(runId));
-      _finishRunsOf(rig.node, task.id);
+      final _RigWithNewRun opened = await _openRigWithNewRun(random);
+      final _HeldRig rig = opened.rig;
+      await rig.tasks.refreshRun(RunId(opened.runId));
+      _finishRunsOf(rig.node, opened.task.id);
       rig.transport.holdNextReply('show_run');
 
-      final Future<Run> lateRefresh = rig.tasks.refreshRun(RunId(runId));
+      final Future<Run> lateRefresh = rig.tasks.refreshRun(
+        RunId(opened.runId),
+      );
       await rig.transport.heldReplyArrival;
-      await rig.tasks.deleteTask(task.id);
+      await rig.tasks.deleteTask(opened.task.id);
       rig.transport.releaseHeldReply();
 
       await expectLater(lateRefresh, throwsA(isA<RecordNotFound>()));
-      expect(rig.tasks.listRuns(task.id), isEmpty);
+      expect(rig.tasks.listRuns(opened.task.id), isEmpty);
       rig.tasks.dispose();
     }
   });

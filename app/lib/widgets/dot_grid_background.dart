@@ -31,14 +31,12 @@ class DotGridBackground extends StatelessWidget {
   Widget build(BuildContext context) {
     return ColoredBox(
       color: AppColors.paper,
-      child: CustomPaint(painter: const _DotGridPainter(), child: child),
+      child: CustomPaint(painter: _DotGridPainter(), child: child),
     );
   }
 }
 
 class _DotGridPainter extends CustomPainter {
-  const _DotGridPainter();
-
   @override
   void paint(Canvas canvas, Size size) {
     final Paint dotPaint = Paint()..color = AppColors.line;

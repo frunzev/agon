@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
@@ -12,6 +10,7 @@ import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/screens/task_run/run_summary.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_task_work_links.dart';
 import '../../support/random_inputs.dart';

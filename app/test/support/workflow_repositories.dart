@@ -12,9 +12,6 @@ FakeWorkflowRepository buildGalleryWorkflowRepository() {
     changes: galleryWorkflowChanges,
     clock: FixedClock(galleryNow),
     currentDeviceId: GalleryDeviceIds.airLaptop,
-    draftTemplate: galleryWorkflows[2],
-    drafterDeviceId: GalleryDeviceIds.officeServer,
-    draftStepDelay: Duration.zero,
     workspaceRepository: buildAcmeWorkspaceRepository(),
   );
 }

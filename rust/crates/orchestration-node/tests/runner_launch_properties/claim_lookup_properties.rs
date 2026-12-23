@@ -8,6 +8,9 @@ use orchestration_runner::runner_server::RunnerServer;
 use proptest::prelude::*;
 use uuid::Uuid;
 
+use crate::runner_launch_properties::claimed_desk::{
+    ClaimedDesk, claim_fresh_runs, open_claimed_desk, open_desk_with_runner,
+};
 use crate::runner_launch_properties::server_desk::{
     DETAILS_PATTERN, SERVER_CASES, chat_event, missing_claim_reason,
     server_desk, unknown_run,
@@ -23,8 +26,7 @@ proptest! {
     fn test_find_claimed_workspace_property_names_the_missing_run(
         numbers in prop::collection::vec(any::<u128>(), 1..4),
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let runner = desk.open_runner().map_err(fail)?;
+        let (desk, runner) = open_desk_with_runner().map_err(fail)?;
 
         for number in numbers {
             let run_id = unknown_run(number);
@@ -42,8 +44,7 @@ proptest! {
         skill_number in any::<u128>(),
         instructions in "\\PC{1,40}",
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let runner = desk.open_runner().map_err(fail)?;
+        let (desk, runner) = open_desk_with_runner().map_err(fail)?;
         let run_id = unknown_run(number);
         let proposal = ImproveSkillRequest {
             run_id,
@@ -64,10 +65,8 @@ proptest! {
         details in DETAILS_PATTERN,
         number in any::<u128>(),
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let runner = desk.open_runner().map_err(fail)?;
-        let assignment =
-            desk.claim_fresh_run(&runner, &details).map_err(fail)?;
+        let ClaimedDesk { desk, runner, assignment } =
+            open_claimed_desk(&details).map_err(fail)?;
         let claimed_run = assignment.run.id;
         let other_run = unknown_run(number);
         prop_assume!(other_run != claimed_run);
@@ -87,12 +86,8 @@ proptest! {
     ) {
         let desk = server_desk().map_err(fail)?;
         let runner = Arc::new(desk.open_runner().map_err(fail)?);
-        let mut run_ids = Vec::new();
-        for text in &texts {
-            let assignment =
-                desk.claim_fresh_run(&runner, text).map_err(fail)?;
-            run_ids.push(assignment.run.id);
-        }
+        let run_ids =
+            claim_fresh_runs(desk, &runner, &texts).map_err(fail)?;
 
         let mut postings = Vec::new();
         for (run_id, text) in run_ids.iter().zip(&texts) {
@@ -120,10 +115,8 @@ proptest! {
         details in DETAILS_PATTERN,
         number in any::<u128>(),
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let runner = desk.open_runner().map_err(fail)?;
-        let assignment =
-            desk.claim_fresh_run(&runner, &details).map_err(fail)?;
+        let ClaimedDesk { desk, runner, assignment } =
+            open_claimed_desk(&details).map_err(fail)?;
         let unknown = unknown_run(number);
         prop_assume!(unknown != assignment.run.id);
 
@@ -139,8 +132,7 @@ proptest! {
     fn test_lock_workspaces_property_later_claims_keep_earlier_ones(
         texts in prop::collection::vec(DETAILS_PATTERN, 2..=MOST_RUNS),
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let runner = desk.open_runner().map_err(fail)?;
+        let (desk, runner) = open_desk_with_runner().map_err(fail)?;
         let first =
             desk.claim_fresh_run(&runner, &texts[0]).map_err(fail)?;
         for text in &texts[1..] {

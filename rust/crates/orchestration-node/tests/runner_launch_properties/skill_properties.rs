@@ -60,6 +60,16 @@ fn propose(
     })
 }
 
+fn propose_and_read_skill(
+    improvement: &str,
+    generated: &str,
+) -> Result<(Proposal, Value), String> {
+    let desk = server_desk()?;
+    let proposal = propose(desk, improvement, generated)?;
+    let skill = desk.find_skill(proposal.skill_id)?;
+    Ok((proposal, skill))
+}
+
 fn find_proposal_approval(
     desk: &ServerDesk,
     instructions: &str,
@@ -79,10 +89,8 @@ proptest! {
     fn test_propose_skill_improvement_property_auto_saves_the_words(
         generated in WORDS_PATTERN,
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let proposal = propose(desk, "auto", &generated).map_err(fail)?;
-
-        let skill = desk.find_skill(proposal.skill_id).map_err(fail)?;
+        let (proposal, skill) =
+            propose_and_read_skill("auto", &generated).map_err(fail)?;
 
         prop_assert!(proposal.outcome.is_ok(), "{:?}", proposal.outcome);
         prop_assert_eq!(&skill["instructions"], &json!(proposal.instructions));
@@ -92,10 +100,8 @@ proptest! {
     fn test_propose_skill_improvement_property_never_keeps_the_skill(
         generated in WORDS_PATTERN,
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let proposal = propose(desk, "never", &generated).map_err(fail)?;
-
-        let skill = desk.find_skill(proposal.skill_id).map_err(fail)?;
+        let (proposal, skill) =
+            propose_and_read_skill("never", &generated).map_err(fail)?;
 
         prop_assert!(proposal.outcome.is_err());
         prop_assert_eq!(&skill["instructions"], &json!(FIRST_WORDS));
@@ -143,10 +149,8 @@ proptest! {
     fn test_hand_over_sealed_improvement_property_keeps_the_run(
         generated in WORDS_PATTERN,
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let proposal = propose(desk, "auto", &generated).map_err(fail)?;
-
-        let skill = desk.find_skill(proposal.skill_id).map_err(fail)?;
+        let (proposal, skill) =
+            propose_and_read_skill("auto", &generated).map_err(fail)?;
 
         let run_text = proposal.assignment.run.id.0.to_string();
         let origin = &skill["history"][0]["origin"];

@@ -83,6 +83,7 @@ impl Node {
         let identity_store: Arc<dyn IdentityStore> = Arc::from(
             open_identity_store(&configuration.identity_store, &device_files)?,
         );
+        let runner_state = RunnerState::new(device_files.load_agent_offers()?);
         let agent_credentials =
             Arc::new(AgentCredentials::open(Arc::clone(&identity_store))?);
         let relay_choice = configuration.peer_relay.to_relay_choice();
@@ -93,7 +94,6 @@ impl Node {
             Ok(app_server) => (app_server, None),
             Err(problem) => (None, Some(describe_failed_start(&problem))),
         };
-        let runner_state = RunnerState::new(device_files.load_agent_offers()?);
         Ok(Self {
             identity_store,
             agent_credentials,

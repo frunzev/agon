@@ -10,7 +10,8 @@ use orchestration_security::documents::signature_state;
 use serde::Serialize;
 
 use crate::content_sealing::{
-    WorkspaceKeyring, open_sealed_document, open_workflow,
+    UnreadableSealedText, WorkspaceKeyring, open_sealed_document,
+    open_workflow,
 };
 use crate::node_error::NodeError;
 use crate::server_client::SignedServerClient;
@@ -32,7 +33,7 @@ pub(super) fn build_workflow_view(
     keyring: &WorkspaceKeyring,
     listing: &WorkflowListing,
     devices: &[Device],
-) -> Result<WorkflowView, NodeError> {
+) -> Result<WorkflowView, UnreadableSealedText> {
     let stored_workflow = &listing.workflow;
     let opened_workflow = open_workflow(keyring, stored_workflow)?;
     let sealed_document = render_workflow_document(stored_workflow);

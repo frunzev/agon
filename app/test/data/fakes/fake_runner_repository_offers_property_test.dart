@@ -1,9 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/notification_counter.dart';
@@ -12,11 +11,28 @@ import 'support/runner_inputs.dart';
 
 const int _longestSequence = 8;
 
+typedef _ChosenOffers = ({
+  FakeRunnerRepository repository,
+  List<AgentPlace> choice,
+  List<PlaceOffer> offers,
+});
+
 FakeRunnerRepository _buildRunnerDevice(Random random) {
   return buildRunnerRepository(
     runners: randomDistinctRunners(random),
     offers: randomPlaceOffers(random),
     problem: randomOfferProblem(random),
+  );
+}
+
+Future<_ChosenOffers> _chooseRandomOffers(Random random) async {
+  final FakeRunnerRepository repository = _buildRunnerDevice(random);
+  final List<AgentPlace> choice = randomPlaceChoice(random);
+  await repository.chooseAgentOffers(choice);
+  return (
+    repository: repository,
+    choice: choice,
+    offers: repository.findThisDeviceOffers()!,
   );
 }
 
@@ -72,12 +88,9 @@ void main() {
       final Random random = seededRandom(66302);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final FakeRunnerRepository repository = _buildRunnerDevice(random);
+        final _ChosenOffers chosen = await _chooseRandomOffers(random);
 
-        await repository.chooseAgentOffers(randomPlaceChoice(random));
-
-        final List<PlaceOffer> offers = repository.findThisDeviceOffers()!;
-        expect(_listPlaces(offers).length, offers.length);
+        expect(_listPlaces(chosen.offers).length, chosen.offers.length);
       }
     },
   );
@@ -88,13 +101,9 @@ void main() {
       final Random random = seededRandom(66303);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final FakeRunnerRepository repository = _buildRunnerDevice(random);
-        final List<AgentPlace> choice = randomPlaceChoice(random);
+        final _ChosenOffers chosen = await _chooseRandomOffers(random);
 
-        await repository.chooseAgentOffers(choice);
-
-        final List<PlaceOffer> offers = repository.findThisDeviceOffers()!;
-        expect(_listPlaces(offers), choice.toSet());
+        expect(_listPlaces(chosen.offers), chosen.choice.toSet());
       }
     },
   );
@@ -140,14 +149,11 @@ void main() {
       final Random random = seededRandom(66306);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final FakeRunnerRepository repository = _buildRunnerDevice(random);
+        final _ChosenOffers chosen = await _chooseRandomOffers(random);
 
-        await repository.chooseAgentOffers(randomPlaceChoice(random));
-
-        final List<PlaceOffer> offers = repository.findThisDeviceOffers()!;
-        final String? problem = repository.findThisRunnerProblem();
+        final String? problem = chosen.repository.findThisRunnerProblem();
         if (problem != null) {
-          expect(problem, offers.first.problem);
+          expect(problem, chosen.offers.first.problem);
         }
       }
     },
@@ -179,15 +185,13 @@ void main() {
     final Random random = seededRandom(66308);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeRunnerRepository repository = _buildRunnerDevice(random);
-      final List<AgentPlace> choice = randomPlaceChoice(random);
-
-      await repository.chooseAgentOffers(choice);
-      final List<PlaceOffer> once = repository.findThisDeviceOffers()!;
+      final _ChosenOffers chosen = await _chooseRandomOffers(random);
+      final FakeRunnerRepository repository = chosen.repository;
       final String? problemOnce = repository.findThisRunnerProblem();
-      await repository.chooseAgentOffers(choice);
 
-      expect(repository.findThisDeviceOffers(), orderedEquals(once));
+      await repository.chooseAgentOffers(chosen.choice);
+
+      expect(repository.findThisDeviceOffers(), orderedEquals(chosen.offers));
       expect(repository.findThisRunnerProblem(), problemOnce);
     }
   });

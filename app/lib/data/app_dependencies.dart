@@ -1,13 +1,14 @@
+import 'package:agent_orchestration/agon/agon_stage.dart';
 import 'package:agent_orchestration/background/runner_presence.dart';
+import 'package:agent_orchestration/data/agon_placement_store.dart';
 import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/folder_picker.dart';
 import 'package:agent_orchestration/data/qr_code_scanner.dart';
 import 'package:agent_orchestration/data/repository/agent_login_repository.dart';
+import 'package:agent_orchestration/data/repository/agon_repository.dart';
 import 'package:agent_orchestration/data/repository/approval_repository.dart';
 import 'package:agent_orchestration/data/repository/chat_repository.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/file_repository.dart';
-import 'package:agent_orchestration/data/repository/item_draft_repository.dart';
 import 'package:agent_orchestration/data/repository/job_repository.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/data/repository/person_step_repository.dart';
@@ -39,9 +40,10 @@ final class AppDependencies {
     required this.pairingRepository,
     required this.fileRepository,
     required this.requirementReviewRepository,
-    required this.itemDraftRepository,
+    required this.agonRepository,
+    required this.agonPlacementStore,
+    required this.agonStage,
     required this.qrCodeScanner,
-    required this.folderPicker,
     required this.runnerPresence,
   });
 
@@ -62,8 +64,9 @@ final class AppDependencies {
   final PairingRepository pairingRepository;
   final FileRepository fileRepository;
   final RequirementReviewRepository requirementReviewRepository;
-  final ItemDraftRepository itemDraftRepository;
+  final AgonRepository agonRepository;
+  final AgonPlacementStore agonPlacementStore;
+  final AgonStage agonStage;
   final QrCodeScanner qrCodeScanner;
-  final FolderPicker folderPicker;
   final RunnerPresence? runnerPresence;
 }

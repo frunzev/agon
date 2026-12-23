@@ -1,31 +1,20 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/presentation/count_text.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
-import '../../support/random_scope_catalogs.dart';
 import '../../support/random_workflows.dart';
 import 'random_workflow_records.dart';
 
-const String _partSeparator = ' · ';
 const Map<SignatureState, String> _designWording = <SignatureState, String>{
   SignatureState.signed: 'Signed',
   SignatureState.notSignedYet: 'Not signed yet',
   SignatureState.changedNotSigned: 'Changed, not signed',
 };
-
-final List<Workspace> _workspaces = <Workspace>[
-  buildNamedWorkspace(GalleryWorkspaceIds.acme, 'acme'),
-  buildNamedWorkspace(GalleryWorkspaceIds.personal, 'personal'),
-];
 
 WorkflowChange? _randomChangeOrNone(Random random, Workflow workflow) {
   if (random.nextBool()) {
@@ -112,49 +101,6 @@ void main() {
 
       expect(label.tone == StatusTone.attention, needsSigning);
       expect(label.icon == AppIconKind.alert, needsSigning);
-    }
-  });
-
-  test('test_describe_builder_summary_property_three_parts_in_order', () {
-    final Random random = seededRandom(12324);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomStoredWorkflow(random, index: i);
-      final SignatureState state = pickOne(random, SignatureState.values);
-
-      final List<String> parts = describeBuilderSummary(
-        workflow: workflow,
-        state: state,
-        workspaces: _workspaces,
-      ).split(_partSeparator);
-
-      expect(parts, hasLength(3));
-      expect(parts[1], isNot(contains('No ')));
-      expect(parts[1], isNot(contains('All ')));
-      expect(parts[2], describeSignatureState(state).toLowerCase());
-    }
-  });
-
-  test('test_describe_builder_summary_property_counts_agents_plainly', () {
-    final Random random = seededRandom(12325);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomAcyclicWorkflow(random);
-      final int agentCount = workflow.agents.length;
-
-      final String summary = describeBuilderSummary(
-        workflow: workflow,
-        state: pickOne(random, SignatureState.values),
-        workspaces: _workspaces,
-      );
-
-      final String expectedCount = describeCount(
-        agentCount,
-        singular: 'agent',
-        plural: 'agents',
-      );
-      expect(summary, startsWith('$expectedCount$_partSeparator'));
-      expect(summary, contains('all workspaces'));
     }
   });
 }

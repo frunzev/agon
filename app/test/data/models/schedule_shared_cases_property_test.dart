@@ -1,36 +1,12 @@
-import 'dart:convert';
-import 'dart:io';
-
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/schedule_values.dart'
     as node;
 import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-typedef SharedCase = Map<String, Object?>;
+import '../rules/support/schedule_scope_run_tables.dart';
 
 const String _everyWeekWireName = 'week';
-
-const String _sharedCasesPath =
-    '../rust/crates/orchestration-core/tests/fixtures/'
-    'schedule_model_cases.json';
-
-List<SharedCase> _readSharedCases(String listName) {
-  final String sharedText = File(_sharedCasesPath).readAsStringSync();
-  final Object? table = jsonDecode(sharedText);
-  if (table is! Map<String, Object?>) {
-    throw const FormatException('the shared schedule cases are not an object');
-  }
-
-  final Object? cases = table[listName];
-  if (cases is! List<Object?>) {
-    throw FormatException('the shared schedule cases have no $listName');
-  }
-  return <SharedCase>[
-    for (final Object? sharedCase in cases) sharedCase! as SharedCase,
-  ];
-}
 
 int _readNumber(SharedCase sharedCase, String field) {
   return sharedCase[field]! as int;
@@ -46,7 +22,9 @@ bool _readIsValid(SharedCase sharedCase) {
 
 void main() {
   test('test_weekday_label_property_matches_the_shared_table', () {
-    for (final SharedCase weekdayCase in _readSharedCases('weekdays')) {
+    for (final SharedCase weekdayCase in readSharedScheduleModelCases(
+      'weekdays',
+    )) {
       final Weekday weekday = Weekday.decode(
         _readText(weekdayCase, 'wire_name'),
       );
@@ -56,7 +34,9 @@ void main() {
   });
 
   test('test_weekday_iso_number_property_matches_the_shared_table', () {
-    final List<SharedCase> weekdayCases = _readSharedCases('weekdays');
+    final List<SharedCase> weekdayCases = readSharedScheduleModelCases(
+      'weekdays',
+    );
     final List<int> isoNumbers = <int>[];
 
     for (final SharedCase weekdayCase in weekdayCases) {
@@ -73,7 +53,9 @@ void main() {
   });
 
   test('test_from_iso_number_property_matches_the_shared_table', () {
-    for (final SharedCase weekdayCase in _readSharedCases('weekdays')) {
+    for (final SharedCase weekdayCase in readSharedScheduleModelCases(
+      'weekdays',
+    )) {
       final int isoNumber = _readNumber(weekdayCase, 'iso_number');
 
       final Weekday weekday = Weekday.fromIsoNumber(isoNumber);
@@ -84,7 +66,9 @@ void main() {
   });
 
   test('test_schedule_time_constructor_property_agrees_with_shared_table', () {
-    for (final SharedCase timeCase in _readSharedCases('times_of_day')) {
+    for (final SharedCase timeCase in readSharedScheduleModelCases(
+      'times_of_day',
+    )) {
       final int hour = _readNumber(timeCase, 'hour');
       final int minute = _readNumber(timeCase, 'minute');
 
@@ -104,7 +88,9 @@ void main() {
   test(
     'test_weekly_schedule_constructor_property_agrees_with_shared_table',
     () {
-      for (final SharedCase timeCase in _readSharedCases('times_of_day')) {
+      for (final SharedCase timeCase in readSharedScheduleModelCases(
+        'times_of_day',
+      )) {
         final Map<String, Object?> wireSchedule = <String, Object?>{
           'every': _everyWeekWireName,
           'on': Weekday.sunday.wireName,
@@ -130,7 +116,9 @@ void main() {
   test(
     'test_hourly_schedule_constructor_property_agrees_with_shared_table',
     () {
-      for (final SharedCase minuteCase in _readSharedCases('hourly_minutes')) {
+      for (final SharedCase minuteCase in readSharedScheduleModelCases(
+        'hourly_minutes',
+      )) {
         final int minute = _readNumber(minuteCase, 'minute');
 
         if (_readIsValid(minuteCase)) {
@@ -147,7 +135,9 @@ void main() {
   );
 
   test('test_agent_kind_label_property_matches_the_shared_table', () {
-    for (final SharedCase kindCase in _readSharedCases('agent_kinds')) {
+    for (final SharedCase kindCase in readSharedScheduleModelCases(
+      'agent_kinds',
+    )) {
       final String wireName = _readText(kindCase, 'wire_name');
 
       final AgentKind kind = AgentKind.decode(wireName);

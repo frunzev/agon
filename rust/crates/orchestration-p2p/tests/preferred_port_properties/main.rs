@@ -1,3 +1,5 @@
+#[path = "../echo_support/mod.rs"]
+mod echo_support;
 #[path = "../link_support/mod.rs"]
 mod link_support;
 

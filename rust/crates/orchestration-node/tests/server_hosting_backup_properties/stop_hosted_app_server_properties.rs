@@ -2,7 +2,6 @@ use std::fs;
 
 use proptest::prelude::*;
 use serde_json::json;
-use tempfile::TempDir;
 
 use crate::server_hosting_backup_properties::backup_fixtures::{
     list_server_device_ids, pair_backup_device,
@@ -10,10 +9,11 @@ use crate::server_hosting_backup_properties::backup_fixtures::{
 use crate::server_hosting_backup_properties::hosted_files::{
     is_port_free, loopback_address,
 };
+use crate::server_hosting_backup_properties::hosting_folder::HostingFolder;
 use crate::server_hosting_backup_properties::runtime_steps::{
-    host_on, hosted_directory_in, hosted_record_in, run_on, start_runtime,
+    host_on, hosted_directory_in, hosted_record_in,
 };
-use crate::support::hosting_steps::pick_free_port;
+use crate::support::runtime_commands::run_on_runtime;
 use crate::support::server_access::check_health_at;
 use crate::support::server_backups::start_server_backup;
 use crate::support::test_device::{fail, read_text};
@@ -32,19 +32,15 @@ proptest! {
     fn test_stop_hosted_app_server_property_a_stopped_node_frees_the_port(
         cycle_count in 1_usize..3,
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let port = pick_free_port().map_err(fail)?;
-        let first_runtime =
-            start_runtime(data_directory.path(), port).map_err(fail)?;
-        host_on(&first_runtime).map_err(fail)?;
-        drop(first_runtime);
+        let folder = HostingFolder::create()?;
+        folder.host_and_stop()?;
+        let port = folder.port;
 
         for _ in 0..cycle_count {
             prop_assert!(is_port_free(port));
             let health = check_health_at(&loopback_address(port));
             prop_assert!(health.is_err(), "{:?}", health);
-            let runtime =
-                start_runtime(data_directory.path(), port).map_err(fail)?;
+            let runtime = folder.start()?;
             prop_assert!(!is_port_free(port));
             drop(runtime);
         }
@@ -55,14 +51,12 @@ proptest! {
     fn test_stop_hosted_app_server_property_stopping_keeps_the_state(
         project_name in project_name_strategy(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let port = pick_free_port().map_err(fail)?;
-        let runtime =
-            start_runtime(data_directory.path(), port).map_err(fail)?;
+        let folder = HostingFolder::create()?;
+        let runtime = folder.start()?;
         let account = host_on(&runtime).map_err(fail)?;
         let workspace_id =
             read_text(&account, "/workspaces/0/id").map_err(fail)?;
-        run_on(&runtime, &json!({
+        run_on_runtime(&runtime, &json!({
             "command": "create_project",
             "workspace_id": workspace_id,
             "name": project_name,
@@ -70,17 +64,17 @@ proptest! {
         })).map_err(fail)?;
 
         drop(runtime);
-        let server_directory = hosted_directory_in(data_directory.path());
+        let data_path = folder.data_directory.path();
+        let server_directory = hosted_directory_in(data_path);
         let state_path = server_directory.join(STATE_FILE_NAME);
         let state_text = fs::read_to_string(&state_path).map_err(fail)?;
-        let restarted =
-            start_runtime(data_directory.path(), port).map_err(fail)?;
-        let projects = run_on(&restarted, &json!({
+        let restarted = folder.start()?;
+        let projects = run_on_runtime(&restarted, &json!({
             "command": "list_projects",
             "workspace_id": workspace_id,
         }));
 
-        prop_assert!(hosted_record_in(data_directory.path()).exists());
+        prop_assert!(hosted_record_in(data_path).exists());
         prop_assert!(state_text.contains(&project_name));
         let projects_text = projects.map_err(fail)?.to_string();
         prop_assert!(projects_text.contains(&project_name));

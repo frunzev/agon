@@ -1,4 +1,5 @@
 use orchestration_api::accounts::SealedWorkspaceKey;
+use orchestration_core::device::Device;
 use orchestration_core::identifiers::{DeviceId, WorkspaceId};
 
 use crate::error::ServerError;
@@ -41,10 +42,23 @@ pub fn grant_workspace(
         .devices
         .get_mut(device_id)
         .ok_or(ServerError::NotFound("the device"))?;
+    join_workspace(device, workspace_id);
+    store_workspace_key(state, device_id, workspace_id, sealed_key);
+    Ok(())
+}
+
+pub fn join_workspace(device: &mut Device, workspace_id: WorkspaceId) {
     if !device.workspaces.contains(&workspace_id) {
         device.workspaces.push(workspace_id);
     }
+}
 
+pub fn store_workspace_key(
+    state: &mut StoredState,
+    device_id: &DeviceId,
+    workspace_id: WorkspaceId,
+    sealed_key: Vec<u8>,
+) {
     let sealed_keys =
         state.workspace_keys.entry(device_id.clone()).or_default();
     sealed_keys.retain(|sealed| sealed.workspace_id != workspace_id);
@@ -52,19 +66,19 @@ pub fn grant_workspace(
         workspace_id,
         sealed_key,
     });
-    Ok(())
 }
 
-pub fn withdraw_workspace(
+pub fn withdraw_workspace(device: &mut Device, workspace_id: WorkspaceId) {
+    device
+        .workspaces
+        .retain(|member_of| *member_of != workspace_id);
+}
+
+pub fn forget_workspace_key(
     state: &mut StoredState,
     device_id: &DeviceId,
     workspace_id: WorkspaceId,
 ) {
-    if let Some(device) = state.devices.get_mut(device_id) {
-        device
-            .workspaces
-            .retain(|member_of| *member_of != workspace_id);
-    }
     if let Some(sealed_keys) = state.workspace_keys.get_mut(device_id) {
         sealed_keys.retain(|sealed| sealed.workspace_id != workspace_id);
     }

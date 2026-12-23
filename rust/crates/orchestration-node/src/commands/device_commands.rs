@@ -8,12 +8,11 @@ use orchestration_core::device::Device;
 use orchestration_core::identifiers::{DeviceId, WorkspaceId, generate_uuid};
 use orchestration_core::naming::validate_name;
 use orchestration_core::workspace::{Project, Workspace};
-use orchestration_security::sealing::WorkspaceKey;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::command_reply::encode_reply;
-use crate::content_sealing::seal_workspace_key;
+use crate::content_sealing::{seal_new_workspace_key, seal_workspace_key};
 use crate::device_roles::can_run_tasks;
 use crate::node::{DeviceSession, Node};
 use crate::node_error::NodeError;
@@ -215,17 +214,11 @@ async fn create_workspace(
     name: String,
 ) -> Result<Workspace, NodeError> {
     validate_name(&name)?;
-    let own_sealing_key =
-        session.identity.public_identity().sealing_public_key;
-    let workspace_key = WorkspaceKey::generate()?;
     let workspace_id = WorkspaceId(generate_uuid());
     let request = CreateWorkspaceRequest {
         workspace_id,
         name,
-        sealed_workspace_key: seal_workspace_key(
-            &own_sealing_key,
-            &workspace_key,
-        )?,
+        sealed_workspace_key: seal_new_workspace_key(&session.identity)?,
     };
 
     session.client().create_workspace(&request).await?;

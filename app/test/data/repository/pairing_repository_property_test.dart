@@ -1,9 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../screens/support/planned_refusal.dart';
 import '../../screens/support/refusing_place_repositories.dart';
@@ -16,6 +15,16 @@ const String _typePrefix = 'test_pairing_repository';
 const int _iterations = 8;
 const int _largestStartDelaySeconds = 60;
 const Duration _severalPolls = Duration(milliseconds: 10);
+
+void _expectNoActiveSession(PairingContractWorld world) {
+  for (final NamedPairingRepository implementation in world.implementations) {
+    expect(
+      implementation.repository.findActiveSession(),
+      isNull,
+      reason: implementation.name,
+    );
+  }
+}
 
 void main() {
   test('${_typePrefix}_find_active_session_property_no_session_before_'
@@ -50,14 +59,7 @@ void main() {
         expect(shown?.expiresAt, started.expiresAt);
       }
       expirePairingCodes(world);
-      for (final NamedPairingRepository implementation
-          in world.implementations) {
-        expect(
-          implementation.repository.findActiveSession(),
-          isNull,
-          reason: implementation.name,
-        );
-      }
+      _expectNoActiveSession(world);
       closePairingWorld(world);
     }
   });
@@ -65,18 +67,9 @@ void main() {
   test('${_typePrefix}_find_active_session_property_cancelling_ends_the_'
       'session', () async {
     for (int i = 0; i < _iterations; i += 1) {
-      final PairingContractWorld world = buildIdlePairingWorld();
-      await startPairingEverywhere(world);
+      final PairingContractWorld world = await buildCancelledPairingWorld();
 
-      for (final NamedPairingRepository implementation
-          in world.implementations) {
-        await implementation.repository.cancelPairing();
-        expect(
-          implementation.repository.findActiveSession(),
-          isNull,
-          reason: implementation.name,
-        );
-      }
+      _expectNoActiveSession(world);
       closePairingWorld(world);
     }
   });

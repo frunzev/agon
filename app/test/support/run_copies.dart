@@ -16,6 +16,26 @@ RunStep placeStepOnRunner(RunStep step, DeviceId? runner) {
   );
 }
 
+RunStep rescheduleStep({
+  required RunStep template,
+  required StepStatus status,
+  required DateTime? startedAt,
+  required DateTime? finishedAt,
+}) {
+  return RunStep(
+    name: template.name,
+    agentId: template.agentId,
+    runner: template.runner,
+    status: status,
+    startedAt: startedAt,
+    finishedAt: finishedAt,
+    result: template.result,
+    outcome: template.outcome,
+    loopSource: template.loopSource,
+    earlierRounds: template.earlierRounds,
+  );
+}
+
 Run copyRunWith(
   Run run, {
   required RunId id,
@@ -23,6 +43,7 @@ Run copyRunWith(
   required int number,
   required RunStatus status,
   required List<RunStep> steps,
+  required List<ChatMessage> chat,
 }) {
   return Run(
     id: id,
@@ -31,7 +52,7 @@ Run copyRunWith(
     status: status,
     steps: steps,
     log: run.log,
-    chat: run.chat,
+    chat: chat,
     failure: run.failure,
     link: run.link,
     linkLostAt: run.linkLostAt,

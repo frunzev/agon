@@ -5,6 +5,7 @@ use orchestration_core::schedule_rules::describe_schedule;
 use orchestration_core::task::{Schedule, TimeOfDay};
 use proptest::prelude::*;
 
+use crate::all_weekdays::ALL_WEEKDAYS;
 use crate::entity_strategies::{valid_schedule, valid_time_of_day, weekday};
 
 const WEEKLY_PREFIX: &str = "Every ";
@@ -12,15 +13,6 @@ const TIME_SEPARATOR: char = ':';
 const PADDED_TIME_LENGTH: usize = 5;
 const DAY_WORD: &str = "day";
 const NIGHT_WORD: &str = "night";
-const ALL_WEEKDAYS: [Weekday; 7] = [
-    Weekday::Mon,
-    Weekday::Tue,
-    Weekday::Wed,
-    Weekday::Thu,
-    Weekday::Fri,
-    Weekday::Sat,
-    Weekday::Sun,
-];
 
 fn described_time(at: TimeOfDay) -> String {
     let description = describe_schedule(&Schedule::Day { at });

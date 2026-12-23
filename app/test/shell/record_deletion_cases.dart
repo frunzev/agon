@@ -17,8 +17,6 @@ import '../support/fake_task_work_links.dart';
 import '../support/random_inputs.dart';
 import 'support/other_device_runners.dart';
 
-const String _repositoryAddress = 'github.com/acme/app';
-
 typedef RecordDeletionCase = ({
   List<AppRoute> routes,
   Future<void> Function() deleteRecord,
@@ -57,7 +55,7 @@ RecordDeletionCase _buildSkillCase(
     routes: _withOptionalTop(random, <AppRoute>[
       const SectionRoute(AppSection.skills),
       SkillDetailRoute(skill.id),
-    ], EditSkillRoute(skill.id)),
+    ], SkillDetailRoute(skill.id)),
     deleteRecord: () => dependencies.skillRepository.deleteSkill(skill.id),
   );
 }
@@ -71,7 +69,7 @@ RecordDeletionCase _buildRuleCase(
     routes: _withOptionalTop(random, <AppRoute>[
       const SectionRoute(AppSection.rules),
       RuleDetailRoute(rule.id),
-    ], EditRuleRoute(rule.id)),
+    ], RuleDetailRoute(rule.id)),
     deleteRecord: () => dependencies.ruleRepository.deleteRule(rule.id),
   );
 }
@@ -85,7 +83,7 @@ RecordDeletionCase _buildJobCase(Random random, AppDependencies dependencies) {
   return (
     routes: <AppRoute>[
       const SectionRoute(AppSection.jobs),
-      EditJobRoute(job.id),
+      JobDetailRoute(job.id),
     ],
     deleteRecord: () => dependencies.jobRepository.deleteJob(job.id),
   );
@@ -109,7 +107,7 @@ RecordDeletionCase _buildTaskCase(
       ? runPages
       : <AppRoute>[
           const SectionRoute(AppSection.tasks),
-          EditTaskRoute(run.taskId),
+          TaskDetailRoute(run.taskId),
         ];
   return (
     routes: routes,
@@ -128,14 +126,11 @@ RecordDeletionCase _buildWorkflowCase(
       if (!taskWork.isWorkflowInUse(workflow.id)) workflow,
   ];
   final WorkflowId workflowId = pickOne(random, unusedWorkflows).id;
-  final AppRoute top = random.nextBool()
-      ? WorkflowBuilderRoute(workflowId, opening: BuilderOpening.forEditing)
-      : NewWorkflowTaskRoute(workflowId);
   return (
     routes: _withOptionalTop(random, <AppRoute>[
       const SectionRoute(AppSection.workflows),
       WorkflowDetailRoute(workflowId),
-    ], top),
+    ], WorkflowChangeRoute(workflowId)),
     deleteRecord: () =>
         dependencies.workflowRepository.deleteWorkflow(workflowId),
   );
@@ -155,12 +150,13 @@ RecordDeletionCase _buildProjectCase(
     ))
       if (!taskWork.hasActiveRunInProjects(<ProjectId>{project.id})) project,
   ];
-  final ProjectId projectId = pickOne(random, quietProjects).id;
+  final Project project = pickOne(random, quietProjects);
+  final ProjectId projectId = project.id;
   final AppRoute top = random.nextBool()
-      ? NewRuleRoute(presetProjectId: projectId)
+      ? ProjectRequirementsRoute(projectId: projectId)
       : ProjectFilesRoute(
           projectId: projectId,
-          repositoryAddress: _repositoryAddress,
+          repositoryAddress: project.repositories.first.address,
         );
   return (
     routes: _withOptionalTop(random, <AppRoute>[

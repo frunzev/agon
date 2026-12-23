@@ -40,7 +40,7 @@ impl SignedServerClient<'_> {
         run_id: RunId,
         request: &RunEventsRequest,
     ) -> Result<(), NodeError> {
-        let path = fill_run_route(RUN_EVENTS, run_id)?;
+        let path = fill_run_route(RUN_EVENTS, run_id);
         self.submit(Method::POST, &path, request).await
     }
 

@@ -6,6 +6,7 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 
 import '../support/random_inputs.dart';
+import '../support/route_stacks.dart';
 
 const int _identifierSpan = 4;
 const int _largestDepthBelowForm = 3;
@@ -23,36 +24,13 @@ AppRoute randomPageBelowForm(Random random) {
   ]);
 }
 
-DraftableFormRoute _randomDraftableForm(Random random) {
-  return pickOne(random, <DraftableFormRoute>[
-    const NewTaskRoute(),
-    const NewJobRoute(),
-    const NewSkillRoute(),
-    NewWorkflowTaskRoute(
-      WorkflowId('workflow-${random.nextInt(_identifierSpan)}'),
-    ),
-    NewRuleRoute(
-      presetProjectId: ProjectId('project-${random.nextInt(_identifierSpan)}'),
-    ),
-  ]);
-}
-
-AppRoute _randomNewPage(Random random) {
-  return pickOne(random, <AppRoute>[
-    _randomDraftableForm(random),
-    const NewWorkflowRoute(),
-  ]);
-}
-
 AppRoute _randomForm(Random random) {
   final int number = random.nextInt(_identifierSpan);
   return pickOne(random, <AppRoute>[
-    ItemDraftingRoute(_randomDraftableForm(random)),
-    EditSkillRoute(SkillId('skill-$number')),
-    EditRuleRoute(RuleId('rule-$number')),
-    EditTaskRoute(TaskId('task-$number')),
-    EditJobRoute(TaskId('job-$number')),
-    const NewProjectRoute(),
+    ProjectRequirementsRoute(projectId: ProjectId('project-$number')),
+    WorkflowChangeRoute(WorkflowId('workflow-$number')),
+    TaskDetailRoute(TaskId('task-$number')),
+    JobDetailRoute(TaskId('job-$number')),
   ]);
 }
 
@@ -67,7 +45,9 @@ FormStack randomFormStack(Random random) {
       below.add(page);
     }
   }
-  final AppRoute? newPage = random.nextBool() ? _randomNewPage(random) : null;
+  final AppRoute? newPage = random.nextBool()
+      ? AgonWorkRoute(pickOne(random, AppSection.values))
+      : null;
   return (below: below, newPage: newPage, form: _randomForm(random));
 }
 
@@ -80,22 +60,8 @@ AppNavigation openFormStack(FormStack stack) {
   final AppNavigation navigation = AppNavigation(
     initialRoute: stack.below.first,
   );
-  navigation.restoreRoutes(listFormStackRoutes(stack));
+  openRouteStack(navigation, listFormStackRoutes(stack));
   return navigation;
-}
-
-void moveOnFromForm(Random random, AppNavigation navigation) {
-  final int choice = random.nextInt(3);
-  if (choice == 0) {
-    navigation.closeForm();
-    return;
-  }
-  if (choice == 1) {
-    final AppSection section = pickOne(random, AppSection.values);
-    navigation.openSection(SectionRoute(section));
-    return;
-  }
-  navigation.openRoute(randomPageBelowForm(random));
 }
 
 final class NotificationCounter {

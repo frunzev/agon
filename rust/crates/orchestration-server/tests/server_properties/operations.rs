@@ -5,18 +5,17 @@ use orchestration_api::catalog::{
 };
 use orchestration_api::work::{SaveTaskRequest, TaskStart};
 use orchestration_core::device::RunnerTarget;
-use orchestration_core::identifiers::{RuleId, SkillId, WorkspaceId};
-use orchestration_core::library::{
-    Rule, Skill, SkillImprovement, SkillSource, SkillUsage,
-};
-use orchestration_core::scope::Scope;
+use orchestration_core::identifiers::WorkspaceId;
+use orchestration_core::library::{Rule, Skill, SkillUsage};
 use orchestration_core::workspace::Project;
 use proptest::prelude::*;
 use uuid::Uuid;
 
 use crate::fixtures::{
-    Account, SEALED_DETAILS, SEALED_KEY_BYTES, one_agent_task, sample_project,
+    Account, SEALED_KEY_BYTES, create_account, create_project, one_agent_task,
+    sample_project,
 };
+use crate::library_fixtures::{sample_rule, sample_skill};
 use crate::test_client::TestServer;
 use crate::workflow_fixtures::{release_workflow, workflow_agent};
 
@@ -78,13 +77,19 @@ pub async fn perform_operation(
         }
         Operation::SaveSkill => {
             let request = SaveSkillRequest {
-                skill: sample_skill(),
+                skill: Skill {
+                    usage: SkillUsage::WhenChosen,
+                    ..sample_skill("ios-release")
+                },
             };
             test.post(owner, "/skills", &request).await
         }
         Operation::SaveRule => {
             let request = SaveRuleRequest {
-                rule: sample_rule(test),
+                rule: Rule {
+                    added_at: test.now(),
+                    ..sample_rule("Never push to main", true)
+                },
             };
             test.post(owner, "/rules", &request).await
         }
@@ -118,6 +123,18 @@ pub async fn perform_operation(
     response.status
 }
 
+pub async fn perform_in_new_project(
+    test: &TestServer,
+    operations: &[Operation],
+) -> Account {
+    let account = create_account(test).await;
+    let project = create_project(test, &account).await;
+    for operation in operations {
+        perform_operation(test, &account, &project, *operation).await;
+    }
+    account
+}
+
 async fn save_task_request(
     test: &TestServer,
     account: &Account,
@@ -127,29 +144,4 @@ async fn save_task_request(
     let task = one_agent_task(project.id, RunnerTarget::AnyFreeRunner, None);
     let request = SaveTaskRequest { task, start };
     test.post(&account.owner, "/tasks", &request).await
-}
-
-fn sample_skill() -> Skill {
-    Skill {
-        id: SkillId(Uuid::new_v4()),
-        name: "ios-release".to_owned(),
-        summary: "Ship the iOS app".to_owned(),
-        instructions: SEALED_DETAILS.to_owned(),
-        scope: Scope::everywhere(),
-        usage: SkillUsage::WhenChosen,
-        source: SkillSource::Created,
-        improvement: SkillImprovement::Never,
-        history: Vec::new(),
-    }
-}
-
-fn sample_rule(test: &TestServer) -> Rule {
-    Rule {
-        id: RuleId(Uuid::new_v4()),
-        title: "Never push to main".to_owned(),
-        details: SEALED_DETAILS.to_owned(),
-        scope: Scope::everywhere(),
-        enabled: true,
-        added_at: test.now(),
-    }
 }

@@ -3,13 +3,17 @@ for argument in "$@"; do
   prompt="$argument"
 done
 key_pattern='s/.*\(agent-key-[0-9]*\).*/\1/p'
-key=$(printf '%s' "$prompt" | sed -n "$key_pattern" | head -n 1)
+case "$prompt" in
+  *"[Agon app]"*) key= ;;
+  *) key=$(printf '%s' "$prompt" | sed -n "$key_pattern" | head -n 1) ;;
+esac
 work="$AGENT_RECORDS/$key"
 mkdir -p "$work/starts"
 start="$work/starts/$$"
 printf '%s\n' "$agent_program" > "$start.program"
 printf '%s\n' "$prompt" > "$start.prompt"
 for repository in */; do
+  [ -d "$repository" ] || continue
   git -C "$repository" status --porcelain --untracked-files=all
 done > "$start.status"
 pwd > "$start.folder"
@@ -60,6 +64,9 @@ while [ ! -f "$work/release" ]; do
   fi
   sleep 0.1
 done
+if [ -f "$work/fail-request" ]; then
+  exit 1
+fi
 if [ -f "$work/result-request" ]; then
   say "$(cat "$work/result-request")"
 else

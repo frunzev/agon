@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/library.dart';
@@ -9,10 +7,12 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/deleted_record_guard.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../screens/support/random_page_windows.dart';
 import '../support/app_harness.dart';
 import '../support/random_inputs.dart';
+import '../support/route_stacks.dart';
 import 'record_deletion_cases.dart';
 import 'route_record_samples.dart';
 
@@ -28,7 +28,7 @@ Future<AppNavigation> _openStack(
     route: routes.first,
     dependencies: dependencies,
   );
-  navigation.restoreRoutes(routes);
+  openRouteStack(navigation, routes);
   await pumpFrames(tester);
   return navigation;
 }
@@ -87,7 +87,6 @@ void main() {
       final List<AppRoute> routes = <AppRoute>[
         const SectionRoute(AppSection.skills),
         SkillDetailRoute(shown.id),
-        if (random.nextBool()) EditSkillRoute(shown.id),
       ];
       final AppNavigation navigation = await _openStack(
         tester,

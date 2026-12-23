@@ -1,13 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/memory_workspace_choice_store.dart';
 import '../../support/people_facing_refusal_matchers.dart';
@@ -31,6 +30,22 @@ NodeBackedWorkspaceRepository _buildRepository(
     retryInterval: _retryInterval,
     choiceStore: MemoryWorkspaceChoiceStore(chosenWorkspaceId: null),
   );
+}
+
+Future<NodeBackedWorkspaceRepository> _loadRepository(
+  SimulatedCatalogNode simulated,
+) async {
+  final NodeBackedWorkspaceRepository repository = _buildRepository(simulated);
+  await repository.load();
+  return repository;
+}
+
+SimulatedCatalogNode _buildHomeNode() {
+  final SimulatedCatalogNode simulated = SimulatedCatalogNode(
+    hasAccount: true,
+  );
+  simulated.addWorkspace('home');
+  return simulated;
 }
 
 List<String> _listWorkspaceIds(NodeBackedWorkspaceRepository repository) {
@@ -88,14 +103,10 @@ void main() {
 
   test('test_current_workspace_property_stays_a_listed_workspace', () async {
     final Random random = seededRandom(9602);
-    final SimulatedCatalogNode simulated = SimulatedCatalogNode(
-      hasAccount: true,
-    );
-    simulated.addWorkspace('home');
-    final NodeBackedWorkspaceRepository repository = _buildRepository(
+    final SimulatedCatalogNode simulated = _buildHomeNode();
+    final NodeBackedWorkspaceRepository repository = await _loadRepository(
       simulated,
     );
-    await repository.load();
 
     for (int i = 0; i < propertyIterations; i += 1) {
       switch (random.nextInt(4)) {
@@ -136,10 +147,9 @@ void main() {
     final SimulatedCatalogNode simulated = SimulatedCatalogNode(
       hasAccount: true,
     );
-    final NodeBackedWorkspaceRepository repository = _buildRepository(
+    final NodeBackedWorkspaceRepository repository = await _loadRepository(
       simulated,
     );
-    await repository.load();
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final String name = 'Bad Name ${randomText(random)}';
@@ -157,10 +167,9 @@ void main() {
     final SimulatedCatalogNode simulated = SimulatedCatalogNode(
       hasAccount: true,
     );
-    final NodeBackedWorkspaceRepository repository = _buildRepository(
+    final NodeBackedWorkspaceRepository repository = await _loadRepository(
       simulated,
     );
-    await repository.load();
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final AppServerStatus previous = repository.findAppServerStatus();
@@ -185,10 +194,9 @@ void main() {
     final SimulatedCatalogNode simulated = SimulatedCatalogNode(
       hasAccount: true,
     );
-    final NodeBackedWorkspaceRepository repository = _buildRepository(
+    final NodeBackedWorkspaceRepository repository = await _loadRepository(
       simulated,
     );
-    await repository.load();
     const Set<node.ChangeArea> watched = <node.ChangeArea>{
       node.ChangeArea.account,
       node.ChangeArea.workspaces,
@@ -213,14 +221,10 @@ void main() {
   });
 
   test('test_load_property_failure_keeps_the_local_copy', () async {
-    final SimulatedCatalogNode simulated = SimulatedCatalogNode(
-      hasAccount: true,
-    );
-    simulated.addWorkspace('home');
-    final NodeBackedWorkspaceRepository repository = _buildRepository(
+    final SimulatedCatalogNode simulated = _buildHomeNode();
+    final NodeBackedWorkspaceRepository repository = await _loadRepository(
       simulated,
     );
-    await repository.load();
 
     for (int i = 0; i < propertyIterations; i += 1) {
       simulated.addWorkspace('unseen-$i');

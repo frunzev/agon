@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/rules/schedule_rules.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../fakes/support/blank_task_titles.dart';
@@ -14,6 +13,12 @@ import '../fakes/support/workspace_work_rig.dart';
 import 'support/job_contract_rigs.dart';
 
 const String _typePrefix = 'test_job_repository';
+
+typedef _ListedJobUpdate = ({
+  WorkspaceWorkRig rig,
+  TaskId fakeId,
+  JobDraft draft,
+});
 
 JobDraft _randomCurrentJobDraft(Random random, WorkspaceWorkRig rig) {
   final List<ProjectId> current = listCurrentWorkProjectIds(rig);
@@ -26,6 +31,17 @@ JobDraft _randomCurrentJobDraft(Random random, WorkspaceWorkRig rig) {
     task: randomWorkDraftIn(random, rig, projectId),
     schedule: draft.schedule,
   );
+}
+
+Future<_ListedJobUpdate?> _openListedJobUpdate(Random random) async {
+  final WorkspaceWorkRig rig = await buildJobRigAfterRandomSteps(random);
+  final TaskId? fakeId = pickListedJobId(random, rig);
+  final JobDraft draft = _randomCurrentJobDraft(random, rig);
+  if (fakeId == null) {
+    await closeWorkspaceWorkRig(rig);
+    return null;
+  }
+  return (rig: rig, fakeId: fakeId, draft: draft);
 }
 
 JobDraft _withTitle(JobDraft draft, String title) {
@@ -147,18 +163,16 @@ void main() {
       'draft', () async {
     final Random random = seededRandom(85214);
     for (int i = 0; i < jobSequenceIterations; i += 1) {
-      final WorkspaceWorkRig rig = await buildJobRigAfterRandomSteps(random);
-      final TaskId? fakeId = pickListedJobId(random, rig);
-      final JobDraft draft = _randomCurrentJobDraft(random, rig);
-      if (fakeId == null) {
-        await closeWorkspaceWorkRig(rig);
+      final _ListedJobUpdate? update = await _openListedJobUpdate(random);
+      if (update == null) {
         continue;
       }
+      final WorkspaceWorkRig rig = update.rig;
 
       final List<JobStepOutcome> outcomes = await runOnEveryJobRepository(
         rig,
         (NamedJobRepository implementation) =>
-            _updateAndCheck(implementation, fakeId, draft),
+            _updateAndCheck(implementation, update.fakeId, update.draft),
       );
 
       expectSameJobStepOutcome(outcomes);
@@ -193,24 +207,22 @@ void main() {
       'nothing_more', () async {
     final Random random = seededRandom(85216);
     for (int i = 0; i < jobSequenceIterations; i += 1) {
-      final WorkspaceWorkRig rig = await buildJobRigAfterRandomSteps(random);
-      final TaskId? fakeId = pickListedJobId(random, rig);
-      final JobDraft draft = _randomCurrentJobDraft(random, rig);
-      if (fakeId == null) {
-        await closeWorkspaceWorkRig(rig);
+      final _ListedJobUpdate? update = await _openListedJobUpdate(random);
+      if (update == null) {
         continue;
       }
+      final WorkspaceWorkRig rig = update.rig;
 
       await runOnEveryJobRepository(
         rig,
         (NamedJobRepository implementation) => implementation.repository
-            .updateJob(implementation.translate(fakeId), draft),
+            .updateJob(implementation.translate(update.fakeId), update.draft),
       );
       final List<String> once = describeListedJobs(rig.fakeJobs);
       final List<JobStepOutcome> again = await runOnEveryJobRepository(
         rig,
         (NamedJobRepository implementation) => implementation.repository
-            .updateJob(implementation.translate(fakeId), draft),
+            .updateJob(implementation.translate(update.fakeId), update.draft),
       );
 
       expectSameJobStepOutcome(again);

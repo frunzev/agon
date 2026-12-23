@@ -60,15 +60,17 @@ fn prepare_change_scenario(
     })
 }
 
-async fn run_with_approval(
-    scenario: &ChangeScenario,
-) -> TestResult<(RunOutcome, Arc<FakeServer>)> {
+async fn run_change_scenario(
+    title: &str,
+    project_files: &[(&str, &str)],
+) -> TestResult<(ChangeScenario, RunOutcome, Arc<FakeServer>)> {
+    let scenario = prepare_change_scenario(title, project_files)?;
     let configuration = local_configuration(&scenario.folders, 1)?;
     let server = server_answering(ApprovalDecision::Approved);
     let assignment = scenario.assignment.clone();
     let outcome =
         execute_with_git_pusher(&server, &configuration, assignment).await?;
-    Ok((outcome, server))
+    Ok((scenario, outcome, server))
 }
 
 fn requested_commits(server: &FakeServer) -> Vec<Vec<String>> {
@@ -108,9 +110,8 @@ fn expected_files() -> Vec<String> {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn commits_what_the_agent_left_and_asks_to_push_it() -> TestResult<()> {
-    let scenario = prepare_change_scenario(EDITING_TITLE, &[])?;
-
-    let (outcome, server) = run_with_approval(&scenario).await?;
+    let (scenario, outcome, server) =
+        run_change_scenario(EDITING_TITLE, &[]).await?;
 
     let branch = pushed_branch(&scenario, &server)?;
     let expected_subjects =
@@ -130,9 +131,8 @@ async fn commits_what_the_agent_left_and_asks_to_push_it() -> TestResult<()> {
 #[tokio::test(flavor = "multi_thread")]
 async fn adds_no_commit_when_the_agent_left_nothing() -> TestResult<()> {
     let project_notes = [(AGENTS_FILE_NAME, PROJECT_AGENTS_NOTES)];
-    let scenario = prepare_change_scenario(IDLE_TITLE, &project_notes)?;
-
-    let (outcome, server) = run_with_approval(&scenario).await?;
+    let (scenario, outcome, server) =
+        run_change_scenario(IDLE_TITLE, &project_notes).await?;
 
     let events = server.events_of(scenario.assignment.run.id);
     let expected_statuses =
@@ -146,9 +146,8 @@ async fn adds_no_commit_when_the_agent_left_nothing() -> TestResult<()> {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn never_commits_the_runners_agents_file() -> TestResult<()> {
-    let scenario = prepare_change_scenario(EDITING_TITLE, &[])?;
-
-    let (outcome, server) = run_with_approval(&scenario).await?;
+    let (scenario, outcome, server) =
+        run_change_scenario(EDITING_TITLE, &[]).await?;
 
     let branch = pushed_branch(&scenario, &server)?;
     let listing_arguments = ["ls-tree", "--name-only", branch.as_str()];
@@ -165,9 +164,8 @@ async fn never_commits_the_runners_agents_file() -> TestResult<()> {
 #[tokio::test(flavor = "multi_thread")]
 async fn keeps_the_projects_own_agents_file_as_it_was() -> TestResult<()> {
     let project_notes = [(AGENTS_FILE_NAME, PROJECT_AGENTS_NOTES)];
-    let scenario = prepare_change_scenario(EDITING_TITLE, &project_notes)?;
-
-    let (outcome, server) = run_with_approval(&scenario).await?;
+    let (scenario, outcome, server) =
+        run_change_scenario(EDITING_TITLE, &project_notes).await?;
 
     let branch = pushed_branch(&scenario, &server)?;
     let pushed_path = format!("{branch}:{AGENTS_FILE_NAME}");
@@ -184,9 +182,8 @@ async fn keeps_the_projects_own_agents_file_as_it_was() -> TestResult<()> {
 #[tokio::test(flavor = "multi_thread")]
 async fn keeps_the_agents_commit_and_adds_one_for_the_rest() -> TestResult<()>
 {
-    let scenario = prepare_change_scenario(COMMITTING_AND_EDITING_TITLE, &[])?;
-
-    let (outcome, server) = run_with_approval(&scenario).await?;
+    let (_scenario, outcome, server) =
+        run_change_scenario(COMMITTING_AND_EDITING_TITLE, &[]).await?;
 
     let expected_commits =
         vec![AGENT_COMMIT.to_string(), RUNNER_COMMIT.to_string()];
@@ -198,9 +195,8 @@ async fn keeps_the_agents_commit_and_adds_one_for_the_rest() -> TestResult<()>
 #[tokio::test(flavor = "multi_thread")]
 async fn fails_the_step_when_git_cannot_commit_the_changes() -> TestResult<()>
 {
-    let scenario = prepare_change_scenario(LOCKING_TITLE, &[])?;
-
-    let (outcome, server) = run_with_approval(&scenario).await?;
+    let (scenario, outcome, server) =
+        run_change_scenario(LOCKING_TITLE, &[]).await?;
 
     let events = server.events_of(scenario.assignment.run.id);
     let reasons: Vec<String> = failures(&events)

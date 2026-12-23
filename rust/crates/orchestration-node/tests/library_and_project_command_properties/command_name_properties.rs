@@ -5,7 +5,7 @@ use crate::library_and_project_command_properties::command_name_checks::{
     select_name,
 };
 
-const ITEM_DRAFT_NAMES: [&str; 2] = ["draft_item", "item_draft_status"];
+const AGON_CHAT_NAMES: [&str; 2] = ["find_agon_chat", "start_agon_chat"];
 const LIBRARY_NAMES: [&str; 6] = [
     "list_skills",
     "create_skill",
@@ -49,22 +49,22 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(NAME_CASES))]
 
     #[test]
-    fn test_item_draft_command_names_property_each_name_is_listed_once(
-        name in select_name(&ITEM_DRAFT_NAMES),
+    fn test_agon_chat_command_names_property_each_name_is_listed_once(
+        name in select_name(&AGON_CHAT_NAMES),
     ) {
         check_listed_once(name)?;
     }
 
     #[test]
-    fn test_item_draft_command_names_property_each_name_reaches_its_parser(
-        name in select_name(&ITEM_DRAFT_NAMES),
+    fn test_agon_chat_command_names_property_each_name_reaches_its_parser(
+        name in select_name(&AGON_CHAT_NAMES),
     ) {
         check_reaches_its_parser(name)?;
     }
 
     #[test]
-    fn test_item_draft_command_names_property_only_snake_case_is_known(
-        name in select_name(&ITEM_DRAFT_NAMES),
+    fn test_agon_chat_command_names_property_only_snake_case_is_known(
+        name in select_name(&AGON_CHAT_NAMES),
     ) {
         check_spelling(name)?;
     }

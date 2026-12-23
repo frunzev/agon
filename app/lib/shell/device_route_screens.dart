@@ -16,14 +16,10 @@ import 'package:agent_orchestration/screens/setup.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
-Widget buildSettingsScreen({
-  required AppDependencies dependencies,
-  required AppNavigation navigation,
-}) {
+Widget buildSettingsScreen(AppDependencies dependencies) {
   return WorkspaceSettingsScreen(
     workspaceRepository: dependencies.workspaceRepository,
     deviceRepository: dependencies.deviceRepository,
-    navigation: navigation,
     runnerPresence: dependencies.runnerPresence,
   );
 }

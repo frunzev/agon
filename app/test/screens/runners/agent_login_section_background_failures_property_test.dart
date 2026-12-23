@@ -1,14 +1,14 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/agent_login.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
+import '../support/escaped_problems.dart';
 import '../support/planned_refusal.dart';
 import 'agent_login_probe.dart';
 import 'failing_agent_login_probe.dart';
@@ -198,6 +198,29 @@ void main() {
         readShownStatusText(tester),
         describeAgentLogin(place: place, status: status).statusText,
       );
+    }
+  });
+
+  testWidgets('test_agent_login_section_check_status_property_an_unexplained_'
+      'problem_escapes', (WidgetTester tester) async {
+    final Random random = seededRandom(110509);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final FailingAgentLoginRepository repository =
+          buildFailingLoginRepository(null);
+      final FormatException problem = randomUnexplainedProblem(random);
+      repository.statusRefusal.problem = problem;
+
+      final List<Object> escapedProblems = await collectEscapedProblems(
+        () => pumpOneLoginSection(
+          tester,
+          random,
+          place: pickOne(random, AgentPlace.values),
+          repository: repository,
+        ),
+      );
+
+      expect(escapedProblems, <Object>[problem]);
     }
   });
 }

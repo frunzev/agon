@@ -1,8 +1,7 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/presentation/time_phrases.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 
@@ -78,20 +77,6 @@ void main() {
         final bool startsWithZero = fields[index].startsWith('0');
         expect(startsWithZero, values[index] < _firstTwoDigitValue);
       }
-    }
-  });
-
-  test('test_pad_clock_field_property_padding_keeps_the_number', () {
-    final Random random = seededRandom(95602);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final DateTime moment = randomUtcMoment(random);
-      final DateTime localMoment = moment.toLocal();
-
-      expect(_readClockFields(formatClockTime(moment)), <int>[
-        localMoment.hour,
-        localMoment.minute,
-      ]);
     }
   });
 

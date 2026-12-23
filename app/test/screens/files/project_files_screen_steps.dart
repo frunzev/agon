@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
+import 'package:agent_orchestration/screens/files/file_source_status.dart';
 import 'package:agent_orchestration/screens/files/project_files_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'files_screen_pumps.dart';
 import 'files_screen_repositories.dart';
@@ -58,19 +58,18 @@ Future<ScreenFileRepository> pumpProjectFilesScenario(
   required Size size,
   required AppNavigation navigation,
   required Map<FileOperation, Object> refusals,
-}) async {
-  final ScreenFileRepository files = scenario.buildFileRepository();
-  files.refusals.addAll(refusals);
-  await pumpFilesScreen(
+}) {
+  return pumpFilesScreenWithRefusals(
     tester,
+    scenario: scenario,
     size: size,
-    screen: buildProjectFilesScreen(
+    refusals: refusals,
+    buildScreen: (ScreenFileRepository files) => buildProjectFilesScreen(
       scenario: scenario,
       fileRepository: files,
       navigation: navigation,
     ),
   );
-  return files;
 }
 
 Future<ScreenFileRepository> pumpProjectFilesAt(
@@ -85,6 +84,15 @@ Future<ScreenFileRepository> pumpProjectFilesAt(
     navigation: navigationToProjectFiles(scenario),
     refusals: const <FileOperation, Object>{},
   );
+}
+
+void expectStatusNamesTheRunner(
+  WidgetTester tester,
+  FilesScreenScenario scenario,
+) {
+  final FilesFromRunner source = scenario.source! as FilesFromRunner;
+  final FileSourceStatus status = tester.widget(find.byType(FileSourceStatus));
+  expect(status.runnerName, source.runnerName);
 }
 
 ProjectFilesScreen buildProjectFilesScreenFor(

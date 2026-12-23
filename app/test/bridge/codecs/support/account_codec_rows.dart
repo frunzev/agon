@@ -10,6 +10,7 @@ import '../../support/agent_login_command_shapes.dart';
 import '../../support/random_account_json.dart';
 import '../../support/random_branching_json.dart';
 import 'codec_rows.dart';
+import 'rebuilt_status_views.dart';
 
 const List<ConstructorRow> accountConstructorRows = <ConstructorRow>[
   ConstructorRow(
@@ -194,19 +195,10 @@ JsonEncodable _rebuildPeerAnnouncement(JsonEncodable value) {
 
 JsonEncodable _rebuildStatusView(JsonEncodable value) {
   final StatusView status = value as StatusView;
-  return StatusView(
-    serverAddress: status.serverAddress,
-    serverReachable: status.serverReachable,
-    hostedServerAddress: status.hostedServerAddress,
+  return rebuildStatusView(
+    status,
     hostingProblem: status.hostingProblem,
-    hostingProblemKind: status.hostingProblemKind,
-    deviceId: status.deviceId,
-    account: status.account,
-    pendingJoin: status.pendingJoin,
-    peer: status.peer,
     rendezvousProblem: status.rendezvousProblem,
-    runnerSettings: status.runnerSettings,
-    appServers: status.appServers,
   );
 }
 

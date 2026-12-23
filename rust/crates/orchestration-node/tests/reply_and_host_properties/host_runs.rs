@@ -1,5 +1,5 @@
 use std::io::{Read, Write};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::time::Duration;
 
 use serde_json::{Value, json};
@@ -39,17 +39,19 @@ pub fn join_input_lines(input_lines: &[Vec<u8>]) -> Vec<u8> {
     input
 }
 
-pub fn run_host(input: &[u8]) -> Result<HostRun, String> {
-    let mut host = Command::new(HOST_PROGRAM)
-        .stdin(Stdio::piped())
+pub fn describe_host(input: Stdio) -> Command {
+    let mut host = Command::new(HOST_PROGRAM);
+    host.stdin(input)
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(describe)?;
-    let mut commands = host.stdin.take().ok_or("the host has no input")?;
-    commands.write_all(input).map_err(describe)?;
-    drop(commands);
+        .stderr(Stdio::null());
+    host
+}
 
+pub fn spawn_host(input: Stdio) -> Result<Child, String> {
+    describe_host(input).spawn().map_err(describe)
+}
+
+pub fn wait_for_host_end(host: &mut Child) -> Result<Option<i32>, String> {
     let finished = wait_for(FINISH_LIMIT, "the host to finish", || {
         host.try_wait().map_err(describe)
     });
@@ -57,7 +59,11 @@ pub fn run_host(input: &[u8]) -> Result<HostRun, String> {
         let _kill_outcome = host.kill();
         let _exit = host.wait();
     }
-    let exit = finished?;
+    finished.map(|exit| exit.code())
+}
+
+pub fn finish_host(mut host: Child) -> Result<HostRun, String> {
+    let exit_code = wait_for_host_end(&mut host)?;
 
     let mut replies = host.stdout.take().ok_or("the host has no output")?;
     let mut reply_text = String::new();
@@ -67,9 +73,24 @@ pub fn run_host(input: &[u8]) -> Result<HostRun, String> {
         .map(str::to_owned)
         .collect();
     Ok(HostRun {
-        exit_code: exit.code(),
+        exit_code,
         reply_lines,
     })
+}
+
+pub fn run_host(input: &[u8]) -> Result<HostRun, String> {
+    run_described_host(describe_host(Stdio::piped()), input)
+}
+
+pub fn run_described_host(
+    mut described_host: Command,
+    input: &[u8],
+) -> Result<HostRun, String> {
+    let mut host = described_host.spawn().map_err(describe)?;
+    let mut commands = host.stdin.take().ok_or("the host has no input")?;
+    commands.write_all(input).map_err(describe)?;
+    drop(commands);
+    finish_host(host)
 }
 
 pub fn parse_reply_lines(host_run: &HostRun) -> Result<Vec<Value>, String> {

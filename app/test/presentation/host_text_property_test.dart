@@ -1,11 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/presentation/host_text.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../bridge/support/hostile_texts.dart';
+import '../support/joined_text_segments.dart';
 import '../support/random_inputs.dart';
 import '../support/random_repository_addresses.dart';
 
@@ -17,14 +17,6 @@ const List<String> _repositoryHosts = <String>[
 const List<String> _hostEndings = <String>['', '.', ',', ')', '!'];
 const String _nothingElse = '. Nothing else.';
 final RegExp _bareHostPattern = RegExp(r'^[a-z0-9-]+(\.[a-z0-9-]+)+$');
-
-String _joinTexts(List<TextSegment> segments) {
-  final StringBuffer buffer = StringBuffer();
-  for (final TextSegment segment in segments) {
-    buffer.write(segment.text);
-  }
-  return buffer.toString();
-}
 
 List<String> _monospaceTexts(List<TextSegment> segments) {
   return <String>[
@@ -64,7 +56,7 @@ void main() {
 
       final List<TextSegment> segments = segmentHostNames(text);
 
-      expect(_joinTexts(segments), text);
+      expect(joinSegmentTexts(segments), text);
       for (final TextSegment segment in segments) {
         expect(segment.text, isNotEmpty);
       }
@@ -127,7 +119,7 @@ void main() {
         for (final String host in hosts) _describeAccess(host),
       ];
 
-      final String text = _joinTexts(describeReachableHosts(hosts));
+      final String text = joinSegmentTexts(describeReachableHosts(hosts));
 
       expect(text, described.join(', '));
     }
@@ -142,7 +134,7 @@ void main() {
             ? const <String>[]
             : _randomAllowedHosts(random);
 
-        final String text = _joinTexts(describeContainerNetwork(hosts));
+        final String text = joinSegmentTexts(describeContainerNetwork(hosts));
 
         expect(text, isNotEmpty);
         expect(text, isNot(startsWith('.')));
@@ -160,11 +152,11 @@ void main() {
         _randomAllowedHost(random),
         ..._randomAllowedHosts(random),
       ];
-      final String reachable = _joinTexts(describeReachableHosts(hosts));
+      final String reachable = joinSegmentTexts(describeReachableHosts(hosts));
 
       final List<TextSegment> segments = describeContainerNetwork(hosts);
 
-      expect(_joinTexts(segments), '$reachable$_nothingElse');
+      expect(joinSegmentTexts(segments), '$reachable$_nothingElse');
       expect(_monospaceTexts(segments), hosts);
       expect(segments.last.face, TextFace.body);
     }

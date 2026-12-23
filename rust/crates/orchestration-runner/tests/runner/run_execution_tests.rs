@@ -11,7 +11,7 @@ use crate::event_queries::{
     sessions, step_results, step_statuses,
 };
 use crate::executor_support::{
-    RUN_NUMBER, STEP_NAME, execute_with_git_pusher, step_status_pairs,
+    RUN_NUMBER, STEP_NAME, execute_and_read_events, step_status_pairs,
 };
 use crate::fake_agent::{
     local_configuration, prepare_agent_folders, read_calls, read_prompt,
@@ -32,18 +32,20 @@ fn no_step_results() -> Vec<(String, String)> {
     Vec::new()
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn replays_a_claude_session_into_run_events() -> TestResult<()> {
+async fn run_claude_task(
+    title: &str,
+) -> TestResult<(RunOutcome, Vec<RunEvent>)> {
     let folders = prepare_agent_folders()?;
     let configuration = local_configuration(&folders, 1)?;
-    let assignment = claude_assignment(RUN_NUMBER, "fix-build please-replay")?;
-    let run_id = assignment.run.id;
+    let assignment = claude_assignment(RUN_NUMBER, title)?;
     let server = Arc::new(FakeServer::with_queue(Vec::new()));
+    execute_and_read_events(&server, &configuration, assignment).await
+}
 
-    let outcome =
-        execute_with_git_pusher(&server, &configuration, assignment).await?;
+#[tokio::test(flavor = "multi_thread")]
+async fn replays_a_claude_session_into_run_events() -> TestResult<()> {
+    let (outcome, events) = run_claude_task("fix-build please-replay").await?;
 
-    let events = server.events_of(run_id);
     let expected_log = vec![
         format!("Agent started, session {REPLAYED_SESSION}"),
         "Said: I'll build the app first to see the error.".to_string(),
@@ -131,16 +133,8 @@ async fn replays_a_claude_session_into_run_events() -> TestResult<()> {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn fails_the_run_when_the_agent_exits_with_an_error() -> TestResult<()> {
-    let folders = prepare_agent_folders()?;
-    let configuration = local_configuration(&folders, 1)?;
-    let assignment = claude_assignment(RUN_NUMBER, "broken please-fail")?;
-    let run_id = assignment.run.id;
-    let server = Arc::new(FakeServer::with_queue(Vec::new()));
+    let (outcome, events) = run_claude_task("broken please-fail").await?;
 
-    let outcome =
-        execute_with_git_pusher(&server, &configuration, assignment).await?;
-
-    let events = server.events_of(run_id);
     let expected_failure = RunFailure {
         step_name: STEP_NAME.to_string(),
         runner: None,
@@ -162,15 +156,13 @@ async fn stops_the_agent_when_the_run_is_cancelled() -> TestResult<()> {
     let folders = prepare_agent_folders()?;
     let configuration = local_configuration(&folders, 1)?;
     let assignment = claude_assignment(RUN_NUMBER, "long-job please-wait")?;
-    let run_id = assignment.run.id;
     let rule = CancellationRule::WhenLogContains("started".to_string());
     let server = Arc::new(FakeServer::with_queue(Vec::new()).cancelling(rule));
     let started_at = Instant::now();
 
-    let outcome =
-        execute_with_git_pusher(&server, &configuration, assignment).await?;
+    let (outcome, events) =
+        execute_and_read_events(&server, &configuration, assignment).await?;
 
-    let events = server.events_of(run_id);
     assert_eq!(outcome, RunOutcome::Cancelled);
     assert!(started_at.elapsed() < CANCELLATION_LIMIT);
     assert!(!has_status(&events, StepStatus::Done));
@@ -187,16 +179,14 @@ async fn continues_the_agent_session_with_the_users_message() -> TestResult<()>
     let folders = prepare_agent_folders()?;
     let configuration = local_configuration(&folders, 1)?;
     let assignment = claude_assignment(RUN_NUMBER, "fix-it")?;
-    let run_id = assignment.run.id;
     let messages = ["add-tests", "   "];
     let server = Arc::new(
         FakeServer::with_queue(Vec::new()).with_user_messages(&messages),
     );
 
-    let outcome =
-        execute_with_git_pusher(&server, &configuration, assignment).await?;
+    let (outcome, events) =
+        execute_and_read_events(&server, &configuration, assignment).await?;
 
-    let events = server.events_of(run_id);
     let expected_calls = vec![
         "fix-it none".to_string(),
         "add-tests session-fix-it".to_string(),
@@ -215,16 +205,9 @@ async fn continues_the_agent_session_with_the_users_message() -> TestResult<()>
 
 #[tokio::test(flavor = "multi_thread")]
 async fn passes_a_drafted_workflow_through_unchanged() -> TestResult<()> {
-    let folders = prepare_agent_folders()?;
-    let configuration = local_configuration(&folders, 1)?;
-    let assignment = claude_assignment(RUN_NUMBER, "draft please-draft")?;
-    let run_id = assignment.run.id;
-    let server = Arc::new(FakeServer::with_queue(Vec::new()));
+    let (outcome, events) = run_claude_task("draft please-draft").await?;
 
-    let outcome =
-        execute_with_git_pusher(&server, &configuration, assignment).await?;
-
-    let chat = chat_texts(&server.events_of(run_id));
+    let chat = chat_texts(&events);
     assert_eq!(outcome, RunOutcome::Finished);
     assert_eq!(chat.last().map(String::as_str), Some(DRAFTED_WORKFLOW));
     Ok(())

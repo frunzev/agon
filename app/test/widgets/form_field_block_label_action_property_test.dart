@@ -1,9 +1,8 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 
 import '../support/random_inputs.dart';
 import '../support/widget_harness.dart';

@@ -12,7 +12,6 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/folders/folder_picker_choice.dart';
 import 'package:agent_orchestration/scanning/camera_qr_code_scanner.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -46,8 +45,8 @@ Future<StartedApp> startNodeApp() async {
     channel: channel,
     clock: const SystemClock(),
     qrCodeScanner: const CameraQrCodeScanner(),
-    folderPicker: buildPlatformFolderPicker(defaultTargetPlatform),
     workspaceChoiceStore: const SharedPreferencesWorkspaceChoiceStore(),
+    agonPlacementStore: const SharedPreferencesAgonPlacementStore(),
     runnerPresence: buildPlatformRunnerPresence(defaultTargetPlatform),
   );
   return await startAppOnNode(

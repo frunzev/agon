@@ -4,6 +4,7 @@ mod codex_patch_failure_properties;
 mod container_environment;
 mod cover_placeholder_properties;
 mod hostile_mounts;
+mod recorded_clones;
 mod reference_screen;
 mod sandbox_environment_properties;
 mod sandbox_mount_properties;

@@ -1,13 +1,12 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/task_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/task_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
 import 'package:agent_orchestration/screens/workflows/workflow_quick_start.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-import 'support/drafted_workflows.dart';
 import 'support/real_stack.dart';
+import 'support/signed_workflows.dart';
 import 'support/stack_catalog.dart';
 import 'support/stack_navigation.dart';
 import 'support/stack_waiting.dart';
@@ -16,8 +15,6 @@ import 'support/workflow_node_steps.dart';
 import 'support/workflow_screen_steps.dart';
 
 const String _workflowName = 'signed-plan';
-const String _editDiagramLabel = 'Edit diagram';
-const String _useInTaskLabel = 'Use in a task';
 const String _projectName = 'site';
 const String _repositoryAddress = 'github.com/example/site';
 
@@ -26,7 +23,7 @@ Future<node.WorkflowView> _openSignedWorkflow(
   required RealStack stack,
   required Finder expected,
 }) async {
-  final SignedDraft signedDraft = await draftAndSignWorkflowOnNewStage(
+  final SignedWorkflow signedWorkflow = await createAndSignWorkflow(
     tester,
     stack: stack,
     workflowName: _workflowName,
@@ -39,7 +36,7 @@ Future<node.WorkflowView> _openSignedWorkflow(
     signatureLabel: signedLabel,
     expected: expected,
   );
-  return signedDraft.drafted;
+  return signedWorkflow.created;
 }
 
 void main() {
@@ -47,28 +44,28 @@ void main() {
     'test_workflow_detail_property_shows_the_signed_node_version',
     (WidgetTester tester) async {
       final RealStack stack = await RealStack.openWithAccount(tester);
-      final node.WorkflowView drafted = await _openSignedWorkflow(
+      final node.WorkflowView created = await _openSignedWorkflow(
         tester,
         stack: stack,
-        expected: find.text(_editDiagramLabel),
+        expected: find.text(startNowLabel),
       );
       await waitUntilGone(tester, findPageTitle(workflowsTitle));
 
       final node.WorkflowView listed = await askNode(
         tester,
-        () => fetchWorkflowView(stack, drafted.workflow.id),
+        () => fetchWorkflowView(stack, created.workflow.id),
       );
-      final AppButton useInTask = tester.widget<AppButton>(
-        find.widgetWithText(AppButton, _useInTaskLabel),
+      final AppButton startNow = tester.widget<AppButton>(
+        find.widgetWithText(AppButton, startNowLabel),
       );
       expect(listed.signatureState, node.SignatureState.signed);
       expect(listed.workflow.signature?.signedBy, stack.appDeviceId);
       expect(findPageTitle(_workflowName), findsOneWidget);
       expect(find.textContaining('signed on $appDeviceName'), findsOneWidget);
-      expect(useInTask.onPressed, isNotNull);
-      expect(listed.agentNames, <String>[draftedAgentName]);
+      expect(startNow.onPressed, isNotNull);
+      expect(listed.agentNames, <String>[plannerAgentName]);
       for (final String agentName in listed.agentNames) {
-        expect(find.text(agentName), findsOneWidget);
+        expect(find.text(agentName), findsWidgets);
       }
       expect(readShownCodeLines(tester), splitDocument(listed.document));
       await stack.close(tester);
@@ -87,7 +84,7 @@ void main() {
         projectName: _projectName,
         repositoryAddress: _repositoryAddress,
       );
-      final node.WorkflowView drafted = await _openSignedWorkflow(
+      final node.WorkflowView created = await _openSignedWorkflow(
         tester,
         stack: stack,
         expected: find.text(startNowLabel),
@@ -108,7 +105,7 @@ void main() {
       expect(startedDoer, isA<node.WorkflowDoer>());
       expect(
         (startedDoer! as node.WorkflowDoer).workflowId,
-        drafted.workflow.id,
+        created.workflow.id,
       );
       await stack.close(tester);
     },

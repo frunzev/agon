@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/step_round_text.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../bridge/support/hostile_texts.dart';
 import '../support/random_branching_workflows.dart';
@@ -90,6 +89,15 @@ Workflow _nestedLoopWorkflow(Random random) {
   );
 }
 
+Iterable<Workflow> _generateFilledWorkflows(Random random) sync* {
+  for (int i = 0; i < propertyIterations; i += 1) {
+    final Workflow workflow = randomBranchingWorkflow(random);
+    if (workflow.agents.isNotEmpty) {
+      yield workflow;
+    }
+  }
+}
+
 void main() {
   test('test_find_step_round_limit_property_one_rerunning_loop_only', () {
     final Random random = seededRandom(94701);
@@ -116,11 +124,7 @@ void main() {
   test('test_find_step_round_limit_property_unknown_graph_has_no_limit', () {
     final Random random = seededRandom(94702);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-      if (workflow.agents.isEmpty) {
-        continue;
-      }
+    for (final Workflow workflow in _generateFilledWorkflows(random)) {
       final WorkflowAgent agent = pickOne(random, workflow.agents);
       final RunStep step = buildAgentRunStep(
         agent: agent,
@@ -183,11 +187,7 @@ void main() {
   test('test_describe_step_round_property_matches_round_and_limit_model', () {
     final Random random = seededRandom(94704);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-      if (workflow.agents.isEmpty) {
-        continue;
-      }
+    for (final Workflow workflow in _generateFilledWorkflows(random)) {
       final WorkflowAgent agent = pickOne(random, workflow.agents);
       final int earlierCount = random.nextInt(5);
       final RunStep step = buildAgentRunStep(
@@ -231,11 +231,7 @@ void main() {
   test('test_describe_step_round_property_no_rounds_without_earlier_ones', () {
     final Random random = seededRandom(94706);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-      if (workflow.agents.isEmpty) {
-        continue;
-      }
+    for (final Workflow workflow in _generateFilledWorkflows(random)) {
       final RunStep step = buildAgentRunStep(
         agent: pickOne(random, workflow.agents),
         loopSource: _randomLoopSource(random, workflow),

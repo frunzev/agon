@@ -4,7 +4,6 @@ import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/rules/local_folder_address.dart';
-import 'package:agent_orchestration/data/rules/repository_address.dart';
 import 'package:agent_orchestration/data/rules/scope_rules.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/count_text.dart';
@@ -19,10 +18,6 @@ const String _pathSeparator = '/';
 const String _listSeparator = ', ';
 const String _partSeparator = ' · ';
 const String _thisProjectLabel = 'This project';
-const String repositoryAlreadyAddedProblem = 'This repo is already added';
-const String _credentialsProblem =
-    'Remove the user name or token before the host';
-
 String describeRepositoryPlace(String address, DeviceNames deviceNames) {
   final LocalFolderAddress? folder = parseLocalFolderAddress(address);
   if (folder != null) {
@@ -175,22 +170,4 @@ String describeRuleReach({
     return 'All ${names.join(_listSeparator)} projects';
   }
   return describeScopeLine(scope, catalog);
-}
-
-String? describeRepositoryEntryProblem({
-  required String text,
-  required List<String> addedAddresses,
-}) {
-  final String? address = parseRepositoryAddress(text);
-
-  if (holdsRepositoryCredentials(text)) {
-    return _credentialsProblem;
-  }
-  if (address == null) {
-    return 'Paste an address like github.com/acme/repo';
-  }
-  if (addedAddresses.contains(address)) {
-    return repositoryAlreadyAddedProblem;
-  }
-  return null;
 }

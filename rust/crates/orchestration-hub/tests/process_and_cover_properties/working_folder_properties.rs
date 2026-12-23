@@ -7,23 +7,24 @@ use orchestration_hub::process_supervisor::{SupervisorError, start_process};
 use orchestration_hub::terminal_screen::TerminalSize;
 use proptest::prelude::*;
 
+use crate::process_and_cover_properties::command_run_checks::{
+    create_folder_in, expect_printed_folder, print_folder_command,
+};
 use crate::process_and_cover_properties::process_support::{
-    CaseOutcome, finish_within_time_limit, read_every_line, shell_command,
+    CaseOutcome, finish_within_time_limit, read_every_line,
 };
 use crate::process_and_cover_properties::target_folders::{
     create_target_folder, fail_with,
 };
 
 const FOLDER_CASES: u32 = 6;
-const PRINT_WORKING_DIRECTORY: &str = "pwd -P";
 const TERMINAL_SIZE: TerminalSize = TerminalSize {
     columns: 80,
     rows: 24,
 };
 
 fn refuses_to_start_in(folder: &Path) -> CaseOutcome {
-    let mut command = shell_command(PRINT_WORKING_DIRECTORY, &[]);
-    command.working_directory = Some(folder.to_path_buf());
+    let command = print_folder_command(folder);
     let shown_folder = folder.display().to_string();
 
     let piped_by_terminal = start_process(&command);
@@ -74,22 +75,15 @@ proptest! {
     ) {
         finish_within_time_limit(move || -> CaseOutcome {
             let root = create_target_folder()?;
-            let folder = root.path().join(&folder_name);
-            fs::create_dir_all(&folder)
-                .map_err(|problem| fail_with(&problem))?;
+            let folder = create_folder_in(root.path(), &folder_name)?;
             let link = root.path().join(format!("link to {folder_name}"));
             symlink(&folder, &link).map_err(|problem| fail_with(&problem))?;
-            let mut command = shell_command(PRINT_WORKING_DIRECTORY, &[]);
-            command.working_directory = Some(link);
 
-            let mut process = start_process(&command)
+            let mut process = start_process(&print_folder_command(&link))
                 .map_err(|problem| fail_with(&problem))?;
             let lines = read_every_line(&mut process);
 
-            let real_folder =
-                folder.canonicalize().map_err(|problem| fail_with(&problem))?;
-            prop_assert_eq!(lines, vec![real_folder.display().to_string()]);
-            Ok(())
+            expect_printed_folder(&lines, &folder)
         })?;
     }
 }

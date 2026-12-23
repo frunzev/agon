@@ -93,11 +93,10 @@ class SelectField<T> extends StatelessWidget {
         final bool isSelected = entry.value == value;
         return DropdownMenuItem<T>(
           value: entry.value,
-          enabled: entry.isEnabled,
           child: Text(
             entry.label,
             style: AppTextStyles.body.copyWith(
-              color: entry.isEnabled ? AppColors.ink : AppColors.inkMuted,
+              color: AppColors.ink,
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
             ),
           ),
@@ -120,7 +119,7 @@ class SelectField<T> extends StatelessWidget {
   }
 
   void _handleChanged(T? nextValue) {
-    if (nextValue != null) {
+    if (nextValue is T) {
       onChanged(nextValue);
     }
   }

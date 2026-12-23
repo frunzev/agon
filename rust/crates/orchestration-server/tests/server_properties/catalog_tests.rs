@@ -3,37 +3,19 @@ use orchestration_api::catalog::{
     AddRepositoryRequest, SaveProjectRequest, SaveRuleRequest,
     SaveSkillRequest, SetRuleEnabledRequest,
 };
-use orchestration_core::identifiers::{RuleId, SkillId};
-use orchestration_core::library::{
-    Rule, Skill, SkillImprovement, SkillSource, SkillUsage,
-};
-use orchestration_core::scope::Scope;
+use orchestration_core::library::{Rule, Skill};
 use orchestration_core::workspace::{AgentAccess, Project, Repository};
 use proptest::prelude::*;
-use uuid::Uuid;
 
-use crate::fixtures::{
-    SEALED_DETAILS, create_account, create_project, sample_project,
-};
+use crate::fixtures::{create_account, create_project, sample_project};
+use crate::library_fixtures::{sample_rule, sample_skill};
 use crate::test_client::{TestServer, block_on};
 
-fn address_in_form(owner: &str, repository: &str, form: u8) -> String {
+pub fn address_in_form(owner: &str, repository: &str, form: u8) -> String {
     match form {
         0 => format!("https://github.com/{owner}/{repository}.git"),
         1 => format!("github.com/{owner}/{repository}"),
         _ => format!("git@github.com:{owner}/{repository}.git"),
-    }
-}
-
-fn sample_rule(enabled: bool) -> Rule {
-    Rule {
-        id: RuleId(Uuid::new_v4()),
-        title: "Never push to main".to_owned(),
-        details: SEALED_DETAILS.to_owned(),
-        scope: Scope::everywhere(),
-        enabled,
-        added_at: chrono::DateTime::from_timestamp(0, 0)
-            .expect("epoch is valid"),
     }
 }
 
@@ -85,7 +67,7 @@ proptest! {
         let test = TestServer::start();
         let rules: Vec<Rule> = block_on(async {
             let account = create_account(&test).await;
-            let rule = sample_rule(true);
+            let rule = sample_rule("Never push to main", true);
             let request = SaveRuleRequest { rule: rule.clone() };
             let created = test.post(&account.owner, "/rules", &request).await;
             assert_eq!(created.status, StatusCode::OK);
@@ -138,18 +120,9 @@ fn skills_are_saved_and_listed() {
     let test = TestServer::start();
     let (status, skills) = block_on(async {
         let account = create_account(&test).await;
-        let skill = Skill {
-            id: SkillId(Uuid::new_v4()),
-            name: "ios-release".to_owned(),
-            summary: "Ship the iOS app".to_owned(),
-            instructions: SEALED_DETAILS.to_owned(),
-            scope: Scope::everywhere(),
-            usage: SkillUsage::Automatic,
-            source: SkillSource::Created,
-            improvement: SkillImprovement::Never,
-            history: Vec::new(),
+        let request = SaveSkillRequest {
+            skill: sample_skill("ios-release"),
         };
-        let request = SaveSkillRequest { skill };
         let response = test.post(&account.owner, "/skills", &request).await;
         let skills: Vec<Skill> =
             test.get(&account.owner, "/skills").await.json();

@@ -10,10 +10,10 @@ use crate::agent_streams::codex_lines::{
     turn_failed_line,
 };
 use crate::agent_streams::stream_support::{
-    UNKNOWN_AGENT_ERROR, UNKNOWN_FAILURE_REASON, answered_tool,
+    LoggedCommand, UNKNOWN_AGENT_ERROR, UNKNOWN_FAILURE_REASON, answered_tool,
     any_relative_path, any_tool_detail, describe_container_log,
-    expect_given_text, normal_line, read_container_events, shows_no_raw_line,
-    strip_log_tool_details, strip_tool_calls, used_tool,
+    expect_command_log, expect_given_text, normal_line, read_container_events,
+    shows_no_raw_line, strip_tool_calls, used_tool,
 };
 
 const FINISHED_TOOL_TEXT: &str = "the tool finished";
@@ -37,6 +37,18 @@ fn read_codex_line(line: &str) -> Vec<AgentEvent> {
 
 fn any_printed_text() -> impl Strategy<Value = String> {
     "(\\PC|\n|\t){0,40}"
+}
+
+fn log_codex_command(command: &str) -> LoggedCommand {
+    let started = command_item(command, "in_progress", "");
+    let finished = command_item(command, "completed", "");
+    LoggedCommand {
+        lines: [started_line(&started), completed_line(&finished)],
+        expected: [
+            normal_line(&format!("Ran {command}")),
+            normal_line(FINISHED_TOOL_TEXT),
+        ],
+    }
 }
 
 proptest! {
@@ -230,19 +242,6 @@ proptest! {
     fn test_describe_agent_log_lines_property_codex_tools_show_call_and_answer(
         commands in proptest::collection::vec(any_tool_detail(), 0..6),
     ) {
-        let mut lines = Vec::new();
-        let mut expected = Vec::new();
-        for command in &commands {
-            let item = command_item(command, "in_progress", "");
-            lines.push(started_line(&item));
-            let finished = command_item(command, "completed", "");
-            lines.push(completed_line(&finished));
-            expected.push(normal_line(&format!("Ran {command}")));
-            expected.push(normal_line(FINISHED_TOOL_TEXT));
-        }
-
-        let log_lines = describe_container_log(AgentKind::Codex, &lines);
-
-        prop_assert_eq!(strip_log_tool_details(log_lines), expected);
+        expect_command_log(AgentKind::Codex, &commands, log_codex_command)?;
     }
 }

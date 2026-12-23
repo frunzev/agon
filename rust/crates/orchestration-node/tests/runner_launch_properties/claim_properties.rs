@@ -1,10 +1,14 @@
 use std::collections::BTreeSet;
+use std::sync::MutexGuard;
 
 use orchestration_core::run::ChatAuthor;
 use orchestration_node::runner_bridge::NodeRunnerServer;
 use orchestration_runner::runner_server::RunnerServer;
 use proptest::prelude::*;
 
+use crate::runner_launch_properties::claimed_desk::{
+    RivalDesk, claim_fresh_runs, open_desk_with_runner, open_rival_desk,
+};
 use crate::runner_launch_properties::server_desk::{
     DETAILS_PATTERN, NO_ACCOUNT, SERVER_CASES, ServerDesk, chat_event,
     missing_claim_reason, open_accountless_runner, server_desk, unknown_run,
@@ -37,6 +41,20 @@ fn claim_until_empty(
     Ok(claimed_details)
 }
 
+#[derive(Debug)]
+struct DrainedDesk {
+    desk: &'static ServerDesk,
+    runner: NodeRunnerServer,
+    turn: MutexGuard<'static, ()>,
+}
+
+fn open_drained_desk() -> Result<DrainedDesk, String> {
+    let (desk, runner) = open_desk_with_runner()?;
+    let turn = desk.take_claim_turn();
+    claim_until_empty(desk, &runner)?;
+    Ok(DrainedDesk { desk, runner, turn })
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(SERVER_CASES))]
 
@@ -44,8 +62,7 @@ proptest! {
     fn test_node_runner_server_new_property_starts_with_no_claims(
         number in any::<u128>(),
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let runner = desk.open_runner().map_err(fail)?;
+        let (desk, runner) = open_desk_with_runner().map_err(fail)?;
         let run_id = unknown_run(number);
 
         let posted = desk.post(&runner, run_id, Vec::new());
@@ -58,12 +75,8 @@ proptest! {
     fn test_node_runner_server_new_property_servers_never_share_claims(
         details in DETAILS_PATTERN,
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let claiming = desk.open_runner().map_err(fail)?;
-        let stranger = desk.open_runner().map_err(fail)?;
-        let assignment =
-            desk.claim_fresh_run(&claiming, &details).map_err(fail)?;
-        let run_id = assignment.run.id;
+        let RivalDesk { desk, claiming, stranger, run_id } =
+            open_rival_desk(&details).map_err(fail)?;
         let event = chat_event(ChatAuthor::Agent, &details);
 
         let by_stranger = desk.post(&stranger, run_id, vec![event.clone()]);
@@ -78,15 +91,11 @@ proptest! {
     fn test_node_runner_server_new_property_reads_need_no_claim(
         details in DETAILS_PATTERN,
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let claiming = desk.open_runner().map_err(fail)?;
-        let reader = desk.open_runner().map_err(fail)?;
-        let assignment =
-            desk.claim_fresh_run(&claiming, &details).map_err(fail)?;
-        let run_id = assignment.run.id;
+        let RivalDesk { desk, claiming: _claiming, stranger, run_id } =
+            open_rival_desk(&details).map_err(fail)?;
 
-        let stopped = desk.wait(reader.is_run_stopped(run_id));
-        let messages = desk.wait(reader.read_user_messages(run_id));
+        let stopped = desk.wait(stranger.is_run_stopped(run_id));
+        let messages = desk.wait(stranger.read_user_messages(run_id));
 
         prop_assert_eq!(stopped.ok(), Some(false));
         prop_assert_eq!(messages.ok(), Some(Vec::new()));
@@ -96,8 +105,7 @@ proptest! {
     fn test_claim_property_opens_the_sealed_task_details(
         details in DETAILS_PATTERN,
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let runner = desk.open_runner().map_err(fail)?;
+        let (desk, runner) = open_desk_with_runner().map_err(fail)?;
 
         let assignment =
             desk.claim_fresh_run(&runner, &details).map_err(fail)?;
@@ -111,10 +119,8 @@ proptest! {
     fn test_claim_property_an_empty_queue_gives_nothing_again_and_again(
         repeat_count in 1_usize..4,
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let runner = desk.open_runner().map_err(fail)?;
-        let _turn = desk.take_claim_turn();
-        claim_until_empty(desk, &runner).map_err(fail)?;
+        let DrainedDesk { desk, runner, turn: _turn } =
+            open_drained_desk().map_err(fail)?;
 
         for _ in 0..repeat_count {
             prop_assert_eq!(claim_once(desk, &runner).map_err(fail)?, None);
@@ -125,14 +131,9 @@ proptest! {
     fn test_claim_property_remembers_the_workspace_of_each_claim(
         texts in prop::collection::vec(DETAILS_PATTERN, 1..=MOST_RUNS),
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let runner = desk.open_runner().map_err(fail)?;
-        let mut run_ids = Vec::new();
-        for text in &texts {
-            let assignment =
-                desk.claim_fresh_run(&runner, text).map_err(fail)?;
-            run_ids.push(assignment.run.id);
-        }
+        let (desk, runner) = open_desk_with_runner().map_err(fail)?;
+        let run_ids =
+            claim_fresh_runs(desk, &runner, &texts).map_err(fail)?;
 
         for (run_id, text) in run_ids.iter().zip(&texts) {
             let event = chat_event(ChatAuthor::Agent, text);
@@ -145,10 +146,8 @@ proptest! {
     fn test_claim_next_run_property_each_started_run_is_given_once(
         texts in prop::collection::vec(DETAILS_PATTERN, 1..=MOST_RUNS),
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let runner = desk.open_runner().map_err(fail)?;
-        let _turn = desk.take_claim_turn();
-        claim_until_empty(desk, &runner).map_err(fail)?;
+        let DrainedDesk { desk, runner, turn: _turn } =
+            open_drained_desk().map_err(fail)?;
         for text in &texts {
             desk.start_task(text).map_err(fail)?;
         }
@@ -179,10 +178,8 @@ proptest! {
     fn test_claim_next_run_property_names_the_started_task(
         details in DETAILS_PATTERN,
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let runner = desk.open_runner().map_err(fail)?;
-        let _turn = desk.take_claim_turn();
-        claim_until_empty(desk, &runner).map_err(fail)?;
+        let DrainedDesk { desk, runner, turn: _turn } =
+            open_drained_desk().map_err(fail)?;
         let task_id = desk.start_task(&details).map_err(fail)?;
 
         let heartbeat = sample_heartbeat();

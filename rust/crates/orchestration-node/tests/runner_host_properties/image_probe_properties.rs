@@ -120,6 +120,22 @@ proptest! {
     }
 
     #[test]
+    fn test_probe_local_image_property_an_engine_lost_midway_fails(
+        image in PLAIN_IMAGE_PATTERN,
+    ) {
+        let answers = EngineAnswers { info_exit_code: 0, image_exit_code: 0 };
+
+        let (outcome, calls, probed_image) =
+            probe_engine(answers, EngineManner::RemovesItself, &image)
+                .map_err(fail)?;
+
+        let has_failed = matches!(outcome, ImageProbeOutcome::EngineFailed(_));
+        prop_assert!(has_failed, "{:?}", outcome);
+        prop_assert_eq!(calls, vec![INFO_CALL.to_owned()]);
+        prop_assert_eq!(probed_image, None);
+    }
+
+    #[test]
     fn test_run_quietly_property_engines_read_no_input(
         answers in answers_strategy(),
         image in PLAIN_IMAGE_PATTERN,

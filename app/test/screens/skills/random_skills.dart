@@ -15,7 +15,6 @@ import '../../support/random_inputs.dart';
 import '../../support/random_nowhere_scopes.dart';
 import '../../support/random_unknown_scope_places.dart';
 import '../../support/sample_scopes.dart';
-import '../new_items/draft_record_fields.dart';
 
 const WorkspaceId currentGalleryWorkspaceId = GalleryWorkspaceIds.acme;
 const int keptSkillChangeCount = 20;
@@ -144,27 +143,5 @@ List<Skill> randomSkills(Random random) {
         id: SkillId('skill-$i'),
         name: randomUniqueSkillName(random, i),
       ),
-  ];
-}
-
-SkillDraft describeSkillAsDraft(Skill skill) {
-  return SkillDraft(
-    name: skill.name,
-    summary: skill.summary,
-    instructions: skill.instructions,
-    scope: skill.scope,
-    usage: skill.usage,
-    improvement: skill.improvement,
-  );
-}
-
-List<Object?> describeSkillDraftFields(SkillDraft draft) {
-  return <Object?>[
-    draft.name,
-    draft.summary,
-    draft.instructions,
-    ...describeScopeFields(draft.scope),
-    draft.usage,
-    draft.improvement,
   ];
 }

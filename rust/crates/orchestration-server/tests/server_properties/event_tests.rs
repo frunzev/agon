@@ -5,7 +5,8 @@ use proptest::prelude::*;
 
 use crate::fixtures::{create_account, create_project};
 use crate::operations::{
-    SETUP_CHANGE_COUNT, count_changes, operation_strategy, perform_operation,
+    SETUP_CHANGE_COUNT, count_changes, operation_strategy,
+    perform_in_new_project,
 };
 use crate::test_client::{TestServer, block_on};
 
@@ -25,11 +26,7 @@ proptest! {
     ) {
         let test = TestServer::start();
         let events: EventsResponse = block_on(async {
-            let account = create_account(&test).await;
-            let project = create_project(&test, &account).await;
-            for operation in &operations {
-                perform_operation(&test, &account, &project, *operation).await;
-            }
+            let account = perform_in_new_project(&test, &operations).await;
             test.get(&account.owner, &events_path(0)).await.json()
         });
 
@@ -51,11 +48,7 @@ proptest! {
     ) {
         let test = TestServer::start();
         let events: EventsResponse = block_on(async {
-            let account = create_account(&test).await;
-            let project = create_project(&test, &account).await;
-            for operation in &operations {
-                perform_operation(&test, &account, &project, *operation).await;
-            }
+            let account = perform_in_new_project(&test, &operations).await;
             test.get(&account.owner, &events_path(after)).await.json()
         });
 

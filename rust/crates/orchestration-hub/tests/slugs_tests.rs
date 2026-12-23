@@ -1,5 +1,6 @@
-use std::process::Command;
+mod git_branch_check;
 
+use git_branch_check::ask_git;
 use orchestration_hub::branch_names::is_valid_branch_name;
 use orchestration_hub::slugs::{MAXIMUM_SLUG_LENGTH, slugify};
 use proptest::prelude::*;
@@ -38,16 +39,6 @@ fn is_slug_character(character: char) -> bool {
     character.is_ascii_lowercase()
         || character.is_ascii_digit()
         || character == '-'
-}
-
-fn git_accepts_branch(name: &str) -> Result<bool, std::io::Error> {
-    let outside_any_repository = tempfile::tempdir()?;
-    let status = Command::new("git")
-        .args(["check-ref-format", "--branch", name])
-        .current_dir(outside_any_repository.path())
-        .output()?
-        .status;
-    Ok(status.success())
 }
 
 proptest! {
@@ -133,8 +124,7 @@ proptest! {
     fn test_is_valid_branch_name_property_agrees_with_git(
         name in "[a-z./@{}~^:?*\\[\\\\ -]{1,8}",
     ) {
-        let accepted_by_git = git_accepts_branch(&name)
-            .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
+        let accepted_by_git = ask_git(&name)?;
 
         prop_assert_eq!(is_valid_branch_name(&name), accepted_by_git);
     }

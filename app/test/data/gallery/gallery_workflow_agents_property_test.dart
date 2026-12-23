@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workflow_agents.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -12,6 +10,7 @@ import 'package:agent_orchestration/data/rules/device_roles.dart';
 import 'package:agent_orchestration/data/rules/naming.dart';
 import 'package:agent_orchestration/data/rules/workflow_graph.dart';
 import 'package:agent_orchestration/data/rules/workflow_problems.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';

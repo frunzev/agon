@@ -1,13 +1,13 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/commands/account_commands.dart'
     as node;
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/scripted_node_transport.dart';
 import '../../support/random_inputs.dart';
@@ -42,6 +42,21 @@ void main() {
       } else {
         expect(message, endsWith(' was not found'));
       }
+    }
+  });
+
+  test('test_translate_node_failure_property_unnamed_records_keep_text', () {
+    final Random random = seededRandom(9205);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final String subject = randomText(random).replaceAll(' ', '');
+      final String message = '$subject was not found';
+
+      final Object translated = translateNodeFailure(
+        NodeCommandFailure(message),
+      );
+
+      expect(translated, isA<PeopleFacingRefusal>());
+      expect((translated as PeopleFacingRefusal).message, message);
     }
   });
 

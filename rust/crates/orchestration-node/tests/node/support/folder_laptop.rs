@@ -4,18 +4,15 @@ use std::path::{Path, PathBuf};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
+use super::fake_agent_process::start_process_with_fake_agent;
 use super::git_origin::run_git;
-use super::node_process::{NodeProcess, ProcessSetup};
+use super::node_process::NodeProcess;
 use super::test_device::{RELAY_DISABLED, describe, read_text};
 use super::test_server::TestServer;
 
 pub const LAPTOP_NAME: &str = "air-laptop";
 pub const FOLDER_NAME: &str = "billing";
 pub const FOLDER_README_TEXT: &str = "hello";
-const FAKE_AGENT_FOLDER: &str =
-    concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/bin");
-const RECORDS_VARIABLE: &str = "AGENT_RECORDS";
-const SEARCH_PATH_VARIABLE: &str = "PATH";
 
 pub struct LaptopWithFolder {
     _server: TestServer,
@@ -91,19 +88,7 @@ fn start_laptop(data: &Path, records: &Path) -> Result<NodeProcess, String> {
             "sandbox": { "kind": "local_process" },
         },
     });
-    let inherited_path =
-        std::env::var(SEARCH_PATH_VARIABLE).map_err(describe)?;
-    let environment = [
-        (
-            SEARCH_PATH_VARIABLE,
-            format!("{FAKE_AGENT_FOLDER}:{inherited_path}"),
-        ),
-        (RECORDS_VARIABLE, records.display().to_string()),
-    ];
-    NodeProcess::start(&ProcessSetup {
-        configuration: &configuration,
-        environment: &environment,
-    })
+    start_process_with_fake_agent(&configuration, records)
 }
 
 fn create_account(

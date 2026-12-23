@@ -45,6 +45,7 @@ const String _fixtureFolder =
 const String _nextRunCasesFile = 'schedule_next_run_cases.json';
 const String _scopeCasesFile = 'scope_rule_cases.json';
 const String _runLifecycleCasesFile = 'run_lifecycle_cases.json';
+const String _scheduleModelCasesFile = 'schedule_model_cases.json';
 const String _defaultPatternsFile = 'default_protected_patterns.json';
 
 List<Object?> _readSharedList(String fileName, String listName) {
@@ -65,6 +66,10 @@ List<SharedCase> _readSharedCases(String fileName, String listName) {
     for (final Object? entry in _readSharedList(fileName, listName))
       entry! as SharedCase,
   ];
+}
+
+List<SharedCase> readSharedScheduleModelCases(String listName) {
+  return _readSharedCases(_scheduleModelCasesFile, listName);
 }
 
 List<StepStatus> _readStepStatuses(Object? wireNames) {

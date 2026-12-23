@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
@@ -11,6 +9,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/runner_memberships.dart';
@@ -24,12 +23,24 @@ const List<AgentPlace> _placesInNodeOrder = <AgentPlace>[
   AgentPlace.container,
 ];
 
+typedef _DeviceAndWorkspace = ({Device device, WorkspaceId workspaceId});
+
 FakeDeviceRepository buildGalleryDeviceRepository() {
   return FakeDeviceRepository(
     devices: galleryDevices,
     currentDeviceId: GalleryDeviceIds.airLaptop,
     peerAddressProblem: null,
     gitlessFolderPaths: const <String>{},
+  );
+}
+
+_DeviceAndWorkspace _pickDeviceAndWorkspace(
+  Random random,
+  FakeDeviceRepository repository,
+) {
+  return (
+    device: repository.findDevice(pickOne(random, galleryDevices).id),
+    workspaceId: pickOne(random, _workspaceIds),
   );
 }
 
@@ -47,17 +58,23 @@ void main() {
     final FakeDeviceRepository repository = buildGalleryDeviceRepository();
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Device device = repository.findDevice(
-        pickOne(random, galleryDevices).id,
+      final _DeviceAndWorkspace pick = _pickDeviceAndWorkspace(
+        random,
+        repository,
       );
-      final WorkspaceId workspaceId = pickOne(random, _workspaceIds);
       final bool holdsKey = repository.currentDevice().workspaces.contains(
-        workspaceId,
+        pick.workspaceId,
       );
-      if (device.workspaces.contains(workspaceId)) {
-        await repository.removeDeviceFromWorkspace(device.id, workspaceId);
-      } else if (!device.revoked && holdsKey) {
-        await repository.addDeviceToWorkspace(device.id, workspaceId);
+      if (pick.device.workspaces.contains(pick.workspaceId)) {
+        await repository.removeDeviceFromWorkspace(
+          pick.device.id,
+          pick.workspaceId,
+        );
+      } else if (!pick.device.revoked && holdsKey) {
+        await repository.addDeviceToWorkspace(
+          pick.device.id,
+          pick.workspaceId,
+        );
       }
       expect(repository.listDevices().length, galleryDevices.length);
     }
@@ -115,26 +132,30 @@ void main() {
     final FakeDeviceRepository repository = buildGalleryDeviceRepository();
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Device device = repository.findDevice(
-        pickOne(random, galleryDevices).id,
+      final _DeviceAndWorkspace pick = _pickDeviceAndWorkspace(
+        random,
+        repository,
       );
-      final WorkspaceId workspaceId = pickOne(random, _workspaceIds);
       final bool isRefused =
-          device.revoked || device.workspaces.contains(workspaceId);
+          pick.device.revoked ||
+          pick.device.workspaces.contains(pick.workspaceId);
       if (isRefused) {
         await expectLater(
-          repository.addDeviceToWorkspace(device.id, workspaceId),
+          repository.addDeviceToWorkspace(pick.device.id, pick.workspaceId),
           throwsStateError,
         );
       } else {
-        await repository.addDeviceToWorkspace(device.id, workspaceId);
+        await repository.addDeviceToWorkspace(
+          pick.device.id,
+          pick.workspaceId,
+        );
       }
 
-      final Device after = repository.findDevice(device.id);
+      final Device after = repository.findDevice(pick.device.id);
       final int joinedCount = after.workspaces
-          .where((WorkspaceId joined) => joined == workspaceId)
+          .where((WorkspaceId joined) => joined == pick.workspaceId)
           .length;
-      expect(joinedCount, device.revoked ? lessThanOrEqualTo(1) : 1);
+      expect(joinedCount, pick.device.revoked ? lessThanOrEqualTo(1) : 1);
     }
   });
 
@@ -143,15 +164,21 @@ void main() {
     final FakeDeviceRepository repository = buildGalleryDeviceRepository();
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Device device = repository.findDevice(
-        pickOne(random, galleryDevices).id,
+      final _DeviceAndWorkspace pick = _pickDeviceAndWorkspace(
+        random,
+        repository,
       );
-      final WorkspaceId workspaceId = pickOne(random, _workspaceIds);
-      if (device.workspaces.contains(workspaceId)) {
-        await repository.removeDeviceFromWorkspace(device.id, workspaceId);
+      if (pick.device.workspaces.contains(pick.workspaceId)) {
+        await repository.removeDeviceFromWorkspace(
+          pick.device.id,
+          pick.workspaceId,
+        );
       } else {
         await expectLater(
-          repository.removeDeviceFromWorkspace(device.id, workspaceId),
+          repository.removeDeviceFromWorkspace(
+            pick.device.id,
+            pick.workspaceId,
+          ),
           throwsA(
             isA<AppServerRefusal>().having(
               (AppServerRefusal refusal) => refusal.status,
@@ -162,8 +189,8 @@ void main() {
         );
       }
 
-      final Device after = repository.findDevice(device.id);
-      expect(after.workspaces.contains(workspaceId), isFalse);
+      final Device after = repository.findDevice(pick.device.id);
+      expect(after.workspaces.contains(pick.workspaceId), isFalse);
     }
   });
 

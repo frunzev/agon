@@ -1,132 +1,74 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/bridge/codecs/catalog_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
-import 'package:agent_orchestration/widgets/page_header.dart';
+import 'package:agent_orchestration/bridge/commands/project_commands.dart'
+    as node;
+import 'package:flutter_test/flutter_test.dart';
 
-import '../support/form_finders.dart';
 import 'support/real_stack.dart';
 import 'support/stack_catalog.dart';
 import 'support/stack_folders.dart';
 import 'support/stack_navigation.dart';
+import 'support/stack_node_commands.dart';
+import 'support/stack_site_projects.dart';
 import 'support/stack_waiting.dart';
 
 const String _projectsTitle = 'Projects';
-const String _newProjectTitle = 'New project';
-const String _projectName = 'site';
-const String _typedAddress = 'https://github.com/example/site.git';
-const String _siteAddress = 'github.com/example/site';
 const String _sitePath = 'example/site';
 const String _docsAddress = 'github.com/example/docs';
 const String _docsPath = 'example/docs';
-const String _addRepositoryLabel = 'Add repo';
-const String _addRepositoryDialogTitle = 'Add repo to $_projectName';
-const String _removeRowLabel = 'Remove';
-const String _removeRepositoryLabel = 'Remove repo';
+const String _folderProjectName = 'billing';
 const String _folderName = 'billing-ui';
-
-List<String> _readRepositoryAddresses(List<node.ProjectView> projects) {
-  final List<String> addresses = <String>[];
-  for (final node.Repository repository
-      in projects.single.project.repositories) {
-    addresses.add(repository.address);
-  }
-  return addresses;
-}
-
-Future<void> _openProjectPage(WidgetTester tester) async {
-  await openRailSection(
-    tester,
-    label: _projectsTitle,
-    pageTitle: _projectsTitle,
-  );
-  await tapAndWait(
-    tester,
-    find.text(_projectName),
-    expected: findPageTitle(_projectName),
-  );
-  await waitUntilGone(tester, findPageTitle(_projectsTitle));
-}
-
-Future<void> _addDocsRepository(WidgetTester tester) async {
-  await tapAndWait(
-    tester,
-    find.text(_addRepositoryLabel),
-    expected: find.text(_addRepositoryDialogTitle),
-  );
-  await enterFieldText(tester, label: 'Address', text: _docsAddress);
-  await tapWhenShown(tester, find.text(_addRepositoryLabel).last);
-  await waitUntilGone(tester, find.text(_addRepositoryDialogTitle));
-  await waitUntilShown(tester, find.text(_docsPath));
-}
-
-Future<void> _removeSiteRepository(WidgetTester tester) async {
-  final Finder siteRemoveButton = find.text(_removeRowLabel).first;
-  await waitUntilShown(tester, find.text(_sitePath));
-  await tapAndWait(
-    tester,
-    siteRemoveButton,
-    expected: find.text(_removeRepositoryLabel),
-  );
-  await tapWhenShown(tester, find.text(_removeRepositoryLabel));
-  await waitUntilGone(tester, find.text(_removeRepositoryLabel));
-  await waitUntilGone(tester, find.text(_sitePath));
-}
+const String _defaultBranch = 'main';
 
 void main() {
   final bool isStackMissing = findRealStackSkipReason() != null;
 
   testWidgets(
-    'test_create_project_property_typed_repository_reaches_the_node',
+    'test_project_page_property_lists_the_repositories_of_the_node',
     (WidgetTester tester) async {
-      final RealStack stack = await RealStack.openWithAccount(tester);
-      await openRailSection(
+      final StackWithProject opened = await openStackWithSiteProject(tester);
+      final RealStack stack = opened.stack;
+      final node.Project project = opened.project;
+      await openSectionItem(
         tester,
-        label: _projectsTitle,
-        pageTitle: _projectsTitle,
+        sectionTitle: _projectsTitle,
+        itemTitle: siteProjectName,
+        pageTitle: siteProjectName,
       );
-      await tapAndWait(
-        tester,
-        find.text(_newProjectTitle).first,
-        expected: findPageTitle(_newProjectTitle),
-      );
-      await waitUntilGone(tester, findPageTitle(_projectsTitle));
-
-      await enterFieldText(tester, label: 'Name', text: _projectName);
-      await enterFieldText(tester, label: 'Repos', text: _typedAddress);
-      await tapWhenShown(tester, find.text(_addRepositoryLabel));
-      await waitUntilShown(tester, find.text(_sitePath));
-      await tapWhenShown(tester, find.text('Read'));
-      await tapWhenShown(tester, find.text('Create project'));
-      await waitUntilShown(tester, findPageTitle(_projectName));
-      await waitUntilGone(tester, findPageTitle(_newProjectTitle));
-      expect(find.text('1 repo · 0 tasks'), findsOneWidget);
-
-      await tapWhenShown(
-        tester,
-        find.widgetWithText(BackLinkButton, _projectsTitle),
-      );
-      await waitUntilShown(tester, findPageTitle(_projectsTitle));
-      await waitUntilGone(tester, findPageTitle(_projectName));
-      expect(find.text(_projectName), findsOneWidget);
       expect(find.text(_sitePath), findsOneWidget);
-      expect(find.text('1 repo'), findsOneWidget);
+      expect(find.text('1 repo · 0 tasks'), findsOneWidget);
+      expect(find.text('Write'), findsOneWidget);
 
-      final List<node.ProjectView> projects = await listHomeProjects(
+      await executeOnNode(
         tester,
         stack: stack,
+        command: node.CreateRepositoryCommand(
+          projectId: project.id,
+          repository: const node.Repository(
+            address: _docsAddress,
+            defaultBranch: _defaultBranch,
+            agentAccess: node.AgentAccess.readOnly,
+          ),
+        ),
       );
-      final node.Project created = projects.single.project;
-      expect(created.name, _projectName);
-      expect(created.repositories.single.address, _siteAddress);
-      expect(
-        created.repositories.single.agentAccess,
-        node.AgentAccess.readOnly,
+      await waitUntilShown(tester, find.text(_docsPath));
+      expect(find.text(_sitePath), findsOneWidget);
+      expect(find.text('2 repos · 0 tasks'), findsOneWidget);
+      expect(find.text('Read'), findsOneWidget);
+
+      await executeOnNode(
+        tester,
+        stack: stack,
+        command: node.RemoveRepositoryCommand(
+          projectId: project.id,
+          address: project.repositories.single.address,
+        ),
       );
+      await waitUntilGone(tester, find.text(_sitePath));
+      expect(find.text(_docsPath), findsOneWidget);
+      expect(find.text('1 repo · 0 tasks'), findsOneWidget);
       await stack.close(tester);
     },
     skip: isStackMissing,
@@ -134,79 +76,46 @@ void main() {
   );
 
   testWidgets(
-    'test_create_project_property_typed_folder_reaches_the_node',
+    'test_projects_screen_property_shows_a_project_of_a_local_folder',
     (WidgetTester tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
       final RealStack stack = await RealStack.openWithAccount(tester);
+      await openRailSection(
+        tester,
+        label: _projectsTitle,
+        pageTitle: _projectsTitle,
+      );
+      await waitUntilShown(tester, find.text('No projects yet'));
+
       final Directory folder = await askNode(
         tester,
         () => createGitFolder(stack.workingDirectory, _folderName),
       );
-      await openRailSection(
-        tester,
-        label: _projectsTitle,
-        pageTitle: _projectsTitle,
-      );
-      await tapAndWait(
-        tester,
-        find.text(_newProjectTitle).first,
-        expected: findPageTitle(_newProjectTitle),
-      );
-
-      await enterFieldText(tester, label: 'Name', text: _projectName);
-      await enterFieldText(tester, label: 'Repos', text: folder.path);
-      await tapWhenShown(tester, find.text(_addRepositoryLabel));
-      await waitUntilShown(tester, find.text(_folderName));
-      expect(find.text('on $appDeviceName · main'), findsOneWidget);
-      await tapWhenShown(tester, find.text('Create project'));
-      await waitUntilShown(tester, findPageTitle(_projectName));
-
-      final List<node.ProjectView> projects = await listHomeProjects(
+      final node.CheckedLocalFolder checkedFolder = await executeOnNode(
         tester,
         stack: stack,
+        command: node.CheckLocalFolderCommand(path: folder.path),
       );
-      expect(
-        projects.single.project.repositories.single.address,
-        'local:${stack.appDeviceId.value}:${folder.path}',
-      );
-      await stack.close(tester);
-      debugDefaultTargetPlatformOverride = null;
-    },
-    skip: isStackMissing,
-    timeout: realStackTimeout,
-  );
-
-  testWidgets(
-    'test_change_repositories_property_dialogs_reach_the_node',
-    (WidgetTester tester) async {
-      final RealStack stack = await RealStack.openWithAccount(tester);
       await createProjectOnNode(
         tester,
         stack: stack,
-        projectName: _projectName,
-        repositoryAddress: _siteAddress,
+        projectName: _folderProjectName,
+        repositoryAddress: checkedFolder.address,
       );
-      await _openProjectPage(tester);
 
-      await _addDocsRepository(tester);
-      expect(find.text('2 repos · 0 tasks'), findsOneWidget);
-      final List<node.ProjectView> withDocs = await listHomeProjects(
+      await waitUntilShown(tester, find.text(_folderProjectName));
+      expect(find.text(_folderName), findsOneWidget);
+      await openSectionItem(
         tester,
-        stack: stack,
+        sectionTitle: _projectsTitle,
+        itemTitle: _folderProjectName,
+        pageTitle: _folderProjectName,
       );
+      expect(find.text(_folderName), findsOneWidget);
+      expect(find.text('on $appDeviceName'), findsOneWidget);
       expect(
-        _readRepositoryAddresses(withDocs),
-        unorderedEquals(<String>[_siteAddress, _docsAddress]),
+        checkedFolder.address,
+        'local:${stack.appDeviceId.value}:${folder.path}',
       );
-
-      await _removeSiteRepository(tester);
-      expect(find.text(_docsPath), findsOneWidget);
-      expect(find.text('1 repo · 0 tasks'), findsOneWidget);
-      final List<node.ProjectView> withoutSite = await listHomeProjects(
-        tester,
-        stack: stack,
-      );
-      expect(_readRepositoryAddresses(withoutSite), <String>[_docsAddress]);
       await stack.close(tester);
     },
     skip: isStackMissing,

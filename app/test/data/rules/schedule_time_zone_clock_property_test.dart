@@ -1,12 +1,13 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/rules/schedule_rules.dart';
 import 'package:agent_orchestration/data/rules/schedule_time_zone.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
+import '../../support/sample_records.dart';
+import 'support/schedule_clock_times.dart';
 
 const int _widestShiftInMinutes = 30 * Duration.minutesPerDay;
 const Duration _oneMinute = Duration(minutes: 1);
@@ -16,16 +17,7 @@ final ScheduleTime _lastMinute = ScheduleTime(
   minute: Duration.minutesPerHour - 1,
 );
 
-ScheduleTime _randomScheduleTime(Random random) {
-  return ScheduleTime(
-    hour: random.nextInt(Duration.hoursPerDay),
-    minute: random.nextInt(Duration.minutesPerHour),
-  );
-}
-
-int _minuteOfDay(ScheduleTime time) {
-  return time.hour * Duration.minutesPerHour + time.minute;
-}
+typedef _ShiftedTime = ({ScheduleTime at, int shift, ScheduleTime shifted});
 
 ScheduleTime _shiftDailyTime(ScheduleTime at, int shiftInMinutes) {
   final Schedule shifted = convertScheduleFromUtc(
@@ -33,6 +25,13 @@ ScheduleTime _shiftDailyTime(ScheduleTime at, int shiftInMinutes) {
     utcOffset: Duration(minutes: shiftInMinutes),
   );
   return (shifted as DailySchedule).at;
+}
+
+_ShiftedTime _shiftRandomTime(Random random) {
+  final ScheduleTime at = randomScheduleTime(random);
+  final int shift =
+      random.nextInt(2 * _widestShiftInMinutes + 1) - _widestShiftInMinutes;
+  return (at: at, shift: shift, shifted: _shiftDailyTime(at, shift));
 }
 
 WeeklySchedule _shiftWeekly(WeeklySchedule schedule, Duration shift) {
@@ -44,15 +43,11 @@ void main() {
     final Random random = seededRandom(88501);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScheduleTime at = _randomScheduleTime(random);
-      final int shift =
-          random.nextInt(2 * _widestShiftInMinutes + 1) -
-          _widestShiftInMinutes;
+      final _ShiftedTime moved = _shiftRandomTime(random);
 
-      final ScheduleTime shifted = _shiftDailyTime(at, shift);
-
-      final int expected = (_minuteOfDay(at) + shift) % Duration.minutesPerDay;
-      expect(_minuteOfDay(shifted), expected);
+      final int expected =
+          (minuteOfDay(moved.at) + moved.shift) % Duration.minutesPerDay;
+      expect(minuteOfDay(moved.shifted), expected);
     }
   });
 
@@ -103,16 +98,14 @@ void main() {
     final Random random = seededRandom(88504);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ScheduleTime at = _randomScheduleTime(random);
-      final int shift =
-          random.nextInt(2 * _widestShiftInMinutes + 1) -
-          _widestShiftInMinutes;
-
-      final ScheduleTime shifted = _shiftDailyTime(at, shift);
+      final ScheduleTime shifted = _shiftRandomTime(random).shifted;
 
       expect(shifted.hour, inInclusiveRange(0, Duration.hoursPerDay - 1));
       expect(shifted.minute, inInclusiveRange(0, Duration.minutesPerHour - 1));
-      expect(parseScheduleTime(formatScheduleTime(shifted)), isNotNull);
+      expect(
+        formatScheduleTime(shifted),
+        matches(RegExp(r'^([01][0-9]|2[0-3]):[0-5][0-9]$')),
+      );
     }
   });
 

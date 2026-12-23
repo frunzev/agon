@@ -42,12 +42,3 @@ List<String> listRunStepNames(Run run) {
   }
   return names;
 }
-
-Workflow shuffleStorageOrder(Random random, Workflow workflow) {
-  final List<WorkflowAgent> shuffled = List<WorkflowAgent>.of(workflow.agents);
-  shuffled.shuffle(random);
-  return workflow.withGraph(
-    agents: shuffled,
-    connections: workflow.connections,
-  );
-}

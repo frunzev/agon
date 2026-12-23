@@ -1,14 +1,13 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/screens/requirements/requirements_board.dart';
 import 'package:agent_orchestration/screens/task_run/run_page_header.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
@@ -18,7 +17,6 @@ import 'support/run_page_retry_harness.dart';
 
 const String _chatLabel = 'Chat with agent';
 const String _askLabel = 'Ask the agent';
-const String _deleteLabel = 'Delete';
 const String _requirementsLabel = 'Requirements';
 const String _hideRequirementsLabel = 'Hide requirements';
 
@@ -39,14 +37,11 @@ List<String> _readActionLabels(WidgetTester tester) {
   return labels;
 }
 
-List<String> _expectedActionLabels(Run run, {required bool canLeave}) {
+List<String> _expectedActionLabels(Run run) {
   if (isRunActive(run)) {
     return const <String>[_requirementsLabel, cancelRunButtonLabel];
   }
-  final List<String> labels = <String>[
-    _requirementsLabel,
-    if (canLeave) _deleteLabel,
-  ];
+  final List<String> labels = <String>[_requirementsLabel];
   if (run.status != RunStatus.done) {
     labels.add(retryRunLabel);
   }
@@ -108,14 +103,14 @@ void main() {
 
       expect(
         _readActionLabels(tester),
-        _expectedActionLabels(opened.page.run, canLeave: true),
+        _expectedActionLabels(opened.page.run),
         reason: opened.page.run.status.name,
       );
     }
   });
 
-  testWidgets('test_run_page_header_build_property_run_windows_never_'
-      'delete', (WidgetTester tester) async {
+  testWidgets('test_run_page_header_build_property_run_windows_offer_'
+      'the_same', (WidgetTester tester) async {
     final Random random = seededRandom(1141503);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -127,7 +122,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(
         _readActionLabels(tester),
-        _expectedActionLabels(page.run, canLeave: false),
+        _expectedActionLabels(page.run),
         reason: page.run.status.name,
       );
     }

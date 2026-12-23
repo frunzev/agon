@@ -2,11 +2,14 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/data/repository/file_repository.dart';
+import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
+import 'package:agent_orchestration/screens/files/branch_choice.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_scenarios.dart';
 
 const String requirementsFolder = 'requirements';
 const String _featureSuffix = '.feature';
 const String _metadataFileName = 'metadata.json';
+const String _noBranchText = 'This repo has no branches yet.';
 
 sealed class RequirementsLoad {
   const RequirementsLoad();
@@ -19,8 +22,6 @@ final class RequirementsWithoutRunner extends RequirementsLoad {
 final class LoadedRequirements extends RequirementsLoad {
   LoadedRequirements({
     required this.repositoryAddress,
-    required this.branch,
-    required this.runnerName,
     required List<String> features,
     required List<RequirementScenario> scenarios,
     required this.findings,
@@ -28,8 +29,6 @@ final class LoadedRequirements extends RequirementsLoad {
        scenarios = List<RequirementScenario>.unmodifiable(scenarios);
 
   final String repositoryAddress;
-  final String branch;
-  final String runnerName;
   final List<String> features;
   final List<RequirementScenario> scenarios;
   final AgentFindingsByScenario findings;
@@ -49,9 +48,14 @@ Future<RequirementsLoad> loadRequirements({
     return const RequirementsWithoutRunner();
   }
 
-  final String branch = source.branches.contains(repository.defaultBranch)
-      ? repository.defaultBranch
-      : source.branches.first;
+  final String? branch = chooseInitialBranch(
+    source: source,
+    requestedBranch: null,
+    defaultBranch: repository.defaultBranch,
+  );
+  if (branch == null) {
+    throw PeopleFacingRefusal(_noBranchText);
+  }
   final RepositoryBranchLocation location = RepositoryBranchLocation(
     projectId: projectId,
     repositoryAddress: repository.address,
@@ -93,8 +97,6 @@ Future<RequirementsLoad> loadRequirements({
 
   return LoadedRequirements(
     repositoryAddress: repository.address,
-    branch: branch,
-    runnerName: source.runnerName,
     features: features,
     scenarios: scenarios,
     findings: findings,
@@ -114,5 +116,5 @@ Future<String> _readText({
   if (preview is TextFilePreview) {
     return preview.text;
   }
-  throw FormatException('$path is not a text file');
+  throw PeopleFacingRefusal('$path cannot be read as text');
 }

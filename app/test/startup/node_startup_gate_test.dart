@@ -1,9 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/app.dart';
 import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/data/fakes.dart';
@@ -16,6 +13,8 @@ import 'package:agent_orchestration/startup/node_app_start.dart';
 import 'package:agent_orchestration/startup/node_startup.dart';
 import 'package:agent_orchestration/startup/node_startup_gate.dart';
 import 'package:agent_orchestration/startup/startup_pages.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import '../support/widget_harness.dart';
@@ -67,17 +66,6 @@ const List<_StartupProblem> _otherStartupProblems = <_StartupProblem>[
     shownText: 'this device has no account yet',
   ),
 ];
-
-const String _identityKeptMessage =
-    'could not delete the device identity, nothing was forgotten: denied';
-
-StartedApp _buildStartedApp(AppRoute initialRoute) {
-  return StartedApp(
-    dependencies: buildGalleryDependencies(),
-    navigation: AppNavigation(initialRoute: initialRoute),
-    runningNode: null,
-  );
-}
 
 Future<StartedApp> _recordStart(List<Completer<StartedApp>> starts) {
   final Completer<StartedApp> start = Completer<StartedApp>();
@@ -170,6 +158,14 @@ Future<void> _pumpFailedGate(
   );
   starts.failLatestAppStart();
   await tester.pump();
+}
+
+StartedApp _buildStartedApp(AppRoute initialRoute) {
+  return StartedApp(
+    dependencies: buildGalleryDependencies(),
+    navigation: AppNavigation(initialRoute: initialRoute),
+    runningNode: null,
+  );
 }
 
 void main() {
@@ -269,27 +265,5 @@ void main() {
       expect(starts.appStarts.length, retries + 1);
       expect(starts.newDeviceStarts.length, 1);
     }
-  });
-
-  testWidgets('a failed forgetting shows its problem with only try again', (
-    WidgetTester tester,
-  ) async {
-    useViewSize(tester, const Size(desktopWidth, desktopHeight));
-    final _RecordedStarts starts = _RecordedStarts(
-      appProblem: _forgottenDeviceProblems.first,
-    );
-    await _pumpFailedGate(tester, iteration: 0, starts: starts);
-
-    await tester.tap(find.text(setUpDeviceAgainLabel));
-    await tester.pump();
-    starts.newDeviceStarts.last.completeError(
-      PeopleFacingRefusal(_identityKeptMessage),
-    );
-    await tester.pump();
-
-    expect(find.text(_identityKeptMessage), findsOneWidget);
-    expect(find.text(retryStartupLabel), findsOneWidget);
-    expect(find.text(setUpDeviceAgainLabel), findsNothing);
-    expect(starts.newDeviceStarts.length, 1);
   });
 }

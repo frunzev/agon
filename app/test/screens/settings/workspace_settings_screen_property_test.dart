@@ -1,16 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/screens/settings.dart';
-import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/tab_strip.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
@@ -23,10 +19,6 @@ const List<String> _designTabLabels = <String>[
   'Protected files',
 ];
 
-AppButton _readDeleteButton(WidgetTester tester) {
-  return tester.widget<AppButton>(findSettingsDeleteButton());
-}
-
 void main() {
   testWidgets(
     'test_workspace_settings_screen_constructor_property_keeps_fields',
@@ -34,9 +26,6 @@ void main() {
       final Random random = seededRandom(311041);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final AppDependencies dependencies = buildGalleryDependencies();
-        final AppNavigation navigation = AppNavigation(
-          initialRoute: settingsRoute,
-        );
         final bool hasPresence = random.nextBool();
         final RecordedRunnerPresence recorded = RecordedRunnerPresence(
           isStartAtLoginChosen: random.nextBool(),
@@ -46,14 +35,12 @@ void main() {
         final WorkspaceSettingsScreen screen = WorkspaceSettingsScreen(
           workspaceRepository: dependencies.workspaceRepository,
           deviceRepository: dependencies.deviceRepository,
-          navigation: navigation,
           runnerPresence: hasPresence ? recorded.presence : null,
           key: key,
         );
 
         expect(screen.workspaceRepository, dependencies.workspaceRepository);
         expect(screen.deviceRepository, dependencies.deviceRepository);
-        expect(screen.navigation, navigation);
         expect(screen.runnerPresence == null, !hasPresence);
         expect(screen.key, key);
       }
@@ -68,7 +55,6 @@ void main() {
       final WorkspaceSettingsScreen screen = WorkspaceSettingsScreen(
         workspaceRepository: dependencies.workspaceRepository,
         deviceRepository: dependencies.deviceRepository,
-        navigation: AppNavigation(initialRoute: settingsRoute),
         runnerPresence: null,
       );
 
@@ -111,7 +97,6 @@ void main() {
       final WorkspaceSettingsScreen screen = WorkspaceSettingsScreen(
         workspaceRepository: dependencies.workspaceRepository,
         deviceRepository: dependencies.deviceRepository,
-        navigation: AppNavigation(initialRoute: settingsRoute),
         runnerPresence: null,
       );
 
@@ -211,32 +196,6 @@ void main() {
 
         final String summary = describeWorkspaceSummary(chosen.name);
         expect(findInSettingsScreen(find.text(summary)), findsOneWidget);
-      }
-    },
-  );
-
-  testWidgets(
-    'test_workspace_settings_screen_build_property_delete_follows_list',
-    (WidgetTester tester) async {
-      final Random random = seededRandom(311046);
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final AppDependencies dependencies = buildGalleryDependencies();
-        await dependencies.workspaceRepository.deleteWorkspace(
-          GalleryWorkspaceIds.personal,
-        );
-        await pumpSettingsScreen(
-          tester,
-          size: randomWindowSize(random),
-          dependencies: dependencies,
-        );
-        expect(_readDeleteButton(tester).onPressed, isNull);
-
-        await dependencies.workspaceRepository.createWorkspace(
-          name: 'second-$i',
-        );
-        await pumpFrames(tester);
-
-        expect(_readDeleteButton(tester).onPressed, isNotNull);
       }
     },
   );

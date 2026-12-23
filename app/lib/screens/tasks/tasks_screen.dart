@@ -12,18 +12,16 @@ import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/data/rules/kept_branches.dart';
 import 'package:agent_orchestration/data/rules/task_summary.dart';
-import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/doer_text.dart';
 import 'package:agent_orchestration/presentation/project_names.dart';
-import 'package:agent_orchestration/screens/shared/action_refusal.dart';
-import 'package:agent_orchestration/screens/shared/deletion_prompts.dart';
-import 'package:agent_orchestration/screens/shared/item_actions.dart';
+import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
+import 'package:agent_orchestration/screens/tasks/task_page.dart';
 import 'package:agent_orchestration/screens/tasks/task_row.dart';
+import 'package:agent_orchestration/screens/tasks/task_start.dart';
 import 'package:agent_orchestration/screens/workflows/workflow_quick_start.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
 import 'package:agent_orchestration/widgets/lists/item_action.dart';
@@ -84,9 +82,9 @@ class TasksScreen extends StatelessWidget {
           EmptyState(
             title: 'No tasks yet',
             message:
-                'Write what you want done, then pick one agent or a whole '
-                'workflow to do it.',
-            action: _buildNewTaskButton(),
+                'Tell Agon what you want done, and it makes the task and '
+                'starts it.',
+            action: AskAgonButton(navigation: navigation),
           ),
         ],
       );
@@ -97,7 +95,6 @@ class TasksScreen extends StatelessWidget {
         PageHeader(
           title: 'Tasks',
           summary: <TextSegment>[TextSegment(describeTaskSummary(tasks))],
-          actions: <Widget>[_buildNewTaskButton()],
         ),
         ResponsiveList(
           columns: buildStandardColumns(_columnLabels),
@@ -109,18 +106,13 @@ class TasksScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildNewTaskButton() {
-    return AppButton.primary(
-      label: 'New task',
-      icon: AppIconKind.plus,
-      onPressed: () => navigation.openRoute(const NewTaskRoute()),
-    );
-  }
-
   ListRowData _buildRow(BuildContext context, Task task) {
     final List<Run> runs = taskRepository.listRuns(task.id);
     final Run? latestRun = runs.isEmpty ? null : runs.first;
-    final AppRoute taskPage = _findTaskPage(task, latestRun);
+    final AppRoute taskPage = findTaskPage(
+      task: task,
+      taskRepository: taskRepository,
+    );
 
     return buildTaskRow(
       task: task,
@@ -134,57 +126,21 @@ class TasksScreen extends StatelessWidget {
       deviceNames: DeviceNames(deviceRepository.listDevices()),
       now: clock.now(),
       onTap: () => navigation.openRoute(taskPage),
-      menuActions: _listTaskActions(context, task, taskPage),
+      menuActions: <ItemAction>[
+        if (taskPage is TaskDetailRoute)
+          ItemAction(
+            label: startNowLabel,
+            onSelected: () => unawaited(
+              startTaskAndShowRun(
+                context: context,
+                task: task,
+                taskRepository: taskRepository,
+                navigation: navigation,
+              ),
+            ),
+          ),
+      ],
     );
-  }
-
-  List<ItemAction> _listTaskActions(
-    BuildContext context,
-    Task task,
-    AppRoute taskPage,
-  ) {
-    final ItemAction deletion = buildDeletionAction(
-      context: context,
-      prompt: describeTaskDeletion(task),
-      deleteRecord: () => taskRepository.deleteTask(task.id),
-    );
-    if (taskPage is! EditTaskRoute) {
-      return <ItemAction>[
-        buildRouteAction(
-          label: openItemLabel,
-          navigation: navigation,
-          route: taskPage,
-        ),
-        deletion,
-      ];
-    }
-
-    return <ItemAction>[
-      buildRouteAction(
-        label: editItemLabel,
-        navigation: navigation,
-        route: taskPage,
-      ),
-      ItemAction(
-        label: startNowLabel,
-        onSelected: () => unawaited(_startTask(context, task)),
-      ),
-      deletion,
-    ];
-  }
-
-  Future<ActionOutcome> _startTask(BuildContext context, Task task) {
-    return runShowingRefusal(
-      context: context,
-      title: task.title,
-      actionLabel: startNowLabel,
-      action: () => _startAndShowRun(task),
-    );
-  }
-
-  Future<void> _startAndShowRun(Task task) async {
-    final Run run = await taskRepository.startTask(task.id);
-    navigation.openRoute(TaskRunRoute(run.id));
   }
 
   List<KeptBranch> _findKeptBranches(Run? latestRun) {
@@ -195,12 +151,5 @@ class TasksScreen extends StatelessWidget {
       run: latestRun,
       approvals: approvalRepository.listApprovals(),
     );
-  }
-
-  AppRoute _findTaskPage(Task task, Run? latestRun) {
-    if (latestRun == null || task.status == TaskStatus.toDo) {
-      return EditTaskRoute(task.id);
-    }
-    return TaskRunRoute(latestRun.id);
   }
 }

@@ -55,10 +55,7 @@ class RunWindowScreen extends StatelessWidget {
   }
 
   Widget _buildShownPage(BuildContext context, Widget? _) {
-    final AppRoute route = navigation.currentRoute;
-    if (route is! TaskRunRoute) {
-      throw StateError('A run window shows only run pages');
-    }
+    final TaskRunRoute route = navigation.currentRoute as TaskRunRoute;
     if (!_isRunKept(route)) {
       return const AppPage(
         children: <Widget>[

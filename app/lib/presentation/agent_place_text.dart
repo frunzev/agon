@@ -5,9 +5,6 @@ const String agentOffersTitle = 'What this computer offers';
 const String agentOffersHint =
     'Each task says where its agents run. This computer takes only the '
     'tasks that ask for what it offers.';
-const String taskPlaceHint =
-    'Only runners that offer it take the task. A workflow runs all its '
-    'agents there.';
 const String containerNetworkTitle = 'Network in Docker';
 const String runnerProblemTitle = "This computer can't run tasks";
 const String runLocallyLabel = 'Also run agents on this computer';
@@ -29,15 +26,6 @@ String describeAgentPlaceDetail(AgentPlace place) {
     case AgentPlace.localProcess:
       return "Agents run as programs here and edit the task's worktree. "
           'Faster, less isolated.';
-  }
-}
-
-String describeTaskPlace(AgentPlace place) {
-  switch (place) {
-    case AgentPlace.container:
-      return 'In Docker';
-    case AgentPlace.localProcess:
-      return "On the runner's computer";
   }
 }
 

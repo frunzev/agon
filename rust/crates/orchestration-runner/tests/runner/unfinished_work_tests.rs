@@ -1,5 +1,7 @@
 use std::collections::BTreeSet;
-use std::fs;
+use std::ffi::OsString;
+use std::fs::{self, Permissions};
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use orchestration_runner::agents_file::AGENTS_FILE_NAME;
@@ -12,8 +14,8 @@ use tokio::runtime::Runtime;
 
 use crate::git_support::{clone_working_copy, run_git};
 use crate::leftover_changes::{
-    LeftoverChanges, ProjectAgentsFile, check_out_repository, leave_changes,
-    leftover_changes,
+    CREATED_FILE_NAMES, LeftoverChanges, ProjectAgentsFile,
+    check_out_repository, leave_changes, leftover_changes,
 };
 use crate::support::{TestResult, to_case_error};
 
@@ -50,6 +52,14 @@ fn read_file(worktree: &Path, file_name: &str) -> Option<String> {
     fs::read_to_string(worktree.join(file_name)).ok()
 }
 
+fn list_git_files(worktree: &Path) -> TestResult<BTreeSet<OsString>> {
+    let mut file_names = BTreeSet::new();
+    for entry in fs::read_dir(worktree.join(".git"))? {
+        file_names.insert(entry?.file_name());
+    }
+    Ok(file_names)
+}
+
 fn describe_status(worktree: &Path) -> TestResult<String> {
     run_git(
         worktree,
@@ -64,7 +74,9 @@ fn continue_in_fresh_checkout(
     let changed_files = leave_changes(&checkout.worktree, changes)?;
     let patch = read_patch(&checkout.worktree)??;
     let (_folder, fresh) = clone_fresh_checkout(&checkout.worktree)?;
-    apply_patch(&fresh, &patch)??;
+    if !patch.is_empty() {
+        apply_patch(&fresh, &patch)??;
+    }
 
     let mut contents = Vec::new();
     for file_name in &changed_files {
@@ -147,5 +159,29 @@ proptest! {
         let status_after =
             describe_status(&checkout.worktree).map_err(to_case_error)?;
         prop_assert_eq!(status_before, status_after);
+    }
+
+    #[test]
+    fn test_read_repository_patch_property_a_refusal_leaves_nothing_behind(
+        file_name in CREATED_FILE_NAMES,
+        content in "[a-z ]{1,20}",
+    ) {
+        let checkout = check_out_repository(ProjectAgentsFile::Absent)
+            .map_err(to_case_error)?;
+        let unreadable_file = checkout.worktree.join(file_name);
+        fs::write(&unreadable_file, content)?;
+        fs::set_permissions(&unreadable_file, Permissions::from_mode(0o0))?;
+        let git_files_before =
+            list_git_files(&checkout.worktree).map_err(to_case_error)?;
+
+        let patch = read_patch(&checkout.worktree).map_err(to_case_error)?;
+
+        let git_files_after =
+            list_git_files(&checkout.worktree).map_err(to_case_error)?;
+        prop_assert!(
+            matches!(patch, Err(UnfinishedWorkError::Git(_))),
+            "{patch:?}"
+        );
+        prop_assert_eq!(git_files_before, git_files_after);
     }
 }

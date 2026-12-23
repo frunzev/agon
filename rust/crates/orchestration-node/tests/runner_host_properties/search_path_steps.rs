@@ -7,15 +7,13 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::support::node_process::{NodeProcess, ProcessSetup};
+use crate::support::build_box::{configure_build_box, start_build_box};
 use crate::support::test_device::describe;
-use crate::support::test_server::TestServer;
 use crate::support::waiting::wait_for;
 
 pub const XCODE_PROGRAM: &str = "xcodebuild";
 pub const XCODE_LABEL: &str = "xcode";
 pub const EXECUTABLE_MODE: u32 = 0o755;
-const SEARCH_PATH_VARIABLE: &str = "PATH";
 const PROGRAM_SCRIPT: &str = "#!/bin/sh\nexit 0\n";
 const SETTINGS_LIMIT: Duration = Duration::from_secs(60);
 const LABELS_POINTER: &str = "/runner_settings/labels";
@@ -56,32 +54,15 @@ fn read_labels(status: &Value) -> Option<Vec<String>> {
 pub fn read_detected_labels(
     search_path_folders: &[PathBuf],
 ) -> Result<Vec<String>, String> {
-    let server = TestServer::start()?;
     let data = TempDir::new().map_err(describe)?;
-    let configuration = json!({
-        "data_directory": data.path(),
-        "identity_store": "file",
-        "peer_relay": "disabled",
-    });
+    let configuration = configure_build_box(data.path());
     let search_path = join_search_path(search_path_folders)?;
-    let environment = vec![(SEARCH_PATH_VARIABLE, search_path)];
-    let runner = NodeProcess::start(&ProcessSetup {
-        configuration: &configuration,
-        environment: &environment,
-    })?;
-    runner.run(&json!({
-        "command": "create_account",
-        "server_address": server.address,
-        "setup_code": server.read_setup_code()?,
-        "device_name": "build-box",
-        "role": "client_and_runner",
-        "workspace_name": "acme",
-    }))?;
+    let build_box = start_build_box(&configuration, search_path)?;
 
     let labels = wait_for(SETTINGS_LIMIT, "the detected settings", || {
-        let status = runner.run(&json!({ "command": "status" }))?;
+        let status = build_box.runner.run(&json!({ "command": "status" }))?;
         Ok(read_labels(&status))
     })?;
-    runner.stop()?;
+    build_box.runner.stop()?;
     Ok(labels)
 }

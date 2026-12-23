@@ -8,7 +8,6 @@ use tokio::task::{JoinError, JoinSet};
 use crate::heartbeat::send_heartbeat;
 use crate::leftover_cleanup::send_heartbeat_removing_leftovers;
 use crate::run_executor::{RunExecutor, RunOutcome};
-use crate::run_reports::report_step_failure;
 use crate::runner_configuration::{
     ConfigurationProblem, RunnerConfiguration, validate_configuration,
 };
@@ -121,13 +120,7 @@ async fn claim_free_slots<S: RunnerServer, E: RunExecutor>(
             return Ok(());
         };
 
-        if let Err(problem) = activity.start_run() {
-            let reason = problem.to_string();
-            let run_id = assignment.run.id;
-            let step_name = &assignment.step_name;
-            report_step_failure(server, run_id, step_name, &reason).await;
-            return Err(problem.into());
-        }
+        activity.start_run()?;
         if let SleepPrevention::Unavailable(problem) =
             activity.sleep_prevention()
         {

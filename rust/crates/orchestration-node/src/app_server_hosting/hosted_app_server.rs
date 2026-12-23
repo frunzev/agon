@@ -1,3 +1,4 @@
+use std::future::pending;
 use std::net::TcpListener as StandardTcpListener;
 use std::path::Path;
 use std::sync::Arc;
@@ -11,9 +12,7 @@ use tokio::net::TcpListener;
 use tokio::task::JoinSet;
 
 use super::HostedServerAccess;
-use super::hosting_logging::{
-    log_web_serving_problem, log_write_stopping_problem,
-};
+use super::hosting_logging::{WRITE_STOPPING_FAILURE, log_failure};
 use super::peer_serving::serve_over_peer_link;
 use crate::local_network::ServerAnnouncement;
 use crate::node_error::NodeError;
@@ -24,10 +23,10 @@ const LOOPBACK_ADDRESS_PREFIX: &str = "http://127.0.0.1:";
 
 #[derive(Debug)]
 pub(crate) struct HostedAppServer {
+    _announcement: ServerAnnouncement,
     server: SharedServer,
     endpoint: Arc<ServiceEndpoint>,
     tasks: JoinSet<()>,
-    announcement: ServerAnnouncement,
     local_address: String,
     is_keeping: bool,
 }
@@ -54,22 +53,23 @@ impl HostedAppServer {
             .port();
         let listener = TcpListener::from_std(listener)
             .map_err(|problem| describe_hosted_server_problem(&problem))?;
-        let announcement = ServerAnnouncement::start(
-            &server.device_id().0,
-            &public_address,
-            endpoint.bound_ipv4_port()?,
-        )?;
+        let server_id = server.device_id().0;
+        let peer_port = endpoint.bound_ipv4_port()?;
+        let announcement =
+            ServerAnnouncement::start(&server_id, &public_address, peer_port)?;
 
         let endpoint = Arc::new(endpoint);
         let router = build_router(Arc::clone(&server));
         let mut tasks = JoinSet::new();
-        tasks.spawn(serve_on_loopback(listener, Arc::clone(&server)));
+        let loopback_serving =
+            serve_app_server(listener, Arc::clone(&server), pending());
+        tasks.spawn(async { drop(loopback_serving.await) });
         tasks.spawn(serve_over_peer_link(Arc::clone(&endpoint), router));
         Ok(Self {
+            _announcement: announcement,
             server,
             endpoint,
             tasks,
-            announcement,
             local_address: format!("{LOOPBACK_ADDRESS_PREFIX}{local_port}"),
             is_keeping: false,
         })
@@ -125,21 +125,7 @@ impl HostedAppServer {
     pub(super) async fn stop(mut self) {
         self.endpoint.close().await;
         self.tasks.shutdown().await;
-        if let Err(problem) = self.server.step_down() {
-            log_write_stopping_problem(&problem);
-        }
-    }
-}
-
-impl Drop for HostedAppServer {
-    fn drop(&mut self) {
-        self.announcement.stop();
-    }
-}
-
-async fn serve_on_loopback(listener: TcpListener, server: SharedServer) {
-    if let Err(problem) = serve_app_server(listener, server).await {
-        log_web_serving_problem(&problem);
+        log_failure(WRITE_STOPPING_FAILURE, self.server.step_down());
     }
 }
 

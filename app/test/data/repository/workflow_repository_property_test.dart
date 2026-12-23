@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/contract_step_failures.dart';
@@ -144,7 +143,7 @@ Future<void> _expectCreatedUnsignedAndListed(
   Random random,
   WorkflowContractWorld world,
 ) async {
-  final List<String> sources = listUndraftedKeys(world);
+  final List<String> sources = listWorkflowKeys(world);
   if (sources.isEmpty) {
     return;
   }
@@ -174,7 +173,7 @@ Future<void> _expectInvalidNamesRefused(
   Random random,
   WorkflowContractWorld world,
 ) async {
-  final List<String> sources = listUndraftedKeys(world);
+  final List<String> sources = listWorkflowKeys(world);
   if (sources.isEmpty) {
     return;
   }

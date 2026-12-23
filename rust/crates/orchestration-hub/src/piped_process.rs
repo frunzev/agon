@@ -10,7 +10,7 @@ use portable_pty::Child;
 
 use crate::command_specification::CommandSpecification;
 use crate::process_supervisor::{
-    RunningProcess, SupervisorError, forward_output_lines,
+    RunningProcess, SupervisorError, forward_output_lines, refuse_start,
 };
 
 #[derive(Debug)]
@@ -22,13 +22,9 @@ pub struct PipedProcess {
 pub fn start_piped_process(
     command: &CommandSpecification,
 ) -> Result<PipedProcess, SupervisorError> {
-    let mut child =
-        build_piped_command(command).spawn().map_err(|problem| {
-            SupervisorError::StartProcess {
-                program: command.program.clone(),
-                reason: problem.to_string(),
-            }
-        })?;
+    let mut child = build_piped_command(command)
+        .spawn()
+        .map_err(|problem| refuse_start(&command.program, &problem))?;
     let input = child.stdin.take().ok_or(SupervisorError::OpenPipes)?;
     let output = child.stdout.take().ok_or(SupervisorError::OpenPipes)?;
     let errors = child.stderr.take().ok_or(SupervisorError::OpenPipes)?;
@@ -44,13 +40,8 @@ pub fn start_piped_process(
 
     let (input_lines, unsent_lines) = unbounded_channel();
     thread::spawn(move || forward_input_lines(unsent_lines, input));
-    let supervised =
-        supervise_with_its_children(child).map_err(|problem| {
-            SupervisorError::StartProcess {
-                program: command.program.clone(),
-                reason: problem.to_string(),
-            }
-        })?;
+    let supervised = supervise_with_its_children(child)
+        .map_err(|problem| refuse_start(&command.program, &problem))?;
     Ok(PipedProcess {
         process: RunningProcess::new(output_lines, supervised),
         input_lines,

@@ -25,9 +25,8 @@ pub(crate) fn parse_tree_record(
     let (description, name) =
         line.split_once(NAME_SEPARATOR).ok_or_else(unreadable)?;
     let fields: Vec<&str> = description.split_whitespace().collect();
-    let [mode, object_type, object, size] = fields[..] else {
-        return Err(unreadable());
-    };
+    let [mode, object_type, object, size] =
+        <[&str; 4]>::try_from(fields).map_err(|_| unreadable())?;
     if size == MISSING_OBJECT_SIZE {
         return Err(RepositoryReadError::GitFailed {
             arguments: listing_arguments.to_owned(),

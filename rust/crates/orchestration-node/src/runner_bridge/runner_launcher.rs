@@ -119,7 +119,7 @@ impl RunnerLauncher {
             &working_sandboxes,
             credential.as_ref(),
             account.device.id,
-        )?;
+        );
         let endpoint = Arc::clone(&node.peer_side()?.endpoint);
         let server = NodeRunnerServer::new(Arc::clone(node));
         let handle =

@@ -1,16 +1,13 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
+import 'support/chat_fixtures.dart';
 import 'support/chat_inputs.dart';
-import 'support/notification_counter.dart';
 
 const String _typePrefix = 'test_fake_chat_repository';
 const int _longestSequence = 10;
@@ -22,20 +19,9 @@ void main() {
     final Random random = seededRandom(64001);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Conversation> seeded = randomConversations(random);
+      final ChatFixture fixture = buildChatFixture(random);
 
-      final FakeChatRepository repository = FakeChatRepository(
-        conversations: seeded,
-        taskRepository: buildChatTaskRepository(random),
-        clock: FixedClock(randomUtcMoment(random)),
-      );
-
-      for (final Conversation conversation in seeded) {
-        final Conversation found = repository.findConversation(
-          conversation.runId,
-        );
-        expect(identical(found, conversation), isTrue);
-      }
+      expectConversationsKept(fixture.repository, fixture.seeded);
     }
   });
 
@@ -46,12 +32,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<Conversation> seeded = randomConversations(random);
       final List<Conversation> atConstruction = List<Conversation>.of(seeded);
-      final FakeTaskRepository runs = buildChatTaskRepository(random);
-      final FakeChatRepository repository = FakeChatRepository(
-        conversations: seeded,
-        taskRepository: runs,
-        clock: FixedClock(randomUtcMoment(random)),
-      );
+      final ChatFixture fixture = buildChatFixtureOver(random, seeded);
 
       seeded.add(randomConversation(random, _unseededRunId));
       seeded.removeAt(0);
@@ -59,15 +40,10 @@ void main() {
         seeded.clear();
       }
 
-      for (final Conversation conversation in atConstruction) {
-        final Conversation found = repository.findConversation(
-          conversation.runId,
-        );
-        expect(identical(found, conversation), isTrue);
-      }
+      expectConversationsKept(fixture.repository, atConstruction);
       expect(
-        repository.findConversation(_unseededRunId).messages,
-        orderedEquals(runs.findRun(_unseededRunId).chat),
+        fixture.repository.findConversation(_unseededRunId).messages,
+        orderedEquals(fixture.runs.findRun(_unseededRunId).chat),
       );
     }
   });
@@ -77,15 +53,10 @@ void main() {
     final Random random = seededRandom(64003);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeChatRepository repository = FakeChatRepository(
-        conversations: randomConversations(random),
-        taskRepository: buildChatTaskRepository(random),
-        clock: FixedClock(randomUtcMoment(random)),
-      );
-      final RunId runId = randomMissingChatRunId(random);
+      final MissingChatRun missing = buildChatFixtureWithMissingRun(random);
 
       expect(
-        () => repository.findConversation(runId),
+        () => missing.fixture.repository.findConversation(missing.runId),
         throwsA(isA<RecordNotFound>()),
       );
     }
@@ -96,21 +67,18 @@ void main() {
     final Random random = seededRandom(64004);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Conversation> seeded = randomConversations(random);
-      final FakeChatRepository repository = FakeChatRepository(
-        conversations: seeded,
-        taskRepository: buildChatTaskRepository(random),
-        clock: FixedClock(randomUtcMoment(random)),
-      );
-      final NotificationCounter notifications = NotificationCounter();
-      repository.addListener(notifications.record);
-      final RunId runId = pickChatRunId(random, seeded);
+      final ChatFixture fixture = buildChatFixture(random);
+      final RunId runId = pickChatRunId(random, fixture.seeded);
 
-      final Conversation firstRead = repository.findConversation(runId);
-      final Conversation secondRead = repository.findConversation(runId);
+      final Conversation firstRead = fixture.repository.findConversation(
+        runId,
+      );
+      final Conversation secondRead = fixture.repository.findConversation(
+        runId,
+      );
 
       expectSameConversation(secondRead, firstRead);
-      expect(notifications.count, 0);
+      expect(fixture.notifications.count, 0);
     }
   });
 
@@ -119,27 +87,22 @@ void main() {
     final Random random = seededRandom(64005);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Conversation> seeded = randomConversations(random);
-      final FakeChatRepository repository = FakeChatRepository(
-        conversations: seeded,
-        taskRepository: buildChatTaskRepository(random),
-        clock: FixedClock(randomUtcMoment(random)),
-      );
-      final RunId runId = pickChatRunId(random, seeded);
+      final ChatFixture fixture = buildChatFixture(random);
+      final RunId runId = pickChatRunId(random, fixture.seeded);
       final List<String> before = listChatTexts(
-        repository.findConversation(runId).messages,
+        fixture.repository.findConversation(runId).messages,
       );
       final List<String> sentTexts = <String>[];
       final int count = random.nextInt(_longestSequence);
 
       for (int message = 0; message < count; message += 1) {
         final String text = randomChatMessageText(random);
-        await repository.sendMessage(runId, text);
+        await fixture.repository.sendMessage(runId, text);
         sentTexts.add(text.trim());
       }
 
       expect(
-        listChatTexts(repository.findConversation(runId).messages),
+        listChatTexts(fixture.repository.findConversation(runId).messages),
         orderedEquals(<String>[...before, ...sentTexts]),
       );
     }

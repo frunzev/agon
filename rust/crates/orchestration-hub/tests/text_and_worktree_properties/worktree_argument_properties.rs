@@ -4,10 +4,11 @@ use std::path::PathBuf;
 use orchestration_hub::command_specification::CommandSpecification;
 use orchestration_hub::slugs::slugify;
 use orchestration_hub::worktree_plan::{
-    RepositoryWorktreePlan, WorktreePlan, WorktreeRequest,
+    RepositoryWorktreePlan, WorktreeRequest,
 };
 use proptest::prelude::*;
 
+use crate::worktree_requests::{any_request_titled, any_worktree_request};
 use crate::worktree_support::{
     any_canonical_address, any_hostile_title, any_lifetime, any_task_id,
     plan_or_fail, repository_at, request_for,
@@ -55,33 +56,43 @@ fn every_command(
     ]
 }
 
-fn plan_hostile_roots(
-    request: WorktreeRequest,
-    cache_root: PathBuf,
-    worktrees_root: PathBuf,
-) -> Result<WorktreePlan, TestCaseError> {
-    let hostile = WorktreeRequest {
-        cache_root,
-        worktrees_root,
-        ..request
-    };
-    plan_or_fail(&hostile)
+fn any_request_with_many_repositories()
+-> impl Strategy<Value = WorktreeRequest> {
+    let request_parts = (
+        any_task_id(),
+        any_hostile_title(),
+        any_lifetime(),
+        any_addresses(),
+    );
+    request_parts.prop_map(|(task_id, title, lifetime, addresses)| {
+        let repositories = addresses
+            .iter()
+            .map(|address| repository_at(address))
+            .collect();
+        request_for(task_id, &title, lifetime, repositories)
+    })
+}
+
+fn any_request_with_hostile_roots() -> impl Strategy<Value = WorktreeRequest> {
+    (
+        any_worktree_request(),
+        any_hostile_root(),
+        any_hostile_root(),
+    )
+        .prop_map(|(request, cache_root, worktrees_root)| {
+            WorktreeRequest {
+                cache_root,
+                worktrees_root,
+                ..request
+            }
+        })
 }
 
 proptest! {
     #[test]
     fn test_remove_worktree_command_property_force_removes_the_worktree(
-        task_id in any_task_id(),
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        address in any_canonical_address(),
+        request in any_worktree_request(),
     ) {
-        let request = request_for(
-            task_id,
-            &title,
-            lifetime,
-            vec![repository_at(&address)],
-        );
         let plan = plan_or_fail(&request)?;
         let planned = &plan.repositories[0];
 
@@ -96,17 +107,9 @@ proptest! {
 
     #[test]
     fn test_remove_worktree_command_property_hostile_paths_stay_one_argument(
-        task_id in any_task_id(),
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        address in any_canonical_address(),
-        cache_root in any_hostile_root(),
-        worktrees_root in any_hostile_root(),
+        request in any_request_with_hostile_roots(),
     ) {
-        let repositories = vec![repository_at(&address)];
-        let request = request_for(task_id, &title, lifetime, repositories);
-        let plan =
-            plan_hostile_roots(request, cache_root, worktrees_root.clone())?;
+        let plan = plan_or_fail(&request)?;
         let planned = &plan.repositories[0];
 
         let arguments = &planned.remove_worktree_command.arguments;
@@ -115,21 +118,13 @@ proptest! {
             PathBuf::from(&arguments[3]),
             planned.worktree.clone()
         );
-        prop_assert!(planned.worktree.starts_with(&worktrees_root));
+        prop_assert!(planned.worktree.starts_with(&request.worktrees_root));
     }
 
     #[test]
     fn test_remove_worktree_command_property_runs_in_the_cached_clone(
-        task_id in any_task_id(),
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        addresses in any_addresses(),
+        request in any_request_with_many_repositories(),
     ) {
-        let repositories = addresses
-            .iter()
-            .map(|address| repository_at(address))
-            .collect();
-        let request = request_for(task_id, &title, lifetime, repositories);
         let plan = plan_or_fail(&request)?;
 
         for planned in &plan.repositories {
@@ -141,16 +136,8 @@ proptest! {
 
     #[test]
     fn test_delete_branch_command_property_force_deletes_the_task_branch(
-        task_id in any_task_id(),
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        addresses in any_addresses(),
+        request in any_request_with_many_repositories(),
     ) {
-        let repositories = addresses
-            .iter()
-            .map(|address| repository_at(address))
-            .collect();
-        let request = request_for(task_id, &title, lifetime, repositories);
         let plan = plan_or_fail(&request)?;
 
         let expected =
@@ -165,17 +152,11 @@ proptest! {
 
     #[test]
     fn test_delete_branch_command_property_branch_never_reads_as_an_option(
-        task_id in any_task_id(),
-        title in prop_oneof![any_hostile_title(), Just("-D --all".to_owned())],
-        lifetime in any_lifetime(),
-        address in any_canonical_address(),
+        request in any_request_titled(prop_oneof![
+            any_hostile_title(),
+            Just("-D --all".to_owned()),
+        ]),
     ) {
-        let request = request_for(
-            task_id,
-            &title,
-            lifetime,
-            vec![repository_at(&address)],
-        );
         let plan = plan_or_fail(&request)?;
 
         let arguments = &plan.repositories[0].delete_branch_command.arguments;
@@ -185,16 +166,8 @@ proptest! {
 
     #[test]
     fn test_delete_branch_command_property_each_clone_deletes_its_own(
-        task_id in any_task_id(),
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        addresses in any_addresses(),
+        request in any_request_with_many_repositories(),
     ) {
-        let repositories = addresses
-            .iter()
-            .map(|address| repository_at(address))
-            .collect();
-        let request = request_for(task_id, &title, lifetime, repositories);
         let plan = plan_or_fail(&request)?;
 
         let directories: BTreeSet<_> = plan
@@ -204,7 +177,7 @@ proptest! {
                 planned.delete_branch_command.working_directory.clone()
             })
             .collect();
-        prop_assert_eq!(directories.len(), addresses.len());
+        prop_assert_eq!(directories.len(), request.repositories.len());
         for planned in &plan.repositories {
             let directory =
                 planned.delete_branch_command.working_directory.as_ref();
@@ -214,17 +187,8 @@ proptest! {
 
     #[test]
     fn test_git_command_property_every_command_runs_git_without_prompts(
-        task_id in any_task_id(),
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        address in any_canonical_address(),
+        request in any_worktree_request(),
     ) {
-        let request = request_for(
-            task_id,
-            &title,
-            lifetime,
-            vec![repository_at(&address)],
-        );
         let planned = plan_or_fail(&request)?.repositories[0].clone();
 
         for command in every_command(&planned) {
@@ -236,16 +200,9 @@ proptest! {
 
     #[test]
     fn test_git_command_property_git_never_searches_above_the_clone(
-        task_id in any_task_id(),
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        address in any_canonical_address(),
-        cache_root in any_hostile_root(),
-        worktrees_root in any_hostile_root(),
+        request in any_request_with_hostile_roots(),
     ) {
-        let repositories = vec![repository_at(&address)];
-        let request = request_for(task_id, &title, lifetime, repositories);
-        let plan = plan_hostile_roots(request, cache_root, worktrees_root)?;
+        let plan = plan_or_fail(&request)?;
 
         for command in every_command(&plan.repositories[0]) {
             let ceiling =
@@ -261,16 +218,9 @@ proptest! {
 
     #[test]
     fn test_git_command_property_arguments_are_never_quoted(
-        task_id in any_task_id(),
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        address in any_canonical_address(),
-        cache_root in any_hostile_root(),
-        worktrees_root in any_hostile_root(),
+        request in any_request_with_hostile_roots(),
     ) {
-        let repositories = vec![repository_at(&address)];
-        let request = request_for(task_id, &title, lifetime, repositories);
-        let plan = plan_hostile_roots(request, cache_root, worktrees_root)?;
+        let plan = plan_or_fail(&request)?;
         let planned = &plan.repositories[0];
 
         let clone_destination =

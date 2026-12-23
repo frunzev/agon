@@ -10,7 +10,9 @@ use crate::support::command_builders::{
 };
 use crate::support::pairing_steps::pair_into_workspace;
 use crate::support::test_device::{TestDevice, fail, is_defined_reply};
-use crate::work_command_properties::work_desk::check_on_workspace;
+use crate::work_command_properties::work_desk::{
+    CheckOutcome, check_on_workspace,
+};
 use crate::work_command_properties::workflow_desk::{
     create_workflow, list_workflow_views, run_on_workflow,
 };
@@ -21,6 +23,7 @@ const UNREADABLE_PROBLEM: &str =
 #[derive(Debug)]
 struct KeylessDevice {
     device: TestDevice,
+    readable_task: String,
     readable_id: Value,
     hidden_id: Value,
 }
@@ -39,9 +42,23 @@ fn join_without_the_other_key(
     let hidden = prepared.device.run(&hidden_command)?;
     Ok(KeylessDevice {
         device,
+        readable_task: readable_task.to_owned(),
         readable_id: readable["workflow"]["id"].clone(),
         hidden_id: hidden["workflow"]["id"].clone(),
     })
+}
+
+fn check_keyless_devices<Check>(check: Check)
+where
+    Check: Fn(&PreparedWorkspace, &KeylessDevice) -> CheckOutcome,
+{
+    let cases = (step_task_strategy(), step_task_strategy());
+    check_on_workspace(&cases, |prepared, (readable_task, hidden_task)| {
+        let keyless =
+            join_without_the_other_key(prepared, &readable_task, &hidden_task)
+                .map_err(fail)?;
+        check(prepared, &keyless)
+    });
 }
 
 fn list_workflow_ids(
@@ -58,12 +75,7 @@ fn list_workflow_ids(
 
 #[test]
 fn test_handle_workflow_command_property_lists_around_unreadable_workflows() {
-    let cases = (step_task_strategy(), step_task_strategy());
-    check_on_workspace(&cases, |prepared, (readable_task, hidden_task)| {
-        let keyless =
-            join_without_the_other_key(prepared, &readable_task, &hidden_task)
-                .map_err(fail)?;
-
+    check_keyless_devices(|prepared, keyless| {
         let joined_ids =
             list_workflow_ids(&keyless.device, &prepared.workspace_id)
                 .map_err(fail)?;
@@ -76,12 +88,7 @@ fn test_handle_workflow_command_property_lists_around_unreadable_workflows() {
 
 #[test]
 fn test_log_left_out_workflow_property_the_listing_keeps_its_shape() {
-    let cases = (step_task_strategy(), step_task_strategy());
-    check_on_workspace(&cases, |prepared, (readable_task, hidden_task)| {
-        let keyless =
-            join_without_the_other_key(prepared, &readable_task, &hidden_task)
-                .map_err(fail)?;
-
+    check_keyless_devices(|prepared, keyless| {
         let reply = keyless.device.send(&json!({
             "command": "list_workflows",
             "workspace_id": prepared.workspace_id,
@@ -94,18 +101,17 @@ fn test_log_left_out_workflow_property_the_listing_keeps_its_shape() {
             .find(|view| view["workflow"]["id"] == keyless.readable_id);
         let readable_step_task =
             readable_view.map(|view| &view["workflow"]["agents"][0]["task"]);
-        prop_assert_eq!(readable_step_task, Some(&json!(readable_task)));
+        prop_assert_eq!(
+            readable_step_task,
+            Some(&json!(keyless.readable_task))
+        );
         Ok(())
     });
 }
 
 #[test]
 fn test_log_left_out_workflow_property_the_owner_still_lists_it() {
-    let cases = (step_task_strategy(), step_task_strategy());
-    check_on_workspace(&cases, |prepared, (readable_task, hidden_task)| {
-        let keyless =
-            join_without_the_other_key(prepared, &readable_task, &hidden_task)
-                .map_err(fail)?;
+    check_keyless_devices(|prepared, keyless| {
         list_workflow_ids(&keyless.device, &prepared.workspace_id)
             .map_err(fail)?;
 
@@ -121,12 +127,7 @@ fn test_log_left_out_workflow_property_the_owner_still_lists_it() {
 
 #[test]
 fn test_log_left_out_workflow_property_direct_use_is_still_refused() {
-    let cases = (step_task_strategy(), step_task_strategy());
-    check_on_workspace(&cases, |prepared, (readable_task, hidden_task)| {
-        let keyless =
-            join_without_the_other_key(prepared, &readable_task, &hidden_task)
-                .map_err(fail)?;
-
+    check_keyless_devices(|_prepared, keyless| {
         let problem = read_problem(run_on_workflow(
             &keyless.device,
             "sign_workflow",

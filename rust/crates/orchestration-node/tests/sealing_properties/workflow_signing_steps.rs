@@ -1,10 +1,10 @@
 use proptest::prelude::*;
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use crate::sealing_properties::workflow_view_properties::step_task_strategy;
 use crate::support::command_builders::PreparedWorkspace;
 use crate::work_command_properties::workflow_desk::{
-    create_workflow, run_on_workflow, save_workflow,
+    create_workflow, run_on_workflow, save_changed_plan,
 };
 
 const BUILD_TASK: &str = "build";
@@ -55,22 +55,12 @@ pub fn create_and_sign(
     })
 }
 
-pub fn save_changed_plan_task(
-    prepared: &PreparedWorkspace,
-    signed: &Value,
-    changed_task: &str,
-) -> Result<Value, String> {
-    let mut changed_workflow = signed["workflow"].clone();
-    changed_workflow["agents"][0]["task"] = json!(changed_task);
-    save_workflow(prepared, &prepared.workspace_id, &changed_workflow)
-}
-
 pub fn sign_then_change(
     prepared: &PreparedWorkspace,
     task_change: &TaskChange,
 ) -> Result<(Value, Value), String> {
     let signing = create_and_sign(prepared, &task_change.plan_task)?;
-    let saved = save_changed_plan_task(
+    let saved = save_changed_plan(
         prepared,
         &signing.signed,
         &task_change.changed_task,

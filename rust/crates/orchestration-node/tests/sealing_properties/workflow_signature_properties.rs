@@ -5,8 +5,7 @@ use crate::command_handler_properties::handler_desk::{
     read_problem, uuid_text_strategy,
 };
 use crate::sealing_properties::workflow_signing_steps::{
-    create_and_sign, save_changed_plan_task, sign_then_change,
-    task_change_strategy,
+    create_and_sign, sign_then_change, task_change_strategy,
 };
 use crate::sealing_properties::workflow_view_properties::step_task_strategy;
 use crate::support::command_builders::PreparedWorkspace;
@@ -14,7 +13,8 @@ use crate::support::pairing_steps::pair_into_workspace;
 use crate::support::test_device::{TestDevice, fail};
 use crate::work_command_properties::work_desk::check_on_workspace;
 use crate::work_command_properties::workflow_desk::{
-    create_workflow, find_workflow_view, run_on_workflow, save_workflow,
+    create_workflow, find_workflow_view, run_on_workflow, save_changed_plan,
+    save_workflow,
 };
 
 const NOT_SIGNED_YET: &str = "not_signed_yet";
@@ -32,7 +32,7 @@ fn test_read_signature_state_property_follows_the_signing_lifecycle() {
             &signing.signed["workflow"],
         )
         .map_err(fail)?;
-        let changed = save_changed_plan_task(
+        let changed = save_changed_plan(
             prepared,
             &signing.signed,
             &task_change.changed_task,

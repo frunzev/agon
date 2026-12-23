@@ -4,20 +4,19 @@ import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/naming.dart';
-import 'package:agent_orchestration/data/rules/workflow_edits.dart';
 import 'package:agent_orchestration/data/rules/workflow_problems.dart';
 import 'package:agent_orchestration/screens/workflows/workflow_text.dart';
 
+import '../../../support/changed_workflows.dart';
 import '../../../support/fake_task_work_links.dart';
 import '../../../support/random_branching_workflows.dart';
 import '../../../support/random_inputs.dart';
+import '../../../support/workflow_design_edits.dart';
 
-const int featurePipelineIndex = 2;
 const String sampleSignedDocument = 'name: sample\nsteps: signed\n';
 const String sampleChangedDocument = 'name: sample\nsteps: changed\n';
 const List<int> _sampleSignatureBytes = <int>[4, 2];
@@ -42,9 +41,6 @@ FakeWorkflowRepository buildWorkflowRepositoryIn({
     changes: changes,
     clock: FixedClock(galleryNow),
     currentDeviceId: GalleryDeviceIds.airLaptop,
-    draftTemplate: galleryWorkflows[featurePipelineIndex],
-    drafterDeviceId: GalleryDeviceIds.officeServer,
-    draftStepDelay: Duration.zero,
     workspaceRepository: workspaceRepository,
   );
 }

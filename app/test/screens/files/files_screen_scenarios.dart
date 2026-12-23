@@ -209,12 +209,13 @@ List<String> _keepTreeShapedPaths(List<String> paths) {
   return kept;
 }
 
+FilesScreenScenario randomRunnerScenario(Random random) {
+  return randomScenarioWithSource(random, FilesSourceKind.runner);
+}
+
 FilesScreenScenario randomFilePageScenario(Random random) {
   while (true) {
-    final FilesScreenScenario scenario = randomScenarioWithSource(
-      random,
-      FilesSourceKind.runner,
-    );
+    final FilesScreenScenario scenario = randomRunnerScenario(random);
     if (listBranchesOf(scenario).isNotEmpty) {
       return scenario;
     }

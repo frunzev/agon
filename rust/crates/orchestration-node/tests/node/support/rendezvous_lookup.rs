@@ -2,6 +2,7 @@ use orchestration_node::code_rendezvous::find_server_by_code;
 use orchestration_node::server_address::ServerAddress;
 use orchestration_p2p::peer_configuration::{PeerConfiguration, RelayChoice};
 use orchestration_p2p::peer_endpoint::PeerEndpoint;
+use orchestration_p2p::record_board::PUBLIC_RECORD_BOARD;
 use orchestration_security::pairing::PairingCode;
 use orchestration_security::peer_addresses::generate_peer_secret;
 
@@ -19,7 +20,9 @@ pub fn look_up_code(code_text: &str) -> Result<ServerAddress, String> {
         };
         let endpoint =
             PeerEndpoint::bind(configuration).await.map_err(describe)?;
-        let board = endpoint.open_record_board().map_err(describe);
+        let board = endpoint
+            .open_record_board(PUBLIC_RECORD_BOARD)
+            .map_err(describe);
         let found = match board {
             Ok(board) => {
                 find_server_by_code(&board, &code).await.map_err(describe)

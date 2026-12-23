@@ -1,32 +1,23 @@
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/pairing_values.dart' as node;
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-import '../../bridge/support/node_json_primitives.dart';
 import '../../bridge/support/random_account_json.dart';
-import '../../bridge/support/random_catalog_json.dart';
 import '../../support/random_inputs.dart';
-
-List<node.DeviceView> _randomDeviceViews(Random random) {
-  return <node.DeviceView>[
-    for (final Object? json in randomListOf(random, randomDeviceViewJson))
-      node.DeviceView.fromJson(json),
-  ];
-}
+import 'mapping/support/random_device_views.dart';
 
 void main() {
   test('test_find_joined_device_property_matches_the_sealing_key', () {
     final Random random = seededRandom(9961);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<node.DeviceView> devices = _randomDeviceViews(random);
+      final List<node.DeviceView> devices = randomDeviceViews(random);
       final node.JoiningDevice joining = node.JoiningDevice.fromJson(
         randomJoiningDeviceJson(random),
       );
@@ -51,7 +42,7 @@ void main() {
   test('test_find_device_name_property_names_listed_devices_only', () {
     final Random random = seededRandom(9962);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<node.DeviceView> devices = _randomDeviceViews(random);
+      final List<node.DeviceView> devices = randomDeviceViews(random);
       for (final node.DeviceView view in devices) {
         final String name = findDeviceName(devices, view.device.id);
         expect(

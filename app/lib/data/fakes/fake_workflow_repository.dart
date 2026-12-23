@@ -5,17 +5,13 @@ import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/fakes/current_workspace_records.dart';
 import 'package:agent_orchestration/data/fakes/fake_task_work.dart';
 import 'package:agent_orchestration/data/fakes/fake_workflow_checks.dart';
-import 'package:agent_orchestration/data/fakes/fake_workflow_drafting.dart';
 import 'package:agent_orchestration/data/fakes/workflow_signed_content.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/models/workflow_draft.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
-import 'package:agent_orchestration/data/repository/workflow_change_requests.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/scope_cleanup.dart';
-import 'package:agent_orchestration/data/rules/workflow_edits.dart';
 import 'package:agent_orchestration/data/rules/workflow_problems.dart';
 
 const String _createdWorkflowPrefix = 'created-workflow-';
@@ -28,20 +24,12 @@ final class FakeWorkflowRepository extends ChangeNotifier
     required List<WorkflowChange> changes,
     required Clock clock,
     required DeviceId currentDeviceId,
-    required Workflow draftTemplate,
-    required DeviceId drafterDeviceId,
-    required Duration draftStepDelay,
     required WorkspaceRepository workspaceRepository,
   }) : _workflows = List<Workflow>.unmodifiable(workflows),
        _changes = List<WorkflowChange>.unmodifiable(changes),
        _clock = clock,
        _currentDeviceId = currentDeviceId,
        _signedVersions = collectSignedVersions(workflows),
-       _drafting = FakeWorkflowDrafting(
-         template: draftTemplate,
-         drafterDeviceId: drafterDeviceId,
-         stepDelay: draftStepDelay,
-       ),
        _workspaceRepository = workspaceRepository {
     refuseDuplicateWorkflowRecords(workflows: workflows, changes: changes);
     _workspaceRepository.addListener(notifyListeners);
@@ -49,7 +37,6 @@ final class FakeWorkflowRepository extends ChangeNotifier
 
   final Clock _clock;
   final DeviceId _currentDeviceId;
-  final FakeWorkflowDrafting _drafting;
   final WorkspaceRepository _workspaceRepository;
   final Map<WorkflowId, Workflow> _signedVersions;
   int _createdWorkflowCount = 0;
@@ -183,46 +170,6 @@ final class FakeWorkflowRepository extends ChangeNotifier
   }
 
   @override
-  Stream<WorkflowDraftProgress> draftWorkflow(WorkflowDraft draft) {
-    return _drafting.streamDraftProgress(
-      draft: draft,
-      listedWorkflows: _workflows,
-      listDrafted: _listDraftedWorkflow,
-    );
-  }
-
-  @override
-  Future<void> stopDrafting(WorkflowDraft draft) {
-    return _drafting.stopDrafting(draft);
-  }
-
-  @override
-  Future<Workflow> changeWorkflow(
-    WorkflowId workflowId,
-    String request,
-    AgentKind agent,
-  ) => changeWorkflowAfterChecks(
-    workflowId: workflowId,
-    request: request,
-    agent: agent,
-    findWorkflow: findWorkflow,
-    applyChange: _storeRequestedAgent,
-  );
-
-  @override
-  Future<Workflow> fillAgentSettings(
-    WorkflowId workflowId,
-    WorkflowAgentId agentId,
-  ) async {
-    final Workflow workflow = findWorkflow(workflowId);
-    final WorkflowAgent filled = fillInAgent(
-      workflow.findAgent(agentId),
-      workflow.name,
-    );
-    return _storeEdit(replaceAgent(workflow, filled));
-  }
-
-  @override
   void dispose() {
     _workspaceRepository.removeListener(notifyListeners);
     super.dispose();
@@ -245,12 +192,6 @@ final class FakeWorkflowRepository extends ChangeNotifier
     return kept;
   }
 
-  Future<Workflow> _storeRequestedAgent(
-    Workflow workflow,
-    String trimmedRequest,
-    AgentKind agent,
-  ) async => _storeEdit(appendRequestedAgent(workflow, trimmedRequest));
-
   WorkflowId _claimCreatedWorkflowId() {
     WorkflowId candidate;
     do {
@@ -258,11 +199,6 @@ final class FakeWorkflowRepository extends ChangeNotifier
       candidate = WorkflowId('$_createdWorkflowPrefix$_createdWorkflowCount');
     } while (_workflows.any((Workflow listed) => listed.id == candidate));
     return candidate;
-  }
-
-  void _listDraftedWorkflow(Workflow drafted) {
-    _workflows = appendRecord(_workflows, drafted);
-    notifyListeners();
   }
 
   void _storeWorkflow(Workflow workflow) {

@@ -1,14 +1,18 @@
+use orchestration_api::server_group::ServerGroupView;
 use orchestration_core::server_group::{ServerGroup, ServerMember};
-use orchestration_node::device_files::DeviceFiles;
-use orchestration_security::identity::device_id_for;
+use orchestration_security::identity::{DeviceIdentity, device_id_for};
 use orchestration_security::server_group::{
     verify_server_membership, verify_server_term,
 };
 use proptest::prelude::*;
 
 use crate::hosting_properties::backup_group::shared_backup_group;
+use crate::hosting_properties::group_reading::{
+    list_server_ids, load_saved_group,
+};
 use crate::hosting_properties::hosting_desk::{
-    heavy_cases, host_a_server, read_own_group, shared_hosting,
+    check_after_each_restart, heavy_cases, host_a_server, read_own_group,
+    shared_hosting,
 };
 use crate::support::hosting_steps::HostingDevice;
 use crate::support::server_backups::read_hosted_state;
@@ -18,22 +22,11 @@ const FOUNDING_TERM_NUMBER: u64 = 1;
 const FOUNDING_AUDIT_TEXT: &str = "hosts the active app server";
 const GROUP_PAIR_SIZE: usize = 2;
 
-fn load_saved_group(
-    device: &TestDevice,
-) -> Result<ServerGroup, TestCaseError> {
-    let files =
-        DeviceFiles::open(device.data_directory.path()).map_err(fail)?;
-    let saved = files.load_server_group().map_err(fail)?;
-    saved.ok_or_else(|| fail("the device saved no server group"))
-}
-
-fn list_server_ids(group: &ServerGroup) -> Vec<String> {
-    let mut server_ids: Vec<String> = Vec::new();
-    for member in &group.members {
-        server_ids.push(member.membership.server_id.0.clone());
-    }
-    server_ids.sort();
-    server_ids
+#[derive(Debug)]
+struct Founding {
+    identity: DeviceIdentity,
+    view: ServerGroupView,
+    founder: ServerMember,
 }
 
 fn find_member_of(
@@ -45,6 +38,18 @@ fn find_member_of(
     member
         .cloned()
         .ok_or_else(|| fail("the device keeps no server"))
+}
+
+fn read_founding() -> Result<Founding, TestCaseError> {
+    let hosting = shared_hosting().map_err(fail)?;
+    let identity = hosting.device.load_identity().map_err(fail)?;
+    let view = read_own_group(&hosting.device, hosting.port).map_err(fail)?;
+    let founder = find_member_of(&view.group, &hosting.device)?;
+    Ok(Founding {
+        identity,
+        view,
+        founder,
+    })
 }
 
 fn count_foundings(device: &TestDevice) -> Result<usize, TestCaseError> {
@@ -74,19 +79,19 @@ proptest! {
     fn test_keep_server_group_property_restarts_keep_one_term(
         restart_count in 1_usize..3,
     ) {
-        let HostingDevice { mut device, port, .. } =
-            host_a_server().map_err(fail)?;
-        let founded = read_own_group(&device, port).map_err(fail)?;
+        let hosting = host_a_server().map_err(fail)?;
+        let founded =
+            read_own_group(&hosting.device, hosting.port).map_err(fail)?;
 
-        for _ in 0..restart_count {
-            device = device.stop_and_start_again().map_err(fail)?;
-            let view = read_own_group(&device, port).map_err(fail)?;
+        check_after_each_restart(hosting, restart_count, |device, port| {
+            let view = read_own_group(device, port).map_err(fail)?;
             prop_assert_eq!(&view.group.term, &founded.group.term);
             prop_assert_eq!(
                 list_server_ids(&view.group),
                 list_server_ids(&founded.group)
             );
-        }
+            Ok(())
+        })?;
     }
 
     #[test]
@@ -110,12 +115,9 @@ proptest! {
     fn test_sign_own_member_property_the_founder_membership_verifies(
         _round in 0_u8..2,
     ) {
-        let hosting = shared_hosting().map_err(fail)?;
-        let identity = hosting.device.load_identity().map_err(fail)?;
-        let view =
-            read_own_group(&hosting.device, hosting.port).map_err(fail)?;
-
-        let founder = find_member_of(&view.group, &hosting.device)?;
+        let Founding {
+            identity, founder, ..
+        } = read_founding()?;
 
         let device_key = identity.public_identity().signing_public_key;
         let verified =
@@ -128,11 +130,7 @@ proptest! {
     fn test_sign_own_member_property_the_address_carries_the_signed_key(
         _round in 0_u8..2,
     ) {
-        let hosting = shared_hosting().map_err(fail)?;
-        let view =
-            read_own_group(&hosting.device, hosting.port).map_err(fail)?;
-
-        let founder = find_member_of(&view.group, &hosting.device)?;
+        let founder = read_founding()?.founder;
 
         prop_assert!(founder.has_signed_address());
         let key_id =
@@ -165,14 +163,14 @@ proptest! {
     fn test_found_group_if_missing_property_founds_term_one_for_itself(
         _round in 0_u8..2,
     ) {
-        let hosting = shared_hosting().map_err(fail)?;
-        let identity = hosting.device.load_identity().map_err(fail)?;
-        let view =
-            read_own_group(&hosting.device, hosting.port).map_err(fail)?;
+        let Founding {
+            identity,
+            view,
+            founder,
+        } = read_founding()?;
 
         let term = view.group.term.clone();
         let term = term.ok_or_else(|| fail("the group has no term"))?;
-        let founder = find_member_of(&view.group, &hosting.device)?;
 
         prop_assert_eq!(term.number, FOUNDING_TERM_NUMBER);
         prop_assert_eq!(&term.server_id, &founder.membership.server_id);

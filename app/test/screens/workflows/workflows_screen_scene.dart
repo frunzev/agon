@@ -1,12 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
@@ -16,6 +13,7 @@ import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../data/fakes/support/task_inputs.dart';
 import '../../data/fakes/support/workflow_usage_inputs.dart';
@@ -120,9 +118,6 @@ WorkflowsScene buildWorkflowsSceneWithWork(
     changes: _randomChanges(random, workflows),
     clock: FixedClock(galleryNow),
     currentDeviceId: GalleryDeviceIds.airLaptop,
-    draftTemplate: galleryWorkflows.first,
-    drafterDeviceId: GalleryDeviceIds.officeServer,
-    draftStepDelay: Duration.zero,
     workspaceRepository: workspaces,
   );
   final FakeTaskRepository tasks = buildTaskRepository(

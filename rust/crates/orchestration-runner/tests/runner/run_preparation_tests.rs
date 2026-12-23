@@ -20,7 +20,8 @@ use crate::assignments::{
 };
 use crate::event_queries::{branches, failures, step_statuses};
 use crate::executor_support::{
-    RUN_NUMBER, execute_with_git_pusher, step_status_pairs,
+    RUN_NUMBER, execute_and_read_events, execute_with_git_pusher,
+    step_status_pairs,
 };
 use crate::fake_agent::{
     local_configuration, prepare_agent_folders, read_calls, read_prompt,
@@ -127,13 +128,11 @@ async fn reports_an_assignment_it_cannot_run() -> TestResult<()> {
         failing_agents: Vec::new(),
     };
     assignment.workflow = Some(build_workflow(&shape));
-    let run_id = assignment.run.id;
     let server = Arc::new(FakeServer::with_queue(Vec::new()));
 
-    let outcome =
-        execute_with_git_pusher(&server, &configuration, assignment).await?;
+    let (outcome, events) =
+        execute_and_read_events(&server, &configuration, assignment).await?;
 
-    let events = server.events_of(run_id);
     let reasons: Vec<String> = failures(&events)
         .into_iter()
         .map(|failure| failure.reason)

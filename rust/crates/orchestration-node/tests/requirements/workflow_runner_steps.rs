@@ -3,6 +3,7 @@ use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::{Value, json};
 
+use crate::fleet::Fleet;
 use crate::fleet_work::CLAUDE_CODE_KIND;
 use crate::runners_steps::captured;
 use crate::workflow_agent_placing::{
@@ -43,12 +44,22 @@ fn runner_with_label(label: &str) -> Value {
     json!({ "kind": "runner_with_labels", "labels": [label] })
 }
 
+fn allow_every_agent_kind(fleet: &Fleet) -> Result<(), String> {
+    fleet.run(&json!({
+        "command": "set_protected_files",
+        "workspace_id": fleet.workspace_id,
+        "patterns": [],
+    }))?;
+    Ok(())
+}
+
 fn create_with_agents(
     world: &mut WorkflowsWorld,
     captures: &StepCaptures,
     table: &DataTable,
 ) -> Result<(), String> {
     let workflow_label = captured(captures, 0)?;
+    allow_every_agent_kind(world.fleet()?)?;
     let mut agents = Vec::new();
     for row in read_table_rows(table, &AGENT_COLUMNS)? {
         let [agent_label, kind_label, runner_name] = row.as_slice() else {

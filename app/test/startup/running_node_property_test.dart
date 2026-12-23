@@ -1,9 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/startup/running_node.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../bridge/node/support/feed_poll_transport.dart';
 import '../bridge/support/hostile_texts.dart';

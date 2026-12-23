@@ -1,19 +1,17 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
 import 'package:agent_orchestration/bridge/native/node_entry_point.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
-import '../support/all_command_shapes.dart';
 import '../support/arbitrary_json.dart';
-import '../support/command_shape.dart';
 import '../support/scripted_node_transport.dart';
+import 'support/random_command_exchanges.dart';
 
 void main() {
   test('test_send_property_passes_the_command_and_returns_ok', () async {
@@ -74,25 +72,23 @@ void main() {
     final Random random = seededRandom(5003);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CommandShape shape = pickOne(random, allCommandShapes);
-      final NodeCommand<Object?> command = shape.buildCommand(random);
-      final Object? replyJson = shape.buildReplyJson(random);
+      final CommandExchange exchange = randomCommandExchange(random);
       final ScriptedNodeTransport transport = ScriptedNodeTransport(
-        answer: (String inputJson) => encodeSuccessReply(replyJson),
+        answer: (String inputJson) => encodeSuccessReply(exchange.replyJson),
       );
       final NodeCommandChannel channel = NodeCommandChannel(
         transport: transport,
       );
 
-      final Object? decoded = await channel.execute(command);
+      final Object? decoded = await channel.execute(exchange.command);
 
       expect(
-        jsonDecode(jsonEncode(shape.encodeReply(decoded))),
-        equals(replyJson),
+        jsonDecode(jsonEncode(exchange.shape.encodeReply(decoded))),
+        equals(exchange.replyJson),
       );
       expect(
         jsonDecode(transport.exchanges.single.inputJson),
-        equals(jsonDecode(jsonEncode(encodeNodeCommand(command)))),
+        equals(jsonDecode(jsonEncode(encodeNodeCommand(exchange.command)))),
       );
     }
   });

@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/random_inputs.dart';
 
@@ -22,15 +21,16 @@ void main() {
   test('test_remember_role_property_round_trips', () async {
     final Random random = seededRandom(10055);
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    const SharedPreferencesDeviceRoleStore store =
-        SharedPreferencesDeviceRoleStore();
+    const SharedPreferencesDeviceRoleStore Function() openStore =
+        SharedPreferencesDeviceRoleStore.new;
+    final SharedPreferencesDeviceRoleStore store = openStore();
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final DeviceRole role = pickOne(random, DeviceRole.values);
 
       await store.rememberRole(role);
 
-      expect(await store.readRememberedRole(), role);
+      expect(await openStore().readRememberedRole(), role);
     }
   });
 

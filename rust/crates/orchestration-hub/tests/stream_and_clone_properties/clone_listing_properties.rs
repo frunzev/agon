@@ -7,6 +7,7 @@ use orchestration_hub::cached_clones::{
 };
 use proptest::collection::{btree_set, vec};
 use proptest::prelude::*;
+use tempfile::TempDir;
 
 const GIT_DIRECTORY_NAME: &str = ".git";
 const LISTING_CASES: u32 = 48;
@@ -33,6 +34,27 @@ fn make_clone(cache_root: &Path, address: &str) -> Outcome {
     let folder = cached_clone_folder(cache_root, address);
     let git_directory = folder.join(GIT_DIRECTORY_NAME);
     fs::create_dir_all(git_directory).map_err(|problem| fail(&problem))
+}
+
+fn expect_listed(
+    cache_root: &Path,
+    clones: BTreeSet<String>,
+) -> Result<(), TestCaseError> {
+    let listed = list_or_fail(cache_root)?;
+
+    let expected: Vec<String> = clones.into_iter().collect();
+    prop_assert_eq!(listed, expected);
+    Ok(())
+}
+
+fn create_cache_with(
+    clones: &BTreeSet<String>,
+) -> Result<TempDir, TestCaseError> {
+    let cache = tempfile::tempdir().map_err(|problem| fail(&problem))?;
+    for address in clones {
+        make_clone(cache.path(), address)?;
+    }
+    Ok(cache)
 }
 
 fn list_or_fail(cache_root: &Path) -> Result<Vec<String>, TestCaseError> {
@@ -78,19 +100,13 @@ proptest! {
         clones in any_addresses(),
         unfinished in any_addresses(),
     ) {
-        let cache = tempfile::tempdir().map_err(|problem| fail(&problem))?;
-        for address in &clones {
-            make_clone(cache.path(), address)?;
-        }
+        let cache = create_cache_with(&clones)?;
         for address in unfinished.difference(&clones) {
             let folder = cached_clone_folder(cache.path(), address);
             fs::create_dir_all(folder).map_err(|problem| fail(&problem))?;
         }
 
-        let listed = list_or_fail(cache.path())?;
-
-        let expected: Vec<String> = clones.into_iter().collect();
-        prop_assert_eq!(listed, expected);
+        expect_listed(cache.path(), clones)?;
     }
 
     #[test]
@@ -99,10 +115,7 @@ proptest! {
         file_addresses in vec(any_address(), 0..3),
         junk_picks in vec(0..JUNK_FOLDER_NAMES.len(), 0..3),
     ) {
-        let cache = tempfile::tempdir().map_err(|problem| fail(&problem))?;
-        for address in &clones {
-            make_clone(cache.path(), address)?;
-        }
+        let cache = create_cache_with(&clones)?;
         for pick in junk_picks {
             let junk = cache.path().join(JUNK_FOLDER_NAMES[pick]);
             fs::create_dir_all(junk.join(GIT_DIRECTORY_NAME))
@@ -116,10 +129,7 @@ proptest! {
             fs::write(file, "not a clone").map_err(|problem| fail(&problem))?;
         }
 
-        let listed = list_or_fail(cache.path())?;
-
-        let expected: Vec<String> = clones.into_iter().collect();
-        prop_assert_eq!(listed, expected);
+        expect_listed(cache.path(), clones)?;
     }
 
     #[test]

@@ -12,6 +12,7 @@ import '../support/random_catalog_json.dart';
 import '../support/simple_command_properties.dart';
 import 'support/command_reply_properties.dart';
 import 'support/modelled_command_properties.dart';
+import 'support/single_field_commands.dart';
 
 const int _firstMemberSeed = 7365000;
 const int _firstReplySeed = 7366000;
@@ -81,25 +82,24 @@ void main() {
 
 ModelledCommand _buildListRunners(Random random) {
   final WorkspaceId workspaceId = WorkspaceId(randomHostileText(random));
-  final ListRunnersCommand command = ListRunnersCommand(
-    workspaceId: workspaceId,
-  );
-  return (
-    command: command,
-    givenFields: <Object?>[workspaceId],
-    keptFields: <Object?>[command.workspaceId],
-    expectedArguments: <String, Object?>{'workspace_id': workspaceId.value},
+  return modelSingleFieldCommand<ListRunnersCommand, WorkspaceId>(
+    wireField: 'workspace_id',
+    wireText: workspaceId.value,
+    givenField: workspaceId,
+    construct: (WorkspaceId workspaceId) =>
+        ListRunnersCommand(workspaceId: workspaceId),
+    readField: (ListRunnersCommand command) => command.workspaceId,
   );
 }
 
 ModelledCommand _buildPauseRunner(Random random) {
   final DeviceId deviceId = DeviceId(randomHostileText(random));
-  final PauseRunnerCommand command = PauseRunnerCommand(deviceId: deviceId);
-  return (
-    command: command,
-    givenFields: <Object?>[deviceId],
-    keptFields: <Object?>[command.deviceId],
-    expectedArguments: <String, Object?>{'device_id': deviceId.value},
+  return modelSingleFieldCommand<PauseRunnerCommand, DeviceId>(
+    wireField: 'device_id',
+    wireText: deviceId.value,
+    givenField: deviceId,
+    construct: (DeviceId deviceId) => PauseRunnerCommand(deviceId: deviceId),
+    readField: (PauseRunnerCommand command) => command.deviceId,
   );
 }
 
@@ -125,12 +125,12 @@ ModelledCommand _buildChooseAgentOffers(Random random) {
 
 ModelledCommand _buildResumeRunner(Random random) {
   final DeviceId deviceId = DeviceId(randomHostileText(random));
-  final ResumeRunnerCommand command = ResumeRunnerCommand(deviceId: deviceId);
-  return (
-    command: command,
-    givenFields: <Object?>[deviceId],
-    keptFields: <Object?>[command.deviceId],
-    expectedArguments: <String, Object?>{'device_id': deviceId.value},
+  return modelSingleFieldCommand<ResumeRunnerCommand, DeviceId>(
+    wireField: 'device_id',
+    wireText: deviceId.value,
+    givenField: deviceId,
+    construct: (DeviceId deviceId) => ResumeRunnerCommand(deviceId: deviceId),
+    readField: (ResumeRunnerCommand command) => command.deviceId,
   );
 }
 

@@ -1,20 +1,16 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/screens/jobs/job_form_screen.dart';
 import 'package:agent_orchestration/screens/jobs/jobs_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/shell/task_route_screens.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
@@ -142,23 +138,6 @@ DateTime? _findExistingLocalTime(
 
 List<String> readJobRowTexts(Task job) {
   return readRowTextsAround(find.text(job.title));
-}
-
-JobFormScreen buildJobForm({
-  required AppDependencies dependencies,
-  required Task? existingJob,
-  required AppNavigation navigation,
-}) {
-  return JobFormScreen(
-    existingJob: existingJob,
-    draftingRoute: null,
-    options: buildTaskFormOptionsFor(
-      dependencies: dependencies,
-      chosenTarget: existingJob?.runsOn ?? const AnyFreeRunner(),
-    ),
-    jobRepository: dependencies.jobRepository,
-    navigation: navigation,
-  );
 }
 
 Task randomOneAgentJob(Random random, int index) {

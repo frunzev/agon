@@ -8,7 +8,7 @@ use serde_json::json;
 use crate::agent_reading::parse_agent_line;
 use crate::agent_streams::codex_lines::{
     FILE_CHANGE_VERBS, any_file_change_kind, command_item, completed_line,
-    file_change_item, tool_call_item,
+    file_change_item, parse_codex, tool_call_item,
 };
 use crate::agent_streams::stream_support::{
     UNKNOWN_TOOL_FAILURE, answered_tool, any_relative_path, strip_tool_calls,
@@ -30,10 +30,6 @@ const CHANGED_VERB: &str = "Changed";
 const LARGEST_CHANGE_COUNT: usize = 5;
 
 type FileChange = (String, String);
-
-fn parse_codex(line: &str) -> Vec<AgentEvent> {
-    parse_agent_line(AgentKind::Codex, line)
-}
 
 fn any_failed_status() -> impl Strategy<Value = &'static str> {
     proptest::sample::select(FAILED_STATUSES.to_vec())

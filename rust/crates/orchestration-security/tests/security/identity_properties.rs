@@ -14,6 +14,15 @@ use crate::support::{
 const DEVICE_ID_LENGTH: usize = 32;
 const LONGEST_WRONG_SECRET: usize = 160;
 
+fn sign_with_secret(
+    secret: &[u8],
+    message: &[u8],
+) -> Result<(Vec<u8>, Vec<u8>), SecurityError> {
+    let identity = DeviceIdentity::from_secret_bytes(secret)?;
+    let signing_public_key = identity.public_identity().signing_public_key;
+    Ok((signing_public_key, identity.sign(message)))
+}
+
 proptest! {
     #[test]
     fn test_generate_property_signatures_verify_with_own_key(
@@ -85,9 +94,8 @@ proptest! {
         position in any::<usize>(),
         bit in any::<u8>(),
     ) {
-        let identity = DeviceIdentity::from_secret_bytes(&secret)?;
-        let signing_public_key = identity.public_identity().signing_public_key;
-        let signature = identity.sign(&message);
+        let (signing_public_key, signature) =
+            sign_with_secret(&secret, &message)?;
 
         let tampered_signature = flip_bit(&signature, position, bit);
 
@@ -106,9 +114,8 @@ proptest! {
         position in any::<usize>(),
         bit in any::<u8>(),
     ) {
-        let identity = DeviceIdentity::from_secret_bytes(&secret)?;
-        let signing_public_key = identity.public_identity().signing_public_key;
-        let signature = identity.sign(&message);
+        let (signing_public_key, signature) =
+            sign_with_secret(&secret, &message)?;
 
         let tampered_message = flip_bit(&message, position, bit);
 

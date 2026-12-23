@@ -12,6 +12,9 @@ use crate::hosting_properties::hosting_desk::{
     heavy_cases, host_a_server, loopback_address, read_group_at,
     read_loopback_health, read_own_group, shared_hosting,
 };
+use crate::hosting_properties::revision_sampling::{
+    check_revisions_never_fall, sample_revisions_across_writes,
+};
 use crate::support::server_backups::{
     create_project, read_hosted_state, wait_until_copied,
 };
@@ -26,7 +29,6 @@ const MATCH_LIMIT: Duration = Duration::from_secs(30);
 const MISDIRECTED_ANSWER_START: &str = "HTTP/1.1 421";
 const FOLLOWED_PROJECT: &str = "written-after-the-takeover";
 const SAMPLE_COUNT: usize = 10;
-const SAMPLE_PAUSE: Duration = Duration::from_millis(300);
 
 fn wait_until_view_matches_saved(
     device: &TestDevice,
@@ -220,20 +222,16 @@ proptest! {
         write_count in 1_usize..3,
     ) {
         let group = shared_backup_group().map_err(fail)?;
-        let mut revisions: Vec<u64> = Vec::new();
 
-        for _ in 0..write_count {
-            group.write_and_wait_for_copy().map_err(fail)?;
-            for _ in 0..SAMPLE_COUNT {
-                let view = group.read_active_group().map_err(fail)?;
-                revisions.push(view.revision);
-                thread::sleep(SAMPLE_PAUSE);
-            }
-        }
+        let revisions = sample_revisions_across_writes(
+            group,
+            write_count,
+            SAMPLE_COUNT,
+            || Ok(group.read_active_group()?.revision),
+        )
+        .map_err(fail)?;
 
-        for pair in revisions.windows(2) {
-            prop_assert!(pair[0] <= pair[1], "{revisions:?}");
-        }
+        check_revisions_never_fall(&revisions)?;
         let saved_revision =
             read_state_revision(&group.hosting.device).map_err(fail)?;
         let last = revisions.last().copied().unwrap_or_default();

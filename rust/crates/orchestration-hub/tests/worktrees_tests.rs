@@ -15,6 +15,12 @@ use orchestration_hub::worktrees::{
 
 const TASK_NUMBER: u128 = 0x67e5_5044_10b1_426f_9247_bb68_0e5f_e0c8;
 
+struct PlannedTask {
+    folders: RunnerFolders,
+    origin: PathBuf,
+    plan: WorktreePlan,
+}
+
 fn plan_task(
     folders: &RunnerFolders,
     origin: &Path,
@@ -23,6 +29,17 @@ fn plan_task(
 ) -> TestResult<WorktreePlan> {
     let task_id = numbered_task_id(TASK_NUMBER)?;
     plan_for(folders, task_id, title, lifetime, &[origin.to_path_buf()])
+}
+
+fn plan_new_task(title: &str) -> TestResult<PlannedTask> {
+    let folders = prepare_runner_folders()?;
+    let origin = create_origin(&folders, "app")?;
+    let plan = plan_task(&folders, &origin, title, WorktreeLifetime::PerTask)?;
+    Ok(PlannedTask {
+        folders,
+        origin,
+        plan,
+    })
 }
 
 fn first_worktree(plan: &WorktreePlan) -> TestResult<PathBuf> {
@@ -46,16 +63,14 @@ fn branch_exists(clone: &Path, branch: &str) -> bool {
 
 #[test]
 fn creates_a_task_worktree_and_reuses_it_on_retry() -> TestResult<()> {
-    let folders = prepare_runner_folders()?;
-    let origin = create_origin(&folders, "app")?;
     let clone_locks = CloneLocks::default();
-    let lifetime = WorktreeLifetime::PerTask;
-    let plan = plan_task(&folders, &origin, "Fix the login bug", lifetime)?;
-    let worktree = first_worktree(&plan)?;
+    let task = plan_new_task("Fix the login bug")?;
+    let plan = &task.plan;
+    let worktree = first_worktree(plan)?;
 
-    let created = create_worktrees(&plan, &clone_locks)?;
+    let created = create_worktrees(plan, &clone_locks)?;
     fs::write(worktree.join("notes.txt"), "work in progress")?;
-    let retried = create_worktrees(&plan, &clone_locks)?;
+    let retried = create_worktrees(plan, &clone_locks)?;
 
     let real_task_folder = plan.task_folder.canonicalize()?;
     assert_eq!(created.mounts.task_folder, real_task_folder);
@@ -94,18 +109,16 @@ fn gives_every_job_run_a_fresh_folder_and_branch() -> TestResult<()> {
 
 #[test]
 fn removes_worktrees_and_deletes_branches_only_when_asked() -> TestResult<()> {
-    let folders = prepare_runner_folders()?;
-    let origin = create_origin(&folders, "app")?;
     let clone_locks = CloneLocks::default();
-    let lifetime = WorktreeLifetime::PerTask;
-    let plan = plan_task(&folders, &origin, "Clean up logs", lifetime)?;
-    let cached_clone = first_cached_clone(&plan)?;
-    create_worktrees(&plan, &clone_locks)?;
-    fs::write(first_worktree(&plan)?.join("scratch.txt"), "uncommitted")?;
+    let task = plan_new_task("Clean up logs")?;
+    let plan = &task.plan;
+    let cached_clone = first_cached_clone(plan)?;
+    create_worktrees(plan, &clone_locks)?;
+    fs::write(first_worktree(plan)?.join("scratch.txt"), "uncommitted")?;
 
-    remove_worktrees(&plan, &clone_locks)?;
+    remove_worktrees(plan, &clone_locks)?;
     let is_branch_kept = branch_exists(&cached_clone, &plan.branch);
-    delete_task_branches(&plan, &clone_locks)?;
+    delete_task_branches(plan, &clone_locks)?;
 
     assert!(!plan.task_folder.exists());
     assert!(is_branch_kept);
@@ -115,19 +128,19 @@ fn removes_worktrees_and_deletes_branches_only_when_asked() -> TestResult<()> {
 
 #[test]
 fn fetches_new_commits_for_later_tasks() -> TestResult<()> {
-    let folders = prepare_runner_folders()?;
-    let origin = create_origin(&folders, "app")?;
     let clone_locks = CloneLocks::default();
+    let task = plan_new_task("First task")?;
+    let first_plan = &task.plan;
+    create_worktrees(first_plan, &clone_locks)?;
+    commit_file(&task.origin, "CHANGELOG.md", "new release")?;
     let lifetime = WorktreeLifetime::PerTask;
-    let first_plan = plan_task(&folders, &origin, "First task", lifetime)?;
-    create_worktrees(&first_plan, &clone_locks)?;
-    commit_file(&origin, "CHANGELOG.md", "new release")?;
-    let second_plan = plan_task(&folders, &origin, "Second task", lifetime)?;
+    let second_plan =
+        plan_task(&task.folders, &task.origin, "Second task", lifetime)?;
 
     create_worktrees(&second_plan, &clone_locks)?;
 
     let second_worktree = first_worktree(&second_plan)?;
-    let first_worktree = first_worktree(&first_plan)?;
+    let first_worktree = first_worktree(first_plan)?;
     assert!(second_worktree.join("CHANGELOG.md").exists());
     assert!(!first_worktree.join("CHANGELOG.md").exists());
     Ok(())

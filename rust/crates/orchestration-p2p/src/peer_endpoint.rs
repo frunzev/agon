@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use iroh::endpoint::presets;
 use iroh::{Endpoint, SecretKey};
 
@@ -59,9 +61,22 @@ impl PeerEndpoint {
         PeerLink::answer(connection).await
     }
 
-    pub fn open_record_board(&self) -> Result<RecordBoard, PeerError> {
+    pub async fn serve_links(self: Arc<Self>, serve_link: impl Fn(PeerLink)) {
+        loop {
+            match self.accept().await {
+                Ok(link) => serve_link(link),
+                Err(PeerError::EndpointClosed) => return,
+                Err(_failed_handshake) => {}
+            }
+        }
+    }
+
+    pub fn open_record_board(
+        &self,
+        board_address: &str,
+    ) -> Result<RecordBoard, PeerError> {
         let tls_configuration = self.endpoint.tls_config().clone();
-        RecordBoard::open(tls_configuration)
+        RecordBoard::open(tls_configuration, board_address)
     }
 
     pub async fn close(&self) {

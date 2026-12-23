@@ -7,10 +7,11 @@ import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/chat_repository.dart';
+import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
-import 'package:agent_orchestration/screens/chat/chat_composer.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_scenarios.dart';
 import 'package:agent_orchestration/screens/requirements/requirements_source.dart';
+import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/shared/live_run_watch.dart';
 import 'package:agent_orchestration/screens/task_run/run_conversation_panel.dart';
 import 'package:agent_orchestration/screens/task_run/shown_step.dart';
@@ -29,6 +30,11 @@ const String _chatIntro =
     'Talk with an agent about the requirements in $requirementsFolder/. '
     'It can edit the .feature files and $requirementsFolder/metadata.json '
     'and commit; its push asks for your approval.';
+
+typedef RunMessageSending = Future<ActionOutcome> Function(
+  RunId runId,
+  String text,
+);
 
 String buildRequirementsChatDetails(Project project) {
   return 'You help review the requirements of the project ${project.name}. '
@@ -110,7 +116,7 @@ class RequirementsChatPanel extends StatelessWidget {
   final TaskRepository taskRepository;
   final ChatRepository chatRepository;
   final VoidCallback onStart;
-  final MessageSending onSend;
+  final RunMessageSending onSend;
 
   @override
   Widget build(BuildContext context) {
@@ -161,18 +167,24 @@ class RequirementsChatPanel extends StatelessWidget {
           chatRepository,
         ]),
         builder: (BuildContext context, Widget? _) =>
-            _buildConversationPanel(taskRepository.findRun(currentRunId)),
+            _buildConversationPanel(currentRunId),
       ),
     );
   }
 
-  Widget _buildConversationPanel(Run run) {
+  Widget _buildConversationPanel(RunId currentRunId) {
+    final Run run;
+    try {
+      run = taskRepository.findRun(currentRunId);
+    } on RecordNotFound {
+      return const Text(_chatIntro, style: AppTextStyles.bodyMuted);
+    }
     return RunConversationPanel(
       run: run,
       shownStep: findShownStep(run: run, chosenStepName: null),
       conversation: chatRepository.findConversation(run.id),
       runnerName: _agentName,
-      onSend: onSend,
+      onSend: (String text) => onSend(run.id, text),
     );
   }
 }

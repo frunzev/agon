@@ -1,17 +1,18 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_task_work_links.dart';
 import '../../support/random_inputs.dart';
 import 'support/project_inputs.dart';
 
 const String _typePrefix = 'test_fake_project_repository';
+
+typedef _DeletedProject = ({CountedProjects counted, Project deleted});
 
 ProjectId _randomMissingId(Random random) {
   return ProjectId('project-missing-${randomText(random)}');
@@ -25,6 +26,15 @@ Matcher _isProjectNotFound(ProjectId projectId) {
         'identifier',
         projectId.value,
       );
+}
+
+Future<_DeletedProject> _deleteRandomProject(Random random) async {
+  final CountedProjects counted = buildCountedProjects(
+    randomSeededProjects(random),
+  );
+  final Project deleted = pickOne(random, counted.seeded);
+  await counted.repository.deleteProject(deleted.id);
+  return (counted: counted, deleted: deleted);
 }
 
 void main() {
@@ -200,21 +210,19 @@ void main() {
     final Random random = seededRandom(65610);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedProjects counted = buildCountedProjects(
-        randomSeededProjects(random),
-      );
-      final Project deleted = pickOne(random, counted.seeded);
-
-      await counted.repository.deleteProject(deleted.id);
+      final _DeletedProject deletion = await _deleteRandomProject(random);
 
       final List<ProjectId> expected = <ProjectId>[
         for (final ProjectId id in listAllProjectIds(
-          buildCountedProjects(counted.seeded).repository,
+          buildCountedProjects(deletion.counted.seeded).repository,
         ))
-          if (id != deleted.id) id,
+          if (id != deletion.deleted.id) id,
       ];
-      expect(listAllProjectIds(counted.repository), orderedEquals(expected));
-      expect(counted.notifications.count, 1);
+      expect(
+        listAllProjectIds(deletion.counted.repository),
+        orderedEquals(expected),
+      );
+      expect(deletion.counted.notifications.count, 1);
     }
   });
 
@@ -246,23 +254,18 @@ void main() {
     final Random random = seededRandom(65612);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedProjects counted = buildCountedProjects(
-        randomSeededProjects(random),
-      );
-      final Project deleted = pickOne(random, counted.seeded);
-
-      await counted.repository.deleteProject(deleted.id);
+      final _DeletedProject deletion = await _deleteRandomProject(random);
 
       expect(
-        () => counted.repository.findProject(deleted.id),
-        throwsA(_isProjectNotFound(deleted.id)),
+        () => deletion.counted.repository.findProject(deletion.deleted.id),
+        throwsA(_isProjectNotFound(deletion.deleted.id)),
       );
       expect(
-        counted.repository.listProjects(deleted.workspaceId),
-        isNot(contains(deleted)),
+        deletion.counted.repository.listProjects(deletion.deleted.workspaceId),
+        isNot(contains(deletion.deleted)),
       );
       await expectLater(
-        counted.repository.deleteProject(deleted.id),
+        deletion.counted.repository.deleteProject(deletion.deleted.id),
         throwsA(isA<RecordNotFound>()),
       );
     }

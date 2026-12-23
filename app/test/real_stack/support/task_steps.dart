@@ -1,8 +1,7 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/approval_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
+import 'package:agent_orchestration/bridge/codecs/task_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/task_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
@@ -13,11 +12,20 @@ import 'package:agent_orchestration/bridge/commands/project_commands.dart'
 import 'package:agent_orchestration/bridge/commands/run_commands.dart' as node;
 import 'package:agent_orchestration/bridge/commands/task_commands.dart'
     as node;
+import 'package:agent_orchestration/bridge/node/runner_settings.dart' as node;
+import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/task.dart';
+import 'package:agent_orchestration/data/repository/task_repository.dart';
+import 'package:agent_orchestration/screens/tasks/task_page.dart';
+import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/form_finders.dart';
 import 'real_stack.dart';
 import 'runner_device.dart';
+import 'stack_catalog.dart';
+import 'stack_later_tasks.dart';
 import 'stack_navigation.dart';
+import 'stack_node_commands.dart';
 import 'stack_pairing.dart';
 import 'stack_waiting.dart';
 
@@ -74,38 +82,53 @@ Future<RunnerDevice> pairRunnerWithProject(
   return runner;
 }
 
-Future<void> openNewTaskForm(WidgetTester tester) async {
-  await openRailSection(tester, label: 'Tasks', pageTitle: 'Tasks');
-  await tapAndWait(
-    tester,
-    find.text('New task'),
-    expected: findPageTitle('New task'),
-  );
-  await waitUntilGone(tester, findPageTitle('Tasks'));
-}
-
-Future<void> fillTaskForm(
-  WidgetTester tester, {
-  required String title,
-  required String details,
-}) async {
-  await enterFieldText(tester, label: 'What should be done?', text: title);
-  await enterFieldText(tester, label: 'Details', text: details);
-}
-
 Future<void> startNewTaskNow(
   WidgetTester tester, {
+  required RealStack stack,
   required String title,
   required String details,
-}) async {
-  await openNewTaskForm(tester);
-  await fillTaskForm(tester, title: title, details: details);
-  await tapAndWait(
+}) {
+  return startNewTaskInPlace(
     tester,
-    find.text('Start now'),
-    expected: findPageTitle(describeFirstRunTitle(title)),
+    stack: stack,
+    title: title,
+    details: details,
+    agentPlace: node.AgentPlace.localProcess,
   );
-  await waitUntilGone(tester, findPageTitle('New task'));
+}
+
+Future<void> startNewTaskInPlace(
+  WidgetTester tester, {
+  required RealStack stack,
+  required String title,
+  required String details,
+  required node.AgentPlace agentPlace,
+}) async {
+  final node.Task started = await executeOnNode(
+    tester,
+    stack: stack,
+    command: node.CreateTaskCommand(
+      task: buildAgentTask(
+        stack: stack,
+        projectId: findOnlyProjectId(stack),
+        title: title,
+        details: details,
+        agentPlace: agentPlace,
+      ),
+      start: node.TaskStart.now,
+    ),
+  );
+  await waitUntilTrue(
+    tester,
+    description: 'the app to know the run of $title',
+    isReached: () => _isRunPageKnown(stack, started.id),
+  );
+  await openSectionItem(
+    tester,
+    sectionTitle: 'Tasks',
+    itemTitle: title,
+    pageTitle: describeFirstRunTitle(title),
+  );
 }
 
 String describeFirstRunTitle(String taskTitle) {
@@ -173,4 +196,18 @@ bool _isProjectKnown(RealStack stack) {
       .listProjects(stack.homeWorkspaceId)
       .length;
   return projectCount > 0;
+}
+
+bool _isRunPageKnown(RealStack stack, TaskId taskId) {
+  final TaskRepository taskRepository = stack.dependencies.taskRepository;
+  for (final Task task in taskRepository.listTasks()) {
+    if (task.id == taskId) {
+      final AppRoute taskPage = findTaskPage(
+        task: task,
+        taskRepository: taskRepository,
+      );
+      return taskPage is TaskRunRoute;
+    }
+  }
+  return false;
 }

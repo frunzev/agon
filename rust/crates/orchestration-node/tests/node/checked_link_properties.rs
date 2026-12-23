@@ -8,7 +8,6 @@ use orchestration_node::peer_trust::{
     find_devices_with_peer_key, open_checked_link,
 };
 use orchestration_p2p::peer_address::add_same_machine_addresses;
-use orchestration_p2p::peer_configuration::{PeerConfiguration, RelayChoice};
 use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use orchestration_p2p::peer_link::PeerLink;
 use orchestration_security::identity::{
@@ -21,6 +20,7 @@ use proptest::prelude::*;
 use tokio::runtime::{Builder, Runtime};
 use tokio::time::timeout;
 
+use crate::support::direct_endpoint::bind_direct_endpoint;
 use crate::support::entity_strategies::sample_time;
 use crate::support::file_reader_samples::{
     READER_KEY, ReaderShape, build_device,
@@ -40,14 +40,6 @@ fn build_runtime() -> Result<Runtime, String> {
         .enable_all()
         .build()
         .map_err(describe)
-}
-
-async fn bind_endpoint(secret_key: [u8; 32]) -> Result<PeerEndpoint, String> {
-    let configuration = PeerConfiguration {
-        secret_key,
-        relay: RelayChoice::Disabled,
-    };
-    PeerEndpoint::bind(configuration).await.map_err(describe)
 }
 
 fn sign_device_address(
@@ -92,8 +84,8 @@ async fn link_to_signed_answerer(
     answerer_secret: [u8; 32],
     dialer_secret: [u8; 32],
 ) -> Result<([u8; 32], [u8; 32]), String> {
-    let answerer = Arc::new(bind_endpoint(answerer_secret).await?);
-    let dialer = bind_endpoint(dialer_secret).await?;
+    let answerer = Arc::new(bind_direct_endpoint(answerer_secret).await?);
+    let dialer = bind_direct_endpoint(dialer_secret).await?;
     let answerer_address = add_same_machine_addresses(answerer.peer_address());
     let signed_key = answerer_address.endpoint_public_key;
     let device = sign_device_address(seed, &answerer_address)?;
@@ -116,9 +108,9 @@ async fn open_swapped_answerer(
     seed: u8,
     secrets: SwapSecrets,
 ) -> Result<(Result<PeerLink, NodeError>, bool), String> {
-    let answerer = bind_endpoint(secrets.answerer).await?;
-    let attacker = Arc::new(bind_endpoint(secrets.attacker).await?);
-    let dialer = bind_endpoint(secrets.dialer).await?;
+    let answerer = bind_direct_endpoint(secrets.answerer).await?;
+    let attacker = Arc::new(bind_direct_endpoint(secrets.attacker).await?);
+    let dialer = bind_direct_endpoint(secrets.dialer).await?;
     let answerer_address = add_same_machine_addresses(answerer.peer_address());
     let mut device = sign_device_address(seed, &answerer_address)?;
     let signed = device.peer_address.as_mut().ok_or("no signed address")?;
@@ -213,7 +205,7 @@ proptest! {
         device.peer_address = None;
 
         let opened = runtime.block_on(async {
-            let dialer = bind_endpoint(dialer_secret).await?;
+            let dialer = bind_direct_endpoint(dialer_secret).await?;
             open_within_limit(&dialer, &device).await
         });
 

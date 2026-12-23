@@ -73,78 +73,21 @@ fn render_pattern_and_text(
     (pattern, step_text, captures)
 }
 
-fn captured(texts: &[&str], numbers: &[u64]) -> StepCaptures {
-    let mut captures = StepCaptures::default();
-    for text in texts {
-        captures.texts.push((*text).to_owned());
-    }
-    captures.numbers.extend_from_slice(numbers);
-    captures
-}
-
-#[test]
-fn a_string_placeholder_captures_the_quoted_text() {
-    let captures = match_step_pattern(
-        "the runner {string} is paired",
-        "the runner \"office-pc\" is paired",
-    );
-
-    assert_eq!(captures, Some(captured(&["office-pc"], &[])));
-}
-
-#[test]
-fn an_int_placeholder_captures_the_whole_number() {
-    let captures =
-        match_step_pattern("ran it with {int} lines", "ran it with 500 lines");
-
-    assert_eq!(captures, Some(captured(&[], &[500])));
-}
-
-#[test]
-fn texts_and_numbers_keep_their_own_order() {
-    let captures = match_step_pattern(
-        "{string} has {int} tasks and {string} has {int}",
-        "\"a\" has 2 tasks and \"\" has 7",
-    );
-
-    assert_eq!(captures, Some(captured(&["a", ""], &[2, 7])));
-}
-
-#[test]
-fn only_the_whole_text_matches() {
-    assert_eq!(match_step_pattern("a step", "a step more"), None);
-    assert_eq!(match_step_pattern("a step more", "a step"), None);
-    assert_eq!(
-        match_step_pattern("a step", "a step"),
-        Some(captured(&[], &[]))
-    );
-}
-
-#[test]
-fn a_string_placeholder_needs_quotes() {
-    let captures =
-        match_step_pattern("the runner {string}", "the runner office-pc");
-
-    assert_eq!(captures, None);
-}
-
-#[test]
-fn an_int_placeholder_takes_only_digits() {
-    assert_eq!(match_step_pattern("{int} lines", "-5 lines"), None);
-    assert_eq!(match_step_pattern("{int} lines", "five lines"), None);
-    assert_eq!(match_step_pattern("{int} lines", " lines"), None);
-    let too_large = "99999999999999999999 lines";
-    assert_eq!(match_step_pattern("{int} lines", too_large), None);
-}
-
-#[test]
-fn other_braces_are_plain_text() {
-    let captures = match_step_pattern("a {name} b", "a {name} b");
-
-    assert_eq!(captures, Some(captured(&[], &[])));
-}
-
 proptest! {
+    #[test]
+    fn test_take_word_property_takes_up_to_the_next_space(
+        word in "[a-zA-Z0-9-]{1,10}",
+        rest in LITERAL_PATTERN,
+    ) {
+        let step_text = format!("{word} {rest}");
+
+        let captures = match_step_pattern(&format!("{{word}} {rest}"), &step_text);
+
+        let expected = StepCaptures { texts: vec![word], numbers: Vec::new() };
+        prop_assert_eq!(captures, Some(expected));
+        prop_assert_eq!(match_step_pattern("{word}", ""), None);
+    }
+
     #[test]
     fn test_match_step_pattern_property_captures_exactly_the_values(
         pieces in step_pieces(),

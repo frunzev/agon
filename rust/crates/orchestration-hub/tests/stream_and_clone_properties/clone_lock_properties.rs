@@ -1,7 +1,6 @@
 use std::fs;
 use std::path::PathBuf;
-use std::sync::mpsc;
-use std::sync::{Arc, Barrier};
+use std::sync::{Arc, mpsc};
 use std::thread;
 use std::time::Duration;
 
@@ -16,12 +15,11 @@ use crate::git_support::{
     RunnerFolders, create_origin, numbered_task_id, plan_for,
     prepare_runner_folders,
 };
+use crate::parallel_creation::{WorkOutcome, create_one, create_together};
 
 const GIT_CASES: u32 = 3;
 const TIME_LIMIT: Duration = Duration::from_secs(60);
 const README_NAME: &str = "README.md";
-
-type WorkOutcome = Result<(), String>;
 
 fn fail(problem: &impl ToString) -> TestCaseError {
     TestCaseError::fail(problem.to_string())
@@ -61,51 +59,11 @@ fn create_origins(
     Ok(origins)
 }
 
-fn create_one(plan: &WorktreePlan, clone_locks: &CloneLocks) -> WorkOutcome {
-    create_worktrees(plan, clone_locks)
-        .map(|_prepared| ())
-        .map_err(|problem| problem.to_string())
-}
-
 fn clean_up_one(plan: &WorktreePlan, clone_locks: &CloneLocks) -> WorkOutcome {
     remove_worktrees(plan, clone_locks)
         .map_err(|problem| problem.to_string())?;
     delete_task_branches(plan, clone_locks)
         .map_err(|problem| problem.to_string())
-}
-
-fn create_after_barrier(
-    plan: &WorktreePlan,
-    clone_locks: &CloneLocks,
-    start_together: &Barrier,
-) -> WorkOutcome {
-    start_together.wait();
-    create_one(plan, clone_locks)
-}
-
-fn create_together(
-    plans: &[WorktreePlan],
-    clone_locks: &Arc<CloneLocks>,
-) -> Vec<WorkOutcome> {
-    let start_together = Arc::new(Barrier::new(plans.len()));
-    let mut workers = Vec::new();
-    for plan in plans {
-        let plan = plan.clone();
-        let clone_locks = Arc::clone(clone_locks);
-        let start_together = Arc::clone(&start_together);
-        workers.push(thread::spawn(move || {
-            create_after_barrier(&plan, &clone_locks, &start_together)
-        }));
-    }
-
-    let mut outcomes = Vec::new();
-    for worker in workers {
-        let outcome = worker
-            .join()
-            .unwrap_or_else(|_| Err("a worker panicked".to_owned()));
-        outcomes.push(outcome);
-    }
-    outcomes
 }
 
 fn finish_in_time(
@@ -124,6 +82,23 @@ fn has_readme(plan: &WorktreePlan) -> bool {
         .all(|repository| repository.worktree.join(README_NAME).exists())
 }
 
+fn expect_parallel_tasks_succeed(
+    task_count: u128,
+    origin_count: usize,
+) -> Result<(), TestCaseError> {
+    let folders = prepare_folders()?;
+    let origins = create_origins(&folders, origin_count)?;
+    let plans = plan_tasks(&folders, task_count, &origins)?;
+
+    let outcomes = create_together(&plans, &Arc::default());
+
+    for (plan, outcome) in plans.iter().zip(&outcomes) {
+        prop_assert_eq!(outcome, &Ok(()));
+        prop_assert!(has_readme(plan));
+    }
+    Ok(())
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(GIT_CASES))]
 
@@ -131,16 +106,7 @@ proptest! {
     fn test_lock_for_property_parallel_tasks_of_one_clone_all_succeed(
         task_count in 2_u128..5,
     ) {
-        let folders = prepare_folders()?;
-        let origins = create_origins(&folders, 1)?;
-        let plans = plan_tasks(&folders, task_count, &origins)?;
-
-        let outcomes = create_together(&plans, &Arc::default());
-
-        for (plan, outcome) in plans.iter().zip(&outcomes) {
-            prop_assert_eq!(outcome, &Ok(()));
-            prop_assert!(has_readme(plan));
-        }
+        expect_parallel_tasks_succeed(task_count, 1)?;
     }
 
     #[test]
@@ -148,16 +114,7 @@ proptest! {
         task_count in 2_u128..4,
         origin_count in 2_usize..4,
     ) {
-        let folders = prepare_folders()?;
-        let origins = create_origins(&folders, origin_count)?;
-        let plans = plan_tasks(&folders, task_count, &origins)?;
-
-        let outcomes = create_together(&plans, &Arc::default());
-
-        for (plan, outcome) in plans.iter().zip(&outcomes) {
-            prop_assert_eq!(outcome, &Ok(()));
-            prop_assert!(has_readme(plan));
-        }
+        expect_parallel_tasks_succeed(task_count, origin_count)?;
     }
 
     #[test]

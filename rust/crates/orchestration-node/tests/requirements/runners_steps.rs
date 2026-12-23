@@ -14,6 +14,28 @@ use crate::saved_data_steps::SAVED_DATA_STEPS;
 
 pub const RUNNERS_FEATURE: &str = "runners.feature";
 
+pub struct RunnerStep {
+    pub runner_name: String,
+    pub label: String,
+    pub title: String,
+}
+
+pub fn captured_runner_step(
+    captures: &StepCaptures,
+) -> Result<RunnerStep, String> {
+    Ok(RunnerStep {
+        runner_name: captured(captures, 0)?,
+        label: captured(captures, 1)?,
+        title: captured(captures, 2)?,
+    })
+}
+
+pub fn captured_runner_and_title(
+    captures: &StepCaptures,
+) -> Result<(String, String), String> {
+    Ok((captured(captures, 0)?, captured(captures, 1)?))
+}
+
 pub fn captured(
     captures: &StepCaptures,
     position: usize,

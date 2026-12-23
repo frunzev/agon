@@ -13,7 +13,6 @@ pub type CreationAttempt = Result<PreparedWorkspace, String>;
 
 pub const RECOVERED_TASK: u128 = 0x5151_0000_0000_4000_8000_0000_0000_0051;
 pub const NEIGHBOUR_TASK: u128 = 0x6262_0000_0000_4000_8000_0000_0000_0062;
-pub const WORK_FILE_NAME: &str = "work.txt";
 
 pub fn commit_work(
     worktree: &Path,

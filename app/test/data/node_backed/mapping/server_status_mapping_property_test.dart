@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../../bridge/support/hostile_texts.dart';
 import '../../../bridge/support/random_account_json.dart';

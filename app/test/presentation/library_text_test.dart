@@ -1,15 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_library.dart';
 import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
-import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
@@ -17,6 +13,7 @@ import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/presentation/scope_text.dart';
 import 'package:agent_orchestration/presentation/skill_text.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import '../support/random_scope_catalogs.dart';
@@ -41,21 +38,6 @@ void main() {
     }
   });
 
-  test('test_name_of_project_property_round_trips_find_project_id', () {
-    final Random random = seededRandom(9202);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Project project = pickOne(random, galleryProjects);
-
-      expect(galleryCatalog.nameOfProject(project.id), project.name);
-      expect(galleryCatalog.findProjectId(project.name), project.id);
-      expect(
-        () => galleryCatalog.findProjectId('x${randomText(random)}'),
-        throwsA(isA<RecordNotFound>()),
-      );
-    }
-  });
-
   test('test_find_workspace_id_fuzz_property_unknown_names_fail', () {
     final Random random = seededRandom(9203);
 
@@ -70,29 +52,6 @@ void main() {
         () => galleryCatalog.nameOfProject(ProjectId(name)),
         throwsA(isA<RecordNotFound>()),
       );
-    }
-  });
-
-  test('test_list_projects_in_property_only_chosen_workspaces', () {
-    final Random random = seededRandom(9204);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<WorkspaceId> chosen = pickSome(random, <WorkspaceId>[
-        GalleryWorkspaceIds.acme,
-        GalleryWorkspaceIds.personal,
-      ]);
-      final List<Project> projects = galleryCatalog.listProjectsIn(chosen);
-
-      if (chosen.isEmpty) {
-        expect(projects, galleryProjects);
-        continue;
-      }
-      for (final Project project in galleryProjects) {
-        expect(
-          projects.contains(project),
-          chosen.contains(project.workspaceId),
-        );
-      }
     }
   });
 
@@ -144,20 +103,6 @@ void main() {
         namesWorkspaces && projects is AllProjects,
       );
     }
-  });
-
-  test('describe scope line pins the gallery skills', () {
-    final List<String> lines = <String>[
-      for (final Skill skill in gallerySkills)
-        describeScopeLine(skill.scope, galleryCatalog),
-    ];
-
-    expect(lines, <String>[
-      'acme · acme-app',
-      'Everywhere',
-      'acme · all projects',
-      'Everywhere',
-    ]);
   });
 
   test('test_describe_skill_reach_property_built_in_or_scope_line', () {
@@ -224,24 +169,5 @@ void main() {
       expect(users.contains('$jobCount job'), jobCount > 0);
       expect(users.contains('$taskCount task'), taskCount > 0);
     }
-  });
-
-  test('describe skill users pins the gallery skills', () {
-    final List<String> users = <String>[
-      for (final Skill skill in gallerySkills)
-        describeSkillUsers(
-          skillId: skill.id,
-          workflows: galleryWorkflows,
-          jobs: galleryJobs,
-          tasks: galleryTasks,
-        ),
-    ];
-
-    expect(users, <String>[
-      'release, feature-pipeline',
-      'feature-pipeline, 1 job',
-      '1 task',
-      'Not used yet',
-    ]);
   });
 }

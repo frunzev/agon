@@ -4,19 +4,41 @@ use serde_json::{Value, json};
 use crate::command_handler_properties::handler_desk::{
     read_problem, uuid_text_strategy,
 };
-use crate::support::command_builders::two_step_workflow_command;
-use crate::support::test_device::{fail, read_text};
+use crate::support::command_builders::{
+    PreparedWorkspace, two_step_workflow_command,
+};
+use crate::support::test_device::{fail, read_device_id};
 use crate::work_command_properties::work_desk::{
-    check_on_workspace, open_work_place,
+    CheckOutcome, check_on_workspace, open_work_place,
 };
 use crate::work_command_properties::workflow_desk::{
-    create_workflow, find_workflow_view, list_workflow_views, run_on_workflow,
-    save_workflow,
+    create_signed_workflow, create_workflow, find_workflow_view,
+    list_workflow_views, run_on_workflow, save_changed_plan, save_workflow,
 };
 
 const STEP_TASK_PATTERN: &str = "[A-Z][a-z]{3,10} [a-z]{3,10}";
 const DEVICE_NAME: &str = "air-laptop";
 const NO_SIGNED_VERSION: &str = "the workflow has no signed version";
+
+#[derive(Debug)]
+struct ChangedWorkflow {
+    signed: Value,
+    saved: Value,
+}
+
+fn check_changed_workflows<Check>(check: Check)
+where
+    Check: Fn(&PreparedWorkspace, &ChangedWorkflow) -> CheckOutcome,
+{
+    let cases = (STEP_TASK_PATTERN, STEP_TASK_PATTERN);
+    check_on_workspace(&cases, |prepared, (plan_task, changed_task)| {
+        let signed =
+            create_signed_workflow(prepared, &plan_task).map_err(fail)?;
+        let saved = save_changed_plan(prepared, &signed, &changed_task)
+            .map_err(fail)?;
+        check(prepared, &ChangedWorkflow { signed, saved })
+    });
+}
 
 fn list_ids(views: &[Value]) -> Vec<Value> {
     let mut workflow_ids = Vec::new();
@@ -28,28 +50,20 @@ fn list_ids(views: &[Value]) -> Vec<Value> {
 
 #[test]
 fn test_show_workflow_property_every_reply_equals_the_listing() {
-    let cases = (STEP_TASK_PATTERN, STEP_TASK_PATTERN);
-    check_on_workspace(&cases, |prepared, (plan_task, changed_task)| {
-        let device = &prepared.device;
-        let created =
-            create_workflow(prepared, &plan_task, "Build").map_err(fail)?;
-        let workflow_id = created["workflow"]["id"].clone();
-        let signed = run_on_workflow(device, "sign_workflow", &workflow_id)
-            .map_err(fail)?;
-        let mut changed_workflow = signed["workflow"].clone();
-        changed_workflow["agents"][0]["task"] = json!(changed_task);
-        let saved =
-            save_workflow(prepared, &prepared.workspace_id, &changed_workflow)
-                .map_err(fail)?;
+    check_changed_workflows(|prepared, changed| {
+        let workflow_id = &changed.signed["workflow"]["id"];
         let saved_listing =
-            find_workflow_view(prepared, &workflow_id).map_err(fail)?;
-        let discarded =
-            run_on_workflow(device, "discard_workflow_change", &workflow_id)
-                .map_err(fail)?;
+            find_workflow_view(prepared, workflow_id).map_err(fail)?;
+        let discarded = run_on_workflow(
+            &prepared.device,
+            "discard_workflow_change",
+            workflow_id,
+        )
+        .map_err(fail)?;
 
-        prop_assert_eq!(saved_listing, Some(saved));
+        prop_assert_eq!(saved_listing.as_ref(), Some(&changed.saved));
         let discarded_listing =
-            find_workflow_view(prepared, &workflow_id).map_err(fail)?;
+            find_workflow_view(prepared, workflow_id).map_err(fail)?;
         prop_assert_eq!(discarded_listing, Some(discarded));
         Ok(())
     });
@@ -58,11 +72,7 @@ fn test_show_workflow_property_every_reply_equals_the_listing() {
 #[test]
 fn test_show_workflow_property_names_who_changed_it() {
     check_on_workspace(&STEP_TASK_PATTERN, |prepared, plan_task| {
-        let status = prepared
-            .device
-            .run(&json!({ "command": "status" }))
-            .map_err(fail)?;
-        let own_device_id = read_text(&status, "/device_id").map_err(fail)?;
+        let own_device_id = read_device_id(&prepared.device).map_err(fail)?;
 
         let created =
             create_workflow(prepared, &plan_task, "Build").map_err(fail)?;
@@ -77,24 +87,17 @@ fn test_show_workflow_property_names_who_changed_it() {
 
 #[test]
 fn test_show_workflow_property_discard_restores_the_signed_version() {
-    let cases = (STEP_TASK_PATTERN, STEP_TASK_PATTERN);
-    check_on_workspace(&cases, |prepared, (plan_task, changed_task)| {
-        let device = &prepared.device;
-        let created =
-            create_workflow(prepared, &plan_task, "Build").map_err(fail)?;
-        let workflow_id = created["workflow"]["id"].clone();
-        let signed = run_on_workflow(device, "sign_workflow", &workflow_id)
-            .map_err(fail)?;
-        let mut changed_workflow = signed["workflow"].clone();
-        changed_workflow["agents"][0]["task"] = json!(changed_task);
-        save_workflow(prepared, &prepared.workspace_id, &changed_workflow)
-            .map_err(fail)?;
+    check_changed_workflows(|prepared, changed| {
+        let signed_workflow = &changed.signed["workflow"];
 
-        let discarded =
-            run_on_workflow(device, "discard_workflow_change", &workflow_id)
-                .map_err(fail)?;
+        let discarded = run_on_workflow(
+            &prepared.device,
+            "discard_workflow_change",
+            &signed_workflow["id"],
+        )
+        .map_err(fail)?;
 
-        prop_assert_eq!(&discarded["workflow"], &signed["workflow"]);
+        prop_assert_eq!(&discarded["workflow"], signed_workflow);
         prop_assert_eq!(&discarded["signature_state"], "signed");
         prop_assert_eq!(&discarded["changes"], &json!([]));
         Ok(())

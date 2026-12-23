@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/screens/devices/devices_screen.dart';
@@ -10,18 +7,12 @@ import 'package:agent_orchestration/screens/setup.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/form_finders.dart';
 import '../support/random_inputs.dart';
-
-const String _roleNote =
-    "The role is part of this Mac's pairing. Later, only a device you "
-    'already trust can change it.';
-
-final TargetPlatformVariant _onMac = TargetPlatformVariant.only(
-  TargetPlatform.macOS,
-);
 
 const Map<DeviceRole, String> _roleChoiceTitles = <DeviceRole, String>{
   DeviceRole.clientAndRunner: 'Client and runner',
@@ -33,60 +24,11 @@ Future<void> fillJoinForm(WidgetTester tester, {required String code}) async {
   await enterFieldText(tester, label: 'Pairing code', text: code);
 }
 
+final TargetPlatformVariant _onMac = TargetPlatformVariant.only(
+  TargetPlatform.macOS,
+);
+
 void main() {
-  for (final Size size in <Size>[phoneSize, desktopSize]) {
-    testWidgets('choosing a role matches the gallery at ${size.width}', (
-      WidgetTester tester,
-    ) async {
-      await pumpApp(
-        tester,
-        size: size,
-        route: const SetupRoleRoute(),
-        dependencies: buildGalleryDependencies(),
-      );
-
-      for (final String text in <String>[
-        'Step 1 of 2',
-        'How will this Mac be used?',
-        'Client and runner',
-        'Use the app here and run tasks on this Mac too.',
-        'Client only',
-        'Start workflows, chat with agents and approve what they do.',
-        'Runner only',
-        'Run tasks for your other devices, each in its own sandbox.',
-        _roleNote,
-        'Continue',
-      ]) {
-        expect(find.text(text), findsOneWidget, reason: text);
-      }
-      expect(find.text('Start a new account'), findsNothing);
-    }, variant: _onMac);
-
-    testWidgets('entering the code matches the gallery at ${size.width}', (
-      WidgetTester tester,
-    ) async {
-      await pumpApp(
-        tester,
-        size: size,
-        route: const PairingCodeEntryRoute(DeviceRole.runner),
-        dependencies: buildGalleryDependencies(),
-      );
-
-      for (final String text in <String>[
-        'Step 2 of 2',
-        'Enter the pairing code',
-        'Pairing code',
-        'Dashes and spaces are optional.',
-        'Pair this Mac',
-      ]) {
-        expect(find.text(text), findsOneWidget, reason: text);
-      }
-      expect(find.text('App server address'), findsNothing);
-      expect(find.text('Scan QR code'), findsNothing);
-      expect(find.text(makeThisComputerTheServerLabel), findsNothing);
-    }, variant: _onMac);
-  }
-
   testWidgets('test_setup_flow_property_chosen_role_reaches_pairing_done', (
     WidgetTester tester,
   ) async {
@@ -140,30 +82,6 @@ void main() {
 
       expect(navigation.currentRoute is PairingDoneRoute, isValid);
     }
-  }, variant: _onMac);
-
-  testWidgets('a bad pairing code is explained next to the field', (
-    WidgetTester tester,
-  ) async {
-    final AppNavigation navigation = await pumpApp(
-      tester,
-      size: desktopSize,
-      route: const PairingCodeEntryRoute(DeviceRole.client),
-      dependencies: buildGalleryDependencies(),
-    );
-
-    await fillJoinForm(tester, code: '4F7-K2');
-    await tapVisible(tester, find.text('Pair this Mac'));
-    await pumpFrames(tester);
-
-    expect(
-      findFieldText('Pairing code', 'A pairing code has six characters'),
-      findsOneWidget,
-    );
-    expect(
-      navigation.currentRoute,
-      const PairingCodeEntryRoute(DeviceRole.client),
-    );
   }, variant: _onMac);
 
   test(

@@ -7,7 +7,6 @@ import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/repository/runner_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
-import 'package:agent_orchestration/data/rules/naming.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
@@ -16,7 +15,6 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_dialog.dart';
-import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
@@ -25,7 +23,6 @@ import 'package:agent_orchestration/widgets/status_label.dart';
 
 const SectionRoute _projectsRoute = SectionRoute(AppSection.projects);
 const String _openWorkspaceLabel = 'Open';
-const String _createWorkspaceLabel = 'Create workspace';
 
 class WorkspaceSwitcherDialog extends StatefulWidget {
   const WorkspaceSwitcherDialog({
@@ -49,23 +46,8 @@ class WorkspaceSwitcherDialog extends StatefulWidget {
 }
 
 class _WorkspaceSwitcherDialogState extends State<WorkspaceSwitcherDialog> {
-  final TextEditingController _nameController = TextEditingController();
-  bool _isCreating = false;
-  bool _isSubmitting = false;
-  String? _nameProblem;
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
-    if (_isCreating) {
-      return _buildCreateForm();
-    }
-
     return AppDialog(
       title: 'Switch workspace',
       content: <Widget>[
@@ -89,42 +71,6 @@ class _WorkspaceSwitcherDialogState extends State<WorkspaceSwitcherDialog> {
           onPressed: () => widget.navigation.openSection(
             const SectionRoute(AppSection.devices),
           ),
-        ),
-        AppButton.secondary(
-          label: _createWorkspaceLabel,
-          icon: AppIconKind.plus,
-          onPressed: () => setState(() => _isCreating = true),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildCreateForm() {
-    return AppDialog(
-      title: 'Create workspace',
-      content: <Widget>[
-        FormFieldBlock(
-          label: 'Name',
-          hint: 'It uses the same app server as this workspace.',
-          children: <Widget>[
-            TextField(
-              controller: _nameController,
-              autofocus: true,
-              decoration: InputDecoration(errorText: _nameProblem),
-              onChanged: (String _) => setState(() => _nameProblem = null),
-            ),
-          ],
-        ),
-      ],
-      actions: <Widget>[
-        AppButton.secondary(
-          label: 'Back',
-          onPressed: () => setState(() => _isCreating = false),
-        ),
-        AppButton.primary(
-          label: _createWorkspaceLabel,
-          icon: AppIconKind.plus,
-          onPressed: () => unawaited(_createWorkspace()),
         ),
       ],
     );
@@ -175,38 +121,5 @@ class _WorkspaceSwitcherDialogState extends State<WorkspaceSwitcherDialog> {
     if (outcome == ActionOutcome.done) {
       widget.navigation.openSection(_projectsRoute);
     }
-  }
-
-  Future<void> _createWorkspace() async {
-    if (_isSubmitting) {
-      return;
-    }
-    final String name = _nameController.text.trim();
-    final String? problem = describeNameProblem(name);
-    if (problem != null) {
-      setState(() => _nameProblem = problem);
-      return;
-    }
-
-    _isSubmitting = true;
-    final ActionOutcome outcome = await runShowingRefusal(
-      context: context,
-      title: _createWorkspaceLabel,
-      actionLabel: _createWorkspaceLabel,
-      action: () => _createThenSwitch(name),
-    );
-
-    if (outcome == ActionOutcome.refused) {
-      _isSubmitting = false;
-      return;
-    }
-    widget.navigation.openSection(_projectsRoute);
-  }
-
-  Future<void> _createThenSwitch(String name) async {
-    final Workspace created = await widget.workspaceRepository.createWorkspace(
-      name: name,
-    );
-    await widget.workspaceRepository.switchWorkspace(created.id);
   }
 }

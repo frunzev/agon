@@ -28,22 +28,6 @@ pub(crate) struct KnownTool {
     pub(crate) input_field: &'static str,
 }
 
-pub(crate) const fn define_known_tool(
-    tool_name: &'static str,
-    input_field: &'static str,
-    verb: &'static str,
-    detail_kind: DetailKind,
-) -> KnownTool {
-    KnownTool {
-        action: ToolAction {
-            tool_name,
-            verb,
-            detail_kind,
-        },
-        input_field,
-    }
-}
-
 pub(crate) fn describe_tool_use(
     known_tools: &[KnownTool],
     tool_name: &str,

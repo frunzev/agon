@@ -1,11 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes/workflow_signed_content.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/changed_workflows.dart';
 import '../../support/random_inputs.dart';
 import 'support/workflow_inputs.dart';
 import 'support/workflow_signing_inputs.dart';

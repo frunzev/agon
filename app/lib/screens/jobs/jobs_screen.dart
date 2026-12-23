@@ -8,19 +8,15 @@ import 'package:agent_orchestration/data/repository/job_repository.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/data/rules/schedule_rules.dart';
-import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/doer_text.dart';
 import 'package:agent_orchestration/presentation/project_names.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
-import 'package:agent_orchestration/screens/shared/deletion_prompts.dart';
-import 'package:agent_orchestration/screens/shared/item_actions.dart';
+import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
 import 'package:agent_orchestration/screens/shared/status_labels.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
-import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
@@ -75,7 +71,7 @@ class JobsScreen extends StatelessWidget {
             message:
                 'A job is a task that repeats on a schedule, like nightly '
                 'tests or a weekly dependency update.',
-            action: _buildNewJobButton(),
+            action: AskAgonButton(navigation: navigation),
           ),
         ],
       );
@@ -83,37 +79,22 @@ class JobsScreen extends StatelessWidget {
 
     return AppPage(
       children: <Widget>[
-        PageHeader(
+        const PageHeader(
           title: 'Jobs',
-          summary: const <TextSegment>[
+          summary: <TextSegment>[
             TextSegment('Tasks that repeat on a schedule.'),
           ],
-          actions: <Widget>[_buildNewJobButton()],
         ),
         ResponsiveList(
           columns: buildStandardColumns(_columnLabels),
-          rows: <ListRowData>[
-            for (final Task job in jobs) _buildRow(context, job),
-          ],
+          rows: <ListRowData>[for (final Task job in jobs) _buildRow(job)],
         ),
       ],
     );
   }
 
-  Widget _buildNewJobButton() {
-    return AppButton.primary(
-      label: 'New job',
-      icon: AppIconKind.plus,
-      onPressed: () => navigation.openRoute(const NewJobRoute()),
-    );
-  }
-
-  ListRowData _buildRow(BuildContext context, Task job) {
-    final Schedule? schedule = job.schedule;
-    if (schedule == null) {
-      throw StateError('Job ${job.title} has no schedule');
-    }
-
+  ListRowData _buildRow(Task job) {
+    final Schedule schedule = job.schedule!;
     final DateTime now = clock.now().toLocal();
     final String projectName = describeProjectName(
       projectRepository: projectRepository,
@@ -123,7 +104,6 @@ class JobsScreen extends StatelessWidget {
       job.doer,
       workflowRepository.listWorkflows(),
     );
-    final EditJobRoute jobPage = EditJobRoute(job.id);
 
     return ListRowData(
       key: ValueKey<TaskId>(job.id),
@@ -136,19 +116,7 @@ class JobsScreen extends StatelessWidget {
         Text(describeUpcomingTime(findNextRunAfter(schedule, now), now)),
       ],
       end: buildJobLastRunLabel(job.status),
-      onTap: () => navigation.openRoute(jobPage),
-      menuActions: <ItemAction>[
-        buildRouteAction(
-          label: editItemLabel,
-          navigation: navigation,
-          route: jobPage,
-        ),
-        buildDeletionAction(
-          context: context,
-          prompt: describeJobDeletion(job),
-          deleteRecord: () => jobRepository.deleteJob(job.id),
-        ),
-      ],
+      onTap: () => navigation.openRoute(JobDetailRoute(job.id)),
     );
   }
 }

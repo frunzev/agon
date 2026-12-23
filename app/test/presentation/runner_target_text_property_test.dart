@@ -1,27 +1,19 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/runner_target_text.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../bridge/support/hostile_texts.dart';
+import '../support/joined_text_segments.dart';
 import '../support/random_inputs.dart';
 
 const String _anyRunner = 'Any runner';
 const String _labelsLead = 'Any runner with ';
-
-String _joinTexts(List<TextSegment> segments) {
-  final StringBuffer buffer = StringBuffer();
-  for (final TextSegment segment in segments) {
-    buffer.write(segment.text);
-  }
-  return buffer.toString();
-}
 
 List<String> _randomLabels(Random random) {
   final int count = random.nextInt(4);
@@ -55,7 +47,7 @@ void main() {
       expect(segments.length, 1);
       expect(segments.single.text, device.name);
       expect(segments.single.face, TextFace.monospace);
-      expect(_joinTexts(segments), isNot(contains(device.id.value)));
+      expect(joinSegmentTexts(segments), isNot(contains(device.id.value)));
     }
   });
 
@@ -89,8 +81,8 @@ void main() {
         deviceNames,
       );
 
-      expect(_joinTexts(segments), isNot(endsWith('with ')));
-      expect(_joinTexts(segments).trim(), isNotEmpty);
+      expect(joinSegmentTexts(segments), isNot(endsWith('with ')));
+      expect(joinSegmentTexts(segments).trim(), isNotEmpty);
       for (final TextSegment segment in segments) {
         expect(segment.text, isNotEmpty);
       }
@@ -103,9 +95,11 @@ void main() {
       deviceNames,
     );
 
-    expect(_joinTexts(segments), _anyRunner);
+    expect(joinSegmentTexts(segments), _anyRunner);
     expect(
-      _joinTexts(describeRunnerTarget(const AnyFreeRunner(), deviceNames)),
+      joinSegmentTexts(
+        describeRunnerTarget(const AnyFreeRunner(), deviceNames),
+      ),
       _anyRunner,
     );
   });

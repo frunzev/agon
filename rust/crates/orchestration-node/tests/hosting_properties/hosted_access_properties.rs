@@ -1,17 +1,17 @@
 use std::thread;
 use std::time::Duration;
 
-use orchestration_core::server_group::ServerGroup;
-use orchestration_node::device_files::DeviceFiles;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::hosting_properties::backup_group::{
     shared_backup_group, take_over_and_return,
 };
+use crate::hosting_properties::group_reading::load_saved_group;
 use crate::hosting_properties::hosting_desk::{
-    heavy_cases, host_a_server, keep_data_in_target, loopback_address,
-    read_own_group, shared_hosting, wait_until_listed_address_is_current,
+    check_after_each_restart, heavy_cases, host_a_server, keep_data_in_target,
+    loopback_address, read_own_group, shared_hosting,
+    wait_until_listed_address_is_current,
 };
 use crate::support::hosting_steps::{
     HostingDevice, create_hosted_account, hosted_server_files, read_status,
@@ -22,15 +22,6 @@ const ACCOUNT_EXISTS: &str = "this device already has an account";
 const AFTER_FORGETTING: Duration = Duration::from_secs(7);
 const JOINING_NAME: &str = "spare-laptop";
 const JOINING_WORKSPACE: &str = "spare";
-
-fn load_saved_group(
-    device: &TestDevice,
-) -> Result<ServerGroup, TestCaseError> {
-    let files =
-        DeviceFiles::open(device.data_directory.path()).map_err(fail)?;
-    let saved = files.load_server_group().map_err(fail)?;
-    saved.ok_or_else(|| fail("the device saved no server group"))
-}
 
 fn read_reachable(device: &TestDevice) -> Result<Value, TestCaseError> {
     let status = read_status(device).map_err(fail)?;
@@ -55,12 +46,12 @@ proptest! {
     fn test_hosted_app_server_own_route_property_restarts_stay_connected(
         restart_count in 1_usize..3,
     ) {
-        let HostingDevice { mut device, .. } = host_a_server().map_err(fail)?;
+        let hosting = host_a_server().map_err(fail)?;
 
-        for _ in 0..restart_count {
-            device = device.stop_and_start_again().map_err(fail)?;
-            prop_assert_eq!(read_reachable(&device)?, Value::Bool(true));
-        }
+        check_after_each_restart(hosting, restart_count, |device, _port| {
+            prop_assert_eq!(read_reachable(device)?, Value::Bool(true));
+            Ok(())
+        })?;
     }
 
     #[test]
@@ -146,15 +137,14 @@ proptest! {
     fn test_hosted_app_server_is_keeping_property_a_restart_saves_the_group(
         restart_count in 1_usize..3,
     ) {
-        let HostingDevice { mut device, port, .. } =
-            host_a_server().map_err(fail)?;
+        let hosting = host_a_server().map_err(fail)?;
 
-        for _ in 0..restart_count {
-            device = device.stop_and_start_again().map_err(fail)?;
-            let saved = load_saved_group(&device)?;
-            let view = read_own_group(&device, port).map_err(fail)?;
+        check_after_each_restart(hosting, restart_count, |device, port| {
+            let saved = load_saved_group(device)?;
+            let view = read_own_group(device, port).map_err(fail)?;
             prop_assert_eq!(&saved.term, &view.group.term);
-        }
+            Ok(())
+        })?;
     }
 
     #[test]

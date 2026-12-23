@@ -1,5 +1,6 @@
 const QUOTED_TEXT_PLACEHOLDER: &str = "{string}";
 const WHOLE_NUMBER_PLACEHOLDER: &str = "{int}";
+const WORD_PLACEHOLDER: &str = "{word}";
 const QUOTE: char = '"';
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -38,6 +39,16 @@ pub fn match_step_pattern(
             continue;
         }
 
+        if let Some(after_placeholder) =
+            remaining_pattern.strip_prefix(WORD_PLACEHOLDER)
+        {
+            let (word, after_text) = take_word(remaining_text)?;
+            captures.texts.push(word.to_owned());
+            remaining_pattern = after_placeholder;
+            remaining_text = after_text;
+            continue;
+        }
+
         let mut pattern_characters = remaining_pattern.chars();
         let Some(pattern_character) = pattern_characters.next() else {
             break;
@@ -51,6 +62,14 @@ pub fn match_step_pattern(
 
 fn take_quoted_text(text: &str) -> Option<(&str, &str)> {
     text.strip_prefix(QUOTE)?.split_once(QUOTE)
+}
+
+fn take_word(text: &str) -> Option<(&str, &str)> {
+    let word_end = text.find(char::is_whitespace).unwrap_or(text.len());
+    if word_end == 0 {
+        return None;
+    }
+    Some(text.split_at(word_end))
 }
 
 fn take_whole_number(text: &str) -> Option<(u64, &str)> {

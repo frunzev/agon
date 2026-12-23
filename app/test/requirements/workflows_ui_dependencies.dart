@@ -1,8 +1,6 @@
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workflow_agents.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
@@ -16,7 +14,6 @@ import 'runners_ui_world.dart';
 
 const String _workflowIdPrefix = 'scenario-workflow-';
 const TaskId _workflowTaskId = TaskId('scenario-workflow-task');
-const int _draftTemplatePosition = 2;
 
 typedef PlacedAgent = ({String agentName, String runnerName});
 typedef ScenarioAgent = ({String agentName, RunnerTarget runsOn});
@@ -60,9 +57,6 @@ FakeWorkflowRepository _buildWorkflowRepository({
     changes: const <WorkflowChange>[],
     clock: base.clock,
     currentDeviceId: base.deviceRepository.currentDevice().id,
-    draftTemplate: galleryWorkflows[_draftTemplatePosition],
-    drafterDeviceId: GalleryDeviceIds.officeServer,
-    draftStepDelay: Duration.zero,
     workspaceRepository: base.workspaceRepository,
   );
 }

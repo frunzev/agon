@@ -6,8 +6,8 @@ use proptest::prelude::*;
 
 use crate::hosting_properties::backup_group::{
     READY_TAKEOVER_SECONDS, STEADY_TAKEOVER_SECONDS, TAKEOVER_LIMIT,
-    shared_backup_group, start_and_take_over, start_backup_group,
-    take_over_and_return,
+    read_groups_after_a_return, shared_backup_group, start_and_take_over,
+    start_backup_group, take_over_and_return,
 };
 use crate::hosting_properties::hosting_desk::{
     heavy_cases, host_a_server, read_own_group, shared_hosting,
@@ -27,6 +27,27 @@ const TAKEN_OVER_PROJECT: &str = "written-by-the-new-active";
 const RESUMED_PROJECT: &str = "written-after-resuming";
 const SETTLE_PAUSE: Duration = Duration::from_secs(4);
 const IDLE_PERIOD: Duration = Duration::from_secs(12);
+
+#[derive(Debug)]
+struct ResumedActive {
+    active: TestDevice,
+    backup: TestDevice,
+    backup_port: u16,
+    workspace_id: String,
+}
+
+fn resume_beside_a_backup() -> Result<ResumedActive, String> {
+    let group = start_backup_group(STEADY_TAKEOVER_SECONDS)?;
+    let port = group.hosting.port;
+    let active = group.hosting.device.stop_and_start_again()?;
+    wait_until_server_standing(&active, port, ServerStanding::Active)?;
+    Ok(ResumedActive {
+        active,
+        backup: group.backup,
+        backup_port: group.backup_port,
+        workspace_id: group.workspace_id,
+    })
+}
 
 fn count_audit_entries(
     device: &TestDevice,
@@ -55,14 +76,8 @@ proptest! {
     fn test_decide_and_act_property_one_active_after_a_return(
         _round in 0_u8..1,
     ) {
-        let returned = take_over_and_return().map_err(fail)?;
-
-        let returned_view =
-            read_own_group(&returned.returned, returned.returned_port)
-                .map_err(fail)?;
-        let active_view =
-            read_own_group(&returned.active, returned.active_port)
-                .map_err(fail)?;
+        let (returned_view, active_view) =
+            read_groups_after_a_return().map_err(fail)?;
 
         let standings = [returned_view.standing, active_view.standing];
         let active_count = standings
@@ -76,18 +91,11 @@ proptest! {
     fn test_decide_and_act_property_a_restarted_active_resumes(
         _round in 0_u8..1,
     ) {
-        let group =
-            start_backup_group(STEADY_TAKEOVER_SECONDS).map_err(fail)?;
-        let port = group.hosting.port;
+        let resumed = resume_beside_a_backup().map_err(fail)?;
 
-        let active =
-            group.hosting.device.stop_and_start_again().map_err(fail)?;
-        let resumed =
-            wait_until_server_standing(&active, port, ServerStanding::Active);
-        let backup_view = read_own_group(&group.backup, group.backup_port)
+        let backup_view = read_own_group(&resumed.backup, resumed.backup_port)
             .map_err(fail)?;
 
-        prop_assert!(resumed.is_ok(), "{resumed:?}");
         prop_assert_eq!(backup_view.standing, ServerStanding::Backup);
     }
 
@@ -143,16 +151,13 @@ proptest! {
     fn test_apply_action_property_a_resumed_active_accepts_writes(
         _round in 0_u8..1,
     ) {
-        let group =
-            start_backup_group(STEADY_TAKEOVER_SECONDS).map_err(fail)?;
-        let port = group.hosting.port;
+        let resumed = resume_beside_a_backup().map_err(fail)?;
 
-        let active =
-            group.hosting.device.stop_and_start_again().map_err(fail)?;
-        wait_until_server_standing(&active, port, ServerStanding::Active)
-            .map_err(fail)?;
-        let created =
-            create_project(&active, &group.workspace_id, RESUMED_PROJECT);
+        let created = create_project(
+            &resumed.active,
+            &resumed.workspace_id,
+            RESUMED_PROJECT,
+        );
 
         prop_assert!(created.is_ok(), "{created:?}");
     }

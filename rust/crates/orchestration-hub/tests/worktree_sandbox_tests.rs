@@ -1,10 +1,10 @@
 mod git_support;
+mod parallel_creation;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Barrier};
-use std::thread;
+use std::sync::Arc;
 
 use git_support::{
     TestResult, create_origin, numbered_task_id, plan_for,
@@ -16,8 +16,9 @@ use orchestration_hub::command_specification::CommandSpecification;
 use orchestration_hub::sandbox::{
     ContainerEngine, ContainerSettings, wrap_in_sandbox,
 };
-use orchestration_hub::worktree_plan::{WorktreeLifetime, WorktreePlan};
-use orchestration_hub::worktrees::{PreparedWorkspace, create_worktrees};
+use orchestration_hub::worktree_plan::WorktreeLifetime;
+use orchestration_hub::worktrees::create_worktrees;
+use parallel_creation::create_together;
 use proptest::prelude::*;
 
 const PARALLEL_TASKS: u128 = 6;
@@ -111,15 +112,6 @@ fn sandbox_new_task(
     })
 }
 
-fn create_after_barrier(
-    plan: &WorktreePlan,
-    clone_locks: &CloneLocks,
-    start_together: &Barrier,
-) -> Result<PreparedWorkspace, String> {
-    start_together.wait();
-    create_worktrees(plan, clone_locks).map_err(|problem| problem.to_string())
-}
-
 #[test]
 fn creates_worktrees_for_parallel_tasks_of_one_repository() -> TestResult<()> {
     let folders = prepare_runner_folders()?;
@@ -132,20 +124,7 @@ fn creates_worktrees_for_parallel_tasks_of_one_repository() -> TestResult<()> {
         plans.push(plan_for(&folders, task_id, "Task", lifetime, &origins)?);
     }
 
-    let clone_locks = Arc::new(CloneLocks::default());
-    let start_together = Arc::new(Barrier::new(plans.len()));
-    let mut workers = Vec::new();
-    for plan in plans.clone() {
-        let clone_locks = Arc::clone(&clone_locks);
-        let start_together = Arc::clone(&start_together);
-        workers.push(thread::spawn(move || {
-            create_after_barrier(&plan, &clone_locks, &start_together)
-        }));
-    }
-    let mut outcomes = Vec::new();
-    for worker in workers {
-        outcomes.push(worker.join().map_err(|_| "a worker panicked")?);
-    }
+    let outcomes = create_together(&plans, &Arc::default());
 
     let mut branches = BTreeSet::new();
     for (plan, outcome) in plans.iter().zip(&outcomes) {

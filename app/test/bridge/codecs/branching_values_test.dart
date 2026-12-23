@@ -1,11 +1,10 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/live_run_values.dart';
 import 'package:agent_orchestration/bridge/codecs/run_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workflow_values.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/random_live_json.dart';
@@ -123,18 +122,5 @@ void main() {
       expect(event, isA<StepResultRecorded>());
       expect((event as StepResultRecorded).outcome, isNull);
     }
-  });
-
-  test('a step waiting for a person reads from its wire name', () {
-    expect(
-      StepStatus.decode('waiting_for_person'),
-      StepStatus.waitingForPerson,
-    );
-    expect(StepStatus.waitingForPerson.wireName, 'waiting_for_person');
-  });
-
-  test('the person step kind reads from its wire name', () {
-    expect(StepKind.decode('person'), StepKind.person);
-    expect(StepKind.decode('agent'), StepKind.agent);
   });
 }

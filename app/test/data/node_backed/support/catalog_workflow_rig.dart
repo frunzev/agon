@@ -49,7 +49,6 @@ CatalogWorkflowRig openCatalogWorkflowRig(Random random) {
   final NodeBackedWorkflowRepository repository = NodeBackedWorkflowRepository(
     channel: NodeCommandChannel(transport: workflowTransport),
     workspaceRepository: workspaces,
-    draftPollInterval: Duration.zero,
   );
   return (
     simulated: simulated,

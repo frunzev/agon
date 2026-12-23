@@ -13,7 +13,9 @@ use orchestration_runner::user_message_watch::NewUserMessages;
 use proptest::prelude::*;
 use serde_json::json;
 use tokio::runtime::Runtime;
-use tokio::sync::mpsc::unbounded_channel;
+use tokio::sync::mpsc::{
+    UnboundedReceiver, UnboundedSender, unbounded_channel,
+};
 use tokio::task::yield_now;
 use uuid::Uuid;
 
@@ -21,6 +23,7 @@ use crate::fake_server::FakeServer;
 use crate::support::TestResult;
 
 pub type RelayedRun = (RelayEnding, Vec<RunEvent>);
+type LineChannel = (UnboundedSender<String>, UnboundedReceiver<String>);
 
 pub const MESSAGE_DELIVERED_NOTE: &str = "Message delivered to the agent";
 pub const SAID_PREFIX: &str = "Said: ";
@@ -82,16 +85,21 @@ async fn arrive_after_polls(poll_count: usize) -> NewUserMessages {
     }
 }
 
+fn open_filled_channel(lines: &[String]) -> TestResult<LineChannel> {
+    let (sender, receiver) = unbounded_channel();
+    for line in lines {
+        sender.send(line.clone())?;
+    }
+    Ok((sender, receiver))
+}
+
 pub fn relay_until_output_ends(
     agent: AgentKind,
     lines: &[String],
 ) -> TestResult<RelayedRun> {
     let runtime = Runtime::new()?;
     let server = FakeServer::with_queue(Vec::new());
-    let (sender, mut receiver) = unbounded_channel();
-    for line in lines {
-        sender.send(line.clone())?;
-    }
+    let (sender, mut receiver) = open_filled_channel(lines)?;
     drop(sender);
 
     let ending = runtime.block_on(relay_agent_output(
@@ -112,10 +120,7 @@ pub fn relay_until_stopped_for_messages(
 ) -> TestResult<RelayedRun> {
     let runtime = Runtime::new()?;
     let server = FakeServer::with_queue(Vec::new());
-    let (sender, mut receiver) = unbounded_channel();
-    for line in lines {
-        sender.send(line.clone())?;
-    }
+    let (sender, mut receiver) = open_filled_channel(lines)?;
 
     let ending = runtime.block_on(relay_agent_output(
         &server,

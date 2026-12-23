@@ -154,14 +154,6 @@ Map<String, Object?> randomTaskSummaryJson(Random random) {
   };
 }
 
-Map<String, Object?> randomWorkflowAgentTaskJson(Random random) {
-  return <String, Object?>{
-    'workflow_id': randomUuidText(random),
-    'task_id': randomUuidText(random),
-    'drafter': pickOne(random, nodeAgentKinds),
-  };
-}
-
 String _randomAgentKindName(Random random) {
   return pickOne(random, nodeAgentKinds);
 }

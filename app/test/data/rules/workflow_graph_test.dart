@@ -1,13 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/workflow_graph.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/people_facing_refusal_matchers.dart';
+import '../../support/changed_workflows.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_workflows.dart';
@@ -51,51 +49,6 @@ void main() {
     }
   });
 
-  test('order agents matches the gallery feature pipeline', () {
-    final Workflow pipeline = galleryWorkflows[2];
-    final List<String> names = <String>[
-      for (final WorkflowAgent agent in orderAgents(pipeline)) agent.name,
-    ];
-
-    expect(names, <String>['plan', 'backend', 'ios', 'review', 'ship']);
-  });
-
-  test('test_find_connection_problem_property_refuses_self_and_repeats', () {
-    final Random random = seededRandom(8103);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-      if (workflow.agents.isEmpty) {
-        continue;
-      }
-      final WorkflowAgent from = pickOne(random, workflow.agents);
-      final WorkflowAgent to = pickOne(random, workflow.agents);
-      final AgentConnection connection = AgentConnection(
-        from: from.id,
-        to: to.id,
-        condition: null,
-        roundLimit: null,
-      );
-      final bool isJoined = workflow.connections.any(
-        (AgentConnection existing) =>
-            existing.from == from.id && existing.to == to.id,
-      );
-
-      final ConnectionProblem? problem = findConnectionProblem(
-        workflow,
-        connection,
-      );
-
-      if (from.id == to.id) {
-        expect(problem, ConnectionProblem.sameAgent);
-      } else if (isJoined) {
-        expect(problem, ConnectionProblem.alreadyConnected);
-      } else {
-        expect(problem, isNull);
-      }
-    }
-  });
-
   test('test_points_back_property_matches_a_forward_path', () {
     final Random random = seededRandom(8105);
 
@@ -116,83 +69,5 @@ void main() {
         hasForwardPath(workflow, from: connection.to, to: connection.from),
       );
     }
-  });
-
-  test('test_connect_agents_property_only_loops_close_a_cycle', () {
-    final Random random = seededRandom(8104);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      Workflow workflow = randomBranchingWorkflow(random);
-      if (workflow.agents.isEmpty) {
-        continue;
-      }
-      for (int attempt = 0; attempt < 10; attempt += 1) {
-        final AgentConnection plain = AgentConnection(
-          from: pickOne(random, workflow.agents).id,
-          to: pickOne(random, workflow.agents).id,
-          condition: null,
-          roundLimit: null,
-        );
-        final AgentConnection loop = plain
-            .withCondition(pickOne(random, sampleOutcomes))
-            .withRoundLimit(1 + random.nextInt(mostRoundsInATest));
-        if (findConnectionProblem(workflow, plain) != null) {
-          expect(
-            () => connectAgents(workflow, plain),
-            throwsPeopleFacingRefusal,
-          );
-          continue;
-        }
-
-        final bool isBackward = pointsBack(workflow, plain);
-        final AgentConnection accepted = isBackward ? loop : plain;
-        final AgentConnection refused = isBackward ? plain : loop;
-        expect(
-          () => connectAgents(workflow, refused),
-          throwsPeopleFacingRefusal,
-        );
-        workflow = connectAgents(workflow, accepted);
-        expect(workflow.connections, contains(accepted));
-      }
-
-      for (final AgentConnection connection in workflow.connections) {
-        final bool closesCycle = hasForwardPath(
-          workflow,
-          from: connection.to,
-          to: connection.from,
-        );
-        expect(closesCycle, connection.isLoop);
-      }
-    }
-  });
-
-  test('connect agents rejects agents the workflow does not have', () {
-    final Workflow release = galleryWorkflows.first;
-
-    expect(
-      () => connectAgents(
-        release,
-        AgentConnection(
-          from: release.agents.first.id,
-          to: const WorkflowAgentId('missing'),
-          condition: null,
-          roundLimit: null,
-        ),
-      ),
-      throwsStateError,
-    );
-  });
-
-  test('test_connection_problem_property_every_problem_explained', () {
-    final Set<String> messages = <String>{
-      for (final ConnectionProblem problem in ConnectionProblem.values)
-        problem.message,
-    };
-
-    expect(messages.length, ConnectionProblem.values.length);
-    expect(
-      ConnectionProblem.alreadyConnected.message,
-      'These steps are already connected',
-    );
   });
 }

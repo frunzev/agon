@@ -1,16 +1,15 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/node_backed_harness.dart';
-import 'support/task_listing_descriptions.dart';
 import 'support/picked_task_rigs.dart';
+import 'support/task_listing_descriptions.dart';
 import 'support/task_repository_rig.dart';
 
 const int _rigIterations = 20;

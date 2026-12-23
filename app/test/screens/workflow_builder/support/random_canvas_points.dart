@@ -1,12 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
-
-import '../../../support/random_inputs.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 const double ordinaryCanvasReach = 2000;
 const double hugeCanvasReach = 1000000000;
@@ -58,8 +54,4 @@ double measureViewMagnitude(CanvasView view, Offset point) {
   final double offsetSize = view.offset.dx.abs() + view.offset.dy.abs();
   final double pointSize = point.dx.abs() + point.dy.abs();
   return (offsetSize + pointSize) / view.scale;
-}
-
-WorkflowAgentId randomHitAgentId(Random random) {
-  return WorkflowAgentId(randomText(random));
 }

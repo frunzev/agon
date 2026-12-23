@@ -1,4 +1,3 @@
-use std::fs;
 use std::net::{Ipv4Addr, TcpListener};
 
 use serde_json::Value;
@@ -7,12 +6,12 @@ use crate::server_hosting_backup_properties::backup_fixtures::{
     BackupGroup, list_server_device_ids, pair_backup_device,
 };
 use crate::server_hosting_backup_properties::folder_locks::{
-    OPEN_FOLDER_MODE, READ_ONLY_FOLDER_MODE, lock_server_folder,
-    set_folder_mode,
+    OPEN_FOLDER_MODE, lock_server_folder, set_folder_mode,
+    start_backup_in_locked_data_folder,
 };
 use crate::server_hosting_backup_properties::hosted_files::{
-    hosted_server_directory, hosted_server_record, is_named_refusal,
-    is_port_free, list_left_server_files,
+    hosted_server_record, is_named_refusal, is_port_free,
+    list_left_server_files,
 };
 use crate::support::hosting_steps::read_status;
 use crate::support::server_backups::{
@@ -63,22 +62,18 @@ fn test_start_server_backup_property_a_taken_port_joins_nothing() {
 #[test]
 fn test_start_server_backup_property_an_unsaved_record_leaves_the_group() {
     let group = pair_group();
-    let data_directory = group.backup.data_directory.path();
-    let made = fs::create_dir_all(hosted_server_directory(&group.backup));
-    assert!(made.is_ok(), "{made:?}");
-    let locked = set_folder_mode(data_directory, READ_ONLY_FOLDER_MODE);
-    assert_eq!(locked, Ok(()));
-
-    let refused = start_server_backup(&group.backup);
-    let unlocked = set_folder_mode(data_directory, OPEN_FOLDER_MODE);
+    let locked_start = start_backup_in_locked_data_folder(&group.backup);
+    let Ok(locked_start) = locked_start else {
+        panic!("the data folder is locked: {locked_start:?}");
+    };
     let listed_after_refusal = count_listed_servers(&group);
     let port_was_freed = is_port_free(group.backup_port);
     let record_was_left = hosted_server_record(&group.backup).exists();
     let retried = start_server_backup(&group.backup);
 
-    let problem = refused.err().unwrap_or_default();
+    let problem = locked_start.refused.err().unwrap_or_default();
     assert!(problem.starts_with(STORAGE_PROBLEM_PREFIX), "{problem}");
-    assert_eq!(unlocked, Ok(()));
+    assert_eq!(locked_start.unlocked, Ok(()));
     assert_eq!(listed_after_refusal, Ok(1));
     assert!(port_was_freed);
     assert!(!record_was_left);

@@ -2,6 +2,8 @@ mod keeper_loop;
 mod keeper_signals;
 mod member_links;
 
+use std::sync::Arc;
+
 use chrono::Utc;
 use orchestration_core::server_group::ServerMember;
 use orchestration_p2p::service_endpoint::ServiceEndpoint;
@@ -25,28 +27,34 @@ pub(crate) fn keep_server_group(node: &Node) -> Result<(), NodeError> {
     let Some(identity) = node.find_identity()? else {
         return Ok(());
     };
-    let mut hosted_slot = node.lock_hosted_app_server();
-    let Some(hosted) = hosted_slot.as_mut() else {
-        return Ok(());
-    };
-    if !hosted.is_keeping() {
-        found_group_if_missing(hosted, &identity)?;
-        let hosted_view = hosted
-            .server()
-            .describe_group()
-            .map_err(|problem| describe_server_problem(&problem))?;
-        node.device_files().save_server_group(&hosted_view.group)?;
-        let context = KeeperContext {
-            server: hosted.server(),
-            endpoint: hosted.endpoint(),
-            identity,
-            dialer: node.shared_server_dialer(),
-            takeover_after: node.takeover_after(),
-        };
-        hosted.start_keeping(keep_group(context));
-    }
-    drop(hosted_slot);
+    keep_hosted_group(node, identity)?;
     node.reconnect_app_server()
+}
+
+fn keep_hosted_group(
+    node: &Node,
+    identity: Arc<DeviceIdentity>,
+) -> Result<(), NodeError> {
+    let mut hosted_server = node.lock_hosted_app_server();
+    let hosted = hosted_server.as_mut().ok_or(NodeError::NotKeepingServer)?;
+    found_group_if_missing(hosted, &identity)?;
+    let hosted_view = hosted
+        .server()
+        .describe_group()
+        .map_err(|problem| describe_server_problem(&problem))?;
+    node.device_files().save_server_group(&hosted_view.group)?;
+    if hosted.is_keeping() {
+        return Ok(());
+    }
+    let context = KeeperContext {
+        server: hosted.server(),
+        endpoint: hosted.endpoint(),
+        identity,
+        dialer: node.shared_server_dialer(),
+        takeover_after: node.takeover_after(),
+    };
+    hosted.start_keeping(keep_group(context));
+    Ok(())
 }
 
 pub(super) fn sign_own_member(

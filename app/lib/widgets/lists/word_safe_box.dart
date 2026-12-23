@@ -15,12 +15,7 @@ class WordSafeBox extends SingleChildRenderObjectWidget {
 class RenderWordSafeBox extends RenderProxyBox {
   @override
   void performLayout() {
-    final RenderBox? content = child;
-    if (content == null) {
-      size = constraints.smallest;
-      return;
-    }
-
+    final RenderBox content = child!;
     final double longestWord = content.getMinIntrinsicWidth(double.infinity);
     final double contentWidth = max(constraints.maxWidth, longestWord);
     content.layout(

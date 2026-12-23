@@ -1,11 +1,10 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
@@ -32,18 +31,14 @@ String _randomEdgeLabel(Random random) {
   return pickOne(random, labels);
 }
 
-Widget _placeLabel(String label, EdgeLook look, double textScale) {
+Widget _placeLabel(String label, double textScale) {
   return MediaQuery.withClampedTextScaling(
     minScaleFactor: textScale,
     maxScaleFactor: textScale,
     child: Stack(
       clipBehavior: Clip.none,
       children: <Widget>[
-        Positioned(
-          left: 0,
-          top: 0,
-          child: EdgeLabelBox(label: label, look: look),
-        ),
+        Positioned(left: 0, top: 0, child: EdgeLabelBox(label: label)),
       ],
     ),
   );
@@ -53,7 +48,6 @@ Future<void> _pumpLabel(
   WidgetTester tester,
   Random random, {
   required String label,
-  required EdgeLook look,
 }) async {
   final double textScale = randomWidth(
     random,
@@ -63,7 +57,7 @@ Future<void> _pumpLabel(
   await pumpPageInRandomWindow(
     tester,
     random: random,
-    page: _placeLabel(label, look, textScale),
+    page: _placeLabel(label, textScale),
   );
 }
 
@@ -94,12 +88,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final String label = _randomEdgeLabel(random);
-      await _pumpLabel(
-        tester,
-        random,
-        label: label,
-        look: pickOne(random, EdgeLook.values),
-      );
+      await _pumpLabel(tester, random, label: label);
 
       final Size drawn = tester.getSize(find.byType(EdgeLabelBox));
       final Size measured = measureEdgeLabel(label);
@@ -142,17 +131,11 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final String label = randomHostileText(random);
-      final EdgeLook look = pickOne(random, EdgeLook.values);
       final Key key = ValueKey<int>(random.nextInt(_keyValueCount));
 
-      final EdgeLabelBox box = EdgeLabelBox(
-        label: label,
-        look: look,
-        key: key,
-      );
+      final EdgeLabelBox box = EdgeLabelBox(label: label, key: key);
 
       expect(box.label.codeUnits, label.codeUnits);
-      expect(box.look, look);
       expect(box.key, key);
     }
   });
@@ -166,10 +149,7 @@ void main() {
         _randomEdgeLabel(random),
       ).join();
 
-      final EdgeLabelBox box = EdgeLabelBox(
-        label: label,
-        look: pickOne(random, EdgeLook.values),
-      );
+      final EdgeLabelBox box = EdgeLabelBox(label: label);
 
       expect(box.label.length, label.length);
       expect(box.label, label);
@@ -180,10 +160,7 @@ void main() {
     final Random random = seededRandom(119409);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final EdgeLabelBox box = EdgeLabelBox(
-        label: _randomEdgeLabel(random),
-        look: pickOne(random, EdgeLook.values),
-      );
+      final EdgeLabelBox box = EdgeLabelBox(label: _randomEdgeLabel(random));
 
       expect(box.key, isNull);
     }
@@ -198,12 +175,7 @@ void main() {
       final String label = random.nextBool()
           ? _randomEdgeLabel(random)
           : randomHostileText(random);
-      await _pumpLabel(
-        tester,
-        random,
-        label: label,
-        look: pickOne(random, EdgeLook.values),
-      );
+      await _pumpLabel(tester, random, label: label);
 
       final Text text = _readText(tester);
 
@@ -213,46 +185,13 @@ void main() {
     }
   });
 
-  testWidgets('test_edge_label_box_build_property_selection_uses_action', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(119406);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final EdgeLook look = pickOne(random, EdgeLook.values);
-      await _pumpLabel(
-        tester,
-        random,
-        label: _randomEdgeLabel(random),
-        look: look,
-      );
-      final bool isSelected = look == EdgeLook.selected;
-      final Color expectedBorder = isSelected
-          ? AppColors.action
-          : AppColors.line;
-      final Color expectedInk = isSelected
-          ? AppColors.action
-          : AppColors.inkMuted;
-
-      final Border border = _readDecoration(tester).border! as Border;
-
-      expect(border.top.color, expectedBorder);
-      expect(_readText(tester).style!.color, expectedInk);
-    }
-  });
-
   testWidgets('test_edge_label_box_build_property_is_a_pill_like_design', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(119407);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await _pumpLabel(
-        tester,
-        random,
-        label: _randomEdgeLabel(random),
-        look: pickOne(random, EdgeLook.values),
-      );
+      await _pumpLabel(tester, random, label: _randomEdgeLabel(random));
 
       final BoxDecoration decoration = _readDecoration(tester);
 

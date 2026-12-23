@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -9,10 +7,11 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/screens/tasks/created_task_start.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
+import '../../support/sample_records.dart';
 import '../../support/task_repositories.dart';
-import '../new_items/work_draft_support.dart';
 import '../support/planned_refusal.dart';
 import 'start_refusing_task_repository.dart';
 
@@ -26,9 +25,11 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final StartRefusingTaskRepository repository = _buildRepository();
-      final Task task = await repository.createTask(
-        randomUnscheduledWork(random).toTaskDraft(),
-      );
+      final TaskDraft draft = randomTaskDraft(random);
+      if (draft.doer is WorkflowDoer) {
+        continue;
+      }
+      final Task task = await repository.createTask(draft);
 
       final Run run = await startCreatedTask(
         taskRepository: repository,

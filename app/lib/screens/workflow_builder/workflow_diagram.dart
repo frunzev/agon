@@ -9,14 +9,12 @@ class WorkflowDiagram extends StatelessWidget {
     required this.size,
     required this.nodes,
     required this.edges,
-    required this.drawnEdge,
     super.key,
   });
 
   final Size size;
   final List<DiagramNode> nodes;
   final List<DiagramEdge> edges;
-  final EdgeCurve? drawnEdge;
 
   @override
   Widget build(BuildContext context) {
@@ -26,9 +24,7 @@ class WorkflowDiagram extends StatelessWidget {
         clipBehavior: Clip.none,
         children: <Widget>[
           Positioned.fill(
-            child: CustomPaint(
-              painter: DiagramEdgesPainter(edges: edges, drawnEdge: drawnEdge),
-            ),
+            child: CustomPaint(painter: DiagramEdgesPainter(edges: edges)),
           ),
           for (final DiagramNode node in nodes)
             Positioned(
@@ -39,7 +35,6 @@ class WorkflowDiagram extends StatelessWidget {
                 name: node.name,
                 targetText: node.targetText,
                 stepKind: node.stepKind,
-                look: node.look,
               ),
             ),
           for (final DiagramEdge edge in edges) ..._buildLabel(edge),
@@ -61,9 +56,7 @@ class WorkflowDiagram extends StatelessWidget {
         top: centre.dy,
         child: FractionalTranslation(
           translation: _centeredOnPoint,
-          child: IgnorePointer(
-            child: EdgeLabelBox(label: label, look: edge.look),
-          ),
+          child: IgnorePointer(child: EdgeLabelBox(label: label)),
         ),
       ),
     ];

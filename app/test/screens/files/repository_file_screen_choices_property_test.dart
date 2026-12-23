@@ -1,14 +1,13 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/screens/files/file_pickers.dart';
 import 'package:agent_orchestration/screens/files/file_tree_view.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
@@ -163,10 +162,12 @@ void main() {
       );
       final RepositoryFileRoute openedRoute = opened.page.$2;
       final String path = randomHostileText(random);
-      tester.widget<FileTreeView>(find.byType(FileTreeView)).onOpenFile(path);
+      final RepositoryFileRoute route = openFileFromTree(
+        tester,
+        opened.navigation,
+        path,
+      );
 
-      final RepositoryFileRoute route =
-          opened.navigation.currentRoute as RepositoryFileRoute;
       expect(opened.navigation.routes.length, 3);
       expect(route.path, path);
       expect(route.branch, openedRoute.branch);

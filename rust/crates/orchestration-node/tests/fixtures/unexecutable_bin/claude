@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "the unexecutable fake claude must never run"
+exit 7

@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -12,9 +10,9 @@ import 'package:agent_orchestration/screens/workflows/workflow_quick_start.dart'
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
-import '../../support/gallery_without_projects.dart';
 import '../../support/random_inputs.dart';
 
 List<Workflow> _listStartableWorkflows(AppDependencies dependencies) {
@@ -134,32 +132,7 @@ void main() {
         workflowId: workflow.id,
       );
 
-      final AppButton startButton = tester.widget<AppButton>(
-        find.widgetWithText(AppButton, startNowLabel),
-      );
-
-      expect(startButton.onPressed, isNull);
-    }
-  });
-
-  testWidgets('test_start_now_property_without_projects_adds_one_first', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(7703);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies =
-          buildGalleryDependenciesWithoutProjects();
-      final _StartNowAttempt attempt = await _startNowOnRandomWorkflow(
-        tester,
-        random,
-        dependencies,
-      );
-      final int taskCountBefore = attempt.taskCountBefore;
-      final AppNavigation navigation = attempt.navigation;
-
-      expect(navigation.routes.last, isA<NewProjectRoute>());
-      expect(dependencies.taskRepository.listTasks().length, taskCountBefore);
+      expect(find.widgetWithText(AppButton, startNowLabel), findsNothing);
     }
   });
 }

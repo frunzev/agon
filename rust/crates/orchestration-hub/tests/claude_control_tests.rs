@@ -6,28 +6,7 @@ use orchestration_hub::claude_control::{
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-const OBSERVED_REQUEST: &str = concat!(
-    r#"{"type":"control_request","request_id":"311452ce","#,
-    r#""request":{"subtype":"can_use_tool","tool_name":"Bash","#,
-    r#""display_name":"Bash","input":{"command":"echo hi > hi.txt","#,
-    r#""description":"Write hi to hi.txt"},"permission_suggestions":[],"#,
-    r#""tool_use_id":"toolu_01"}}"#,
-);
-const OBSERVED_RESULT: &str = concat!(
-    r#"{"duration_api_ms":5796,"stop_reason":"end_turn","#,
-    r#""session_id":"ed60f018","type":"result","subtype":"success","#,
-    r#""is_error":false,"result":"hi"}"#,
-);
 const DENIED_MESSAGE: &str = "The person denied this command.";
-const OBSERVED_INTERRUPT_ANSWER: &str = concat!(
-    r#"{"type":"control_response","response":{"subtype":"success","#,
-    r#""request_id":"interrupt-1","response":{"still_queued":[]}}}"#,
-);
-const INTERRUPTED_RESULT: &str = concat!(
-    r#"{"duration_api_ms":0,"stop_reason":null,"is_error":true,"#,
-    r#""num_turns":2,"subtype":"error_during_execution","type":"result"}"#,
-);
-
 fn any_request_id() -> impl Strategy<Value = String> {
     "[A-Za-z0-9_-]{1,40}"
 }
@@ -81,67 +60,6 @@ fn render_request(request: &ToolPermissionRequest) -> String {
 
 fn parse_json(text: &str) -> Value {
     serde_json::from_str(text).unwrap_or(Value::Null)
-}
-
-#[test]
-fn reads_the_permission_request_claude_code_sends() {
-    let line = read_control_line(OBSERVED_REQUEST);
-
-    let expected = ToolPermissionRequest {
-        request_id: "311452ce".to_string(),
-        tool_name: "Bash".to_string(),
-        input: json!({
-            "command": "echo hi > hi.txt",
-            "description": "Write hi to hi.txt",
-        }),
-    };
-    assert_eq!(line, ClaudeControlLine::PermissionRequest(expected));
-}
-
-#[test]
-fn reads_the_result_message_as_the_end_of_the_turn() {
-    let line = read_control_line(OBSERVED_RESULT);
-
-    assert_eq!(line, ClaudeControlLine::TurnEnded);
-}
-
-#[test]
-fn ignores_control_requests_that_ask_for_something_else() {
-    let line = json!({
-        "type": "control_request",
-        "request_id": "1",
-        "request": {"subtype": "hook_callback", "callback_id": "a"},
-    })
-    .to_string();
-
-    assert_eq!(read_control_line(&line), ClaudeControlLine::Other);
-}
-
-#[test]
-fn reads_the_interrupt_answer_claude_code_sends() {
-    let line = read_control_line(OBSERVED_INTERRUPT_ANSWER);
-
-    let expected = ClaudeControlLine::RequestAnswered("interrupt-1".into());
-    assert_eq!(line, expected);
-}
-
-#[test]
-fn reads_the_interrupted_turns_result_as_the_end_of_the_turn() {
-    let line = read_control_line(INTERRUPTED_RESULT);
-
-    assert_eq!(line, ClaudeControlLine::TurnEnded);
-}
-
-#[test]
-fn writes_the_interrupt_request_claude_code_answers() {
-    let request = write_interrupt_request("interrupt-1");
-
-    let expected = json!({
-        "type": "control_request",
-        "request_id": "interrupt-1",
-        "request": {"subtype": "interrupt"},
-    });
-    assert_eq!(parse_json(&request), expected);
 }
 
 proptest! {

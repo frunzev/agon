@@ -1,6 +1,6 @@
 use crate::work_command_properties::dart_command_shapes::DartField::{
-    AgentKind, Availability, DeviceIdentifier, EmptyList, Identifier,
-    Schedule, TaskArguments, TaskStart, Text, Workflow,
+    Availability, DeviceIdentifier, EmptyList, Identifier, Schedule,
+    TaskArguments, TaskStart, Text, Workflow,
 };
 use crate::work_command_properties::dart_command_shapes::DartShape;
 
@@ -133,35 +133,13 @@ pub const WORKFLOW_SHAPES: [DartShape; 5] = [
     },
 ];
 
-pub const WORKFLOW_AGENT_SHAPES: [DartShape; 3] = [
+pub const AGON_CHAT_SHAPES: [DartShape; 2] = [
     DartShape {
-        name: "draft_workflow",
-        fields: &[("workspace_id", Identifier), ("description", Text)],
+        name: "find_agon_chat",
+        fields: &[("workspace_id", Identifier)],
     },
     DartShape {
-        name: "change_workflow",
-        fields: &[
-            ("workspace_id", Identifier),
-            ("workflow_id", Identifier),
-            ("request", Text),
-            ("agent", AgentKind),
-        ],
-    },
-    DartShape {
-        name: "fill_agent_settings",
-        fields: &[
-            ("workspace_id", Identifier),
-            ("workflow_id", Identifier),
-            ("agent_id", Identifier),
-        ],
+        name: "start_agon_chat",
+        fields: &[("workspace_id", Identifier), ("message", Text)],
     },
 ];
-
-pub const WORKFLOW_DRAFT_SHAPES: [DartShape; 1] = [DartShape {
-    name: "workflow_draft_status",
-    fields: &[
-        ("workspace_id", Identifier),
-        ("task_id", Identifier),
-        ("workflow_id", Identifier),
-    ],
-}];

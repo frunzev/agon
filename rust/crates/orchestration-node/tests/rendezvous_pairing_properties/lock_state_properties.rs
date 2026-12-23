@@ -1,15 +1,13 @@
-use std::sync::Mutex;
-
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::rendezvous_pairing_properties::approver_desk::{
-    ApproverDesk, DESK_CASES, PairingEnding, read_status_problem,
-    start_pairing,
+    ApproverDesk, DESK_CASES, read_status_problem, start_pairing,
 };
 use crate::rendezvous_pairing_properties::at_once::{
     run_at_once, run_both_at_once,
 };
+use crate::rendezvous_pairing_properties::board_failure_checks::check_cancels_at_once_clear_the_failure;
 use crate::rendezvous_pairing_properties::command_device::crossing_relay_choices;
 use crate::rendezvous_pairing_properties::pairing_actions::NO_PEER_ENDPOINT;
 use crate::support::test_device::fail;
@@ -70,22 +68,6 @@ proptest! {
         peer_relay in crossing_relay_choices(),
         code_count in FEWEST_THREADS..=MOST_THREADS,
     ) {
-        let desk = ApproverDesk::open_bare(peer_relay).map_err(fail)?;
-        let mut codes = Vec::new();
-        for _ in 0..code_count {
-            let session = start_pairing(&desk.approver).map_err(fail)?;
-            codes.push(session["code"].clone());
-        }
-
-        let codes_left = Mutex::new(codes);
-        let cancelling = || desk.end_next(&codes_left, PairingEnding::Cancel);
-        let cancelled = run_at_once(code_count, &cancelling);
-        let status_problem =
-            read_status_problem(&desk.approver).map_err(fail)?;
-
-        for cancel_outcome in cancelled {
-            prop_assert_eq!(cancel_outcome, Ok(Value::Null));
-        }
-        prop_assert_eq!(status_problem, Value::Null);
+        check_cancels_at_once_clear_the_failure(peer_relay, code_count)?;
     }
 }

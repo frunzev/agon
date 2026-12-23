@@ -1,11 +1,9 @@
-use std::process::{Command, Stdio};
-
 use orchestration_hub::process_group::ProcessGroupLeader;
-use portable_pty::{Child, ChildKiller};
 use proptest::prelude::*;
 
 use crate::process_and_cover_properties::group_support::{
-    script_with_members, spawn_in_own_group,
+    lead_and_stop, script_with_members, spawn_in_own_group,
+    spawn_in_shared_group,
 };
 use crate::process_and_cover_properties::process_support::{
     CaseOutcome, finish_within_time_limit,
@@ -13,7 +11,6 @@ use crate::process_and_cover_properties::process_support::{
 use crate::process_and_cover_properties::target_folders::fail_with;
 
 const GROUP_CASES: u32 = 3;
-const READ_INPUT_PROGRAM: &str = "/bin/cat";
 const LARGEST_PROCESS_COUNT: usize = 3;
 
 proptest! {
@@ -25,11 +22,7 @@ proptest! {
     ) {
         finish_within_time_limit(move || -> CaseOutcome {
             for _ in 0..process_count {
-                let process = Command::new(READ_INPUT_PROGRAM)
-                    .stdin(Stdio::piped())
-                    .stdout(Stdio::null())
-                    .spawn()
-                    .map_err(|problem| fail_with(&problem))?;
+                let process = spawn_in_shared_group()?;
 
                 let leader = ProcessGroupLeader::new(process);
 
@@ -50,12 +43,7 @@ proptest! {
             let script = script_with_members(member_count, "");
             let process = spawn_in_own_group(&script)?;
 
-            let mut leader = ProcessGroupLeader::new(process)
-                .map_err(|problem| fail_with(&problem))?;
-
-            leader.kill().map_err(|problem| fail_with(&problem))?;
-            leader.wait().map_err(|problem| fail_with(&problem))?;
-            Ok(())
+            lead_and_stop(process)
         })?;
     }
 

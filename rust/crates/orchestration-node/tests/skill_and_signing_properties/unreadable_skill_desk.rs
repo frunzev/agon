@@ -1,12 +1,17 @@
 use orchestration_core::library::Skill;
+use proptest::prelude::*;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::approval_and_forget_properties::unreadable_approval_desk::FIRST_INSTRUCTIONS;
+use crate::approval_and_forget_properties::unreadable_approval_desk::{
+    FIRST_INSTRUCTIONS, ListingCheck, UnreadableText, check_listings,
+    create_improvable_skill, post_unreadable_proposal, seal_unreadably,
+    unreadable_texts,
+};
 use crate::support::command_builders::create_skill_command;
 use crate::support::runner_access::ClaimedRun;
 use crate::support::server_access::use_server_at;
-use crate::support::test_device::read_text;
+use crate::support::test_device::fail;
 
 pub const UNREADABLE_PROBLEM: &str =
     "the sealed text cannot be opened with any workspace key";
@@ -18,18 +23,42 @@ pub struct CreatedSkill {
     pub name: String,
 }
 
+#[derive(Debug)]
+pub struct UnreadableSkill {
+    pub created: CreatedSkill,
+    pub sealed: String,
+}
+
 pub fn create_automatic_skill(
     claimed: &ClaimedRun,
 ) -> Result<CreatedSkill, String> {
-    let prepared = &claimed.prepared;
-    let mut command =
-        create_skill_command(&prepared.workspace_id, FIRST_INSTRUCTIONS);
-    let name = format!("skill-{}", Uuid::new_v4().simple());
-    command["name"] = json!(name);
-    command["improvement"] = json!(AUTOMATIC_IMPROVEMENT);
-    let skill = prepared.device.run(&command)?;
-    let id = read_text(&skill, "/id")?;
+    let (id, name) = create_improvable_skill(
+        claimed,
+        FIRST_INSTRUCTIONS,
+        AUTOMATIC_IMPROVEMENT,
+    )?;
     Ok(CreatedSkill { id, name })
+}
+
+pub fn create_unreadable_skill(
+    claimed: &ClaimedRun,
+    unreadable: &UnreadableText,
+) -> Result<UnreadableSkill, String> {
+    let created = create_automatic_skill(claimed)?;
+    let sealed = seal_unreadably(unreadable)?;
+    post_unreadable_proposal(claimed, &created.id, &sealed)?;
+    Ok(UnreadableSkill { created, sealed })
+}
+
+pub fn check_unreadable_skills<Check>(check: Check)
+where
+    Check: Fn(&ClaimedRun, &UnreadableSkill) -> ListingCheck,
+{
+    check_listings(&unreadable_texts(), |claimed, unreadable| {
+        let broken =
+            create_unreadable_skill(claimed, &unreadable).map_err(fail)?;
+        check(claimed, &broken)
+    });
 }
 
 pub fn list_skills(claimed: &ClaimedRun) -> Result<Vec<Value>, String> {
@@ -58,6 +87,17 @@ pub fn read_stored_skill(
     let wanted =
         Uuid::parse_str(skill_id).map_err(|problem| problem.to_string())?;
     Ok(stored.into_iter().find(|skill| skill.id.0 == wanted))
+}
+
+pub fn check_sealed_skill_is_kept(
+    claimed: &ClaimedRun,
+    broken: &UnreadableSkill,
+) -> Result<Skill, TestCaseError> {
+    let stored =
+        read_stored_skill(claimed, &broken.created.id).map_err(fail)?;
+    let stored = stored.ok_or_else(|| fail("the skill is kept"))?;
+    prop_assert_eq!(&stored.instructions, &broken.sealed);
+    Ok(stored)
 }
 
 pub fn update_skill(

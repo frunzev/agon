@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:agent_orchestration/screens/workflow_builder.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
@@ -29,28 +28,23 @@ Size measureEdgeLabel(String label) {
 }
 
 class EdgeLabelBox extends StatelessWidget {
-  const EdgeLabelBox({required this.label, required this.look, super.key});
+  const EdgeLabelBox({required this.label, super.key});
 
   final String label;
-  final EdgeLook look;
 
   @override
   Widget build(BuildContext context) {
-    final bool isSelected = look == EdgeLook.selected;
-    final Color border = isSelected ? AppColors.action : AppColors.line;
-    final Color ink = isSelected ? AppColors.action : AppColors.inkMuted;
-
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.sunken,
-        border: Border.all(color: border),
+        border: Border.all(color: AppColors.line),
         borderRadius: BorderRadius.circular(AppRadii.pill),
       ),
       child: Padding(
         padding: _labelPadding,
         child: Text(
           label,
-          style: _labelStyle.copyWith(color: ink),
+          style: _labelStyle.copyWith(color: AppColors.inkMuted),
           maxLines: _labelLineCount,
           textScaler: TextScaler.noScaling,
         ),

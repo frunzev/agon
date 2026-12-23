@@ -1,16 +1,12 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:agent_orchestration/background/login_item.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/background/login_item.dart';
-import 'package:agent_orchestration/background/xdg_autostart.dart';
-import 'package:agent_orchestration/background/xdg_autostart_login_item.dart';
-
 import '../support/random_inputs.dart';
-import 'support/autostart_expectations.dart';
 import 'support/autostart_folders.dart';
-import 'support/hostile_paths.dart';
+import 'support/random_autostart_places.dart';
 
 const int _iterations = 30;
 const String _partSeparator = ': ';
@@ -65,16 +61,6 @@ Future<String> _readOperatingSystemReason(Future<void> operation) async {
   fail('the operation did not fail');
 }
 
-XdgAutostartLoginItem _buildLoginItem(
-  Random random,
-  Map<String, String> environment,
-) {
-  return XdgAutostartLoginItem(
-    environment: environment,
-    executablePath: randomHostileAbsolutePath(random),
-  );
-}
-
 void main() {
   test(
     'test_describe_file_problem_property_register_names_path_and_reason',
@@ -82,27 +68,18 @@ void main() {
       final Random random = seededRandom(48701);
 
       for (int i = 0; i < _iterations; i += 1) {
-        final Directory root = createTemporaryFolder();
-        final Map<String, String> environment = randomEnvironmentInside(
-          random,
-          root,
-        );
-        final String entryPath = locateAutostartEntry(environment);
-        final List<String> folders = listFoldersBetween(
-          root: root,
-          entryPath: entryPath,
-        );
+        final AutostartPlace place = randomAutostartPlace(random);
         if (random.nextBool()) {
-          blockWithFile(pickOne(random, folders));
+          blockWithFile(pickFolderAboveEntry(random, place));
         } else {
-          blockWithFolder(entryPath);
+          blockWithFolder(place.entryPath);
         }
 
         await expectLater(
-          _buildLoginItem(random, environment).register(),
+          buildRandomLoginItem(random, place).register(),
           _throwsExplainedFileProblem(
             problem: startAtLoginProblem,
-            entryPath: entryPath,
+            entryPath: place.entryPath,
           ),
         );
       }
@@ -115,19 +92,14 @@ void main() {
       final Random random = seededRandom(48702);
 
       for (int i = 0; i < _iterations; i += 1) {
-        final Directory root = createTemporaryFolder();
-        final Map<String, String> environment = randomEnvironmentInside(
-          random,
-          root,
-        );
-        final String entryPath = locateAutostartEntry(environment);
-        blockWithFolder(entryPath);
+        final AutostartPlace place = randomAutostartPlace(random);
+        blockWithFolder(place.entryPath);
 
         await expectLater(
-          _buildLoginItem(random, environment).unregister(),
+          buildRandomLoginItem(random, place).unregister(),
           _throwsExplainedFileProblem(
             problem: stopStartingAtLoginProblem,
-            entryPath: entryPath,
+            entryPath: place.entryPath,
           ),
         );
       }
@@ -140,19 +112,14 @@ void main() {
       final Random random = seededRandom(48703);
 
       for (int i = 0; i < _iterations; i += 1) {
-        final Directory root = createTemporaryFolder();
-        final Map<String, String> environment = randomEnvironmentInside(
-          random,
-          root,
-        );
-        final String entryPath = locateAutostartEntry(environment);
-        blockWithFolder(entryPath);
+        final AutostartPlace place = randomAutostartPlace(random);
+        blockWithFolder(place.entryPath);
         final String systemReason = await _readOperatingSystemReason(
-          File(entryPath).delete(),
+          File(place.entryPath).delete(),
         );
 
         await expectLater(
-          _buildLoginItem(random, environment).unregister(),
+          buildRandomLoginItem(random, place).unregister(),
           throwsA(
             isA<StateError>().having(
               (StateError error) => error.message,

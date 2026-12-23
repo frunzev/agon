@@ -19,19 +19,8 @@ List<Runner> randomDistinctRunners(Random random) {
   final int count = random.nextInt(_largestRunnerCount);
 
   for (int i = 0; i < count; i += 1) {
-    final Runner shape = randomRunner(random);
     runners.add(
-      Runner(
-        deviceId: DeviceId('$_seededRunnerPrefix$i'),
-        labels: shape.labels,
-        slotsTotal: shape.slotsTotal,
-        slotsBusy: shape.slotsBusy,
-        link: shape.link,
-        online: shape.online,
-        acceptingNewRuns: shape.acceptingNewRuns,
-        offers: shape.offers,
-        allowedHosts: shape.allowedHosts,
-      ),
+      randomRunnerForDevice(random, DeviceId('$_seededRunnerPrefix$i')),
     );
   }
 

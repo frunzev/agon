@@ -37,13 +37,18 @@ pub fn pick_free_port() -> Result<u16, String> {
     Ok(local_address.port())
 }
 
-pub fn create_hosted_account(device: &TestDevice) -> Result<Value, String> {
-    device.run(&json!({
+#[must_use]
+pub fn build_hosted_account_command() -> Value {
+    json!({
         "command": "create_hosted_account",
         "workspace_name": HOSTED_WORKSPACE_NAME,
         "device_name": HOSTING_DEVICE_NAME,
         "role": HOSTING_ROLE,
-    }))
+    })
+}
+
+pub fn create_hosted_account(device: &TestDevice) -> Result<Value, String> {
+    device.run(&build_hosted_account_command())
 }
 
 pub fn start_hosting_device() -> Result<HostingDevice, String> {

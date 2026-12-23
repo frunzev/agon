@@ -4,10 +4,9 @@ use std::time::Duration;
 use orchestration_p2p::peer_address::PeerAddress;
 use orchestration_p2p::peer_error::PeerError;
 use orchestration_p2p::service_endpoint::ServiceEndpoint;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use crate::link_support::{
-    SecretKeyBytes, build_runtime, local_configuration, localhost_address_of,
+    SecretKeyBytes, build_runtime, local_configuration,
 };
 
 pub const SERVICE_PROTOCOL: &[u8] = b"agents-orchestration/port-service/1";
@@ -60,58 +59,4 @@ pub async fn bind_serving_on(
         preferred_port,
     )
     .await
-}
-
-pub async fn echo_through(
-    serving: &ServiceEndpoint,
-    dialing_secret: SecretKeyBytes,
-    payload: &[u8],
-) -> Result<Vec<u8>, PeerError> {
-    let dialing =
-        ServiceEndpoint::bind(local_configuration(dialing_secret), Vec::new())
-            .await?;
-    let serving_address = localhost_address_of(serving.peer_address());
-    let (echoed, answer) = tokio::join!(
-        echo_one_stream(serving),
-        send_and_read_back(&dialing, &serving_address, payload)
-    );
-    dialing.close().await;
-    echoed?;
-    answer
-}
-
-async fn echo_one_stream(serving: &ServiceEndpoint) -> Result<(), PeerError> {
-    let connection = serving.accept().await?;
-    let mut stream = connection.accept_stream().await?;
-    let mut received = Vec::new();
-    stream
-        .read_to_end(&mut received)
-        .await
-        .map_err(PeerError::Stream)?;
-    stream
-        .write_all(&received)
-        .await
-        .map_err(PeerError::Stream)?;
-    stream.shutdown().await.map_err(PeerError::Stream)?;
-    connection.closed().await;
-    Ok(())
-}
-
-async fn send_and_read_back(
-    dialing: &ServiceEndpoint,
-    serving_address: &PeerAddress,
-    payload: &[u8],
-) -> Result<Vec<u8>, PeerError> {
-    let connection =
-        dialing.connect(serving_address, SERVICE_PROTOCOL).await?;
-    let mut stream = connection.open_stream().await?;
-    stream.write_all(payload).await.map_err(PeerError::Stream)?;
-    stream.shutdown().await.map_err(PeerError::Stream)?;
-    let mut answer = Vec::new();
-    stream
-        .read_to_end(&mut answer)
-        .await
-        .map_err(PeerError::Stream)?;
-    connection.close();
-    Ok(answer)
 }

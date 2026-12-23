@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/screens/devices/add_workspace_device_dialog.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
@@ -16,6 +15,7 @@ import 'support/random_devices_page.dart';
 
 const String _addDeviceLabel = 'Add a device';
 const String _addLabel = 'Add';
+const String _closeLabel = 'Close';
 const String _removeLabel = 'Remove';
 
 List<Device> _listLiveOutsiders(AppDependencies dependencies) {
@@ -142,6 +142,25 @@ void main() {
         findSectionRow(allDevicesSectionTitle, removedId),
         findsOneWidget,
       );
+    }
+  });
+
+  testWidgets('test_add_device_property_closing_the_dialog_adds_nothing', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(74004);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final AppDependencies dependencies = await _openAddDialog(
+        tester,
+        random,
+      );
+      final Set<DeviceId> membersBefore = _listMemberIds(dependencies);
+
+      await tapButtonLabelled(tester, _closeLabel);
+
+      expect(find.byType(AddWorkspaceDeviceDialog), findsNothing);
+      expect(_listMemberIds(dependencies), membersBefore);
     }
   });
 }

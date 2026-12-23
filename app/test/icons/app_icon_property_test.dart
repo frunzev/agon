@@ -1,14 +1,13 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/icons/app_icon_painter.dart';
 import 'package:agent_orchestration/icons/spinning_box.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import '../support/widget_harness.dart';
@@ -61,6 +60,20 @@ List<AppIcon> _randomIcons(Random random) {
       ),
     );
   }
+  return icons;
+}
+
+Future<List<AppIcon>> _pumpRandomIcons(
+  WidgetTester tester,
+  Random random,
+) async {
+  final List<AppIcon> icons = _randomIcons(random);
+  await _pumpIcons(
+    tester,
+    platform: _randomPlatform(random),
+    icons: icons,
+    inheritedStyle: const TextStyle(),
+  );
   return icons;
 }
 
@@ -141,14 +154,7 @@ void main() {
     final Random random = seededRandom(90803);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<AppIcon> icons = _randomIcons(random);
-
-      await _pumpIcons(
-        tester,
-        platform: _randomPlatform(random),
-        icons: icons,
-        inheritedStyle: const TextStyle(),
-      );
+      final List<AppIcon> icons = await _pumpRandomIcons(tester, random);
 
       for (int index = 0; index < icons.length; index += 1) {
         expect(_painterAt(tester, index).kind, icons[index].kind);
@@ -203,14 +209,7 @@ void main() {
     final Random random = seededRandom(90806);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<AppIcon> icons = _randomIcons(random);
-
-      await _pumpIcons(
-        tester,
-        platform: _randomPlatform(random),
-        icons: icons,
-        inheritedStyle: const TextStyle(),
-      );
+      final List<AppIcon> icons = await _pumpRandomIcons(tester, random);
 
       for (final AppIcon icon in icons) {
         final Finder hiding = find.descendant(

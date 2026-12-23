@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/models/workspace.dart';
+import 'package:agent_orchestration/presentation/runner_text.dart';
 
 import 'random_inputs.dart';
 
@@ -31,6 +33,41 @@ List<Runner> randomRunners(Random random) {
     for (int index = 0; index < random.nextInt(6); index += 1)
       randomRunner(random),
   ];
+}
+
+Runner randomRunnerForDevice(Random random, DeviceId deviceId) {
+  final Runner shape = randomRunner(random);
+  return Runner(
+    deviceId: deviceId,
+    labels: shape.labels,
+    slotsTotal: shape.slotsTotal,
+    slotsBusy: shape.slotsBusy,
+    link: shape.link,
+    online: shape.online,
+    acceptingNewRuns: shape.acceptingNewRuns,
+    offers: shape.offers,
+    allowedHosts: shape.allowedHosts,
+  );
+}
+
+typedef RunnerInReach = ({Runner runner, RunnerReach reach});
+
+Iterable<RunnerInReach> generateRunnersInReach(Random random) sync* {
+  for (int i = 0; i < propertyIterations; i += 1) {
+    final Runner runner = randomRunner(random);
+    final RunnerReach reach = pickOne(random, RunnerReach.values);
+    yield (runner: runner, reach: reach);
+  }
+}
+
+typedef RunnerUnderServer = ({Runner runner, AppServerState serverState});
+
+Iterable<RunnerUnderServer> generateRunnersUnderServers(Random random) sync* {
+  for (int i = 0; i < propertyIterations; i += 1) {
+    final Runner runner = randomRunner(random);
+    final AppServerState serverState = pickOne(random, AppServerState.values);
+    yield (runner: runner, serverState: serverState);
+  }
 }
 
 Runner buildOnlineRunnerOn(DeviceId deviceId) {

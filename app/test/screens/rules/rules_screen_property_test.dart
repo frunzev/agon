@@ -1,14 +1,18 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
+import 'package:agent_orchestration/presentation/rule_text.dart';
 import 'package:agent_orchestration/screens/rules/rules_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/widgets/forms/switch_field.dart';
+import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
+import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
+import 'package:agent_orchestration/widgets/status_label.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/kept_scoped_library_wiring.dart';
@@ -16,19 +20,26 @@ import 'rules_screen_page.dart';
 
 const String _emptyTitle = 'No rules yet';
 
-List<bool> _readSwitchValues(WidgetTester tester) {
-  return <bool>[
-    for (final SwitchToggle toggle in tester.widgetList<SwitchToggle>(
-      find.byType(SwitchToggle),
-    ))
-      toggle.value,
+List<String> _readRuleStatuses(WidgetTester tester) {
+  return <String>[
+    for (final ListRowData row in _readRuleRows(tester))
+      (row.end! as StatusLabel).text,
   ];
 }
 
-List<bool> _readEnabledStates(AppDependencies dependencies) {
-  return <bool>[
+List<ListRowData> _readRuleRows(WidgetTester tester) {
+  return <ListRowData>[
+    for (final ResponsiveList list in tester.widgetList<ResponsiveList>(
+      find.byType(ResponsiveList),
+    ))
+      ...list.rows,
+  ];
+}
+
+List<String> _listRuleStatuses(AppDependencies dependencies) {
+  return <String>[
     for (final Rule rule in dependencies.ruleRepository.listRules())
-      rule.enabled,
+      describeRuleStatus(rule),
   ];
 }
 
@@ -78,39 +89,14 @@ void main() {
         ),
       );
 
-      final List<String> labels = <String>[
-        for (final SwitchToggle toggle in tester.widgetList<SwitchToggle>(
-          find.byType(SwitchToggle),
-        ))
-          toggle.semanticLabel,
+      final List<LocalKey?> keys = <LocalKey?>[
+        for (final ListRowData row in _readRuleRows(tester)) row.key,
       ];
-      expect(labels, <String>[
+      expect(keys, <LocalKey>[
         for (final Rule rule in page.dependencies.ruleRepository.listRules())
-          'Use "${rule.title}"',
+          ValueKey<RuleId>(rule.id),
       ]);
-      expect(labels, hasLength(rules.length));
-    }
-  });
-
-  testWidgets('test_rules_screen_constructor_property_routes_go_to_the_'
-      'given_navigation', (WidgetTester tester) async {
-    final Random random = seededRandom(107703);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RulesScreenPage page = await pumpRulesScreen(
-        tester,
-        random,
-        dependencies: buildRandomRulesScreenDependencies(
-          random,
-          hasProjects: true,
-        ),
-      );
-
-      await tester.tap(find.text('New rule'));
-      await tester.pump();
-
-      expect(page.navigation.routes, hasLength(2));
-      expect(page.navigation.routes.first, rulesRoute);
+      expect(keys, hasLength(rules.length));
     }
   });
 
@@ -140,7 +126,7 @@ void main() {
       }
       await tester.pump();
 
-      expect(_readSwitchValues(tester), _readEnabledStates(page.dependencies));
+      expect(_readRuleStatuses(tester), _listRuleStatuses(page.dependencies));
     }
   });
 
@@ -174,7 +160,7 @@ void main() {
       }
       await tester.pump();
 
-      final int shownCount = find.byType(SwitchToggle).evaluate().length;
+      final int shownCount = _readRuleRows(tester).length;
       final Matcher emptyShown = rules.listRules().isEmpty
           ? findsOneWidget
           : findsNothing;

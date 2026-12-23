@@ -23,18 +23,23 @@ type RelayPayload = Vec<u8>;
 #[derive(Clone, Debug)]
 pub struct RecordBoard {
     http_client: Client,
+    board_address: String,
 }
 
 impl RecordBoard {
     pub(crate) fn open(
         tls_configuration: impl Any,
+        board_address: &str,
     ) -> Result<Self, PeerError> {
         let http_client = Client::builder()
             .tls_backend_preconfigured(tls_configuration)
             .timeout(BOARD_REQUEST_TIMEOUT)
             .build()
             .map_err(|problem| describe_board_problem(&problem))?;
-        Ok(Self { http_client })
+        Ok(Self {
+            http_client,
+            board_address: board_address.to_owned(),
+        })
     }
 
     pub async fn publish(
@@ -51,10 +56,10 @@ impl RecordBoard {
         )
         .map_err(|problem| PeerError::RecordNotBuilt(problem.to_string()))?;
 
-        let board_address = locate_record(&secret_key);
+        let record_address = self.locate_record(&secret_key);
         let payload = packet.to_relay_payload();
         retry_transient_board_problems(|| {
-            self.put_payload(&board_address, payload.clone())
+            self.put_payload(&record_address, payload.clone())
         })
         .await
     }
@@ -64,9 +69,9 @@ impl RecordBoard {
         record_secret: &[u8; SECRET_KEY_LENGTH],
     ) -> Result<RecordFields, PeerError> {
         let secret_key = SecretKey::from_bytes(record_secret);
-        let board_address = locate_record(&secret_key);
+        let record_address = self.locate_record(&secret_key);
         let published_payload = retry_transient_board_problems(|| {
-            self.fetch_published_payload(&board_address)
+            self.fetch_published_payload(&record_address)
         })
         .await?;
         let Some(payload) = published_payload else {
@@ -83,12 +88,12 @@ impl RecordBoard {
 
     async fn put_payload(
         &self,
-        board_address: &str,
+        record_address: &str,
         payload: RelayPayload,
     ) -> Result<(), PeerError> {
         let response = self
             .http_client
-            .put(board_address)
+            .put(record_address)
             .body(payload)
             .send()
             .await
@@ -102,11 +107,11 @@ impl RecordBoard {
 
     async fn fetch_published_payload(
         &self,
-        board_address: &str,
+        record_address: &str,
     ) -> Result<Option<RelayPayload>, PeerError> {
         let response = self
             .http_client
-            .get(board_address)
+            .get(record_address)
             .send()
             .await
             .map_err(|problem| describe_board_problem(&problem))?;
@@ -124,11 +129,11 @@ impl RecordBoard {
             .map_err(|problem| describe_board_problem(&problem))?;
         Ok(Some(payload.to_vec()))
     }
-}
 
-fn locate_record(secret_key: &SecretKey) -> String {
-    let record_key = secret_key.public().to_z32();
-    format!("{PUBLIC_RECORD_BOARD}{PATH_SEPARATOR}{record_key}")
+    fn locate_record(&self, secret_key: &SecretKey) -> String {
+        let record_key = secret_key.public().to_z32();
+        format!("{}{PATH_SEPARATOR}{record_key}", self.board_address)
+    }
 }
 
 fn describe_board_problem(problem: &reqwest::Error) -> PeerError {

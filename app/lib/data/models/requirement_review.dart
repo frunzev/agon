@@ -1,18 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:agent_orchestration/data/models/identifiers.dart';
-
 enum RequirementImportance { high, medium, low }
-
-final class RequirementApproval {
-  const RequirementApproval({
-    required this.approvedBy,
-    required this.approvedAt,
-  });
-
-  final DeviceId approvedBy;
-  final DateTime approvedAt;
-}
 
 @immutable
 final class RequirementKey {
@@ -42,12 +30,12 @@ final class RequirementReview {
   const RequirementReview({
     required this.key,
     required this.importance,
-    required this.approval,
+    required this.isApproved,
   });
 
   final RequirementKey key;
   final RequirementImportance? importance;
-  final RequirementApproval? approval;
+  final bool isApproved;
 }
 
 final class RequirementReviewChoice {
@@ -64,7 +52,7 @@ final class RequirementReviewChoice {
     return RequirementReviewChoice(
       key: key,
       importance: review?.importance,
-      approved: review?.approval != null,
+      approved: review?.isApproved ?? false,
     );
   }
 
@@ -92,32 +80,21 @@ final class RequirementReviewChoice {
 List<RequirementReview> applyRequirementReviewChoice({
   required List<RequirementReview> reviews,
   required RequirementReviewChoice choice,
-  required DeviceId approver,
-  required DateTime now,
 }) {
-  RequirementApproval? earlierApproval;
   final List<RequirementReview> otherReviews = <RequirementReview>[];
   for (final RequirementReview review in reviews) {
-    if (review.key == choice.key) {
-      earlierApproval = review.approval;
-    } else {
+    if (review.key != choice.key) {
       otherReviews.add(review);
     }
   }
 
-  RequirementApproval? approval;
-  if (choice.approved) {
-    approval =
-        earlierApproval ??
-        RequirementApproval(approvedBy: approver, approvedAt: now);
-  }
-  final bool isEmpty = choice.importance == null && approval == null;
+  final bool isEmpty = choice.importance == null && !choice.approved;
   if (!isEmpty) {
     otherReviews.add(
       RequirementReview(
         key: choice.key,
         importance: choice.importance,
-        approval: approval,
+        isApproved: choice.approved,
       ),
     );
   }

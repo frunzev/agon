@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../fakes/support/unsaved_workflows.dart';
@@ -64,7 +63,6 @@ void main() {
           NodeBackedWorkflowRepository(
             channel: creatingNode.channel,
             workspaceRepository: buildSingleWorkspaceRepository(),
-            draftPollInterval: Duration.zero,
           );
 
       for (int i = 0; i < propertyIterations; i += 1) {

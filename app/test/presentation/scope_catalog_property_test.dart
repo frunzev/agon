@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import '../support/random_scope_catalogs.dart';
@@ -211,55 +210,6 @@ void main() {
       );
 
       expect(shuffled.findWorkspaceId(workspace.name), workspace.id);
-    }
-  });
-
-  test('test_find_project_id_property_round_trips_name_of_project', () {
-    final Random random = seededRandom(94113);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-
-      for (final Project project in catalog.projects) {
-        final ProjectId foundId = catalog.findProjectId(project.name);
-
-        expect(foundId, project.id);
-        expect(catalog.nameOfProject(foundId), project.name);
-      }
-    }
-  });
-
-  test('test_find_project_id_property_only_exact_names_match', () {
-    final Random random = seededRandom(94114);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final (:ScopeCatalog catalog, :Workspace workspace) =
-          pickCatalogWorkspace(random);
-      final String nearMiss = pickOne(random, <String>[
-        workspace.name,
-        '${randomText(random)}x',
-        '',
-      ]);
-
-      expect(
-        () => catalog.findProjectId(nearMiss),
-        throwsA(_isRecordNotFound(kind: 'project', identifier: nearMiss)),
-      );
-    }
-  });
-
-  test('test_find_project_id_property_order_of_records_is_irrelevant', () {
-    final Random random = seededRandom(94115);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final ScopeCatalog catalog = randomScopeCatalog(random);
-      if (catalog.projects.isEmpty) {
-        continue;
-      }
-      final ScopeCatalog shuffled = shuffleCatalog(random, catalog);
-      final Project project = pickOne(random, catalog.projects);
-
-      expect(shuffled.findProjectId(project.name), project.id);
     }
   });
 }

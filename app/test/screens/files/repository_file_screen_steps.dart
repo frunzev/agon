@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/screens/files/repository_file_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../data/repository/support/rust_repository_files_model.dart';
 import 'files_screen_pumps.dart';
@@ -65,20 +64,19 @@ Future<ScreenFileRepository> pumpFilePage(
   required Size size,
   required AppNavigation navigation,
   required Map<FileOperation, Object> refusals,
-}) async {
-  final ScreenFileRepository files = scenario.buildFileRepository();
-  files.refusals.addAll(refusals);
-  await pumpFilesScreen(
+}) {
+  return pumpFilesScreenWithRefusals(
     tester,
+    scenario: scenario,
     size: size,
-    screen: buildRepositoryFileScreen(
+    refusals: refusals,
+    buildScreen: (ScreenFileRepository files) => buildRepositoryFileScreen(
       scenario: scenario,
       route: route,
       fileRepository: files,
       navigation: navigation,
     ),
   );
-  return files;
 }
 
 Future<ScreenFileRepository> pumpFilePageAt(
@@ -94,6 +92,23 @@ Future<ScreenFileRepository> pumpFilePageAt(
     size: size,
     navigation: navigationToFilePage(scenario, route),
     refusals: const <FileOperation, Object>{},
+  );
+}
+
+Future<void> pumpUnreadableFilePage(
+  WidgetTester tester, {
+  required FilePage page,
+  required Size size,
+  required Object problem,
+}) {
+  final (FilesScreenScenario scenario, RepositoryFileRoute route) = page;
+  return pumpFilePage(
+    tester,
+    scenario: scenario,
+    route: route,
+    size: size,
+    navigation: navigationToFilePage(scenario, route),
+    refusals: <FileOperation, Object>{FileOperation.read: problem},
   );
 }
 

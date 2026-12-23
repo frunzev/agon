@@ -1,16 +1,13 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_library.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/skill_change.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_task_work_links.dart';
 import '../../support/random_inputs.dart';
@@ -133,18 +130,5 @@ void main() {
         throwsStateError,
       );
     }
-  });
-
-  test('the gallery release skill undoes its approved agent change', () async {
-    final FakeSkillRepository repository = _buildRepository(gallerySkills);
-    final Skill original = repository.findSkill(GallerySkillIds.iosRelease);
-
-    final Skill restored = await repository.undoLatestAgentChange(
-      GallerySkillIds.iosRelease,
-    );
-
-    expect(original.history.last.origin, isA<ApprovedAgentRun>());
-    expect(restored.instructions, original.history.last.replacedInstructions);
-    expect(restored.history.last.origin, isA<AutomaticAgentRun>());
   });
 }

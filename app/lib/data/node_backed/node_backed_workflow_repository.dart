@@ -3,18 +3,15 @@ import 'package:flutter/foundation.dart';
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
 import 'package:agent_orchestration/bridge/commands/deletion_commands.dart';
-import 'package:agent_orchestration/bridge/commands/drafting_commands.dart';
 import 'package:agent_orchestration/bridge/commands/workflow_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/fakes/fake_workflow_checks.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/models/workflow_draft.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/node_backed/workspace_listing.dart';
-import 'package:agent_orchestration/data/repository/workflow_change_requests.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 
@@ -28,19 +25,13 @@ final class NodeBackedWorkflowRepository extends ChangeNotifier
   NodeBackedWorkflowRepository({
     required NodeCommandChannel channel,
     required WorkspaceRepository workspaceRepository,
-    required Duration draftPollInterval,
   }) : _channel = channel,
-       _workspaceRepository = workspaceRepository,
-       _drafting = NodeWorkflowDrafting(
-         channel: channel,
-         pollInterval: draftPollInterval,
-       ) {
+       _workspaceRepository = workspaceRepository {
     _workspaceRepository.addListener(_loadAfterWorkspaceChange);
   }
 
   final NodeCommandChannel _channel;
   final WorkspaceRepository _workspaceRepository;
-  final NodeWorkflowDrafting _drafting;
   final FetchSequence _fetches = FetchSequence();
   List<Workflow> _workflows = const <Workflow>[];
   List<WorkflowChange> _changes = const <WorkflowChange>[];
@@ -157,80 +148,6 @@ final class NodeBackedWorkflowRepository extends ChangeNotifier
       matches: (WorkflowChange change) => change.workflowId == workflowId,
     );
     notifyListeners();
-  }
-
-  @override
-  Stream<WorkflowDraftProgress> draftWorkflow(WorkflowDraft draft) async* {
-    final String description = requireWorkflowDescription(draft.description);
-    final DraftWorkflowCommand command = DraftWorkflowCommand(
-      workspaceId: _workspaceRepository.currentWorkspace().id,
-      description: description,
-    );
-    final int localChange = _fetches.startLocalChange();
-    yield* _drafting.streamDraftProgress(
-      draft: draft,
-      command: command,
-      storeDrafted: (node.WorkflowView view) => _storeView(view, localChange),
-    );
-  }
-
-  @override
-  Future<void> stopDrafting(WorkflowDraft draft) {
-    return _drafting.stopDrafting(draft);
-  }
-
-  @override
-  Future<Workflow> changeWorkflow(
-    WorkflowId workflowId,
-    String request,
-    AgentKind agent,
-  ) {
-    return changeWorkflowAfterChecks(
-      workflowId: workflowId,
-      request: request,
-      agent: agent,
-      findWorkflow: findWorkflow,
-      applyChange: _redraftWithRequest,
-    );
-  }
-
-  Future<Workflow> _redraftWithRequest(
-    Workflow workflow,
-    String trimmedRequest,
-    AgentKind agent,
-  ) async {
-    final WorkspaceId workspaceId = _workspaceRepository.currentWorkspace().id;
-    final int localChange = _fetches.startLocalChange();
-    final node.WorkflowView changed = await _drafting.redraftWorkflow(
-      workspaceId: workspaceId,
-      command: ChangeWorkflowCommand(
-        workspaceId: workspaceId,
-        workflowId: workflow.id,
-        request: trimmedRequest,
-        agent: agent,
-      ),
-    );
-    return _storeView(changed, localChange);
-  }
-
-  @override
-  Future<Workflow> fillAgentSettings(
-    WorkflowId workflowId,
-    WorkflowAgentId agentId,
-  ) async {
-    findWorkflow(workflowId).findAgent(agentId);
-
-    final WorkspaceId workspaceId = _workspaceRepository.currentWorkspace().id;
-    final int localChange = _fetches.startLocalChange();
-    final node.WorkflowView filled = await _drafting.redraftWorkflow(
-      workspaceId: workspaceId,
-      command: FillAgentSettingsCommand(
-        workspaceId: workspaceId,
-        workflowId: workflowId,
-        agentId: agentId,
-      ),
-    );
-    return _storeView(filled, localChange);
   }
 
   @override

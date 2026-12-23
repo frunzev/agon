@@ -1,11 +1,10 @@
 import 'dart:math';
 
-import 'package:flutter/painting.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/screens/files/syntax_highlighting.dart';
 import 'package:agent_orchestration/screens/files/syntax_languages.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:flutter/painting.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'shown_code_lines.dart';

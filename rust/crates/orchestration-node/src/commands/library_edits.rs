@@ -149,7 +149,7 @@ async fn replace_skill(
         },
     };
     let stored = client.update_skill(skill.id, &request).await?;
-    open_skill(&session.keyring, &stored)
+    Ok(open_skill(&session.keyring, &stored)?)
 }
 
 async fn find_stored_skill(
@@ -176,5 +176,5 @@ async fn replace_rule(
         rule: seal_rule(workspace_key, rule)?,
     };
     let stored = client.update_rule(rule.id, &request).await?;
-    open_rule(&session.keyring, &stored)
+    Ok(open_rule(&session.keyring, &stored)?)
 }

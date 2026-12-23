@@ -1,7 +1,8 @@
+use orchestration_api::work::RunAssignment;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::identifiers::{SkillId, WorkflowId};
 use orchestration_core::task::{Task, TaskDoer};
-use orchestration_core::workflow::AgentConnection;
+use orchestration_core::workflow::{AgentConnection, Workflow};
 use orchestration_runner::step_plan::{AssignmentProblem, plan_assigned_step};
 use proptest::collection::vec;
 use proptest::prelude::*;
@@ -35,16 +36,37 @@ fn any_policy() -> impl Strategy<Value = ApprovalPolicy> {
     ]
 }
 
+fn assign_workflow(
+    workflow: Workflow,
+) -> Result<RunAssignment, TestCaseError> {
+    let task = workflow_task();
+    assignment_for(task, Some(workflow), Vec::new(), TASK_NUMBER)
+        .map_err(to_case_error)
+}
+
+fn check_unknown_step_is_rejected(
+    assignment: RunAssignment,
+    unknown_name: String,
+) -> Result<(), TestCaseError> {
+    let misnamed = RunAssignment {
+        step_name: unknown_name.clone(),
+        ..assignment
+    };
+
+    let planned = plan_assigned_step(&misnamed);
+
+    let expected = AssignmentProblem::UnknownStep(unknown_name);
+    prop_assert_eq!(planned, Err(expected));
+    Ok(())
+}
+
 proptest! {
     #[test]
     fn test_plan_assigned_step_property_plans_exactly_the_given_step(
         shape in any_workflow_shape(),
         chosen in any::<prop::sample::Index>(),
     ) {
-        let workflow = build_workflow(&shape);
-        let mut assignment = assignment_for(
-            workflow_task(), Some(workflow), Vec::new(), TASK_NUMBER,
-        ).map_err(to_case_error)?;
+        let mut assignment = assign_workflow(build_workflow(&shape))?;
         let chosen_index = chosen.index(shape.agent_count);
         assignment.step_name = agent_name(chosen_index);
 
@@ -98,16 +120,9 @@ proptest! {
         shape in any_workflow_shape(),
         unknown_name in "unknown-[a-z]{1,8}",
     ) {
-        let workflow = build_workflow(&shape);
-        let mut assignment = assignment_for(
-            workflow_task(), Some(workflow), Vec::new(), TASK_NUMBER,
-        ).map_err(to_case_error)?;
-        assignment.step_name = unknown_name.clone();
+        let assignment = assign_workflow(build_workflow(&shape))?;
 
-        let planned = plan_assigned_step(&assignment);
-
-        let expected = AssignmentProblem::UnknownStep(unknown_name);
-        prop_assert_eq!(planned, Err(expected));
+        check_unknown_step_is_rejected(assignment, unknown_name)?;
     }
 
     #[test]
@@ -148,14 +163,26 @@ proptest! {
         unknown_name in "unknown-[a-z]{1,8}",
     ) {
         let task = claude_task(TASK_NUMBER, &title);
+        let assignment = assignment_for(task, None, Vec::new(), TASK_NUMBER)
+            .map_err(to_case_error)?;
+
+        check_unknown_step_is_rejected(assignment, unknown_name)?;
+    }
+
+    #[test]
+    fn test_plan_assigned_step_property_one_agent_runs_one_step(
+        step_count in prop_oneof![Just(0_usize), 2_usize..6],
+    ) {
+        let task = claude_task(TASK_NUMBER, "Fix it");
         let mut assignment =
             assignment_for(task, None, Vec::new(), TASK_NUMBER)
                 .map_err(to_case_error)?;
-        assignment.step_name = unknown_name.clone();
+        let step = assignment.run.steps[0].clone();
+        assignment.run.steps = vec![step; step_count];
 
         let planned = plan_assigned_step(&assignment);
 
-        let expected = AssignmentProblem::UnknownStep(unknown_name);
+        let expected = AssignmentProblem::UnexpectedStepCount(step_count);
         prop_assert_eq!(planned, Err(expected));
     }
 
@@ -165,9 +192,7 @@ proptest! {
         mismatch in 0_usize..4,
     ) {
         let workflow = build_workflow(&shape);
-        let mut assignment = assignment_for(
-            workflow_task(), Some(workflow.clone()), Vec::new(), TASK_NUMBER,
-        ).map_err(to_case_error)?;
+        let mut assignment = assign_workflow(workflow.clone())?;
         assignment.step_name = agent_name(0);
         let expected_problem = match mismatch {
             0 => {

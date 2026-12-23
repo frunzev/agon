@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/rules/local_folder_address.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/device_inputs.dart';
@@ -22,6 +21,20 @@ const List<String> _unsafeNames = <String>[
   'tab\there',
   'bell\u0007',
 ];
+
+typedef _NewFolderPick = ({
+  FakeDeviceRepository repository,
+  String parent,
+  String name,
+});
+
+_NewFolderPick _pickNewFolder(Random random) {
+  return (
+    repository: buildFolderTestRepository(<String>{}),
+    parent: randomAbsoluteFolderPath(random),
+    name: pickOne(random, sampleFolderParts),
+  );
+}
 
 String _randomUnsafePath(Random random) {
   final String safePath = randomAbsoluteFolderPath(random);
@@ -142,18 +155,14 @@ void main() {
     final Random random = seededRandom(64206);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeDeviceRepository repository = buildFolderTestRepository(
-        <String>{},
-      );
-      final String parent = randomAbsoluteFolderPath(random);
-      final String name = pickOne(random, sampleFolderParts);
+      final _NewFolderPick pick = _pickNewFolder(random);
 
-      final CheckedFolder created = await repository.createLocalFolder(
-        parent: '$parent${randomTrailingFolderNoise(random)}',
-        name: name,
+      final CheckedFolder created = await pick.repository.createLocalFolder(
+        parent: '${pick.parent}${randomTrailingFolderNoise(random)}',
+        name: pick.name,
       );
 
-      expect(readCheckedFolderPath(created), '$parent/$name');
+      expect(readCheckedFolderPath(created), '${pick.parent}/${pick.name}');
       expect(created.hasStartedGit, isTrue);
       final LocalFolderAddress? folder = parseLocalFolderAddress(
         created.repository.address,
@@ -206,25 +215,27 @@ void main() {
     final Random random = seededRandom(64209);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeDeviceRepository repository = buildFolderTestRepository(
-        <String>{},
+      final _NewFolderPick pick = _pickNewFolder(random);
+      await pick.repository.createLocalFolder(
+        parent: pick.parent,
+        name: pick.name,
       );
-      final String parent = randomAbsoluteFolderPath(random);
-      final String name = pickOne(random, sampleFolderParts);
-      await repository.createLocalFolder(parent: parent, name: name);
 
       await expectLater(
-        repository.createLocalFolder(
-          parent: '$parent${randomTrailingFolderNoise(random)}',
-          name: name,
+        pick.repository.createLocalFolder(
+          parent: '${pick.parent}${randomTrailingFolderNoise(random)}',
+          name: pick.name,
         ),
         throwsStateError,
       );
-      final CheckedFolder sibling = await repository.createLocalFolder(
-        parent: parent,
-        name: '$name-sibling',
+      final CheckedFolder sibling = await pick.repository.createLocalFolder(
+        parent: pick.parent,
+        name: '${pick.name}-sibling',
       );
-      expect(readCheckedFolderPath(sibling), '$parent/$name-sibling');
+      expect(
+        readCheckedFolderPath(sibling),
+        '${pick.parent}/${pick.name}-sibling',
+      );
     }
   });
 }

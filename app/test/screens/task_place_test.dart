@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
@@ -15,16 +12,14 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/rules/place_offers.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/presentation/agent_place_text.dart';
-import 'package:agent_orchestration/screens/task_form/task_form_values.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/widgets/forms/select_field.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/random_inputs.dart';
 import '../support/runner_memberships.dart';
-import '../support/sample_records.dart';
 import '../support/sample_runners.dart';
-import 'task_form_screen_test.dart' show fillGalleryTask, openNewTaskForm;
 
 const DeviceId _thisDeviceId = GalleryDeviceIds.airLaptop;
 
@@ -214,40 +209,6 @@ void main() {
     },
   );
 
-  test('test_task_form_values_property_new_tasks_run_on_the_computer', () {
-    final Random random = seededRandom(20303);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskDraft draft = randomTaskDraft(random);
-
-      final TaskFormValues blank = TaskFormValues.blank(
-        projectId: draft.projectId,
-        doer: draft.doer,
-        repeat: pickOne(random, RepeatChoice.values),
-      );
-      final TaskFormValues placed = blank.copyWith(
-        agentPlace: draft.agentPlace,
-      );
-
-      expect(blank.agentPlace, defaultAgentPlace);
-      expect(blank.toTaskDraft().agentPlace, AgentPlace.localProcess);
-      expect(placed.toTaskDraft().agentPlace, draft.agentPlace);
-    }
-  });
-
-  test('test_task_form_values_property_an_edited_task_keeps_its_place', () {
-    final Random random = seededRandom(20304);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Task task = _placedTask(
-        pickOne(random, galleryTasks),
-        pickOne(random, AgentPlace.values),
-      );
-
-      final TaskFormValues values = TaskFormValues.fromTask(task);
-
-      expect(values.toTaskDraft().agentPlace, task.agentPlace);
-    }
-  });
-
   testWidgets('test_task_run_screen_property_says_when_nobody_offers_it', (
     WidgetTester tester,
   ) async {
@@ -266,32 +227,6 @@ void main() {
       final Matcher shown = isWaiting ? findsOneWidget : findsNothing;
       expect(find.text(describeMissingPlaceTitle(place)), shown);
       expect(find.text(describeMissingPlaceDetail(place)), shown);
-    }
-  });
-
-  testWidgets('test_task_form_property_the_chosen_place_is_saved', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(20306);
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AgentPlace place = pickOne(random, AgentPlace.values);
-      final AppDependencies dependencies = buildGalleryDependencies();
-      await tester.pumpWidget(const SizedBox.shrink());
-      await openNewTaskForm(tester, desktopSize, dependencies);
-      await fillGalleryTask(tester);
-      expect(find.text(agentPlaceTitle), findsOneWidget);
-      expect(find.text(taskPlaceHint), findsOneWidget);
-      expect(find.text(describeTaskPlace(defaultAgentPlace)), findsOneWidget);
-
-      final Finder placeField = find.byType(SelectField<AgentPlace>);
-      tester.widget<SelectField<AgentPlace>>(placeField).onChanged(place);
-      await pumpFrames(tester);
-      await tester.ensureVisible(find.text('Save for later'));
-      await tester.tap(find.text('Save for later'));
-      await pumpFrames(tester);
-
-      final Task created = dependencies.taskRepository.listTasks().first;
-      expect(created.agentPlace, place);
     }
   });
 }

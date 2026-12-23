@@ -77,18 +77,12 @@ impl PeerLinkSender {
     #[must_use]
     pub fn link_kind(&self) -> RunnerLink {
         let open_paths = self.connection.paths();
-        let selected_path = open_paths.iter().find(Path::is_selected);
-        match selected_path {
-            Some(path) if path.is_ip() => RunnerLink::Direct,
-            Some(path) if path.is_relay() => RunnerLink::Relay,
-            _ if open_paths.iter().any(|path| path.is_ip()) => {
-                RunnerLink::Direct
-            }
-            _ if open_paths.iter().any(|path| path.is_relay()) => {
-                RunnerLink::Relay
-            }
-            _ => RunnerLink::Unreachable,
-        }
+        let preferred_path = open_paths
+            .iter()
+            .max_by_key(|path| (path.is_selected(), path.is_ip()));
+        preferred_path
+            .as_ref()
+            .map_or(RunnerLink::Unreachable, describe_path_kind)
     }
 
     #[must_use]
@@ -109,6 +103,13 @@ impl PeerLinkSender {
             Err(stopped_error) => Err(PeerError::from(stopped_error)),
         }
     }
+}
+
+fn describe_path_kind(path: &Path<'_>) -> RunnerLink {
+    if path.is_ip() {
+        return RunnerLink::Direct;
+    }
+    RunnerLink::Relay
 }
 
 impl PeerLinkReceiver {

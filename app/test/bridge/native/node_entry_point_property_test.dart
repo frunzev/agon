@@ -1,10 +1,9 @@
 import 'dart:ffi';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/native/native_library_opening.dart';
 import 'package:agent_orchestration/bridge/native/node_entry_point.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/hostile_texts.dart';
@@ -20,14 +19,6 @@ const Map<NodeEntryPoint, String> _rustExportedEntryPoints =
       NodeEntryPoint.start: 'orchestration_start',
       NodeEntryPoint.handleCommand: 'orchestration_handle_command',
     };
-
-List<String> _everyNodeSymbol() {
-  final List<String> symbols = <String>[stopSymbol, freeStringSymbol];
-  for (final NodeEntryPoint entryPoint in NodeEntryPoint.values) {
-    symbols.add(entryPoint.symbol);
-  }
-  return symbols;
-}
 
 String _snakeCaseOf(String camelCaseName) {
   return camelCaseName.replaceAllMapped(
@@ -55,7 +46,7 @@ void main() {
   });
 
   test('test_node_entry_point_constructor_property_symbols_are_unique', () {
-    final List<String> symbols = _everyNodeSymbol();
+    final List<String> symbols = listNodeSymbols();
 
     expect(symbols.toSet(), hasLength(symbols.length));
     symbols.forEach(_expectNodeSymbolShape);
@@ -79,7 +70,7 @@ void main() {
   test('test_node_entry_point_symbol_property_others_are_not_exported', () {
     final Random random = seededRandom(_hostileSymbolSeed);
     final DynamicLibrary library = openNativeLibrary(bundledLibraryFile());
-    final List<String> symbols = _everyNodeSymbol();
+    final List<String> symbols = listNodeSymbols();
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final String strangerSymbol =

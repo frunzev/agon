@@ -1,18 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
-import 'package:agent_orchestration/screens/new_items/item_request_view.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-import '../screens/new_items/new_item_harness.dart';
-import '../support/app_harness.dart';
 import '../support/random_inputs.dart';
-import '../support/scripted_item_draft_repository.dart';
 
 const int _identifierSpan = 3;
 const int _largestPushCount = 8;
@@ -20,11 +14,11 @@ const int _largestPushCount = 8;
 AppRoute _randomRoute(Random random) {
   final int number = random.nextInt(_identifierSpan);
   final List<AppRoute> choices = <AppRoute>[
-    const NewTaskRoute(),
-    const NewJobRoute(),
-    ItemDraftingRoute(newItemRoutes[pickOne(random, DraftKind.values)]!),
+    const PairingCodeRoute(),
+    AgonWorkRoute(pickOne(random, AppSection.values)),
+    JobDetailRoute(TaskId('job-$number')),
     ProjectRoute(ProjectId('project-$number')),
-    EditTaskRoute(TaskId('task-$number')),
+    TaskDetailRoute(TaskId('task-$number')),
     TaskRunRoute(RunId('run-$number')),
     const WorkspaceSwitcherRoute(),
   ];
@@ -106,35 +100,4 @@ void main() {
       expect(navigation.routes, routesWithPage);
     }
   });
-
-  testWidgets(
-    'test_open_route_property_double_tap_on_add_manually_returns_once',
-    (WidgetTester tester) async {
-      final Random random = seededRandom(52604);
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final DraftKind kind = pickOne(random, DraftKind.values);
-        final AppNavigation navigation = await openItemDrafting(
-          tester,
-          kind: kind,
-          dependencies: buildNewItemDependencies(
-            ScriptedItemDraftRepository(),
-          ),
-        );
-        final List<AppRoute> routesBelowDrafting = navigation.routes.sublist(
-          0,
-          navigation.routes.length - 1,
-        );
-        final int tapCount = 2 + random.nextInt(3);
-
-        for (int tap = 0; tap < tapCount; tap += 1) {
-          await tester.tap(findAppButton(addManuallyLabel));
-        }
-        await pumpFrames(tester);
-
-        expect(navigation.routes, routesBelowDrafting, reason: '$kind');
-        expect(navigation.currentRoute, newItemRoutes[kind]);
-        expect(tester.takeException(), isNull);
-      }
-    },
-  );
 }

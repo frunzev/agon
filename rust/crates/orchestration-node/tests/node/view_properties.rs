@@ -55,33 +55,6 @@ fn is_finished(status: StepStatus) -> bool {
     matches!(status, StepStatus::Done | StepStatus::Skipped)
 }
 
-#[test]
-fn runner_summary_text_matches_the_design() {
-    let summary = RunnerSummary {
-        runner_count: 4,
-        online_count: 3,
-        free_slot_count: 5,
-    };
-
-    assert_eq!(
-        describe_runner_summary(&summary),
-        "3 of 4 online · 5 free slots"
-    );
-}
-
-#[test]
-fn push_approval_text_matches_the_design() {
-    let action = ApprovalAction::PushCommits {
-        repository: "acme/app".to_owned(),
-        branch: "release".to_owned(),
-        commits: vec!["a".to_owned(), "b".to_owned(), "c".to_owned()],
-    };
-
-    let description = describe_approval_action(&action, &BTreeMap::new());
-
-    assert_eq!(description, "Push 3 commits to release");
-}
-
 proptest! {
     #[test]
     fn test_describe_run_progress_property_points_at_the_first_unfinished_step(

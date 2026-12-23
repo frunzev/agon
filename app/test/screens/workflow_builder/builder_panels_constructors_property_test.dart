@@ -1,15 +1,12 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/screens/workflow_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/screens/workflow_builder.dart';
-
 import '../../support/random_inputs.dart';
-import 'support/random_connection_scenes.dart';
 import 'support/random_diagram_layouts.dart';
-import 'support/step_panel_host.dart';
 
 typedef _BuiltWidget = ({Widget widget, List<Object?> inputs});
 typedef _BuildWithKey = _BuiltWidget Function(Random random, Key? key);
@@ -30,98 +27,8 @@ final class _WidgetCase {
   final _IsOwnState? isOwnState;
 }
 
-bool _isNewLoopPanelState(Object state) => state is State<NewLoopPanel>;
-
-bool _isPersonStepPanelState(Object state) {
-  return state is State<PersonStepPanel>;
-}
-
 bool _isReadOnlyDiagramState(Object state) {
   return state is State<ReadOnlyWorkflowDiagram>;
-}
-
-bool _isStepNameFieldState(Object state) => state is State<StepNameField>;
-
-void _ignoreConnection(AgentConnection _) {}
-
-void _ignoreAgent(WorkflowAgent _) {}
-
-void _ignoreTap() {}
-
-_BuiltWidget _buildNewLoopPanel(Random random, Key? key) {
-  final ConnectionScene scene = randomConnectionScene(random);
-  return (
-    widget: NewLoopPanel(
-      key: key,
-      workflow: scene.workflow,
-      connection: scene.connection,
-      onLoopAdded: _ignoreConnection,
-      onCancelled: _ignoreTap,
-    ),
-    inputs: <Object?>[
-      scene.workflow,
-      scene.connection,
-      _ignoreConnection,
-      _ignoreTap,
-    ],
-  );
-}
-
-List<Object?> _readNewLoopPanel(Widget widget) {
-  final NewLoopPanel panel = widget as NewLoopPanel;
-  return <Object?>[
-    panel.workflow,
-    panel.connection,
-    panel.onLoopAdded,
-    panel.onCancelled,
-  ];
-}
-
-_BuiltWidget _buildPanelHeading(Random random, Key? key) {
-  final String title = randomText(random);
-  final VoidCallback? onDone = random.nextBool() ? _ignoreTap : null;
-  return (
-    widget: PanelHeading(key: key, title: title, onDone: onDone),
-    inputs: <Object?>[title, onDone],
-  );
-}
-
-List<Object?> _readPanelHeading(Widget widget) {
-  final PanelHeading heading = widget as PanelHeading;
-  return <Object?>[heading.title, heading.onDone];
-}
-
-_BuiltWidget _buildPersonStepPanel(Random random, Key? key) {
-  final ({Workflow workflow, WorkflowAgent step}) scene =
-      randomPersonStepScene(random);
-  return (
-    widget: PersonStepPanel(
-      key: key,
-      workflow: scene.workflow,
-      agent: scene.step,
-      onAgentChanged: _ignoreAgent,
-      onRemoved: _ignoreTap,
-      onDone: _ignoreTap,
-    ),
-    inputs: <Object?>[
-      scene.workflow,
-      scene.step,
-      _ignoreAgent,
-      _ignoreTap,
-      _ignoreTap,
-    ],
-  );
-}
-
-List<Object?> _readPersonStepPanel(Widget widget) {
-  final PersonStepPanel panel = widget as PersonStepPanel;
-  return <Object?>[
-    panel.workflow,
-    panel.agent,
-    panel.onAgentChanged,
-    panel.onRemoved,
-    panel.onDone,
-  ];
 }
 
 _BuiltWidget _buildReadOnlyDiagram(Random random, Key? key) {
@@ -139,55 +46,12 @@ List<Object?> _readReadOnlyDiagram(Widget widget) {
   return <Object?>[diagram.nodes, diagram.edges];
 }
 
-_BuiltWidget _buildStepNameField(Random random, Key? key) {
-  final ({Workflow workflow, WorkflowAgent step}) scene =
-      randomPersonStepScene(random);
-  return (
-    widget: StepNameField(
-      key: key,
-      workflow: scene.workflow,
-      agent: scene.step,
-      onAgentChanged: _ignoreAgent,
-    ),
-    inputs: <Object?>[scene.workflow, scene.step, _ignoreAgent],
-  );
-}
-
-List<Object?> _readStepNameField(Widget widget) {
-  final StepNameField field = widget as StepNameField;
-  return <Object?>[field.workflow, field.agent, field.onAgentChanged];
-}
-
 const List<_WidgetCase> _constructorCases = <_WidgetCase>[
-  _WidgetCase(
-    typeName: 'new_loop_panel',
-    build: _buildNewLoopPanel,
-    readFields: _readNewLoopPanel,
-    isOwnState: _isNewLoopPanelState,
-  ),
-  _WidgetCase(
-    typeName: 'panel_heading',
-    build: _buildPanelHeading,
-    readFields: _readPanelHeading,
-    isOwnState: null,
-  ),
-  _WidgetCase(
-    typeName: 'person_step_panel',
-    build: _buildPersonStepPanel,
-    readFields: _readPersonStepPanel,
-    isOwnState: _isPersonStepPanelState,
-  ),
   _WidgetCase(
     typeName: 'read_only_workflow_diagram',
     build: _buildReadOnlyDiagram,
     readFields: _readReadOnlyDiagram,
     isOwnState: _isReadOnlyDiagramState,
-  ),
-  _WidgetCase(
-    typeName: 'step_name_field',
-    build: _buildStepNameField,
-    readFields: _readStepNameField,
-    isOwnState: _isStepNameFieldState,
   ),
 ];
 

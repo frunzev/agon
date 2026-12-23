@@ -1,44 +1,29 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/models/workflow_draft.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
+import '../../support/changed_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_workflows.dart';
 import 'support/random_diagram_layouts.dart';
 
-const String _designUnconnected = 'Connect it by dragging';
 const String _designNotSetUp = 'Not set up';
-const String _designAdding = 'Adding…';
 
 final DeviceNames _noDeviceNames = DeviceNames(const <Device>[]);
 
-DiagramNode _describe(WorkflowAgent agent, Workflow workflow, NodeLook look) {
-  return describeAgentNode(
-    agent: agent,
-    workflow: workflow,
-    deviceNames: _noDeviceNames,
-    look: look,
-  );
+DiagramNode _describe(WorkflowAgent agent, Workflow workflow) {
+  return describeAgentNode(agent: agent, deviceNames: _noDeviceNames);
 }
 
 Workflow _removeConnections(Workflow workflow) {
   return workflow.withGraph(
     agents: workflow.agents,
     connections: const <AgentConnection>[],
-  );
-}
-
-PendingAgent _randomPending(Random random) {
-  return PendingAgent(
-    name: randomHostileText(random),
-    position: randomCanvasPosition(random),
   );
 }
 
@@ -53,7 +38,7 @@ void main() {
         agents: <WorkflowAgent>[agent],
         connections: const <AgentConnection>[],
       );
-      final String kindText = _describe(agent, lone, NodeLook.normal).kindText;
+      final String kindText = _describe(agent, lone).kindText;
 
       expect(kindText, kind == null ? _designNotSetUp : kind.label);
     }
@@ -67,11 +52,9 @@ void main() {
       final Workflow bare = _removeConnections(workflow);
 
       for (final WorkflowAgent agent in workflow.agents) {
-        final NodeLook look = pickOne(random, NodeLook.values);
-
         expect(
-          _describe(agent, bare, look).kindText,
-          _describe(agent, workflow, NodeLook.normal).kindText,
+          _describe(agent, bare).kindText,
+          _describe(agent, workflow).kindText,
         );
       }
     }
@@ -84,56 +67,12 @@ void main() {
       final Workflow workflow = randomDiagramWorkflow(random);
 
       for (final WorkflowAgent agent in workflow.agents) {
-        final NodeLook look = pickOne(random, NodeLook.values);
-        final DiagramNode node = _describe(agent, workflow, look);
+        final DiagramNode node = _describe(agent, workflow);
 
         expect(node.position, same(agent.position));
         expect(node.name, agent.name);
         expect(node.stepKind, agent.stepKind);
-        expect(node.look, look);
       }
-    }
-  });
-
-  test('test_describe_agent_node_property_unconnected_wins_for_all', () {
-    final Random random = seededRandom(119304);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomValidWorkflow(random);
-      final Workflow bare = _removeConnections(workflow);
-
-      for (final WorkflowAgent agent in bare.agents) {
-        final DiagramNode node = _describe(agent, bare, NodeLook.selected);
-        final bool hasCompany = bare.agents.length > 1;
-
-        expect(node.targetText == _designUnconnected, hasCompany);
-      }
-    }
-  });
-
-  test('test_describe_pending_node_property_reads_adding_like_design', () {
-    final Random random = seededRandom(119305);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final DiagramNode node = describePendingNode(_randomPending(random));
-
-      expect(node.kindText, _designAdding);
-      expect(node.stepKind, StepKind.agent);
-      expect(node.look, NodeLook.pending);
-      expect(node.targetText, isNull);
-    }
-  });
-
-  test('test_describe_pending_node_property_keeps_name_and_position', () {
-    final Random random = seededRandom(119306);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final PendingAgent pending = _randomPending(random);
-
-      final DiagramNode node = describePendingNode(pending);
-
-      expect(node.name.codeUnits, pending.name.codeUnits);
-      expect(node.position, same(pending.position));
     }
   });
 
@@ -147,7 +86,6 @@ void main() {
         name: randomText(random),
         targetText: null,
         stepKind: pickOne(random, StepKind.values),
-        look: pickOne(random, NodeLook.values),
       );
 
       expect(node.targetText, isNull);
@@ -166,7 +104,6 @@ void main() {
         name: name,
         targetText: name,
         stepKind: pickOne(random, StepKind.values),
-        look: pickOne(random, NodeLook.values),
       );
 
       expect(node.kindText, kindText);

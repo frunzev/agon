@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workflow_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart';
 import 'package:agent_orchestration/bridge/commands/workflow_commands.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/hostile_texts.dart';
@@ -17,6 +16,7 @@ import '../support/wire_json_edits.dart';
 import 'support/command_reply_properties.dart';
 import 'support/list_reply_properties.dart';
 import 'support/modelled_command_properties.dart';
+import 'support/single_field_commands.dart';
 
 const int _firstMemberSeed = 6262000;
 const int _firstObjectReplySeed = 6263000;
@@ -155,14 +155,13 @@ _WorkflowParts _randomWorkflowParts(Random random) {
 
 ModelledCommand _buildListWorkflows(Random random) {
   final WorkspaceId workspaceId = WorkspaceId(randomHostileText(random));
-  final ListWorkflowsCommand command = ListWorkflowsCommand(
-    workspaceId: workspaceId,
-  );
-  return (
-    command: command,
-    givenFields: <Object?>[workspaceId],
-    keptFields: <Object?>[command.workspaceId],
-    expectedArguments: <String, Object?>{'workspace_id': workspaceId.value},
+  return modelSingleFieldCommand<ListWorkflowsCommand, WorkspaceId>(
+    wireField: 'workspace_id',
+    wireText: workspaceId.value,
+    givenField: workspaceId,
+    construct: (WorkspaceId workspaceId) =>
+        ListWorkflowsCommand(workspaceId: workspaceId),
+    readField: (ListWorkflowsCommand command) => command.workspaceId,
   );
 }
 
@@ -227,26 +226,24 @@ ModelledCommand _buildSaveWorkflow(Random random) {
 
 ModelledCommand _buildSignWorkflow(Random random) {
   final WorkflowId workflowId = WorkflowId(randomHostileText(random));
-  final SignWorkflowCommand command = SignWorkflowCommand(
-    workflowId: workflowId,
-  );
-  return (
-    command: command,
-    givenFields: <Object?>[workflowId],
-    keptFields: <Object?>[command.workflowId],
-    expectedArguments: <String, Object?>{'workflow_id': workflowId.value},
+  return modelSingleFieldCommand<SignWorkflowCommand, WorkflowId>(
+    wireField: 'workflow_id',
+    wireText: workflowId.value,
+    givenField: workflowId,
+    construct: (WorkflowId workflowId) =>
+        SignWorkflowCommand(workflowId: workflowId),
+    readField: (SignWorkflowCommand command) => command.workflowId,
   );
 }
 
 ModelledCommand _buildDiscardWorkflowChange(Random random) {
   final WorkflowId workflowId = WorkflowId(randomHostileText(random));
-  final DiscardWorkflowChangeCommand command = DiscardWorkflowChangeCommand(
-    workflowId: workflowId,
-  );
-  return (
-    command: command,
-    givenFields: <Object?>[workflowId],
-    keptFields: <Object?>[command.workflowId],
-    expectedArguments: <String, Object?>{'workflow_id': workflowId.value},
+  return modelSingleFieldCommand<DiscardWorkflowChangeCommand, WorkflowId>(
+    wireField: 'workflow_id',
+    wireText: workflowId.value,
+    givenField: workflowId,
+    construct: (WorkflowId workflowId) =>
+        DiscardWorkflowChangeCommand(workflowId: workflowId),
+    readField: (DiscardWorkflowChangeCommand command) => command.workflowId,
   );
 }

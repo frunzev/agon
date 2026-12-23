@@ -1,4 +1,3 @@
-use std::sync::Mutex;
 use std::thread;
 use std::time::Duration;
 
@@ -10,13 +9,14 @@ use crate::node_leftover_properties::short_session_server::{
     SHORT_SESSION_LIFETIME, SessionLifetime, ShortSessionServer,
 };
 use crate::rendezvous_pairing_properties::approver_desk::{
-    ApproverDesk, DESK_CASES, PairingEnding, pairing_endings, read_request,
+    ApproverDesk, DESK_CASES, pairing_endings, read_request,
     read_status_problem, start_pairing,
 };
-use crate::rendezvous_pairing_properties::at_once::run_at_once;
+use crate::rendezvous_pairing_properties::board_failure_checks::check_cancels_at_once_clear_the_failure;
 use crate::rendezvous_pairing_properties::command_device::{
     BareNode, CommandDevice, crossing_relay_choices,
 };
+use crate::rendezvous_pairing_properties::desk_cases::open_joined_bare_desk;
 use crate::support::test_device::fail;
 
 const NO_PEER_ENDPOINT: &str = "this node has no peer endpoint";
@@ -102,15 +102,13 @@ proptest! {
         ending in pairing_endings(),
         read_count in 0_usize..2,
     ) {
-        let desk = ApproverDesk::open_bare(PeerRelayChoice::Disabled)
-            .map_err(fail)?;
-        let joined = desk.start_and_join().map_err(fail)?;
-        let code = joined.session["code"].clone();
+        let (desk, joined) =
+            open_joined_bare_desk(PeerRelayChoice::Disabled)?;
         for _ in 0..read_count {
-            read_request(&desk.approver, &code).map_err(fail)?;
+            read_request(&desk.approver, &joined.code).map_err(fail)?;
         }
 
-        desk.end(&desk.approver, ending, &code).map_err(fail)?;
+        desk.end(&desk.approver, ending, &joined.code).map_err(fail)?;
         let problem = read_status_problem(&desk.approver).map_err(fail)?;
 
         prop_assert_eq!(&joined.session["rendezvous_problem"], &Value::Null);
@@ -122,22 +120,7 @@ proptest! {
         peer_relay in crossing_relay_choices(),
         code_count in 2..=MOST_CODES,
     ) {
-        let desk = ApproverDesk::open_bare(peer_relay).map_err(fail)?;
-        let mut codes = Vec::new();
-        for _ in 0..code_count {
-            let session = start_pairing(&desk.approver).map_err(fail)?;
-            codes.push(session["code"].clone());
-        }
-
-        let codes_left = Mutex::new(codes);
-        let cancelling = || desk.end_next(&codes_left, PairingEnding::Cancel);
-        let cancelled = run_at_once(code_count, &cancelling);
-        let problem = read_status_problem(&desk.approver).map_err(fail)?;
-
-        for cancel_outcome in cancelled {
-            prop_assert_eq!(cancel_outcome, Ok(Value::Null));
-        }
-        prop_assert_eq!(problem, Value::Null);
+        check_cancels_at_once_clear_the_failure(peer_relay, code_count)?;
     }
 
     #[test]
@@ -145,12 +128,10 @@ proptest! {
         peer_relay in crossing_relay_choices(),
         ending in pairing_endings(),
     ) {
-        let desk = ApproverDesk::open_bare(peer_relay).map_err(fail)?;
-        let joined = desk.start_and_join().map_err(fail)?;
-        let code = joined.session["code"].clone();
-        read_request(&desk.approver, &code).map_err(fail)?;
+        let (desk, joined) = open_joined_bare_desk(peer_relay)?;
+        read_request(&desk.approver, &joined.code).map_err(fail)?;
 
-        desk.end(&desk.approver, ending, &code).map_err(fail)?;
+        desk.end(&desk.approver, ending, &joined.code).map_err(fail)?;
         let after_ending = read_status_problem(&desk.approver).map_err(fail)?;
         start_pairing(&desk.approver).map_err(fail)?;
         let after_start = read_status_problem(&desk.approver).map_err(fail)?;

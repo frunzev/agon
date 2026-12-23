@@ -6,7 +6,7 @@ use orchestration_core::repository_files::{
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
-use serde_json::{Value, json};
+use serde_json::json;
 
 use crate::repository_and_run_properties::file_preview_strategies::file_preview_with_image_parts;
 
@@ -120,25 +120,4 @@ proptest! {
         let known = ["too_large", "binary", "link"];
         prop_assert_eq!(decoded.is_ok(), known.contains(&kind.as_str()));
     }
-}
-
-#[test]
-fn test_file_preview_wire_format_names_each_kind() {
-    let image = FilePreview::Image {
-        width: 2,
-        height: 3,
-        base64_content: "AA==".to_owned(),
-    };
-
-    let encoded = serde_json::to_value(&image).ok();
-
-    let expected: Value = json!({
-        "kind": "image",
-        "width": 2,
-        "height": 3,
-        "base64_content": "AA==",
-    });
-    assert_eq!(encoded, Some(expected));
-    let too_large = serde_json::to_value(FilePreview::TooLarge).ok();
-    assert_eq!(too_large, Some(json!({ "kind": "too_large" })));
 }

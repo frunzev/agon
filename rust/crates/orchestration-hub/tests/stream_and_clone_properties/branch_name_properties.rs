@@ -1,10 +1,9 @@
-use std::io;
-use std::process::Command;
-
 use orchestration_hub::branch_names::is_valid_branch_name;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::Index;
+
+use crate::git_branch_check::ask_git;
 
 const GIT_SPECIAL_CHARACTERS: [char; 8] =
     [' ', '~', '^', ':', '?', '*', '[', '\\'];
@@ -37,20 +36,6 @@ fn insert_character(text: &str, position: Index, character: char) -> String {
     let slot = position.index(characters.len() + 1);
     characters.insert(slot, character);
     characters.into_iter().collect()
-}
-
-fn git_accepts_branch(name: &str) -> Result<bool, io::Error> {
-    let outside_any_repository = tempfile::tempdir()?;
-    let output = Command::new("git")
-        .args(["check-ref-format", "--branch", name])
-        .current_dir(outside_any_repository.path())
-        .output()?;
-    Ok(output.status.success())
-}
-
-fn ask_git(name: &str) -> Result<bool, TestCaseError> {
-    git_accepts_branch(name)
-        .map_err(|problem| TestCaseError::fail(problem.to_string()))
 }
 
 proptest! {

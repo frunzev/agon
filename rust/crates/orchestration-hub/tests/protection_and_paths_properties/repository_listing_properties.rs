@@ -5,8 +5,9 @@ use orchestration_hub::repository_reading::RepositoryReadError;
 use proptest::prelude::*;
 
 use crate::protection_and_paths_properties::repository_copies::{
-    MAIN_BRANCH, REPOSITORY_CASES, any_file_tree, create_repository,
-    list_branches, list_direct_children, list_main_folder, read_main_file,
+    CaseResult, MAIN_BRANCH, REPOSITORY_CASES, RepositoryCopy, any_file_tree,
+    create_repository, list_branches, list_direct_children, list_main_folder,
+    read_main_file,
 };
 
 fn any_flat_names() -> impl Strategy<Value = BTreeSet<String>> {
@@ -25,6 +26,26 @@ fn any_head_like_name() -> impl Strategy<Value = String> {
         Just("origin-copy".to_owned()),
         Just("task/HEAD".to_owned()),
     ]
+}
+
+fn create_copy_with_remote_branches(
+    names: &BTreeSet<String>,
+) -> CaseResult<RepositoryCopy> {
+    let copy = create_repository()?;
+    let commit = copy.commit_tree(&BTreeMap::new())?;
+    for name in names {
+        copy.point_remote(name, &commit)?;
+    }
+    Ok(copy)
+}
+
+fn expect_listed_branch(copy: &RepositoryCopy, name: &str) -> CaseResult<()> {
+    let branches = list_branches(&copy.open_reader()?)?;
+
+    let listed = [branches.branches, branches.task_branches].concat();
+    let is_listed = listed.iter().any(|branch| branch == name);
+    prop_assert!(is_listed, "{:?}", listed);
+    Ok(())
 }
 
 proptest! {
@@ -51,11 +72,7 @@ proptest! {
     fn test_list_branches_property_listing_twice_gives_the_same(
         names in any_flat_names(),
     ) {
-        let copy = create_repository()?;
-        let commit = copy.commit_tree(&BTreeMap::new())?;
-        for name in &names {
-            copy.point_remote(name, &commit)?;
-        }
+        let copy = create_copy_with_remote_branches(&names)?;
         let reader = copy.open_reader()?;
 
         let first_listing = list_branches(&reader)?;
@@ -68,11 +85,7 @@ proptest! {
     fn test_list_references_property_remote_only_branches_are_listed(
         names in any_flat_names(),
     ) {
-        let copy = create_repository()?;
-        let commit = copy.commit_tree(&BTreeMap::new())?;
-        for name in &names {
-            copy.point_remote(name, &commit)?;
-        }
+        let copy = create_copy_with_remote_branches(&names)?;
 
         let branches = list_branches(&copy.open_reader()?)?;
 
@@ -113,14 +126,7 @@ proptest! {
         let commit = copy.commit_tree(&BTreeMap::new())?;
         copy.point_remote(&name, &commit)?;
 
-        let branches = list_branches(&copy.open_reader()?)?;
-
-        let listed: Vec<&String> = branches
-            .branches
-            .iter()
-            .chain(&branches.task_branches)
-            .collect();
-        prop_assert!(listed.contains(&&name), "{:?}", listed);
+        expect_listed_branch(&copy, &name)?;
     }
 
     #[test]
@@ -131,14 +137,7 @@ proptest! {
         let commit = copy.commit_tree(&BTreeMap::new())?;
         copy.git(&["branch", &name, &commit])?;
 
-        let branches = list_branches(&copy.open_reader()?)?;
-
-        let listed: Vec<&String> = branches
-            .branches
-            .iter()
-            .chain(&branches.task_branches)
-            .collect();
-        prop_assert!(listed.contains(&&name), "{:?}", listed);
+        expect_listed_branch(&copy, &name)?;
     }
 
     #[test]

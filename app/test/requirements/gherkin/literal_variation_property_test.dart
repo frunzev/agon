@@ -4,9 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'feature_model.dart';
+import 'feature_rendering.dart';
 import 'literal_variation.dart';
 import 'one_step_scenarios.dart';
-import 'feature_rendering.dart';
 import 'random_features.dart';
 
 const String _uppercaseLetters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';

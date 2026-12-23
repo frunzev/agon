@@ -1,8 +1,7 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../fakes/support/agent_login_inputs.dart';
@@ -19,9 +18,7 @@ void main() {
     final Random random = seededRandom(84507);
     for (int i = 0; i < _statusIterations; i += 1) {
       final List<NamedAgentLoginRepository> implementations =
-          await buildEveryAgentLoginRepository(
-            randomKnownAgentLoginStatus(random),
-          );
+          await buildRandomAgentLoginRepositories(random);
       final String apiKey = randomValidApiKey(random);
 
       for (final NamedAgentLoginRepository implementation in implementations) {
@@ -44,9 +41,7 @@ void main() {
     final Random random = seededRandom(84508);
     for (int i = 0; i < _statusIterations; i += 1) {
       final List<NamedAgentLoginRepository> implementations =
-          await buildEveryAgentLoginRepository(
-            randomKnownAgentLoginStatus(random),
-          );
+          await buildRandomAgentLoginRepositories(random);
       final String apiKey = randomRefusedApiKey(random);
 
       for (final NamedAgentLoginRepository implementation in implementations) {
@@ -69,9 +64,7 @@ void main() {
     final Random random = seededRandom(84509);
     for (int i = 0; i < _statusIterations; i += 1) {
       final List<NamedAgentLoginRepository> implementations =
-          await buildEveryAgentLoginRepository(
-            randomKnownAgentLoginStatus(random),
-          );
+          await buildRandomAgentLoginRepositories(random);
       final String apiKey = pickOne(random, <String>[
         randomApiKeyAttempt(random),
         '\uFEFF${randomValidApiKey(random).trim()}',
@@ -96,10 +89,7 @@ void main() {
     final Random random = seededRandom(84510);
     for (int i = 0; i < _statusIterations; i += 1) {
       final List<NamedAgentLoginRepository> implementations =
-          await buildEveryAgentLoginRepository(
-            randomKnownAgentLoginStatus(random),
-          );
-      await runRandomStepsOnEvery(random, implementations);
+          await buildAgentLoginsAfterRandomSteps(random);
 
       for (final NamedAgentLoginRepository implementation in implementations) {
         final ClaudeLogin claudeLogin = implementation.repository
@@ -121,9 +111,7 @@ void main() {
     final Random random = seededRandom(84511);
     for (int i = 0; i < _statusIterations; i += 1) {
       final List<NamedAgentLoginRepository> implementations =
-          await buildEveryAgentLoginRepository(
-            randomKnownAgentLoginStatus(random),
-          );
+          await buildRandomAgentLoginRepositories(random);
 
       for (final NamedAgentLoginRepository implementation in implementations) {
         await implementation.repository.forgetCredential();
@@ -149,9 +137,7 @@ void main() {
     final Random random = seededRandom(84512);
     for (int i = 0; i < _statusIterations; i += 1) {
       final List<NamedAgentLoginRepository> implementations =
-          await buildEveryAgentLoginRepository(
-            randomKnownAgentLoginStatus(random),
-          );
+          await buildRandomAgentLoginRepositories(random);
 
       for (final NamedAgentLoginRepository implementation in implementations) {
         await implementation.repository.saveApiKey(randomValidApiKey(random));

@@ -6,14 +6,14 @@ use proptest::prelude::*;
 
 use crate::hub_files_and_terminal_properties::held_folders::to_case_error;
 use crate::text_and_worktree_properties::worktree_folders::{
-    GIT_CASES, REPOSITORY_NAMES, create, git,
+    GIT_CASES, REPOSITORY_NAMES, WORK_FILE_NAME, create, git,
 };
 use crate::worktree_recovery_properties::recovered_task::{
     commit_in_new_task, create_recovered_task, recover_lost_task,
 };
 use crate::worktree_recovery_properties::recovery_support::{
-    WORK_FILE_NAME, branch_commit, checked_out_branch, commit_work,
-    delete_by_hand, head_commit, read_text, try_create,
+    branch_commit, checked_out_branch, commit_work, delete_by_hand,
+    head_commit, read_text, try_create,
 };
 use crate::worktree_support::{any_hostile_title, any_lifetime};
 

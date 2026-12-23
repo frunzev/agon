@@ -90,11 +90,11 @@ pub(crate) fn stop_process_group(group: Pid) -> io::Result<()> {
 }
 
 fn send_to_group(group: Pid, signal: Signal) -> io::Result<()> {
-    match killpg(group, signal) {
-        Ok(()) => Ok(()),
-        Err(problem) if is_group_already_gone(problem) => Ok(()),
-        Err(problem) => Err(io::Error::from(problem)),
+    let sending = killpg(group, signal);
+    if sending.is_err_and(is_group_already_gone) {
+        return Ok(());
     }
+    sending.map_err(io::Error::from)
 }
 
 const fn is_group_already_gone(problem: Errno) -> bool {

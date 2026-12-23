@@ -29,24 +29,15 @@ enum SkillSource implements WireNamed {
 }
 
 enum SkillImprovement implements WireNamed {
-  never('never', 'Never', 'Agents never change this skill.'),
-  askMe(
-    'ask_me',
-    'Ask me',
-    'An agent that used it may propose a better version for you to approve.',
-  ),
-  auto(
-    'auto',
-    'Auto',
-    "An agent's better version is saved at once. You can undo it.",
-  );
+  never('never', 'Never'),
+  askMe('ask_me', 'Ask me'),
+  auto('auto', 'Auto');
 
-  SkillImprovement(this.wireName, this.label, this.explanation);
+  SkillImprovement(this.wireName, this.label);
 
   @override
   final String wireName;
   final String label;
-  final String explanation;
 
   static SkillImprovement decode(Object? json) => decodeWireName(values, json);
 }

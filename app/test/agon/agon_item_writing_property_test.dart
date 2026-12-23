@@ -1,0 +1,165 @@
+import 'dart:math';
+
+import 'package:agent_orchestration/agon/agon_item.dart';
+import 'package:agent_orchestration/agon/agon_item_lookup.dart';
+import 'package:agent_orchestration/bridge/codecs/json_values.dart';
+import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/data/fakes.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/project.dart';
+import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/agon_item_arguments.dart';
+import '../support/random_inputs.dart';
+import 'support/agon_command_runs.dart';
+
+const List<AgonItemKind> _editedKinds = <AgonItemKind>[
+  AgonItemKind.task,
+  AgonItemKind.job,
+  AgonItemKind.skill,
+  AgonItemKind.rule,
+];
+
+String _randomTitle(Random random, int number) {
+  return 'Item $number ${random.nextInt(1000)}';
+}
+
+void main() {
+  test('test_update_item_property_changes_the_same_item', () async {
+    final Random random = seededRandom(90201);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final AppDependencies dependencies = buildGalleryDependencies();
+      final AgonItemKind kind = pickOne(random, _editedKinds);
+      final AgonItem created = await saveAgonItem(
+        kind: kind,
+        title: _randomTitle(random, i),
+        dependencies: dependencies,
+      );
+      final String nextTitle = _randomTitle(random, i + propertyIterations);
+
+      final String changedId = await writeAsAgon(
+        'update_${kind.wireName}',
+        dependencies,
+        <String, Object?>{
+          ...buildAgonItemArguments(
+            kind: kind,
+            title: nextTitle,
+            dependencies: dependencies,
+          ),
+          nameIdField(kind): created.id,
+        },
+      );
+      final AgonItem changed = findAgonItem(
+        kind: kind,
+        id: changedId,
+        dependencies: dependencies,
+      );
+
+      expect(changedId, created.id);
+      expect(changed.title, nameAgonItem(kind, nextTitle));
+    }
+  });
+
+  test('test_save_workflow_property_changes_the_same_workflow', () async {
+    final Random random = seededRandom(90202);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final AppDependencies dependencies = buildGalleryDependencies();
+      final AgonItem created = await saveAgonItem(
+        kind: AgonItemKind.workflow,
+        title: 'Item $i',
+        dependencies: dependencies,
+      );
+      final String nextName = 'next-${random.nextInt(1000)}';
+      final String savedId = await writeAsAgon(
+        'save_workflow',
+        dependencies,
+        <String, Object?>{
+          'workflow': <String, Object?>{
+            ...buildAgonItemArguments(
+              kind: AgonItemKind.workflow,
+              title: nextName,
+              dependencies: dependencies,
+            ),
+            'id': created.id,
+          },
+        },
+      );
+
+      expect(savedId, created.id);
+      expect(
+        dependencies.workflowRepository.findWorkflow(WorkflowId(savedId)).name,
+        nextName,
+      );
+    }
+  });
+
+  test('test_add_repository_property_removing_it_undoes_it', () async {
+    final Random random = seededRandom(90203);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final AppDependencies dependencies = buildGalleryDependencies();
+      final AgonItem project = await saveAgonItem(
+        kind: AgonItemKind.project,
+        title: 'Item $i',
+        dependencies: dependencies,
+      );
+      final String address = describeRepositoryOf(
+        'added-${random.nextInt(1000)}',
+      );
+      List<String> listAddresses() {
+        final Project saved = dependencies.projectRepository.findProject(
+          ProjectId(project.id),
+        );
+        return saved.repositories
+            .map((Repository repository) => repository.address)
+            .toList();
+      }
+
+      final List<String> before = listAddresses();
+      await writeAsAgon('create_repository', dependencies, <String, Object?>{
+        'project_id': project.id,
+        'repository': <String, Object?>{
+          'address': address,
+          'default_branch': 'main',
+          'agent_access': 'read_only',
+        },
+      });
+      expect(listAddresses(), <String>[...before, address]);
+
+      await writeAsAgon('remove_repository', dependencies, <String, Object?>{
+        'project_id': project.id,
+        'address': address,
+      });
+      expect(listAddresses(), before);
+    }
+  });
+
+  test('test_delete_item_property_the_item_is_gone', () async {
+    for (final AgonItemKind kind in AgonItemKind.values) {
+      final AppDependencies dependencies = buildGalleryDependencies();
+      final AgonItem created = await saveAgonItem(
+        kind: kind,
+        title: 'Saved item',
+        dependencies: dependencies,
+      );
+      final JsonObject arguments = <String, Object?>{
+        nameIdField(kind): created.id,
+      };
+
+      await removeAsAgon(kind, dependencies, arguments);
+
+      expect(
+        () => findAgonItem(
+          kind: kind,
+          id: created.id,
+          dependencies: dependencies,
+        ),
+        throwsA(isA<RecordNotFound>()),
+        reason: kind.wireName,
+      );
+    }
+  });
+}

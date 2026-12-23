@@ -13,6 +13,7 @@ use orchestration_core::identifiers::{RunId, SkillId};
 use orchestration_core::run::{ChatAuthor, ChatMessage};
 use orchestration_runner::runner_server::{RunnerServer, ServerError};
 
+use crate::server_refusals::{ServerCall, ServerRefusals};
 use crate::support::hold;
 
 #[derive(Clone, Copy, Debug)]
@@ -45,6 +46,7 @@ pub struct FakeServer {
     messages_shown_once_logged: Option<String>,
     forgotten_work: ForgottenWork,
     is_refusing_skill_proposals: bool,
+    refusals: ServerRefusals,
     state: Mutex<RecordedState>,
 }
 
@@ -63,6 +65,7 @@ impl FakeServer {
             messages_shown_once_logged: None,
             forgotten_work: ForgottenWork::default(),
             is_refusing_skill_proposals: false,
+            refusals: ServerRefusals::none(),
             state: Mutex::new(state),
         }
     }
@@ -121,6 +124,10 @@ impl FakeServer {
             is_refusing_skill_proposals: true,
             ..self
         }
+    }
+
+    pub fn refusing(self, refusals: ServerRefusals) -> Self {
+        Self { refusals, ..self }
     }
 
     pub fn skill_proposals(&self) -> Vec<(SkillId, ImproveSkillRequest)> {
@@ -193,14 +200,17 @@ impl RunnerServer for FakeServer {
         heartbeat: &HeartbeatRequest,
     ) -> impl Future<Output = Result<ForgottenWork, ServerError>> + Send {
         hold(&self.state).heartbeats.push(heartbeat.clone());
-        ready(Ok(self.forgotten_work.clone()))
+        let accepted = self.refusals.check_call(ServerCall::Heartbeat);
+        ready(accepted.map(|()| self.forgotten_work.clone()))
     }
 
     fn claim_next_run(
         &self,
     ) -> impl Future<Output = Result<ClaimResponse, ServerError>> + Send {
-        let assignment = hold(&self.state).queued_assignments.pop_front();
-        ready(Ok(ClaimResponse { assignment }))
+        let accepted = self.refusals.check_call(ServerCall::Claim);
+        ready(accepted.map(|()| ClaimResponse {
+            assignment: hold(&self.state).queued_assignments.pop_front(),
+        }))
     }
 
     fn post_run_events(
@@ -208,6 +218,9 @@ impl RunnerServer for FakeServer {
         run_id: RunId,
         events: &RunEventsRequest,
     ) -> impl Future<Output = Result<(), ServerError>> + Send {
+        if let Err(refusal) = self.refusals.check_events(&events.events) {
+            return ready(Err(refusal));
+        }
         let mut state = hold(&self.state);
         for event in &events.events {
             state.events.push((run_id, event.clone()));
@@ -245,13 +258,15 @@ impl RunnerServer for FakeServer {
         run_id: RunId,
     ) -> impl Future<Output = Result<Vec<ChatMessage>, ServerError>> + Send
     {
-        ready(Ok(self.show_user_messages(run_id)))
+        let accepted = self.refusals.check_call(ServerCall::MessageReading);
+        ready(accepted.map(|()| self.show_user_messages(run_id)))
     }
 
     fn is_run_stopped(
         &self,
         run_id: RunId,
     ) -> impl Future<Output = Result<bool, ServerError>> + Send {
-        ready(Ok(self.is_cancelled_now(run_id)))
+        let accepted = self.refusals.check_call(ServerCall::CancellationCheck);
+        ready(accepted.map(|()| self.is_cancelled_now(run_id)))
     }
 }

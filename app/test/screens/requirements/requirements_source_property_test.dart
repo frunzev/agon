@@ -1,0 +1,135 @@
+import 'dart:math';
+
+import 'package:agent_orchestration/data/fakes.dart';
+import 'package:agent_orchestration/data/models/repository_files.dart';
+import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
+import 'package:agent_orchestration/screens/requirements/requirement_scenarios.dart';
+import 'package:agent_orchestration/screens/requirements/requirements_source.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/random_inputs.dart';
+import '../files/files_screen_repositories.dart';
+import 'support/random_requirements.dart';
+import 'support/requirements_board_rig.dart';
+
+const String _address = 'github.com/acme/app';
+const String _defaultBranch = 'main';
+const List<String> _otherBranches = <String>['release', 'next', 'old'];
+
+Future<RequirementsLoad> _load(ScreenFileRepository files) {
+  return loadRequirements(
+    fileRepository: files,
+    projectId: boardProjectId,
+    repository: buildBoardProject(const <String>[_address])
+        .repositories
+        .single,
+  );
+}
+
+ScreenFileRepository _buildFiles({
+  required Map<String, RepositoryFileSource> sources,
+  required List<FakeRepositoryFile> files,
+}) {
+  return ScreenFileRepository(
+    FakeFileRepository(sources: sources, files: files),
+  );
+}
+
+List<String> _randomBranches(Random random) {
+  final List<String> branches = <String>[
+    pickOne(random, _otherBranches),
+    if (random.nextBool()) _defaultBranch,
+  ];
+  branches.shuffle(random);
+  return branches;
+}
+
+void main() {
+  test('test_load_requirements_property_reads_every_feature_file', () async {
+    final Random random = seededRandom(731201);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final List<RequirementSample> samples = randomRequirementSamples(random);
+      final List<String> branches = _randomBranches(random);
+      final ScreenFileRepository files = _buildFiles(
+        sources: <String, RepositoryFileSource>{
+          _address: buildRunnerSource(branches),
+        },
+        files: writeRequirementFiles(address: _address, samples: samples),
+      );
+
+      final RequirementsLoad load = await _load(files);
+
+      expect(load, isA<LoadedRequirements>());
+      final LoadedRequirements loaded = load as LoadedRequirements;
+      expect(loaded.repositoryAddress, _address);
+      expect(loaded.features, listFeatures(samples));
+      expect(loaded.scenarios.length, samples.length);
+      for (final RequirementSample sample in samples) {
+        final AgentFindings findings = findAgentFindings(
+          loaded.findings,
+          sample.scenario,
+        );
+        expect(findings.checks, sample.findings.checks);
+        expect(findings.tests, sample.findings.tests);
+      }
+      final String branch = branches.contains(_defaultBranch)
+          ? _defaultBranch
+          : branches.first;
+      for (final RepositoryBranchLocation location in files.askedLocations) {
+        expect(location.branch, branch);
+      }
+      expect(files.listedFolders, <String>[requirementsFolder]);
+      expect(loaded.features.clear, throwsUnsupportedError);
+      expect(loaded.scenarios.clear, throwsUnsupportedError);
+    }
+  });
+
+  test('test_load_requirements_property_no_runner_reads_no_file', () async {
+    final Random random = seededRandom(731202);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final ScreenFileRepository files = _buildFiles(
+        sources: const <String, RepositoryFileSource>{},
+        files: writeRequirementFiles(
+          address: _address,
+          samples: randomRequirementSamples(random),
+        ),
+      );
+
+      final RequirementsLoad load = await _load(files);
+
+      expect(load, isA<RequirementsWithoutRunner>());
+      expect(files.askedOperations, <FileOperation>[FileOperation.open]);
+    }
+  });
+
+  test('test_load_requirements_property_unreadable_repos_explain', () async {
+    final Random random = seededRandom(731203);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final bool hasBranch = random.nextBool();
+      final ScreenFileRepository files = _buildFiles(
+        sources: <String, RepositoryFileSource>{
+          _address: buildRunnerSource(<String>[if (hasBranch) _defaultBranch]),
+        },
+        files: <FakeRepositoryFile>[
+          FakeRepositoryFile(
+            repositoryAddress: _address,
+            path: pickOne(random, <String>[
+              metadataPath,
+              'requirements/large.feature',
+            ]),
+            size: random.nextInt(1000),
+            preview: UnavailableFilePreview(
+              pickOne(random, PreviewUnavailableReason.values),
+            ),
+          ),
+        ],
+      );
+
+      await expectLater(_load(files), throwsA(isA<PeopleFacingRefusal>()));
+      expect(files.askedOperations.length, hasBranch ? 3 : 1);
+    }
+  });
+}

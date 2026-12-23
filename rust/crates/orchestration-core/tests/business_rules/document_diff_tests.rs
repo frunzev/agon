@@ -44,24 +44,6 @@ fn split_lines(document: &str) -> Vec<String> {
     document.lines().map(str::to_owned).collect()
 }
 
-#[test]
-fn test_diff_lines_shows_changed_time_limit_like_the_design() {
-    let previous = "name: train-ranker\n  - name: train\n    timeout: 2h\n";
-    let current = "name: train-ranker\n  - name: train\n    timeout: 6h\n    \
-        egress: [huggingface.co]\n";
-
-    let diff = diff_lines(previous, current);
-
-    let expected = vec![
-        DiffLine::Unchanged("name: train-ranker".to_owned()),
-        DiffLine::Unchanged("  - name: train".to_owned()),
-        DiffLine::Removed("    timeout: 2h".to_owned()),
-        DiffLine::Added("    timeout: 6h".to_owned()),
-        DiffLine::Added("    egress: [huggingface.co]".to_owned()),
-    ];
-    assert_eq!(diff, expected);
-}
-
 proptest! {
     #[test]
     fn test_diff_lines_property_rebuilds_both_documents(

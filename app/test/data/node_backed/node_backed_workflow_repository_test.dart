@@ -1,15 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/models/workflow_draft.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
 import 'support/simulated_workflow_node.dart';
 import 'support/workflow_repository_harness.dart';
@@ -44,37 +41,6 @@ void _expectMirrorsNode(
     );
     expect(change != null, view['signature_state'] == changedState);
   }
-}
-
-const Map<AgentKind, String> _agentWireNames = <AgentKind, String>{
-  AgentKind.claudeCode: 'claude_code',
-  AgentKind.codex: 'codex',
-  AgentKind.geminiCli: 'gemini_cli',
-};
-
-typedef _LoadedFlow = ({
-  SimulatedWorkflowNode simulated,
-  NodeBackedWorkflowRepository repository,
-  WorkflowId workflowId,
-});
-
-Future<_LoadedFlow> _loadOneSignedFlow({
-  required Set<String> failingCommands,
-}) async {
-  final SimulatedWorkflowNode simulated = SimulatedWorkflowNode(
-    pollsBeforeDraftIsDone: 1,
-  );
-  simulated.addWorkflow(name: 'flow', state: signedState);
-  simulated.failingCommands.addAll(failingCommands);
-  final NodeBackedWorkflowRepository repository =
-      buildSimulatedWorkflowRepository(simulated);
-  await repository.load();
-  final WorkflowId workflowId = repository.listWorkflows().single.id;
-  return (
-    simulated: simulated,
-    repository: repository,
-    workflowId: workflowId,
-  );
 }
 
 void main() {
@@ -145,136 +111,4 @@ void main() {
     );
     repository.dispose();
   });
-
-  test('test_draft_workflow_property_ends_with_a_listed_workflow', () async {
-    final Random random = seededRandom(9903);
-    for (int i = 0; i < _draftIterations; i += 1) {
-      final int polls = random.nextInt(4);
-      final SimulatedWorkflowNode simulated = SimulatedWorkflowNode(
-        pollsBeforeDraftIsDone: polls,
-      );
-      final NodeBackedWorkflowRepository repository =
-          buildSimulatedWorkflowRepository(simulated);
-      await repository.load();
-
-      final List<WorkflowDraftProgress> progress = await repository
-          .draftWorkflow(const WorkflowDraft(description: 'Ship the site'))
-          .toList();
-
-      expect(progress.length, polls + 1);
-      expect(progress.last.isFinished, isTrue);
-      for (final WorkflowDraftProgress step in progress) {
-        expect(step.drafterDeviceId.value, simulatedDrafterId);
-        expect(step.drafterKind, AgentKind.claudeCode);
-      }
-      for (final WorkflowDraftProgress step in progress.sublist(0, polls)) {
-        expect(step.isFinished, isFalse);
-        expect(step.workflow.agents, isEmpty);
-      }
-      final Workflow drafted = progress.last.workflow;
-      expect(drafted.name, isNotEmpty);
-      expect(repository.findWorkflow(drafted.id).name, drafted.name);
-      expect(simulated.draftStatusPollCount, polls + 1);
-      _expectMirrorsNode(repository, simulated);
-      repository.dispose();
-    }
-  });
-
-  test('test_change_workflow_property_returns_the_redrafted_graph', () async {
-    final Random random = seededRandom(9905);
-    final (
-      :SimulatedWorkflowNode simulated,
-      :NodeBackedWorkflowRepository repository,
-      :WorkflowId workflowId,
-    ) = await _loadOneSignedFlow(
-      failingCommands: const <String>{},
-    );
-
-    for (int i = 0; i < _draftIterations; i += 1) {
-      final Workflow before = repository.findWorkflow(workflowId);
-      if (random.nextBool()) {
-        final AgentKind agent = pickOne(random, AgentKind.values);
-        final Workflow changed = await repository.changeWorkflow(
-          workflowId,
-          'Add a review step $i',
-          agent,
-        );
-        expect(changed.agents.length, before.agents.length + 1);
-        expect(simulated.changeAgents.last, _agentWireNames[agent]);
-      } else {
-        final WorkflowAgent agent = pickOne(random, before.agents);
-        final Workflow filled = await repository.fillAgentSettings(
-          workflowId,
-          agent.id,
-        );
-        expect(filled.findAgent(agent.id).kind, AgentKind.codex);
-      }
-      expect(repository.findPendingChange(workflowId), isNotNull);
-      _expectMirrorsNode(repository, simulated);
-    }
-    await expectLater(
-      repository.changeWorkflow(workflowId, '   ', AgentKind.codex),
-      throwsPeopleFacingRefusal,
-    );
-    repository.dispose();
-  });
-
-  test('test_change_workflow_property_blank_never_reaches_node', () async {
-    final Random random = seededRandom(9906);
-    final (
-      :SimulatedWorkflowNode simulated,
-      :NodeBackedWorkflowRepository repository,
-      :WorkflowId workflowId,
-    ) = await _loadOneSignedFlow(
-      failingCommands: const <String>{},
-    );
-
-    for (int i = 0; i < _draftIterations; i += 1) {
-      final String blank = ' ' * random.nextInt(5);
-
-      await expectLater(
-        repository.changeWorkflow(
-          workflowId,
-          blank,
-          pickOne(random, AgentKind.values),
-        ),
-        throwsPeopleFacingRefusal,
-      );
-
-      expect(simulated.changeAgents, isEmpty);
-    }
-    repository.dispose();
-  });
-
-  test(
-    'test_change_workflow_property_a_refusal_leaves_the_workflow',
-    () async {
-      final Random random = seededRandom(9907);
-      final (
-        :SimulatedWorkflowNode simulated,
-        :NodeBackedWorkflowRepository repository,
-        :WorkflowId workflowId,
-      ) = await _loadOneSignedFlow(
-        failingCommands: const <String>{'change_workflow'},
-      );
-
-      for (int i = 0; i < _draftIterations; i += 1) {
-        final Workflow before = repository.findWorkflow(workflowId);
-
-        await expectLater(
-          repository.changeWorkflow(
-            workflowId,
-            'Add a review step $i',
-            pickOne(random, AgentKind.values),
-          ),
-          throwsStateError,
-        );
-
-        final Workflow after = repository.findWorkflow(workflowId);
-        expect(after.agents.length, before.agents.length);
-        expect(repository.findPendingChange(workflowId), isNull);
-      }
-      repository.dispose();
-    },
-  );
 }

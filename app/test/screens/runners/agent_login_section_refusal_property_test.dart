@@ -1,6 +1,3 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
 import 'package:agent_orchestration/data/models/agent_login.dart';
@@ -9,6 +6,8 @@ import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:agent_orchestration/screens/runners/api_key_form.dart';
 import 'package:agent_orchestration/screens/runners/login_terminal_panel.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/runner_pages.dart';
@@ -89,7 +88,6 @@ RefusedActionCase _buildLoginCase({
   return RefusedActionCase(
     functionName: functionName,
     actionLabel: actionLabel,
-    place: RefusalPlace.dialogOverPage,
     openPage: (tester, {required size, required refusal}) async {
       await page.open(tester, size: size, refusal: refusal);
       await preparePage?.call(tester);

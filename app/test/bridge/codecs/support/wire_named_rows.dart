@@ -2,7 +2,6 @@ import 'package:agent_orchestration/bridge/codecs/agent_login_values.dart';
 import 'package:agent_orchestration/bridge/codecs/approval_values.dart';
 import 'package:agent_orchestration/bridge/codecs/change_values.dart';
 import 'package:agent_orchestration/bridge/codecs/device_values.dart';
-import 'package:agent_orchestration/bridge/codecs/item_draft_values.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/library_values.dart';
 import 'package:agent_orchestration/bridge/codecs/repository_file_values.dart';
@@ -32,13 +31,6 @@ const List<String> _nodeLoginStates = <String>[
   'running',
   'finished',
   'failed',
-];
-const List<String> _nodeDraftKinds = <String>[
-  'task',
-  'job',
-  'project',
-  'skill',
-  'rule',
 ];
 
 final class WireNamedRow {
@@ -103,11 +95,6 @@ const List<WireNamedRow> codecWireNamedRows = <WireNamedRow>[
     typeName: 'runner_link',
     choices: RunnerLink.values,
     nodeNames: nodeRunnerLinks,
-  ),
-  WireNamedRow(
-    typeName: 'draft_kind',
-    choices: DraftKind.values,
-    nodeNames: _nodeDraftKinds,
   ),
   WireNamedRow(
     typeName: 'skill_usage',

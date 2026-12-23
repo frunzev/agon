@@ -1,13 +1,13 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'workflow_change_scene.dart';
+
+const int _markerWidth = 2;
 
 List<String> _readDocumentLines(String document) {
   final List<String> lines = document.split('\n');
@@ -33,8 +33,8 @@ void main() {
       final List<String> after = <String>[];
 
       for (final CodeBlockLine line in block.lines) {
-        final String marker = line.text.substring(0, diffMarkerWidth);
-        final String text = line.text.substring(diffMarkerWidth);
+        final String marker = line.text.substring(0, _markerWidth);
+        final String text = line.text.substring(_markerWidth);
         if (line.change != LineChange.added) {
           before.add(text);
         }

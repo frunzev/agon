@@ -6,8 +6,7 @@ use orchestration_core::workflow_document::{
 use orchestration_core::yaml_text::render_yaml_scalar;
 use orchestration_security::sealing::SEALED_TEXT_PREFIX;
 
-use super::workspace_keyring::WorkspaceKeyring;
-use crate::node_error::NodeError;
+use super::workspace_keyring::{UnreadableSealedText, WorkspaceKeyring};
 
 const SEALED_LINE_STARTS: [&str; 2] = [TASK_LINE_START, QUESTION_LINE_START];
 const QUOTE: char = '"';
@@ -16,7 +15,7 @@ const LINE_END: char = '\n';
 pub fn open_sealed_document(
     keyring: &WorkspaceKeyring,
     document: &str,
-) -> Result<String, NodeError> {
+) -> Result<String, UnreadableSealedText> {
     let mut opened_document = String::new();
     for line in document.split_inclusive(LINE_END) {
         let opened_line = open_sealed_line(keyring, line)?;
@@ -61,7 +60,7 @@ fn find_line_sealed_text(line_text: &str) -> Option<&str> {
 fn open_sealed_line(
     keyring: &WorkspaceKeyring,
     line: &str,
-) -> Result<String, NodeError> {
+) -> Result<String, UnreadableSealedText> {
     let line_text = line.strip_suffix(LINE_END).unwrap_or(line);
     let line_end = &line[line_text.len()..];
     for line_start in SEALED_LINE_STARTS {
@@ -78,7 +77,9 @@ fn open_sealed_line(
     Ok(line.to_owned())
 }
 
-fn read_sealed_value(rendered_value: &str) -> Result<Option<&str>, NodeError> {
+fn read_sealed_value(
+    rendered_value: &str,
+) -> Result<Option<&str>, UnreadableSealedText> {
     let Some(quoted_text) = rendered_value.strip_prefix(QUOTE) else {
         return Ok(None);
     };
@@ -87,6 +88,6 @@ fn read_sealed_value(rendered_value: &str) -> Result<Option<&str>, NodeError> {
     }
     let sealed_text = quoted_text
         .strip_suffix(QUOTE)
-        .ok_or(NodeError::UnreadableSealedText)?;
+        .ok_or(UnreadableSealedText)?;
     Ok(Some(sealed_text))
 }

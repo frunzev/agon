@@ -5,15 +5,13 @@ use orchestration_p2p::peer_configuration::RelayChoice;
 use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
-use serde_json::json;
 
-use crate::fleet::Fleet;
 use crate::fleet_text::describe;
-use crate::fleet_work::CLAIM_LIMIT;
 use crate::link_endpoints::{bind_peer_endpoint, draw_endpoint_secret};
+use crate::link_steps::place_runner;
 use crate::link_world::LinkWorld;
+use crate::listed_runners::wait_for_runner_online;
 use crate::runners_steps::captured;
-use crate::waiting::wait_for;
 use crate::watched_runs::{
     ask_to_watch, find_runner_address, plan_watched_step, read_watch_reply,
     start_run_on,
@@ -28,17 +26,6 @@ fn start_app_server(
     _table: &DataTable,
 ) -> Result<(), String> {
     world.fleet().map(|_fleet| ())
-}
-
-fn place_runner_without_open_ports(
-    world: &mut LinkWorld,
-    captures: &StepCaptures,
-    _table: &DataTable,
-) -> Result<(), String> {
-    let runner_name = captured(captures, 0)?;
-    world.runner_name = Some(runner_name.clone());
-    world.place(runner_name, captured(captures, 1)?);
-    Ok(())
 }
 
 fn list_listening_ports(process_id: u32) -> Result<String, String> {
@@ -67,18 +54,6 @@ fn start_runner(
     Ok(())
 }
 
-fn is_runner_online(fleet: &Fleet, device_id: &str) -> Result<bool, String> {
-    let runners = fleet.run(&json!({
-        "command": "list_runners",
-        "workspace_id": fleet.workspace_id,
-    }))?;
-    let listed = runners["runners"].as_array().cloned().unwrap_or_default();
-    Ok(listed.iter().any(|entry| {
-        let runner = &entry["runner"];
-        runner["device_id"] == device_id && runner["online"] == true
-    }))
-}
-
 fn check_runner_online(
     world: &mut LinkWorld,
     captures: &StepCaptures,
@@ -87,9 +62,7 @@ fn check_runner_online(
     let runner_name = captured(captures, 0)?;
     let fleet = world.fleet()?;
     let device_id = fleet.runner(&runner_name)?.device_id.clone();
-    wait_for(CLAIM_LIMIT, "the runner to be online", || {
-        Ok(is_runner_online(fleet, &device_id)?.then_some(()))
-    })
+    wait_for_runner_online(fleet, &device_id)
 }
 
 fn place_unpaired_machine(
@@ -138,7 +111,7 @@ pub const RUNNER_NETWORK_STEPS: &[StepDefinition<LinkWorld>] = &[
     StepDefinition {
         pattern: "the runner {string} is on the network {string} with no \
                   open ports",
-        handler: place_runner_without_open_ports,
+        handler: place_runner,
     },
     StepDefinition {
         pattern: "{string} starts",

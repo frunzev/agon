@@ -18,6 +18,14 @@ SkillDraft readSkillDraftFields(JsonObject fields) {
   );
 }
 
+RuleDraft readRuleDraftFields(JsonObject fields) {
+  return RuleDraft(
+    title: readField(fields, 'title', decodeText),
+    details: readField(fields, 'details', decodeText),
+    scope: readField(fields, 'scope', decodeScope),
+  );
+}
+
 Skill decodeSkill(Object? json) {
   final JsonObject fields = decodeObject(json);
   final SkillDraft draft = readSkillDraftFields(fields);

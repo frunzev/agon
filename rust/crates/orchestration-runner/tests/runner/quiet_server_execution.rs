@@ -18,7 +18,16 @@ pub fn execute_on_quiet_server(
     configuration: &RunnerConfiguration,
     assignment: RunAssignment,
 ) -> TestResult<QuietRun> {
-    let server = Arc::new(FakeServer::with_queue(Vec::new()));
+    let server = FakeServer::with_queue(Vec::new());
+    execute_on_server(server, configuration, assignment)
+}
+
+pub fn execute_on_server(
+    server: FakeServer,
+    configuration: &RunnerConfiguration,
+    assignment: RunAssignment,
+) -> TestResult<QuietRun> {
+    let server = Arc::new(server);
     let runtime = Runtime::new()?;
 
     let outcome = runtime.block_on(execute_with_git_pusher(

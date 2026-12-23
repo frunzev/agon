@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
@@ -10,9 +8,11 @@ import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/step_text.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
-import 'package:agent_orchestration/widgets/mixed_text.dart';
+import 'package:flutter_test/flutter_test.dart';
 
+import '../support/joined_text_segments.dart';
 import '../support/random_inputs.dart';
+import '../support/run_copies.dart';
 import '../support/sample_records.dart';
 
 const String _notStartedText = 'Did not start';
@@ -24,39 +24,15 @@ final List<RunStep> _galleryStepTemplates = <RunStep>[
   for (final Run run in galleryRuns) ...run.steps,
 ];
 
-String _joinSegments(List<TextSegment> segments) {
-  return segments.map((TextSegment segment) => segment.text).join();
-}
-
 Duration _randomStepLength(Random random) {
   return Duration(seconds: random.nextInt(_longestStepSeconds));
-}
-
-RunStep _rebuildStep({
-  required RunStep template,
-  required StepStatus status,
-  required DateTime? startedAt,
-  required DateTime? finishedAt,
-}) {
-  return RunStep(
-    name: template.name,
-    agentId: template.agentId,
-    runner: template.runner,
-    status: status,
-    startedAt: startedAt,
-    finishedAt: finishedAt,
-    result: template.result,
-    outcome: template.outcome,
-    loopSource: template.loopSource,
-    earlierRounds: template.earlierRounds,
-  );
 }
 
 RunStep _randomSkippedStep(Random random) {
   final DateTime startedAt = galleryNow.subtract(_randomStepLength(random));
   final bool hasStarted = random.nextBool();
 
-  return _rebuildStep(
+  return rescheduleStep(
     template: pickOne(random, _galleryStepTemplates),
     status: StepStatus.skipped,
     startedAt: hasStarted ? startedAt : null,
@@ -65,7 +41,7 @@ RunStep _randomSkippedStep(Random random) {
 }
 
 String _describeAgentStep(Random random, RunStep step) {
-  return _joinSegments(
+  return joinSegmentTexts(
     describeStepSubtitle(
       step: step,
       target: randomRunnerTarget(random),
@@ -76,7 +52,7 @@ String _describeAgentStep(Random random, RunStep step) {
 }
 
 String _describePersonStep(RunStep step) {
-  return _joinSegments(
+  return joinSegmentTexts(
     describePersonStepSubtitle(step: step, now: galleryNow),
   );
 }
@@ -85,7 +61,7 @@ Run _randomCancelledRun(Random random) {
   final Run base = pickOne(random, galleryRuns);
   final List<RunStep> steps = <RunStep>[
     for (final RunStep template in base.steps)
-      _rebuildStep(
+      rescheduleStep(
         template: template,
         status: pickOne(random, StepStatus.values),
         startedAt: random.nextBool()
@@ -103,6 +79,16 @@ Run _randomCancelledRun(Random random) {
   return buildCancelledRun(active, galleryNow);
 }
 
+void _expectSkippedTextIsHonest(RunStep step, String text) {
+  if (step.status != StepStatus.skipped) {
+    return;
+  }
+
+  final bool hasStarted = step.startedAt != null;
+  expect(text == _notStartedText, !hasStarted);
+  expect(text.startsWith(_stoppedTextStart), hasStarted);
+}
+
 void main() {
   test('test_describe_skipped_step_property_started_step_says_stopped', () {
     final Random random = seededRandom(7311);
@@ -111,7 +97,7 @@ void main() {
       final Duration ranFor = _randomStepLength(random);
       final Duration stoppedAgo = _randomStepLength(random);
       final DateTime stoppedAt = galleryNow.subtract(stoppedAgo);
-      final RunStep step = _rebuildStep(
+      final RunStep step = rescheduleStep(
         template: pickOne(random, _galleryStepTemplates),
         status: StepStatus.skipped,
         startedAt: stoppedAt.subtract(ranFor),
@@ -128,7 +114,7 @@ void main() {
     final Random random = seededRandom(7312);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final RunStep step = _rebuildStep(
+      final RunStep step = rescheduleStep(
         template: pickOne(random, _galleryStepTemplates),
         status: StepStatus.skipped,
         startedAt: null,
@@ -145,7 +131,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final Duration ranFor = _randomStepLength(random);
-      final RunStep step = _rebuildStep(
+      final RunStep step = rescheduleStep(
         template: pickOne(random, _galleryStepTemplates),
         status: StepStatus.skipped,
         startedAt: galleryNow.subtract(ranFor),
@@ -166,12 +152,8 @@ void main() {
 
       for (final RunStep step in cancelled.steps) {
         final String text = _describeAgentStep(random, step);
-        final bool hasStarted = step.startedAt != null;
 
-        if (step.status == StepStatus.skipped) {
-          expect(text == _notStartedText, !hasStarted);
-          expect(text.startsWith(_stoppedTextStart), hasStarted);
-        }
+        _expectSkippedTextIsHonest(step, text);
       }
     }
   });
@@ -211,12 +193,8 @@ void main() {
 
       for (final RunStep step in cancelled.steps) {
         final String text = _describePersonStep(step);
-        final bool hasStarted = step.startedAt != null;
 
-        if (step.status == StepStatus.skipped) {
-          expect(text == _notStartedText, !hasStarted);
-          expect(text.startsWith(_stoppedTextStart), hasStarted);
-        }
+        _expectSkippedTextIsHonest(step, text);
       }
     }
   });

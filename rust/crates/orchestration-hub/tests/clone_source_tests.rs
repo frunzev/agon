@@ -36,11 +36,13 @@ fn any_hostile_address() -> impl Strategy<Value = String> {
     })
 }
 
-#[test]
-fn the_standard_source_clones_over_https() {
-    let clone_url = CloneSource::standard().clone_url("github.com/acme/app");
-
-    assert_eq!(clone_url, Ok("https://github.com/acme/app.git".to_owned()));
+fn clone_source_around(
+    prefix: &str,
+    suffix: &str,
+) -> Result<CloneSource, TestCaseError> {
+    let template = format!("{prefix}{ADDRESS_PLACEHOLDER}{suffix}");
+    CloneSource::from_template(&template)
+        .map_err(|problem| TestCaseError::fail(format!("{problem:?}")))
 }
 
 proptest! {
@@ -50,11 +52,7 @@ proptest! {
         suffix in any_template_part(),
         address in any_canonical_address(),
     ) {
-        let template = format!("{prefix}{ADDRESS_PLACEHOLDER}{suffix}");
-        let source = CloneSource::from_template(&template);
-        let Ok(source) = source else {
-            return Err(TestCaseError::fail(format!("{source:?}")));
-        };
+        let source = clone_source_around(&prefix, &suffix)?;
 
         let clone_url = source.clone_url(&address);
 
@@ -67,11 +65,7 @@ proptest! {
         suffix in any_template_part(),
         address in any_hostile_address(),
     ) {
-        let template = format!("{prefix}{ADDRESS_PLACEHOLDER}{suffix}");
-        let source = CloneSource::from_template(&template);
-        let Ok(source) = source else {
-            return Err(TestCaseError::fail(format!("{source:?}")));
-        };
+        let source = clone_source_around(&prefix, &suffix)?;
 
         let clone_url = source.clone_url(&address);
 

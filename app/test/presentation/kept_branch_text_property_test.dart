@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -10,8 +8,10 @@ import 'package:agent_orchestration/data/rules/local_folder_address.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/kept_branch_text.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../bridge/support/hostile_texts.dart';
+import '../support/joined_text_segments.dart';
 import '../support/random_inputs.dart';
 import '../support/random_repository_addresses.dart';
 import '../support/sample_folder_paths.dart';
@@ -19,14 +19,6 @@ import '../support/sample_folder_paths.dart';
 typedef _RandomRepository = ({String address, String host, String path});
 
 const String _linkLead = 'Browse the branch in ';
-
-String _joinTexts(List<TextSegment> segments) {
-  final StringBuffer buffer = StringBuffer();
-  for (final TextSegment segment in segments) {
-    buffer.write(segment.text);
-  }
-  return buffer.toString();
-}
 
 _RandomRepository _randomRepository(Random random) {
   final String host = randomRepositoryHost(random);
@@ -57,7 +49,7 @@ void main() {
         runner: runner.id,
       );
 
-      final String sentence = _joinTexts(
+      final String sentence = joinSegmentTexts(
         describeKeptBranch(kept: kept, deviceNames: deviceNames),
       );
 
@@ -101,7 +93,7 @@ void main() {
         runner: pickOne(random, galleryDevices).id,
       );
 
-      final String sentence = _joinTexts(
+      final String sentence = joinSegmentTexts(
         describeKeptBranch(kept: kept, deviceNames: deviceNames),
       );
 

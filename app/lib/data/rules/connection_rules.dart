@@ -8,9 +8,6 @@ const int mostLoopRounds = 10;
 const String _outcomeFormatRule =
     '1 to $maximumOutcomeLength lowercase letters, digits, spaces or dashes, '
     'with no space at either end';
-const String outcomeFormatProblem = 'Use $_outcomeFormatRule';
-const String loopNeedsOutcomeProblem =
-    'A loop needs the outcome that sends the work back';
 const String _cycleProblem =
     'The connections go round in a circle; draw the one going back as a loop';
 final RegExp _outcomeCharacters = RegExp(r'^[a-z0-9 \-]+$');
@@ -21,41 +18,6 @@ bool isWellFormedOutcome(String outcome) {
   final bool hasAllowedCharacters = _outcomeCharacters.hasMatch(outcome);
   final bool isTrimmed = outcome.trim() == outcome;
   return hasAllowedLength && hasAllowedCharacters && isTrimmed;
-}
-
-bool _isOutcomeTakenElsewhere({
-  required Workflow workflow,
-  required AgentConnection connection,
-  required String outcome,
-}) {
-  for (final AgentConnection other in workflow.connections) {
-    final bool isSibling =
-        other.from == connection.from && !other.joinsSameSteps(connection);
-    if (isSibling && other.condition == outcome) {
-      return true;
-    }
-  }
-  return false;
-}
-
-String? describeOutcomeProblem({
-  required Workflow workflow,
-  required AgentConnection connection,
-  required String outcome,
-}) {
-  if (!isWellFormedOutcome(outcome)) {
-    return outcomeFormatProblem;
-  }
-  final bool isTaken = _isOutcomeTakenElsewhere(
-    workflow: workflow,
-    connection: connection,
-    outcome: outcome,
-  );
-  if (isTaken) {
-    final String fromName = workflow.findAgent(connection.from).name;
-    return 'Another connection from $fromName already uses $outcome';
-  }
-  return null;
 }
 
 String _describeEnds(Workflow workflow, AgentConnection connection) {

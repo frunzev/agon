@@ -11,7 +11,7 @@ use crate::fleet_text::{contains_text, describe};
 use crate::fleet_work::{CLAIM_LIMIT, ask_agent_to_probe, release_agent};
 use crate::link_steps::require_name;
 use crate::runners_steps::captured;
-use crate::secure_world::{SandboxProbe, SecureWorld};
+use crate::secure_world::{SandboxProbe, SecureWorld, pair_named_runner};
 use crate::waiting::wait_for;
 use crate::watched_runs::start_run_on;
 
@@ -33,9 +33,7 @@ fn pair_fresh_runner(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let runner_name = captured(captures, 0)?;
-    world.fleet()?.pair_runner(&runner_name)?;
-    world.fresh_runner = Some(runner_name);
+    world.fresh_runner = Some(pair_named_runner(world, captures)?);
     Ok(())
 }
 

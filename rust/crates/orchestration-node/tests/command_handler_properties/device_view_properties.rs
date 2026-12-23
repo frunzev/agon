@@ -3,8 +3,8 @@ use serde_json::{Value, json};
 
 use crate::command_handler_properties::handler_desk::{
     HANDLER_CASES, POST_METHOD, count_requests_to, create_workspace,
-    list_object_keys, name_strategy, read_own_device_id, read_problem,
-    shared_workspace, sorted_texts,
+    list_object_keys, list_views, name_strategy, read_own_device_id,
+    read_problem, shared_workspace, sorted_texts,
 };
 use crate::support::command_builders::{
     create_project_command, prepare_workspace,
@@ -39,11 +39,6 @@ const INVALID_NAME_PATTERN: &str =
     "|[A-Z ]{1,8}|[a-z]{41,48}|[a-z]{1,4}[_./ \u{e9}][a-z]{0,4}";
 const WORKSPACES_PATH: &str = "/workspaces";
 const NAME_PROBLEM_START: &str = "a name ";
-
-fn list_views(device: &TestDevice, name: &str) -> Result<Vec<Value>, String> {
-    let listed = device.run(&json!({ "command": name }))?;
-    Ok(listed.as_array().cloned().unwrap_or_default())
-}
 
 fn find_view<'views>(
     views: &'views [Value],

@@ -6,9 +6,11 @@ use serde_json::{Value, json};
 use crate::library_and_project_command_properties::library_desk::{
     FOREIGN_WORKSPACE_ID, LIBRARY_CASES, create_rule, create_skill,
     everywhere_scope, find_listed, free_text_strategy, list_library,
-    skill_fields_strategy, worded_title_strategy, workspace_scope,
+    skill_fields_strategy, valid_name_strategy, worded_title_strategy,
+    workspace_scope,
 };
 use crate::support::folder_checks::prepared_or_panic;
+use crate::support::prepared_workspace_checks::check_on_prepared_workspace;
 use crate::support::test_device::fail;
 
 const MOST_SWITCHES: usize = 5;
@@ -26,60 +28,67 @@ fn choose_scope(workspace_id: &str, is_own: bool) -> Value {
 
 #[test]
 fn test_handle_library_command_property_a_created_skill_is_listed_as_sent() {
-    let prepared = prepared_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(LIBRARY_CASES));
+    check_on_prepared_workspace(
+        LIBRARY_CASES,
+        &skill_fields_strategy(),
+        |prepared, fields| {
+            let scope = everywhere_scope();
+            let created =
+                create_skill(prepared, &fields, &scope).map_err(fail)?;
+            let skills =
+                list_library(prepared, "list_skills").map_err(fail)?;
+            let listed = find_listed(&skills, &created["id"]);
 
-    let outcome = runner.run(&skill_fields_strategy(), |fields| {
-        let scope = everywhere_scope();
-        let created =
-            create_skill(&prepared, &fields, &scope).map_err(fail)?;
-        let skills = list_library(&prepared, "list_skills").map_err(fail)?;
-        let listed = find_listed(&skills, &created["id"]);
-
-        prop_assert_eq!(listed, Some(created.clone()));
-        prop_assert_eq!(&created["name"], &json!(fields.name));
-        prop_assert_eq!(&created["summary"], &json!(fields.summary));
-        prop_assert_eq!(&created["instructions"], &json!(fields.instructions));
-        prop_assert_eq!(&created["usage"], &json!(fields.usage));
-        prop_assert_eq!(&created["improvement"], &json!(fields.improvement));
-        prop_assert_eq!(&created["scope"], &scope);
-        prop_assert_eq!(&created["source"], &json!(CREATED_SOURCE));
-        prop_assert_eq!(&created["history"], &json!([]));
-        Ok(())
-    });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
+            prop_assert_eq!(listed, Some(created.clone()));
+            prop_assert_eq!(&created["name"], &json!(fields.name));
+            prop_assert_eq!(&created["summary"], &json!(fields.summary));
+            prop_assert_eq!(
+                &created["instructions"],
+                &json!(fields.instructions)
+            );
+            prop_assert_eq!(&created["usage"], &json!(fields.usage));
+            prop_assert_eq!(
+                &created["improvement"],
+                &json!(fields.improvement)
+            );
+            prop_assert_eq!(&created["scope"], &scope);
+            prop_assert_eq!(&created["source"], &json!(CREATED_SOURCE));
+            prop_assert_eq!(&created["history"], &json!([]));
+            Ok(())
+        },
+    );
 }
 
 #[test]
 fn test_handle_library_command_property_the_last_rule_switch_is_kept() {
-    let prepared = prepared_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(LIBRARY_CASES));
     let switch_sequences = vec(any::<bool>(), 1..=MOST_SWITCHES);
 
-    let outcome = runner.run(&switch_sequences, |switches| {
-        let created =
-            create_rule(&prepared, "Keep it", "", &everywhere_scope())
-                .map_err(fail)?;
-        for enabled in &switches {
-            let switch_reply = prepared.device.run(&json!({
-                "command": "set_rule_enabled",
-                "rule_id": created["id"],
-                "enabled": enabled,
-            }));
-            prop_assert_eq!(switch_reply, Ok(Value::Null));
-        }
-        let rules = list_library(&prepared, "list_rules").map_err(fail)?;
-        let listed = find_listed(&rules, &created["id"]);
+    check_on_prepared_workspace(
+        LIBRARY_CASES,
+        &switch_sequences,
+        |prepared, switches| {
+            let created =
+                create_rule(prepared, "Keep it", "", &everywhere_scope())
+                    .map_err(fail)?;
+            for enabled in &switches {
+                let switch_reply = prepared.device.run(&json!({
+                    "command": "set_rule_enabled",
+                    "rule_id": created["id"],
+                    "enabled": enabled,
+                }));
+                prop_assert_eq!(switch_reply, Ok(Value::Null));
+            }
+            let rules = list_library(prepared, "list_rules").map_err(fail)?;
+            let listed = find_listed(&rules, &created["id"]);
 
-        let last_switch = switches.last().copied();
-        let listed_switch = listed.and_then(|rule| rule["enabled"].as_bool());
-        prop_assert_eq!(listed_switch, last_switch);
-        prop_assert_eq!(&created["enabled"], &json!(true));
-        Ok(())
-    });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
+            let last_switch = switches.last().copied();
+            let listed_switch =
+                listed.and_then(|rule| rule["enabled"].as_bool());
+            prop_assert_eq!(listed_switch, last_switch);
+            prop_assert_eq!(&created["enabled"], &json!(true));
+            Ok(())
+        },
+    );
 }
 
 #[test]
@@ -116,6 +125,34 @@ fn test_handle_library_command_property_foreign_skills_stay_hidden() {
 }
 
 #[test]
+fn test_list_usable_skills_property_skills_of_a_second_workspace_stay_there() {
+    check_on_prepared_workspace(
+        LIBRARY_CASES,
+        &(skill_fields_strategy(), valid_name_strategy()),
+        |prepared, (fields, workspace_name)| {
+            let second_workspace = prepared
+                .device
+                .run(&json!({
+                    "command": "create_workspace",
+                    "name": workspace_name,
+                }))
+                .map_err(fail)?;
+            let second_id =
+                second_workspace["id"].as_str().unwrap_or_default();
+            let scope = workspace_scope(second_id);
+            let created =
+                create_skill(prepared, &fields, &scope).map_err(fail)?;
+
+            let skills =
+                list_library(prepared, "list_skills").map_err(fail)?;
+
+            prop_assert_eq!(find_listed(&skills, &created["id"]), None);
+            Ok(())
+        },
+    );
+}
+
+#[test]
 fn test_list_rules_in_property_lists_exactly_the_rules_in_scope() {
     let mut runner = TestRunner::new(Config::with_cases(LIBRARY_CASES));
     let scopes = vec(any::<bool>(), 1..=MOST_RULES);
@@ -145,29 +182,29 @@ fn test_list_rules_in_property_lists_exactly_the_rules_in_scope() {
 
 #[test]
 fn test_list_rules_in_property_details_survive_sealing() {
-    let prepared = prepared_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(LIBRARY_CASES));
     let drawn = (worded_title_strategy(), free_text_strategy());
 
-    let outcome = runner.run(&drawn, |(title, details)| {
-        let scope = everywhere_scope();
-        let created =
-            create_rule(&prepared, &title, &details, &scope).map_err(fail)?;
-        let rules = list_library(&prepared, "list_rules").map_err(fail)?;
-        let listed = find_listed(&rules, &created["id"]);
+    check_on_prepared_workspace(
+        LIBRARY_CASES,
+        &drawn,
+        |prepared, (title, details)| {
+            let scope = everywhere_scope();
+            let created = create_rule(prepared, &title, &details, &scope)
+                .map_err(fail)?;
+            let rules = list_library(prepared, "list_rules").map_err(fail)?;
+            let listed = find_listed(&rules, &created["id"]);
 
-        prop_assert_eq!(listed, Some(created.clone()));
-        prop_assert_eq!(&created["title"], &json!(title));
-        prop_assert_eq!(&created["details"], &json!(details));
-        let stored = prepared.server.read_stored_state().map_err(fail)?;
-        let is_worded = details.chars().any(char::is_alphanumeric);
-        if details.chars().count() > SHORTEST_SECRET && is_worded {
-            prop_assert!(!stored.contains(&details), "{}", details);
-        }
-        Ok(())
-    });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
+            prop_assert_eq!(listed, Some(created.clone()));
+            prop_assert_eq!(&created["title"], &json!(title));
+            prop_assert_eq!(&created["details"], &json!(details));
+            let stored = prepared.server.read_stored_state().map_err(fail)?;
+            let is_worded = details.chars().any(char::is_alphanumeric);
+            if details.chars().count() > SHORTEST_SECRET && is_worded {
+                prop_assert!(!stored.contains(&details), "{}", details);
+            }
+            Ok(())
+        },
+    );
 }
 
 #[test]

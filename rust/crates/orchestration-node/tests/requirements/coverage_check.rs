@@ -5,8 +5,8 @@ use orchestration_requirements::requirement_files::{
 };
 
 use crate::bound_features::{
-    BOUND_FEATURE_TAGS, NOT_YET_BOUND_FEATURES, NOT_YET_BOUND_RULES,
-    is_rule_bound,
+    BOUND_FEATURE_TAGS, NOT_YET_BOUND_FEATURES, NOT_YET_BUILT_SCENARIOS,
+    is_scenario_built,
 };
 
 const RUST_OWNED_TAGS: [&str; 3] = ["@server", "@runner", "@cli"];
@@ -26,11 +26,9 @@ fn is_run_by_a_binding(file_name: &str, scenario: &Scenario) -> bool {
 fn list_unbound_scenarios(file_name: &str, feature: &Feature) -> Vec<String> {
     let mut unbound_scenarios = Vec::new();
     for rule in &feature.rules {
-        if !is_rule_bound(file_name, &rule.name) {
-            continue;
-        }
         for scenario in &rule.scenarios {
-            let is_unbound = is_owned_by_rust(scenario)
+            let is_unbound = is_scenario_built(file_name, &scenario.name)
+                && is_owned_by_rust(scenario)
                 && !is_run_by_a_binding(file_name, scenario);
             if is_unbound {
                 unbound_scenarios
@@ -81,13 +79,16 @@ fn no_bound_feature_is_listed_as_not_yet_bound() {
 }
 
 #[test]
-fn every_not_yet_bound_rule_names_a_rule() -> Result<(), RequirementLoadError>
-{
-    for (file_name, rule_name) in NOT_YET_BOUND_RULES {
+fn every_not_yet_built_scenario_names_a_scenario()
+-> Result<(), RequirementLoadError> {
+    for (file_name, scenario_name) in NOT_YET_BUILT_SCENARIOS {
         let feature = load_requirement_feature(file_name)?;
-        let is_named =
-            feature.rules.iter().any(|rule| rule.name == *rule_name);
-        assert!(is_named, "{file_name} has no rule {rule_name}");
+        let is_named = feature
+            .rules
+            .iter()
+            .flat_map(|rule| &rule.scenarios)
+            .any(|scenario| scenario.name == *scenario_name);
+        assert!(is_named, "{file_name} has no scenario {scenario_name}");
     }
     Ok(())
 }

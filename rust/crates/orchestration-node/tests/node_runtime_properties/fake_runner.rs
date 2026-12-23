@@ -3,17 +3,14 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use orchestration_node::live_link_messages::{
     ClientMessage, RunnerMessage, decode_link_message, encode_link_message,
 };
-use orchestration_p2p::peer_address::{
-    PeerAddress, add_same_machine_addresses,
-};
-use orchestration_p2p::peer_configuration::{PeerConfiguration, RelayChoice};
+use orchestration_p2p::peer_address::PeerAddress;
 use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use orchestration_p2p::peer_link::PeerLink;
-use orchestration_security::peer_addresses::generate_peer_secret;
 use tokio::runtime::Runtime;
 
-use crate::support::runner_access::test_runtime;
-use crate::support::test_device::describe;
+use crate::node_runtime_properties::listening_peer::{
+    ListeningPeer, start_listening_peer,
+};
 
 type ReceivedMessages = Arc<Mutex<Vec<ClientMessage>>>;
 
@@ -33,15 +30,11 @@ pub struct FakeRunner {
 
 impl FakeRunner {
     pub fn start(answer: RunnerAnswer) -> Result<Self, String> {
-        let runtime = test_runtime()?;
-        let peer_secret = generate_peer_secret().map_err(describe)?;
-        let configuration = PeerConfiguration {
-            secret_key: *peer_secret,
-            relay: RelayChoice::Disabled,
-        };
-        let binding = PeerEndpoint::bind(configuration);
-        let endpoint = runtime.block_on(binding).map_err(describe)?;
-        let address = add_same_machine_addresses(endpoint.peer_address());
+        let ListeningPeer {
+            runtime,
+            endpoint,
+            address,
+        } = start_listening_peer()?;
         let received = ReceivedMessages::default();
         runtime.spawn(answer_every_link(
             endpoint,

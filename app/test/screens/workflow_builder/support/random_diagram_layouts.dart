@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/connection_rules.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 
+import '../../../support/changed_workflows.dart';
 import '../../../support/random_branching_workflows.dart';
 import '../../../support/random_inputs.dart';
 import 'random_canvas_points.dart';
@@ -122,7 +123,10 @@ Workflow _scatterAgents(
 Workflow _shiftAgents(Workflow workflow, Offset shift) {
   return _moveAgents(workflow, <CanvasPosition>[
     for (final WorkflowAgent agent in workflow.agents)
-      moveCanvasPosition(agent.position, shift),
+      CanvasPosition(
+        horizontal: agent.position.horizontal + shift.dx,
+        vertical: agent.position.vertical + shift.dy,
+      ),
   ]);
 }
 
@@ -161,8 +165,6 @@ List<DiagramEdge> describeSavedEdges(Workflow workflow) {
   return describeDiagramEdges(
     agents: workflow.agents,
     connections: workflow.connections,
-    selected: null,
-    drawnLoop: null,
   );
 }
 

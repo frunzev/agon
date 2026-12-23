@@ -1,14 +1,15 @@
 use chrono::{DateTime, Duration, Utc};
 use orchestration_core::identifiers::DeviceId;
 use orchestration_core::requirement_reviews::{
-    RequirementImportance, RequirementReview, RequirementReviewChoice,
-    RequirementReviewProblem, apply_requirement_review_choice,
-    validate_requirement_review_choice,
+    MAXIMUM_REQUIREMENT_NAME_LENGTH, RequirementImportance, RequirementReview,
+    RequirementReviewChoice, RequirementReviewProblem,
+    apply_requirement_review_choice, validate_requirement_review_choice,
 };
 use proptest::prelude::*;
 
 const FIRST_APPROVER: &str = "first-device";
 const SECOND_APPROVER: &str = "second-device";
+const NAME_PARTS: [&str; 3] = ["repository", "feature", "scenario"];
 
 fn importance() -> impl Strategy<Value = Option<RequirementImportance>> {
     prop_oneof![
@@ -29,6 +30,20 @@ fn choice() -> impl Strategy<Value = RequirementReviewChoice> {
             approved,
         },
     )
+}
+
+fn with_name(
+    choice: &RequirementReviewChoice,
+    part: &str,
+    name: &str,
+) -> RequirementReviewChoice {
+    let mut renamed = choice.clone();
+    match part {
+        "repository" => name.clone_into(&mut renamed.repository_address),
+        "feature" => name.clone_into(&mut renamed.feature),
+        _ => name.clone_into(&mut renamed.scenario),
+    }
+    renamed
 }
 
 fn moment(seconds: i64) -> DateTime<Utc> {
@@ -147,5 +162,38 @@ proptest! {
             Err(RequirementReviewProblem::ControlCharacter { .. })
         );
         prop_assert!(is_refused);
+    }
+
+    #[test]
+    fn test_validate_requirement_review_choice_property_refuses_blank_names(
+        choice in choice(),
+        blank_name in "[ \t]{0,6}",
+        part_index in 0..NAME_PARTS.len(),
+    ) {
+        let part = NAME_PARTS[part_index];
+        let unnamed = with_name(&choice, part, &blank_name);
+
+        prop_assert_eq!(
+            validate_requirement_review_choice(&unnamed),
+            Err(RequirementReviewProblem::EmptyName { part })
+        );
+    }
+
+    #[test]
+    fn test_validate_requirement_review_choice_property_limits_name_length(
+        choice in choice(),
+        length in MAXIMUM_REQUIREMENT_NAME_LENGTH - 20
+            ..MAXIMUM_REQUIREMENT_NAME_LENGTH + 20,
+        letter in prop_oneof![Just("a"), Just("é"), Just("中")],
+    ) {
+        let part = "scenario";
+        let named = with_name(&choice, part, &letter.repeat(length));
+
+        let expected = if length > MAXIMUM_REQUIREMENT_NAME_LENGTH {
+            Err(RequirementReviewProblem::NameTooLong { part, length })
+        } else {
+            Ok(())
+        };
+        prop_assert_eq!(validate_requirement_review_choice(&named), expected);
     }
 }

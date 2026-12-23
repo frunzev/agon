@@ -1,16 +1,35 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/dot_grid_background.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 
 const double _largestSide = 3000;
 
 void main() {
+  testWidgets('test_dot_grid_background_property_shows_the_latest_child', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(7602);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final String label = 'child $i ${randomText(random)}';
+
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: DotGridBackground(child: Text(label)),
+        ),
+      );
+
+      expect(find.text(label), findsOneWidget);
+      expect(find.byType(Text), findsOneWidget);
+    }
+  });
+
   test('test_list_dot_grid_centers_property_tiles_cover_the_area', () {
     final Random random = seededRandom(7601);
 

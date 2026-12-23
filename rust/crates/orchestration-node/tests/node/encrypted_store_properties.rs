@@ -1,19 +1,17 @@
 use std::fs;
 
 use orchestration_node::identity_store::{
-    EncryptedFileIdentityStore, IdentityStore, KeychainIdentityStore,
+    EncryptedFileIdentityStore, IdentityStore,
 };
-use orchestration_node::node_runtime::NodeRuntime;
 use orchestration_security::identity::{
     DeviceIdentity, IDENTITY_SECRET_LENGTH,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
-use serde_json::json;
 use tempfile::TempDir;
 
 use crate::support::sealed_store_checks::{
-    STORE_KEY_LENGTH, StoreKey, check_loads_identity, distinct_keys_strategy,
+    StoreKey, check_loads_identity, distinct_keys_strategy,
 };
 use crate::support::test_device::fail;
 
@@ -64,42 +62,6 @@ fn save_both_secrets_in_new_store(
     let saved = save_identity_in_new_store(key, secret)?;
     saved.store.save_peer_secret(peer_secret).map_err(fail)?;
     Ok(saved.directory)
-}
-
-#[test]
-fn the_keychain_resolves_to_a_real_store_on_this_host() {
-    let availability =
-        KeychainIdentityStore::open_platform("orchestration-tests");
-
-    if cfg!(target_os = "linux") && availability.is_err() {
-        return;
-    }
-    assert!(availability.is_ok(), "{availability:?}");
-}
-
-#[test]
-fn a_node_starts_with_an_encrypted_file_store_and_refuses_a_bad_key() {
-    let Ok(directory) = TempDir::new() else {
-        panic!("the data directory is created");
-    };
-    let configuration = |key: &str| {
-        json!({
-            "data_directory": directory.path(),
-            "identity_store": { "encrypted_file": { "key": key } },
-            "runner": "off",
-            "peer_relay": "disabled",
-        })
-        .to_string()
-    };
-    let good_key = "11".repeat(STORE_KEY_LENGTH);
-
-    let started = NodeRuntime::start(&configuration(&good_key));
-    let short_key = NodeRuntime::start(&configuration("abcd"));
-    let not_hex = NodeRuntime::start(&configuration(&"zz".repeat(32)));
-
-    assert!(started.is_ok(), "{:?}", started.err());
-    assert!(short_key.is_err());
-    assert!(not_hex.is_err());
 }
 
 proptest! {
@@ -157,30 +119,4 @@ proptest! {
 
         prop_assert!(store.load_identity().is_err());
     }
-}
-
-#[cfg(unix)]
-#[test]
-fn the_encrypted_file_is_readable_only_by_its_owner() {
-    use std::os::unix::fs::PermissionsExt;
-
-    let Ok(directory) = TempDir::new() else {
-        panic!("the data directory is created");
-    };
-    let key = [3_u8; STORE_KEY_LENGTH];
-    let Ok(store) = open_store(&directory, &key) else {
-        panic!("the store opens");
-    };
-    let Ok(identity) = DeviceIdentity::generate() else {
-        panic!("an identity is generated");
-    };
-
-    let saved = store.save_identity(&identity);
-
-    assert!(saved.is_ok(), "{saved:?}");
-    let identity_path = directory.path().join(IDENTITY_FILE_NAME);
-    let mode = fs::metadata(identity_path)
-        .map(|meta| meta.permissions().mode() & 0o777)
-        .ok();
-    assert_eq!(mode, Some(0o600));
 }

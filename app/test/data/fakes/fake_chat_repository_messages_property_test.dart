@@ -1,15 +1,15 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
+import 'support/chat_fixtures.dart';
 import 'support/chat_inputs.dart';
 import 'support/notification_counter.dart';
 
@@ -22,41 +22,40 @@ void main() {
     final Random random = seededRandom(64006);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Conversation> seeded = randomConversations(random);
-      final FakeChatRepository repository = FakeChatRepository(
-        conversations: seeded,
-        taskRepository: buildChatTaskRepository(random),
-        clock: FixedClock(randomUtcMoment(random)),
-      );
+      final ChatFixture fixture = buildChatFixture(random);
       final Map<RunId, Conversation> startedWith = <RunId, Conversation>{};
       final Map<RunId, List<String>> expectedTexts = <RunId, List<String>>{};
       final int count = random.nextInt(_longestSequence);
 
       for (int message = 0; message < count; message += 1) {
-        final RunId runId = pickChatRunId(random, seeded);
-        final Conversation current = repository.findConversation(runId);
+        final RunId runId = pickChatRunId(random, fixture.seeded);
+        final Conversation current = fixture.repository.findConversation(
+          runId,
+        );
         startedWith.putIfAbsent(runId, () => current);
         expectedTexts.putIfAbsent(
           runId,
           () => listChatTexts(current.messages),
         );
         final String text = randomChatMessageText(random);
-        await repository.sendMessage(runId, text);
+        await fixture.repository.sendMessage(runId, text);
         expectedTexts[runId]!.add(text.trim());
       }
 
       for (final MapEntry<RunId, List<String>> expected
           in expectedTexts.entries) {
-        final Conversation after = repository.findConversation(expected.key);
+        final Conversation after = fixture.repository.findConversation(
+          expected.key,
+        );
         final Conversation before = startedWith[expected.key]!;
         expect(listChatTexts(after.messages), orderedEquals(expected.value));
         expect(after.link, before.link);
         expect(after.linkLostAt, before.linkLostAt);
         expect(after.agentActivity, before.agentActivity);
       }
-      for (final Conversation untouched in seeded) {
+      for (final Conversation untouched in fixture.seeded) {
         if (!expectedTexts.containsKey(untouched.runId)) {
-          final Conversation found = repository.findConversation(
+          final Conversation found = fixture.repository.findConversation(
             untouched.runId,
           );
           expect(identical(found, untouched), isTrue);
@@ -102,26 +101,22 @@ void main() {
     final Random random = seededRandom(64008);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Conversation> seeded = randomConversations(random);
-      final FakeChatRepository repository = FakeChatRepository(
-        conversations: seeded,
-        taskRepository: buildChatTaskRepository(random),
-        clock: FixedClock(randomUtcMoment(random)),
-      );
-      final NotificationCounter notifications = NotificationCounter();
-      repository.addListener(notifications.record);
-      final RunId runId = pickChatRunId(random, seeded);
-      final Conversation before = repository.findConversation(runId);
+      final ChatFixture fixture = buildChatFixture(random);
+      final RunId runId = pickChatRunId(random, fixture.seeded);
+      final Conversation before = fixture.repository.findConversation(runId);
       final String blank =
           pickOne(random, blankChatTexts) + pickOne(random, blankChatTexts);
 
       await expectLater(
-        repository.sendMessage(runId, blank),
+        fixture.repository.sendMessage(runId, blank),
         throwsPeopleFacingRefusal,
       );
 
-      expectSameConversation(repository.findConversation(runId), before);
-      expect(notifications.count, 0);
+      expectSameConversation(
+        fixture.repository.findConversation(runId),
+        before,
+      );
+      expect(fixture.notifications.count, 0);
     }
   });
 }

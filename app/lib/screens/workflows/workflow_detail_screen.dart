@@ -17,9 +17,8 @@ import 'package:agent_orchestration/data/rules/workflow_graph.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
-import 'package:agent_orchestration/screens/shared/deletion_prompts.dart';
-import 'package:agent_orchestration/screens/shared/deletion_review.dart';
 import 'package:agent_orchestration/screens/shared/muted_note.dart';
+import 'package:agent_orchestration/screens/workflow_builder/workflow_preview.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:agent_orchestration/screens/workflows/workflow_quick_start.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -36,6 +35,8 @@ import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
 import 'package:agent_orchestration/widgets/split_layout.dart';
 
+const String signWorkflowLabel = 'Sign';
+const String reviewChangeLabel = 'Review the change';
 const SectionRoute _workflowsRoute = SectionRoute(AppSection.workflows);
 
 class WorkflowDetailScreen extends StatefulWidget {
@@ -67,7 +68,7 @@ class WorkflowDetailScreen extends StatefulWidget {
 }
 
 class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
-  bool _isStarting = false;
+  bool _isBusy = false;
 
   @override
   Widget build(BuildContext context) {
@@ -95,8 +96,6 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
       workflow,
       widget.workflowRepository.findPendingChange(workflowId),
     );
-    final bool canStartNow =
-        signatureState == SignatureState.signed && !_isStarting;
 
     return AppPage(
       children: <Widget>[
@@ -116,37 +115,12 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
             label: 'Workflows',
             onPressed: () => navigation.returnTo(_workflowsRoute),
           ),
-          actions: <Widget>[
-            AppButton.secondary(
-              label: 'Delete',
-              onPressed: () => unawaited(_reviewDeletion(workflow)),
-            ),
-            AppButton.secondary(
-              label: 'Edit diagram',
-              icon: AppIconKind.edit,
-              onPressed: () => navigation.openRoute(
-                WorkflowBuilderRoute(
-                  workflowId,
-                  opening: BuilderOpening.forEditing,
-                ),
-              ),
-            ),
-            AppButton.secondary(
-              label: 'Use in a task',
-              icon: AppIconKind.tasks,
-              onPressed: signature == null
-                  ? null
-                  : () =>
-                        navigation.openRoute(NewWorkflowTaskRoute(workflowId)),
-            ),
-            AppButton.primary(
-              label: startNowLabel,
-              icon: AppIconKind.play,
-              onPressed: canStartNow
-                  ? () => unawaited(_startNow(workflow))
-                  : null,
-            ),
-          ],
+          actions: <Widget>[_buildMainAction(workflow, signatureState)],
+        ),
+        WorkflowPreview(
+          steps: workflow.agents,
+          connections: workflow.connections,
+          deviceNames: deviceNames,
         ),
         SplitLayout(
           start: PageSection(
@@ -174,15 +148,36 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
     );
   }
 
-  Future<void> _reviewDeletion(Workflow workflow) {
-    return reviewDeletion(
+  Widget _buildMainAction(Workflow workflow, SignatureState state) {
+    switch (state) {
+      case SignatureState.signed:
+        return AppButton.primary(
+          label: startNowLabel,
+          icon: AppIconKind.play,
+          onPressed: _isBusy ? null : () => unawaited(_startNow(workflow)),
+        );
+      case SignatureState.notSignedYet:
+        return AppButton.primary(
+          label: signWorkflowLabel,
+          onPressed: _isBusy ? null : () => unawaited(_sign(workflow)),
+        );
+      case SignatureState.changedNotSigned:
+        return AppButton.primary(
+          label: reviewChangeLabel,
+          onPressed: () =>
+              widget.navigation.openRoute(WorkflowChangeRoute(workflow.id)),
+        );
+    }
+  }
+
+  Future<void> _sign(Workflow workflow) async {
+    setState(() => _isBusy = true);
+    await runShowingRefusal(
       context: context,
-      prompt: describeWorkflowDeletion(workflow),
-      navigation: widget.navigation,
-      leavePage: () => widget.navigation.returnTo(_workflowsRoute),
-      deleteRecord: () =>
-          widget.workflowRepository.deleteWorkflow(workflow.id),
-    );
+      title: workflow.name,
+      actionLabel: signWorkflowLabel,
+      action: () => widget.workflowRepository.signWorkflow(workflow.id),
+    ).whenComplete(_stopBeingBusy);
   }
 
   ListRowData _buildStepRow(WorkflowAgent agent, DeviceNames deviceNames) {
@@ -199,7 +194,7 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
   }
 
   Future<void> _startNow(Workflow workflow) async {
-    if (_isStarting) {
+    if (_isBusy) {
       return;
     }
 
@@ -211,12 +206,12 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
       workspaceId,
     );
     if (projects.isEmpty) {
-      navigation.openRoute(const NewProjectRoute());
+      navigation.openAgon();
       return;
     }
 
     final AppRoute detailPage = navigation.currentRoute;
-    setState(() => _isStarting = true);
+    setState(() => _isBusy = true);
     final Future<RunId> startedRun = startWorkflowNow(
       taskRepository: widget.taskRepository,
       workflow: workflow,
@@ -227,7 +222,7 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
       title: workflow.name,
       actionLabel: startNowLabel,
       action: () => startedRun,
-    ).whenComplete(_stopStarting);
+    ).whenComplete(_stopBeingBusy);
 
     final bool isDetailPageShown = navigation.currentRoute == detailPage;
     if (outcome == ActionOutcome.done && isDetailPageShown) {
@@ -235,9 +230,9 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
     }
   }
 
-  void _stopStarting() {
+  void _stopBeingBusy() {
     if (mounted) {
-      setState(() => _isStarting = false);
+      setState(() => _isBusy = false);
     }
   }
 }

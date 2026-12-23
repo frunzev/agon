@@ -3,7 +3,8 @@ import 'dart:math';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/rules/workflow_edits.dart';
+
+import '../../../support/workflow_design_edits.dart';
 
 const WorkflowId unsavedWorkflowId = WorkflowId('unsaved');
 const int _largestExtraAgentCount = 4;

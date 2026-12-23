@@ -9,6 +9,9 @@ use tempfile::TempDir;
 use crate::runner_host_properties::engine_scripts::{
     EngineAnswers, EngineManner, read_calls, write_engine,
 };
+use crate::support::build_box::{
+    BuildBox, build_search_path_from, configure_build_box, start_build_box,
+};
 use crate::support::node_process::{
     EnvironmentVariable, NodeProcess, ProcessSetup,
 };
@@ -36,7 +39,6 @@ pub const STOPPED_ENGINE: EngineAnswers = EngineAnswers {
 };
 pub const API_KEY: &str = "sk-ant-launch-properties-key";
 pub const IMAGE: &str = "agents-orchestration-runner:latest";
-const SEARCH_PATH_VARIABLE: &str = "PATH";
 const ENGINE_PROGRAM: &str = "docker";
 const SETTLING_PAUSE: Duration = Duration::from_millis(500);
 
@@ -86,33 +88,17 @@ pub fn open_engine_desk(
     settings: &Value,
     answers: EngineAnswers,
 ) -> Result<EngineDesk, String> {
-    let server = TestServer::start()?;
     let engine_folder = TempDir::new().map_err(describe)?;
     let engine_path = write_docker(&engine_folder, answers)?;
     let data = TempDir::new().map_err(describe)?;
-    let inherited_path =
-        std::env::var(SEARCH_PATH_VARIABLE).map_err(describe)?;
-    let search_path =
-        format!("{}:{inherited_path}", engine_folder.path().display());
-    let configuration = json!({
-        "data_directory": data.path(),
-        "identity_store": "file",
-        "peer_relay": "disabled",
-        "runner": settings,
-    });
-    let environment = vec![(SEARCH_PATH_VARIABLE, search_path)];
-    let runner = NodeProcess::start(&ProcessSetup {
-        configuration: &configuration,
-        environment: &environment,
-    })?;
-    runner.run(&json!({
-        "command": "create_account",
-        "server_address": server.address,
-        "setup_code": server.read_setup_code()?,
-        "device_name": "build-box",
-        "role": "client_and_runner",
-        "workspace_name": "acme",
-    }))?;
+    let mut configuration = configure_build_box(data.path());
+    configuration["runner"] = settings.clone();
+    let search_path = build_search_path_from(engine_folder.path())?;
+    let BuildBox {
+        server,
+        runner,
+        environment,
+    } = start_build_box(&configuration, search_path)?;
     Ok(EngineDesk {
         server,
         runner,

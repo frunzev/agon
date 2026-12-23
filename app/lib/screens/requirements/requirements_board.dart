@@ -7,12 +7,14 @@ import 'package:agent_orchestration/data/models/requirement_review.dart';
 import 'package:agent_orchestration/data/repository/file_repository.dart';
 import 'package:agent_orchestration/data/repository/requirement_review_repository.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
+import 'package:agent_orchestration/screens/requirements/requirement_filter_bar.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_filters.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_list.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_row.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_scenarios.dart';
 import 'package:agent_orchestration/screens/requirements/requirements_chat.dart';
 import 'package:agent_orchestration/screens/requirements/requirements_source.dart';
+import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
@@ -21,7 +23,6 @@ import 'package:agent_orchestration/widgets/forms/select_entry.dart';
 import 'package:agent_orchestration/widgets/forms/select_field.dart';
 
 const String _refreshLabel = 'Refresh';
-const String _searchHint = 'Search scenarios and steps';
 const String _loadingText = 'Reading the requirements…';
 const String _noRunnerTitle = 'No runner has this repo';
 const String _noRunnerMessage =
@@ -30,7 +31,6 @@ const String _noRunnerMessage =
 const String _noRepositoryTitle = 'No repos yet';
 const String _noRepositoryMessage =
     'Add a repo to this project to see its requirements.';
-const String _allFeaturesLabel = 'All features';
 
 typedef AgentMessageSending = Future<void> Function(String text);
 
@@ -53,28 +53,34 @@ class RequirementsBoard extends StatefulWidget {
 }
 
 class _RequirementsBoardState extends State<RequirementsBoard> {
-  final TextEditingController _searchController = TextEditingController();
   String? _repositoryAddress;
   RequirementsLoad? _load;
   List<RequirementReview> _reviews = const <RequirementReview>[];
   String? _problem;
   RequirementFilters _filters = const RequirementFilters();
   final Set<RequirementKey> _openKeys = <RequirementKey>{};
+  int _latestRefresh = 0;
 
   @override
   void initState() {
     super.initState();
+    _openFirstRepository();
+  }
+
+  @override
+  void didUpdateWidget(RequirementsBoard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_findRepository() == null) {
+      _openFirstRepository();
+    }
+  }
+
+  void _openFirstRepository() {
     final List<Repository> repositories = widget.project.repositories;
     _repositoryAddress = repositories.isEmpty
         ? null
         : repositories.first.address;
     unawaited(_refresh());
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
   }
 
   Repository? _findRepository() {
@@ -91,11 +97,10 @@ class _RequirementsBoardState extends State<RequirementsBoard> {
     if (repository == null) {
       return;
     }
-    setState(() {
-      _load = null;
-      _problem = null;
-    });
-    await _attempt(() async {
+    _latestRefresh += 1;
+    final int refresh = _latestRefresh;
+    setState(() => _load = null);
+    await _attempt(isAwaited: () => _isLatestRefresh(refresh), () async {
       final RequirementsLoad load = await loadRequirements(
         fileRepository: widget.fileRepository,
         projectId: widget.project.id,
@@ -104,16 +109,30 @@ class _RequirementsBoardState extends State<RequirementsBoard> {
       final List<RequirementReview> reviews = await widget
           .requirementReviewRepository
           .listReviews(widget.project.id);
-      if (mounted) {
-        setState(() {
-          _load = load;
-          _reviews = reviews;
-        });
+      if (_isLatestRefresh(refresh)) {
+        setState(() => _showLoad(load, reviews));
       }
     });
   }
 
-  Future<void> _attempt(Future<void> Function() action) async {
+  bool _isLatestRefresh(int refresh) => mounted && refresh == _latestRefresh;
+
+  void _showLoad(RequirementsLoad load, List<RequirementReview> reviews) {
+    _load = load;
+    _reviews = reviews;
+    final bool isFilteredFeatureGone =
+        load is LoadedRequirements &&
+        !load.features.contains(_filters.feature);
+    if (isFilteredFeatureGone) {
+      _filters = _filters.withFeature(null);
+    }
+  }
+
+  Future<void> _attempt(
+    PersonAction action, {
+    required ValueGetter<bool> isAwaited,
+  }) async {
+    setState(() => _problem = null);
     try {
       await action();
     } on Object catch (problem) {
@@ -121,14 +140,14 @@ class _RequirementsBoardState extends State<RequirementsBoard> {
       if (explanation == null) {
         rethrow;
       }
-      if (mounted) {
+      if (isAwaited()) {
         setState(() => _problem = explanation);
       }
     }
   }
 
   Future<void> _changeReview(RequirementReviewChoice choice) {
-    return _attempt(() async {
+    return _attempt(isAwaited: () => mounted, () async {
       final List<RequirementReview> reviews = await widget
           .requirementReviewRepository
           .saveReview(projectId: widget.project.id, choice: choice);
@@ -139,7 +158,10 @@ class _RequirementsBoardState extends State<RequirementsBoard> {
   }
 
   Future<void> _sendToAgent(String text) {
-    return _attempt(() => widget.onSendToAgent(text));
+    return _attempt(
+      isAwaited: () => mounted,
+      () => widget.onSendToAgent(text),
+    );
   }
 
   void _toggle(RequirementKey key) {
@@ -207,6 +229,8 @@ class _RequirementsBoardState extends State<RequirementsBoard> {
     }
     final RequirementsLoad? load = _load;
     switch (load) {
+      case null when _problem != null:
+        return const SizedBox.shrink();
       case null:
         return const Text(_loadingText, style: AppTextStyles.bodyMuted);
       case RequirementsWithoutRunner():
@@ -219,7 +243,12 @@ class _RequirementsBoardState extends State<RequirementsBoard> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            _buildFilters(load),
+            RequirementFilterBar(
+              features: load.features,
+              filters: _filters,
+              onChanged: (RequirementFilters filters) =>
+                  setState(() => _filters = filters),
+            ),
             const SizedBox(height: AppSpacing.space3),
             RequirementList(
               load: load,
@@ -238,98 +267,5 @@ class _RequirementsBoardState extends State<RequirementsBoard> {
           ],
         );
     }
-  }
-
-  Widget _buildFilters(LoadedRequirements load) {
-    final List<Widget> selects = <Widget>[
-      SelectField<String?>(
-        value: _filters.feature,
-        entries: <SelectEntry<String?>>[
-          const SelectOption<String?>(value: null, label: _allFeaturesLabel),
-          for (final String feature in load.features)
-            SelectOption<String?>(value: feature, label: feature),
-        ],
-        onChanged: (String? feature) => setState(() {
-          _filters = _copyFilters(feature: feature, clearFeature: true);
-        }),
-      ),
-      _buildEnumFilter<ApprovalFilter>(
-        value: _filters.approval,
-        values: ApprovalFilter.values,
-        label: (ApprovalFilter choice) => choice.label,
-        onChanged: (ApprovalFilter approval) =>
-            _filters = _copyFilters(approval: approval),
-      ),
-      _buildEnumFilter<ImportanceFilter>(
-        value: _filters.importance,
-        values: ImportanceFilter.values,
-        label: (ImportanceFilter choice) => choice.label,
-        onChanged: (ImportanceFilter importance) =>
-            _filters = _copyFilters(importance: importance),
-      ),
-      _buildEnumFilter<CheckFilter>(
-        value: _filters.check,
-        values: CheckFilter.values,
-        label: (CheckFilter choice) => choice.label,
-        onChanged: (CheckFilter check) =>
-            _filters = _copyFilters(check: check),
-      ),
-    ];
-    final List<Widget> spacedSelects = <Widget>[];
-    for (final Widget select in selects) {
-      if (spacedSelects.isNotEmpty) {
-        spacedSelects.add(const SizedBox(width: AppSpacing.space2));
-      }
-      spacedSelects.add(Expanded(child: select));
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        TextField(
-          controller: _searchController,
-          style: AppTextStyles.body,
-          decoration: const InputDecoration(hintText: _searchHint),
-          onChanged: (String search) => setState(() {
-            _filters = _copyFilters(search: search);
-          }),
-        ),
-        const SizedBox(height: AppSpacing.space2),
-        Row(children: spacedSelects),
-      ],
-    );
-  }
-
-  Widget _buildEnumFilter<Choice>({
-    required Choice value,
-    required List<Choice> values,
-    required String Function(Choice choice) label,
-    required void Function(Choice choice) onChanged,
-  }) {
-    return SelectField<Choice>(
-      value: value,
-      entries: <SelectEntry<Choice>>[
-        for (final Choice choice in values)
-          SelectOption<Choice>(value: choice, label: label(choice)),
-      ],
-      onChanged: (Choice choice) => setState(() => onChanged(choice)),
-    );
-  }
-
-  RequirementFilters _copyFilters({
-    String? feature,
-    bool clearFeature = false,
-    ApprovalFilter? approval,
-    ImportanceFilter? importance,
-    CheckFilter? check,
-    String? search,
-  }) {
-    return RequirementFilters(
-      feature: clearFeature ? feature : _filters.feature,
-      approval: approval ?? _filters.approval,
-      importance: importance ?? _filters.importance,
-      check: check ?? _filters.check,
-      search: search ?? _filters.search,
-    );
   }
 }

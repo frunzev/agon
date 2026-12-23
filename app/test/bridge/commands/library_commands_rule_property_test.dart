@@ -12,6 +12,7 @@ import '../support/test_side_node_commands.dart';
 import 'support/command_reply_properties.dart';
 import 'support/list_reply_properties.dart';
 import 'support/modelled_command_properties.dart';
+import 'support/single_field_commands.dart';
 
 const int _firstMemberSeed = 8620000;
 const int _firstReplySeed = 8621000;
@@ -107,12 +108,13 @@ void main() {
 
 ModelledCommand _buildListRules(Random random) {
   final WorkspaceId workspaceId = WorkspaceId(randomHostileText(random));
-  final ListRulesCommand command = ListRulesCommand(workspaceId: workspaceId);
-  return (
-    command: command,
-    givenFields: <Object?>[workspaceId],
-    keptFields: <Object?>[command.workspaceId],
-    expectedArguments: <String, Object?>{'workspace_id': workspaceId.value},
+  return modelSingleFieldCommand<ListRulesCommand, WorkspaceId>(
+    wireField: 'workspace_id',
+    wireText: workspaceId.value,
+    givenField: workspaceId,
+    construct: (WorkspaceId workspaceId) =>
+        ListRulesCommand(workspaceId: workspaceId),
+    readField: (ListRulesCommand command) => command.workspaceId,
   );
 }
 
@@ -182,12 +184,12 @@ ModelledCommand _buildUpdateRule(Random random) {
 
 ModelledCommand _buildDeleteRule(Random random) {
   final RuleId ruleId = RuleId(randomHostileText(random));
-  final DeleteRuleCommand command = DeleteRuleCommand(ruleId: ruleId);
-  return (
-    command: command,
-    givenFields: <Object?>[ruleId],
-    keptFields: <Object?>[command.ruleId],
-    expectedArguments: <String, Object?>{'rule_id': ruleId.value},
+  return modelSingleFieldCommand<DeleteRuleCommand, RuleId>(
+    wireField: 'rule_id',
+    wireText: ruleId.value,
+    givenField: ruleId,
+    construct: (RuleId ruleId) => DeleteRuleCommand(ruleId: ruleId),
+    readField: (DeleteRuleCommand command) => command.ruleId,
   );
 }
 

@@ -1,10 +1,8 @@
 use std::collections::BTreeSet;
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use orchestration_hub::cached_clones::{
-    cached_clone_folder, encode_clone_folder_name, list_cached_repositories,
-    record_clone_address,
+    cached_clone_folder, encode_clone_folder_name, record_clone_address,
 };
 use orchestration_hub::clone_locks::CloneLocks;
 use orchestration_hub::worktree_plan::WorktreeLifetime;
@@ -19,8 +17,10 @@ use crate::process_and_cover_properties::clone_name_support::{
 use crate::process_and_cover_properties::target_folders::{
     create_target_folder, fail_with,
 };
+use crate::sandbox_and_screen_properties::recorded_clones::{
+    is_shortened, list_or_fail, make_clone, record,
+};
 
-const GIT_DIRECTORY_NAME: &str = ".git";
 const SHORT_ADDRESS_PATTERN: &str =
     "[a-z0-9-]{1,8}\\.[a-z]{2,3}/[a-z]{1,8}/[a-z]{1,8}";
 const LONG_REPOSITORY_NAME_PATTERN: &str = "[A-Z_]{90,100}";
@@ -28,30 +28,12 @@ const LISTING_CASES: u32 = 32;
 const GIT_CASES: u32 = 3;
 const ORIGIN_OWNER: &str = "local.test/acme";
 
-type Outcome = Result<(), TestCaseError>;
-
-fn make_clone(
+fn make_recorded_clone(
     cache_root: &Path,
     address: &str,
-) -> Result<PathBuf, TestCaseError> {
-    let folder = cached_clone_folder(cache_root, address);
-    fs::create_dir_all(folder.join(GIT_DIRECTORY_NAME))
-        .map_err(|problem| fail_with(&problem))?;
-    Ok(folder)
-}
-
-fn make_recorded_clone(cache_root: &Path, address: &str) -> Outcome {
+) -> Result<(), TestCaseError> {
     let folder = make_clone(cache_root, address)?;
-    record_clone_address(&folder, address)
-        .map_err(|problem| fail_with(&problem))
-}
-
-fn list_or_fail(cache_root: &Path) -> Result<Vec<String>, TestCaseError> {
-    list_cached_repositories(cache_root).map_err(|problem| fail_with(&problem))
-}
-
-fn is_shortened(address: &str) -> bool {
-    encode_clone_folder_name(address).contains('.')
+    record(&folder, address)
 }
 
 proptest! {
@@ -105,8 +87,7 @@ proptest! {
         );
         let cache = create_target_folder()?;
         let folder = make_clone(cache.path(), &address)?;
-        record_clone_address(&folder, &foreign_address)
-            .map_err(|problem| fail_with(&problem))?;
+        record(&folder, &foreign_address)?;
 
         let listed = list_or_fail(cache.path())?;
 
@@ -133,8 +114,7 @@ proptest! {
         let cache = create_target_folder()?;
         let folder = make_clone(cache.path(), &address)?;
         for _ in 0..times {
-            record_clone_address(&folder, &address)
-                .map_err(|problem| fail_with(&problem))?;
+            record(&folder, &address)?;
         }
 
         prop_assert_eq!(list_or_fail(cache.path())?, vec![address]);

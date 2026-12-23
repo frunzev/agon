@@ -1,11 +1,11 @@
 import 'account_command_shapes.dart';
 import 'agent_login_command_shapes.dart';
+import 'agon_command_shapes.dart';
 import 'catalog_command_shapes.dart';
 import 'command_shape.dart';
 import 'deletion_command_shapes.dart';
 import 'edit_command_shapes.dart';
 import 'file_command_shapes.dart';
-import 'item_draft_command_shapes.dart';
 import 'library_edit_command_shapes.dart';
 import 'person_step_command_shapes.dart';
 import 'protected_files_command_shapes.dart';
@@ -23,7 +23,7 @@ const List<CommandShape> allCommandShapes = <CommandShape>[
   ...editCommandShapes,
   ...fileCommandShapes,
   ...deletionCommandShapes,
-  ...itemDraftCommandShapes,
+  ...agonCommandShapes,
   ...agentLoginCommandShapes,
   ...personStepCommandShapes,
   ...protectedFilesCommandShapes,
@@ -79,10 +79,6 @@ const List<String> nodeCommandNames = <String>[
   'save_workflow',
   'sign_workflow',
   'discard_workflow_change',
-  'draft_workflow',
-  'change_workflow',
-  'fill_agent_settings',
-  'workflow_draft_status',
   'list_tasks',
   'create_task',
   'list_jobs',
@@ -112,8 +108,8 @@ const List<String> nodeCommandNames = <String>[
   'delete_workflow',
   'delete_task',
   'delete_workspace',
-  'draft_item',
-  'item_draft_status',
+  'find_agon_chat',
+  'start_agon_chat',
   'agent_login_status',
   'start_agent_login',
   'read_agent_login',

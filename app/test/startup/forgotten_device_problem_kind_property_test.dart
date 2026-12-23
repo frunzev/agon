@@ -1,11 +1,10 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/bridge/node/node_reply.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/startup/forgotten_device_problem.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../bridge/support/hostile_texts.dart';
 import '../bridge/support/scripted_node_transport.dart';

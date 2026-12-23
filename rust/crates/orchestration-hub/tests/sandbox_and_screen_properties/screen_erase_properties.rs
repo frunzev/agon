@@ -1,14 +1,12 @@
-use orchestration_hub::terminal_screen::{
-    MAXIMUM_KEPT_LINES, TerminalScreen, TerminalSize,
-};
+use orchestration_hub::terminal_screen::{MAXIMUM_KEPT_LINES, TerminalScreen};
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::select;
 
 use crate::sandbox_and_screen_properties::screen_operations::{
     NARROW_CHARACTERS, ScreenOperation, any_cursor_move, any_erase,
-    any_narrow_print, any_operations, any_size, any_unicode_print, render,
-    show_on_reference, show_on_screen,
+    any_narrow_print, any_operations, any_size, any_unicode_print,
+    expect_reference_match, render, show_on_reference, show_on_screen,
 };
 
 const CLEAR_TERMINAL: &str = "\u{1b}[2J\u{1b}[3J\u{1b}[H";
@@ -16,15 +14,6 @@ const LINE_SCOPES: [usize; 3] = [0, 1, 2];
 const DISPLAY_SCOPES: [usize; 4] = [0, 1, 2, 3];
 const MEMORY_CASES: u32 = 24;
 const BEYOND_THE_SCREEN: usize = 500;
-
-fn check(
-    size: TerminalSize,
-    operations: &[ScreenOperation],
-) -> Result<(), TestCaseError> {
-    let shown = show_on_screen(size, operations);
-    prop_assert_eq!(shown, show_on_reference(size, operations));
-    Ok(())
-}
 
 fn prints(text: &str) -> Vec<ScreenOperation> {
     text.chars().map(ScreenOperation::Print).collect()
@@ -50,7 +39,7 @@ proptest! {
         size in any_size(),
         operations in any_erasing_operations(),
     ) {
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]
@@ -70,7 +59,7 @@ proptest! {
         let shown = show_on_screen(size, &erased);
 
         prop_assert_eq!(shown, show_on_screen(size, &before_text));
-        check(size, &erased)?;
+        expect_reference_match(size, &erased)?;
     }
 
     #[test]
@@ -85,7 +74,7 @@ proptest! {
         operations.push(ScreenOperation::EraseLine(scope));
         operations.push(ScreenOperation::Print('X'));
 
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]
@@ -97,7 +86,7 @@ proptest! {
         let mut operations = operations;
         operations.push(ScreenOperation::EraseDisplay(scope));
 
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]
@@ -127,7 +116,7 @@ proptest! {
         let shown = show_on_screen(size, &operations);
 
         prop_assert!(shown.len() <= usize::from(size.rows));
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]
@@ -140,7 +129,7 @@ proptest! {
         operations.push(ScreenOperation::Position(row, 1));
         operations.push(ScreenOperation::Print('X'));
 
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]

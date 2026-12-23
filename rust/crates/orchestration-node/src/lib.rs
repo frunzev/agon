@@ -14,7 +14,6 @@ mod file_removal;
 mod file_replacement;
 pub mod hosting_problem;
 pub mod identity_store;
-pub mod item_drafting;
 pub mod live_link_messages;
 mod local_network;
 pub mod machine_setup;
@@ -38,5 +37,5 @@ pub mod server_order;
 pub mod views;
 
 #[cfg(feature = "app-server")]
-pub use app_server_hosting::describe_write_stopping_problem;
+pub use app_server_hosting::describe_failure;
 pub use local_network::describe_local_network_problem;

@@ -1,3 +1,9 @@
+#[cfg(unix)]
+mod stop_signals;
+#[cfg(windows)]
+#[path = "windows_stop_signals.rs"]
+mod stop_signals;
+
 use std::process::ExitCode;
 use std::sync::Arc;
 
@@ -8,6 +14,8 @@ use orchestration_server::{
 };
 use thiserror::Error;
 use tokio::net::TcpListener;
+
+use crate::stop_signals::StopSignals;
 
 const PROGRAM_NAME_ARGUMENTS: usize = 1;
 
@@ -47,7 +55,10 @@ async fn serve() -> Result<(), StartupError> {
     }
     let listener = TcpListener::bind(&command_line.listen_address).await?;
 
+    let stop_signals = StopSignals::listen()?;
+
     log_listening(&command_line.listen_address);
-    serve_app_server(listener, server).await?;
+    let stop = stop_signals.wait_for_any();
+    serve_app_server(listener, server, stop).await?;
     Ok(())
 }

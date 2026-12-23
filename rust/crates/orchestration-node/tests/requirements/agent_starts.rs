@@ -39,7 +39,7 @@ fn read_agent_start(folder_record: &Path) -> Result<AgentStart, String> {
     })
 }
 
-fn read_agent_starts(
+pub fn read_agent_starts(
     records: &Path,
     agent_key: &str,
 ) -> Result<Vec<AgentStart>, String> {

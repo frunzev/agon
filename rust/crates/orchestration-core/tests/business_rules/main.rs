@@ -39,13 +39,14 @@ mod step_result_tests;
 mod step_status_tests;
 mod task_place_tests;
 mod task_summary_tests;
-mod ticket_pipeline_layout_tests;
 mod workflow_document_tests;
 mod workflow_graph_tests;
 mod workflow_layout_tests;
 mod workflow_loop_tests;
 mod workflow_strategies;
 
+#[path = "../rule_samples/all_weekdays.rs"]
+mod all_weekdays;
 #[path = "../core_rules_properties/mod.rs"]
 mod core_rules_properties;
 #[path = "../rule_samples/everywhere_rule.rs"]

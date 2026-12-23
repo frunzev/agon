@@ -1,9 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/rules/default_protected_patterns.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../data/rules/support/protected_pattern_inputs.dart';
 import '../../support/random_inputs.dart';

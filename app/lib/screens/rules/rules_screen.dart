@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -7,30 +5,24 @@ import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/rule_repository.dart';
-import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/presentation/rule_text.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/presentation/scope_text.dart';
+import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
 import 'package:agent_orchestration/screens/rules.dart';
-import 'package:agent_orchestration/screens/shared/action_refusal.dart';
-import 'package:agent_orchestration/screens/shared/deletion_prompts.dart';
-import 'package:agent_orchestration/screens/shared/item_actions.dart';
 import 'package:agent_orchestration/screens/shared/scoped_library_screen.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
-import 'package:agent_orchestration/widgets/forms/switch_field.dart';
 import 'package:agent_orchestration/widgets/label_chip.dart';
-import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/widgets/split_layout.dart';
-
-typedef RuleSwitch = Future<Rule> Function(RuleId ruleId);
+import 'package:agent_orchestration/widgets/status_label.dart';
 
 class RulesScreen extends ScopedLibraryScreen {
   const RulesScreen({
@@ -57,9 +49,9 @@ class RulesScreen extends ScopedLibraryScreen {
           EmptyState(
             title: 'No rules yet',
             message:
-                'Write what every agent must follow, like never pushing to '
+                'Tell Agon what every agent must follow, like never pushing to '
                 "main, and each run's AGENTS.md gets it.",
-            action: _buildNewRuleButton(),
+            action: AskAgonButton(navigation: navigation),
           ),
         ],
       );
@@ -71,20 +63,19 @@ class RulesScreen extends ScopedLibraryScreen {
     );
     final Widget ruleList = ResponsiveList.plain(
       rows: <ListRowData>[
-        for (final Rule rule in rules) _buildRow(context, rule, catalog),
+        for (final Rule rule in rules) _buildRow(rule, catalog),
       ],
     );
 
     return AppPage(
       children: <Widget>[
-        PageHeader(
+        const PageHeader(
           title: 'Rules',
-          summary: const <TextSegment>[
+          summary: <TextSegment>[
             TextSegment(
               "Each run's AGENTS.md gets the rules for its project.",
             ),
           ],
-          actions: <Widget>[_buildNewRuleButton()],
         ),
         if (projects.isEmpty)
           ruleList
@@ -102,20 +93,7 @@ class RulesScreen extends ScopedLibraryScreen {
     );
   }
 
-  Widget _buildNewRuleButton() {
-    return AppButton.primary(
-      label: 'New rule',
-      icon: AppIconKind.plus,
-      onPressed: () =>
-          navigation.openRoute(const NewRuleRoute(presetProjectId: null)),
-    );
-  }
-
-  ListRowData _buildRow(
-    BuildContext context,
-    Rule rule,
-    ScopeCatalog catalog,
-  ) {
+  ListRowData _buildRow(Rule rule, ScopeCatalog catalog) {
     final RuleDetailRoute rulePage = RuleDetailRoute(rule.id);
 
     return ListRowData(
@@ -130,47 +108,8 @@ class RulesScreen extends ScopedLibraryScreen {
           ChipList(describeScopeChips(rule.scope, catalog)),
         ],
       ),
-      end: SwitchToggle(
-        semanticLabel: 'Use "${rule.title}"',
-        value: rule.enabled,
-        onChanged: (bool isEnabled) =>
-            unawaited(_switchRule(context, rule: rule, isEnabled: isEnabled)),
-      ),
+      end: StatusLabel(text: describeRuleStatus(rule), tone: StatusTone.muted),
       onTap: () => navigation.openRoute(rulePage),
-      menuActions: <ItemAction>[
-        buildRouteAction(
-          label: openItemLabel,
-          navigation: navigation,
-          route: rulePage,
-        ),
-        buildRouteAction(
-          label: editItemLabel,
-          navigation: navigation,
-          route: EditRuleRoute(rule.id),
-        ),
-        buildDeletionAction(
-          context: context,
-          prompt: describeRuleDeletion(rule),
-          deleteRecord: () => ruleRepository.deleteRule(rule.id),
-        ),
-      ],
-    );
-  }
-
-  Future<void> _switchRule(
-    BuildContext context, {
-    required Rule rule,
-    required bool isEnabled,
-  }) {
-    final RuleSwitch switchRule = isEnabled
-        ? ruleRepository.turnRuleOn
-        : ruleRepository.turnRuleOff;
-
-    return runShowingRefusal(
-      context: context,
-      title: rule.title,
-      actionLabel: changeSettingLabel,
-      action: () => switchRule(rule.id),
     );
   }
 }

@@ -36,7 +36,8 @@ impl LocalNetworkSearch {
     pub(crate) async fn next_server_address(
         &mut self,
     ) -> Option<ServerAddress> {
-        while let Ok(event) = self.events.recv_async().await {
+        loop {
+            let event = self.events.recv_async().await.ok()?;
             let ServiceEvent::ServiceResolved(service) = event else {
                 continue;
             };
@@ -48,14 +49,14 @@ impl LocalNetworkSearch {
                 return Some(server_address);
             }
         }
-        None
     }
 
     pub(crate) async fn find_peer_address(
         &mut self,
         endpoint_public_key: &[u8; ENDPOINT_PUBLIC_KEY_LENGTH],
     ) -> Option<PeerAddress> {
-        while let Some(server_address) = self.next_server_address().await {
+        loop {
+            let server_address = self.next_server_address().await?;
             let ServerAddress::Peer(peer_address) = server_address else {
                 continue;
             };
@@ -63,7 +64,6 @@ impl LocalNetworkSearch {
                 return Some(peer_address);
             }
         }
-        None
     }
 }
 

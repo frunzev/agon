@@ -125,9 +125,6 @@ AppDependencies buildDependenciesWithWorkflows(List<Workflow> workflows) {
       changes: galleryWorkflowChanges,
       clock: base.clock,
       currentDeviceId: GalleryDeviceIds.airLaptop,
-      draftTemplate: galleryWorkflows.first,
-      drafterDeviceId: GalleryDeviceIds.officeServer,
-      draftStepDelay: Duration.zero,
       workspaceRepository: base.workspaceRepository,
     ),
   );

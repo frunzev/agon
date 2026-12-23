@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/notification_counter.dart';
@@ -18,6 +17,11 @@ typedef _Forgetting = ({
   WorkspaceRules workspaceRules,
   WorkspaceId deletedWorkspaceId,
   Set<WorkspaceId> remainingWorkspaceIds,
+});
+
+typedef _RulesAroundForget = ({
+  Map<RuleId, Rule> seeded,
+  Map<RuleId, Rule> stored,
 });
 
 _Forgetting _planForgetting(Random random) {
@@ -95,6 +99,15 @@ Future<Map<RuleId, Rule>> _collectStoredRules(
 
 Map<RuleId, Rule> _indexRules(List<Rule> rules) {
   return <RuleId, Rule>{for (final Rule rule in rules) rule.id: rule};
+}
+
+Future<_RulesAroundForget> _forgetRandomWorkspace(Random random) async {
+  final _Forgetting forgetting = _planForgetting(random);
+  _forget(forgetting);
+  return (
+    seeded: _indexRules(forgetting.workspaceRules.seeded),
+    stored: await _collectStoredRules(forgetting.workspaceRules),
+  );
 }
 
 void main() {
@@ -203,18 +216,10 @@ void main() {
     final Random random = seededRandom(74106);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _Forgetting forgetting = _planForgetting(random);
-      final Map<RuleId, Rule> seeded = _indexRules(
-        forgetting.workspaceRules.seeded,
-      );
+      final _RulesAroundForget rules = await _forgetRandomWorkspace(random);
 
-      _forget(forgetting);
-
-      final Map<RuleId, Rule> stored = await _collectStoredRules(
-        forgetting.workspaceRules,
-      );
-      for (final Rule rule in stored.values) {
-        final Rule original = seeded[rule.id]!;
+      for (final Rule rule in rules.stored.values) {
+        final Rule original = rules.seeded[rule.id]!;
         expect(rule.title, original.title);
         expect(rule.details, original.details);
         expect(rule.enabled, original.enabled);
@@ -228,18 +233,13 @@ void main() {
     final Random random = seededRandom(74107);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _Forgetting forgetting = _planForgetting(random);
-      final Map<RuleId, Rule> seeded = _indexRules(
-        forgetting.workspaceRules.seeded,
-      );
+      final _RulesAroundForget rules = await _forgetRandomWorkspace(random);
 
-      _forget(forgetting);
-
-      final Map<RuleId, Rule> stored = await _collectStoredRules(
-        forgetting.workspaceRules,
-      );
-      for (final Rule rule in stored.values) {
-        expect(rule.scope.projects, same(seeded[rule.id]!.scope.projects));
+      for (final Rule rule in rules.stored.values) {
+        expect(
+          rule.scope.projects,
+          same(rules.seeded[rule.id]!.scope.projects),
+        );
       }
     }
   });

@@ -1,16 +1,13 @@
 import 'package:agent_orchestration/data/fakes/record_lists.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/models/workflow_draft.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/rules/naming.dart';
-import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
 import 'package:agent_orchestration/data/rules/workflow_problems.dart';
 
 const String workflowKind = 'workflow';
 const String workflowChangeKind = 'workflow change';
-const String _emptyChangeRequestProblem = 'Say what to change';
 
 String identifyWorkflow(Workflow workflow) => workflow.id.value;
 
@@ -44,22 +41,6 @@ void refuseDuplicateWorkflowRecords({
     identify: identifyChangedWorkflow,
     kind: workflowChangeKind,
   );
-}
-
-String requireChangeRequest(String request) {
-  final String trimmedRequest = trimUnicodeWhiteSpace(request);
-  if (trimmedRequest.isEmpty) {
-    throw PeopleFacingRefusal(_emptyChangeRequestProblem);
-  }
-  return trimmedRequest;
-}
-
-String requireWorkflowDescription(String description) {
-  final String trimmedDescription = trimUnicodeWhiteSpace(description);
-  if (trimmedDescription.isEmpty) {
-    throw PeopleFacingRefusal(blankWorkflowDescriptionProblem);
-  }
-  return trimmedDescription;
 }
 
 Workflow findWorkflowIn(List<Workflow> workflows, WorkflowId workflowId) {

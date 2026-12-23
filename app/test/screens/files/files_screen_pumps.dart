@@ -1,19 +1,20 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/repository/file_repository.dart';
 import 'package:agent_orchestration/screens/files/file_pickers.dart';
+import 'package:agent_orchestration/screens/files/file_tree_view.dart';
 import 'package:agent_orchestration/screens/files/project_files_screen.dart';
 import 'package:agent_orchestration/screens/files/repository_file_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
+import '../../support/route_stacks.dart';
 import '../../support/widget_harness.dart';
 import 'files_screen_repositories.dart';
 import 'files_screen_scenarios.dart';
@@ -24,6 +25,8 @@ const int _settlingPumps = 6;
 const double _widestSmallWidth = LayoutSize.largeMinimumWidth - 1;
 const String _clipboardMethod = 'Clipboard.setData';
 const String _clipboardTextField = 'text';
+
+typedef FilesScreenBuilder = Widget Function(ScreenFileRepository files);
 
 Size randomScreenSize(Random random) {
   return Size(
@@ -56,7 +59,7 @@ double _randomHeight(Random random) {
 
 AppNavigation navigationThrough(List<AppRoute> routes) {
   final AppNavigation navigation = AppNavigation(initialRoute: routes.first);
-  navigation.restoreRoutes(routes);
+  openRouteStack(navigation, routes);
   return navigation;
 }
 
@@ -120,6 +123,19 @@ Future<void> pumpFilesScreen(
   await settleFilesScreen(tester);
 }
 
+Future<ScreenFileRepository> pumpFilesScreenWithRefusals(
+  WidgetTester tester, {
+  required FilesScreenScenario scenario,
+  required Size size,
+  required Map<FileOperation, Object> refusals,
+  required FilesScreenBuilder buildScreen,
+}) async {
+  final ScreenFileRepository files = scenario.buildFileRepository();
+  files.refusals.addAll(refusals);
+  await pumpFilesScreen(tester, size: size, screen: buildScreen(files));
+  return files;
+}
+
 Future<void> settleFilesScreen(WidgetTester tester) async {
   for (int index = 0; index < _settlingPumps; index += 1) {
     await tester.pump();
@@ -155,6 +171,15 @@ List<Object?> recordClipboardTexts(WidgetTester tester) {
 
 void pickBranch(WidgetTester tester, String branch) {
   tester.widget<BranchPicker>(find.byType(BranchPicker)).onChosen(branch);
+}
+
+RepositoryFileRoute openFileFromTree(
+  WidgetTester tester,
+  AppNavigation navigation,
+  String path,
+) {
+  tester.widget<FileTreeView>(find.byType(FileTreeView)).onOpenFile(path);
+  return navigation.currentRoute as RepositoryFileRoute;
 }
 
 void pickRepository(WidgetTester tester, String address) {

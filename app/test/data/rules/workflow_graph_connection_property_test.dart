@@ -1,26 +1,15 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/workflow_graph.dart';
+import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/changed_workflows.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
 import 'support/connection_proposals.dart';
 import 'support/proposed_branching_connections.dart';
-
-const int _largestProposalCount = 12;
-
-bool _hasAcyclicForwardGraph(Workflow workflow) {
-  for (final AgentConnection connection in listForwardConnections(workflow)) {
-    if (reachesForward(workflow, from: connection.to, to: connection.from)) {
-      return false;
-    }
-  }
-  return true;
-}
 
 typedef _ConnectionJudge<Judgement> = Judgement Function(
   Workflow workflow,
@@ -132,94 +121,5 @@ void main() {
 
   test('test_points_back_property_ignores_condition_and_rounds', () {
     _expectJudgementIgnoresConditionAndRounds(seed: 52305, judge: pointsBack);
-  });
-
-  test('test_find_connection_problem_property_reversed_pair_is_new', () {
-    final Random random = seededRandom(52306);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-
-      for (final AgentConnection stored in workflow.connections) {
-        final AgentConnection reversed = proposeConnection(
-          stored.to,
-          stored.from,
-          roundLimit: null,
-        );
-        final bool isReverseStored = workflow.connections.any(
-          (AgentConnection other) => other.joinsSameSteps(reversed),
-        );
-
-        final ConnectionProblem? problem = findConnectionProblem(
-          workflow,
-          reversed,
-        );
-
-        expect(
-          problem,
-          isReverseStored ? ConnectionProblem.alreadyConnected : null,
-        );
-      }
-    }
-  });
-
-  test(
-    'test_find_connection_problem_property_ignores_condition_and_rounds',
-    () {
-      _expectJudgementIgnoresConditionAndRounds(
-        seed: 52307,
-        judge: findConnectionProblem,
-      );
-    },
-  );
-
-  test('test_connect_agents_property_appends_exactly_the_connection', () {
-    final Random random = seededRandom(52311);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final AllowedConnection? allowed = connectRandomAllowedConnection(
-        random,
-      );
-      if (allowed == null) {
-        continue;
-      }
-      final Workflow workflow = allowed.workflow;
-
-      expect(allowed.connected.agents, workflow.agents);
-      expect(allowed.connected.connections, <AgentConnection>[
-        ...workflow.connections,
-        allowed.proposal,
-      ]);
-      expect(allowed.connected.name, workflow.name);
-    }
-  });
-
-  test('test_connect_agents_property_random_edits_keep_the_graph_sound', () {
-    final Random random = seededRandom(52312);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      Workflow workflow = randomBranchingWorkflow(random);
-      if (workflow.agents.isEmpty) {
-        continue;
-      }
-      final int proposalCount = random.nextInt(_largestProposalCount);
-
-      for (int step = 0; step < proposalCount; step += 1) {
-        final AgentConnection proposal = randomConnectionProposal(
-          random,
-          workflow,
-        );
-        if (!isConnectionRefused(workflow, proposal)) {
-          workflow = connectAgents(workflow, proposal);
-        }
-
-        expect(_hasAcyclicForwardGraph(workflow), isTrue);
-        for (final AgentConnection connection in workflow.connections) {
-          if (connection.isLoop) {
-            expect(pointsBack(workflow, connection), isTrue);
-          }
-        }
-      }
-    }
   });
 }

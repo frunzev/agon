@@ -1,1 +1,1 @@
-mod write_stopping_problem_properties;
+mod failure_description_properties;

@@ -45,7 +45,7 @@ pub fn is_new_step_name(step_name: &str) -> bool {
     step_name != FIRST_STEP_NAME && step_name != SECOND_STEP_NAME
 }
 
-fn workflow_path(workflow_id: WorkflowId) -> String {
+pub fn workflow_path(workflow_id: WorkflowId) -> String {
     format!("{WORKFLOWS}/{}", workflow_id.0)
 }
 

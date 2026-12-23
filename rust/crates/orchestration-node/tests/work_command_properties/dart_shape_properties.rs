@@ -6,8 +6,8 @@ use crate::work_command_properties::dart_command_shapes::{
     check_stray_field_is_refused, shape_with_stray_field,
 };
 use crate::work_command_properties::dart_shape_tables::{
-    RUN_SHAPES, RUNNER_SHAPES, SERVER_BACKUP_SHAPES, TASK_SHAPES,
-    WORKFLOW_AGENT_SHAPES, WORKFLOW_DRAFT_SHAPES, WORKFLOW_SHAPES,
+    AGON_CHAT_SHAPES, RUN_SHAPES, RUNNER_SHAPES, SERVER_BACKUP_SHAPES,
+    TASK_SHAPES, WORKFLOW_SHAPES,
 };
 
 const SHAPE_CASES: u32 = 12;
@@ -126,45 +126,23 @@ proptest! {
     }
 
     #[test]
-    fn test_handle_workflow_agent_command_property_takes_dart_shapes(
-        shape in select(&WORKFLOW_AGENT_SHAPES[..]),
+    fn test_handle_agon_chat_command_property_takes_dart_shapes(
+        shape in select(&AGON_CHAT_SHAPES[..]),
     ) {
         check_dart_shape_reaches_the_handler(shape)?;
     }
 
     #[test]
-    fn test_handle_workflow_agent_command_property_refuses_missing_field(
-        shape in select(&WORKFLOW_AGENT_SHAPES[..]),
+    fn test_handle_agon_chat_command_property_refuses_missing_field(
+        shape in select(&AGON_CHAT_SHAPES[..]),
         chosen in any::<Index>(),
     ) {
         check_missing_field_is_refused(shape, chosen)?;
     }
 
     #[test]
-    fn test_handle_workflow_agent_command_property_refuses_stray_field(
-        (shape, stray_field) in shape_with_stray_field(&WORKFLOW_AGENT_SHAPES),
-    ) {
-        check_stray_field_is_refused(shape, &stray_field)?;
-    }
-
-    #[test]
-    fn test_handle_workflow_draft_command_property_takes_dart_shapes(
-        shape in select(&WORKFLOW_DRAFT_SHAPES[..]),
-    ) {
-        check_dart_shape_reaches_the_handler(shape)?;
-    }
-
-    #[test]
-    fn test_handle_workflow_draft_command_property_refuses_missing_field(
-        shape in select(&WORKFLOW_DRAFT_SHAPES[..]),
-        chosen in any::<Index>(),
-    ) {
-        check_missing_field_is_refused(shape, chosen)?;
-    }
-
-    #[test]
-    fn test_handle_workflow_draft_command_property_refuses_stray_field(
-        (shape, stray_field) in shape_with_stray_field(&WORKFLOW_DRAFT_SHAPES),
+    fn test_handle_agon_chat_command_property_refuses_stray_field(
+        (shape, stray_field) in shape_with_stray_field(&AGON_CHAT_SHAPES),
     ) {
         check_stray_field_is_refused(shape, &stray_field)?;
     }

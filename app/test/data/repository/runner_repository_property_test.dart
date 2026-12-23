@@ -1,11 +1,10 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/runner_repository.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/contract_step_failures.dart';
@@ -44,48 +43,47 @@ Future<void> _expectTurnSetsOnlyThatRunner(
   _Turn turn, {
   required bool isAccepting,
 }) async {
-  final RunnerContractWorld world = await buildRunnerWorldAfterRandomSteps(
-    random,
-  );
-  final DeviceId? deviceId = pickListedRunnerId(random, world);
-  if (deviceId == null) {
-    closeRunnerContractWorld(world);
+  final ListedRunnerWorld? listed = await openListedRunnerWorld(random);
+  if (listed == null) {
     return;
   }
 
-  for (final NamedRunnerRepository implementation in world.implementations) {
-    final Runner before = implementation.repository.findRunner(deviceId);
-    final Runner turned = await turn(implementation.repository, deviceId);
+  for (final NamedRunnerRepository implementation
+      in listed.world.implementations) {
+    final Runner before = implementation.repository.findRunner(
+      listed.deviceId,
+    );
+    final Runner turned = await turn(
+      implementation.repository,
+      listed.deviceId,
+    );
     expect(turned.acceptingNewRuns, isAccepting, reason: implementation.name);
     expect(turned.labels, before.labels, reason: implementation.name);
     expect(turned.slotsTotal, before.slotsTotal, reason: implementation.name);
     expect(
-      implementation.repository.findRunner(deviceId).acceptingNewRuns,
+      implementation.repository.findRunner(listed.deviceId).acceptingNewRuns,
       isAccepting,
     );
   }
-  expectRunnersAgree(world);
-  closeRunnerContractWorld(world);
+  expectRunnersAgree(listed.world);
+  closeRunnerContractWorld(listed.world);
 }
 
 Future<void> _expectTurnIdempotent(Random random, _Turn turn) async {
-  final RunnerContractWorld world = await buildRunnerWorldAfterRandomSteps(
-    random,
-  );
-  final DeviceId? deviceId = pickListedRunnerId(random, world);
-  if (deviceId == null) {
-    closeRunnerContractWorld(world);
+  final ListedRunnerWorld? listed = await openListedRunnerWorld(random);
+  if (listed == null) {
     return;
   }
 
-  for (final NamedRunnerRepository implementation in world.implementations) {
-    await turn(implementation.repository, deviceId);
+  for (final NamedRunnerRepository implementation
+      in listed.world.implementations) {
+    await turn(implementation.repository, listed.deviceId);
     final List<String> once = describeRunners(implementation.repository);
-    await turn(implementation.repository, deviceId);
+    await turn(implementation.repository, listed.deviceId);
     expect(describeRunners(implementation.repository), once);
   }
-  expectRunnersAgree(world);
-  closeRunnerContractWorld(world);
+  expectRunnersAgree(listed.world);
+  closeRunnerContractWorld(listed.world);
 }
 
 Future<void> _expectUnlistedTurnRefused(Random random, _Turn turn) async {

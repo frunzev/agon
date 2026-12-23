@@ -1,6 +1,9 @@
+use std::fs;
+use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use orchestration_core::peer_address::PeerAddress;
+use orchestration_node::identity_store::{FileIdentityStore, IdentityStore};
 use orchestration_node::server_address::ServerAddress;
 use orchestration_p2p::peer_configuration::{PeerConfiguration, RelayChoice};
 use orchestration_p2p::peer_connection::{PeerConnection, PeerStream};
@@ -8,13 +11,19 @@ use orchestration_p2p::peer_error::PeerError;
 use orchestration_p2p::service_endpoint::{
     APP_SERVER_PROTOCOL_NAME, ServiceEndpoint,
 };
-use orchestration_security::peer_addresses::generate_peer_secret;
+use orchestration_security::peer_addresses::{
+    PeerSecret, generate_peer_secret,
+};
+use serde_json::Value;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::runtime::Runtime;
 
 use crate::support::runner_access::test_runtime;
 use crate::support::test_device::describe;
 
+const SERVER_SECRET_FILE_NAME: &str = "server-identity.key";
+const PEER_PORT_FILE_NAME: &str = "peer-port.json";
+const ANY_FREE_PORT: u16 = 0;
 const READ_BUFFER_LENGTH: usize = 1024;
 const HEAD_END: &str = "\r\n\r\n";
 const CONTENT_LENGTH_PREFIX: &str = "content-length:";
@@ -33,14 +42,38 @@ pub struct CountingPeerServer {
 
 impl CountingPeerServer {
     pub fn start() -> Result<Self, String> {
-        let runtime = test_runtime()?;
         let secret_key = generate_peer_secret().map_err(describe)?;
+        Self::serve(&secret_key, ANY_FREE_PORT)
+    }
+
+    pub fn impersonate(server_directory: &Path) -> Result<Self, String> {
+        let secret_path = server_directory.join(SERVER_SECRET_FILE_NAME);
+        let secret_key = FileIdentityStore::new(secret_path)
+            .load_peer_secret()
+            .map_err(describe)?
+            .ok_or("the server has no secret")?;
+        let port_path = server_directory.join(PEER_PORT_FILE_NAME);
+        let port_text = fs::read_to_string(port_path).map_err(describe)?;
+        let remembered: Value =
+            serde_json::from_str(&port_text).map_err(describe)?;
+        let port = remembered["port"]
+            .as_u64()
+            .ok_or("the server has no port")?;
+        Self::serve(&secret_key, u16::try_from(port).map_err(describe)?)
+    }
+
+    fn serve(secret_key: &PeerSecret, port: u16) -> Result<Self, String> {
+        let runtime = test_runtime()?;
         let configuration = PeerConfiguration {
-            secret_key: *secret_key,
+            secret_key: **secret_key,
             relay: RelayChoice::Disabled,
         };
         let protocols = vec![APP_SERVER_PROTOCOL_NAME.to_vec()];
-        let binding = ServiceEndpoint::bind(configuration, protocols);
+        let binding = ServiceEndpoint::bind_preferring_ipv4_port(
+            configuration,
+            protocols,
+            port,
+        );
         let endpoint = runtime.block_on(binding).map_err(describe)?;
         let endpoint = Arc::new(endpoint);
         let received_connections = ReceivedConnections::default();

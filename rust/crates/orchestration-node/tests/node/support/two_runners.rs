@@ -2,12 +2,12 @@ use std::path::Path;
 
 use tempfile::TempDir;
 
-use super::git_origin::create_local_origin;
 use super::node_process::NodeProcess;
-use super::test_device::{RELAY_DISABLED, TestDevice, describe, read_text};
+use super::test_device::{RELAY_DISABLED, TestDevice, describe};
 use super::test_server::TestServer;
 use super::two_nodes::{
-    RunnerFolders, RunnerJoin, pair_runner, start_runner_process,
+    AccountWithOrigin, RunnerFolders, RunnerJoin, pair_runner,
+    start_account_with_origin, start_runner_process,
 };
 
 pub const FIRST_RUNNER_NAME: &str = "office-runner";
@@ -65,13 +65,13 @@ fn start_paired_runner(
 }
 
 pub fn start_two_runners() -> Result<TwoRunners, String> {
-    let server = TestServer::start()?;
-    let client = TestDevice::start()?;
-    let account = client.create_account(&server, "acme")?;
-    let workspace_id = read_text(&account, "/workspaces/0/id")?;
-    let origin_root = TempDir::new().map_err(describe)?;
-    create_local_origin(origin_root.path())?;
-    let records = TempDir::new().map_err(describe)?;
+    let AccountWithOrigin {
+        server,
+        client,
+        workspace_id,
+        origin_root,
+        records,
+    } = start_account_with_origin()?;
 
     let setting = RunnerSetting {
         server: &server,

@@ -73,6 +73,14 @@ pub fn read_own_device_id(device: &TestDevice) -> Result<String, String> {
     read_text(&status, "/device_id")
 }
 
+pub fn list_views(
+    device: &TestDevice,
+    command_name: &str,
+) -> Result<Vec<Value>, String> {
+    let listed = device.run(&json!({ "command": command_name }))?;
+    Ok(listed.as_array().cloned().unwrap_or_default())
+}
+
 pub fn count_requests_to(
     server: &TestServer,
     method: &str,

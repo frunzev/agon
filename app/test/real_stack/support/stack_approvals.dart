@@ -1,10 +1,9 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/approval_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/approval_views.dart' as node;
 import 'package:agent_orchestration/bridge/commands/approval_commands.dart'
     as node;
+import 'package:flutter_test/flutter_test.dart';
 
 import 'real_stack.dart';
 import 'stack_waiting.dart';
@@ -44,4 +43,11 @@ String describePushRowTitle(node.PushCommits push) {
 String describePushDialogTitle(node.PushCommits push) {
   final String rowTitle = describePushRowTitle(push);
   return '$rowTitle?';
+}
+
+Future<void> denyShownPush(WidgetTester tester, node.PushCommits push) async {
+  final Finder pushDialogTitle = find.text(describePushDialogTitle(push));
+  await waitUntilShown(tester, pushDialogTitle);
+  await tapWhenShown(tester, find.text('Deny'));
+  await waitUntilGone(tester, pushDialogTitle);
 }

@@ -12,6 +12,8 @@ use crate::support::test_device::{TestDevice, fail};
 const SOURCE_CASES: u32 = 3;
 const LAPTOP_NAME: &str = "air-laptop";
 const OTHER_ADDRESS: &str = "local.test/acme/other";
+const GIT_SETTINGS_FILE: &str = ".git/config";
+const BROKEN_SETTINGS_PATTERN: &str = "\\[[a-z]{1,8}";
 const UUID_TAIL_PATTERN: &str = "[0-9a-f]{8}";
 
 fn uuid_strategy() -> impl Strategy<Value = String> {
@@ -130,6 +132,23 @@ fn test_open_repository_source_property_an_own_copy_lists_its_branches() {
         prop_assert_eq!(&source["kind"], &json!("available"));
         prop_assert_eq!(&source["branches"], &json!(["main"]));
         prop_assert_eq!(&source["task_branches"], &json!([]));
+        Ok(())
+    });
+}
+
+#[test]
+fn test_open_repository_source_property_a_broken_copy_names_its_problem() {
+    check_source_cases(&BROKEN_SETTINGS_PATTERN, |broken_settings| {
+        let desk = open_or_panic();
+        let clone =
+            desk.cache_a_copy(LOCAL_REPOSITORY_ADDRESS).map_err(fail)?;
+        std::fs::write(clone.join(GIT_SETTINGS_FILE), broken_settings)
+            .map_err(fail)?;
+
+        let refused = list_local_branches(&desk);
+
+        let problem = refused.err().unwrap_or_default();
+        prop_assert!(!problem.trim().is_empty());
         Ok(())
     });
 }

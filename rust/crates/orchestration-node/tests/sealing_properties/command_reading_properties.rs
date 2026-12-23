@@ -25,22 +25,26 @@ fn missing_name_problem() -> String {
     format!("{INVALID_COMMAND_START} {MISSING_NAME_PROBLEM}")
 }
 
-fn non_text_value_strategy() -> impl Strategy<Value = Value> {
+fn null_bool_or_number() -> impl Strategy<Value = Value> {
     prop_oneof![
         Just(Value::Null),
         any::<bool>().prop_map(Value::Bool),
         any::<i64>().prop_map(|number| json!(number)),
-        any::<String>().prop_map(|text| json!([text])),
-        any::<String>().prop_map(|text| json!({ "name": text })),
+    ]
+}
+
+fn non_text_value_strategy() -> impl Strategy<Value = Value> {
+    prop_oneof![
+        3 => null_bool_or_number(),
+        1 => any::<String>().prop_map(|text| json!([text])),
+        1 => any::<String>().prop_map(|text| json!({ "name": text })),
     ]
 }
 
 fn wrong_type_value_strategy() -> impl Strategy<Value = Value> {
     prop_oneof![
-        Just(Value::Null),
-        any::<bool>().prop_map(Value::Bool),
-        any::<i64>().prop_map(|number| json!(number)),
-        "[a-z ]{0,12}".prop_map(Value::String),
+        3 => null_bool_or_number(),
+        1 => "[a-z ]{0,12}".prop_map(Value::String),
     ]
 }
 

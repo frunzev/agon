@@ -1,12 +1,11 @@
-use std::process::{Command, Stdio};
-
 use orchestration_hub::process_group::ProcessGroupLeader;
 use portable_pty::{Child, ChildKiller};
 use proptest::prelude::*;
 
 use crate::process_and_cover_properties::group_support::{
-    StartedLeader, describe_status, ensure_no_survivors, script_with_members,
-    spawn_in_own_group, start_leader, wait_until_finished,
+    StartedLeader, describe_status, ensure_no_survivors, lead_and_stop,
+    script_with_members, spawn_in_own_group, spawn_in_shared_group,
+    start_leader, wait_until_finished,
 };
 use crate::process_and_cover_properties::process_support::{
     CaseOutcome, finish_within_time_limit, read_process_group,
@@ -14,7 +13,6 @@ use crate::process_and_cover_properties::process_support::{
 use crate::process_and_cover_properties::target_folders::fail_with;
 
 const GROUP_CASES: u32 = 3;
-const READ_INPUT_PROGRAM: &str = "/bin/cat";
 const WAIT_AFTER_READY: &str = "echo ready; sleep 30";
 
 fn start_and_stop(started: &mut StartedLeader) -> CaseOutcome {
@@ -50,13 +48,7 @@ proptest! {
         _attempt in 0_u8..2,
     ) {
         finish_within_time_limit(move || -> CaseOutcome {
-            let process = Command::new(READ_INPUT_PROGRAM)
-                .stdin(Stdio::piped())
-                .stdout(Stdio::null())
-                .spawn()
-                .map_err(|problem| fail_with(&problem))?;
-
-            let leader = ProcessGroupLeader::new(process);
+            let leader = ProcessGroupLeader::new(spawn_in_shared_group()?);
 
             prop_assert!(leader.is_err());
             Ok(())
@@ -278,11 +270,8 @@ proptest! {
             let process = spawn_in_own_group(WAIT_AFTER_READY)?;
             let process_id = process.id().to_string();
             let group = read_process_group(&process_id)?;
-            let mut leader = ProcessGroupLeader::new(process)
-                .map_err(|problem| fail_with(&problem))?;
 
-            leader.kill().map_err(|problem| fail_with(&problem))?;
-            leader.wait().map_err(|problem| fail_with(&problem))?;
+            lead_and_stop(process)?;
 
             prop_assert_eq!(group, process_id);
             Ok(())

@@ -1,9 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/repository_file_values.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/hostile_texts.dart';
@@ -16,6 +15,12 @@ import '../support/wire_json_edits.dart';
 import '../support/wire_name_checks.dart';
 
 const List<String> _branchKinds = <String>['available', 'unavailable'];
+
+typedef _SuppliedBranches = ({
+  List<String> branches,
+  List<String> taskBranches,
+  AvailableRepositoryBranches view,
+});
 
 WireFields _readBranchesFields(JsonObject json) {
   if (json[branchesKindField] == AvailableRepositoryBranches.kind) {
@@ -30,6 +35,18 @@ AvailableRepositoryBranches _randomAvailable(Random random) {
     branches: randomHostileTexts(random),
     taskBranches: randomHostileTexts(random),
   );
+}
+
+_SuppliedBranches _randomSuppliedBranches(Random random) {
+  final List<String> branches = randomHostileTexts(random);
+  final List<String> taskBranches = randomHostileTexts(random);
+
+  final AvailableRepositoryBranches view = AvailableRepositoryBranches(
+    runner: randomFileRunner(random),
+    branches: branches,
+    taskBranches: taskBranches,
+  );
+  return (branches: branches, taskBranches: taskBranches, view: view);
 }
 
 void main() {
@@ -132,17 +149,10 @@ void main() {
     final Random random = seededRandom(52305);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<String> branches = randomHostileTexts(random);
-      final List<String> taskBranches = randomHostileTexts(random);
+      final _SuppliedBranches supplied = _randomSuppliedBranches(random);
 
-      final AvailableRepositoryBranches view = AvailableRepositoryBranches(
-        runner: randomFileRunner(random),
-        branches: branches,
-        taskBranches: taskBranches,
-      );
-
-      expect(view.branches, orderedEquals(branches));
-      expect(view.taskBranches, orderedEquals(taskBranches));
+      expect(supplied.view.branches, orderedEquals(supplied.branches));
+      expect(supplied.view.taskBranches, orderedEquals(supplied.taskBranches));
     }
   });
 
@@ -152,19 +162,16 @@ void main() {
       final Random random = seededRandom(52306);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final List<String> branches = randomHostileTexts(random);
-        final List<String> taskBranches = randomHostileTexts(random);
+        final _SuppliedBranches supplied = _randomSuppliedBranches(random);
 
-        final AvailableRepositoryBranches view = AvailableRepositoryBranches(
-          runner: randomFileRunner(random),
-          branches: branches,
-          taskBranches: taskBranches,
-        );
-
-        expectListIgnoresCallerChanges(branches, () => view.branches, 'main');
         expectListIgnoresCallerChanges(
-          taskBranches,
-          () => view.taskBranches,
+          supplied.branches,
+          () => supplied.view.branches,
+          'main',
+        );
+        expectListIgnoresCallerChanges(
+          supplied.taskBranches,
+          () => supplied.view.taskBranches,
           'task',
         );
       }

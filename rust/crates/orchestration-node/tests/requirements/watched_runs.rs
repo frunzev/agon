@@ -66,28 +66,30 @@ pub fn start_run_on(
     })
 }
 
+pub fn find_listed_device(
+    fleet: &Fleet,
+    field: &str,
+    wanted: &str,
+) -> Result<Option<Value>, String> {
+    let devices = fleet.run(&json!({ "command": "list_devices" }))?;
+    let listed = devices.as_array().cloned().unwrap_or_default();
+    let mut listed_devices =
+        listed.iter().map(|entry| entry["device"].clone());
+    Ok(listed_devices.find(|device| device[field] == wanted))
+}
+
 pub fn find_runner_address(
     fleet: &Fleet,
     device_id: &str,
 ) -> Result<PeerAddress, String> {
-    let devices = fleet.run(&json!({ "command": "list_devices" }))?;
-    let listed = devices.as_array().cloned().unwrap_or_default();
-    let device = listed
-        .iter()
-        .map(|entry| &entry["device"])
-        .find(|device| device["id"] == device_id)
+    let device = find_listed_device(fleet, "id", device_id)?
         .ok_or("the runner is not listed")?;
     let address: Value = device["peer_address"]["address"].clone();
     serde_json::from_value(address).map_err(describe)
 }
 
 pub fn find_device_id(fleet: &Fleet, name: &str) -> Result<String, String> {
-    let devices = fleet.run(&json!({ "command": "list_devices" }))?;
-    let listed = devices.as_array().cloned().unwrap_or_default();
-    let device = listed
-        .iter()
-        .map(|entry| &entry["device"])
-        .find(|device| device["name"] == name)
+    let device = find_listed_device(fleet, "name", name)?
         .ok_or_else(|| format!("{name} is not listed"))?;
     let device_id = device["id"].as_str();
     let device_id = device_id.ok_or_else(|| format!("{name} has no id"))?;

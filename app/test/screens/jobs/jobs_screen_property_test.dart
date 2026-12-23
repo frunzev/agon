@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
@@ -10,8 +8,8 @@ import 'package:agent_orchestration/data/rules/schedule_rules.dart';
 import 'package:agent_orchestration/presentation/doer_text.dart';
 import 'package:agent_orchestration/screens/jobs/jobs_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/list_harness.dart';
 import '../../support/random_inputs.dart';
@@ -74,7 +72,6 @@ void main() {
   test('test_jobs_screen_constructor_property_wording_matches_design', () {
     expect(_emptyTitle, 'No jobs yet');
     expect(_summary, endsWith('.'));
-    expect(_newJobLabel, isNot(_emptyTitle));
   });
 
   testWidgets('test_jobs_screen_build_property_empty_state_only_without_'
@@ -101,7 +98,7 @@ void main() {
         find.text(_summary, findRichText: true),
         listed.isEmpty ? findsNothing : findsOneWidget,
       );
-      expect(find.text(_newJobLabel), findsOneWidget);
+      expect(find.text(_newJobLabel), findsNothing);
     }
   });
 
@@ -202,26 +199,6 @@ void main() {
       for (final String label in _columnLabels) {
         expect(find.text(label), showsLabels ? findsOneWidget : findsNothing);
       }
-    }
-  });
-
-  testWidgets('test_jobs_screen_build_new_job_button_property_opens_a_'
-      'new_job', (WidgetTester tester) async {
-    final Random random = seededRandom(1021506);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final JobsPage page = await pumpJobsPage(
-        tester,
-        random: random,
-        jobs: randomJobs(random),
-      );
-
-      await tapShownText(tester, _newJobLabel);
-
-      expect(page.navigation.routes, const <AppRoute>[
-        jobsRoute,
-        NewJobRoute(),
-      ]);
     }
   });
 }

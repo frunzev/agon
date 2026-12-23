@@ -76,6 +76,7 @@ Run randomListedRun(Random random, Task task, int index) {
     number: index + 1,
     status: run.status,
     steps: run.steps,
+    chat: run.chat,
   );
 }
 

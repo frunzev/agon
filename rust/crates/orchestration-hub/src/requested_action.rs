@@ -68,12 +68,11 @@ fn make_up_summary(
     telling_detail: Option<(&str, DetailKind)>,
     command: &str,
 ) -> String {
-    let tool_use_label = match telling_detail {
-        Some((_, detail_kind)) => {
+    let tool_use_label = telling_detail
+        .and_then(|(_, detail_kind)| {
             label_tool_use(tool_name, command, detail_kind)
-        }
-        None => format!("Use {tool_name}"),
-    };
+        })
+        .unwrap_or_else(|| format!("Use {tool_name}"));
     fit_on_one_line(&tool_use_label)
 }
 
@@ -81,16 +80,13 @@ fn label_tool_use(
     tool_name: &str,
     command: &str,
     detail_kind: DetailKind,
-) -> String {
+) -> Option<String> {
     if tool_name == SHELL_TOOL_NAME {
-        return label_shell_command(command);
+        return Some(label_shell_command(command));
     }
-    let Some((_, verb)) = IMPERATIVE_VERBS
+    let (_, verb) = IMPERATIVE_VERBS
         .iter()
-        .find(|(known_tool_name, _)| *known_tool_name == tool_name)
-    else {
-        return format!("Use {tool_name}");
-    };
+        .find(|(known_tool_name, _)| *known_tool_name == tool_name)?;
 
     let detail = match detail_kind {
         DetailKind::FilePath => Path::new(command)
@@ -99,7 +95,7 @@ fn label_tool_use(
             .unwrap_or(command),
         DetailKind::Text => command,
     };
-    format!("{verb} {detail}")
+    Some(format!("{verb} {detail}"))
 }
 
 fn fit_on_one_line(text: &str) -> String {

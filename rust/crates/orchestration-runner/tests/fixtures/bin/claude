@@ -56,6 +56,15 @@ take_interrupt() {
   printf '%s same-process\n' "$name" >> "$AGENT_RECORDS/calls.txt"
 }
 
+ask_permission() {
+  request='{"subtype":"can_use_tool","tool_name":"Bash",'
+  request="$request"'"input":{"command":"npm test"}}'
+  printf '{"type":"control_request","request_id":"ask-%s",%s}\n' \
+    "$name" "\"request\":$request"
+  IFS= read -r answer
+  printf '%s\n' "$answer" > "$AGENT_RECORDS/answer-$name.txt"
+}
+
 if [ -n "$reads_input" ]; then
   prompt=$(read_user_line)
   prompt=${prompt%x}
@@ -83,13 +92,31 @@ esac
 case "$prompt" in
   *please-ask*)
     if [ -n "$reads_input" ]; then
-      request='{"subtype":"can_use_tool","tool_name":"Bash",'
-      request="$request"'"input":{"command":"npm test"}}'
-      printf '{"type":"control_request","request_id":"ask-%s",%s}\n' \
-        "$name" "\"request\":$request"
-      IFS= read -r answer
-      printf '%s\n' "$answer" > "$AGENT_RECORDS/answer-$name.txt"
+      ask_permission
     fi
+    ;;
+  *please-finish-then-ask*)
+    printf '{"type":"result","subtype":"success","is_error":false}\n'
+    ask_permission
+    ;;
+  *please-stop-itself*)
+    kill -KILL $$
+    ;;
+  *please-stay-silent*)
+    exit 0
+    ;;
+  *please-remove-folder*)
+    rmdir "$(pwd -P)"
+    ;;
+  *please-hide-file*)
+    for repository in */; do
+      printf 'hidden by %s\n' "$name" > "$repository/$name.md"
+      chmod 000 "$repository/$name.md"
+    done
+    sleep 1
+    for repository in */; do
+      chmod 600 "$repository/$name.md"
+    done
     ;;
   *please-wait*)
     echo "started"
@@ -158,6 +185,11 @@ case "$prompt" in
     done
     ;;
 esac
+answered=$(printf '%s\n' "$prompt" | sed -n 's/.*please-answer-\([a-z0-9-]*\).*/\1/p' | head -n 1)
+if [ -n "$answered" ]; then
+  answer="{\"subtype\":\"success\",\"request_id\":\"$answered\"}"
+  printf '{"type":"control_response","response":%s}\n' "$answer"
+fi
 reply="finished $name"
 improved=$(printf '%s\n' "$prompt" | sed -n 's/.*please-improve-\([a-z]*\).*/\1/p' | head -n 1)
 if [ -n "$improved" ]; then

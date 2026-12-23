@@ -6,6 +6,7 @@ use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::json;
 
 use crate::fleet_work::CLAIM_LIMIT;
+use crate::listed_runners::list_runners;
 use crate::runners_steps::captured;
 use crate::runners_world::RunnersWorld;
 use crate::waiting::wait_for;
@@ -46,12 +47,7 @@ fn pair_two_idle_runners(
     pair_two_runners(world, captures, table)?;
     let fleet = world.fleet()?;
     wait_for(CLAIM_LIMIT, "both runners to be online and idle", || {
-        let runners = fleet.run(&json!({
-            "command": "list_runners",
-            "workspace_id": fleet.workspace_id,
-        }))?;
-        let listed =
-            runners["runners"].as_array().cloned().unwrap_or_default();
+        let listed = list_runners(fleet)?;
         let idle_count = listed
             .iter()
             .filter(|listed| {

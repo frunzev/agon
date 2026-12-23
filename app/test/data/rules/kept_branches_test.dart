@@ -1,14 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/data/gallery/gallery_approvals.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/rules/kept_branches.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/sample_folder_paths.dart';
@@ -211,16 +209,5 @@ void main() {
 
       expect(findKeptBranches(run: run, approvals: approvals), isEmpty);
     }
-  });
-
-  test('a denied push of the gallery run keeps its task branch', () {
-    final List<KeptBranch> keptBranches = findKeptBranches(
-      run: galleryNotPushedRun,
-      approvals: <ApprovalRequest>[galleryDeniedPushApproval],
-    );
-
-    expect(keptBranches.single.repositoryAddress, 'github.com/acme/app');
-    expect(keptBranches.single.branch, 'task/rename-the-billing-module-7b3e');
-    expect(keptBranches.single.runner, GalleryDeviceIds.officeServer);
   });
 }

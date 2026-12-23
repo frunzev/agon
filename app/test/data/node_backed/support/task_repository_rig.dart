@@ -24,12 +24,34 @@ typedef TaskRepositoryRig = ({
   NodeBackedTaskRepository tasks,
 });
 
+typedef SingleWorkspaceRepositories = ({
+  WorkspaceRepository workspaces,
+  NodeBackedJobRepository jobs,
+  NodeBackedTaskRepository tasks,
+});
+
 TaskRepositoryRig openTaskRepositoryRig({required Duration livePollInterval}) {
   final SimulatedWorkNode simulated = SimulatedWorkNode(
     thisDeviceId: 'rig-device',
   );
+  final SingleWorkspaceRepositories repositories =
+      buildSingleWorkspaceRepositories(
+        channel: buildSimulatedChannel(simulated.answer),
+        livePollInterval: livePollInterval,
+      );
+  return (
+    node: simulated,
+    workspaces: repositories.workspaces,
+    jobs: repositories.jobs,
+    tasks: repositories.tasks,
+  );
+}
+
+SingleWorkspaceRepositories buildSingleWorkspaceRepositories({
+  required NodeCommandChannel channel,
+  required Duration livePollInterval,
+}) {
   final WorkspaceRepository workspaces = buildSingleWorkspaceRepository();
-  final NodeCommandChannel channel = buildSimulatedChannel(simulated.answer);
   final NodeBackedJobRepository jobs = NodeBackedJobRepository(
     channel: channel,
     workspaceRepository: workspaces,
@@ -41,7 +63,7 @@ TaskRepositoryRig openTaskRepositoryRig({required Duration livePollInterval}) {
     jobs: jobs,
     livePollInterval: livePollInterval,
   );
-  return (node: simulated, workspaces: workspaces, jobs: jobs, tasks: tasks);
+  return (workspaces: workspaces, jobs: jobs, tasks: tasks);
 }
 
 NodeBackedTaskRepository buildRigTaskRepository({

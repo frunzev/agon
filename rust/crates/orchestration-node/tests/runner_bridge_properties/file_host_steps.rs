@@ -1,17 +1,15 @@
 use orchestration_node::live_link_messages::{
     ClientMessage, FileRequest, RepositoryReference, RunnerMessage,
-    decode_link_message, encode_link_message,
 };
-use orchestration_p2p::peer_configuration::{PeerConfiguration, RelayChoice};
 use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use serde_json::{Value, json};
 
 use crate::runner_bridge_properties::file_host_fixture::FileHost;
+use crate::support::direct_endpoint::bind_direct_endpoint;
 use crate::support::git_origin::LOCAL_REPOSITORY_ADDRESS;
+use crate::support::live_link_exchange::exchange_message;
 use crate::support::runner_access::test_runtime;
 use crate::support::test_device::describe;
-
-const RUNNER_HUNG_UP: &str = "the runner hung up";
 
 pub fn repository_of(
     host: &FileHost,
@@ -36,12 +34,7 @@ pub fn ask_raw(
 ) -> Result<RunnerMessage, String> {
     let runtime = test_runtime()?;
     runtime.block_on(async {
-        let configuration = PeerConfiguration {
-            secret_key,
-            relay: RelayChoice::Disabled,
-        };
-        let endpoint =
-            PeerEndpoint::bind(configuration).await.map_err(describe)?;
+        let endpoint = bind_direct_endpoint(secret_key).await?;
         let asked = ask_over(&endpoint, host, request).await;
         endpoint.close().await;
         asked
@@ -57,12 +50,7 @@ async fn ask_over(
         .connect(&host.runner_address)
         .await
         .map_err(describe)?;
-    let frame = encode_link_message(&ClientMessage::Browse { request })
-        .map_err(describe)?;
-    link.sender.send_frame(&frame).await.map_err(describe)?;
-    let reply = link.receiver.receive_frame().await.map_err(describe)?;
-    let reply = reply.ok_or_else(|| RUNNER_HUNG_UP.to_owned())?;
-    decode_link_message::<RunnerMessage>(&reply).map_err(describe)
+    exchange_message(&mut link, &ClientMessage::Browse { request }).await
 }
 
 pub fn ask_client(host: &FileHost, command: &str, extra: &Value) -> Value {

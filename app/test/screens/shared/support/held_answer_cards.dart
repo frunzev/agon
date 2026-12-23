@@ -1,9 +1,8 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/screens/shared/person_step_card.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'person_step_card_harness.dart';
 

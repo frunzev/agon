@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/schedule.dart';
@@ -10,15 +8,12 @@ import 'package:agent_orchestration/data/rules/schedule_rules.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/list_harness.dart';
 import '../../support/random_inputs.dart';
 import '../support/random_page_windows.dart';
 import 'jobs_scene.dart';
-import 'jobs_screen_pages.dart';
-
-const String _newJobLabel = 'New job';
 
 Future<List<String>> _readNextRunsAt(
   WidgetTester tester, {
@@ -66,7 +61,7 @@ void main() {
 
       await tapShownText(tester, job.title);
 
-      expect(navigation.routes, <AppRoute>[jobsRoute, EditJobRoute(job.id)]);
+      expect(navigation.routes, <AppRoute>[jobsRoute, JobDetailRoute(job.id)]);
     }
   });
 
@@ -131,40 +126,6 @@ void main() {
           expect(shownRun, modelRun, reason: '$now');
         }
       }
-    }
-  });
-
-  testWidgets('test_jobs_screen_build_new_job_button_property_one_primary_'
-      'button', (WidgetTester tester) async {
-    final Random random = seededRandom(1021604);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await pumpJobsPage(tester, random: random, jobs: randomJobs(random));
-
-      final AppButton button = tester.widget(
-        find.widgetWithText(AppButton, _newJobLabel),
-      );
-      expect(button.tone, ButtonTone.primary);
-      expect(button.onPressed, isNotNull);
-    }
-  });
-
-  testWidgets('test_jobs_screen_build_new_job_button_property_never_edits_'
-      'a_job', (WidgetTester tester) async {
-    final Random random = seededRandom(1021605);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final JobsPage page = await pumpJobsPage(
-        tester,
-        random: random,
-        jobs: randomJobs(random),
-      );
-      final int jobCount = page.dependencies.jobRepository.listJobs().length;
-
-      await tapShownText(tester, _newJobLabel);
-
-      expect(page.navigation.currentRoute, isNot(isA<EditJobRoute>()));
-      expect(page.dependencies.jobRepository.listJobs(), hasLength(jobCount));
     }
   });
 }

@@ -1,11 +1,10 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/runner_memberships.dart';
@@ -23,21 +22,6 @@ final class _RevokedWorld {
   final FakeRunnerRepository runners;
 }
 
-Runner _runnerOn(Random random, DeviceId deviceId) {
-  final Runner shape = randomRunner(random);
-  return Runner(
-    deviceId: deviceId,
-    labels: shape.labels,
-    slotsTotal: shape.slotsTotal,
-    slotsBusy: shape.slotsBusy,
-    link: shape.link,
-    online: shape.online,
-    acceptingNewRuns: shape.acceptingNewRuns,
-    offers: shape.offers,
-    allowedHosts: shape.allowedHosts,
-  );
-}
-
 _RevokedWorld _randomWorld(Random random) {
   final List<Device> members = <Device>[];
   final int count = 1 + random.nextInt(_mostMembers);
@@ -51,7 +35,8 @@ _RevokedWorld _randomWorld(Random random) {
   final FakeDeviceRepository devices = buildMembershipDevices(members);
   final FakeRunnerRepository runners = FakeRunnerRepository(
     runners: <Runner>[
-      for (final Device member in members) _runnerOn(random, member.id),
+      for (final Device member in members)
+        randomRunnerForDevice(random, member.id),
     ],
     deviceRepository: devices,
     workspaceRepository: buildMembershipWorkspaces(membershipWorkspaceId),

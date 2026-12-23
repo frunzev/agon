@@ -1,58 +1,32 @@
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/schedule_values.dart'
     as node;
-import 'package:agent_orchestration/bridge/codecs/task_views.dart' as node;
-import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
+import 'package:agent_orchestration/bridge/codecs/task_values.dart' as node;
+import 'package:agent_orchestration/bridge/commands/deletion_commands.dart'
     as node;
 import 'package:agent_orchestration/bridge/commands/task_commands.dart'
     as node;
-import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
-import 'package:agent_orchestration/widgets/forms/select_field.dart';
+import 'package:agent_orchestration/bridge/node/runner_settings.dart' as node;
+import 'package:flutter_test/flutter_test.dart';
 
-import '../support/form_finders.dart';
 import 'support/real_stack.dart';
-import 'support/stack_catalog.dart';
+import 'support/stack_later_tasks.dart';
 import 'support/stack_navigation.dart';
+import 'support/stack_node_commands.dart';
+import 'support/stack_site_projects.dart';
 import 'support/stack_waiting.dart';
 
 const String _jobsTitle = 'Jobs';
-const String _projectsTitle = 'Projects';
-const String _newJobTitle = 'New job';
-const String _editJobTitle = 'Edit job';
-const String _titleLabel = 'What should be done?';
-const String _siteProjectName = 'site';
-const String _docsProjectName = 'docs';
-const String _siteAddress = 'github.com/example/site';
-const String _docsAddress = 'github.com/example/docs';
+const String _noJobsTitle = 'No jobs yet';
 const String _jobTitle = 'Check the site links';
-const String _editedJobTitle = 'Check the docs links';
+const String _editedJobTitle = 'Check the site images';
+const String _jobDetails = 'Report what is broken.';
 const int _dailyHour = 7;
 const int _dailyMinute = 30;
-const String _dailyTimeText = '07:30';
+const String _dailyText = 'Every day at 07:30';
 const int _weeklyHour = 18;
 const int _weeklyMinute = 45;
-const String _weeklyTimeText = '18:45';
+const String _weeklyText = 'Every Friday at 18:45';
 final DateTime _referenceMonday = DateTime.utc(2026, DateTime.january, 5);
-
-Finder _findFieldSelect(String label) {
-  return find.descendant(
-    of: find.byWidgetPredicate(
-      (Widget widget) => widget is FormFieldBlock && widget.label == label,
-    ),
-    matching: find.byWidgetPredicate((Widget widget) => widget is SelectField),
-  );
-}
-
-Future<void> _chooseFieldOption(
-  WidgetTester tester, {
-  required String label,
-  required String option,
-}) async {
-  await tapWhenShown(tester, _findFieldSelect(label));
-  await tapWhenShown(tester, find.text(option).last);
-}
 
 DateTime _findUtcMoment({
   required node.Weekday localDay,
@@ -70,7 +44,7 @@ node.ScheduleTime _readScheduleTime(DateTime utcMoment) {
   return node.ScheduleTime(hour: utcMoment.hour, minute: utcMoment.minute);
 }
 
-node.Schedule _expectedDailySchedule() {
+node.Schedule _buildDailySchedule() {
   final DateTime utcMoment = _findUtcMoment(
     localDay: node.Weekday.monday,
     hour: _dailyHour,
@@ -79,7 +53,7 @@ node.Schedule _expectedDailySchedule() {
   return node.DailySchedule(at: _readScheduleTime(utcMoment));
 }
 
-node.Schedule _expectedWeeklySchedule() {
+node.Schedule _buildWeeklySchedule() {
   final DateTime utcMoment = _findUtcMoment(
     localDay: node.Weekday.friday,
     hour: _weeklyHour,
@@ -89,112 +63,74 @@ node.Schedule _expectedWeeklySchedule() {
   return node.WeeklySchedule(on: utcDay, at: _readScheduleTime(utcMoment));
 }
 
-Future<node.JobView> _readOnlyJob(WidgetTester tester, RealStack stack) async {
-  final List<node.JobView> jobs = await askNode(
-    tester,
-    () => stack.channel.execute(
-      node.ListJobsCommand(workspaceId: stack.homeWorkspaceId),
-    ),
+node.TaskArguments _buildJobTask(StackWithProject opened, String title) {
+  return buildAgentTask(
+    stack: opened.stack,
+    projectId: opened.project.id,
+    title: title,
+    details: _jobDetails,
+    agentPlace: node.AgentPlace.localProcess,
   );
-  return jobs.single;
-}
-
-Future<void> _waitForBothProjects(WidgetTester tester) async {
-  await openRailSection(
-    tester,
-    label: _projectsTitle,
-    pageTitle: _projectsTitle,
-  );
-  await waitUntilShown(tester, find.text(_siteProjectName));
-  await waitUntilShown(tester, find.text(_docsProjectName));
-}
-
-Future<void> _createDailyJob(WidgetTester tester) async {
-  await openRailSection(tester, label: _jobsTitle, pageTitle: _jobsTitle);
-  await tapAndWait(
-    tester,
-    find.text(_newJobTitle),
-    expected: findPageTitle(_newJobTitle),
-  );
-  await waitUntilGone(tester, findPageTitle(_jobsTitle));
-  await enterFieldText(tester, label: _titleLabel, text: _jobTitle);
-  await _chooseFieldOption(tester, label: 'Project', option: _docsProjectName);
-  await _chooseFieldOption(tester, label: 'Repeat', option: 'Every day');
-  await enterFieldText(tester, label: 'At', text: _dailyTimeText);
-  await tapWhenShown(tester, find.text('Create job'));
-  await waitUntilShown(tester, findPageTitle(_jobsTitle));
-  await waitUntilGone(tester, findPageTitle(_newJobTitle));
-  await waitUntilShown(tester, find.text(_jobTitle));
-}
-
-Future<void> _editIntoWeeklyJob(WidgetTester tester) async {
-  await tapAndWait(
-    tester,
-    find.text(_jobTitle),
-    expected: findPageTitle(_editJobTitle),
-  );
-  await waitUntilGone(tester, findPageTitle(_jobsTitle));
-  await enterFieldText(tester, label: _titleLabel, text: _editedJobTitle);
-  await _chooseFieldOption(tester, label: 'Repeat', option: 'Every week');
-  await _chooseFieldOption(tester, label: 'On', option: 'Friday');
-  await enterFieldText(tester, label: 'At', text: _weeklyTimeText);
-  await tapWhenShown(tester, find.text('Save job'));
-  await waitUntilShown(tester, findPageTitle(_jobsTitle));
-  await waitUntilGone(tester, findPageTitle(_editJobTitle));
-  await waitUntilShown(tester, find.text(_editedJobTitle));
-}
-
-Object? _encodeOptionalSchedule(node.Schedule? schedule) {
-  if (schedule == null) {
-    return null;
-  }
-  return node.encodeSchedule(schedule);
 }
 
 void main() {
+  final bool isStackMissing = findRealStackSkipReason() != null;
+
   testWidgets(
-    'test_save_job_property_created_and_edited_job_reach_the_node',
+    'test_jobs_screens_property_follow_the_job_on_the_node',
     (WidgetTester tester) async {
-      final RealStack stack = await RealStack.openWithAccount(tester);
-      await createProjectOnNode(
+      final StackWithProject opened = await openStackWithSiteProject(tester);
+      final RealStack stack = opened.stack;
+      await openRailSection(tester, label: _jobsTitle, pageTitle: _jobsTitle);
+      await waitUntilShown(tester, find.text(_noJobsTitle));
+
+      final node.Task job = await executeOnNode(
         tester,
         stack: stack,
-        projectName: _siteProjectName,
-        repositoryAddress: _siteAddress,
+        command: node.CreateJobCommand(
+          task: _buildJobTask(opened, _jobTitle),
+          schedule: _buildDailySchedule(),
+        ),
       );
-      final node.Project docs = await createProjectOnNode(
+      await waitUntilShown(tester, find.text(_jobTitle));
+      await waitUntilShown(
+        tester,
+        find.text('$siteProjectName · Claude Code'),
+      );
+      expect(find.text(_dailyText), findsOneWidget);
+
+      await openSectionItem(
+        tester,
+        sectionTitle: _jobsTitle,
+        itemTitle: _jobTitle,
+        pageTitle: _jobTitle,
+      );
+      expect(find.text(_dailyText), findsOneWidget);
+      expect(find.text(_jobDetails), findsOneWidget);
+      await executeOnNode(
         tester,
         stack: stack,
-        projectName: _docsProjectName,
-        repositoryAddress: _docsAddress,
+        command: node.UpdateJobCommand(
+          taskId: job.id,
+          task: _buildJobTask(opened, _editedJobTitle),
+          schedule: _buildWeeklySchedule(),
+        ),
       );
-      await _waitForBothProjects(tester);
-
-      await _createDailyJob(tester);
-      expect(find.text('$_docsProjectName · Claude Code'), findsOneWidget);
-      expect(find.text('Every day at $_dailyTimeText'), findsOneWidget);
-      final node.JobView created = await _readOnlyJob(tester, stack);
-      expect(created.task.title, _jobTitle);
-      expect(created.task.projectId, docs.id);
-      expect(
-        _encodeOptionalSchedule(created.task.schedule),
-        node.encodeSchedule(_expectedDailySchedule()),
-      );
-
-      await _editIntoWeeklyJob(tester);
+      await openRailSection(tester, label: _jobsTitle, pageTitle: _jobsTitle);
+      await waitUntilShown(tester, find.text(_editedJobTitle));
       expect(find.text(_jobTitle), findsNothing);
-      expect(find.text('Every Friday at $_weeklyTimeText'), findsOneWidget);
-      final node.JobView edited = await _readOnlyJob(tester, stack);
-      expect(edited.task.id, created.task.id);
-      expect(edited.task.title, _editedJobTitle);
-      expect(edited.task.projectId, docs.id);
-      expect(
-        _encodeOptionalSchedule(edited.task.schedule),
-        node.encodeSchedule(_expectedWeeklySchedule()),
+      expect(find.text(_weeklyText), findsOneWidget);
+
+      await executeOnNode(
+        tester,
+        stack: stack,
+        command: node.DeleteTaskCommand(taskId: job.id),
       );
+      await waitUntilShown(tester, find.text(_noJobsTitle));
+      expect(find.text(_editedJobTitle), findsNothing);
       await stack.close(tester);
     },
-    skip: findRealStackSkipReason() != null,
+    skip: isStackMissing,
     timeout: realStackTimeout,
   );
 }

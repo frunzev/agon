@@ -1,14 +1,13 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/native/node_entry_point.dart';
 import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/bridge/node/node_lifecycle.dart';
 import 'package:agent_orchestration/bridge/node/node_start_configuration.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/arbitrary_json.dart';
@@ -113,6 +112,27 @@ void _expectNodeIdentityStore(Object? encoded, IdentityStoreSettings store) {
   expect(_nodePlainIdentityStores, contains(encoded));
 }
 
+typedef _RefusingNodeCheck = Future<void> Function(
+  Random random,
+  ScriptedNodeTransport transport,
+  String refusal,
+);
+
+Future<void> _checkEachRefusingNode({
+  required int seed,
+  required _RefusingNodeCheck check,
+}) async {
+  final Random random = seededRandom(seed);
+
+  for (int i = 0; i < propertyIterations; i += 1) {
+    final String refusal = randomText(random);
+    final ScriptedNodeTransport transport = ScriptedNodeTransport(
+      answer: (String inputJson) => encodeErrorReply(refusal),
+    );
+    await check(random, transport, refusal);
+  }
+}
+
 void main() {
   test('test_node_start_configuration_to_json_property_node_fields', () {
     final Random random = seededRandom(5201);
@@ -191,22 +211,23 @@ void main() {
   });
 
   test('test_start_node_property_raises_the_node_refusal', () async {
-    final Random random = seededRandom(5205);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final String message = randomText(random);
-      final ScriptedNodeTransport transport = ScriptedNodeTransport(
-        answer: (String inputJson) => encodeErrorReply(message),
-      );
-
-      await expectLater(
-        startNode(
-          transport: transport,
-          configuration: _randomConfiguration(random),
-        ),
-        throwsA(isA<NodeCommandFailure>()),
-      );
-    }
+    await _checkEachRefusingNode(
+      seed: 5205,
+      check:
+          (
+            Random random,
+            ScriptedNodeTransport transport,
+            String refusal,
+          ) async {
+            await expectLater(
+              startNode(
+                transport: transport,
+                configuration: _randomConfiguration(random),
+              ),
+              throwsA(isA<NodeCommandFailure>()),
+            );
+          },
+    );
   });
 
   test('test_stop_node_property_asks_the_node_to_stop_once', () async {
@@ -237,24 +258,25 @@ void main() {
   });
 
   test('test_stop_node_property_raises_the_node_refusal', () async {
-    final Random random = seededRandom(5207);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final String message = randomText(random);
-      final ScriptedNodeTransport transport = ScriptedNodeTransport(
-        answer: (String inputJson) => encodeErrorReply(message),
-      );
-
-      await expectLater(
-        stopNode(transport),
-        throwsA(
-          isA<NodeCommandFailure>().having(
-            (NodeCommandFailure failure) => failure.message,
-            'message',
-            message,
-          ),
-        ),
-      );
-    }
+    await _checkEachRefusingNode(
+      seed: 5207,
+      check:
+          (
+            Random random,
+            ScriptedNodeTransport transport,
+            String refusal,
+          ) async {
+            await expectLater(
+              stopNode(transport),
+              throwsA(
+                isA<NodeCommandFailure>().having(
+                  (NodeCommandFailure failure) => failure.message,
+                  'message',
+                  refusal,
+                ),
+              ),
+            );
+          },
+    );
   });
 }

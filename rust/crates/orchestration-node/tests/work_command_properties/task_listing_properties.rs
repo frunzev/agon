@@ -77,22 +77,19 @@ fn test_list_workspace_tasks_property_only_tasks_of_this_workspace() {
 }
 
 #[test]
-fn test_list_workspace_tasks_property_drafting_tasks_stay_hidden() {
-    check_on_workspace(&"[A-Z][a-z ]{4,20}", |prepared, description| {
+fn test_list_workspace_tasks_property_the_chat_with_agon_stays_hidden() {
+    check_on_workspace(&"[A-Z][a-z ]{4,20}", |prepared, message| {
         let device = &prepared.device;
         let place = open_work_place(device).map_err(fail)?;
 
-        let drafting = device
+        device
             .run(&json!({
-                "command": "draft_workflow",
+                "command": "start_agon_chat",
                 "workspace_id": place.workspace_id,
-                "description": description,
+                "message": message,
             }))
             .map_err(fail)?;
 
-        let drafting_task = read_text(&drafting, "/task_id").map_err(fail)?;
-        let runs = list_task_runs(device, &drafting_task).map_err(fail)?;
-        prop_assert_eq!(runs.len(), 1);
         let tasks = list_view(device, "list_tasks", &place.workspace_id)
             .map_err(fail)?;
         prop_assert!(list_task_views(&tasks).is_empty());

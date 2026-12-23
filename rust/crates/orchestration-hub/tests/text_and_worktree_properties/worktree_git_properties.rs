@@ -2,6 +2,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use orchestration_core::identifiers::TaskId;
 use orchestration_hub::cached_clones::cached_clone_folder;
 use orchestration_hub::clone_locks::CloneLocks;
 use orchestration_hub::held_work::{HeldWork, TaskBranch, list_held_work};
@@ -15,18 +16,24 @@ use orchestration_hub::worktrees::{
 use proptest::prelude::*;
 
 use crate::hub_files_and_terminal_properties::held_folders::{
-    TASK_BRANCH_PREFIX, any_address, any_slug, any_task_id,
+    HeldFolders, TASK_BRANCH_PREFIX, any_address, any_slug, any_task_id,
     create_cached_clone, create_held_folders, task_folder_name, to_case_error,
 };
 use crate::text_and_worktree_properties::worktree_folders::{
-    CaseResult, GIT_CASES, branch_exists, create, create_origins, git,
-    plan_task, prepare_folders,
+    CaseResult, GIT_CASES, branch_exists, create_new_task, git,
 };
 use crate::worktree_support::any_hostile_title;
 
 const ENCLOSING_FOLDER_NAME: &str = "enclosing";
 const BRANCH_LISTING_PROGRAM: &str = "for-each-ref";
 const TASK_NUMBER: u128 = 0x5555_0000_0000_4000_8000_0000_0000_0005;
+
+struct EnclosedClone {
+    _folders: HeldFolders,
+    enclosing: PathBuf,
+    branch: String,
+    cached_clone: PathBuf,
+}
 
 fn create_enclosing_repository(
     folder: &Path,
@@ -50,6 +57,35 @@ fn roots_inside(folder: &Path) -> WorktreeRoots {
     }
 }
 
+fn create_enclosed_clone(
+    address: &str,
+    slug: &str,
+    task_id: TaskId,
+) -> CaseResult<EnclosedClone> {
+    let folders = create_held_folders().map_err(to_case_error)?;
+    let folder_name = task_folder_name(slug, task_id);
+    let branch = format!("{TASK_BRANCH_PREFIX}{folder_name}");
+    let enclosing =
+        create_enclosing_repository(folders.temporary.path(), &branch)?;
+    let cache_root = roots_inside(&enclosing).cache_root;
+    let cached_clone = cached_clone_folder(&cache_root, address);
+    fs::create_dir_all(cached_clone.join(GIT_DIRECTORY_NAME))
+        .map_err(to_case_error)?;
+    Ok(EnclosedClone {
+        _folders: folders,
+        enclosing,
+        branch,
+        cached_clone,
+    })
+}
+
+fn list_branch_names(held_work: &HeldWork) -> BTreeSet<String> {
+    let task_branches = held_work.task_branches.iter();
+    task_branches
+        .map(|task_branch| task_branch.branch.clone())
+        .collect()
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(GIT_CASES))]
 
@@ -70,10 +106,8 @@ proptest! {
 
         let held_work = list_held_work(&folders.roots).map_err(to_case_error)?;
 
-        let listed: BTreeSet<String> = held_work.task_branches.iter()
-            .map(|task_branch| task_branch.branch.clone()).collect();
         let expected: BTreeSet<String> = branches.into_iter().collect();
-        prop_assert_eq!(listed, expected);
+        prop_assert_eq!(list_branch_names(&held_work), expected);
     }
 
     #[test]
@@ -82,19 +116,9 @@ proptest! {
         task_id in any_task_id(),
         slug in any_slug(),
     ) {
-        let folders = create_held_folders().map_err(to_case_error)?;
-        let branch = format!(
-            "{TASK_BRANCH_PREFIX}{}",
-            task_folder_name(&slug, task_id)
-        );
-        let enclosing =
-            create_enclosing_repository(folders.temporary.path(), &branch)?;
-        let roots = roots_inside(&enclosing);
-        let clone = cached_clone_folder(&roots.cache_root, &address);
-        fs::create_dir_all(clone.join(GIT_DIRECTORY_NAME))
-            .map_err(to_case_error)?;
+        let enclosed = create_enclosed_clone(&address, &slug, task_id)?;
 
-        let listing = list_held_work(&roots);
+        let listing = list_held_work(&roots_inside(&enclosed.enclosing));
 
         let Err(WorktreeError::GitFailed { arguments, output }) = listing
         else {
@@ -130,9 +154,7 @@ proptest! {
 
         let held_work = list_held_work(&folders.roots).map_err(to_case_error)?;
 
-        let listed: BTreeSet<String> = held_work.task_branches.iter()
-            .map(|task_branch| task_branch.branch.clone()).collect();
-        prop_assert_eq!(listed, branches);
+        prop_assert_eq!(list_branch_names(&held_work), branches);
         let listed_ids: BTreeSet<_> = held_work.task_branches.iter()
             .map(|task_branch| task_branch.task_id).collect();
         let expected_ids: BTreeSet<_> = tasks.keys().copied().collect();
@@ -143,21 +165,14 @@ proptest! {
     fn test_worktrees_run_git_property_deletes_the_branch_it_names(
         title in any_hostile_title(),
     ) {
-        let folders = prepare_folders()?;
-        let origins = create_origins(&folders, 1)?;
-        let plan = plan_task(
-            &folders,
-            TASK_NUMBER,
-            &title,
-            WorktreeLifetime::PerTask,
-            &origins,
-        )?;
-        create(&plan)?;
+        let lifetime = WorktreeLifetime::PerTask;
+        let task = create_new_task(TASK_NUMBER, &title, lifetime, 1)?;
+        let plan = &task.plan;
         let cached_clone = &plan.repositories[0].cached_clone;
         let clone_locks = CloneLocks::default();
-        remove_worktrees(&plan, &clone_locks).map_err(to_case_error)?;
+        remove_worktrees(plan, &clone_locks).map_err(to_case_error)?;
 
-        delete_task_branches(&plan, &clone_locks).map_err(to_case_error)?;
+        delete_task_branches(plan, &clone_locks).map_err(to_case_error)?;
 
         prop_assert!(!branch_exists(cached_clone, &plan.branch)?);
         let remote_main =
@@ -169,18 +184,11 @@ proptest! {
     fn test_worktrees_run_git_property_failures_carry_git_message(
         title in any_hostile_title(),
     ) {
-        let folders = prepare_folders()?;
-        let origins = create_origins(&folders, 1)?;
-        let plan = plan_task(
-            &folders,
-            TASK_NUMBER,
-            &title,
-            WorktreeLifetime::PerTask,
-            &origins,
-        )?;
-        create(&plan)?;
+        let lifetime = WorktreeLifetime::PerTask;
+        let task = create_new_task(TASK_NUMBER, &title, lifetime, 1)?;
+        let plan = &task.plan;
 
-        let deletion = delete_task_branches(&plan, &CloneLocks::default());
+        let deletion = delete_task_branches(plan, &CloneLocks::default());
 
         let Err(WorktreeError::GitFailed { arguments, output }) = deletion
         else {
@@ -197,24 +205,12 @@ proptest! {
         task_id in any_task_id(),
         slug in any_slug(),
     ) {
-        let folders = create_held_folders().map_err(to_case_error)?;
-        let branch = format!(
-            "{TASK_BRANCH_PREFIX}{}",
-            task_folder_name(&slug, task_id)
-        );
-        let enclosing =
-            create_enclosing_repository(folders.temporary.path(), &branch)?;
-        let clone = cached_clone_folder(
-            &roots_inside(&enclosing).cache_root,
-            &address,
-        );
-        fs::create_dir_all(clone.join(GIT_DIRECTORY_NAME))
-            .map_err(to_case_error)?;
+        let enclosed = create_enclosed_clone(&address, &slug, task_id)?;
         let held_work = HeldWork {
             task_folders: Vec::new(),
             task_branches: vec![TaskBranch {
-                cached_clone: clone,
-                branch: branch.clone(),
+                cached_clone: enclosed.cached_clone,
+                branch: enclosed.branch.clone(),
                 task_id,
             }],
         };
@@ -223,6 +219,6 @@ proptest! {
             remove_forgotten_tasks(&held_work, &BTreeSet::from([task_id]));
 
         prop_assert!(removal.is_err());
-        prop_assert!(branch_exists(&enclosing, &branch)?);
+        prop_assert!(branch_exists(&enclosed.enclosing, &enclosed.branch)?);
     }
 }

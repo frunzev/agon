@@ -133,4 +133,27 @@ proptest! {
         prop_assert!(problem.contains(DAMAGED_SECRET_TEXT), "{problem}");
         prop_assert_eq!(&secret_after, &damaged_secret);
     }
+
+    #[test]
+    fn test_find_or_create_server_secret_property_never_replaces_a_folder(
+        kept_file_name in "[a-z]{1,8}",
+    ) {
+        let HostingDevice { device, port, .. } =
+            host_a_server().map_err(fail)?;
+        let secret_path = find_peer_secret(&device);
+        let data_directory = stop_and_keep_data(device);
+        fs::remove_file(&secret_path).map_err(fail)?;
+        let kept_path = secret_path.join(kept_file_name);
+        fs::create_dir_all(&kept_path).map_err(fail)?;
+
+        let configuration = hosting_configuration(data_directory.path(), port);
+        let started =
+            start_problem_reading::read_hosting_problem_after_start(
+                &configuration,
+            );
+
+        let problem = started.map_err(fail)?;
+        prop_assert!(!problem.contains(DAMAGED_SECRET_TEXT), "{problem}");
+        prop_assert!(kept_path.is_dir());
+    }
 }

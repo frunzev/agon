@@ -100,10 +100,17 @@ pub(crate) fn spawn_terminal_command(
 ) -> Result<Box<dyn Child + Send + Sync>, SupervisorError> {
     terminal_side
         .spawn_command(build_terminal_command(command)?)
-        .map_err(|problem| SupervisorError::StartProcess {
-            program: command.program.clone(),
-            reason: problem.to_string(),
-        })
+        .map_err(|problem| refuse_start(&command.program, &problem))
+}
+
+pub(crate) fn refuse_start(
+    program: &str,
+    reason: &impl ToString,
+) -> SupervisorError {
+    SupervisorError::StartProcess {
+        program: program.to_owned(),
+        reason: reason.to_string(),
+    }
 }
 
 fn build_terminal_command(
@@ -128,10 +135,8 @@ fn ensure_working_folder_exists(
     if directory.is_dir() {
         return Ok(());
     }
-    Err(SupervisorError::StartProcess {
-        program: program.to_owned(),
-        reason: format!("{MISSING_FOLDER_REASON}: {}", directory.display()),
-    })
+    let reason = format!("{MISSING_FOLDER_REASON}: {}", directory.display());
+    Err(refuse_start(program, &reason))
 }
 
 pub(crate) fn forward_output_lines(
@@ -139,17 +144,11 @@ pub(crate) fn forward_output_lines(
     sender: &UnboundedSender<String>,
 ) {
     let mut buffered_reader = BufReader::new(reader);
-    loop {
-        let mut line_bytes = Vec::new();
-        let Ok(read_count) =
-            buffered_reader.read_until(LINE_FEED, &mut line_bytes)
-        else {
-            return;
-        };
-        if read_count == 0 {
-            return;
-        }
-
+    let mut line_bytes = Vec::new();
+    while let Ok(read_count) =
+        buffered_reader.read_until(LINE_FEED, &mut line_bytes)
+        && read_count > 0
+    {
         let line = String::from_utf8_lossy(&line_bytes);
         let without_ending = line
             .strip_suffix(char::from(LINE_FEED))
@@ -158,6 +157,7 @@ pub(crate) fn forward_output_lines(
         if sender.send(without_ending.to_string()).is_err() {
             return;
         }
+        line_bytes.clear();
     }
 }
 

@@ -6,18 +6,14 @@ import 'package:agent_orchestration/data/repository/job_repository.dart';
 import 'package:agent_orchestration/data/repository/skill_repository.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
-import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/presentation/skill_text.dart';
-import 'package:agent_orchestration/screens/shared/deletion_prompts.dart';
-import 'package:agent_orchestration/screens/shared/item_actions.dart';
+import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
 import 'package:agent_orchestration/screens/shared/muted_note.dart';
 import 'package:agent_orchestration/screens/shared/scoped_library_screen.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
-import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
@@ -69,9 +65,9 @@ class SkillsScreen extends ScopedLibraryScreen {
           EmptyState(
             title: 'No skills yet',
             message:
-                'Write the steps an agent should follow for one kind of '
+                'Tell Agon the steps an agent should follow for one kind of '
                 'work, like releasing the iOS app.',
-            action: _buildNewSkillButton(),
+            action: AskAgonButton(navigation: navigation),
           ),
         ],
       );
@@ -79,21 +75,19 @@ class SkillsScreen extends ScopedLibraryScreen {
 
     return AppPage(
       children: <Widget>[
-        PageHeader(
+        const PageHeader(
           title: 'Skills',
-          summary: const <TextSegment>[
+          summary: <TextSegment>[
             TextSegment(
               'Skills are instructions an agent can follow for one kind of '
               'work.',
             ),
           ],
-          actions: <Widget>[_buildNewSkillButton()],
         ),
         ResponsiveList(
           columns: buildStandardColumns(_columnLabels),
           rows: <ListRowData>[
-            for (final Skill skill in skills)
-              _buildRow(context, skill, catalog),
+            for (final Skill skill in skills) _buildRow(skill, catalog),
           ],
         ),
         const MutedNote(
@@ -105,19 +99,7 @@ class SkillsScreen extends ScopedLibraryScreen {
     );
   }
 
-  Widget _buildNewSkillButton() {
-    return AppButton.primary(
-      label: 'New skill',
-      icon: AppIconKind.plus,
-      onPressed: () => navigation.openRoute(const NewSkillRoute()),
-    );
-  }
-
-  ListRowData _buildRow(
-    BuildContext context,
-    Skill skill,
-    ScopeCatalog catalog,
-  ) {
+  ListRowData _buildRow(Skill skill, ScopeCatalog catalog) {
     final String users = describeSkillUsers(
       skillId: skill.id,
       workflows: workflowRepository.listWorkflows(),
@@ -138,23 +120,6 @@ class SkillsScreen extends ScopedLibraryScreen {
       meta: <Widget>[Text(describeSkillReach(skill, catalog)), Text(users)],
       end: StatusLabel(text: skill.usage.label, tone: usageTone),
       onTap: () => navigation.openRoute(skillPage),
-      menuActions: <ItemAction>[
-        buildRouteAction(
-          label: openItemLabel,
-          navigation: navigation,
-          route: skillPage,
-        ),
-        buildRouteAction(
-          label: editItemLabel,
-          navigation: navigation,
-          route: EditSkillRoute(skill.id),
-        ),
-        buildDeletionAction(
-          context: context,
-          prompt: describeSkillDeletion(skill: skill, users: users),
-          deleteRecord: () => skillRepository.deleteSkill(skill.id),
-        ),
-      ],
     );
   }
 }

@@ -34,6 +34,7 @@ Run replaceRunSteps(Run run, List<RunStep> steps, RunStatus status) {
     number: run.number,
     status: status,
     steps: steps,
+    chat: run.chat,
   );
 }
 

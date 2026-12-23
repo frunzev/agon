@@ -57,13 +57,6 @@ pub fn normal_line(text: &str) -> AgentLogLine {
     }
 }
 
-pub fn error_line(text: &str) -> AgentLogLine {
-    AgentLogLine {
-        is_error: true,
-        ..normal_line(text)
-    }
-}
-
 pub fn is_shortened_from(shown: &str, original: &str) -> bool {
     let collapsed = join_words(original);
     if collapsed.chars().count() <= MAXIMUM_LOG_TEXT_CHARACTERS {

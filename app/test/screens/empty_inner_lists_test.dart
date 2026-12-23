@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_chat.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_library.dart';
@@ -17,13 +14,15 @@ import 'package:agent_orchestration/presentation/runner_text.dart';
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/list_harness.dart';
 import '../support/random_inputs.dart';
 
 const String _repositoriesMessage =
-    "Add a repo so this project's tasks have code to work on.";
+    "Tell Agon which repo this project's tasks should work on.";
 const String _tokenNote =
     'Each run gets its own short-lived token for these repos. The token '
     'stops working when the run ends.';
@@ -102,7 +101,6 @@ void main() {
         isEmpty ? findsOneWidget : findsNothing,
       );
       expect(find.text(_tokenNote), isEmpty ? findsNothing : findsOneWidget);
-      expect(find.text('Add repo'), findsOneWidget);
     }
   });
 
@@ -126,7 +124,6 @@ void main() {
         find.text(_projectRulesNote),
         projectRules.isEmpty ? findsOneWidget : findsNothing,
       );
-      expect(find.text('Add rule'), findsOneWidget);
     }
   });
 

@@ -1,13 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/skill_content_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     show encodeScope;
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/node_backed/mapping/skill_content_mapping.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/random_inputs.dart';
 import '../../../support/sample_scopes.dart';

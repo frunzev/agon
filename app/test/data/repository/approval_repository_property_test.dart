@@ -1,11 +1,10 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/repository/approval_repository.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/approval_lookup.dart';
 import '../../support/random_inputs.dart';
@@ -36,6 +35,20 @@ Future<List<NamedApprovalRepository>> _buildAfterRandomDecisions(
   return implementations;
 }
 
+Future<void> _expectAgreementAfterEveryDecision(
+  Random random,
+  List<ApprovalRequest> Function(ApprovalRepository repository) read,
+) async {
+  final List<NamedApprovalRepository> implementations =
+      await buildEveryApprovalRepository(random);
+  final int stepCount = 1 + random.nextInt(_longestSequence);
+
+  for (int step = 0; step < stepCount; step += 1) {
+    await decideRandomlyOnEveryRepository(random, implementations);
+    expectEveryRepositoryAgrees(implementations, read);
+  }
+}
+
 List<String> _listIdentifiers(List<ApprovalRequest> approvals) {
   return <String>[
     for (final ApprovalRequest approval in approvals) approval.id.value,
@@ -47,14 +60,7 @@ void main() {
       'the_same_approvals', () async {
     final Random random = seededRandom(84101);
     for (int i = 0; i < _sequenceIterations; i += 1) {
-      final List<NamedApprovalRepository> implementations =
-          await buildEveryApprovalRepository(random);
-      final int stepCount = 1 + random.nextInt(_longestSequence);
-
-      for (int step = 0; step < stepCount; step += 1) {
-        await decideRandomlyOnEveryRepository(random, implementations);
-        expectEveryRepositoryAgrees(implementations, _listApprovals);
-      }
+      await _expectAgreementAfterEveryDecision(random, _listApprovals);
     }
   });
 
@@ -135,14 +141,7 @@ void main() {
       'implementation_agrees', () async {
     final Random random = seededRandom(84105);
     for (int i = 0; i < _sequenceIterations; i += 1) {
-      final List<NamedApprovalRepository> implementations =
-          await buildEveryApprovalRepository(random);
-      final int stepCount = 1 + random.nextInt(_longestSequence);
-
-      for (int step = 0; step < stepCount; step += 1) {
-        await decideRandomlyOnEveryRepository(random, implementations);
-        expectEveryRepositoryAgrees(implementations, _listPending);
-      }
+      await _expectAgreementAfterEveryDecision(random, _listPending);
     }
   });
 

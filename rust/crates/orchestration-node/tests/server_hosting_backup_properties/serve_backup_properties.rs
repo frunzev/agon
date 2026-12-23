@@ -1,17 +1,12 @@
-use std::fs;
-
 use proptest::prelude::*;
 use serde_json::Value;
 
 use crate::server_hosting_backup_properties::backup_fixtures::{
     pair_backup_device, read_own_standing,
 };
-use crate::server_hosting_backup_properties::folder_locks::{
-    OPEN_FOLDER_MODE, READ_ONLY_FOLDER_MODE, set_folder_mode,
-};
+use crate::server_hosting_backup_properties::folder_locks::start_backup_in_locked_data_folder;
 use crate::server_hosting_backup_properties::hosted_files::{
-    hosted_server_directory, hosted_server_record, is_port_free,
-    read_record_port,
+    hosted_server_record, is_port_free, read_record_port,
 };
 use crate::support::hosting_steps::{PEER_SCHEME_PREFIX, read_status};
 use crate::support::server_backups::{
@@ -76,19 +71,15 @@ fn test_serve_backup_property_an_unsaved_record_stops_the_standby() {
     let Ok(group) = pair_backup_device() else {
         panic!("the backup device pairs with the hosting device");
     };
-    let data_directory = group.backup.data_directory.path();
-    let made = fs::create_dir_all(hosted_server_directory(&group.backup));
-    assert!(made.is_ok(), "{made:?}");
-    let locked = set_folder_mode(data_directory, READ_ONLY_FOLDER_MODE);
-    assert_eq!(locked, Ok(()));
-
-    let refused = start_server_backup(&group.backup);
-    let unlocked = set_folder_mode(data_directory, OPEN_FOLDER_MODE);
+    let locked_start = start_backup_in_locked_data_folder(&group.backup);
+    let Ok(locked_start) = locked_start else {
+        panic!("the data folder is locked: {locked_start:?}");
+    };
     let hosted_address = read_hosted_address_value(&group.backup);
     let standing = read_own_standing(&group.backup);
 
-    assert!(refused.is_err(), "{refused:?}");
-    assert_eq!(unlocked, Ok(()));
+    assert!(locked_start.refused.is_err(), "{:?}", locked_start.refused);
+    assert_eq!(locked_start.unlocked, Ok(()));
     assert_eq!(hosted_address, Ok(Value::Null));
     assert_eq!(standing, Ok(Value::from(NO_STANDING)));
     assert!(is_port_free(group.backup_port));

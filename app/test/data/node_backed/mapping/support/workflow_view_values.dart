@@ -11,6 +11,7 @@ import '../../../../support/random_inputs.dart';
 const String documentLineBreak = '\n';
 const String _lineBreakStandIn = ' ';
 const int _largestLineCount = 7;
+const int _largestInsertedLineCount = 4;
 
 String randomDocumentLine(Random random) {
   final String text = randomHostileText(random);
@@ -34,6 +35,23 @@ List<node.DiffLine> randomNodeDiffLines(
     lines.add(randomNodeDiffLine(random));
   }
   return lines;
+}
+
+List<node.DiffLine> insertDiffLines(
+  Random random,
+  List<node.DiffLine> lines, {
+  required node.DiffLineChange change,
+}) {
+  final List<node.DiffLine> padded = List<node.DiffLine>.of(lines);
+  final int insertedCount = 1 + random.nextInt(_largestInsertedLineCount);
+  for (int i = 0; i < insertedCount; i += 1) {
+    final node.DiffLine inserted = node.DiffLine(
+      change: change,
+      text: randomDocumentLine(random),
+    );
+    padded.insert(random.nextInt(padded.length + 1), inserted);
+  }
+  return padded;
 }
 
 String joinDocumentLines(List<String> lines) {

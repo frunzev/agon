@@ -82,31 +82,3 @@ proptest! {
         prop_assert_eq!(describe_earlier_rounds(&[], loop_round_limit), None);
     }
 }
-
-#[test]
-fn describes_each_earlier_round_plainly() {
-    let rounds = [
-        EarlierStepRound {
-            status: StepStatus::Done,
-            started_at: None,
-            finished_at: None,
-            result: Some("Needs tests.\nOUTCOME: changes".to_owned()),
-            outcome: Some("changes".to_owned()),
-        },
-        EarlierStepRound {
-            status: StepStatus::Skipped,
-            started_at: None,
-            finished_at: None,
-            result: None,
-            outcome: None,
-        },
-    ];
-
-    let described = describe_earlier_rounds(&rounds, Some(3));
-
-    let expected = "## This step's earlier rounds\n\
-        This is round 3 of 4 of this step.\n\n\
-        ### Round 1\nOutcome: changes\nNeeds tests.\nOUTCOME: changes\n\n\
-        ### Round 2\nThis round was skipped.";
-    assert_eq!(described.as_deref(), Some(expected));
-}

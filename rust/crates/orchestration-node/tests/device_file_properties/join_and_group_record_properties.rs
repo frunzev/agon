@@ -4,7 +4,7 @@ use proptest::prelude::*;
 use proptest::sample::Index;
 
 use crate::device_file_properties::device_folder::{
-    PENDING_JOIN_FILE_NAME, RECORD_FILE_NAMES, SERVER_GROUP_FILE_NAME,
+    PENDING_JOIN_FILE_NAME, SERVER_GROUP_FILE_NAME,
 };
 use crate::device_file_properties::record_checks::{
     check_half_written_file_is_refused, check_last_save_wins,
@@ -12,21 +12,13 @@ use crate::device_file_properties::record_checks::{
     check_unrelated_files_load_nothing, check_wrong_shape_is_refused,
 };
 use crate::device_file_properties::record_strategies::{
-    pending_join_strategy, wrong_shape_strategy,
+    pending_join_strategy, unrelated_content_strategy,
+    unrelated_name_strategy, wrong_shape_strategy,
 };
 use crate::support::group_strategies::group_strategy;
 
 const CASE_COUNT: u32 = 24;
 const MOST_SAVES: usize = 4;
-const LONGEST_UNRELATED_CONTENT: usize = 64;
-
-fn unrelated_name_strategy() -> impl Strategy<Value = &'static str> {
-    prop::sample::select(RECORD_FILE_NAMES.to_vec())
-}
-
-fn unrelated_content_strategy() -> impl Strategy<Value = Vec<u8>> {
-    vec(any::<u8>(), 0..LONGEST_UNRELATED_CONTENT)
-}
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(CASE_COUNT))]

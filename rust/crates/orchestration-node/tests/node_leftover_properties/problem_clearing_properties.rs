@@ -11,12 +11,13 @@ use crate::node_leftover_properties::short_session_server::{
 };
 use crate::rendezvous_pairing_properties::approver_desk::{
     ApproverDesk, DESK_CASES, PairingEnding, pairing_endings,
-    read_approver_words, read_joiner_words, read_status_problem,
-    start_pairing,
+    read_status_problem, start_pairing,
 };
+use crate::rendezvous_pairing_properties::board_failure_checks::check_word_reads_withdraw_quietly;
 use crate::rendezvous_pairing_properties::command_device::{
     BareNode, CommandDevice, crossing_relay_choices,
 };
+use crate::rendezvous_pairing_properties::desk_cases::open_joined_bare_desk;
 use crate::rendezvous_pairing_properties::meddling_server::EndingAnswer;
 use crate::support::test_device::fail;
 
@@ -31,13 +32,11 @@ proptest! {
         peer_relay in crossing_relay_choices(),
         ending in pairing_endings(),
     ) {
-        let desk = ApproverDesk::open_bare(peer_relay).map_err(fail)?;
-        let joined = desk.start_and_join().map_err(fail)?;
-        let code = joined.session["code"].clone();
+        let (desk, joined) = open_joined_bare_desk(peer_relay)?;
         let problem_before =
             read_status_problem(&desk.approver).map_err(fail)?;
 
-        desk.end(&desk.approver, ending, &code).map_err(fail)?;
+        desk.end(&desk.approver, ending, &joined.code).map_err(fail)?;
         let problem_after =
             read_status_problem(&desk.approver).map_err(fail)?;
 
@@ -72,21 +71,9 @@ proptest! {
         peer_relay in crossing_relay_choices(),
         read_count in 1_usize..3,
     ) {
-        let desk = ApproverDesk::open_bare(peer_relay).map_err(fail)?;
-        let joined = desk.start_and_join().map_err(fail)?;
-        let code = joined.session["code"].clone();
+        let (desk, joined) = open_joined_bare_desk(peer_relay)?;
 
-        for _ in 0..read_count {
-            let approver_words =
-                read_approver_words(&desk.approver, &code).map_err(fail)?;
-            let joiner_words =
-                read_joiner_words(&joined.joiner).map_err(fail)?;
-            let problem =
-                read_status_problem(&desk.approver).map_err(fail)?;
-
-            prop_assert_eq!(approver_words, joiner_words);
-            prop_assert_eq!(problem, Value::Null);
-        }
+        check_word_reads_withdraw_quietly(&desk, &joined, read_count)?;
     }
 
     #[test]

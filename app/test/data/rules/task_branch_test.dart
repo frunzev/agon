@@ -1,17 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/rules/task_branch.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 
 final RegExp _slugPattern = RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$');
-const TaskId _shipReleaseTaskId = TaskId(
-  '9e07c0de-0000-4000-8000-000000000001',
-);
-
 TaskId _randomTaskId(Random random) {
   final String ending = random.nextInt(1 << 32).toRadixString(16);
   return TaskId('00000000-0000-4000-8000-${ending.padLeft(12, '0')}');
@@ -66,15 +61,5 @@ void main() {
       );
       expect(branch, endsWith('-run-$runNumber'));
     }
-  });
-
-  test('describe_task_branch matches the gallery run', () {
-    expect(
-      describeTaskBranch(
-        title: 'Ship release 2.4',
-        taskId: _shipReleaseTaskId,
-      ),
-      'task/ship-release-2-4-9e07c0de000040008000000000000001',
-    );
   });
 }

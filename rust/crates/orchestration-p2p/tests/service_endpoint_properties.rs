@@ -1,17 +1,18 @@
+mod echo_support;
+mod link_support;
+
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::time::Duration;
 
+use echo_support::echo_through;
+use link_support::{SecretKeyBytes, build_runtime, local_configuration};
 use orchestration_p2p::peer_address::{
     PeerAddress, add_same_machine_addresses,
 };
-use orchestration_p2p::peer_configuration::{
-    PeerConfiguration, RelayChoice, SECRET_KEY_LENGTH,
-};
+use orchestration_p2p::peer_configuration::SECRET_KEY_LENGTH;
 use orchestration_p2p::peer_error::PeerError;
 use orchestration_p2p::service_endpoint::ServiceEndpoint;
 use proptest::prelude::*;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::runtime::{Builder, Runtime};
 
 const SERVICE_PROTOCOL: &[u8] = b"agents-orchestration/test-service/1";
 const OTHER_PROTOCOL: &[u8] = b"agents-orchestration/other-service/1";
@@ -23,50 +24,6 @@ const DIRECT_ADDRESS_LIMIT: usize = 6;
 const EXCHANGE_LIMIT: Duration = Duration::from_secs(20);
 
 type Outcome = Result<Vec<u8>, PeerError>;
-type SecretKeyBytes = [u8; SECRET_KEY_LENGTH];
-
-fn build_runtime() -> Result<Runtime, std::io::Error> {
-    Builder::new_multi_thread().enable_all().build()
-}
-
-fn local_configuration(secret_key: SecretKeyBytes) -> PeerConfiguration {
-    PeerConfiguration {
-        secret_key,
-        relay: RelayChoice::Disabled,
-    }
-}
-
-fn localhost_address_of(peer_address: PeerAddress) -> PeerAddress {
-    let mut localhost_addresses = Vec::new();
-    for direct_address in &peer_address.direct_addresses {
-        if direct_address.is_ipv4() {
-            let port = direct_address.port();
-            localhost_addresses
-                .push(SocketAddr::from((Ipv4Addr::LOCALHOST, port)));
-        }
-    }
-    PeerAddress {
-        direct_addresses: localhost_addresses,
-        ..peer_address
-    }
-}
-
-async fn echo_one_stream(serving: &ServiceEndpoint) -> Result<(), PeerError> {
-    let connection = serving.accept().await?;
-    let mut stream = connection.accept_stream().await?;
-    let mut received = Vec::new();
-    stream
-        .read_to_end(&mut received)
-        .await
-        .map_err(PeerError::Stream)?;
-    stream
-        .write_all(&received)
-        .await
-        .map_err(PeerError::Stream)?;
-    stream.shutdown().await.map_err(PeerError::Stream)?;
-    connection.closed().await;
-    Ok(())
-}
 
 async fn exchange_payload(
     payload: Vec<u8>,
@@ -77,32 +34,9 @@ async fn exchange_payload(
         vec![SERVICE_PROTOCOL.to_vec()],
     )
     .await?;
-    let dialing =
-        ServiceEndpoint::bind(local_configuration(DIALING_SECRET), Vec::new())
-            .await?;
-    let serving_address = localhost_address_of(serving.peer_address());
-
-    let echoing = echo_one_stream(&serving);
-    let dialing_side = async {
-        let connection = dialing.connect(&serving_address, protocol).await?;
-        let mut stream = connection.open_stream().await?;
-        stream
-            .write_all(&payload)
-            .await
-            .map_err(PeerError::Stream)?;
-        stream.shutdown().await.map_err(PeerError::Stream)?;
-        let mut answer = Vec::new();
-        stream
-            .read_to_end(&mut answer)
-            .await
-            .map_err(PeerError::Stream)?;
-        connection.close();
-        Ok(answer)
-    };
-    let (echoed, answer) = tokio::join!(echoing, dialing_side);
-    dialing.close().await;
+    let answer =
+        echo_through(&serving, DIALING_SECRET, protocol, &payload).await;
     serving.close().await;
-    echoed?;
     answer
 }
 

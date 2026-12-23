@@ -2,68 +2,29 @@ import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
-import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/presentation/device_names.dart';
+import 'package:agent_orchestration/presentation/work_fields.dart';
 import 'package:agent_orchestration/screens/approvals/run_approval_prompts.dart';
-import 'package:agent_orchestration/screens/jobs/job_form_screen.dart';
-import 'package:agent_orchestration/screens/task_form/task_form_options.dart';
 import 'package:agent_orchestration/screens/task_run/task_run_screen.dart';
-import 'package:agent_orchestration/screens/tasks/task_form_screen.dart';
+import 'package:agent_orchestration/screens/tasks/task_detail_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/windows/run_window_opener.dart';
 
-TaskFormOptions buildTaskFormOptionsFor({
-  required AppDependencies dependencies,
-  required RunnerTarget chosenTarget,
-}) {
-  return buildTaskFormOptions(
-    projects: dependencies.projectRepository.listProjects(
-      dependencies.workspaceRepository.currentWorkspace().id,
-    ),
-    workflows: dependencies.workflowRepository.listWorkflows(),
-    findPendingChange: dependencies.workflowRepository.findPendingChange,
-    runners: dependencies.runnerRepository.listRunners(),
-    deviceNames: DeviceNames(dependencies.deviceRepository.listDevices()),
-    skills: dependencies.skillRepository.listSkills(),
-    chosenTarget: chosenTarget,
-  );
-}
-
-Widget buildTaskFormScreen({
-  required Task? existingTask,
-  required ItemDraftingRoute? draftingRoute,
+Widget buildTaskDetailScreen({
+  required TaskId taskId,
+  required AppSection section,
   required AppDependencies dependencies,
   required AppNavigation navigation,
 }) {
-  return TaskFormScreen(
-    existingTask: existingTask,
-    draftingRoute: draftingRoute,
-    initialDoer: defaultTaskDoer,
-    options: buildTaskFormOptionsFor(
-      dependencies: dependencies,
-      chosenTarget: existingTask?.runsOn ?? const AnyFreeRunner(),
-    ),
+  return TaskDetailScreen(
+    taskId: taskId,
+    section: section,
     taskRepository: dependencies.taskRepository,
-    navigation: navigation,
-  );
-}
-
-Widget buildJobFormScreen({
-  required Task? existingJob,
-  required ItemDraftingRoute? draftingRoute,
-  required AppDependencies dependencies,
-  required AppNavigation navigation,
-}) {
-  return JobFormScreen(
-    existingJob: existingJob,
-    draftingRoute: draftingRoute,
-    options: buildTaskFormOptionsFor(
-      dependencies: dependencies,
-      chosenTarget: existingJob?.runsOn ?? const AnyFreeRunner(),
+    workFieldWriter: WorkFieldWriter(
+      projectRepository: dependencies.projectRepository,
+      workflowRepository: dependencies.workflowRepository,
+      deviceRepository: dependencies.deviceRepository,
     ),
-    jobRepository: dependencies.jobRepository,
     navigation: navigation,
   );
 }

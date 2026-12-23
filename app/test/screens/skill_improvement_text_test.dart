@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/diff_line.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
@@ -9,8 +7,11 @@ import 'package:agent_orchestration/screens/approvals/approval_text.dart';
 import 'package:agent_orchestration/screens/workflows/document_lines.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
+
+const int _markerWidth = 2;
 
 const Map<DiffLineChange, LineChange> _shownChanges =
     <DiffLineChange, LineChange>{
@@ -63,7 +64,7 @@ void main() {
       expect(marked.length, lines.length);
       for (int j = 0; j < lines.length; j += 1) {
         expect(marked[j].change, _shownChanges[lines[j].change]);
-        expect(marked[j].text.substring(diffMarkerWidth), lines[j].text);
+        expect(marked[j].text.substring(_markerWidth), lines[j].text);
       }
     }
   });
@@ -82,7 +83,7 @@ void main() {
         for (final CodeBlockLine line in documentLines)
           DiffLine(
             change: DiffLineChange.values.byName(line.change.name),
-            text: line.text.substring(diffMarkerWidth),
+            text: line.text.substring(_markerWidth),
           ),
       ];
 

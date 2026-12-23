@@ -4,7 +4,6 @@ import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
-import 'package:agent_orchestration/data/models/workflow_draft.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 
 part 'setup_routes.dart';
@@ -32,20 +31,8 @@ final class SectionRoute extends AppRoute {
   const SectionRoute(super.section);
 }
 
-sealed class NewPageRoute extends AppRoute {
-  const NewPageRoute(super.section);
-}
-
-sealed class DraftableFormRoute extends NewPageRoute {
-  const DraftableFormRoute(super.section);
-}
-
-final class NewTaskRoute extends DraftableFormRoute {
-  const NewTaskRoute() : super(AppSection.tasks);
-}
-
-final class EditTaskRoute extends AppRoute {
-  const EditTaskRoute(this.taskId) : super(AppSection.tasks);
+final class TaskDetailRoute extends AppRoute {
+  const TaskDetailRoute(this.taskId) : super(AppSection.tasks);
 
   final TaskId taskId;
 
@@ -62,12 +49,8 @@ final class TaskRunRoute extends AppRoute {
   String get identity => runId.value;
 }
 
-final class NewJobRoute extends DraftableFormRoute {
-  const NewJobRoute() : super(AppSection.jobs);
-}
-
-final class EditJobRoute extends AppRoute {
-  const EditJobRoute(this.jobId) : super(AppSection.jobs);
+final class JobDetailRoute extends AppRoute {
+  const JobDetailRoute(this.jobId) : super(AppSection.jobs);
 
   final TaskId jobId;
 
@@ -86,10 +69,6 @@ final class WorkflowChangeRoute extends AppRoute {
 
 final class WorkspaceSwitcherRoute extends AppRoute {
   const WorkspaceSwitcherRoute() : super(AppSection.projects);
-}
-
-final class NewProjectRoute extends NewPageRoute {
-  const NewProjectRoute() : super(AppSection.projects);
 }
 
 final class ProjectRoute extends AppRoute {
@@ -158,23 +137,6 @@ final class RepositoryFileRoute extends AppRoute {
   String get identity => '${filesRoute.identity} $branch $path';
 }
 
-final class NewWorkflowRoute extends NewPageRoute {
-  const NewWorkflowRoute() : super(AppSection.workflows);
-}
-
-final class WorkflowRequestRoute extends AppRoute {
-  const WorkflowRequestRoute() : super(AppSection.workflows);
-}
-
-final class WorkflowDraftingRoute extends AppRoute {
-  const WorkflowDraftingRoute(this.draft) : super(AppSection.workflows);
-
-  final WorkflowDraft draft;
-
-  @override
-  String get identity => draft.description;
-}
-
 final class WorkflowDetailRoute extends AppRoute {
   const WorkflowDetailRoute(this.workflowId) : super(AppSection.workflows);
 
@@ -184,43 +146,8 @@ final class WorkflowDetailRoute extends AppRoute {
   String get identity => workflowId.value;
 }
 
-enum BuilderOpening { afterDrafting, forEditing }
-
-final class WorkflowBuilderRoute extends AppRoute {
-  const WorkflowBuilderRoute(this.workflowId, {required this.opening})
-    : super(AppSection.workflows);
-
-  final WorkflowId workflowId;
-  final BuilderOpening opening;
-
-  @override
-  String get identity => '${workflowId.value} ${opening.name}';
-}
-
-final class NewWorkflowTaskRoute extends DraftableFormRoute {
-  const NewWorkflowTaskRoute(this.workflowId) : super(AppSection.tasks);
-
-  final WorkflowId workflowId;
-
-  @override
-  String get identity => workflowId.value;
-}
-
-final class NewSkillRoute extends DraftableFormRoute {
-  const NewSkillRoute() : super(AppSection.skills);
-}
-
 final class SkillDetailRoute extends AppRoute {
   const SkillDetailRoute(this.skillId) : super(AppSection.skills);
-
-  final SkillId skillId;
-
-  @override
-  String get identity => skillId.value;
-}
-
-final class EditSkillRoute extends AppRoute {
-  const EditSkillRoute(this.skillId) : super(AppSection.skills);
 
   final SkillId skillId;
 
@@ -237,37 +164,8 @@ final class RuleDetailRoute extends AppRoute {
   String get identity => ruleId.value;
 }
 
-final class EditRuleRoute extends AppRoute {
-  const EditRuleRoute(this.ruleId) : super(AppSection.rules);
-
-  final RuleId ruleId;
-
-  @override
-  String get identity => ruleId.value;
-}
-
-final class NewRuleRoute extends DraftableFormRoute {
-  const NewRuleRoute({required this.presetProjectId})
-    : super(AppSection.rules);
-
-  final ProjectId? presetProjectId;
-
-  @override
-  String get identity => presetProjectId?.value ?? section.name;
-}
-
-final class ItemDraftingRoute extends AppRoute {
-  ItemDraftingRoute(this.formRoute) : super(formRoute.section);
-
-  final DraftableFormRoute formRoute;
-
-  @override
-  bool operator ==(Object other) {
-    return other is ItemDraftingRoute && other.formRoute == formRoute;
-  }
-
-  @override
-  int get hashCode => Object.hash(ItemDraftingRoute, formRoute);
+final class AgonWorkRoute extends AppRoute {
+  const AgonWorkRoute(super.section);
 }
 
 final class RunnerDetailRoute extends AppRoute {

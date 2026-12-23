@@ -83,4 +83,16 @@ proptest! {
             .count();
         prop_assert_eq!(entry_count, 0);
     }
+
+    #[test]
+    fn test_locate_placeholder_folder_property_a_root_folder_is_refused(
+        root in prop_oneof![Just("/"), Just("//"), Just("/."), Just("/./")],
+        pattern in any_plain_name(),
+    ) {
+        let mounts = mounts_for(Path::new(root));
+
+        let covered = cover_protected_files(&mounts, &protect(&[&pattern]));
+
+        prop_assert!(covered.is_err());
+    }
 }

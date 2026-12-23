@@ -99,11 +99,14 @@ pub fn list_cached_repositories(
 
     let mut addresses = Vec::new();
     for folder_entry in folder_entries {
-        let folder = folder_entry?.path();
+        let folder_entry = folder_entry?;
+        let folder = folder_entry.path();
         if !folder.join(GIT_DIRECTORY_NAME).is_dir() {
             continue;
         }
-        if let Some(address) = read_clone_address(&folder)? {
+        let folder_name = folder_entry.file_name();
+        let folder_name = folder_name.to_string_lossy();
+        if let Some(address) = read_clone_address(&folder, &folder_name)? {
             addresses.push(address);
         }
     }
@@ -111,11 +114,10 @@ pub fn list_cached_repositories(
     Ok(addresses)
 }
 
-fn read_clone_address(folder: &Path) -> io::Result<Option<String>> {
-    let Some(folder_name) = folder.file_name().and_then(|name| name.to_str())
-    else {
-        return Ok(None);
-    };
+fn read_clone_address(
+    folder: &Path,
+    folder_name: &str,
+) -> io::Result<Option<String>> {
     if let Some(address) = decode_clone_folder_name(folder_name) {
         return Ok(Some(address));
     }

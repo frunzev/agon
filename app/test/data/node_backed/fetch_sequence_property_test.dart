@@ -1,8 +1,7 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/finished_local_change.dart';
@@ -39,15 +38,17 @@ final class _ReferenceSequence {
   }
 }
 
+List<int> _startSeveralFetches(Random random, FetchSequence sequence) {
+  final int fetchCount = 1 + random.nextInt(_largestStepCount);
+  return <int>[for (int i = 0; i < fetchCount; i += 1) sequence.startFetch()];
+}
+
 void main() {
   test('test_fetch_sequence_property_new_sequence_takes_its_first_reply', () {
     final Random random = seededRandom(72401);
     for (int i = 0; i < propertyIterations; i += 1) {
       final FetchSequence sequence = FetchSequence();
-      final int fetchCount = 1 + random.nextInt(_largestStepCount);
-      final List<int> fetches = <int>[
-        for (int j = 0; j < fetchCount; j += 1) sequence.startFetch(),
-      ];
+      final List<int> fetches = _startSeveralFetches(random, sequence);
 
       expect(sequence.acceptIfNewest(pickOne(random, fetches)), isTrue);
     }
@@ -238,10 +239,7 @@ void main() {
     final Random random = seededRandom(72411);
     for (int i = 0; i < propertyIterations; i += 1) {
       final FetchSequence sequence = FetchSequence();
-      final int fetchCount = 1 + random.nextInt(_largestStepCount);
-      final List<int> fetches = <int>[
-        for (int j = 0; j < fetchCount; j += 1) sequence.startFetch(),
-      ];
+      final List<int> fetches = _startSeveralFetches(random, sequence);
       final int fetch = pickOne(random, fetches);
 
       sequence.acceptIfNewest(fetch);

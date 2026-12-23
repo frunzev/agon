@@ -10,26 +10,20 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 
 use crate::support::command_builders::prepare_workspace;
-use crate::support::hosted_runner::{
-    HostedRunner, join_and_approve, run_a_task_from, start_host_pairing,
-    start_runner_beside_host,
+use crate::support::hosted_runner::{HostedRunner, run_a_task_from};
+use crate::support::paired_backups::{
+    RunnerGroup, pair_runner_group_or_panic,
 };
-use crate::support::hosting_steps::read_hosted_address;
 use crate::support::runner_access::{
     open_runner, sample_heartbeat, test_runtime,
 };
 use crate::support::server_backups::{
-    TAKEOVER_SECONDS, pair_client_at, read_app_servers,
-    start_backup_ready_to_take_over, start_server_backup, wait_until_copied,
-    wait_until_standing,
+    TAKEOVER_SECONDS, read_app_servers, start_server_backup,
+    wait_until_copied, wait_until_standing,
 };
-use crate::support::test_device::{
-    RELAY_DISABLED, TestDevice, describe, fail,
-};
+use crate::support::test_device::{TestDevice, describe, fail};
 use crate::support::waiting::wait_for;
 
-const BACKUP_NAME: &str = "studio-mac";
-const CLIENT_NAME: &str = "travel-laptop";
 const SERVER_GROUP_FILE_NAME: &str = "server-group.json";
 const GROUP_WITH_BACKUP_SIZE: usize = 2;
 const MOST_SLOTS: u32 = 8;
@@ -153,30 +147,11 @@ fn test_send_heartbeat_property_stores_the_group_of_the_app_server() {
 
 #[test]
 fn test_send_heartbeat_property_a_runner_learns_a_backup_and_fails_over() {
-    let Ok(nodes) = start_runner_beside_host(RELAY_DISABLED) else {
-        panic!("the hosting device and the runner start");
-    };
-    let address =
-        read_hosted_address(&nodes.hosting.device).unwrap_or_default();
-    let Ok(backup) = start_backup_ready_to_take_over() else {
-        panic!("the backup device starts");
-    };
-    let Ok(client) = TestDevice::start() else {
-        panic!("the client device starts");
-    };
-    for (device, name) in [(&backup, BACKUP_NAME), (&client, CLIENT_NAME)] {
-        let paired = pair_client_at(
-            &nodes.hosting.device,
-            device,
-            &address,
-            &nodes.workspace_id,
-            name,
-        );
-        assert_eq!(paired, Ok(()));
-    }
-    let runner_paired = start_host_pairing(&nodes)
-        .and_then(|session| join_and_approve(&nodes, &session, Some(address)));
-    assert_eq!(runner_paired, Ok(()));
+    let RunnerGroup {
+        nodes,
+        backup,
+        client,
+    } = pair_runner_group_or_panic();
     let HostedRunner {
         hosting,
         runner: _runner,

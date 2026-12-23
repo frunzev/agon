@@ -1,5 +1,7 @@
+use chrono::{DateTime, Utc};
 use orchestration_core::identifiers::DeviceId;
 use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
+use orchestration_core::server_group::ServerMembership;
 use orchestration_security::error::SecurityError;
 use orchestration_security::identity::{DeviceIdentity, device_id_for};
 use orchestration_security::server_group::{
@@ -13,14 +15,30 @@ use crate::support::{
     secret_strategy,
 };
 
-fn server_keys_for(
-    server: &DeviceIdentity,
+struct SignedMembership {
+    device: DeviceIdentity,
+    server: DeviceIdentity,
+    membership: ServerMembership,
+}
+
+fn sign_membership_between(
+    device_secret: &[u8],
+    server_secret: &[u8],
     endpoint_public_key: [u8; ENDPOINT_PUBLIC_KEY_LENGTH],
-) -> ServerKeys {
-    ServerKeys {
+    joined_at: DateTime<Utc>,
+) -> Result<SignedMembership, SecurityError> {
+    let device = DeviceIdentity::from_secret_bytes(device_secret)?;
+    let server = DeviceIdentity::from_secret_bytes(server_secret)?;
+    let server_keys = ServerKeys {
         signing_public_key: server.public_identity().signing_public_key,
         endpoint_public_key,
-    }
+    };
+    let membership = sign_server_membership(&device, &server_keys, joined_at);
+    Ok(SignedMembership {
+        device,
+        server,
+        membership,
+    })
 }
 
 proptest! {
@@ -30,15 +48,17 @@ proptest! {
         endpoint_public_key in any::<[u8; ENDPOINT_PUBLIC_KEY_LENGTH]>(),
         joined_at in moment_strategy(),
     ) {
-        let device = DeviceIdentity::from_secret_bytes(&device_secret)?;
-        let server = DeviceIdentity::from_secret_bytes(&server_secret)?;
-        let keys = server_keys_for(&server, endpoint_public_key);
-        let device_key = device.public_identity().signing_public_key;
+        let signed = sign_membership_between(
+            &device_secret,
+            &server_secret,
+            endpoint_public_key,
+            joined_at,
+        )?;
 
-        let membership = sign_server_membership(&device, &keys, joined_at);
-
-        prop_assert_eq!(&membership.device_id, &device.device_id());
-        prop_assert_eq!(&membership.server_id, &server.device_id());
+        let membership = signed.membership;
+        let device_key = signed.device.public_identity().signing_public_key;
+        prop_assert_eq!(&membership.device_id, &signed.device.device_id());
+        prop_assert_eq!(&membership.server_id, &signed.server.device_id());
         prop_assert_eq!(membership.endpoint_public_key, endpoint_public_key);
         prop_assert_eq!(membership.joined_at, joined_at);
         prop_assert_eq!(
@@ -53,15 +73,16 @@ proptest! {
         endpoint_public_key in any::<[u8; ENDPOINT_PUBLIC_KEY_LENGTH]>(),
         joined_at in moment_strategy(),
     ) {
-        let device = DeviceIdentity::from_secret_bytes(&device_secret)?;
-        let other = DeviceIdentity::from_secret_bytes(&other_secret)?;
-        let keys = server_keys_for(&other, endpoint_public_key);
-        let other_key = other.public_identity().signing_public_key;
+        let signed = sign_membership_between(
+            &device_secret,
+            &other_secret,
+            endpoint_public_key,
+            joined_at,
+        )?;
 
-        let membership = sign_server_membership(&device, &keys, joined_at);
-
+        let other_key = signed.server.public_identity().signing_public_key;
         prop_assert_eq!(
-            verify_server_membership(&membership, &other_key),
+            verify_server_membership(&signed.membership, &other_key),
             Err(SecurityError::SignerMismatch)
         );
     }
@@ -74,11 +95,14 @@ proptest! {
         position in any::<usize>(),
         bit in any::<u8>(),
     ) {
-        let device = DeviceIdentity::from_secret_bytes(&device_secret)?;
-        let server = DeviceIdentity::from_secret_bytes(&server_secret)?;
-        let keys = server_keys_for(&server, endpoint_public_key);
+        let SignedMembership { device, membership, .. } =
+            sign_membership_between(
+                &device_secret,
+                &server_secret,
+                endpoint_public_key,
+                joined_at,
+            )?;
         let device_key = device.public_identity().signing_public_key;
-        let membership = sign_server_membership(&device, &keys, joined_at);
         let changed_endpoint =
             flip_bit(&membership.endpoint_public_key, position, bit);
         let mut moved = membership.clone();
@@ -117,6 +141,22 @@ proptest! {
         prop_assert_eq!(verify_server_term(&term, &device_key), Ok(()));
         prop_assert!(verify_server_term(&renumbered, &device_key).is_err());
         prop_assert!(verify_server_term(&moved, &device_key).is_err());
+    }
+
+    #[test]
+    fn test_verify_server_term_property_refuses_another_device(
+        (device_secret, other_secret) in distinct_secrets_strategy(),
+        number in any::<u64>(),
+    ) {
+        let device = DeviceIdentity::from_secret_bytes(&device_secret)?;
+        let other = DeviceIdentity::from_secret_bytes(&other_secret)?;
+        let term = sign_server_term(&device, number, other.device_id());
+
+        let other_key = other.public_identity().signing_public_key;
+        prop_assert_eq!(
+            verify_server_term(&term, &other_key),
+            Err(SecurityError::SignerMismatch)
+        );
     }
 
     #[test]

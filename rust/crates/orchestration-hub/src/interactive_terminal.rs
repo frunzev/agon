@@ -146,8 +146,8 @@ fn forward_output_text(
     {
         pending.extend_from_slice(&buffer[..read_count]);
         let text = drain_complete_text(&mut pending);
-        if !text.is_empty() && sender.send(text).is_err() {
-            return;
+        if !text.is_empty() {
+            let _output_is_closed = sender.send(text);
         }
     }
 

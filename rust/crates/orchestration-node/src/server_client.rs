@@ -30,6 +30,7 @@ use orchestration_api::updates::ApiErrorBody;
 use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::request_signing::sign_request;
 use reqwest::{Method, StatusCode};
+use serde::Serialize;
 use serde::de::DeserializeOwned;
 use uuid::Uuid;
 
@@ -40,8 +41,12 @@ use peer_link_route::PeerLinkRoute;
 use web_route::WebRoute;
 
 pub use peer_dialer::PeerDialer;
-pub use route_paths::{encode_path_segment, fill_route};
+pub use route_paths::{
+    encode_path_segment, fill_identifier_route, fill_route,
+};
 pub use signed_server_client::SignedServerClient;
+
+const JOIN_PLACEHOLDER: &str = "join_id";
 
 #[derive(Clone, Debug)]
 pub struct ServerClient {
@@ -112,12 +117,7 @@ impl ServerClient {
         &self,
         join_request: &JoinRequest,
     ) -> Result<JoinAccepted, NodeError> {
-        let request = OutgoingRequest::with_json_body(
-            Method::POST,
-            PAIRING_JOIN,
-            join_request,
-        )?;
-        let answer = self.send_unsigned(request).await?;
+        let answer = self.post_unsigned(PAIRING_JOIN, join_request).await?;
         decode_answer(&answer)
     }
 
@@ -126,12 +126,12 @@ impl ServerClient {
         join_id: Uuid,
         nonce: &PairingNonce,
     ) -> Result<(), NodeError> {
-        let join_text = join_id.to_string();
-        let path =
-            fill_route(PAIRING_JOINER_NONCE, &[("join_id", &join_text)])?;
-        let request =
-            OutgoingRequest::with_json_body(Method::POST, &path, nonce)?;
-        self.send_unsigned(request).await?;
+        let path = fill_identifier_route(
+            PAIRING_JOINER_NONCE,
+            JOIN_PLACEHOLDER,
+            join_id,
+        );
+        self.post_unsigned(&path, nonce).await?;
         Ok(())
     }
 
@@ -139,12 +139,24 @@ impl ServerClient {
         &self,
         join_id: Uuid,
     ) -> Result<JoinStatus, NodeError> {
-        let join_text = join_id.to_string();
-        let path =
-            fill_route(PAIRING_JOIN_STATUS, &[("join_id", &join_text)])?;
+        let path = fill_identifier_route(
+            PAIRING_JOIN_STATUS,
+            JOIN_PLACEHOLDER,
+            join_id,
+        );
         let request = OutgoingRequest::without_body(Method::GET, &path);
         let answer = self.send_unsigned(request).await?;
         decode_answer(&answer)
+    }
+
+    async fn post_unsigned<Body: Serialize>(
+        &self,
+        path: &str,
+        body: &Body,
+    ) -> Result<Vec<u8>, NodeError> {
+        let request =
+            OutgoingRequest::with_json_body(Method::POST, path, body)?;
+        self.send_unsigned(request).await
     }
 
     async fn send_unsigned(
@@ -166,8 +178,8 @@ impl ServerClient {
             &request.path,
             Utc::now(),
             &request.body,
-        )?;
-        let header_values = request_signature.to_header_values();
+        );
+        let header_values = request_signature?.to_header_values();
         let signed_request = request.with_headers(vec![
             (DEVICE_HEADER, header_values.device_id),
             (TIMESTAMP_HEADER, header_values.timestamp),

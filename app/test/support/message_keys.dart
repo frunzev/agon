@@ -17,10 +17,6 @@ final List<TargetPlatform> everyPlatformList = <TargetPlatform>[
   ...phonePlatformList,
 ];
 
-const TargetPlatformVariant onComputers = TargetPlatformVariant(
-  computerPlatforms,
-);
-
 Future<bool> pressEnter(WidgetTester tester) async {
   final bool isHandled = await tester.sendKeyEvent(LogicalKeyboardKey.enter);
   await tester.pump();

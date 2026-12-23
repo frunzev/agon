@@ -1,9 +1,10 @@
 use orchestration_p2p::peer_error::PeerError;
 use proptest::prelude::*;
 
+use crate::echo_support::echo_through;
 use crate::link_support::SecretKeyBytes;
 use crate::port_support::{
-    ANY_FREE_PORT, bind_serving_on, echo_through, find_free_udp_port,
+    ANY_FREE_PORT, SERVICE_PROTOCOL, bind_serving_on, find_free_udp_port,
     list_ipv4_ports, run_bounded, take_udp_port,
 };
 
@@ -47,7 +48,9 @@ async fn echo_beside_a_taken_port(
 ) -> Result<(u16, Vec<u8>), PeerError> {
     let serving = bind_serving_on(serving_secret, taken_port).await?;
     let bound_port = serving.bound_ipv4_port()?;
-    let answer = echo_through(&serving, dialing_secret, &payload).await;
+    let answer =
+        echo_through(&serving, dialing_secret, SERVICE_PROTOCOL, &payload)
+            .await;
     serving.close().await;
     Ok((bound_port, answer?))
 }

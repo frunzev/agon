@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
@@ -18,12 +15,15 @@ import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/widgets/split_layout.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'files_screen_pumps.dart';
 import 'files_screen_repositories.dart';
 import 'files_screen_scenarios.dart';
 import 'project_files_screen_steps.dart';
+import 'support/opened_files_screens.dart';
 
 void main() {
   testWidgets('test_project_files_screen_find_project_property_back_label', (
@@ -193,21 +193,13 @@ void main() {
       final Random random = seededRandom(739008);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final FilesScreenScenario scenario = randomScenarioWithSource(
-          random,
-          FilesSourceKind.runner,
-        );
-        await pumpProjectFilesAt(
+        final OpenedFilesScreen opened = await openRandomFilesScreen(
           tester,
-          scenario: scenario,
-          size: randomScreenSize(random),
+          random,
+          randomRunnerScenario,
         );
 
-        final FilesFromRunner source = scenario.source! as FilesFromRunner;
-        final FileSourceStatus status = tester.widget(
-          find.byType(FileSourceStatus),
-        );
-        expect(status.runnerName, source.runnerName);
+        expectStatusNamesTheRunner(tester, opened.scenario);
         expect(find.byType(NoRunnerView), findsNothing);
       }
     },

@@ -1,16 +1,13 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes/fake_workflow_checks.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
 import 'support/workflow_inputs.dart';
 
-const List<String> _blankRequests = <String>['', ' ', '\t', '\n', '  \t\n '];
 const int _largestChangeCount = 6;
 
 List<WorkflowChange> _randomChanges(Random random) {
@@ -93,42 +90,6 @@ void main() {
           ),
         ),
       );
-    }
-  });
-
-  test('test_require_change_request_property_trims_a_real_request', () {
-    final Random random = seededRandom(92704);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final String core = 'add ${randomWordPhrase(random)} step $i';
-      final String padded =
-          '${pickOne(random, _blankRequests)}$core'
-          '${pickOne(random, _blankRequests)}';
-
-      expect(requireChangeRequest(padded), core);
-    }
-  });
-
-  test('test_require_change_request_property_refuses_blank_requests', () {
-    final Random random = seededRandom(92705);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final String blank = pickOne(random, _blankRequests);
-
-      expect(() => requireChangeRequest(blank), throwsPeopleFacingRefusal);
-    }
-  });
-
-  test('test_require_change_request_property_is_idempotent', () {
-    final Random random = seededRandom(92706);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final String request = '  ${randomText(random)}x ';
-
-      final String once = requireChangeRequest(request);
-
-      expect(requireChangeRequest(once), once);
-      expect(once.trim(), once);
     }
   });
 

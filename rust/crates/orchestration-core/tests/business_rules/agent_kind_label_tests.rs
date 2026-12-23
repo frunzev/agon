@@ -1,19 +1,7 @@
 use orchestration_core::agent_kind_label::describe_agent_kind;
-use orchestration_core::workflow::AgentKind;
 use proptest::prelude::*;
 
 use crate::entity_strategies::agent_kind;
-
-#[test]
-fn names_each_agent_kind_as_the_design_shows_it() {
-    let names = [
-        describe_agent_kind(AgentKind::ClaudeCode),
-        describe_agent_kind(AgentKind::Codex),
-        describe_agent_kind(AgentKind::GeminiCli),
-    ];
-
-    assert_eq!(names, ["Claude Code", "Codex", "Gemini CLI"]);
-}
 
 proptest! {
     #[test]

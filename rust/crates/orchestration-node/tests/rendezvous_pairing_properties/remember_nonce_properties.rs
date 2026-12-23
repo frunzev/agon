@@ -8,6 +8,7 @@ use crate::rendezvous_pairing_properties::approver_desk::{
     open_desk_or_panic, read_approver_words, read_joiner_words, read_request,
     start_pairing,
 };
+use crate::rendezvous_pairing_properties::desk_cases::read_request_after_restart;
 use crate::support::test_device::fail;
 
 const WORD_COUNT: usize = 4;
@@ -36,7 +37,12 @@ fn start_and_join_in_order(
     for position in join_order {
         let session = sessions[*position].clone();
         let joiner = desk.join(&session)?;
-        joined_pairings.push(JoinedPairing { session, joiner });
+        let code = session["code"].clone();
+        joined_pairings.push(JoinedPairing {
+            session,
+            code,
+            joiner,
+        });
     }
     Ok(joined_pairings)
 }
@@ -103,15 +109,8 @@ proptest! {
     fn test_remember_nonce_property_a_restart_forgets_every_nonce(
         reads_before_restart in 0..=LARGEST_READS_BEFORE_RESTART,
     ) {
-        let mut desk = ApproverDesk::open().map_err(fail)?;
-        let joined = desk.start_and_join().map_err(fail)?;
-        let code = joined.session["code"].clone();
-        for _ in 0..reads_before_restart {
-            read_request(&desk.approver, &code).map_err(fail)?;
-        }
-
-        desk.approver.restart().map_err(fail)?;
-        let read_after_restart = read_request(&desk.approver, &code);
+        let (_desk, read_after_restart) =
+            read_request_after_restart(reads_before_restart)?;
 
         prop_assert_eq!(read_after_restart, Err(NOT_STARTED_HERE.to_owned()));
     }

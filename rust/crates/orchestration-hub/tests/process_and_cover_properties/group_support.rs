@@ -5,17 +5,18 @@ use std::thread;
 use std::time::Duration;
 
 use orchestration_hub::process_group::ProcessGroupLeader;
-use portable_pty::{Child, ExitStatus};
+use portable_pty::{Child, ChildKiller, ExitStatus};
 use proptest::test_runner::TestCaseError;
 
 use crate::process_and_cover_properties::process_support::{
-    SHELL, list_survivors,
+    CaseOutcome, SHELL, list_survivors,
 };
 use crate::process_and_cover_properties::target_folders::fail_with;
 
 pub type DescribedStatus = (u32, bool, Option<String>);
 
 pub const READY_LINE: &str = "ready";
+const READ_INPUT_PROGRAM: &str = "/bin/cat";
 const SCRIPT_OPTION: &str = "-c";
 const EXIT_SETTLING_TIME: Duration = Duration::from_millis(300);
 
@@ -35,6 +36,22 @@ pub fn spawn_in_own_group(
         .process_group(0)
         .spawn()
         .map_err(|problem| fail_with(&problem))
+}
+
+pub fn spawn_in_shared_group() -> Result<StartedProcess, TestCaseError> {
+    Command::new(READ_INPUT_PROGRAM)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .spawn()
+        .map_err(|problem| fail_with(&problem))
+}
+
+pub fn lead_and_stop(process: StartedProcess) -> CaseOutcome {
+    let mut leader = ProcessGroupLeader::new(process)
+        .map_err(|problem| fail_with(&problem))?;
+    leader.kill().map_err(|problem| fail_with(&problem))?;
+    leader.wait().map_err(|problem| fail_with(&problem))?;
+    Ok(())
 }
 
 pub fn start_leader(script: &str) -> Result<StartedLeader, TestCaseError> {

@@ -1,15 +1,20 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/rules/schedule_rules.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/local_clock_changes.dart';
 import 'support/schedule_scope_run_tables.dart';
 
 const Duration _oneHour = Duration(hours: 1);
+
+typedef _HourlyRun = ({
+  HourlySchedule schedule,
+  DateTime moment,
+  DateTime nextRun,
+});
 
 HourlySchedule _randomHourlySchedule(Random random) {
   return HourlySchedule(minute: random.nextInt(Duration.minutesPerHour));
@@ -20,6 +25,25 @@ DateTime _randomLocalMoment(Random random, List<DateTime> clockChanges) {
     return randomLocalMoment(random);
   }
   return randomMomentNearClockChange(random, clockChanges);
+}
+
+_HourlyRun _findRandomHourlyRun(Random random, List<DateTime> clockChanges) {
+  final HourlySchedule schedule = _randomHourlySchedule(random);
+  final DateTime moment = _randomLocalMoment(random, clockChanges);
+  return (
+    schedule: schedule,
+    moment: moment,
+    nextRun: findNextRunAfter(schedule, moment),
+  );
+}
+
+List<_HourlyRun> _findRandomHourlyRuns(int seed) {
+  final Random random = seededRandom(seed);
+  final List<DateTime> clockChanges = findLocalClockChanges();
+  return <_HourlyRun>[
+    for (int i = 0; i < propertyIterations * 2; i += 1)
+      _findRandomHourlyRun(random, clockChanges),
+  ];
 }
 
 void main() {
@@ -39,49 +63,33 @@ void main() {
   });
 
   test('test_find_hour_start_property_hourly_runs_wait_at_most_an_hour', () {
-    final Random random = seededRandom(88201);
-    final List<DateTime> clockChanges = findLocalClockChanges();
-
-    for (int i = 0; i < propertyIterations * 2; i += 1) {
-      final HourlySchedule schedule = _randomHourlySchedule(random);
-      final DateTime moment = _randomLocalMoment(random, clockChanges);
-
-      final DateTime nextRun = findNextRunAfter(schedule, moment);
-
-      final Duration wait = nextRun.difference(moment);
-      expect(wait > Duration.zero, isTrue, reason: '$moment -> $nextRun');
-      expect(wait <= _oneHour, isTrue, reason: '$moment -> $nextRun');
+    for (final _HourlyRun run in _findRandomHourlyRuns(88201)) {
+      final Duration wait = run.nextRun.difference(run.moment);
+      expect(wait > Duration.zero, isTrue, reason: '$run');
+      expect(wait <= _oneHour, isTrue, reason: '$run');
     }
   });
 
   test('test_find_hour_start_property_hourly_runs_keep_their_local_'
       'minute', () {
-    final Random random = seededRandom(88202);
-    final List<DateTime> clockChanges = findLocalClockChanges();
-
-    for (int i = 0; i < propertyIterations * 2; i += 1) {
-      final HourlySchedule schedule = _randomHourlySchedule(random);
-      final DateTime moment = _randomLocalMoment(random, clockChanges);
-
-      final DateTime nextRun = findNextRunAfter(schedule, moment);
-
-      expect(nextRun.minute, schedule.minute, reason: '$moment -> $nextRun');
-      expect(nextRun.second, 0);
+    for (final _HourlyRun run in _findRandomHourlyRuns(88202)) {
+      expect(run.nextRun.minute, run.schedule.minute, reason: '$run');
+      expect(run.nextRun.second, 0);
     }
   });
 
   test('test_find_hour_start_property_hourly_runs_come_one_hour_apart', () {
-    final Random random = seededRandom(88203);
-    final List<DateTime> clockChanges = findLocalClockChanges();
+    for (final _HourlyRun run in _findRandomHourlyRuns(88203)) {
+      final DateTime runAfterThat = findNextRunAfter(
+        run.schedule,
+        run.nextRun,
+      );
 
-    for (int i = 0; i < propertyIterations * 2; i += 1) {
-      final HourlySchedule schedule = _randomHourlySchedule(random);
-      final DateTime moment = _randomLocalMoment(random, clockChanges);
-      final DateTime nextRun = findNextRunAfter(schedule, moment);
-
-      final DateTime runAfterThat = findNextRunAfter(schedule, nextRun);
-
-      expect(runAfterThat.difference(nextRun), _oneHour, reason: '$nextRun');
+      expect(
+        runAfterThat.difference(run.nextRun),
+        _oneHour,
+        reason: '${run.nextRun}',
+      );
     }
   });
 }

@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/device_values.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/pairing_values.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/hostile_texts.dart';
@@ -26,6 +25,12 @@ const WireFields _joiningDeviceFields = WireFields(
   optionalFields: <String>[],
   defaultedListFields: <String>[],
 );
+
+typedef _SuppliedDevice = ({
+  List<int> key,
+  List<String> words,
+  JoiningDevice device,
+});
 
 JoiningDevice _buildJoiningDevice(
   Random random,
@@ -50,18 +55,22 @@ JoiningDevice _randomJoiningDevice(Random random) {
   );
 }
 
+_SuppliedDevice _randomSuppliedDevice(Random random) {
+  final List<int> key = randomBytes(random);
+  final List<String> words = randomHostileTexts(random);
+  final JoiningDevice device = _buildJoiningDevice(random, key, words);
+  return (key: key, words: words, device: device);
+}
+
 void main() {
   test('test_joining_device_property_keeps_key_and_words_in_order', () {
     final Random random = seededRandom(52001);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<int> key = randomBytes(random);
-      final List<String> words = randomHostileTexts(random);
+      final _SuppliedDevice supplied = _randomSuppliedDevice(random);
 
-      final JoiningDevice device = _buildJoiningDevice(random, key, words);
-
-      expect(device.sealingPublicKey, orderedEquals(key));
-      expect(device.fingerprintWords, orderedEquals(words));
+      expect(supplied.device.sealingPublicKey, orderedEquals(supplied.key));
+      expect(supplied.device.fingerprintWords, orderedEquals(supplied.words));
     }
   });
 
@@ -69,15 +78,16 @@ void main() {
     final Random random = seededRandom(52002);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<int> key = randomBytes(random);
-      final List<String> words = randomHostileTexts(random);
+      final _SuppliedDevice supplied = _randomSuppliedDevice(random);
 
-      final JoiningDevice device = _buildJoiningDevice(random, key, words);
-
-      expectListIgnoresCallerChanges(key, () => device.sealingPublicKey, 7);
       expectListIgnoresCallerChanges(
-        words,
-        () => device.fingerprintWords,
+        supplied.key,
+        () => supplied.device.sealingPublicKey,
+        7,
+      );
+      expectListIgnoresCallerChanges(
+        supplied.words,
+        () => supplied.device.fingerprintWords,
         'word',
       );
     }

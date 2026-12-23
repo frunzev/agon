@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use super::test_device::describe;
+use super::error_description::describe;
 
 pub const LOCAL_REPOSITORY_ADDRESS: &str = "local.test/acme/app";
 const GIT_PROGRAM: &str = "git";
@@ -52,11 +52,4 @@ pub fn create_local_origin(root: &Path) -> Result<PathBuf, String> {
         &["clone", "--quiet", "--bare", &seed_text, &origin_text],
     )?;
     Ok(origin)
-}
-
-pub fn read_branch_subject(
-    origin: &Path,
-    branch: &str,
-) -> Result<String, String> {
-    run_git(origin, &["log", "-1", "--format=%s", branch])
 }

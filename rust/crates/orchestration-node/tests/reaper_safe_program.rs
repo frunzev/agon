@@ -15,6 +15,8 @@ use crate::foreign_reaper::start_foreign_reaper;
 const SHELL_PROGRAM: &str = "/bin/sh";
 const REPORTING_SCRIPT: &str =
     "printf '%s' \"$1\"; printf '%s' \"$2\" >&2; exit \"$3\"";
+const WRAPPER_KILLING_SCRIPT: &str = "printf '%s' \"$1\"; kill -9 \"$PPID\"";
+const NEVER_ENDED: &str = "the program never reported its end";
 
 fn run_reporting_script(
     output: &str,
@@ -31,6 +33,28 @@ fn run_reporting_script(
     ];
     run_program(SHELL_PROGRAM, &arguments, &[], Path::new("/"))
         .map_err(|problem| TestCaseError::fail(problem.to_string()))
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(1))]
+
+    #[test]
+    fn test_run_program_property_a_killed_wrapper_never_reports_an_end(
+        output in "[a-zA-Z0-9 ._-]{0,40}",
+    ) {
+        let arguments = vec![
+            "-c".to_string(),
+            WRAPPER_KILLING_SCRIPT.to_string(),
+            "killer".to_string(),
+            output,
+        ];
+
+        let refused =
+            run_program(SHELL_PROGRAM, &arguments, &[], Path::new("/"));
+
+        let problem = refused.map_err(|problem| problem.to_string());
+        prop_assert_eq!(problem, Err(NEVER_ENDED.to_string()));
+    }
 }
 
 proptest! {

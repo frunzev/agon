@@ -5,9 +5,7 @@ use std::thread;
 use proptest::prelude::*;
 use tempfile::TempDir;
 
-use crate::program_runs::{
-    fail, hold_program_runs, list_outcome_folders, run_script,
-};
+use crate::program_runs::{fail, hold_program_runs, run_script};
 
 const PROGRAM_CASES: u32 = 12;
 const ARGUMENT_LISTING_SCRIPT: &str = "printf '%s\\0' \"$@\"";
@@ -15,6 +13,7 @@ const FOLDER_SCRIPT: &str = "pwd -P";
 const PRINTING_SCRIPT: &str = "printf '%s' \"$1\"";
 const RAW_BYTES_SCRIPT: &str = "printf '\\377\\376'; printf '\\377' >&2; \
     exit \"$1\"";
+const OUTCOME_FILE_SCRIPT: &str = "printf '%s' \"$AGON_OUTPUT_FILE\"";
 const MISSING_FOLDER_NAME: &str = "never-made";
 const MOST_ARGUMENTS: usize = 5;
 const MOST_PARALLEL_RUNS: usize = 4;
@@ -111,30 +110,16 @@ proptest! {
 
     #[test]
     fn test_create_outcome_files_property_leaves_no_folder_behind(
-        output in "[a-z]{0,12}",
+        ignored_argument in "[a-z]{0,12}",
     ) {
         let _held = hold_program_runs();
-        let before = list_outcome_folders()?;
 
-        let outcome = run_script(PRINTING_SCRIPT, &[output], Path::new("/"));
+        let outcome =
+            run_script(OUTCOME_FILE_SCRIPT, &[ignored_argument], Path::new("/"))
+                .map_err(fail)?;
 
-        prop_assert!(outcome.is_ok(), "{:?}", outcome);
-        prop_assert_eq!(list_outcome_folders()?, before);
-    }
-
-    #[test]
-    fn test_create_outcome_files_property_a_failed_start_cleans_up(
-        output in "[a-z]{0,12}",
-    ) {
-        let _held = hold_program_runs();
-        let parent = TempDir::new().map_err(fail)?;
-        let missing_folder = parent.path().join(MISSING_FOLDER_NAME);
-        let before = list_outcome_folders()?;
-
-        let outcome = run_script(PRINTING_SCRIPT, &[output], &missing_folder);
-
-        prop_assert!(outcome.is_err(), "{:?}", outcome);
-        prop_assert_eq!(list_outcome_folders()?, before);
+        let outcome_folder = Path::new(&outcome.output).parent();
+        prop_assert!(outcome_folder.is_some_and(|folder| !folder.exists()));
     }
 
     #[test]

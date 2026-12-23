@@ -15,6 +15,10 @@ use super::waiting::wait_for;
 
 const LOGIN_FIXTURES: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/login_bin");
+const UNEXECUTABLE_FIXTURES: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/fixtures/unexecutable_bin"
+);
 const SYSTEM_SEARCH_PATH: &str = "/usr/bin:/bin:/usr/sbin:/sbin";
 const SEARCH_PATH_VARIABLE: &str = "PATH";
 const RECORDS_VARIABLE: &str = "AGENT_RECORDS";
@@ -29,6 +33,7 @@ const PROJECT_NAME: &str = "travel-app";
 pub enum ClaudePresence {
     Installed,
     Missing,
+    NotExecutable,
 }
 
 #[derive(Debug)]
@@ -66,6 +71,9 @@ fn choose_search_path(presence: ClaudePresence) -> Result<String, String> {
             Ok(format!("{LOGIN_FIXTURES}:{inherited}"))
         }
         ClaudePresence::Missing => Ok(SYSTEM_SEARCH_PATH.to_owned()),
+        ClaudePresence::NotExecutable => {
+            Ok(format!("{UNEXECUTABLE_FIXTURES}:{SYSTEM_SEARCH_PATH}"))
+        }
     }
 }
 

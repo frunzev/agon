@@ -24,12 +24,13 @@ use reqwest::Method;
 
 use super::decode_answer;
 use super::outgoing_request::OutgoingRequest;
-use super::route_paths::fill_route;
+use super::route_paths::{fill_identifier_route, fill_route};
 use super::signed_server_client::SignedServerClient;
 use crate::node_error::NodeError;
 
 const LONG_POLL_TIMEOUT: Duration = Duration::from_secs(90);
 const EVENTS_AFTER_PARAMETER: &str = "after";
+const WORKSPACE_PLACEHOLDER: &str = "workspace_id";
 
 impl SignedServerClient<'_> {
     pub async fn create_account(
@@ -131,11 +132,11 @@ impl SignedServerClient<'_> {
         workspace_id: WorkspaceId,
         request: &ChangeWorkspaceApprovalPolicyRequest,
     ) -> Result<Workspace, NodeError> {
-        let workspace_text = workspace_id.0.to_string();
-        let path = fill_route(
+        let path = fill_identifier_route(
             WORKSPACE_APPROVAL_POLICY,
-            &[("workspace_id", &workspace_text)],
-        )?;
+            WORKSPACE_PLACEHOLDER,
+            workspace_id.0,
+        );
         self.exchange(Method::PUT, &path, request).await
     }
 
@@ -144,11 +145,11 @@ impl SignedServerClient<'_> {
         workspace_id: WorkspaceId,
         request: &AddWorkspaceDeviceRequest,
     ) -> Result<(), NodeError> {
-        let workspace_text = workspace_id.0.to_string();
-        let path = fill_route(
+        let path = fill_identifier_route(
             WORKSPACE_DEVICES,
-            &[("workspace_id", &workspace_text)],
-        )?;
+            WORKSPACE_PLACEHOLDER,
+            workspace_id.0,
+        );
         self.submit(Method::POST, &path, request).await
     }
 
@@ -161,7 +162,7 @@ impl SignedServerClient<'_> {
         let path = fill_route(
             WORKSPACE_DEVICE,
             &[
-                ("workspace_id", &workspace_text),
+                (WORKSPACE_PLACEHOLDER, &workspace_text),
                 ("device_id", &device_id.0),
             ],
         )?;

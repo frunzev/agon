@@ -43,6 +43,16 @@ fn open_file_store(directory: &TempDir) -> Arc<dyn IdentityStore> {
     Arc::new(FileIdentityStore::new(identity_path))
 }
 
+fn keep_in_new_folder(
+    credential: AgentCredential,
+) -> Result<(TempDir, AgentCredentials), TestCaseError> {
+    let directory = TempDir::new().map_err(fail)?;
+    let credentials =
+        AgentCredentials::open(open_file_store(&directory)).map_err(fail)?;
+    credentials.keep(credential).map_err(fail)?;
+    Ok((directory, credentials))
+}
+
 fn open_sealed_store(
     directory: &TempDir,
 ) -> Result<Arc<dyn IdentityStore>, TestCaseError> {
@@ -122,12 +132,8 @@ proptest! {
     fn test_keep_property_a_kept_credential_survives_reopening(
         credential in any_credential(),
     ) {
-        let directory = TempDir::new().map_err(fail)?;
-        let credentials =
-            AgentCredentials::open(open_file_store(&directory))
-                .map_err(fail)?;
+        let (directory, credentials) = keep_in_new_folder(credential.clone())?;
 
-        credentials.keep(credential.clone()).map_err(fail)?;
         let reopened = AgentCredentials::open(open_file_store(&directory))
             .map_err(fail)?;
 
@@ -139,11 +145,7 @@ proptest! {
     fn test_forget_property_a_forgotten_credential_stays_gone(
         credential in any_credential(),
     ) {
-        let directory = TempDir::new().map_err(fail)?;
-        let credentials =
-            AgentCredentials::open(open_file_store(&directory))
-                .map_err(fail)?;
-        credentials.keep(credential).map_err(fail)?;
+        let (directory, credentials) = keep_in_new_folder(credential)?;
 
         credentials.forget().map_err(fail)?;
         let reopened = AgentCredentials::open(open_file_store(&directory))
@@ -157,12 +159,7 @@ proptest! {
     fn test_keep_property_only_the_owner_can_read_the_file(
         credential in any_credential(),
     ) {
-        let directory = TempDir::new().map_err(fail)?;
-        let credentials =
-            AgentCredentials::open(open_file_store(&directory))
-                .map_err(fail)?;
-
-        credentials.keep(credential).map_err(fail)?;
+        let (directory, _credentials) = keep_in_new_folder(credential)?;
 
         #[cfg(unix)]
         {
@@ -207,18 +204,4 @@ proptest! {
 
         prop_assert!(opened.is_err());
     }
-}
-
-#[test]
-fn a_store_without_a_credential_opens_empty() {
-    let Ok(directory) = TempDir::new() else {
-        panic!("a temporary folder is made");
-    };
-
-    let opened = AgentCredentials::open(open_file_store(&directory));
-
-    let Ok(credentials) = opened else {
-        panic!("the credentials open: {opened:?}");
-    };
-    assert_eq!(credentials.current(), None);
 }

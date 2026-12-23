@@ -54,3 +54,9 @@ pub enum SecurityError {
     #[error("the trusted device's nonce does not open its commitment")]
     PairingCommitmentMismatch,
 }
+
+impl From<serde_json::Error> for SecurityError {
+    fn from(_problem: serde_json::Error) -> Self {
+        Self::SerializationFailed
+    }
+}

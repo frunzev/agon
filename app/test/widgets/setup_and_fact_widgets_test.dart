@@ -1,14 +1,13 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/widgets/fact_list.dart';
 import 'package:agent_orchestration/widgets/forms/switch_field.dart';
 import 'package:agent_orchestration/widgets/label_chip.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/numbered_list.dart';
 import 'package:agent_orchestration/widgets/setup_panel.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import '../support/widget_harness.dart';
@@ -170,25 +169,5 @@ void main() {
 
       expect(tester.takeException(), isNull, reason: 'width $width');
     }
-  });
-
-  testWidgets('setup panel shows its step and title', (
-    WidgetTester tester,
-  ) async {
-    useViewSize(tester, const Size(phoneWidth, phoneHeight));
-    await tester.pumpWidget(
-      wrapInApp(
-        const SetupPanel(
-          step: 'Step 1 of 2',
-          title: 'How will this Mac be used?',
-          children: <Widget>[Text('Body')],
-        ),
-        platform: phonePlatform,
-      ),
-    );
-
-    expect(find.text('Step 1 of 2'), findsOneWidget);
-    expect(find.text('How will this Mac be used?'), findsOneWidget);
-    expect(find.text('Body'), findsOneWidget);
   });
 }

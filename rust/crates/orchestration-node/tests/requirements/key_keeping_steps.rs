@@ -8,8 +8,8 @@ use serde_json::{Value, json};
 
 use crate::fleet_text::describe;
 use crate::runners_steps::captured;
-use crate::secure_world::SecureWorld;
-use crate::watched_runs::find_device_id;
+use crate::secure_world::{SecureWorld, pair_named_runner};
+use crate::watched_runs::{find_device_id, find_listed_device};
 
 const SECURE_HARDWARE_KEY_KINDS: [&str; 3] =
     ["secure_enclave", "tpm", "strong_box"];
@@ -31,9 +31,7 @@ fn pair_runner(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let runner_name = captured(captures, 0)?;
-    world.fleet()?.pair_runner(&runner_name)?;
-    world.paired_runner = Some(runner_name);
+    world.paired_runner = Some(pair_named_runner(world, captures)?);
     Ok(())
 }
 
@@ -48,12 +46,7 @@ fn read_listed_key_kind(
 ) -> Result<String, String> {
     let fleet = world.fleet()?;
     let device_id = find_device_id(fleet, runner_name)?;
-    let devices = fleet.run(&json!({ "command": "list_devices" }))?;
-    let listed = devices.as_array().cloned().unwrap_or_default();
-    let device = listed
-        .iter()
-        .map(|entry| &entry["device"])
-        .find(|device| device["id"] == device_id.as_str())
+    let device = find_listed_device(fleet, "id", &device_id)?
         .ok_or_else(|| format!("{runner_name} is not listed"))?;
     let key_kind = device["key_kind"].as_str();
     let key_kind = key_kind.ok_or_else(|| format!("{runner_name} has no key"));

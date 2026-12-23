@@ -1,14 +1,14 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/workflow_graph.dart';
+import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/changed_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_workflows.dart';
-import 'support/workflow_run_planning.dart';
+import '../../support/rearranged_workflows.dart';
 
 const List<String> _crowdedNames = <String>['plan', 'build', 'plan'];
 const List<double> _crowdedCoordinates = <double>[0, 1, -0];
@@ -48,7 +48,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final Workflow workflow = _randomCrowdedWorkflow(random);
-      final Workflow reordered = shuffleStorageOrder(random, workflow);
+      final Workflow reordered = shuffleWorkflowSteps(random, workflow);
 
       expect(_listOrderedIds(reordered), _listOrderedIds(workflow));
     }
@@ -66,7 +66,7 @@ void main() {
             position: CanvasPosition(horizontal: 3, vertical: 3),
           ),
       ];
-      final Workflow workflow = shuffleStorageOrder(
+      final Workflow workflow = shuffleWorkflowSteps(
         random,
         crowded.withGraph(agents: twins, connections: crowded.connections),
       );

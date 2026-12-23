@@ -7,11 +7,13 @@ use orchestration_core::library::{
 use orchestration_core::scope::Scope;
 use uuid::Uuid;
 
-use crate::fixtures::{Account, SEALED_DETAILS};
-use crate::test_client::TestServer;
+use crate::fixtures::{Account, SEALED_DETAILS, create_account};
+use crate::test_client::{TestResponse, TestServer};
 
 pub const MOST_ITEMS: usize = 5;
 pub const CHANGED_DETAILS: &str = "sealed-v1:Y2hhbmdlZA";
+pub const DELETED_THEN_MISSING: [StatusCode; 2] =
+    [StatusCode::NO_CONTENT, StatusCode::NOT_FOUND];
 
 pub fn sample_skill(name: &str) -> Skill {
     Skill {
@@ -66,4 +68,40 @@ pub async fn list_skills(test: &TestServer, account: &Account) -> Vec<Skill> {
 
 pub async fn list_rules(test: &TestServer, account: &Account) -> Vec<Rule> {
     test.get(&account.owner, "/rules").await.json()
+}
+
+pub async fn save_then_update_skill(
+    test: &TestServer,
+    original: &Skill,
+    changed: Skill,
+) -> (StatusCode, Vec<Skill>) {
+    let account = create_account(test).await;
+    save_skill(test, &account, original).await;
+    let request = SaveSkillRequest { skill: changed };
+    let path = skill_path(original.id);
+    let response = test.put(&account.owner, &path, &request).await;
+    (response.status, list_skills(test, &account).await)
+}
+
+pub async fn save_then_update_rule(
+    test: &TestServer,
+    original: &Rule,
+    changed: Rule,
+) -> (TestResponse, Vec<Rule>) {
+    let account = create_account(test).await;
+    save_rule(test, &account, original).await;
+    let request = SaveRuleRequest { rule: changed };
+    let path = rule_path(original.id);
+    let response = test.put(&account.owner, &path, &request).await;
+    (response, list_rules(test, &account).await)
+}
+
+pub async fn delete_twice(
+    test: &TestServer,
+    account: &Account,
+    path: &str,
+) -> [StatusCode; 2] {
+    let first = test.delete(&account.owner, path).await;
+    let repeated = test.delete(&account.owner, path).await;
+    [first.status, repeated.status]
 }

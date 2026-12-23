@@ -30,11 +30,6 @@ Feature: Workflows
       Then the workflow is refused
       And no workflow is saved
 
-    @ui
-    Scenario: A created workflow appears in the workflow list
-      When the user creates the workflow "Release" in the workflow builder
-      Then the workflow list shows "Release"
-
   Rule: A workflow's agents can run on different runners
 
     @server @runner
@@ -60,12 +55,6 @@ Feature: Workflows
       And "ios-builder" comes after "planner" in the workflow "Release"
       When "planner" finishes with the plan "ship 2.1"
       Then "ios-builder" starts on "mac-mini" with the plan "ship 2.1"
-
-    @ui
-    Scenario: The workflow builder sets a runner for each agent
-      Given the runners "office-pc" and "mac-mini" are paired
-      When the user opens the agent "ios-builder" in the workflow builder
-      Then the user can choose "office-pc" or "mac-mini" for it
 
     @ui
     Scenario: A running workflow shows each agent's runner

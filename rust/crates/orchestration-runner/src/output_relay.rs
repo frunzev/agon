@@ -1,5 +1,6 @@
 use chrono::Utc;
 use orchestration_core::identifiers::RunId;
+use orchestration_core::secret_hiding::hide_secrets;
 use orchestration_hub::agent_event::AgentEvent;
 use orchestration_hub::agent_log::{
     describe_agent_event_log_lines, describe_agent_log_lines,
@@ -100,8 +101,9 @@ pub(crate) async fn relay_line<S: RunnerServer>(
     relayed: RelayedOutput,
     line: &str,
 ) -> Result<RelayedOutput, ServerError> {
-    let (reader, agent_events) = relayed.reader.read_line(line);
-    let agent_log_lines = describe_agent_log_lines(line, &agent_events);
+    let shown_line = hide_secrets(line);
+    let (reader, agent_events) = relayed.reader.read_line(&shown_line);
+    let agent_log_lines = describe_agent_log_lines(&shown_line, &agent_events);
     let run_events = describe_relayed_events(
         step_name,
         agent_log_lines,

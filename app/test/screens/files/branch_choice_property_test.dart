@@ -1,11 +1,10 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/screens/files/branch_choice.dart';
 import 'package:agent_orchestration/widgets/forms/select_entry.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
@@ -107,7 +106,7 @@ void main() {
     }
   });
 
-  test('test_build_branch_entries_property_options_are_enabled_names', () {
+  test('test_build_branch_entries_property_options_show_their_names', () {
     final Random random = seededRandom(99304);
 
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -116,7 +115,6 @@ void main() {
       for (final SelectEntry<String> entry in buildBranchEntries(source)) {
         if (entry is SelectOption<String>) {
           expect(entry.label, entry.value);
-          expect(entry.isEnabled, isTrue);
         }
       }
     }

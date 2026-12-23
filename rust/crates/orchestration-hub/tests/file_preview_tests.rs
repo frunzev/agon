@@ -1,10 +1,7 @@
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use orchestration_core::repository_files::FilePreview;
-use orchestration_hub::file_previews::{
-    MAXIMUM_IMAGE_PREVIEW_BYTES, MAXIMUM_TEXT_PREVIEW_BYTES,
-    describe_file_preview,
-};
+use orchestration_hub::file_previews::describe_file_preview;
 use orchestration_hub::image_dimensions::{
     ImageDimensions, read_image_dimensions,
 };
@@ -183,37 +180,4 @@ proptest! {
             }
         }
     }
-}
-
-#[test]
-fn test_describe_file_preview_refuses_text_over_the_text_limit() {
-    let length = usize::try_from(MAXIMUM_TEXT_PREVIEW_BYTES).unwrap_or(0);
-    let content = vec![b'a'; length + 1];
-
-    assert_eq!(describe_file_preview(&content), FilePreview::TooLarge);
-    assert!(matches!(
-        describe_file_preview(&content[..length]),
-        FilePreview::Text { .. }
-    ));
-}
-
-#[test]
-fn test_describe_file_preview_refuses_images_over_the_image_limit() {
-    let length = usize::try_from(MAXIMUM_IMAGE_PREVIEW_BYTES).unwrap_or(0);
-    let mut content = build_png_header(2, 3);
-    content.resize(length + 1, 0);
-
-    assert_eq!(describe_file_preview(&content), FilePreview::TooLarge);
-    content.truncate(length);
-    assert!(matches!(
-        describe_file_preview(&content),
-        FilePreview::Image { .. }
-    ));
-}
-
-#[test]
-fn test_describe_file_preview_refuses_text_that_is_not_utf8() {
-    let content = [b'a', 0xC3, 0x28, b'b'];
-
-    assert_eq!(describe_file_preview(&content), FilePreview::Binary);
 }

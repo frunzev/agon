@@ -7,9 +7,10 @@ use orchestration_node::server_address::ServerAddress;
 use proptest::prelude::*;
 
 use crate::hosting_properties::backup_group::{
-    BackupGroup, STEADY_TAKEOVER_SECONDS, shared_backup_group,
-    start_backup_group, take_over_and_return,
+    BackupGroup, STEADY_TAKEOVER_SECONDS, read_groups_after_a_return,
+    shared_backup_group, start_backup_group, take_over_and_return,
 };
+use crate::hosting_properties::group_reading::list_server_ids;
 use crate::hosting_properties::hosting_desk::{
     heavy_cases, read_group_at, read_hosted_peer_address, read_own_group,
     use_server_within, wait_until_listed_address_is_current,
@@ -22,15 +23,6 @@ const CHECK_PAUSE: Duration = Duration::from_secs(6);
 const AGREEMENT_LIMIT: Duration = Duration::from_secs(40);
 const RESUME_LIMIT: Duration = Duration::from_secs(30);
 const MISDIRECTED_TEXT: &str = "421";
-
-fn list_server_ids(group: &ServerGroup) -> Vec<String> {
-    let mut server_ids: Vec<String> = Vec::new();
-    for member in &group.members {
-        server_ids.push(member.membership.server_id.0.clone());
-    }
-    server_ids.sort();
-    server_ids
-}
 
 fn wait_until_members_agree(
     viewer: &TestDevice,
@@ -121,14 +113,8 @@ proptest! {
     fn test_member_links_probe_members_property_the_returner_meets_the_term(
         _round in 0_u8..1,
     ) {
-        let returned = take_over_and_return().map_err(fail)?;
-
-        let returned_view =
-            read_own_group(&returned.returned, returned.returned_port)
-                .map_err(fail)?;
-        let active_view =
-            read_own_group(&returned.active, returned.active_port)
-                .map_err(fail)?;
+        let (returned_view, active_view) =
+            read_groups_after_a_return().map_err(fail)?;
 
         prop_assert_eq!(returned_view.standing, ServerStanding::Backup);
         prop_assert_eq!(active_view.standing, ServerStanding::Active);
@@ -274,14 +260,8 @@ proptest! {
     fn test_member_links_probe_property_the_returner_takes_the_probed_term(
         _round in 0_u8..1,
     ) {
-        let returned = take_over_and_return().map_err(fail)?;
-
-        let returned_view =
-            read_own_group(&returned.returned, returned.returned_port)
-                .map_err(fail)?;
-        let active_view =
-            read_own_group(&returned.active, returned.active_port)
-                .map_err(fail)?;
+        let (returned_view, active_view) =
+            read_groups_after_a_return().map_err(fail)?;
 
         let active_term = active_view.group.term.as_ref();
         prop_assert_eq!(active_term.map(|term| term.number), Some(2));

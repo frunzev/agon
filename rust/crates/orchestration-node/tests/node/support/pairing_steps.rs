@@ -24,6 +24,17 @@ pub fn start_pairing(prepared: &PreparedWorkspace) -> Result<Value, String> {
     prepared.device.run(&json!({ "command": "start_pairing" }))
 }
 
+pub fn start_pairing_or_panic(device: &TestDevice) -> (Value, String) {
+    let session = device.run(&json!({ "command": "start_pairing" }));
+    let Ok(session) = session else {
+        panic!("pairing starts: {session:?}");
+    };
+    let Ok(code) = read_text(&session, "/display_code") else {
+        panic!("the session shows a code");
+    };
+    (session, code)
+}
+
 pub fn join_with_code(
     prepared: &PreparedWorkspace,
     joining_device: &TestDevice,
@@ -68,6 +79,21 @@ pub fn approve_into_first_workspace(
         "code": session["code"],
         "workspace_ids": [account["workspaces"][0]["id"]],
     }))
+}
+
+pub fn check_join_is_approved(
+    approving_device: &TestDevice,
+    joining_device: &TestDevice,
+    session: &Value,
+    account: &Value,
+) {
+    let approved =
+        approve_into_first_workspace(approving_device, session, account);
+    let join_status = joining_device.run(&json!({ "command": "join_status" }));
+
+    assert!(approved.is_ok(), "{approved:?}");
+    let state = join_status.map(|status| status["state"].clone());
+    assert_eq!(state, Ok(json!("approved")));
 }
 
 pub fn read_both_words(

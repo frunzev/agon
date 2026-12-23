@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
@@ -9,6 +7,7 @@ import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/screens/workflows/workflow_text.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../node_backed/support/simulated_workflow_node.dart';
@@ -27,9 +26,9 @@ typedef _Pair = ({
   NodeBackedWorkflowRepository nodeBacked,
 });
 
-enum _Operation { save, sign, discard, delete, change, fill }
+enum _Operation { save, sign, discard, delete }
 
-typedef _PlannedStep = ({_Operation operation, int at, int agentAt});
+typedef _PlannedStep = ({_Operation operation, int at});
 
 bool _isWorkflowRefusal(Object error) {
   return error is StateError ||
@@ -80,45 +79,12 @@ WorkflowId _pickWorkflowId(WorkflowRepository repository, int at) {
   return listed[at].id;
 }
 
-int _pickUnfilledAgent(Random random, FakeWorkflowRepository fake, int at) {
-  final WorkflowId workflowId = _pickWorkflowId(fake, at);
-  if (workflowId == _missingWorkflowId) {
-    return 0;
-  }
-  final List<WorkflowAgent> agents = fake.findWorkflow(workflowId).agents;
-  final List<int> unfilled = <int>[
-    for (int index = 0; index < agents.length; index += 1)
-      if (agents[index].kind == null || agents[index].task.trim().isEmpty)
-        index,
-  ];
-  if (unfilled.isEmpty) {
-    return agents.length;
-  }
-  return pickOne(random, unfilled);
-}
-
 _PlannedStep _planStep(Random random, _Pair pair, _Operation focus) {
   final int at = random.nextInt(pair.fake.listWorkflows().length + 1);
   final _Operation operation = random.nextInt(3) == 0
       ? pickOne(random, _Operation.values)
       : focus;
-  return (
-    operation: operation,
-    at: at,
-    agentAt: _pickUnfilledAgent(random, pair.fake, at),
-  );
-}
-
-WorkflowAgentId _pickAgentId(
-  WorkflowRepository target,
-  WorkflowId workflowId,
-  int agentAt,
-) {
-  final List<WorkflowAgent> agents = target.findWorkflow(workflowId).agents;
-  if (agentAt >= agents.length) {
-    return const WorkflowAgentId('agent-missing');
-  }
-  return agents[agentAt].id;
+  return (operation: operation, at: at);
 }
 
 Future<Object?> _applyStep(WorkflowRepository target, _PlannedStep step) {
@@ -130,15 +96,6 @@ Future<Object?> _applyStep(WorkflowRepository target, _PlannedStep step) {
     _Operation.sign => target.signWorkflow(workflowId),
     _Operation.discard => target.discardChange(workflowId),
     _Operation.delete => target.deleteWorkflow(workflowId),
-    _Operation.change => target.changeWorkflow(
-      workflowId,
-      'Add a review step',
-      AgentKind.codex,
-    ),
-    _Operation.fill => target.fillAgentSettings(
-      workflowId,
-      _pickAgentId(target, workflowId, step.agentAt),
-    ),
   };
 }
 
@@ -197,13 +154,5 @@ void main() {
 
   test('test_delete_workflow_property_agrees_with_the_node', () async {
     await _checkAgreement(focus: _Operation.delete, seed: 67604);
-  });
-
-  test('test_change_workflow_property_agrees_with_the_node', () async {
-    await _checkAgreement(focus: _Operation.change, seed: 67605);
-  });
-
-  test('test_fill_agent_settings_property_agrees_with_the_node', () async {
-    await _checkAgreement(focus: _Operation.fill, seed: 67606);
   });
 }

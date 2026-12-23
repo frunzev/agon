@@ -18,9 +18,9 @@ use crate::support::command_builders::{
 };
 use crate::support::entity_strategies::secret_text_strategy;
 use crate::support::runner_access::{
-    ClaimedRun, claim_started_task, started_task_command,
+    ClaimedRun, claim_started_task, post_events, started_task_command,
 };
-use crate::support::test_device::{describe, fail, read_text};
+use crate::support::test_device::{fail, read_text};
 use crate::support::waiting::wait_for;
 
 const TASK_DETAILS: &str = "task details only devices can read";
@@ -76,16 +76,6 @@ fn agent_chat_event(text: &str) -> RunEvent {
             waiting_to_send: false,
         },
     }
-}
-
-fn post_events(
-    claimed: &ClaimedRun,
-    events: Vec<RunEvent>,
-) -> Result<(), String> {
-    let request = RunEventsRequest { events };
-    let run_id = claimed.assignment.run.id;
-    let posting = claimed.runner.post_run_events(run_id, &request);
-    claimed.runtime.block_on(posting).map_err(describe)
 }
 
 fn show_run(claimed: &ClaimedRun) -> Result<Value, String> {

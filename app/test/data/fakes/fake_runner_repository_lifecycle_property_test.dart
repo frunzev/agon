@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/runner_memberships.dart';
@@ -16,21 +15,6 @@ import 'support/runner_inputs.dart';
 
 const String _typePrefix = 'test_fake_runner_repository';
 const DeviceId _personalOnlyDeviceId = DeviceId('personal-only-device');
-
-Runner _runnerOn(Random random, DeviceId deviceId) {
-  final Runner shape = randomRunner(random);
-  return Runner(
-    deviceId: deviceId,
-    labels: shape.labels,
-    slotsTotal: shape.slotsTotal,
-    slotsBusy: shape.slotsBusy,
-    link: shape.link,
-    online: shape.online,
-    acceptingNewRuns: shape.acceptingNewRuns,
-    offers: shape.offers,
-    allowedHosts: shape.allowedHosts,
-  );
-}
 
 FakeRunnerRepository _buildRunners({
   required List<Runner> runners,
@@ -59,7 +43,10 @@ void main() {
     final Random random = seededRandom(88501);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Runner hidden = _runnerOn(random, _personalOnlyDeviceId);
+      final Runner hidden = randomRunnerForDevice(
+        random,
+        _personalOnlyDeviceId,
+      );
       final FakeWorkspaceRepository workspaces = buildMembershipWorkspaces(
         GalleryWorkspaceIds.acme,
       );
@@ -89,7 +76,9 @@ void main() {
       );
       final List<Runner> listed = List<Runner>.of(repository.listRunners());
 
-      runners.add(_runnerOn(random, const DeviceId('added-later')));
+      runners.add(
+        randomRunnerForDevice(random, const DeviceId('added-later')),
+      );
 
       expect(repository.listRunners(), listed);
     }
@@ -139,7 +128,9 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final FakeDeviceRepository devices = _devicesWithPersonalOnlyRunner();
       final FakeRunnerRepository repository = _buildRunners(
-        runners: <Runner>[_runnerOn(random, _personalOnlyDeviceId)],
+        runners: <Runner>[
+          randomRunnerForDevice(random, _personalOnlyDeviceId),
+        ],
         devices: devices,
         workspaces: buildMembershipWorkspaces(GalleryWorkspaceIds.acme),
       );
@@ -163,7 +154,7 @@ void main() {
       );
       final FakeDeviceRepository devices = _devicesWithPersonalOnlyRunner();
       final List<Runner> runners = <Runner>[
-        _runnerOn(random, _personalOnlyDeviceId),
+        randomRunnerForDevice(random, _personalOnlyDeviceId),
       ];
       final FakeRunnerRepository disposed = _buildRunners(
         runners: runners,

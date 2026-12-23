@@ -1,29 +1,18 @@
-use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_event::AgentEvent;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::agent_reading::parse_agent_line;
 use crate::agent_streams::codex_lines::{
     agent_message, command_item, completed_line, file_change_item,
-    started_line, tool_call_item,
+    parse_codex, started_line, tool_call_item,
 };
 use crate::agent_streams::stream_support::{
-    UNKNOWN_AGENT_ERROR, any_tool_detail, expect_given_text, strip_tool_calls,
-    used_tool,
+    UNKNOWN_AGENT_ERROR, any_blank_text, any_tool_detail, expect_given_text,
+    strip_tool_calls, used_tool,
 };
 
 const SHELL_WRAPPERS: [&str; 4] =
     ["bash -lc", "/bin/bash -lc", "/bin/zsh -lc", "sh -lc"];
-const BLANK_TEXTS: [&str; 5] = ["", " ", "\t\n", "\u{a0}\u{3000}", "\r\n "];
-
-fn parse_codex(line: &str) -> Vec<AgentEvent> {
-    parse_agent_line(AgentKind::Codex, line)
-}
-
-fn any_blank_text() -> impl Strategy<Value = &'static str> {
-    proptest::sample::select(BLANK_TEXTS.to_vec())
-}
 
 fn web_search_item(query: &str) -> Value {
     json!({"id": "item_5", "type": "web_search", "query": query})

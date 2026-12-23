@@ -3,8 +3,7 @@ use orchestration_core::document_diff::{DiffLine, diff_lines};
 use orchestration_core::library::Skill;
 use serde::Serialize;
 
-use crate::content_sealing::WorkspaceKeyring;
-use crate::node_error::NodeError;
+use crate::content_sealing::{UnreadableSealedText, WorkspaceKeyring};
 
 #[derive(Debug, Serialize)]
 pub(super) struct SkillChangeView {
@@ -15,7 +14,7 @@ pub(super) struct SkillChangeView {
 pub(super) fn open_improvement_proposal(
     keyring: &WorkspaceKeyring,
     approval: &ApprovalRequest,
-) -> Result<ApprovalRequest, NodeError> {
+) -> Result<ApprovalRequest, UnreadableSealedText> {
     let ApprovalAction::ImproveSkill {
         skill_id,
         summary,
@@ -40,7 +39,7 @@ pub(super) fn describe_skill_change(
     keyring: &WorkspaceKeyring,
     opened_action: &ApprovalAction,
     sealed_skills: &[Skill],
-) -> Result<Option<SkillChangeView>, NodeError> {
+) -> Result<Option<SkillChangeView>, UnreadableSealedText> {
     let ApprovalAction::ImproveSkill {
         skill_id,
         proposed_instructions,

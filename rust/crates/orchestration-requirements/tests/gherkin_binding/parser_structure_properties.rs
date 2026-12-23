@@ -14,6 +14,7 @@ use crate::feature_strategies::{
 
 const LARGEST_STEP_COUNT: usize = 6;
 const LARGEST_TABLE_WIDTH: usize = 4;
+const EMPTY_SCENARIO: &str = "Feature: F\n  Rule: R\n    Scenario: S\n";
 
 fn problem_of(text: &str) -> Option<(usize, ParseProblem)> {
     parse_feature(text, GENERATED_FILE_LABEL)
@@ -198,5 +199,68 @@ proptest! {
 
         let expected = (outline_line, ParseProblem::OutlineWithoutExamples);
         prop_assert_eq!(problem, Some(expected));
+    }
+
+    #[test]
+    fn test_start_scenario_property_a_scenario_needs_a_rule(
+        generated_scenario in scenario(),
+        keyword in prop_oneof![Just("Scenario:"), Just("Scenario Outline:")],
+    ) {
+        let rendered =
+            render_scenario(&generated_scenario).replace("Scenario:", keyword);
+        let text = format!("Feature: F\n{rendered}");
+        let tag_line_count = usize::from(!generated_scenario.tags.is_empty());
+
+        let problem = problem_of(&text);
+
+        let refusal = ParseProblem::UnexpectedLine {
+            text: format!("{keyword} {}", generated_scenario.name),
+        };
+        prop_assert_eq!(problem, Some((3 + tag_line_count, refusal)));
+    }
+
+    #[test]
+    fn test_add_step_property_a_first_step_cannot_continue_another(
+        word in continuation_word(),
+        step_text in "[a-z]{1,12}",
+    ) {
+        let text = format!("{EMPTY_SCENARIO}      {word} {step_text}\n");
+
+        let problem = problem_of(&text);
+
+        let expected = (4, ParseProblem::ContinuationWithoutStep);
+        prop_assert_eq!(problem, Some(expected));
+    }
+
+    #[test]
+    fn test_add_step_property_a_step_after_the_examples_is_refused(
+        kind in step_kind(),
+        step_text in "[a-z]{1,12}",
+    ) {
+        let late_step = format!("{} {step_text}", step_keyword(kind));
+        let text = format!(
+            "Feature: F\n  Rule: R\n    Scenario Outline: S\n      \
+             Given x\n      Examples:\n        | a |\n      {late_step}\n"
+        );
+
+        let problem = problem_of(&text);
+
+        let refusal = ParseProblem::UnexpectedLine { text: late_step };
+        prop_assert_eq!(problem, Some((7, refusal)));
+    }
+
+    #[test]
+    fn test_add_table_row_property_a_row_before_any_step_is_refused(
+        width in 1..=LARGEST_TABLE_WIDTH,
+    ) {
+        let row = render_row(width);
+        let text = format!("{EMPTY_SCENARIO}{row}\n");
+
+        let problem = problem_of(&text);
+
+        let refusal = ParseProblem::UnexpectedLine {
+            text: row.trim().to_owned(),
+        };
+        prop_assert_eq!(problem, Some((4, refusal)));
     }
 }

@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/runner_text.dart';
 import 'package:agent_orchestration/screens/runners/runner_status_label.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/sample_runners.dart';
@@ -44,19 +43,17 @@ void main() {
   test('test_build_runner_status_label_property_agrees_with_the_summary', () {
     final Random random = seededRandom(108102);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Runner runner = randomRunner(random);
-      final RunnerReach reach = pickOne(random, RunnerReach.values);
+    for (final RunnerInReach sample in generateRunnersInReach(random)) {
       final String summary = describeRunnerSummary(
-        runner: runner,
-        reach: reach,
+        runner: sample.runner,
+        reach: sample.reach,
         lastSeen: randomText(random),
       );
       final String summaryState = summary.split(_summarySeparator).first;
 
       final StatusLabel label = buildRunnerStatusLabel(
-        runner: runner,
-        reach: reach,
+        runner: sample.runner,
+        reach: sample.reach,
       );
 
       expect(label.text, summaryState, reason: summary);
@@ -66,15 +63,14 @@ void main() {
   test('test_build_runner_status_label_property_pausing_shows_only_if_up', () {
     final Random random = seededRandom(108103);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Runner runner = randomRunner(random);
-      final RunnerReach reach = pickOne(random, RunnerReach.values);
+    for (final RunnerInReach sample in generateRunnersInReach(random)) {
+      final RunnerReach reach = sample.reach;
       final StatusLabel accepting = buildRunnerStatusLabel(
-        runner: runner.asAcceptingNewRuns(),
+        runner: sample.runner.asAcceptingNewRuns(),
         reach: reach,
       );
       final StatusLabel paused = buildRunnerStatusLabel(
-        runner: runner.asPaused(),
+        runner: sample.runner.asPaused(),
         reach: reach,
       );
 

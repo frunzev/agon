@@ -19,7 +19,8 @@ use serde_json::Value;
 use super::skill_logging::log_left_out_skill;
 use crate::command_reply::encode_reply;
 use crate::content_sealing::{
-    WorkspaceKeyring, open_rule, open_skill, seal_rule, seal_skill,
+    UnreadableSealedText, WorkspaceKeyring, open_rule, open_skill, seal_rule,
+    seal_skill,
 };
 use crate::node::{DeviceSession, Node};
 use crate::node_error::NodeError;
@@ -86,7 +87,7 @@ pub(super) async fn handle_library_command(
                 &session.keyring,
                 &stored_skills,
                 workspace_id,
-            )?;
+            );
             encode_reply(&usable_skills)
         }
         LibraryCommand::CreateSkill {
@@ -197,7 +198,7 @@ fn list_usable_skills(
     keyring: &WorkspaceKeyring,
     stored_skills: &[Skill],
     workspace_id: WorkspaceId,
-) -> Result<Vec<Skill>, NodeError> {
+) -> Vec<Skill> {
     let mut usable_skills = Vec::new();
     for skill in stored_skills {
         if !workspace_scope_includes(&skill.scope.workspaces, workspace_id) {
@@ -205,11 +206,8 @@ fn list_usable_skills(
         }
         match open_skill(keyring, skill) {
             Ok(opened_skill) => usable_skills.push(opened_skill),
-            Err(NodeError::UnreadableSealedText) => {
-                log_left_out_skill(skill.id);
-            }
-            Err(problem) => return Err(problem),
+            Err(UnreadableSealedText) => log_left_out_skill(skill.id),
         }
     }
-    Ok(usable_skills)
+    usable_skills
 }

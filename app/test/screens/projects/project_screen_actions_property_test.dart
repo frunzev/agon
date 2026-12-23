@@ -1,25 +1,19 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
-import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
-import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
+import '../support/back_link_steps.dart';
 import '../support/refused_action_properties.dart';
 import 'project_screen_inputs.dart';
-
-const SectionRoute _projectsRoute = SectionRoute(AppSection.projects);
 
 Future<ShownProjectPage?> _browseFilesOfRandomProject(
   WidgetTester tester,
@@ -32,25 +26,6 @@ Future<ShownProjectPage?> _browseFilesOfRandomProject(
 
   await tapButtonLabelled(tester, 'Browse files');
   return page;
-}
-
-bool _hasRunningTask(ShownProjectPage page) {
-  for (final Task task in page.dependencies.taskRepository.listTasks()) {
-    final List<Run> runs = page.dependencies.taskRepository.listRuns(task.id);
-    if (task.projectId == page.project.id && runs.any(isRunActive)) {
-      return true;
-    }
-  }
-  return false;
-}
-
-bool _isStored(ShownProjectPage page) {
-  try {
-    page.findStoredProject();
-  } on RecordNotFound {
-    return false;
-  }
-  return true;
 }
 
 ScopeCatalogParts _readCatalog(WidgetTester tester) {
@@ -145,78 +120,6 @@ void main() {
     }
   });
 
-  testWidgets('test_review_deletion_property_keeping_changes_nothing', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(1051104);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ShownProjectPage page = await pumpRandomProjectPage(
-        tester,
-        random,
-      );
-
-      await tapButtonLabelled(tester, 'Delete');
-      expect(find.text('Delete ${page.project.name}?'), findsOneWidget);
-      await tapButtonLabelled(tester, 'Keep project');
-
-      expect(_isStored(page), isTrue);
-      expect(page.navigation.currentRoute, ProjectRoute(page.project.id));
-      expect(find.text('Delete ${page.project.name}?'), findsNothing);
-    }
-  });
-
-  testWidgets('test_review_deletion_property_running_task_refuses', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(1051105);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ShownProjectPage page = await pumpRandomProjectPage(
-        tester,
-        random,
-      );
-      final bool isRunning = _hasRunningTask(page);
-
-      await tapButtonLabelled(tester, 'Delete');
-      await tapButtonLabelled(tester, 'Delete project');
-
-      expect(tester.takeException(), isNull);
-      expect(_isStored(page), isRunning);
-      expect(
-        page.navigation.currentRoute,
-        isRunning ? ProjectRoute(page.project.id) : _projectsRoute,
-      );
-      expect(
-        find.textContaining('is running; cancel its run first'),
-        isRunning ? findsOneWidget : findsNothing,
-      );
-    }
-  });
-
-  testWidgets('test_review_deletion_property_refusal_closes_on_keep', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(1051106);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ShownProjectPage page = await pumpRandomProjectPage(
-        tester,
-        random,
-      );
-      if (!_hasRunningTask(page)) {
-        continue;
-      }
-
-      await tapButtonLabelled(tester, 'Delete');
-      await tapButtonLabelled(tester, 'Delete project');
-      await tapButtonLabelled(tester, 'Keep project');
-
-      expect(find.textContaining('cancel its run first'), findsNothing);
-      expect(find.text(page.project.name), findsWidgets);
-    }
-  });
-
   testWidgets('test_build_catalog_property_lists_every_workspace', (
     WidgetTester tester,
   ) async {
@@ -278,6 +181,47 @@ void main() {
         projects.where((Project project) => project.id == page.project.id),
         hasLength(1),
       );
+    }
+  });
+
+  testWidgets('test_project_screen_property_back_link_returns_to_projects', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(1051110);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final ShownProjectPage page = await pumpRandomProjectPage(
+        tester,
+        random,
+      );
+
+      await tapBackLink(tester);
+
+      expect(page.navigation.routes, const <AppRoute>[
+        SectionRoute(AppSection.projects),
+      ]);
+    }
+  });
+
+  testWidgets('test_project_screen_property_requirements_need_a_repository', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(1051111);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final ShownProjectPage page = await pumpRandomProjectPage(
+        tester,
+        random,
+      );
+      final ProjectId projectId = page.project.id;
+
+      await tapButtonLabelled(tester, 'Requirements');
+
+      expect(page.navigation.routes, <AppRoute>[
+        ProjectRoute(projectId),
+        if (page.project.repositories.isNotEmpty)
+          ProjectRequirementsRoute(projectId: projectId),
+      ]);
     }
   });
 }

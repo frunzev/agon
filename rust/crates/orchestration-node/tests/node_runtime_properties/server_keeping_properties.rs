@@ -1,5 +1,4 @@
 use std::collections::BTreeSet;
-use std::path::Path;
 use std::thread;
 use std::time::Duration;
 
@@ -7,17 +6,14 @@ use orchestration_core::peer_address::PeerAddress;
 use orchestration_node::node_runtime::NodeRuntime;
 use proptest::prelude::*;
 use serde_json::{Value, json};
-use tempfile::TempDir;
 
 use crate::node_leftover_properties::hosting_problem_steps::{
     forget_device_on, read_status_on,
 };
 use crate::node_runtime_properties::hosting_accessor_properties::read_peer_address;
-use crate::server_hosting_backup_properties::runtime_steps::{
-    host_on, start_runtime,
-};
-use crate::support::hosting_steps::pick_free_port;
-use crate::support::test_device::{describe, fail};
+use crate::server_hosting_backup_properties::hosting_folder::HostingFolder;
+use crate::server_hosting_backup_properties::runtime_steps::host_on;
+use crate::support::test_device::fail;
 
 const KEEPING_CASES: u32 = 2;
 const MOST_RESTARTS: usize = 3;
@@ -27,19 +23,38 @@ const NO_STANDING: &str = "none";
 const KEEPER_PAUSE: Duration = Duration::from_millis(1_500);
 
 fn start_keeping_runtime(
-    data_directory: &Path,
-    port: u16,
+    folder: &HostingFolder,
     takeover_seconds: u64,
-) -> Result<NodeRuntime, String> {
+) -> Result<NodeRuntime, TestCaseError> {
     let configuration = json!({
-        "data_directory": data_directory,
+        "data_directory": folder.data_directory.path(),
         "identity_store": "file",
         "peer_relay": "disabled",
         "runner": "off",
-        "app_server_port": port,
+        "app_server_port": folder.port,
         "server_takeover_seconds": takeover_seconds,
     });
-    NodeRuntime::start(&configuration.to_string()).map_err(describe)
+    NodeRuntime::start(&configuration.to_string()).map_err(fail)
+}
+
+fn read_status_after_pause(
+    runtime: &NodeRuntime,
+) -> Result<Value, TestCaseError> {
+    thread::sleep(KEEPER_PAUSE);
+    read_status_on(runtime).map_err(fail)
+}
+
+fn host_alone(takeover_seconds: u64) -> Result<Value, TestCaseError> {
+    let folder = HostingFolder::create()?;
+    let runtime = start_keeping_runtime(&folder, takeover_seconds)?;
+    host_on(&runtime).map_err(fail)?;
+    read_status_after_pause(&runtime)
+}
+
+fn check_stays_active(status: &Value) -> Result<(), TestCaseError> {
+    prop_assert_eq!(read_standing(status), json!(ACTIVE_STANDING));
+    prop_assert_eq!(&status["hosting_problem"], &Value::Null);
+    Ok(())
 }
 
 fn read_standing(status: &Value) -> Value {
@@ -81,11 +96,8 @@ proptest! {
     fn test_peer_relay_property_a_disabled_relay_names_no_relay(
         _seed in any::<u8>(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let port = pick_free_port().map_err(fail)?;
-        let runtime =
-            start_runtime(data_directory.path(), port).map_err(fail)?;
-        host_on(&runtime).map_err(fail)?;
+        let folder = HostingFolder::create()?;
+        let runtime = folder.start_hosting()?;
 
         let status = read_status_on(&runtime).map_err(fail)?;
 
@@ -98,18 +110,11 @@ proptest! {
     fn test_peer_relay_property_restarts_keep_the_hosted_endpoint(
         restart_count in 1..=MOST_RESTARTS,
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let port = pick_free_port().map_err(fail)?;
-        let first = start_runtime(data_directory.path(), port).map_err(fail)?;
-        host_on(&first).map_err(fail)?;
-        let first_hosted =
-            read_hosted_peer_address(&read_status_on(&first).map_err(fail)?)?;
-        drop(first);
+        let folder = HostingFolder::create()?;
+        let first_hosted = read_hosted_peer_address(&folder.host_and_stop()?)?;
 
         for _ in 0..restart_count {
-            let runtime =
-                start_runtime(data_directory.path(), port).map_err(fail)?;
-            let status = read_status_on(&runtime).map_err(fail)?;
+            let status = folder.restart_and_read_status()?;
             let hosted = read_hosted_peer_address(&status)?;
             prop_assert_eq!(
                 hosted.endpoint_public_key,
@@ -123,19 +128,12 @@ proptest! {
     fn test_peer_relay_property_restarts_keep_the_hosted_ports(
         restart_count in 1..=MOST_RESTARTS,
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let port = pick_free_port().map_err(fail)?;
-        let first = start_runtime(data_directory.path(), port).map_err(fail)?;
-        host_on(&first).map_err(fail)?;
-        let first_hosted =
-            read_hosted_peer_address(&read_status_on(&first).map_err(fail)?)?;
-        drop(first);
+        let folder = HostingFolder::create()?;
+        let first_hosted = read_hosted_peer_address(&folder.host_and_stop()?)?;
 
         let first_ports = list_ports(&first_hosted);
         for _ in 0..restart_count {
-            let runtime =
-                start_runtime(data_directory.path(), port).map_err(fail)?;
-            let status = read_status_on(&runtime).map_err(fail)?;
+            let status = folder.restart_and_read_status()?;
             let hosted = read_hosted_peer_address(&status)?;
             prop_assert_eq!(list_ports(&hosted), first_ports.clone());
         }
@@ -145,18 +143,9 @@ proptest! {
     fn test_takeover_after_property_a_lone_server_stays_active(
         takeover_seconds in 0..MOST_TAKEOVER_SECONDS,
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let port = pick_free_port().map_err(fail)?;
-        let data_path = data_directory.path();
-        let runtime = start_keeping_runtime(data_path, port, takeover_seconds)
-            .map_err(fail)?;
-        host_on(&runtime).map_err(fail)?;
+        let status = host_alone(takeover_seconds)?;
 
-        thread::sleep(KEEPER_PAUSE);
-        let status = read_status_on(&runtime).map_err(fail)?;
-
-        prop_assert_eq!(read_standing(&status), json!(ACTIVE_STANDING));
-        prop_assert_eq!(&status["hosting_problem"], &Value::Null);
+        check_stays_active(&status)?;
     }
 
     #[test]
@@ -164,37 +153,23 @@ proptest! {
         first_seconds in 0..MOST_TAKEOVER_SECONDS,
         second_seconds in 0..MOST_TAKEOVER_SECONDS,
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let port = pick_free_port().map_err(fail)?;
-        let first =
-            start_keeping_runtime(data_directory.path(), port, first_seconds)
-                .map_err(fail)?;
+        let folder = HostingFolder::create()?;
+        let first = start_keeping_runtime(&folder, first_seconds)?;
         host_on(&first).map_err(fail)?;
         drop(first);
 
         let second =
-            start_keeping_runtime(data_directory.path(), port, second_seconds)
-                .map_err(fail)?;
-        thread::sleep(KEEPER_PAUSE);
-        let status = read_status_on(&second).map_err(fail)?;
+            start_keeping_runtime(&folder, second_seconds)?;
+        let status = read_status_after_pause(&second)?;
 
-        prop_assert_eq!(read_standing(&status), json!(ACTIVE_STANDING));
-        prop_assert_eq!(&status["hosting_problem"], &Value::Null);
+        check_stays_active(&status)?;
     }
 
     #[test]
     fn test_takeover_after_property_the_group_names_one_active_server(
         takeover_seconds in 0..MOST_TAKEOVER_SECONDS,
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let port = pick_free_port().map_err(fail)?;
-        let data_path = data_directory.path();
-        let runtime = start_keeping_runtime(data_path, port, takeover_seconds)
-            .map_err(fail)?;
-        host_on(&runtime).map_err(fail)?;
-
-        thread::sleep(KEEPER_PAUSE);
-        let status = read_status_on(&runtime).map_err(fail)?;
+        let status = host_alone(takeover_seconds)?;
 
         let own_id = status["device_id"].clone();
         prop_assert_eq!(list_active_servers(&status), vec![own_id]);
@@ -204,11 +179,8 @@ proptest! {
     fn test_shared_server_dialer_property_hosting_keeps_the_group(
         status_count in 1..=MOST_RESTARTS,
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let port = pick_free_port().map_err(fail)?;
-        let runtime =
-            start_runtime(data_directory.path(), port).map_err(fail)?;
-        host_on(&runtime).map_err(fail)?;
+        let folder = HostingFolder::create()?;
+        let runtime = folder.start_hosting()?;
 
         for _ in 0..status_count {
             let status = read_status_on(&runtime).map_err(fail)?;
@@ -222,17 +194,11 @@ proptest! {
     fn test_shared_server_dialer_property_restarts_keep_the_group_again(
         restart_count in 1..=MOST_RESTARTS,
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let port = pick_free_port().map_err(fail)?;
-        let first = start_runtime(data_directory.path(), port).map_err(fail)?;
-        host_on(&first).map_err(fail)?;
-        let first_status = read_status_on(&first).map_err(fail)?;
-        drop(first);
+        let folder = HostingFolder::create()?;
+        let first_status = folder.host_and_stop()?;
 
         for _ in 0..restart_count {
-            let runtime =
-                start_runtime(data_directory.path(), port).map_err(fail)?;
-            let status = read_status_on(&runtime).map_err(fail)?;
+            let status = folder.restart_and_read_status()?;
             prop_assert_eq!(
                 list_active_servers(&status),
                 list_active_servers(&first_status)
@@ -244,15 +210,11 @@ proptest! {
     fn test_shared_server_dialer_property_forgetting_stops_keeping(
         _seed in any::<u8>(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let port = pick_free_port().map_err(fail)?;
-        let runtime =
-            start_runtime(data_directory.path(), port).map_err(fail)?;
-        host_on(&runtime).map_err(fail)?;
+        let folder = HostingFolder::create()?;
+        let runtime = folder.start_hosting()?;
 
         forget_device_on(&runtime).map_err(fail)?;
-        thread::sleep(KEEPER_PAUSE);
-        let status = read_status_on(&runtime).map_err(fail)?;
+        let status = read_status_after_pause(&runtime)?;
 
         prop_assert_eq!(read_standing(&status), json!(NO_STANDING));
         prop_assert!(list_active_servers(&status).is_empty());

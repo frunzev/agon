@@ -29,6 +29,7 @@ pub mod runner_matching;
 pub mod schedule_rules;
 pub mod scope;
 pub mod scope_rules;
+pub mod secret_hiding;
 pub mod server_group;
 pub mod server_keeping;
 pub mod skill_history;

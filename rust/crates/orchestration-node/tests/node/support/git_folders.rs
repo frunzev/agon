@@ -5,16 +5,8 @@ use super::git_origin::run_git;
 use super::test_device::describe;
 
 pub const GIT_FOLDER_NAME: &str = ".git";
-const CHECKOUT_FOLDER_NAME: &str = "app";
 const FIRST_FILE_NAME: &str = "README.md";
 const FIRST_FILE_TEXT: &str = "hello";
-
-pub fn create_git_folder(
-    parent: &Path,
-    branch: &str,
-) -> Result<PathBuf, String> {
-    create_named_git_folder(parent, CHECKOUT_FOLDER_NAME, branch)
-}
 
 pub fn create_named_git_folder(
     parent: &Path,

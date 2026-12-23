@@ -6,8 +6,8 @@ use proptest::prelude::*;
 
 use crate::entity_strategies::ordinary_timestamp;
 use crate::repository_and_run_properties::step_status_support::{
-    OPEN_STEP_STATUSES, apply_to_single_step, chosen_step_name, recorded_step,
-    unfinished_run,
+    OPEN_STEP_STATUSES, apply_to_single_step, change_known_step,
+    pair_bystander_steps, recorded_step, unfinished_run, with_chosen_step,
 };
 use crate::workflow_strategies::step_status;
 
@@ -18,23 +18,16 @@ fn find_step<'run>(run: &'run Run, step_name: &str) -> Option<&'run RunStep> {
 proptest! {
     #[test]
     fn test_apply_step_status_property_other_steps_stay_unless_failing(
-        run in unfinished_run(),
-        choice in any::<prop::sample::Index>(),
+        (run, step_name) in with_chosen_step(unfinished_run()),
         status in step_status(),
         at in ordinary_timestamp(),
     ) {
-        let step_name = chosen_step_name(&run, choice);
+        let changed = change_known_step(&run, &step_name, status, at)?;
 
-        let changed = apply_step_status(&run, &step_name, status, at);
-
-        let Ok(changed) = changed else {
-            return Err(TestCaseError::fail("a known step must change"));
-        };
         prop_assume!(changed.status != RunStatus::Failed);
-        for (before, after) in run.steps.iter().zip(&changed.steps) {
-            if before.name != step_name {
-                prop_assert_eq!(before, after);
-            }
+        let bystanders = pair_bystander_steps(&run, &changed, &step_name);
+        for (before, after) in bystanders {
+            prop_assert_eq!(before, after);
         }
     }
 
@@ -54,18 +47,12 @@ proptest! {
 
     #[test]
     fn test_apply_step_status_property_run_end_matches_its_status(
-        run in unfinished_run(),
-        choice in any::<prop::sample::Index>(),
+        (run, step_name) in with_chosen_step(unfinished_run()),
         status in step_status(),
         at in ordinary_timestamp(),
     ) {
-        let step_name = chosen_step_name(&run, choice);
+        let changed = change_known_step(&run, &step_name, status, at)?;
 
-        let changed = apply_step_status(&run, &step_name, status, at);
-
-        let Ok(changed) = changed else {
-            return Err(TestCaseError::fail("a known step must change"));
-        };
         let expected_end = is_run_finished(changed.status).then_some(at);
         prop_assert_eq!(changed.finished_at, expected_end);
     }

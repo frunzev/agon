@@ -49,6 +49,13 @@ fn recording_texts(numbers: &[u64]) -> Vec<String> {
     texts
 }
 
+fn run_texts(texts: &[String]) -> (Result<(), StepFailure>, RecordingWorld) {
+    let scenario = scenario_of("S", &[], texts);
+    let mut world = RecordingWorld::default();
+    let outcome = run_scenario(&scenario, STEPS, &mut world);
+    (outcome, world)
+}
+
 fn feature_of(scenarios: Vec<Scenario>) -> Feature {
     Feature {
         name: "F".to_owned(),
@@ -59,46 +66,12 @@ fn feature_of(scenarios: Vec<Scenario>) -> Feature {
     }
 }
 
-#[test]
-fn a_feature_without_a_tagged_scenario_is_refused() {
-    let texts = recording_texts(&[1]);
-    let feature = feature_of(vec![scenario_of("S", &[OTHER_TAG], &texts)]);
-
-    let outcome = run_tagged_scenarios(
-        &feature,
-        RUN_TAG,
-        STEPS,
-        RecordingWorld::default,
-    );
-
-    let expected = TaggedRunFailure::NoTaggedScenario {
-        feature: "F".to_owned(),
-        tag: RUN_TAG.to_owned(),
-    };
-    assert_eq!(outcome, Err(expected));
-}
-
-#[test]
-fn a_text_capture_reaches_the_handler() -> Result<(), StepFailure> {
-    let texts = vec!["the text \"office-pc\" is recorded".to_owned()];
-    let scenario = scenario_of("S", &[], &texts);
-    let mut world = RecordingWorld::default();
-
-    run_scenario(&scenario, STEPS, &mut world)?;
-
-    assert_eq!(world.records, vec!["office-pc"]);
-    Ok(())
-}
-
 proptest! {
     #[test]
     fn test_run_scenario_property_runs_every_step_in_order(
         numbers in vec(any::<u64>(), 1..=LARGEST_STEP_COUNT),
     ) {
-        let scenario = scenario_of("S", &[], &recording_texts(&numbers));
-        let mut world = RecordingWorld::default();
-
-        let outcome = run_scenario(&scenario, STEPS, &mut world);
+        let (outcome, world) = run_texts(&recording_texts(&numbers));
 
         prop_assert_eq!(outcome, Ok(()));
         let expected: Vec<String> =
@@ -116,10 +89,8 @@ proptest! {
         let mut texts = recording_texts(&before);
         texts.push(failing_text.clone());
         texts.extend(recording_texts(&after));
-        let scenario = scenario_of("S", &[], &texts);
-        let mut world = RecordingWorld::default();
 
-        let outcome = run_scenario(&scenario, STEPS, &mut world);
+        let (outcome, world) = run_texts(&texts);
 
         let expected = StepFailure::FailedStep {
             text: failing_text,
@@ -136,10 +107,8 @@ proptest! {
     ) {
         let mut texts = recording_texts(&before);
         texts.push(words.clone());
-        let scenario = scenario_of("S", &[], &texts);
-        let mut world = RecordingWorld::default();
 
-        let outcome = run_scenario(&scenario, STEPS, &mut world);
+        let (outcome, world) = run_texts(&texts);
 
         let expected = StepFailure::UnboundStep { text: words };
         prop_assert_eq!(outcome, Err(expected));
@@ -152,10 +121,8 @@ proptest! {
     ) {
         let ambiguous_text = format!("value {number} is ambiguous");
         let texts = std::slice::from_ref(&ambiguous_text);
-        let scenario = scenario_of("S", &[], texts);
-        let mut world = RecordingWorld::default();
 
-        let outcome = run_scenario(&scenario, STEPS, &mut world);
+        let (outcome, world) = run_texts(texts);
 
         let expected = StepFailure::AmbiguousStep { text: ambiguous_text };
         prop_assert_eq!(outcome, Err(expected));
@@ -226,5 +193,27 @@ proptest! {
             Err(TaggedRunFailure::FailingScenarios(expected_failures))
         };
         prop_assert_eq!(outcome, expected);
+    }
+
+    #[test]
+    fn test_run_tagged_scenarios_property_an_unused_tag_is_a_failure(
+        scenario_count in 0..=LARGEST_SCENARIO_COUNT,
+    ) {
+        let texts = recording_texts(&[1]);
+        let scenario = scenario_of("S", &[OTHER_TAG], &texts);
+        let feature = feature_of(vec![scenario; scenario_count]);
+
+        let outcome = run_tagged_scenarios(
+            &feature,
+            RUN_TAG,
+            STEPS,
+            RecordingWorld::default,
+        );
+
+        let expected = TaggedRunFailure::NoTaggedScenario {
+            feature: feature.name,
+            tag: RUN_TAG.to_owned(),
+        };
+        prop_assert_eq!(outcome, Err(expected));
     }
 }

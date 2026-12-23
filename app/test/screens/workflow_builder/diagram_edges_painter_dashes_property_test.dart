@@ -1,10 +1,9 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/recorded_canvas_calls.dart';
@@ -16,7 +15,7 @@ const double _designGap = AppSpacing.space1;
 const double _boundsTolerance = 0.05;
 
 List<DiagramEdge> _randomDashedEdges(Random random) {
-  final List<DiagramEdge> edges = describeRandomEdgesWithDrawnLoop(random);
+  final List<DiagramEdge> edges = describeRandomEdges(random);
   return <DiagramEdge>[
     for (final DiagramEdge edge in edges)
       if (edge.line == EdgeLine.dashed) edge,
@@ -27,7 +26,6 @@ List<RecordedPath> _paintDashesOf(DiagramEdge edge) {
   final RecordingCanvas canvas = RecordingCanvas();
   final DiagramEdgesPainter painter = DiagramEdgesPainter(
     edges: <DiagramEdge>[edge],
-    drawnEdge: null,
   );
   painter.paint(canvas, _anyCanvasSize);
   return <RecordedPath>[

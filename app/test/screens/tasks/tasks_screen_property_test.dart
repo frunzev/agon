@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
@@ -11,6 +8,8 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/screens/tasks/tasks_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
@@ -21,8 +20,7 @@ import 'tasks_screen_scene.dart';
 
 const String _emptyTitle = 'No tasks yet';
 const String _emptyMessage =
-    'Write what you want done, then pick one agent or a whole workflow to '
-    'do it.';
+    'Tell Agon what you want done, and it makes the task and starts it.';
 const List<String> _columnLabels = <String>[
   'Task',
   'Runs on',

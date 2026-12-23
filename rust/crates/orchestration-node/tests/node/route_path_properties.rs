@@ -1,14 +1,36 @@
 use orchestration_api::routes::{
     PAIRING_SESSION, PROJECT_REPOSITORIES, WORKSPACE_DEVICE,
 };
-use orchestration_node::server_client::{encode_path_segment, fill_route};
+use orchestration_node::server_client::{
+    encode_path_segment, fill_identifier_route, fill_route,
+};
 use proptest::prelude::*;
+use uuid::Uuid;
 
 use crate::support::test_device::fail;
 
 const SAFE_VALUE_PATTERN: &str = "[A-Za-z0-9-]{1,40}";
 
 proptest! {
+    #[test]
+    fn test_fill_identifier_route_property_agrees_with_a_checked_route(
+        project_number in any::<u128>(),
+    ) {
+        let project_id = Uuid::from_u128(project_number);
+
+        let filled_path = fill_identifier_route(
+            PROJECT_REPOSITORIES,
+            "project_id",
+            project_id,
+        );
+
+        let project_text = project_id.to_string();
+        let checked_path =
+            fill_route(PROJECT_REPOSITORIES, &[("project_id", &project_text)])
+                .map_err(fail)?;
+        prop_assert_eq!(filled_path, checked_path);
+    }
+
     #[test]
     fn test_fill_route_property_replaces_every_placeholder(
         workspace_value in SAFE_VALUE_PATTERN,

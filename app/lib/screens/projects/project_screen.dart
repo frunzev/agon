@@ -1,8 +1,5 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
-import 'package:agent_orchestration/data/folder_picker.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
@@ -10,12 +7,9 @@ import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/repository/rule_repository.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
-import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/screens/projects.dart';
-import 'package:agent_orchestration/screens/shared/deletion_prompts.dart';
-import 'package:agent_orchestration/screens/shared/deletion_review.dart';
 import 'package:agent_orchestration/screens/shared/muted_note.dart';
 import 'package:agent_orchestration/screens/shared/scope_catalog_lookup.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -37,13 +31,10 @@ const List<String> _columnLabels = <String>[
   'Branch',
   'Last task',
   'Agents can',
-  '',
 ];
 const String _noTaskYet = 'None yet';
 const String _browseFilesLabel = 'Browse files';
 const String _requirementsLabel = 'Requirements';
-const String _removeRepositoryLabel = 'Remove';
-const String _deleteLabel = 'Delete';
 const SectionRoute _projectsRoute = SectionRoute(AppSection.projects);
 
 class ProjectScreen extends StatelessWidget {
@@ -54,7 +45,6 @@ class ProjectScreen extends StatelessWidget {
     required this.taskRepository,
     required this.ruleRepository,
     required this.deviceRepository,
-    required this.folderPicker,
     required this.navigation,
     super.key,
   });
@@ -65,7 +55,6 @@ class ProjectScreen extends StatelessWidget {
   final TaskRepository taskRepository;
   final RuleRepository ruleRepository;
   final DeviceRepository deviceRepository;
-  final FolderPicker? folderPicker;
   final AppNavigation navigation;
 
   @override
@@ -106,10 +95,6 @@ class ProjectScreen extends StatelessWidget {
           ),
           actions: <Widget>[
             AppButton.secondary(
-              label: _deleteLabel,
-              onPressed: () => unawaited(_reviewDeletion(context, project)),
-            ),
-            AppButton.secondary(
               label: _requirementsLabel,
               onPressed: project.repositories.isEmpty
                   ? null
@@ -123,33 +108,21 @@ class ProjectScreen extends StatelessWidget {
                   ? null
                   : () => _openFiles(project, project.repositories.first),
             ),
-            AppButton.primary(
-              label: 'Add repo',
-              icon: AppIconKind.plus,
-              onPressed: () => showAddRepositoryDialog(
-                context: context,
-                project: project,
-                projectRepository: projectRepository,
-                deviceRepository: deviceRepository,
-                folderPicker: folderPicker,
-              ),
-            ),
           ],
         ),
         if (project.repositories.isEmpty)
           const EmptyState(
             title: 'No repos yet',
             message:
-                "Add a repo so this project's tasks have code to work on.",
+                "Tell Agon which repo this project's tasks should work on.",
             action: null,
           )
         else ...<Widget>[
           ResponsiveList(
-            columns: buildColumnsWithAction(_columnLabels),
+            columns: buildStandardColumns(_columnLabels),
             rows: <ListRowData>[
               for (final Repository repository in project.repositories)
                 _buildRepositoryRow(
-                  context: context,
                   project: project,
                   repository: repository,
                   work: work,
@@ -175,16 +148,6 @@ class ProjectScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _reviewDeletion(BuildContext context, Project project) {
-    return reviewDeletion(
-      context: context,
-      prompt: describeProjectDeletion(project),
-      navigation: navigation,
-      leavePage: () => navigation.returnTo(_projectsRoute),
-      deleteRecord: () => projectRepository.deleteProject(project.id),
-    );
-  }
-
   void _openFiles(Project project, Repository repository) {
     navigation.openRoute(
       ProjectFilesRoute(
@@ -195,7 +158,6 @@ class ProjectScreen extends StatelessWidget {
   }
 
   ListRowData _buildRepositoryRow({
-    required BuildContext context,
     required Project project,
     required Repository repository,
     required ProjectWork work,
@@ -214,17 +176,8 @@ class ProjectScreen extends StatelessWidget {
       meta: <Widget>[
         Text(repository.defaultBranch, style: AppTextStyles.monospace),
         Text(work.latestTaskTitle ?? _noTaskYet),
-        buildAgentAccessLabel(repository.agentAccess),
       ],
-      end: AppButton.secondary(
-        label: _removeRepositoryLabel,
-        onPressed: () => showRemoveRepositoryDialog(
-          context: context,
-          project: project,
-          repository: repository,
-          projectRepository: projectRepository,
-        ),
-      ),
+      end: buildAgentAccessLabel(repository.agentAccess),
       onTap: () => _openFiles(project, repository),
     );
   }

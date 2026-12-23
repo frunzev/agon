@@ -1,13 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
-import 'support/notification_counter.dart';
+import 'support/watched_work_rigs.dart';
 import 'support/workspace_work_picks.dart';
 import 'support/workspace_work_rig.dart';
 
@@ -35,21 +34,17 @@ void main() {
   test('${_typePrefix}_create_task_property_refusals_store_nothing', () async {
     final Random random = seededRandom(78011);
     for (int i = 0; i < _iterations; i += 1) {
-      final WorkspaceWorkRig rig = await buildWorkspaceWorkRig(random);
-      final List<Task> before = rig.fakeTasks.listTasksAndJobs();
-      final NotificationCounter counter = NotificationCounter();
-      rig.fakeTasks.addListener(counter.record);
+      final WatchedWorkRig watched = await buildWatchedWorkRig(random);
 
       await expectLater(
-        rig.fakeTasks.createTask(
-          randomWorkDraftIn(random, rig, missingWorkProjectId),
+        watched.rig.fakeTasks.createTask(
+          randomWorkDraftIn(random, watched.rig, missingWorkProjectId),
         ),
         throwsA(isA<RecordNotFound>()),
       );
 
-      expect(identical(rig.fakeTasks.listTasksAndJobs(), before), isTrue);
-      expect(counter.count, 0);
-      await closeWorkspaceWorkRig(rig);
+      expectWatchedWorkUnchanged(watched);
+      await closeWorkspaceWorkRig(watched.rig);
     }
   });
 

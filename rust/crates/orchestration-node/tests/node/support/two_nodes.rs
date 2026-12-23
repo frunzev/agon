@@ -3,15 +3,12 @@ use std::path::Path;
 use serde_json::json;
 use tempfile::TempDir;
 
+use super::fake_agent_process::start_process_with_fake_agent;
 use super::git_origin::create_local_origin;
-use super::node_process::{NodeProcess, ProcessSetup};
+use super::node_process::NodeProcess;
 use super::test_device::{RELAY_DISABLED, TestDevice, describe, read_text};
 use super::test_server::TestServer;
 
-const FAKE_AGENT_FOLDER: &str =
-    concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/bin");
-const RECORDS_VARIABLE: &str = "AGENT_RECORDS";
-const SEARCH_PATH_VARIABLE: &str = "PATH";
 const RUNNER_NAME: &str = "office-runner";
 
 #[derive(Debug)]
@@ -54,19 +51,7 @@ pub fn start_runner_process(
             "clone_url_template": clone_template,
         },
     });
-    let inherited_path =
-        std::env::var(SEARCH_PATH_VARIABLE).map_err(describe)?;
-    let environment = [
-        (
-            SEARCH_PATH_VARIABLE,
-            format!("{FAKE_AGENT_FOLDER}:{inherited_path}"),
-        ),
-        (RECORDS_VARIABLE, records.display().to_string()),
-    ];
-    NodeProcess::start(&ProcessSetup {
-        configuration: &configuration,
-        environment: &environment,
-    })
+    start_process_with_fake_agent(&configuration, records)
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -108,7 +93,16 @@ pub fn pair_runner(join: RunnerJoin<'_>) -> Result<String, String> {
     read_text(&status, "/device/id")
 }
 
-fn start_two_nodes() -> Result<TwoNodes, String> {
+#[derive(Debug)]
+pub struct AccountWithOrigin {
+    pub server: TestServer,
+    pub client: TestDevice,
+    pub workspace_id: String,
+    pub origin_root: TempDir,
+    pub records: TempDir,
+}
+
+pub fn start_account_with_origin() -> Result<AccountWithOrigin, String> {
     let server = TestServer::start()?;
     let client = TestDevice::start()?;
     let account = client.create_account(&server, "acme")?;
@@ -116,6 +110,23 @@ fn start_two_nodes() -> Result<TwoNodes, String> {
     let origin_root = TempDir::new().map_err(describe)?;
     create_local_origin(origin_root.path())?;
     let records = TempDir::new().map_err(describe)?;
+    Ok(AccountWithOrigin {
+        server,
+        client,
+        workspace_id,
+        origin_root,
+        records,
+    })
+}
+
+fn start_two_nodes() -> Result<TwoNodes, String> {
+    let AccountWithOrigin {
+        server,
+        client,
+        workspace_id,
+        origin_root,
+        records,
+    } = start_account_with_origin()?;
     let runner_data = TempDir::new().map_err(describe)?;
     let folders = RunnerFolders {
         runner_data: runner_data.path(),

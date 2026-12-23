@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/connection_rules.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/picked_branching_connections.dart';
+import '../../support/changed_workflows.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
 
@@ -82,34 +81,6 @@ void main() {
         isWellFormedOutcome(outcome),
         _followsBackendOutcomeRule(outcome),
       );
-    }
-  });
-
-  test('test_describe_outcome_problem_property_one_step_never_repeats', () {
-    final Random random = seededRandom(9702);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final PickedBranchingConnection? picked = pickRandomBranchingConnection(
-        random,
-      );
-      if (picked == null) {
-        continue;
-      }
-      final String outcome = pickOne(random, sampleOutcomes);
-      final bool isTakenElsewhere = picked.workflow.connections.any(
-        (AgentConnection other) =>
-            other.from == picked.connection.from &&
-            !other.joinsSameSteps(picked.connection) &&
-            other.condition == outcome,
-      );
-
-      final String? problem = describeOutcomeProblem(
-        workflow: picked.workflow,
-        connection: picked.connection,
-        outcome: outcome,
-      );
-
-      expect(problem == null, !isTakenElsewhere);
     }
   });
 

@@ -1,6 +1,4 @@
 use std::collections::BTreeSet;
-use std::thread;
-use std::time::Duration;
 
 use proptest::prelude::*;
 use serde_json::Value;
@@ -10,12 +8,14 @@ use crate::hosting_properties::backup_group::{
     start_backup_group, take_over_and_return,
 };
 use crate::hosting_properties::hosting_desk::heavy_cases;
+use crate::hosting_properties::revision_sampling::{
+    check_revisions_never_fall, sample_revisions_across_writes,
+};
 use crate::support::server_backups::{
     create_project, read_hosted_state, wait_until_copied,
 };
 use crate::support::test_device::fail;
 
-const SAMPLE_PAUSE: Duration = Duration::from_millis(300);
 const SAMPLE_COUNT: usize = 12;
 const MISSED_PROJECT_PREFIX: &str = "missed-project";
 
@@ -83,18 +83,6 @@ proptest! {
     }
 
     #[test]
-    fn test_member_links_fetch_replica_property_copies_follow_every_write(
-        write_count in 1_usize..4,
-    ) {
-        let group = shared_backup_group().map_err(fail)?;
-
-        for _ in 0..write_count {
-            let copied = group.write_and_wait_for_copy();
-            prop_assert!(copied.is_ok(), "{copied:?}");
-        }
-    }
-
-    #[test]
     fn test_member_links_fetch_replica_property_the_copy_invents_no_project(
         _round in 0_u8..1,
     ) {
@@ -114,21 +102,16 @@ proptest! {
         write_count in 1_usize..3,
     ) {
         let group = shared_backup_group().map_err(fail)?;
-        let mut revisions: Vec<u64> = Vec::new();
 
-        for _ in 0..write_count {
-            group.write_and_wait_for_copy().map_err(fail)?;
-            for _ in 0..SAMPLE_COUNT {
-                let revision =
-                    read_state_revision(&group.backup).map_err(fail)?;
-                revisions.push(revision);
-                thread::sleep(SAMPLE_PAUSE);
-            }
-        }
+        let revisions = sample_revisions_across_writes(
+            group,
+            write_count,
+            SAMPLE_COUNT,
+            || read_state_revision(&group.backup),
+        )
+        .map_err(fail)?;
 
-        for pair in revisions.windows(2) {
-            prop_assert!(pair[0] <= pair[1], "{revisions:?}");
-        }
+        check_revisions_never_fall(&revisions)?;
     }
 
     #[test]

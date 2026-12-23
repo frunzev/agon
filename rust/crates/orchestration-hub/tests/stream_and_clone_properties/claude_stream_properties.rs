@@ -9,13 +9,12 @@ use serde_json::{Value, json};
 
 use crate::agent_log_lines::{any_stream_json_line, init_line};
 use crate::agent_streams::stream_support::{
-    any_relative_path, any_tool_detail, read_agent_events, strip_tool_calls,
-    used_tool,
+    any_blank_text, any_relative_path, any_tool_detail, read_agent_events,
+    strip_tool_calls, used_tool,
 };
 use crate::claude_lines::{assistant_line, parse_claude};
 
 const KNOWN_EVENT_TYPES: [&str; 4] = ["system", "assistant", "user", "result"];
-const BLANK_TEXTS: [&str; 5] = ["", " ", "\t\n", "\u{a0}\u{3000}", "\r\n "];
 const LARGEST_BLOCK_COUNT: usize = 6;
 
 type ClaudeTool = (&'static str, &'static str, &'static str);
@@ -45,8 +44,7 @@ enum ContentBlock {
 fn any_content_block() -> impl Strategy<Value = ContentBlock> {
     prop_oneof![
         any::<String>().prop_map(ContentBlock::Text),
-        proptest::sample::select(BLANK_TEXTS.to_vec())
-            .prop_map(|text| ContentBlock::Text(text.to_owned())),
+        any_blank_text().prop_map(|text| ContentBlock::Text(text.to_owned())),
         "mcp__[a-z]{1,8}__[a-z_]{1,8}".prop_map(ContentBlock::UnknownTool),
         any::<String>().prop_map(ContentBlock::Thinking),
     ]
@@ -146,7 +144,7 @@ proptest! {
 
     #[test]
     fn test_describe_system_event_property_blank_sessions_start_nothing(
-        blank in proptest::sample::select(BLANK_TEXTS.to_vec()),
+        blank in any_blank_text(),
     ) {
         let blank_line = system_line(Some("init"), &json!(blank));
         let null_line = system_line(Some("init"), &Value::Null);

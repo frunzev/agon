@@ -1,11 +1,10 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/node/node_start_configuration.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/hostile_texts.dart';
@@ -26,11 +25,13 @@ final class _RunnerChoiceRow {
   const _RunnerChoiceRow({
     required this.typeName,
     required this.build,
+    required this.construct,
     required this.nodeJson,
   });
 
   final String typeName;
   final _RunnerChoiceBuilder build;
+  final RunnerChoice Function() construct;
   final Object? nodeJson;
 }
 
@@ -57,11 +58,13 @@ const List<_RunnerChoiceRow> _constantChoiceRows = <_RunnerChoiceRow>[
   _RunnerChoiceRow(
     typeName: 'detected_runner_settings',
     build: _buildDetected,
+    construct: DetectedRunnerSettings.new,
     nodeJson: null,
   ),
   _RunnerChoiceRow(
     typeName: 'no_runner',
     build: _buildNoRunner,
+    construct: NoRunner.new,
     nodeJson: _nodeRunnerOff,
   ),
 ];
@@ -149,7 +152,7 @@ void _testConstantChoice(_RunnerChoiceRow row, int seed) {
     final Random random = seededRandom(seed + 2);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      expect(row.build(random).toJson(), row.build(random).toJson());
+      expect(row.construct().toJson(), row.build(random).toJson());
     }
   });
 

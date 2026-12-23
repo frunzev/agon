@@ -14,44 +14,52 @@ typedef RoutedEdge<Route extends EdgeRoute> = ({
   Rect target,
 });
 
-Iterable<RoutedEdge<Route>> generateRoutedEdges<Route extends EdgeRoute>(
-  Random random,
-) sync* {
+typedef ConnectedEdge = ({
+  Workflow workflow,
+  DiagramEdge edge,
+  AgentConnection connection,
+});
+
+Iterable<ConnectedEdge> generateConnectedEdges(Random random) sync* {
   for (int i = 0; i < propertyIterations; i += 1) {
     final Workflow workflow = randomDiagramWorkflow(random);
 
-    for (final DiagramEdge edge in describeSavedEdges(workflow)) {
-      final EdgeRoute route = edge.route;
-      if (route is! Route) {
-        continue;
-      }
-
+    final List<DiagramEdge> edges = describeSavedEdges(workflow);
+    for (int index = 0; index < edges.length; index += 1) {
       yield (
-        edge: edge,
-        route: route,
-        source: findAgentRect(workflow, edge.connection.from),
-        target: findAgentRect(workflow, edge.connection.to),
+        workflow: workflow,
+        edge: edges[index],
+        connection: workflow.connections[index],
       );
     }
   }
 }
 
-List<DiagramEdge> describeRandomEdgesWithDrawnLoop(Random random) {
+Iterable<RoutedEdge<Route>> generateRoutedEdges<Route extends EdgeRoute>(
+  Random random,
+) sync* {
+  for (final ConnectedEdge connected in generateConnectedEdges(random)) {
+    final EdgeRoute route = connected.edge.route;
+    if (route is! Route) {
+      continue;
+    }
+
+    final Workflow workflow = connected.workflow;
+    final AgentConnection connection = connected.connection;
+    yield (
+      edge: connected.edge,
+      route: route,
+      source: findAgentRect(workflow, connection.from),
+      target: findAgentRect(workflow, connection.to),
+    );
+  }
+}
+
+List<DiagramEdge> describeRandomEdges(Random random) {
   final Workflow workflow = randomDiagramWorkflow(random);
   final List<WorkflowAgent> agents = workflow.agents;
-  final AgentConnection? drawnLoop = agents.length < 2
-      ? null
-      : AgentConnection(
-          from: agents.last.id,
-          to: agents.first.id,
-          condition: null,
-          roundLimit: null,
-        );
-
   return describeDiagramEdges(
     agents: agents,
     connections: workflow.connections,
-    selected: null,
-    drawnLoop: drawnLoop,
   );
 }

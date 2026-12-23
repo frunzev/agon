@@ -9,17 +9,13 @@ import 'package:agent_orchestration/data/repository/job_repository.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
-import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/screens/shared/deletion_prompts.dart';
-import 'package:agent_orchestration/screens/shared/item_actions.dart';
+import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
 import 'package:agent_orchestration/screens/shared/muted_note.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
-import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
@@ -33,17 +29,12 @@ const List<String> _columnLabels = <String>[
   'Last used',
   'Signature',
 ];
-const String _editDiagramLabel = 'Edit diagram';
 
 AppRoute findWorkflowRoute(WorkflowId workflowId, SignatureState state) {
   switch (state) {
     case SignatureState.signed:
-      return WorkflowDetailRoute(workflowId);
     case SignatureState.notSignedYet:
-      return WorkflowBuilderRoute(
-        workflowId,
-        opening: BuilderOpening.forEditing,
-      );
+      return WorkflowDetailRoute(workflowId);
     case SignatureState.changedNotSigned:
       return WorkflowChangeRoute(workflowId);
   }
@@ -90,9 +81,9 @@ class WorkflowsScreen extends StatelessWidget {
           EmptyState(
             title: 'No workflows yet',
             message:
-                'Describe what a chain of agents should do and an agent '
-                'drafts the workflow for you.',
-            action: _buildNewWorkflowButton(),
+                'Tell Agon what a chain of agents should do, and it designs '
+                'the workflow for you.',
+            action: AskAgonButton(navigation: navigation),
           ),
         ],
       );
@@ -101,20 +92,19 @@ class WorkflowsScreen extends StatelessWidget {
     final List<Workspace> workspaces = workspaceRepository.listWorkspaces();
     return AppPage(
       children: <Widget>[
-        PageHeader(
+        const PageHeader(
           title: 'Workflows',
-          summary: const <TextSegment>[
+          summary: <TextSegment>[
             TextSegment(
               'Available in all your workspaces unless you limit it.',
             ),
           ],
-          actions: <Widget>[_buildNewWorkflowButton()],
         ),
         ResponsiveList(
           columns: buildStandardColumns(_columnLabels),
           rows: <ListRowData>[
             for (final Workflow workflow in workflows)
-              _buildRow(context, workflow, workspaces),
+              _buildRow(workflow, workspaces),
           ],
         ),
         const MutedNote(
@@ -124,19 +114,7 @@ class WorkflowsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildNewWorkflowButton() {
-    return AppButton.primary(
-      label: 'New workflow',
-      icon: AppIconKind.plus,
-      onPressed: () => navigation.openRoute(const NewWorkflowRoute()),
-    );
-  }
-
-  ListRowData _buildRow(
-    BuildContext context,
-    Workflow workflow,
-    List<Workspace> workspaces,
-  ) {
+  ListRowData _buildRow(Workflow workflow, List<Workspace> workspaces) {
     final SignatureState state = findSignatureState(
       workflow,
       workflowRepository.findPendingChange(workflow.id),
@@ -164,37 +142,6 @@ class WorkflowsScreen extends StatelessWidget {
       ],
       end: buildSignatureLabel(state),
       onTap: () => navigation.openRoute(workflowPage),
-      menuActions: _listWorkflowActions(context, workflow, workflowPage),
     );
-  }
-
-  List<ItemAction> _listWorkflowActions(
-    BuildContext context,
-    Workflow workflow,
-    AppRoute workflowPage,
-  ) {
-    final WorkflowBuilderRoute diagramPage = WorkflowBuilderRoute(
-      workflow.id,
-      opening: BuilderOpening.forEditing,
-    );
-
-    return <ItemAction>[
-      if (workflowPage != diagramPage)
-        buildRouteAction(
-          label: openItemLabel,
-          navigation: navigation,
-          route: workflowPage,
-        ),
-      buildRouteAction(
-        label: _editDiagramLabel,
-        navigation: navigation,
-        route: diagramPage,
-      ),
-      buildDeletionAction(
-        context: context,
-        prompt: describeWorkflowDeletion(workflow),
-        deleteRecord: () => workflowRepository.deleteWorkflow(workflow.id),
-      ),
-    ];
   }
 }

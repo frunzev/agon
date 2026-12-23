@@ -59,10 +59,6 @@ enum AppIconKind {
   ]),
   chevronRight(<IconShape>[IconPathShape('m9 5 7 7-7 7')]),
   play(<IconShape>[IconPathShape('M8 5.5v13l10.5-6.5z')]),
-  draft(<IconShape>[
-    IconPathShape('m4 20 10-10'),
-    IconPathShape('M15 3v3M19.5 4.5 17.5 6.5M21 9h-3M12.5 7.5l4 4'),
-  ]),
   close(<IconShape>[IconPathShape('M7 7l10 10M17 7 7 17')]),
   plus(<IconShape>[IconPathShape('M12 5v14M5 12h14')]),
   send(<IconShape>[IconPathShape('M12 19V5M6 11l6-6 6 6')]),

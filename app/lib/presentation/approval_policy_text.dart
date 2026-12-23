@@ -9,22 +9,6 @@ const List<ApprovalPolicy> approvalPolicyChoiceOrder = <ApprovalPolicy>[
   ApprovalPolicy.askBeforeRiskyActions,
 ];
 
-enum ApprovalPolicyFallback {
-  project(
-    title: 'Same as the project',
-    detail: "Uses the project's setting, or the workspace's.",
-  ),
-  workspace(
-    title: 'Same as the workspace',
-    detail: 'Uses the workspace setting in Settings.',
-  );
-
-  ApprovalPolicyFallback({required this.title, required this.detail});
-
-  final String title;
-  final String detail;
-}
-
 String describeApprovalPolicyTitle(ApprovalPolicy policy) {
   return switch (policy) {
     ApprovalPolicy.neverAsk => 'Auto',

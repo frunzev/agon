@@ -1,13 +1,12 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/approval_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/approval_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/run_chat_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
+import 'package:flutter_test/flutter_test.dart';
 
-import 'support/push_approval_stacks.dart';
+import 'support/runner_stacks.dart';
 import 'support/real_stack.dart';
 import 'support/runner_device.dart';
 import 'support/stack_approvals.dart';
@@ -104,11 +103,8 @@ void main() {
       await startPublishingTask(tester, stack: stack, title: _deniedTitle);
       final node.PushCommits push = await readWaitingPush(tester, stack);
       final String pushRowTitle = describePushRowTitle(push);
-      final String pushDialogTitle = describePushDialogTitle(push);
 
-      await waitUntilShown(tester, find.text(pushDialogTitle));
-      await tapWhenShown(tester, find.text('Deny'));
-      await waitUntilGone(tester, find.text(pushDialogTitle));
+      await denyShownPush(tester, push);
       await waitUntilRunStatus(
         tester,
         stack: stack,

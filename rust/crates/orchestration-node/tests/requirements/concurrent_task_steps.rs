@@ -9,7 +9,7 @@ use orchestration_requirements::step_pattern::StepCaptures;
 use crate::fleet_work::{
     CLAIM_LIMIT, find_step, is_step_running_on, show_run,
 };
-use crate::runners_steps::captured;
+use crate::runners_steps::{captured, captured_runner_and_title};
 use crate::runners_world::RunnersWorld;
 
 const RUNNING_CHECK_PAUSE: Duration = Duration::from_millis(200);
@@ -94,12 +94,8 @@ fn arrange_runner_runs_task(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let runner_name = captured(captures, 0)?;
-    let title = captured(captures, 1)?;
-    world.pair_runner(&runner_name)?;
-    world.start_task(&title)?;
-    let step = world.first_unfinished_step(&title)?;
-    world.make_runner_take(&runner_name, &title, &step.name)
+    let (runner_name, title) = captured_runner_and_title(captures)?;
+    world.start_task_on(&runner_name, &title).map(|_step| ())
 }
 
 fn is_task_running_on(
@@ -122,8 +118,7 @@ fn wait_until_runner_runs_task(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let runner_name = captured(captures, 0)?;
-    let title = captured(captures, 1)?;
+    let (runner_name, title) = captured_runner_and_title(captures)?;
     let deadline = Instant::now() + CLAIM_LIMIT;
     while !is_task_running_on(world, &runner_name, &title)? {
         if Instant::now() >= deadline {
@@ -139,8 +134,7 @@ fn check_runner_still_runs_task(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let runner_name = captured(captures, 0)?;
-    let title = captured(captures, 1)?;
+    let (runner_name, title) = captured_runner_and_title(captures)?;
     if !is_task_running_on(world, &runner_name, &title)? {
         return Err(format!("{runner_name} no longer runs {title}"));
     }

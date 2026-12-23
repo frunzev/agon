@@ -3,9 +3,6 @@ use std::time::Duration;
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_node::node_error::NodeError;
 use orchestration_node::server_address::ServerAddress;
-use orchestration_p2p::peer_configuration::{PeerConfiguration, RelayChoice};
-use orchestration_p2p::service_endpoint::ServiceEndpoint;
-use orchestration_security::peer_addresses::generate_peer_secret;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 use tokio::task::JoinSet;
@@ -18,8 +15,9 @@ use crate::hosting_properties::hosting_desk::{
 use crate::hosting_properties::shared_peer_link::{
     check_health_on_shared_link, read_shared_peer_route,
 };
+use crate::support::direct_endpoint::bind_direct_caller;
 use crate::support::runner_access::test_runtime;
-use crate::support::test_device::{describe, fail};
+use crate::support::test_device::fail;
 
 const WRONG_PROTOCOL: &[u8] = b"agents-orchestration/not-the-app-server/0";
 const HANDSHAKE_LIMIT: Duration = Duration::from_secs(20);
@@ -28,14 +26,7 @@ const LATE_HANDSHAKE: &str = "the refused handshake did not end in time";
 fn refuse_a_handshake(peer_address: &PeerAddress) -> Result<bool, String> {
     let runtime = test_runtime()?;
     runtime.block_on(async {
-        let secret_key = generate_peer_secret().map_err(describe)?;
-        let configuration = PeerConfiguration {
-            secret_key: *secret_key,
-            relay: RelayChoice::Disabled,
-        };
-        let endpoint = ServiceEndpoint::bind(configuration, Vec::new())
-            .await
-            .map_err(describe)?;
+        let endpoint = bind_direct_caller().await?;
         let connecting = endpoint.connect(peer_address, WRONG_PROTOCOL);
         let attempt = timeout(HANDSHAKE_LIMIT, connecting).await;
         endpoint.close().await;

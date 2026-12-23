@@ -5,7 +5,9 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 
 use crate::fixtures::create_account;
-use crate::library_fixtures::{list_rules, rule_path, sample_rule, save_rule};
+use crate::library_fixtures::{
+    list_rules, rule_path, sample_rule, save_rule, save_then_update_rule,
+};
 use crate::rule_title_properties::rule_title_strategies::{
     RULE_WORD, blank_or_worded_title, blank_title, worded_title,
 };
@@ -27,17 +29,11 @@ proptest! {
             title,
             ..kept_rule.clone()
         };
-        let (status, message, stored) = block_on(async {
-            let account = create_account(&test).await;
-            save_rule(&test, &account, &kept_rule).await;
-            let request = SaveRuleRequest { rule: blank_rule };
-            let path = rule_path(kept_rule.id);
-            let response = test.put(&account.owner, &path, &request).await;
-            let message = response.error_message();
-            (response.status, message, list_rules(&test, &account).await)
-        });
+        let (response, stored) =
+            block_on(save_then_update_rule(&test, &kept_rule, blank_rule));
 
-        prop_assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+        prop_assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
+        let message = response.error_message();
         prop_assert!(message.contains(RULE_WORD), "{}", message);
         prop_assert_eq!(stored, vec![kept_rule]);
     }
@@ -52,16 +48,13 @@ proptest! {
             title: title.clone(),
             ..original_rule.clone()
         };
-        let (status, stored) = block_on(async {
-            let account = create_account(&test).await;
-            save_rule(&test, &account, &original_rule).await;
-            let request = SaveRuleRequest { rule: worded_rule };
-            let path = rule_path(original_rule.id);
-            let response = test.put(&account.owner, &path, &request).await;
-            (response.status, list_rules(&test, &account).await)
-        });
+        let (response, stored) = block_on(save_then_update_rule(
+            &test,
+            &original_rule,
+            worded_rule,
+        ));
 
-        prop_assert_eq!(status, StatusCode::OK);
+        prop_assert_eq!(response.status, StatusCode::OK);
         prop_assert_eq!(stored.len(), 1);
         prop_assert_eq!(&stored[0].title, &title);
     }

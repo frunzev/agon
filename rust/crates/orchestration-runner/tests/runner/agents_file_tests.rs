@@ -99,6 +99,27 @@ proptest! {
     }
 
     #[test]
+    fn test_write_agents_file_property_names_the_file_it_cannot_reach(
+        content in "[a-z ]{0,20}",
+        rules in any_rules(),
+    ) {
+        let folder = tempfile::tempdir().map_err(to_case_error)?;
+        let not_a_worktree = folder.path().join("app");
+        fs::write(&not_a_worktree, &content)?;
+
+        let written = write_agents_file(&not_a_worktree, &rules);
+
+        let expected_path = not_a_worktree.join(AGENTS_FILE_NAME);
+        let names_the_file = matches!(
+            &written,
+            Err(AgentsFileError::Access { path, .. })
+                if *path == expected_path
+        );
+        prop_assert!(names_the_file, "{written:?}");
+        prop_assert_eq!(fs::read_to_string(&not_a_worktree)?, content);
+    }
+
+    #[test]
     fn test_write_agents_file_property_writes_the_merged_file_once(
         project in option::of(any_project_markdown()),
         rules in any_rules(),

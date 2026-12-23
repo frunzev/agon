@@ -1,14 +1,15 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes/current_workspace_tasks.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
+import '../node_backed/support/simulated_catalog_node.dart';
+import '../node_backed/support/unloaded_workspace_repositories.dart';
 import 'support/workspace_work_picks.dart';
 import 'support/workspace_work_rig.dart';
 
@@ -45,6 +46,28 @@ void main() {
         for (final Task task in stored)
           if (current.contains(task.projectId)) task,
       ]);
+      await closeWorkspaceWorkRig(rig);
+    }
+  });
+
+  test('test_keep_tasks_in_current_workspace_property_keeps_nothing_without_'
+      'a_workspace', () async {
+    final Random random = seededRandom(78307);
+    for (int i = 0; i < _iterations; i += 1) {
+      final WorkspaceWorkRig rig = await _buildSwitchedRig(random);
+      final TaskPlaces places = (
+        workspaceRepository: buildUnloadedWorkspaceRepository(
+          SimulatedCatalogNode(hasAccount: false).channel,
+        ),
+        projectRepository: rig.fakeProjects,
+      );
+
+      final List<Task> kept = keepTasksInCurrentWorkspace(
+        rig.fakeTasks.listTasksAndJobs(),
+        places,
+      );
+
+      expect(kept, isEmpty);
       await closeWorkspaceWorkRig(rig);
     }
   });

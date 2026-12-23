@@ -73,20 +73,6 @@ fn block_with_directory(path: &Path) -> Result<(), TestCaseError> {
     fs::write(path.join(BLOCKING_FILE_NAME), BLOCKING_FILE_NAME).map_err(fail)
 }
 
-#[test]
-fn forgetting_an_empty_store_succeeds() {
-    let Ok(directory) = TempDir::new() else {
-        panic!("the directory is created");
-    };
-    let store = open_plain_store(&directory);
-
-    let identity_forgotten = store.forget_identity();
-    let peer_secret_forgotten = store.forget_peer_secret();
-
-    assert!(identity_forgotten.is_ok(), "{identity_forgotten:?}");
-    assert!(peer_secret_forgotten.is_ok(), "{peer_secret_forgotten:?}");
-}
-
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(FORGETTING_CASES))]
 

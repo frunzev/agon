@@ -1,5 +1,3 @@
-use std::thread;
-
 use orchestration_core::server_group::ServerStanding;
 use orchestration_node::server_address::ServerAddress;
 use proptest::prelude::*;
@@ -9,8 +7,10 @@ use crate::hosting_properties::backup_group::{
 };
 use crate::hosting_properties::hosting_desk::{heavy_cases, read_group_at};
 use crate::restart_reachability_properties::restart_support::{
-    WATCH_PERIOD, WATCHED_TAKEOVER_SECONDS, check_health_at,
-    restart_keeping_the_port_free, restart_the_active,
+    check_health_at, restart_keeping_the_port_free, restart_the_active,
+};
+use crate::restart_reachability_properties::restarted_backup_checks::{
+    check_backup_catches_up_after, check_restarted_active_keeps_its_writes,
 };
 use crate::support::test_device::fail;
 
@@ -21,49 +21,20 @@ proptest! {
     fn test_keep_group_property_a_steady_backup_catches_up_after_a_restart(
         write_count in 1_usize..3,
     ) {
-        let group =
-            start_backup_group(STEADY_TAKEOVER_SECONDS).map_err(fail)?;
-
-        let restarted =
-            restart_the_active(group, restart_keeping_the_port_free)
-                .map_err(fail)?;
-
-        for _ in 0..write_count {
-            let name = restarted.write_a_project().map_err(fail)?;
-            let copied =
-                restarted.wait_until_the_backup_caught_up().map_err(fail)?;
-            let copied_projects = copied["projects"].to_string();
-            prop_assert!(copied_projects.contains(&name), "{copied_projects}");
-        }
+        check_backup_catches_up_after(
+            restart_keeping_the_port_free,
+            write_count,
+        )?;
     }
 
     #[test]
     fn test_keep_group_property_a_ready_backup_keeps_restarted_writes(
         write_count in 1_usize..3,
     ) {
-        let group =
-            start_backup_group(WATCHED_TAKEOVER_SECONDS).map_err(fail)?;
-        let restarted =
-            restart_the_active(group, restart_keeping_the_port_free)
-                .map_err(fail)?;
-        let mut accepted_names = Vec::new();
-        for _ in 0..write_count {
-            accepted_names.push(restarted.write_a_project().map_err(fail)?);
-        }
-
-        thread::sleep(WATCH_PERIOD);
-        let standing = restarted.read_active_standing().map_err(fail)?;
-        let active_projects =
-            restarted.read_active_projects().map_err(fail)?;
-        let copied =
-            restarted.wait_until_the_backup_caught_up().map_err(fail)?;
-
-        prop_assert_eq!(standing, ServerStanding::Active);
-        let copied_projects = copied["projects"].to_string();
-        for name in &accepted_names {
-            prop_assert!(active_projects.contains(name), "{active_projects}");
-            prop_assert!(copied_projects.contains(name), "{copied_projects}");
-        }
+        check_restarted_active_keeps_its_writes(
+            restart_keeping_the_port_free,
+            write_count,
+        )?;
     }
 
     #[test]

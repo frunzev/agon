@@ -1,9 +1,8 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/widgets/lists/item_action.dart';
 
 import '../../support/menu_target_harness.dart';
 

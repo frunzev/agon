@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/pairing_values.dart' as node;
 import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
 import 'package:agent_orchestration/data/repository/device_without_account.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/random_account_json.dart';
 import '../../bridge/support/random_catalog_json.dart';
@@ -22,10 +21,8 @@ void main() {
       'returns_the_screen_of_a_current_code', () async {
     final Random random = seededRandom(85201);
     for (int i = 0; i < _iterations; i += 1) {
-      final PairingReadsNode pairingNode = PairingReadsNode(
-        joinStatuses: <Map<String, Object?>>[],
-        devices: <Map<String, Object?>>[],
-      );
+      final PairingReadsNode pairingNode =
+          PairingReadsNode.withoutJoinsOrDevices();
       final Map<String, Object?> screenJson = randomPairingRequestScreenJson(
         random,
       );
@@ -50,10 +47,8 @@ void main() {
       'stale_code_yields_nothing', () async {
     final Random random = seededRandom(85202);
     for (int i = 0; i < _iterations; i += 1) {
-      final PairingReadsNode pairingNode = PairingReadsNode(
-        joinStatuses: <Map<String, Object?>>[],
-        devices: <Map<String, Object?>>[],
-      );
+      final PairingReadsNode pairingNode =
+          PairingReadsNode.withoutJoinsOrDevices();
       pairingNode.pairingRequestScreen = randomPairingRequestScreenJson(
         random,
       );
@@ -76,10 +71,8 @@ void main() {
       'current_code_failure_is_translated', () async {
     final Random random = seededRandom(85203);
     for (int i = 0; i < _iterations; i += 1) {
-      final PairingReadsNode pairingNode = PairingReadsNode(
-        joinStatuses: <Map<String, Object?>>[],
-        devices: <Map<String, Object?>>[],
-      );
+      final PairingReadsNode pairingNode =
+          PairingReadsNode.withoutJoinsOrDevices();
       final int status = 400 + random.nextInt(200);
       final String reason = 'reason ${randomWordPhrase(random)}x';
       final List<({String message, String? kind, TypeMatcher<Object> type})>
@@ -123,10 +116,8 @@ void main() {
       'node_nothing', () async {
     final Random random = seededRandom(85204);
     for (int i = 0; i < _iterations; i += 1) {
-      final PairingReadsNode pairingNode = PairingReadsNode(
-        joinStatuses: <Map<String, Object?>>[],
-        devices: <Map<String, Object?>>[],
-      );
+      final PairingReadsNode pairingNode =
+          PairingReadsNode.withoutJoinsOrDevices();
 
       final String? name = await findApproverName(
         channel: buildSimulatedChannel(pairingNode.answer),

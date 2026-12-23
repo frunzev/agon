@@ -1,7 +1,6 @@
 import 'package:agent_orchestration/bridge/codecs/requirement_review_values.dart'
     as node;
-import 'package:agent_orchestration/bridge/commands/requirement_review_commands.dart'
-    as node;
+import 'package:agent_orchestration/bridge/commands/requirement_review_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/requirement_review.dart';
@@ -18,7 +17,7 @@ final class NodeBackedRequirementReviewRepository
   Future<List<RequirementReview>> listReviews(ProjectId projectId) async {
     final List<node.RequirementReviewValue> values = await executeNodeCommand(
       channel,
-      node.ListRequirementReviewsCommand(projectId: projectId),
+      ListRequirementReviewsCommand(projectId: projectId),
     );
     return mapRequirementReviewsFromNode(values);
   }
@@ -30,7 +29,7 @@ final class NodeBackedRequirementReviewRepository
   }) async {
     final List<node.RequirementReviewValue> values = await executeNodeCommand(
       channel,
-      node.SetRequirementReviewCommand(
+      SetRequirementReviewCommand(
         projectId: projectId,
         choice: mapRequirementReviewChoiceToNode(choice),
       ),
@@ -44,7 +43,6 @@ List<RequirementReview> mapRequirementReviewsFromNode(
 ) {
   final List<RequirementReview> reviews = <RequirementReview>[];
   for (final node.RequirementReviewValue value in values) {
-    final node.RequirementApprovalValue? approval = value.approval;
     reviews.add(
       RequirementReview(
         key: RequirementKey(
@@ -53,12 +51,7 @@ List<RequirementReview> mapRequirementReviewsFromNode(
           scenario: value.scenario,
         ),
         importance: _mapImportanceFromNode(value.importance),
-        approval: approval == null
-            ? null
-            : RequirementApproval(
-                approvedBy: DeviceId(approval.approvedBy),
-                approvedAt: approval.approvedAt,
-              ),
+        isApproved: value.approval != null,
       ),
     );
   }

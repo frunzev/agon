@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/workflow_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
@@ -10,25 +8,10 @@ import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/screens/workflows/workflow_text.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/random_inputs.dart';
 import 'support/workflow_view_values.dart';
-
-List<node.DiffLine> _insertAddedLines(
-  Random random,
-  List<node.DiffLine> lines,
-) {
-  final List<node.DiffLine> padded = List<node.DiffLine>.of(lines);
-  final int insertedCount = 1 + random.nextInt(4);
-  for (int i = 0; i < insertedCount; i += 1) {
-    final node.DiffLine added = node.DiffLine(
-      change: node.DiffLineChange.added,
-      text: randomDocumentLine(random),
-    );
-    padded.insert(random.nextInt(padded.length + 1), added);
-  }
-  return padded;
-}
 
 node.WorkflowView _randomViewIn(Random random, node.SignatureState state) {
   return node.WorkflowView.fromJson(buildNodeRuleViewJson(random, state));
@@ -79,7 +62,11 @@ void main() {
       );
       final node.WorkflowView padded = replaceViewChanges(
         view,
-        _insertAddedLines(random, view.changes),
+        insertDiffLines(
+          random,
+          view.changes,
+          change: node.DiffLineChange.added,
+        ),
       );
 
       expect(readSignedDocument(padded), readSignedDocument(view));

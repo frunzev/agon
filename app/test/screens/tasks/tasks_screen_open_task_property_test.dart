@@ -1,11 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
+import 'package:agent_orchestration/screens/tasks/task_detail_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'opened_random_tasks_pages.dart';
@@ -30,7 +30,7 @@ void main() {
 
       final Run? latest = findLatestRun(opened.scene, task);
       if (latest == null) {
-        expect(navigation.currentRoute, EditTaskRoute(task.id));
+        expect(navigation.currentRoute, TaskDetailRoute(task.id));
       }
     }
   });
@@ -54,7 +54,7 @@ void main() {
         shown.row.onTap!();
         final AppRoute expected =
             latest == null || task.status == TaskStatus.toDo
-            ? EditTaskRoute(task.id)
+            ? TaskDetailRoute(task.id)
             : TaskRunRoute(latest.id);
         expect(navigation.currentRoute, expected);
         navigation.returnTo(before.last);
@@ -63,7 +63,7 @@ void main() {
   });
 
   testWidgets('test_tasks_screen_find_task_page_property_'
-      'to_do_tasks_open_the_form', (WidgetTester tester) async {
+      'to_do_tasks_open_their_page', (WidgetTester tester) async {
     final Random random = seededRandom(116309);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -80,8 +80,8 @@ void main() {
 
       await tapTaskTitle(tester, task.title);
 
-      expect(navigation.currentRoute, EditTaskRoute(task.id));
-      expect(find.text('Edit task'), findsOneWidget);
+      expect(navigation.currentRoute, TaskDetailRoute(task.id));
+      expect(find.byType(TaskDetailScreen), findsOneWidget);
     }
   });
 }

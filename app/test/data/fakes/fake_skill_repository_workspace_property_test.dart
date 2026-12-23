@@ -1,13 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/notification_counter.dart';
@@ -23,6 +22,12 @@ typedef _ScopedSkills = ({
   List<WorkspaceId> workspaceIds,
   List<Skill> seeded,
   FakeSkillRepository repository,
+});
+
+typedef _SwitchedSkills = ({
+  _ScopedSkills scoped,
+  WorkspaceId current,
+  List<Skill> hidden,
 });
 
 _ScopedSkills _buildScopedSkills(Random random) {
@@ -51,6 +56,16 @@ List<Skill> _unlistedSkills(_ScopedSkills scoped, WorkspaceId current) {
     for (final Skill skill in scoped.seeded)
       if (!isModelUsableInWorkspace(skill.scope.workspaces, current)) skill,
   ];
+}
+
+Future<_SwitchedSkills> _buildSwitchedSkills(Random random) async {
+  final _ScopedSkills scoped = _buildScopedSkills(random);
+  final WorkspaceId current = await _switchRandomly(random, scoped);
+  return (
+    scoped: scoped,
+    current: current,
+    hidden: _unlistedSkills(scoped, current),
+  );
 }
 
 SkillDraft _draftNamed(Random random, String name, WorkspaceId workspaceId) {
@@ -151,10 +166,10 @@ void main() {
     final Random random = seededRandom(91605);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _ScopedSkills scoped = _buildScopedSkills(random);
-      final WorkspaceId current = await _switchRandomly(random, scoped);
-      final List<Skill> hidden = _unlistedSkills(scoped, current);
-      final List<Skill> listed = scoped.repository.listSkills();
+      final _SwitchedSkills switched = await _buildSwitchedSkills(random);
+      final FakeSkillRepository repository = switched.scoped.repository;
+      final List<Skill> hidden = switched.hidden;
+      final List<Skill> listed = repository.listSkills();
       if (hidden.isEmpty && listed.isEmpty) {
         continue;
       }
@@ -164,8 +179,8 @@ void main() {
           : pickOne(random, listed).name;
       final bool isTakenHere = listed.any((Skill skill) => skill.name == name);
 
-      final Future<Skill> creating = scoped.repository.createSkill(
-        _draftNamed(random, name, current),
+      final Future<Skill> creating = repository.createSkill(
+        _draftNamed(random, name, switched.current),
       );
 
       if (isTakenHere) {
@@ -173,7 +188,7 @@ void main() {
         continue;
       }
       final Skill created = await creating;
-      expect(scoped.repository.findSkill(created.id).name, name);
+      expect(repository.findSkill(created.id).name, name);
     }
   });
 
@@ -212,13 +227,12 @@ void main() {
     final Random random = seededRandom(91607);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _ScopedSkills scoped = _buildScopedSkills(random);
-      final WorkspaceId current = await _switchRandomly(random, scoped);
-      final List<Skill> hidden = _unlistedSkills(scoped, current);
-      if (hidden.isEmpty) {
+      final _SwitchedSkills switched = await _buildSwitchedSkills(random);
+      if (switched.hidden.isEmpty) {
         continue;
       }
-      final Skill target = pickOne(random, hidden);
+      final _ScopedSkills scoped = switched.scoped;
+      final Skill target = pickOne(random, switched.hidden);
 
       await expectLater(
         scoped.repository.deleteSkill(target.id),

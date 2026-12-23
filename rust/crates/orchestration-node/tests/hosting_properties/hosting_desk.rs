@@ -14,7 +14,7 @@ use orchestration_node::server_address::ServerAddress;
 use orchestration_node::server_client::{PeerDialer, ServerClient};
 use orchestration_p2p::peer_configuration::RelayChoice;
 use orchestration_security::identity::DeviceIdentity;
-use proptest::test_runner::Config;
+use proptest::test_runner::{Config, TestCaseError};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tokio::time::timeout;
@@ -24,7 +24,9 @@ use crate::support::hosting_steps::{
     start_hosting_device,
 };
 use crate::support::runner_access::test_runtime;
-use crate::support::test_device::{RELAY_DISABLED, TestDevice, describe};
+use crate::support::test_device::{
+    RELAY_DISABLED, TestDevice, describe, fail,
+};
 use crate::support::waiting::wait_for;
 
 const TARGET_TEMPORARY_FOLDER: &str = env!("CARGO_TARGET_TMPDIR");
@@ -63,6 +65,21 @@ pub fn host_a_server() -> Result<HostingDevice, String> {
 pub fn shared_hosting() -> Result<&'static HostingDevice, String> {
     let hosting = SHARED_HOSTING.get_or_init(host_a_server);
     hosting.as_ref().map_err(Clone::clone)
+}
+
+pub fn check_after_each_restart(
+    hosting: HostingDevice,
+    restart_count: usize,
+    check: impl Fn(&TestDevice, u16) -> Result<(), TestCaseError>,
+) -> Result<(), TestCaseError> {
+    let HostingDevice {
+        mut device, port, ..
+    } = hosting;
+    for _ in 0..restart_count {
+        device = device.stop_and_start_again().map_err(fail)?;
+        check(&device, port)?;
+    }
+    Ok(())
 }
 
 pub fn heavy_cases(cases: u32) -> Config {
@@ -194,9 +211,18 @@ pub fn wait_until_server_standing(
     port: u16,
     standing: ServerStanding,
 ) -> Result<ServerGroupView, String> {
+    let identity = device.load_identity()?;
+    wait_for_standing_seen_by(&identity, port, standing)
+}
+
+pub fn wait_for_standing_seen_by(
+    identity: &DeviceIdentity,
+    port: u16,
+    standing: ServerStanding,
+) -> Result<ServerGroupView, String> {
     let description = format!("the hosted server to be {standing:?}");
     wait_for(STANDING_LIMIT, &description, || {
-        let view = read_own_group(device, port)?;
+        let view = read_group_with(identity, &loopback_address(port))?;
         let is_reached = view.standing == standing;
         Ok(is_reached.then_some(view))
     })

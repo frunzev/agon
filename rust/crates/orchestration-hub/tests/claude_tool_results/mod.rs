@@ -21,6 +21,16 @@ pub fn any_tool_result_content() -> impl Strategy<Value = ToolResultContent> {
     ]
 }
 
+pub fn any_is_error() -> impl Strategy<Value = Value> {
+    prop_oneof![
+        Just(json!(true)),
+        Just(json!(false)),
+        Just(Value::Null),
+        Just(json!("true")),
+        Just(json!(1)),
+    ]
+}
+
 pub fn render_tool_result_content(content: &ToolResultContent) -> Value {
     match content {
         ToolResultContent::Plain(text) => json!(text),

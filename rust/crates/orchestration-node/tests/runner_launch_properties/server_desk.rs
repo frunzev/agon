@@ -164,14 +164,3 @@ impl ServerDesk {
         found.ok_or_else(|| format!("skill {skill_text} is not listed"))
     }
 }
-
-pub fn read_chat_texts(run: &Value) -> Vec<String> {
-    let messages = run["chat"].as_array().cloned().unwrap_or_default();
-    let mut texts = Vec::new();
-    for message in messages {
-        if let Some(text) = message["text"].as_str() {
-            texts.push(text.to_owned());
-        }
-    }
-    texts
-}

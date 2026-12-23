@@ -1,13 +1,13 @@
 use axum::http::StatusCode;
-use orchestration_api::work::{CreateApprovalRequest, DecideApprovalRequest};
+use orchestration_api::work::CreateApprovalRequest;
 use orchestration_core::approval::{
     ApprovalAction, ApprovalDecision, ApprovalRequest,
 };
 use orchestration_core::run::{Run, StepStatus};
-use orchestration_security::decisions::sign_decision;
 use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
+pub use crate::approval_decisions::decide_approval;
 use crate::finished_run_properties::finished_run_support::{
     cancel_run, failure_events, post_run_events, step_events,
 };
@@ -104,19 +104,6 @@ pub async fn list_approvals(
     let response = test.get(device, "/approvals").await;
     assert_eq!(response.status, StatusCode::OK, "{response:?}");
     response.json()
-}
-
-pub async fn decide_approval(
-    test: &TestServer,
-    owner: &DeviceIdentity,
-    approval: &ApprovalRequest,
-    decision: ApprovalDecision,
-) -> StatusCode {
-    let signed = sign_decision(owner, approval, decision, test.now())
-        .expect("the decision signs");
-    let request = DecideApprovalRequest { decision: signed };
-    let path = format!("/approvals/{}/decision", approval.id.0);
-    test.post(owner, &path, &request).await.status
 }
 
 pub fn find_listed<'listed>(

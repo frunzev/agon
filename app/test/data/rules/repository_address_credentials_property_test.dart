@@ -1,10 +1,7 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/rules/local_folder_address.dart';
 import 'package:agent_orchestration/data/rules/repository_address.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/random_repository_addresses.dart';
@@ -26,58 +23,43 @@ String _randomCanonical(Random random) {
   return '$host/$owner/$name';
 }
 
+String _spellForSecureShell(String canonical) {
+  final List<String> parts = canonical.split('/');
+  final String path = parts.skip(1).join('/');
+  return 'git@${parts.first}:$path';
+}
+
 void main() {
-  test('test_holds_repository_credentials_property_user_before_host', () {
-    final Random random = seededRandom(1061301);
+  test(
+    'test_parse_repository_address_property_refuses_a_user_before_host',
+    () {
+      final Random random = seededRandom(1061301);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final String scheme = pickOne(random, _schemes);
-      final String user = pickOne(random, _userParts);
-      final bool isSecureShellSpelling = scheme.isEmpty && user == 'git';
-      if (isSecureShellSpelling) {
-        continue;
+      for (int i = 0; i < propertyIterations; i += 1) {
+        final String scheme = pickOne(random, _schemes);
+        final String user = pickOne(random, _userParts);
+        final bool isSecureShellSpelling = scheme.isEmpty && user == 'git';
+        if (isSecureShellSpelling) {
+          continue;
+        }
+        final String address = ' $scheme$user@${_randomCanonical(random)} ';
+
+        expect(parseRepositoryAddress(address), isNull, reason: address);
       }
-      final String address = ' $scheme$user@${_randomCanonical(random)} ';
+    },
+  );
 
-      expect(holdsRepositoryCredentials(address), isTrue, reason: address);
-      expect(parseRepositoryAddress(address), isNull, reason: address);
-    }
-  });
-
-  test('test_holds_repository_credentials_property_valid_addresses_hold_'
-      'none', () {
+  test('test_parse_repository_address_property_takes_secure_shell_'
+      'spellings', () {
     final Random random = seededRandom(1061302);
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final String canonical = _randomCanonical(random);
-      final List<String> parts = canonical.split('/');
-      final String path = parts.skip(1).join('/');
-      final String secureShell = 'git@${parts.first}:$path';
-      final String hosted = '${pickOne(random, _schemes)}$canonical';
 
-      expect(holdsRepositoryCredentials(hosted), isFalse, reason: hosted);
-      expect(holdsRepositoryCredentials(secureShell), isFalse);
-      expect(parseRepositoryAddress(secureShell), isNotNull);
-    }
-  });
-
-  test('test_holds_repository_credentials_property_only_the_host_counts', () {
-    final Random random = seededRandom(1061303);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final String host = randomRepositoryHost(random);
-      final String inPath = 'https://$host/ow@ner/app';
-      final String folder = renderLocalFolderAddress(
-        deviceId: DeviceId('device-${random.nextInt(99)}'),
-        path: '/work/a@b${random.nextInt(9)}',
+      expect(
+        parseRepositoryAddress(_spellForSecureShell(canonical)),
+        isNotNull,
       );
-      final String unsupported = 'http://user:token@$host/owner/app';
-
-      expect(holdsRepositoryCredentials(inPath), isFalse, reason: inPath);
-      expect(holdsRepositoryCredentials(folder), isFalse, reason: folder);
-      expect(holdsRepositoryCredentials(unsupported), isFalse);
-      final String withoutParts = randomText(random).replaceAll('/', '');
-      expect(holdsRepositoryCredentials(withoutParts), isFalse);
     }
   });
 
@@ -91,7 +73,6 @@ void main() {
       final String address = extra.isEmpty ? 'u@$short' : 'u@$canonical$extra';
 
       expect(parseRepositoryAddress(address), isNull, reason: address);
-      expect(holdsRepositoryCredentials(address), isFalse, reason: address);
     }
   });
 
@@ -109,7 +90,6 @@ void main() {
         parseRepositoryAddress(padded),
         parseRepositoryAddress(canonical),
       );
-      expect(holdsRepositoryCredentials('t@$padded'), isTrue, reason: padded);
     }
   });
 
@@ -118,11 +98,9 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final String canonical = _randomCanonical(random);
-      final List<String> parts = canonical.split('/');
-      final String path = parts.skip(1).join('/');
 
       final String? secureShell = parseRepositoryAddress(
-        'git@${parts.first}:$path',
+        _spellForSecureShell(canonical),
       );
 
       expect(secureShell, parseRepositoryAddress('https://$canonical'));

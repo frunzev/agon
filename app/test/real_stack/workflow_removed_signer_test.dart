@@ -1,17 +1,7 @@
-import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/bridge/codecs/approval_values.dart'
-    as node;
-import 'package:agent_orchestration/bridge/codecs/device_values.dart' as node;
-import 'package:agent_orchestration/bridge/codecs/workflow_values.dart'
-    as node;
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
-import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
-    as node;
-import 'package:agent_orchestration/bridge/commands/workflow_commands.dart'
-    as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'support/real_stack.dart';
 import 'support/stack_navigation.dart';
@@ -21,43 +11,12 @@ import 'support/workflow_node_steps.dart';
 import 'support/workflow_screen_steps.dart';
 
 const String _workflowName = 'signed-elsewhere';
-const String _stepName = 'plan';
-const String _stepTask = 'Read the code and write a short plan.';
-const WorkflowAgentId _stepId = WorkflowAgentId(
-  '00000000-0000-0000-0000-000000000031',
-);
 const String _discardLabel = 'Discard change';
 const String _signLabel = 'Sign change';
 const String _closeLabel = 'Close';
 const String _discardRefusalTitle = 'Discard change did not work';
 const String _signAgainWord = 'sign';
 const String _signedVersionWords = 'signed version';
-
-Future<node.WorkflowView> _createWorkflowOnNode(
-  WidgetTester tester,
-  RealStack stack,
-) {
-  final node.WorkflowAgent step = node.WorkflowAgent(
-    id: _stepId,
-    name: _stepName,
-    stepKind: node.StepKind.agent,
-    kind: node.AgentKind.claudeCode,
-    task: _stepTask,
-    runsOn: const node.AnyFreeRunner(),
-    skills: const <SkillId>[],
-    usesAutomaticSkills: false,
-    approvalPolicy: node.ApprovalPolicy.neverAsk,
-    position: node.CanvasPosition(horizontal: 0, vertical: 0),
-  );
-  final node.CreateWorkflowCommand command = node.CreateWorkflowCommand(
-    workspaceId: stack.homeWorkspaceId,
-    workflowName: _workflowName,
-    availability: const node.AllWorkspaces(),
-    agents: <node.WorkflowAgent>[step],
-    connections: const <node.AgentConnection>[],
-  );
-  return askNode(tester, () => stack.channel.execute(command));
-}
 
 Finder _findRefusalText(String text) {
   return find.descendant(
@@ -71,9 +30,10 @@ void main() {
     'test_workflow_change_property_a_removed_signers_version_is_signed_again',
     (WidgetTester tester) async {
       final RealStack stack = await RealStack.openWithAccount(tester);
-      final node.WorkflowView created = await _createWorkflowOnNode(
+      final node.WorkflowView created = await createWorkflowOnNode(
         tester,
-        stack,
+        stack: stack,
+        workflowName: _workflowName,
       );
       final WorkflowId workflowId = created.workflow.id;
       final PairedSigner signer = await startPairedSigner(

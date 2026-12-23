@@ -1,9 +1,12 @@
 use std::collections::BTreeSet;
 use std::net::TcpListener;
 
+use orchestration_requirements::step_pattern::StepCaptures;
+
 use crate::fleet::Fleet;
 use crate::fleet_on_demand::FleetOnDemand;
 use crate::fleet_work::PlannedStep;
+use crate::runners_steps::captured;
 use crate::watched_runs::WatchedRun;
 
 const WORK_STEP_NAME: &str = "work";
@@ -39,6 +42,15 @@ pub struct SecureWorld {
     pub shown_log: Option<Vec<String>>,
     pub token_run: Option<WatchedRun>,
     next_agent_number: u32,
+}
+
+pub fn pair_named_runner(
+    world: &mut SecureWorld,
+    captures: &StepCaptures,
+) -> Result<String, String> {
+    let runner_name = captured(captures, 0)?;
+    world.fleet()?.pair_runner(&runner_name)?;
+    Ok(runner_name)
 }
 
 impl SecureWorld {

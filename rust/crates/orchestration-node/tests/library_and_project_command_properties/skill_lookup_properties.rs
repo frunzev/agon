@@ -8,6 +8,7 @@ use crate::library_and_project_command_properties::library_desk::{
     list_library, run_command, skill_fields_strategy, update_skill,
 };
 use crate::support::folder_checks::prepared_or_panic;
+use crate::support::prepared_workspace_checks::check_on_prepared_workspace;
 use crate::support::test_device::fail;
 
 const MOST_SKILLS: usize = 4;
@@ -20,47 +21,44 @@ fn skill_id_strategy() -> impl Strategy<Value = String> {
 
 #[test]
 fn test_find_stored_skill_property_an_unknown_skill_is_not_found() {
-    let prepared = prepared_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(LIBRARY_CASES));
-
-    let outcome =
-        runner.run(&(skill_fields_strategy(), skill_id_strategy()), |drawn| {
+    check_on_prepared_workspace(
+        LIBRARY_CASES,
+        &(skill_fields_strategy(), skill_id_strategy()),
+        |prepared, drawn| {
             let (fields, skill_id) = drawn;
-            create_skill(&prepared, &fields, &everywhere_scope())
+            create_skill(prepared, &fields, &everywhere_scope())
                 .map_err(fail)?;
-            let refused = update_skill(&prepared, &json!(skill_id), &fields);
+            let refused = update_skill(prepared, &json!(skill_id), &fields);
 
             let expected = format!("skill {skill_id} was not found");
             prop_assert_eq!(refused, Err(expected));
             Ok(())
-        });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
+        },
+    );
 }
 
 #[test]
 fn test_find_stored_skill_property_a_deleted_skill_is_not_found() {
-    let prepared = prepared_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(LIBRARY_CASES));
+    check_on_prepared_workspace(
+        LIBRARY_CASES,
+        &skill_fields_strategy(),
+        |prepared, fields| {
+            let created = create_skill(prepared, &fields, &everywhere_scope())
+                .map_err(fail)?;
+            let skill_id = created["id"].clone();
+            let deleted =
+                run_command(prepared, "delete_skill", "skill_id", &skill_id);
+            let refused = update_skill(prepared, &skill_id, &fields);
 
-    let outcome = runner.run(&skill_fields_strategy(), |fields| {
-        let created = create_skill(&prepared, &fields, &everywhere_scope())
-            .map_err(fail)?;
-        let skill_id = created["id"].clone();
-        let deleted =
-            run_command(&prepared, "delete_skill", "skill_id", &skill_id);
-        let refused = update_skill(&prepared, &skill_id, &fields);
-
-        let identifier = skill_id.as_str().unwrap_or(UNKNOWN_SKILL_ID);
-        prop_assert_eq!(deleted, Ok(Value::Null));
-        prop_assert_eq!(
-            refused,
-            Err(format!("skill {identifier} was not found"))
-        );
-        Ok(())
-    });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
+            let identifier = skill_id.as_str().unwrap_or(UNKNOWN_SKILL_ID);
+            prop_assert_eq!(deleted, Ok(Value::Null));
+            prop_assert_eq!(
+                refused,
+                Err(format!("skill {identifier} was not found"))
+            );
+            Ok(())
+        },
+    );
 }
 
 #[test]

@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/rules/local_folder_address.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/random_inputs.dart';
 import 'notification_counter.dart';
@@ -140,6 +139,17 @@ Future<void> changeRandomDeviceValidly(
     await repository.addDeviceToWorkspace(device.id, workspaceId);
   } else if (device.workspaces.contains(workspaceId)) {
     await repository.removeDeviceFromWorkspace(device.id, workspaceId);
+  }
+}
+
+Future<void> changeRandomDevicesValidly(
+  Random random,
+  FakeDeviceRepository repository, {
+  required int longestSequence,
+}) async {
+  final int stepCount = random.nextInt(longestSequence);
+  for (int step = 0; step < stepCount; step += 1) {
+    await changeRandomDeviceValidly(random, repository);
   }
 }
 

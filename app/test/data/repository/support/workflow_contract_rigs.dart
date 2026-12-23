@@ -1,8 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -10,6 +8,7 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/data/rules/naming.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../../bridge/support/scripted_node_transport.dart';
 import '../../../screens/support/planned_refusal.dart';
@@ -22,7 +21,6 @@ import '../../node_backed/support/simulated_workflow_views.dart';
 import 'described_contract_outcomes.dart';
 import 'named_step_outcomes.dart';
 
-const String draftedKeyPrefix = 'drafted-';
 const String _createdIdPrefix = 'created-flow-';
 const int _largestSeedCount = 4;
 const int _largestDraftPolls = 2;
@@ -126,9 +124,6 @@ FakeWorkflowRepository _buildTwin(NodeBackedWorkflowRepository source) {
     ],
     clock: FixedClock(DateTime.parse(simulatedMoment)),
     currentDeviceId: const DeviceId(simulatedSignerId),
-    draftTemplate: workflows.first,
-    drafterDeviceId: const DeviceId(simulatedDrafterId),
-    draftStepDelay: Duration.zero,
     workspaceRepository: buildSingleWorkspaceRepository(),
   );
 }
@@ -149,7 +144,6 @@ Future<WorkflowContractWorld> openWorkflowContractWorld(Random random) async {
       NodeBackedWorkflowRepository(
         channel: buildSimulatedChannel(node.answer),
         workspaceRepository: buildSingleWorkspaceRepository(),
-        draftPollInterval: Duration.zero,
       );
   await nodeRepository.load();
 
@@ -191,9 +185,6 @@ String describeContractWorkflow(
   final bool isSigned = workflow.signature != null;
   final bool hasPendingChange =
       implementation.repository.findPendingChange(workflow.id) != null;
-  if (key.startsWith(draftedKeyPrefix)) {
-    return jsonEncode(<Object?>[key, isSigned, hasPendingChange]);
-  }
   return jsonEncode(<Object?>[
     key,
     workflow.name,

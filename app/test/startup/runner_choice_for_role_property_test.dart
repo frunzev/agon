@@ -1,8 +1,7 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/startup/runner_choice_for_role.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 const Map<DeviceRole, Type> _runnerForEachRole = <DeviceRole, Type>{
   DeviceRole.client: NoRunner,

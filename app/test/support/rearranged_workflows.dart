@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/workflow.dart';
 
+import 'changed_workflows.dart';
 import 'random_workflows.dart';
 
 Workflow moveEveryWorkflowStep(Random random, Workflow workflow) {

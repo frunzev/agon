@@ -1,9 +1,8 @@
-import 'package:flutter/foundation.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
+import 'package:flutter/foundation.dart';
 
 final class WatchCountingTaskRepository extends ChangeNotifier
     implements TaskRepository {
@@ -44,6 +43,9 @@ final class WatchCountingTaskRepository extends ChangeNotifier
 
   @override
   Run findRun(RunId runId) => throw UnimplementedError();
+
+  @override
+  Future<Run> refreshRun(RunId runId) => throw UnimplementedError();
 
   @override
   Future<Task> createTask(TaskDraft draft) => throw UnimplementedError();

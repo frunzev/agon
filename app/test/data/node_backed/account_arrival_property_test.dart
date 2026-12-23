@@ -1,11 +1,10 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/account_arrival_rig.dart';
@@ -20,6 +19,25 @@ final class _ArrivalWatch {
   void record(node.AccountSummary account) {
     arrivals.add(account);
   }
+}
+
+typedef _HeldArrival = ({
+  SignalSource signals,
+  HeldNodeTransport transport,
+  AccountArrival arrival,
+});
+
+_HeldArrival _openHeldArrival() {
+  final SignalSource signals = SignalSource();
+  final HeldNodeTransport transport = HeldNodeTransport();
+  return (
+    signals: signals,
+    transport: transport,
+    arrival: AccountArrival(
+      channel: transport.channel,
+      accountSignals: signals,
+    ),
+  );
 }
 
 _ArrivalWatch _watchArrival(AccountArrival arrival) {
@@ -42,25 +60,20 @@ void main() {
   test('test_account_arrival_property_sends_nothing_until_waited', () async {
     final Random random = seededRandom(72501);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SignalSource signals = SignalSource();
-      final HeldNodeTransport transport = HeldNodeTransport();
-      final AccountArrival arrival = AccountArrival(
-        channel: transport.channel,
-        accountSignals: signals,
-      );
+      final _HeldArrival held = _openHeldArrival();
       final int earlySignals = random.nextInt(_largestSignalCount);
       for (int j = 0; j < earlySignals; j += 1) {
-        signals.signal();
+        held.signals.signal();
       }
       await settleAccountChecks();
-      expect(transport.heldReplies, isEmpty);
+      expect(held.transport.heldReplies, isEmpty);
 
-      _watchArrival(arrival);
-      signals.signal();
+      _watchArrival(held.arrival);
+      held.signals.signal();
       await settleAccountChecks();
 
-      expect(transport.heldReplies.length, 1);
-      signals.dispose();
+      expect(held.transport.heldReplies.length, 1);
+      held.signals.dispose();
     }
   });
 
@@ -137,32 +150,27 @@ void main() {
       'and_stops_after_arrival', () async {
     final Random random = seededRandom(72504);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SignalSource signals = SignalSource();
-      final HeldNodeTransport transport = HeldNodeTransport();
-      final AccountArrival arrival = AccountArrival(
-        channel: transport.channel,
-        accountSignals: signals,
-      );
+      final _HeldArrival held = _openHeldArrival();
       final int waitCount = 1 + random.nextInt(_largestWaitCount);
       final List<_ArrivalWatch> watches = <_ArrivalWatch>[
-        for (int j = 0; j < waitCount; j += 1) _watchArrival(arrival),
+        for (int j = 0; j < waitCount; j += 1) _watchArrival(held.arrival),
       ];
       final StatusReply reply = buildStatusReply(
         random,
         StatusReplyKind.withAccount,
       );
 
-      signals.signal();
+      held.signals.signal();
       await settleAccountChecks();
-      expect(transport.heldReplies.length, 1);
-      await _answerEveryCheck(transport, reply);
+      expect(held.transport.heldReplies.length, 1);
+      await _answerEveryCheck(held.transport, reply);
       final int lateSignals = random.nextInt(_largestSignalCount);
       for (int j = 0; j < lateSignals; j += 1) {
-        signals.signal();
+        held.signals.signal();
       }
       await settleAccountChecks();
 
-      expect(transport.heldReplies.length, 1);
+      expect(held.transport.heldReplies.length, 1);
       for (final _ArrivalWatch watch in watches) {
         expect(watch.arrivals.length, 1);
         expect(
@@ -170,7 +178,7 @@ void main() {
           describeAccountJson(reply.accountJson),
         );
       }
-      signals.dispose();
+      held.signals.dispose();
     }
   });
 
@@ -178,64 +186,61 @@ void main() {
       'waiting_goes_on', () async {
     final Random random = seededRandom(72505);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SignalSource signals = SignalSource();
-      final HeldNodeTransport transport = HeldNodeTransport();
-      final _ArrivalWatch watch = _watchArrival(
-        AccountArrival(channel: transport.channel, accountSignals: signals),
-      );
+      final _HeldArrival held = _openHeldArrival();
+      final _ArrivalWatch watch = _watchArrival(held.arrival);
       final List<Object> escaped = <Object>[];
       final int failedChecks = random.nextInt(_largestSignalCount);
 
       for (int j = 0; j < failedChecks; j += 1) {
-        signalCatchingEscapes(signals, escaped);
+        signalCatchingEscapes(held.signals, escaped);
         final StatusReplyKind kind = pickOne(random, <StatusReplyKind>[
           StatusReplyKind.withoutAccount,
           StatusReplyKind.nodeProblem,
         ]);
-        await _answerEveryCheck(transport, buildStatusReply(random, kind));
+        await _answerEveryCheck(
+          held.transport,
+          buildStatusReply(random, kind),
+        );
         expect(watch.arrivals, isEmpty);
       }
-      signalCatchingEscapes(signals, escaped);
+      signalCatchingEscapes(held.signals, escaped);
       final StatusReply accountReply = buildStatusReply(
         random,
         StatusReplyKind.withAccount,
       );
-      await _answerEveryCheck(transport, accountReply);
+      await _answerEveryCheck(held.transport, accountReply);
 
       expect(escaped, isEmpty);
       expect(
         describeAccount(watch.arrivals.single),
         describeAccountJson(accountReply.accountJson),
       );
-      signals.dispose();
+      held.signals.dispose();
     }
   });
 
   test('test_wait_for_account_property_stops_asking_once_arrived', () async {
     final Random random = seededRandom(72506);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SignalSource signals = SignalSource();
-      final HeldNodeTransport transport = HeldNodeTransport();
-      final _ArrivalWatch watch = _watchArrival(
-        AccountArrival(channel: transport.channel, accountSignals: signals),
-      );
-      signals.signal();
+      final _HeldArrival held = _openHeldArrival();
+      final _ArrivalWatch watch = _watchArrival(held.arrival);
+      held.signals.signal();
       await settleAccountChecks();
       await _answerEveryCheck(
-        transport,
+        held.transport,
         buildStatusReply(random, StatusReplyKind.withAccount),
       );
-      final int checksAtArrival = transport.heldReplies.length;
+      final int checksAtArrival = held.transport.heldReplies.length;
 
       final int lateSignals = 1 + random.nextInt(_largestSignalCount);
       for (int j = 0; j < lateSignals; j += 1) {
-        signals.signal();
+        held.signals.signal();
       }
       await settleAccountChecks();
 
-      expect(transport.heldReplies.length, checksAtArrival);
+      expect(held.transport.heldReplies.length, checksAtArrival);
       expect(watch.arrivals.length, 1);
-      signals.dispose();
+      held.signals.dispose();
     }
   });
 }

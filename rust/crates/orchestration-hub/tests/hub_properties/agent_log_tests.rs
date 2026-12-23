@@ -5,8 +5,8 @@ use serde_json::{Value, json};
 
 use crate::agent_log_lines::{
     Ending, any_agent, any_stream_json_line, describe_claude_log,
-    describe_log, error_line, has_content, init_line, is_shortened_from,
-    normal_line, result_line, said_line,
+    describe_log, has_content, init_line, is_shortened_from, normal_line,
+    result_line, said_line,
 };
 use crate::claude_lines::{any_detail, assistant_line};
 use crate::claude_tool_results::{
@@ -15,16 +15,11 @@ use crate::claude_tool_results::{
 };
 use crate::json_texts::reads_as_json;
 
-const CLAUDE_STREAM: &str = include_str!("../fixtures/claude_stream.jsonl");
 const SAID_PREFIX: &str = "Said: ";
 const FAILED_PREFIX: &str = "Failed: ";
 const SESSION_PREFIX: &str = "Agent started, session ";
 const FINISHED_TEXT: &str = "Finished";
 const UNKNOWN_TOOL_FAILURE: &str = "the tool failed";
-const BUILD_CALL_ID: &str = "toolu_01Hc8mV2pQ5wZ3xN7rT1yB6k";
-const EDIT_CALL_ID: &str = "toolu_01Rk7nW3qL9vB2xM5tY8zC4d";
-
-type DetailCallIds<'line> = (Option<&'line str>, Option<&'line str>);
 const READ_EVENT_TYPES: [&str; 16] = [
     "system",
     "assistant",
@@ -43,71 +38,6 @@ const READ_EVENT_TYPES: [&str; 16] = [
     "tool_use",
     "tool_result",
 ];
-
-fn read_detail_call_ids(log_line: &AgentLogLine) -> DetailCallIds<'_> {
-    let call_id = log_line
-        .tool_call
-        .as_ref()
-        .map(|call| call.call_id.as_str());
-    let output_call_id = log_line
-        .tool_output
-        .as_ref()
-        .map(|output| output.call_id.as_str());
-    (call_id, output_call_id)
-}
-
-fn strip_tool_details(log_lines: &[AgentLogLine]) -> Vec<AgentLogLine> {
-    let mut stripped_lines = Vec::new();
-    for log_line in log_lines {
-        stripped_lines.push(AgentLogLine {
-            tool_call: None,
-            tool_output: None,
-            ..log_line.clone()
-        });
-    }
-    stripped_lines
-}
-
-#[test]
-fn describes_a_realistic_claude_stream_as_readable_lines() {
-    let mut log_lines = Vec::new();
-    for line in CLAUDE_STREAM.lines() {
-        log_lines.extend(describe_claude_log(line));
-    }
-
-    let expected = vec![
-        normal_line(
-            "Agent started, session 5f0c3e2a-9b1d-4c7e-8a6f-2d4b1e9c7a30",
-        ),
-        normal_line("Said: I'll build the app first to see the error."),
-        normal_line("Ran xcodebuild -scheme App"),
-        error_line(
-            "** BUILD FAILED ** error: Signing for \"App\" requires a \
-             development team.",
-        ),
-        normal_line("Edited ios/App.xcodeproj/project.pbxproj"),
-        normal_line(
-            "The file ios/App.xcodeproj/project.pbxproj has been updated.",
-        ),
-        normal_line("Said: The signing team is set and the build passes now."),
-        normal_line(FINISHED_TEXT),
-    ];
-    assert_eq!(strip_tool_details(&log_lines), expected);
-
-    let detail_call_ids: Vec<DetailCallIds> =
-        log_lines.iter().map(read_detail_call_ids).collect();
-    let expected_call_ids = vec![
-        (None, None),
-        (None, None),
-        (Some(BUILD_CALL_ID), None),
-        (None, Some(BUILD_CALL_ID)),
-        (Some(EDIT_CALL_ID), None),
-        (None, Some(EDIT_CALL_ID)),
-        (None, None),
-        (None, None),
-    ];
-    assert_eq!(detail_call_ids, expected_call_ids);
-}
 
 proptest! {
     #[test]

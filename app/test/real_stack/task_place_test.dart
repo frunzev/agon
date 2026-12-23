@@ -1,15 +1,12 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
-import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/bridge/node/runner_settings.dart' as node;
 import 'package:agent_orchestration/presentation/agent_place_text.dart';
-import 'package:agent_orchestration/widgets/forms/select_field.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'support/real_stack.dart';
 import 'support/runner_device.dart';
-import 'support/stack_navigation.dart';
 import 'support/stack_waiting.dart';
 import 'support/task_steps.dart';
 
@@ -17,21 +14,6 @@ const String _dockerTitle = 'Build the docs in a container';
 const String _ranInDockerFileName = 'ran-in-docker';
 const Duration _waitingPeriod = Duration(seconds: 12);
 const List<String> _bothOffers = <String>['local_process', 'container'];
-
-Future<void> _startDockerTask(WidgetTester tester) async {
-  await openNewTaskForm(tester);
-  await fillTaskForm(tester, title: _dockerTitle, details: 'Use Docker.');
-  final Finder placeField = find.byType(SelectField<AgentPlace>);
-  tester
-      .widget<SelectField<AgentPlace>>(placeField)
-      .onChanged(AgentPlace.container);
-  await tester.pump();
-  await tapAndWait(
-    tester,
-    find.text('Start now'),
-    expected: findPageTitle(describeFirstRunTitle(_dockerTitle)),
-  );
-}
 
 Future<void> _offerDockerToo(WidgetTester tester, RunnerDevice runner) {
   return askNode(
@@ -56,10 +38,16 @@ void main() {
         agentAccess: node.AgentAccess.readOnly,
       );
       final String missingTitle = describeMissingPlaceTitle(
-        AgentPlace.container,
+        node.AgentPlace.container,
       );
 
-      await _startDockerTask(tester);
+      await startNewTaskInPlace(
+        tester,
+        stack: stack,
+        title: _dockerTitle,
+        details: 'Use Docker.',
+        agentPlace: node.AgentPlace.container,
+      );
       await waitUntilShown(tester, find.text(missingTitle));
       await tester.runAsync(() => Future<void>.delayed(_waitingPeriod));
       final node.Run waiting = await askNode(

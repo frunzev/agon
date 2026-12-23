@@ -3,10 +3,12 @@ use orchestration_hub::cached_clones::{
 };
 use proptest::prelude::*;
 
-const ESCAPE_MARKER: char = '_';
-const ESCAPE_LENGTH: usize = 3;
+use crate::process_and_cover_properties::clone_name_support::{
+    ESCAPE_LENGTH, ESCAPE_MARKER, LONGEST_FOLDER_NAME_BYTES,
+    has_whole_escapes_only,
+};
+
 const HEXADECIMAL_RADIX: u32 = 16;
-const LONGEST_FOLDER_NAME_BYTES: usize = 255;
 
 fn is_kept_byte(byte: u8) -> bool {
     byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-'
@@ -45,25 +47,6 @@ fn read_escaped_bytes(folder_name: &str) -> Option<Vec<u8>> {
         position += ESCAPE_LENGTH;
     }
     Some(bytes)
-}
-
-fn has_lowercase_escapes_only(folder_name: &str) -> bool {
-    let characters: Vec<char> = folder_name.chars().collect();
-    for (position, character) in characters.iter().enumerate() {
-        if *character != ESCAPE_MARKER {
-            continue;
-        }
-        let digits = characters.get(position + 1..position + ESCAPE_LENGTH);
-        let is_lowercase_hex = digits.is_some_and(|digits| {
-            digits
-                .iter()
-                .all(|digit| matches!(digit, '0'..='9' | 'a'..='f'))
-        });
-        if !is_lowercase_hex {
-            return false;
-        }
-    }
-    true
 }
 
 proptest! {
@@ -118,7 +101,7 @@ proptest! {
     ) {
         let name = encode_clone_folder_name(&address);
 
-        prop_assert!(has_lowercase_escapes_only(&name));
+        prop_assert!(has_whole_escapes_only(&name));
         if expected_name_length(&address) <= LONGEST_FOLDER_NAME_BYTES {
             let expected = Some(address.into_bytes());
             prop_assert_eq!(read_escaped_bytes(&name), expected);

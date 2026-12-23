@@ -1,7 +1,6 @@
+use orchestration_security::error::SecurityError;
 use orchestration_security::pairing::PairingCode;
 use subtle::ConstantTimeEq;
-
-use crate::error::ServerError;
 
 const PAIRING_CODES_PER_SETUP_CODE: usize = 2;
 const PAIRING_CODE_SYMBOL_COUNT: usize = 6;
@@ -17,12 +16,10 @@ pub struct SetupCode {
 }
 
 impl SetupCode {
-    pub fn generate() -> Result<Self, ServerError> {
+    pub fn generate() -> Result<Self, SecurityError> {
         let mut symbols = String::new();
         for _part in 0..PAIRING_CODES_PER_SETUP_CODE {
-            let part = PairingCode::generate().map_err(|_| {
-                ServerError::Internal("the setup code could not be generated")
-            })?;
+            let part = PairingCode::generate()?;
             symbols.push_str(&String::from(part));
         }
         Ok(Self { symbols })

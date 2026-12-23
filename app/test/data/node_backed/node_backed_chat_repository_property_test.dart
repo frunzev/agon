@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
 import 'package:agent_orchestration/data/models/conversation.dart';
@@ -9,6 +7,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/rules/run_conversation.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/random_run_json.dart';
 import '../../support/random_inputs.dart';
@@ -21,6 +20,10 @@ void _expectConversationOf(Conversation conversation, Run run) {
   expect(conversation.link, expected.link);
   expect(conversation.linkLostAt, expected.linkLostAt);
   expect(conversation.agentActivity, expected.agentActivity);
+}
+
+RunId _pickStoredRunId(Random random, ChatRig fixture) {
+  return pickOne(random, fixture.runSource.runs.keys.toList());
 }
 
 void main() {
@@ -49,10 +52,7 @@ void main() {
         await fixture.workspaces.switchWorkspace(
           pickOne(random, workspaces).id,
         );
-        final RunId runId = pickOne(
-          random,
-          fixture.runSource.runs.keys.toList(),
-        );
+        final RunId runId = _pickStoredRunId(random, fixture);
 
         await fixture.chat.sendMessage(runId, 'hello ${randomText(random)}');
 
@@ -90,10 +90,7 @@ void main() {
     final Random random = seededRandom(76604);
     for (int i = 0; i < propertyIterations; i += 1) {
       final ChatRig fixture = buildChatRig(random);
-      final RunId runId = pickOne(
-        random,
-        fixture.runSource.runs.keys.toList(),
-      );
+      final RunId runId = _pickStoredRunId(random, fixture);
       final Map<String, Object?> newestJson = <String, Object?>{
         ...randomRunJson(random),
         'id': runId.value,
@@ -111,10 +108,7 @@ void main() {
     final Random random = seededRandom(76605);
     for (int i = 0; i < propertyIterations; i += 1) {
       final ChatRig fixture = buildChatRig(random);
-      final RunId runId = pickOne(
-        random,
-        fixture.runSource.runs.keys.toList(),
-      );
+      final RunId runId = _pickStoredRunId(random, fixture);
 
       final Conversation first = fixture.chat.findConversation(runId);
       final Conversation second = fixture.chat.findConversation(runId);

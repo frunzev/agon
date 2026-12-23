@@ -1,6 +1,7 @@
 use chrono::DateTime;
 use orchestration_core::identifiers::DeviceId;
 use orchestration_core::run::{LoopRounds, Run, RunStep, StepStatus};
+use orchestration_core::workflow::Workflow;
 use proptest::collection::{btree_set, vec};
 use proptest::prelude::*;
 
@@ -56,6 +57,26 @@ fn renamed_steps(run: &Run, names: &[String]) -> Run {
     Run {
         steps,
         ..run.clone()
+    }
+}
+
+struct RenamedLoop {
+    workflow: Workflow,
+    run: Run,
+    source: String,
+    target: String,
+}
+
+fn rename_loop_steps(plan: LoopPlan, names: &[String]) -> RenamedLoop {
+    let workflow = build_loop_workflow(plan);
+    let run = renamed_steps(&fresh_run(&workflow), names);
+    let source = name_in_run(&run, plan.source).unwrap_or_default();
+    let target = name_in_run(&run, plan.target).unwrap_or_default();
+    RenamedLoop {
+        workflow,
+        run,
+        source,
+        target,
     }
 }
 
@@ -203,16 +224,13 @@ proptest! {
         plan in loop_plan(),
         names in step_names(),
     ) {
-        let workflow = build_loop_workflow(plan);
-        let renamed = renamed_steps(&fresh_run(&workflow), &names);
-        let source = name_in_run(&renamed, plan.source).unwrap_or_default();
-        let target = name_in_run(&renamed, plan.target).unwrap_or_default();
+        let renamed = rename_loop_steps(plan, &names);
 
-        let run = finish_round(&renamed, &workflow, plan, 0);
+        let run = finish_round(&renamed.run, &renamed.workflow, plan, 0);
 
         prop_assert_eq!(run.loop_rounds, vec![LoopRounds {
-            from: source,
-            to: target,
+            from: renamed.source,
+            to: renamed.target,
             rounds: 1,
         }]);
     }
@@ -222,20 +240,18 @@ proptest! {
         plan in loop_plan(),
         names in step_names(),
     ) {
-        let workflow = build_loop_workflow(plan);
-        let renamed = renamed_steps(&fresh_run(&workflow), &names);
-        let source = name_in_run(&renamed, plan.source).unwrap_or_default();
-        let target = name_in_run(&renamed, plan.target).unwrap_or_default();
+        let renamed = rename_loop_steps(plan, &names);
+        let RenamedLoop { source, target, .. } = &renamed;
         let at_limit = Run {
             loop_rounds: vec![LoopRounds {
                 from: source.clone(),
                 to: target.clone(),
                 rounds: plan.round_limit,
             }],
-            ..renamed
+            ..renamed.run.clone()
         };
 
-        let run = finish_round(&at_limit, &workflow, plan, 0);
+        let run = finish_round(&at_limit, &renamed.workflow, plan, 0);
 
         let limit_note = run.notes.first().map(|note| note.text.clone());
         let expected_start = format!("{source} → {target} ");

@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use orchestration_core::protected_files::ProtectedFiles;
 use proptest::collection::vec;
 use proptest::prelude::*;
@@ -7,7 +9,8 @@ pub const ENV_VARIANTS_PATTERN: &str = ".env.*";
 const SAMPLE_HOME_FOLDER_NAME: &str = "home";
 
 pub fn sample_home() -> String {
-    let home_folder = std::env::temp_dir().join(SAMPLE_HOME_FOLDER_NAME);
+    let home_folder =
+        Path::new(env!("CARGO_TARGET_TMPDIR")).join(SAMPLE_HOME_FOLDER_NAME);
     home_folder.display().to_string()
 }
 

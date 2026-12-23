@@ -1,11 +1,11 @@
-use orchestration_api::work::{RunEvent, RunEventsRequest};
+use orchestration_api::work::RunEvent;
 use orchestration_core::run::{RunFailure, StepStatus};
 use orchestration_runner::runner_server::RunnerServer;
 use proptest::prelude::*;
 
 use crate::support::command_builders::prepare_workspace;
 use crate::support::runner_access::{
-    ClaimedRun, claim_started_task, started_task_command,
+    ClaimedRun, claim_started_task, post_events, started_task_command,
 };
 use crate::support::test_device::{describe, fail};
 
@@ -21,16 +21,6 @@ fn claim_a_run() -> Result<ClaimedRun, String> {
     let prepared = prepare_workspace()?;
     let task_command = started_task_command(&prepared, TASK_DETAILS);
     claim_started_task(prepared, &task_command)
-}
-
-fn post_events(
-    claimed: &ClaimedRun,
-    events: Vec<RunEvent>,
-) -> Result<(), String> {
-    let request = RunEventsRequest { events };
-    let run_id = claimed.assignment.run.id;
-    let posting = claimed.runner.post_run_events(run_id, &request);
-    claimed.runtime.block_on(posting).map_err(describe)
 }
 
 fn read_whether_stopped(claimed: &ClaimedRun) -> Result<bool, String> {

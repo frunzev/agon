@@ -1,15 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_files.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/random_typed_values.dart';
 import '../../support/app_harness.dart';
@@ -18,58 +15,6 @@ import 'counting_file_repository.dart';
 import 'file_screen_steps.dart';
 
 void main() {
-  testWidgets('browse files opens the first repository', (
-    WidgetTester tester,
-  ) async {
-    final AppNavigation navigation = await pumpApp(
-      tester,
-      size: desktopSize,
-      route: const ProjectRoute(GalleryProjectIds.acmeApp),
-      dependencies: buildGalleryDependencies(),
-    );
-
-    await tester.tap(find.text('Browse files'));
-    await pumpFrames(tester);
-
-    expect(navigation.currentRoute, appFilesRoute);
-    expect(find.text('From office-server · encrypted'), findsOneWidget);
-  });
-
-  testWidgets('folders collapse again when tapped twice', (
-    WidgetTester tester,
-  ) async {
-    await openFiles(tester, size: phoneSize, route: appFilesRoute);
-
-    await tapTreeRow(tester, 'src');
-    expect(find.text('App.tsx'), findsOneWidget);
-    await tapTreeRow(tester, 'src');
-    expect(find.text('App.tsx'), findsNothing);
-  });
-
-  testWidgets('picking a branch or repository changes the files route', (
-    WidgetTester tester,
-  ) async {
-    final AppNavigation navigation = await openFiles(
-      tester,
-      size: desktopSize,
-      route: appFilesRoute,
-    );
-
-    await choosePickerOption(tester, label: 'Branch', option: 'release');
-    expect(
-      navigation.currentRoute,
-      const ProjectFilesRoute(
-        projectId: GalleryProjectIds.acmeApp,
-        repositoryAddress: galleryAppRepositoryAddress,
-        branch: 'release',
-        preferredRunnerId: GalleryDeviceIds.officeServer,
-      ),
-    );
-    await choosePickerOption(tester, label: 'Repository', option: 'acme/api');
-    expect(navigation.currentRoute, apiFilesRoute);
-    expect(navigation.routes.length, 1);
-  });
-
   testWidgets(
     'test_project_files_screen_property_asks_for_the_preferred_runner',
     (WidgetTester tester) async {
@@ -98,91 +43,4 @@ void main() {
       }
     },
   );
-
-  testWidgets('a branch picked on a file page keeps its runner', (
-    WidgetTester tester,
-  ) async {
-    final AppNavigation navigation = await openFiles(
-      tester,
-      size: desktopSize,
-      route: appFilesRoute,
-    );
-    await openTreePath(tester, <String>['src', 'auth', 'login.ts']);
-
-    await choosePickerOption(tester, label: 'Branch', option: 'release');
-
-    expect(
-      navigation.currentRoute,
-      const ProjectFilesRoute(
-        projectId: GalleryProjectIds.acmeApp,
-        repositoryAddress: galleryAppRepositoryAddress,
-        branch: 'release',
-        preferredRunnerId: GalleryDeviceIds.officeServer,
-      ),
-    );
-  });
-
-  testWidgets('the breadcrumb returns to the files page', (
-    WidgetTester tester,
-  ) async {
-    final AppNavigation navigation = await openFiles(
-      tester,
-      size: phoneSize,
-      route: appFilesRoute,
-    );
-    await openTreePath(tester, <String>['src', 'auth', 'login.ts']);
-    expect(navigation.currentRoute, isA<RepositoryFileRoute>());
-
-    await tester.tap(find.text('auth'));
-    await pumpFrames(tester);
-
-    expect(navigation.currentRoute, appFilesRoute);
-    expect(navigation.routes.length, 1);
-  });
-
-  testWidgets('a file picked in the side tree replaces the file page', (
-    WidgetTester tester,
-  ) async {
-    final AppNavigation navigation = await openFiles(
-      tester,
-      size: desktopSize,
-      route: appFilesRoute,
-    );
-    await tapTreeRow(tester, 'package.json');
-    await tapTreeRow(tester, 'tsconfig.json');
-
-    expect(navigation.routes.length, 2);
-    expect(
-      (navigation.currentRoute as RepositoryFileRoute).path,
-      'tsconfig.json',
-    );
-  });
-
-  testWidgets('copy path puts the file path on the clipboard', (
-    WidgetTester tester,
-  ) async {
-    final List<Object?> copied = <Object?>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (MethodCall call) async {
-        if (call.method == 'Clipboard.setData') {
-          copied.add((call.arguments as Map<Object?, Object?>)['text']);
-        }
-        return null;
-      },
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
-      ),
-    );
-    await openFiles(tester, size: phoneSize, route: appFilesRoute);
-    await openTreePath(tester, <String>['src', 'auth', 'redirect.ts']);
-
-    await tester.tap(find.text('Copy path'));
-    await pumpFrames(tester);
-
-    expect(copied, <Object?>['src/auth/redirect.ts']);
-  });
 }

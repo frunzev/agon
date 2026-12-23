@@ -44,15 +44,6 @@ final class ScopeCatalog {
     ).id;
   }
 
-  ProjectId findProjectId(String projectName) {
-    return findRecord(
-      projects,
-      matches: (Project project) => project.name == projectName,
-      kind: _projectKind,
-      identifier: projectName,
-    ).id;
-  }
-
   Scope keepKnownPlaces(Scope scope) {
     return Scope(
       workspaces: _keepKnownWorkspaces(scope.workspaces),
@@ -92,16 +83,5 @@ final class ScopeCatalog {
 
   bool _knowsProject(ProjectId projectId) {
     return projects.any((Project project) => project.id == projectId);
-  }
-
-  List<Project> listProjectsIn(List<WorkspaceId> workspaceIds) {
-    if (workspaceIds.isEmpty) {
-      return projects;
-    }
-
-    return <Project>[
-      for (final Project project in projects)
-        if (workspaceIds.contains(project.workspaceId)) project,
-    ];
   }
 }

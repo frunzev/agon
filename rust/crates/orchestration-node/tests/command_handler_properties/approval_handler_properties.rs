@@ -3,12 +3,12 @@ use serde_json::{Value, json};
 
 use crate::command_handler_properties::command_shapes::APPROVAL_SHAPES;
 use crate::command_handler_properties::handler_desk::{
-    HANDLER_CASES, NO_ACCOUNT_KIND, NO_ACCOUNT_PROBLEM, POST_METHOD,
-    count_requests_to, list_object_keys, read_error_kind, read_problem,
-    read_reply_problem, shared_fresh_device, shared_workspace, sorted_texts,
-    uuid_text_strategy,
+    HANDLER_CASES, POST_METHOD, count_requests_to, list_object_keys,
+    read_problem, shared_workspace, sorted_texts, uuid_text_strategy,
 };
-use crate::command_handler_properties::shape_checks::shape_strategy;
+use crate::command_handler_properties::shape_checks::{
+    check_no_account_is_named, shape_strategy,
+};
 use crate::support::command_builders::prepare_workspace;
 use crate::support::test_device::{TestDevice, fail, read_text};
 
@@ -52,6 +52,12 @@ fn list_approvals(device: &TestDevice) -> Result<Value, String> {
     device.run(&json!({ "command": "list_approvals" }))
 }
 
+fn list_after_one_approval(target: &str) -> Result<Value, TestCaseError> {
+    let prepared = shared_workspace()?;
+    create_deploy_approval(&prepared.device, target).map_err(fail)?;
+    list_approvals(&prepared.device).map_err(fail)
+}
+
 fn find_listed<'listing>(
     listing: &'listing Value,
     approval_id: &str,
@@ -85,12 +91,7 @@ proptest! {
     fn test_handle_approval_command_property_no_account_names_its_kind(
         shape in shape_strategy(&APPROVAL_SHAPES),
     ) {
-        let device = shared_fresh_device()?;
-
-        let reply = device.send(&shape.build_command());
-
-        prop_assert_eq!(read_reply_problem(&reply), NO_ACCOUNT_PROBLEM);
-        prop_assert_eq!(read_error_kind(&reply), Some(NO_ACCOUNT_KIND));
+        check_no_account_is_named(shape)?;
     }
 
     #[test]
@@ -225,10 +226,7 @@ proptest! {
     fn test_approvals_view_property_has_the_dart_fields(
         target in TARGET_PATTERN,
     ) {
-        let prepared = shared_workspace()?;
-        create_deploy_approval(&prepared.device, &target).map_err(fail)?;
-
-        let listing = list_approvals(&prepared.device).map_err(fail)?;
+        let listing = list_after_one_approval(&target)?;
 
         let listing_keys = list_object_keys(&listing);
         prop_assert_eq!(listing_keys, sorted_texts(&DART_APPROVALS_FIELDS));
@@ -239,10 +237,7 @@ proptest! {
     fn test_approval_view_property_has_the_dart_fields(
         target in TARGET_PATTERN,
     ) {
-        let prepared = shared_workspace()?;
-        create_deploy_approval(&prepared.device, &target).map_err(fail)?;
-
-        let listing = list_approvals(&prepared.device).map_err(fail)?;
+        let listing = list_after_one_approval(&target)?;
 
         let views = list_views(&listing);
         prop_assert!(!views.is_empty());

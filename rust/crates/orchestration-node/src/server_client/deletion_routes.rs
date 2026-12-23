@@ -3,8 +3,9 @@ use orchestration_core::identifiers::{
     ProjectId, TaskId, WorkflowId, WorkspaceId,
 };
 use reqwest::Method;
+use uuid::Uuid;
 
-use super::route_paths::fill_route;
+use super::route_paths::fill_identifier_route;
 use super::signed_server_client::SignedServerClient;
 use crate::node_error::NodeError;
 
@@ -18,8 +19,7 @@ impl SignedServerClient<'_> {
         &self,
         project_id: ProjectId,
     ) -> Result<(), NodeError> {
-        let project_text = project_id.0.to_string();
-        self.delete_record(PROJECT, PROJECT_PLACEHOLDER, &project_text)
+        self.delete_record(PROJECT, PROJECT_PLACEHOLDER, project_id.0)
             .await
     }
 
@@ -27,22 +27,19 @@ impl SignedServerClient<'_> {
         &self,
         workflow_id: WorkflowId,
     ) -> Result<(), NodeError> {
-        let workflow_text = workflow_id.0.to_string();
-        self.delete_record(WORKFLOW, WORKFLOW_PLACEHOLDER, &workflow_text)
+        self.delete_record(WORKFLOW, WORKFLOW_PLACEHOLDER, workflow_id.0)
             .await
     }
 
     pub async fn delete_task(&self, task_id: TaskId) -> Result<(), NodeError> {
-        let task_text = task_id.0.to_string();
-        self.delete_record(TASK, TASK_PLACEHOLDER, &task_text).await
+        self.delete_record(TASK, TASK_PLACEHOLDER, task_id.0).await
     }
 
     pub async fn delete_workspace(
         &self,
         workspace_id: WorkspaceId,
     ) -> Result<(), NodeError> {
-        let workspace_text = workspace_id.0.to_string();
-        self.delete_record(WORKSPACE, WORKSPACE_PLACEHOLDER, &workspace_text)
+        self.delete_record(WORKSPACE, WORKSPACE_PLACEHOLDER, workspace_id.0)
             .await
     }
 
@@ -50,9 +47,9 @@ impl SignedServerClient<'_> {
         &self,
         template: &str,
         placeholder: &str,
-        identifier: &str,
+        identifier: Uuid,
     ) -> Result<(), NodeError> {
-        let path = fill_route(template, &[(placeholder, identifier)])?;
+        let path = fill_identifier_route(template, placeholder, identifier);
         self.submit_without_body(Method::DELETE, &path).await?;
         Ok(())
     }

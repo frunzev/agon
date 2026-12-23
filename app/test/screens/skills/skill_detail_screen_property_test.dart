@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/library.dart';
@@ -14,10 +12,12 @@ import 'package:agent_orchestration/widgets/code_block.dart';
 import 'package:agent_orchestration/widgets/fact_list.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
+import '../../support/route_stacks.dart';
 import '../support/kept_scoped_library_wiring.dart';
 import 'random_skills.dart';
 import 'skill_detail_page.dart';
@@ -103,7 +103,7 @@ void main() {
       final SkillDetailPage page = await _openRandomDetail(tester, random);
       final bool cameFromApprovals = random.nextBool();
       if (cameFromApprovals) {
-        page.navigation.restoreRoutes(<AppRoute>[
+        openRouteStack(page.navigation, <AppRoute>[
           const SectionRoute(AppSection.approvals),
           SkillDetailRoute(page.skill.id),
         ]);
@@ -171,22 +171,6 @@ void main() {
     }
   });
 
-  testWidgets('test_skill_detail_screen_build_property_edit_opens_this_'
-      'skill_form', (WidgetTester tester) async {
-    final Random random = seededRandom(1121406);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SkillDetailPage page = await _openRandomDetail(tester, random);
-
-      await tapVisible(tester, find.text('Edit'));
-      await pumpFrames(tester);
-
-      expect(page.navigation.currentRoute, EditSkillRoute(page.skill.id));
-      expect(find.text('Edit skill'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    }
-  });
-
   testWidgets('test_skill_detail_screen_build_page_property_facts_match_'
       'the_skill', (WidgetTester tester) async {
     final Random random = seededRandom(1121407);
@@ -234,8 +218,8 @@ void main() {
     }
   });
 
-  testWidgets('test_skill_detail_screen_build_page_property_offers_the_'
-      'design_actions', (WidgetTester tester) async {
+  testWidgets('test_skill_detail_screen_build_page_property_is_only_'
+      'for_reading', (WidgetTester tester) async {
     final Random random = seededRandom(1121409);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -245,13 +229,8 @@ void main() {
         find.byType(PageHeader),
       );
       expect(header.backLink?.label, 'Skills');
-      expect(find.text('Delete'), findsOneWidget);
-      expect(find.text('Edit'), findsOneWidget);
-      final double deleteLeft = tester.getTopLeft(find.text('Delete')).dx;
-      final double editLeft = tester.getTopLeft(find.text('Edit')).dx;
-      final double deleteTop = tester.getTopLeft(find.text('Delete')).dy;
-      final double editTop = tester.getTopLeft(find.text('Edit')).dy;
-      expect(deleteLeft < editLeft || deleteTop < editTop, isTrue);
+      expect(find.text('Delete'), findsNothing);
+      expect(find.text('Edit'), findsNothing);
     }
   });
 }

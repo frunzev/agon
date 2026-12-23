@@ -1,10 +1,11 @@
 export 'fakes/fake_agent_login_repository.dart';
+export 'fakes/fake_agon_placement_store.dart';
+export 'fakes/fake_agon_repository.dart';
 export 'fakes/fake_approval_repository.dart';
 export 'fakes/fake_chat_repository.dart';
 export 'fakes/fake_device_repository.dart';
 export 'fakes/fake_file_repository.dart';
 export 'fakes/fake_requirement_review_repository.dart';
-export 'fakes/fake_item_draft_repository.dart';
 export 'fakes/fake_job_repository.dart';
 export 'fakes/fake_pairing_repository.dart';
 export 'fakes/fake_person_step_repository.dart';
@@ -17,4 +18,3 @@ export 'fakes/fake_workflow_repository.dart';
 export 'fakes/fake_workspace_repository.dart';
 export 'fakes/gallery_dependencies.dart';
 export 'fakes/record_lists.dart';
-export 'fakes/workflow_drafts.dart';

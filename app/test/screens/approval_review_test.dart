@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
@@ -13,6 +10,8 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/screens/approvals/approval_text.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/approval_lookup.dart';
@@ -96,25 +95,5 @@ void main() {
       expect(request.decision?.decision, decision);
       expect(find.text('Asked by'), findsNothing);
     }
-  });
-
-  testWidgets('a runless deploy names an agent without a run', (
-    WidgetTester tester,
-  ) async {
-    await pumpApp(
-      tester,
-      size: desktopSize,
-      route: _approvalsRoute,
-      dependencies: _buildDependencies(
-        action: const DeployAction(target: 'production'),
-      ),
-    );
-
-    await tester.tap(find.text('Deploy to production'));
-    await pumpFrames(tester);
-
-    expect(find.text('Deploy to production?'), findsOneWidget);
-    expect(find.text('An agent asks before it does this.'), findsOneWidget);
-    expect(find.text('Agent on mac-studio, just now'), findsOneWidget);
   });
 }

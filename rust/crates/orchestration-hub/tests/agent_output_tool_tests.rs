@@ -48,6 +48,9 @@ fn any_text_tool() -> impl Strategy<Value = KnownTool> {
 
 fn any_relative_path() -> impl Strategy<Value = String> {
     "[a-zA-Z0-9_.-]{1,12}(/[a-zA-Z0-9_.-]{1,12}){0,4}"
+        .prop_filter("the path stays inside the workspace", |path| {
+            !path.split('/').any(|part| part == ".." || part == ".")
+        })
 }
 
 fn any_temporary_path(
@@ -64,6 +67,9 @@ fn any_path_outside_the_workspace() -> impl Strategy<Value = String> {
         any_temporary_path("[a-z]{1,8}(/[a-z.]{1,8}){0,3}"),
         "workspace/[a-z]{1,8}",
     ]
+    .prop_filter("the path is short enough to stay whole", |path| {
+        path.chars().count() <= MAXIMUM_DETAIL_CHARACTERS
+    })
 }
 
 fn tool_use_line(tool: &str, input: &Value) -> String {

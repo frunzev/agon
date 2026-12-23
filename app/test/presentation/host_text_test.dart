@@ -1,11 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/presentation/host_text.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
+import 'package:flutter_test/flutter_test.dart';
 
+import '../support/joined_text_segments.dart';
 import '../support/random_inputs.dart';
+import '../support/sample_scopes.dart';
 
 void main() {
   test('test_segment_host_names_property_rejoins_to_the_input', () {
@@ -17,7 +18,7 @@ void main() {
           '${randomText(random)}';
       final List<TextSegment> segments = segmentHostNames(text);
 
-      expect(segments.map((TextSegment s) => s.text).join(), text);
+      expect(joinSegmentTexts(segments), text);
       expect(
         segments.any(
           (TextSegment s) =>
@@ -38,10 +39,7 @@ void main() {
     ];
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<String> chosen = <String>[
-        for (final String host in hosts)
-          if (random.nextBool()) host,
-      ];
+      final List<String> chosen = pickSome(random, hosts);
       final List<TextSegment> segments = describeReachableHosts(chosen);
       final List<String> monospaced = <String>[
         for (final TextSegment segment in segments)
@@ -51,9 +49,12 @@ void main() {
       expect(monospaced, chosen);
     }
     expect(
-      describeReachableHosts(const <String>['api.anthropic.com', 'github.com'])
-          .map((TextSegment s) => s.text)
-          .join(),
+      joinSegmentTexts(
+        describeReachableHosts(const <String>[
+          'api.anthropic.com',
+          'github.com',
+        ]),
+      ),
       'api.anthropic.com through the hub, github.com read-only',
     );
   });
@@ -63,17 +64,14 @@ void main() {
     const List<String> hosts = <String>['api.anthropic.com', 'github.com'];
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<String> chosen = <String>[
-        for (final String host in hosts)
-          if (random.nextBool()) host,
-      ];
-      final String described = describeContainerNetwork(chosen)
-          .map((TextSegment s) => s.text)
-          .join();
+      final List<String> chosen = pickSome(random, hosts);
+      final String described = joinSegmentTexts(
+        describeContainerNetwork(chosen),
+      );
 
-      final String reachable = describeReachableHosts(chosen)
-          .map((TextSegment s) => s.text)
-          .join();
+      final String reachable = joinSegmentTexts(
+        describeReachableHosts(chosen),
+      );
       final String expected = chosen.isEmpty
           ? 'Nothing.'
           : '$reachable. Nothing else.';

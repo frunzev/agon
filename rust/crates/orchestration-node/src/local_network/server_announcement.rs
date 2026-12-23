@@ -46,17 +46,20 @@ impl ServerAnnouncement {
         let service_name = service.get_fullname().to_owned();
         let daemon = ServiceDaemon::new()
             .map_err(|problem| describe_local_network_problem(&problem))?;
-        if let Err(problem) = daemon.register(service) {
-            let _stopping = daemon.shutdown();
-            return Err(describe_local_network_problem(&problem));
-        }
-        Ok(Self {
+        let announcement = Self {
             daemon,
             service_name,
-        })
+        };
+        announcement
+            .daemon
+            .register(service)
+            .map_err(|problem| describe_local_network_problem(&problem))?;
+        Ok(announcement)
     }
+}
 
-    pub(crate) fn stop(&self) {
+impl Drop for ServerAnnouncement {
+    fn drop(&mut self) {
         if let Ok(unregistering) = self.daemon.unregister(&self.service_name) {
             let _goodbye_sent = unregistering.recv_timeout(GOODBYE_LIMIT);
         }

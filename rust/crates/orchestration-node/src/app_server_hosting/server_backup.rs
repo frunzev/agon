@@ -12,7 +12,7 @@ use orchestration_server::{REPLICA_WAIT, Server, StateStorage};
 use super::group_keeping::{describe_server_problem, sign_own_member};
 use super::hosted_endpoint::bind_hosted_endpoint;
 use super::hosted_listener::bind_hosted_listener;
-use super::hosting_logging::log_backup_cleanup_problem;
+use super::hosting_logging::{BACKUP_CLEANUP_FAILURE, log_failure};
 use super::{HostedAppServer, forget_hosted_app_server, keep_server_group};
 use crate::device_files::HostedServerRecord;
 use crate::node::{DeviceSession, Node};
@@ -116,11 +116,8 @@ fn serve_backup(
 
 async fn abandon_backup(node: &Node, session: &DeviceSession) {
     let device_id = session.identity.device_id();
-    if let Err(problem) = session.client().leave_server_group(&device_id).await
-    {
-        log_backup_cleanup_problem(&problem);
-    }
-    if let Err(problem) = forget_hosted_app_server(node).await {
-        log_backup_cleanup_problem(&problem);
-    }
+    let leaving = session.client().leave_server_group(&device_id).await;
+    log_failure(BACKUP_CLEANUP_FAILURE, leaving);
+    let forgetting = forget_hosted_app_server(node).await;
+    log_failure(BACKUP_CLEANUP_FAILURE, forgetting);
 }

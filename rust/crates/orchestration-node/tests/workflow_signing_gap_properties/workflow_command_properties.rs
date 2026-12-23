@@ -3,6 +3,7 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
+use crate::support::command_builders::PreparedWorkspace;
 use crate::support::test_device::fail;
 use crate::workflow_signing_gap_properties::workflow_command_support::{
     BUILD_ID, OUTCOME_COUNT, START_ID, connection, create_fork,
@@ -39,6 +40,18 @@ fn find_listed(listings: &[Value], workflow_id: &Value) -> Option<Value> {
         .cloned()
 }
 
+fn check_refused_unsaved(
+    prepared: &PreparedWorkspace,
+    refusal: Result<Value, String>,
+    expected_text: &str,
+) -> Result<(), TestCaseError> {
+    let message = refusal.err().unwrap_or_default();
+    prop_assert!(message.contains(expected_text), "{}", message);
+    let listings = list_workflows(prepared).map_err(fail)?;
+    prop_assert!(listings.is_empty(), "{:?}", listings);
+    Ok(())
+}
+
 #[test]
 fn test_create_workflow_property_refuses_a_repeated_step_pair() {
     let prepared = prepared_or_panic();
@@ -49,11 +62,7 @@ fn test_create_workflow_property_refuses_a_repeated_step_pair() {
 
         let refusal = create_fork(&prepared, "build", &colliding);
 
-        let message = refusal.err().unwrap_or_default();
-        prop_assert!(message.contains(REPEATED_PAIR_TEXT), "{}", message);
-        let listings = list_workflows(&prepared).map_err(fail)?;
-        prop_assert!(listings.is_empty(), "{:?}", listings);
-        Ok(())
+        check_refused_unsaved(&prepared, refusal, REPEATED_PAIR_TEXT)
     });
 
     assert!(outcome.is_ok(), "{outcome:?}");
@@ -71,11 +80,7 @@ fn test_create_workflow_property_refuses_a_rule_breaking_step_name() {
         let refusal =
             create_fork(&prepared, name, &fork_connections(&outcomes));
 
-        let message = refusal.err().unwrap_or_default();
-        prop_assert!(message.contains(&format!("{name:?}")), "{}", message);
-        let listings = list_workflows(&prepared).map_err(fail)?;
-        prop_assert!(listings.is_empty(), "{:?}", listings);
-        Ok(())
+        check_refused_unsaved(&prepared, refusal, &format!("{name:?}"))
     });
 
     assert!(outcome.is_ok(), "{outcome:?}");

@@ -11,6 +11,10 @@ import '../../../support/random_inputs.dart';
 final class PairingReadsNode {
   PairingReadsNode({required this.joinStatuses, required this.devices});
 
+  PairingReadsNode.withoutJoinsOrDevices()
+    : joinStatuses = <Map<String, Object?>>[],
+      devices = <Map<String, Object?>>[];
+
   final List<Map<String, Object?>> joinStatuses;
   final List<Map<String, Object?>> devices;
   final List<String> commands = <String>[];

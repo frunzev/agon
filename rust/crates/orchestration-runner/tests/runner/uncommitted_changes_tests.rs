@@ -3,7 +3,6 @@ use std::fs;
 use std::path::Path;
 
 use orchestration_core::agent_kind_label::describe_agent_kind;
-use orchestration_core::workflow::AgentKind;
 use orchestration_runner::agents_file::AGENTS_FILE_NAME;
 use orchestration_runner::git_command::GitError;
 use orchestration_runner::uncommitted_changes::{
@@ -44,13 +43,6 @@ fn commit_left_changes(
     leave_changes(&repository.worktree, changes)?;
     commit_with_runtime(&repository.worktree, SUBJECT)??;
     Ok(repository)
-}
-
-#[test]
-fn composes_the_subject_from_the_step_and_the_agent() {
-    let subject = compose_change_commit_subject("build", AgentKind::GeminiCli);
-
-    assert_eq!(subject, "build: changes from Gemini CLI");
 }
 
 #[test]

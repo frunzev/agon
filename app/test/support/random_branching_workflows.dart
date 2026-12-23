@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 
+import 'changed_workflows.dart';
 import 'random_inputs.dart';
 import 'random_workflows.dart';
 
@@ -14,6 +15,12 @@ const List<String> sampleOutcomes = <String>[
   'retry 2',
 ];
 const int mostRoundsInATest = 10;
+
+List<String> randomOutcomeChoices(Random random) {
+  final List<String> choices = List<String>.of(sampleOutcomes);
+  choices.shuffle(random);
+  return choices.sublist(0, random.nextInt(choices.length + 1));
+}
 
 bool hasForwardPath(
   Workflow workflow, {

@@ -2,15 +2,15 @@ use proptest::prelude::*;
 use proptest::sample::{Index, select};
 use serde_json::{Value, json};
 
-use crate::command_handler_properties::handler_desk::{
-    INVALID_ARGUMENTS_START, NO_ACCOUNT_PROBLEM, read_problem,
-    shared_fresh_device,
+use crate::command_handler_properties::handler_desk::NO_ACCOUNT_PROBLEM;
+use crate::command_handler_properties::shape_checks::{
+    check_arguments_are_refused, check_dropped_field_is_refused,
+    run_on_fresh_device, stray_field_strategy,
 };
 
 const SAMPLE_IDENTIFIER: &str = "00000000-0000-0000-0000-0000000000b7";
 const SAMPLE_DEVICE_IDENTIFIER: &str = "device-sample";
 const SAMPLE_TEXT: &str = "sample";
-const STRAY_FIELD_PATTERN: &str = "[a-z_]{1,16}";
 const COMMAND_FIELD: &str = "command";
 
 #[derive(Clone, Copy, Debug)]
@@ -21,7 +21,6 @@ pub enum DartField {
     TaskArguments,
     TaskStart,
     Schedule,
-    AgentKind,
     Availability,
     EmptyList,
     Workflow,
@@ -42,7 +41,6 @@ impl DartField {
             Self::TaskArguments => build_task_arguments(),
             Self::TaskStart => json!("later"),
             Self::Schedule => json!({ "every": "hour", "minute": 5 }),
-            Self::AgentKind => json!("codex"),
             Self::Availability => json!({ "kind": "all_workspaces" }),
             Self::EmptyList => json!([]),
             Self::Workflow => json!({
@@ -83,33 +81,12 @@ impl DartShape {
     }
 }
 
-pub fn stray_field_strategy(
-    shape: DartShape,
-) -> impl Strategy<Value = String> {
-    STRAY_FIELD_PATTERN.prop_filter(
-        "a field the command lacks",
-        move |field| {
-            let is_known =
-                shape.fields.iter().any(|(known, _)| known == field);
-            field != COMMAND_FIELD && !is_known
-        },
-    )
-}
-
 pub fn shape_with_stray_field(
     shapes: &'static [DartShape],
 ) -> impl Strategy<Value = (DartShape, String)> {
-    select(shapes)
-        .prop_flat_map(|shape| (Just(shape), stray_field_strategy(shape)))
-}
-
-fn run_on_fresh_device(command: &Value) -> Result<String, TestCaseError> {
-    let device = shared_fresh_device()?;
-    Ok(read_problem(device.run(command)))
-}
-
-fn expected_refusal_start(shape: DartShape) -> String {
-    format!("{INVALID_ARGUMENTS_START} {}:", shape.name)
+    select(shapes).prop_flat_map(|shape| {
+        (Just(shape), stray_field_strategy(shape.fields))
+    })
 }
 
 pub fn check_dart_shape_reaches_the_handler(
@@ -129,21 +106,11 @@ pub fn check_missing_field_is_refused(
         return check_dart_shape_reaches_the_handler(shape);
     }
     let (dropped_field, _) = shape.fields[chosen.index(shape.fields.len())];
-    let mut command = shape.build_command();
-    if let Some(fields) = command.as_object_mut() {
-        fields.remove(dropped_field);
-    }
-
-    let problem = run_on_fresh_device(&command)?;
-
-    let missing_text = format!("missing field `{dropped_field}`");
-    prop_assert!(
-        problem.starts_with(&expected_refusal_start(shape)),
-        "{}",
-        problem
-    );
-    prop_assert!(problem.contains(&missing_text), "{}", problem);
-    Ok(())
+    check_dropped_field_is_refused(
+        shape.name,
+        shape.build_command(),
+        dropped_field,
+    )
 }
 
 pub fn check_stray_field_is_refused(
@@ -153,14 +120,6 @@ pub fn check_stray_field_is_refused(
     let mut command = shape.build_command();
     command[stray_field] = json!(SAMPLE_TEXT);
 
-    let problem = run_on_fresh_device(&command)?;
-
     let unknown_text = format!("unknown field `{stray_field}`");
-    prop_assert!(
-        problem.starts_with(&expected_refusal_start(shape)),
-        "{}",
-        problem
-    );
-    prop_assert!(problem.contains(&unknown_text), "{}", problem);
-    Ok(())
+    check_arguments_are_refused(shape.name, &command, &unknown_text)
 }

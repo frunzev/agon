@@ -1,13 +1,12 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/bridge/node/node_transport.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/all_command_shapes.dart';
@@ -16,6 +15,7 @@ import '../support/command_shape.dart';
 import '../support/hostile_texts.dart';
 import '../support/scripted_node_transport.dart';
 import '../support/wire_json_edits.dart';
+import 'support/random_command_exchanges.dart';
 
 const int _firstSeed = 6274000;
 const int _largestConcurrentCalls = 10;
@@ -183,18 +183,19 @@ void main() {
       final Random random = seededRandom(_firstSeed + 6);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final CommandShape shape = pickOne(random, allCommandShapes);
-        final NodeCommand<Object?> command = shape.buildCommand(random);
-        final Object? replyJson = shape.buildReplyJson(random);
-        final List<Object?> wrongReply = <Object?>[replyJson, replyJson];
+        final CommandExchange exchange = randomCommandExchange(random);
+        final List<Object?> wrongReply = <Object?>[
+          exchange.replyJson,
+          exchange.replyJson,
+        ];
         final ScriptedNodeTransport transport = ScriptedNodeTransport(
           answer: (String inputJson) => encodeSuccessReply(wrongReply),
         );
 
         await expectLater(
-          NodeCommandChannel(transport: transport).execute(command),
+          NodeCommandChannel(transport: transport).execute(exchange.command),
           throwsFormatException,
-          reason: shape.commandName,
+          reason: exchange.shape.commandName,
         );
         expect(transport.exchanges, hasLength(1));
       }

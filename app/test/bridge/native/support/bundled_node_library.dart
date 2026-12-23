@@ -1,11 +1,20 @@
 import 'dart:io';
 
 import 'package:agent_orchestration/bridge/native/native_library_source.dart';
+import 'package:agent_orchestration/bridge/native/node_entry_point.dart';
 
 const String _bundledLibraryRelativePath =
     'macos/native/liborchestration_ffi.dylib';
 const String notStartedMessagePrefix = 'the node has not started';
 const String invalidConfigurationMessage = 'invalid configuration';
+
+List<String> listNodeSymbols() {
+  final List<String> symbols = <String>[stopSymbol, freeStringSymbol];
+  for (final NodeEntryPoint entryPoint in NodeEntryPoint.values) {
+    symbols.add(entryPoint.symbol);
+  }
+  return symbols;
+}
 
 String bundledLibraryPath() {
   return File(_bundledLibraryRelativePath).absolute.path;

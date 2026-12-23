@@ -15,6 +15,7 @@ const CONTAINER_USER_NAME: &str = "agent";
 const EMPTY_FILE_NAME: &str = "empty-file";
 const EMPTY_FOLDER_NAME: &str = "empty-folder";
 const AGENT_PATH_SEPARATOR: &str = "/";
+const NO_PARENT_FOLDER: &str = "the task folder has no parent folder";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum EntryKind {
@@ -47,13 +48,14 @@ pub fn cover_protected_files(
     if protected.patterns.is_empty() {
         return Ok(mounts.clone());
     }
+    let placeholder_folder = locate_placeholder_folder(&mounts.task_folder)?;
     let protected_entries =
         find_protected_entries(&mounts.task_folder, protected)?;
     if protected_entries.is_empty() {
         return Ok(mounts.clone());
     }
 
-    let placeholders = prepare_placeholders(&mounts.task_folder)?;
+    let placeholders = prepare_placeholders(&placeholder_folder)?;
     let covers_a_folder = protected_entries
         .iter()
         .any(|entry| entry.kind == EntryKind::Folder);
@@ -124,11 +126,16 @@ fn read_entry_kind(path: &Path) -> Option<EntryKind> {
     Some(EntryKind::File)
 }
 
-fn prepare_placeholders(task_folder: &Path) -> io::Result<Placeholders> {
-    let parent = task_folder.parent().ok_or_else(|| {
-        io::Error::other("the task folder has no parent folder")
-    })?;
-    let placeholder_folder = parent.join(PLACEHOLDER_FOLDER_NAME);
+fn locate_placeholder_folder(task_folder: &Path) -> io::Result<PathBuf> {
+    let parent = task_folder
+        .parent()
+        .ok_or_else(|| io::Error::other(NO_PARENT_FOLDER))?;
+    Ok(parent.join(PLACEHOLDER_FOLDER_NAME))
+}
+
+fn prepare_placeholders(
+    placeholder_folder: &Path,
+) -> io::Result<Placeholders> {
     let empty_folder = placeholder_folder.join(EMPTY_FOLDER_NAME);
     fs::create_dir_all(&empty_folder)?;
     let empty_file = placeholder_folder.join(EMPTY_FILE_NAME);

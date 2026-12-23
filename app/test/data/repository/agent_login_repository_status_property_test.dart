@@ -1,8 +1,7 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../fakes/support/agent_login_inputs.dart';
@@ -17,9 +16,7 @@ void main() {
     final Random random = seededRandom(84501);
     for (int i = 0; i < _statusIterations; i += 1) {
       final List<NamedAgentLoginRepository> implementations =
-          await buildEveryAgentLoginRepository(
-            randomKnownAgentLoginStatus(random),
-          );
+          await buildRandomAgentLoginRepositories(random);
 
       await runRandomStepsOnEvery(random, implementations);
 
@@ -59,10 +56,7 @@ void main() {
     final Random random = seededRandom(84503);
     for (int i = 0; i < _statusIterations; i += 1) {
       final List<NamedAgentLoginRepository> implementations =
-          await buildEveryAgentLoginRepository(
-            randomKnownAgentLoginStatus(random),
-          );
-      await runRandomStepsOnEvery(random, implementations);
+          await buildAgentLoginsAfterRandomSteps(random);
 
       for (final NamedAgentLoginRepository implementation in implementations) {
         final int notificationsBefore = implementation.notifications.count;
@@ -84,10 +78,7 @@ void main() {
     final Random random = seededRandom(84504);
     for (int i = 0; i < _statusIterations; i += 1) {
       final List<NamedAgentLoginRepository> implementations =
-          await buildEveryAgentLoginRepository(
-            randomKnownAgentLoginStatus(random),
-          );
-      await runRandomStepsOnEvery(random, implementations);
+          await buildAgentLoginsAfterRandomSteps(random);
 
       for (final NamedAgentLoginRepository implementation in implementations) {
         final StatusProjection? before = projectStatus(
@@ -116,10 +107,7 @@ void main() {
     final Random random = seededRandom(84505);
     for (int i = 0; i < _statusIterations; i += 1) {
       final List<NamedAgentLoginRepository> implementations =
-          await buildEveryAgentLoginRepository(
-            randomKnownAgentLoginStatus(random),
-          );
-      await runRandomStepsOnEvery(random, implementations);
+          await buildAgentLoginsAfterRandomSteps(random);
 
       for (final NamedAgentLoginRepository implementation in implementations) {
         await implementation.repository.checkStatus();
@@ -142,10 +130,7 @@ void main() {
     final Random random = seededRandom(84506);
     for (int i = 0; i < _statusIterations; i += 1) {
       final List<NamedAgentLoginRepository> implementations =
-          await buildEveryAgentLoginRepository(
-            randomKnownAgentLoginStatus(random),
-          );
-      await runRandomStepsOnEvery(random, implementations);
+          await buildAgentLoginsAfterRandomSteps(random);
 
       for (final NamedAgentLoginRepository implementation in implementations) {
         final TerminalProjection? before = projectTerminal(

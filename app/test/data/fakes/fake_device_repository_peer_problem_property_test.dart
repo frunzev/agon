@@ -1,8 +1,7 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/device_inputs.dart';
@@ -21,6 +20,18 @@ String? _randomPeerProblem(Random random) {
   ]);
 }
 
+FakeDeviceRepository _buildDevicesWithPeerProblem(
+  Random random,
+  String? problem,
+) {
+  return FakeDeviceRepository(
+    devices: randomDeviceSeeds(random),
+    currentDeviceId: deviceTestThisDevice,
+    peerAddressProblem: problem,
+    gitlessFolderPaths: const <String>{},
+  );
+}
+
 void main() {
   test('test_find_peer_address_problem_property_returns_the_seeded_'
       'problem', () {
@@ -28,11 +39,9 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final String? problem = _randomPeerProblem(random);
-      final FakeDeviceRepository repository = FakeDeviceRepository(
-        devices: randomDeviceSeeds(random),
-        currentDeviceId: deviceTestThisDevice,
-        peerAddressProblem: problem,
-        gitlessFolderPaths: const <String>{},
+      final FakeDeviceRepository repository = _buildDevicesWithPeerProblem(
+        random,
+        problem,
       );
 
       expect(repository.findPeerAddressProblem(), problem);
@@ -45,16 +54,15 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final String? problem = _randomPeerProblem(random);
-      final FakeDeviceRepository repository = FakeDeviceRepository(
-        devices: randomDeviceSeeds(random),
-        currentDeviceId: deviceTestThisDevice,
-        peerAddressProblem: problem,
-        gitlessFolderPaths: const <String>{},
+      final FakeDeviceRepository repository = _buildDevicesWithPeerProblem(
+        random,
+        problem,
       );
-      final int stepCount = random.nextInt(_longestSequence);
-      for (int step = 0; step < stepCount; step += 1) {
-        await changeRandomDeviceValidly(random, repository);
-      }
+      await changeRandomDevicesValidly(
+        random,
+        repository,
+        longestSequence: _longestSequence,
+      );
 
       expect(repository.findPeerAddressProblem(), problem);
     }

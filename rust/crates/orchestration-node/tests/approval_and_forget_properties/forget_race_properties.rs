@@ -2,9 +2,10 @@ use proptest::prelude::*;
 use serde_json::Value;
 
 use crate::approval_and_forget_properties::forget_race_desk::{
-    check_forget_races, create_workspace_command, is_success, race_forgetting,
-    race_one_command, read_saved_account, read_saved_server_group,
-    saved_workspace_ids, stall_one_command, status_command,
+    check_forget_races, check_nothing_revived, create_workspace_command,
+    is_success, race_forgetting, race_one_command, read_saved_account,
+    read_saved_server_group, saved_workspace_ids, stall_one_command,
+    status_command,
 };
 use crate::support::test_device::fail;
 
@@ -13,10 +14,7 @@ fn test_refresh_saved_account_property_a_stalled_status_revives_nothing() {
     check_forget_races(|desk, race| {
         let outcome = race_one_command(desk, race, &status_command());
 
-        prop_assert!(is_success(&outcome.forget_reply), "{:?}", outcome);
-        let saved = read_saved_account(&desk.device).map_err(fail)?;
-        prop_assert!(saved.is_none(), "{:?} {:?}", saved, outcome);
-        Ok(())
+        check_nothing_revived(desk, &outcome)
     });
 }
 
@@ -27,10 +25,7 @@ fn test_refresh_saved_account_property_a_stalled_creation_revives_nothing() {
 
         let outcome = race_one_command(desk, race, &command);
 
-        prop_assert!(is_success(&outcome.forget_reply), "{:?}", outcome);
-        let saved = read_saved_account(&desk.device).map_err(fail)?;
-        prop_assert!(saved.is_none(), "{:?} {:?}", saved, outcome);
-        Ok(())
+        check_nothing_revived(desk, &outcome)
     });
 }
 

@@ -1,13 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/gallery/gallery_pairing.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
+import 'package:flutter/widgets.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';

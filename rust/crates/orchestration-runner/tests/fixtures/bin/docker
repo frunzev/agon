@@ -1,0 +1,7 @@
+#!/bin/sh
+printf '%s\n' "$@" > "$AGENT_RECORDS/container.txt"
+while [ "$1" != "agents/runner" ]; do
+  shift
+done
+shift
+exec "$@"

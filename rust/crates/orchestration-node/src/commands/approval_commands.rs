@@ -16,7 +16,7 @@ use super::skill_change_view::{
     SkillChangeView, describe_skill_change, open_improvement_proposal,
 };
 use crate::command_reply::encode_reply;
-use crate::content_sealing::WorkspaceKeyring;
+use crate::content_sealing::{UnreadableSealedText, WorkspaceKeyring};
 use crate::node::Node;
 use crate::node_error::NodeError;
 use crate::views::describe_approval_action;
@@ -72,7 +72,7 @@ pub(super) async fn handle_approval_command(
                 approvals,
                 &workflow_names,
                 &sealed_skills,
-            )?;
+            );
             encode_reply(&approvals_view)
         }
         ApprovalCommand::CreateApproval { run_id, action } => {
@@ -99,9 +99,9 @@ pub(super) async fn handle_approval_command(
                 approval,
                 decision,
                 Utc::now(),
-            )?;
+            );
             let request = DecideApprovalRequest {
-                decision: signed_decision,
+                decision: signed_decision?,
             };
             client.decide_approval(approval_id, &request).await?;
             Ok(Value::Null)
@@ -114,7 +114,7 @@ fn build_approvals_view(
     approvals: Vec<ApprovalRequest>,
     workflow_names: &BTreeMap<WorkflowId, String>,
     sealed_skills: &[Skill],
-) -> Result<ApprovalsView, NodeError> {
+) -> ApprovalsView {
     let mut approval_views = Vec::new();
     for approval in approvals {
         let approval_view = build_approval_view(
@@ -125,20 +125,17 @@ fn build_approvals_view(
         );
         match approval_view {
             Ok(approval_view) => approval_views.push(approval_view),
-            Err(NodeError::UnreadableSealedText) => {
-                log_left_out_approval(approval.id);
-            }
-            Err(problem) => return Err(problem),
+            Err(UnreadableSealedText) => log_left_out_approval(approval.id),
         }
     }
     let waiting_count = approval_views
         .iter()
         .filter(|approval_view| approval_view.is_waiting)
         .count();
-    Ok(ApprovalsView {
+    ApprovalsView {
         waiting_count,
         approvals: approval_views,
-    })
+    }
 }
 
 fn build_approval_view(
@@ -146,7 +143,7 @@ fn build_approval_view(
     approval: &ApprovalRequest,
     workflow_names: &BTreeMap<WorkflowId, String>,
     sealed_skills: &[Skill],
-) -> Result<ApprovalView, NodeError> {
+) -> Result<ApprovalView, UnreadableSealedText> {
     let description =
         describe_approval_action(&approval.action, workflow_names);
     let opened_approval = open_improvement_proposal(keyring, approval)?;

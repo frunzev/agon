@@ -1,6 +1,3 @@
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
@@ -10,6 +7,8 @@ import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/presentation/agent_place_text.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/runner_pages.dart';
@@ -68,7 +67,6 @@ RefusedActionCase _buildPauseCase() {
   return RefusedActionCase(
     functionName: 'pause_new_runs',
     actionLabel: _pauseLabel,
-    place: RefusalPlace.dialogOverPage,
     openPage: (tester, {required size, required refusal}) => page.open(
       tester,
       size: size,
@@ -89,7 +87,6 @@ RefusedActionCase _buildResumeCase() {
   return RefusedActionCase(
     functionName: 'resume_new_runs',
     actionLabel: _resumeLabel,
-    place: RefusalPlace.dialogOverPage,
     openPage: (tester, {required size, required refusal}) async {
       await page.open(
         tester,
@@ -115,7 +112,6 @@ RefusedActionCase _buildChooseOffersCase() {
   return RefusedActionCase(
     functionName: 'choose_agent_offers',
     actionLabel: changeSettingLabel,
-    place: RefusalPlace.dialogOverPage,
     openPage: (tester, {required size, required refusal}) => page.open(
       tester,
       size: size,

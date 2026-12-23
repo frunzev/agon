@@ -1,26 +1,32 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
+import '../fakes/support/pairing_inputs.dart';
 import 'support/pairing_repository_harness.dart';
 import 'support/simulated_pairing_node.dart';
 
 const String _typePrefix = 'test_simulated_pairing_node';
-const String _nameCharacters = 'abcdefghijklmnopqrstuvwxyz0123456789-';
-const int _largestNameLength = 20;
 
-String _randomDeviceName(Random random) {
-  final int length = 1 + random.nextInt(_largestNameLength);
-  final StringBuffer name = StringBuffer();
-  for (int i = 0; i < length; i += 1) {
-    name.write(pickOne(random, _nameCharacters.split('')));
-  }
-  return name.toString();
+typedef _RandomDeviceAsk = ({
+  NodeBackedPairingRepository repository,
+  String deviceName,
+  DeviceRole role,
+});
+
+_RandomDeviceAsk _openRandomDeviceAsk(Random random) {
+  return (
+    repository: buildPairingRepository(
+      buildPairingNode(),
+      MovableClock(pairingStart),
+    ),
+    deviceName: randomDeviceName(random),
+    role: pickOne(random, DeviceRole.values),
+  );
 }
 
 Future<PairingOutcome> _join(
@@ -36,6 +42,11 @@ Future<PairingOutcome> _join(
   );
 }
 
+void _expectAskEchoed(PairingOutcome outcome, _RandomDeviceAsk ask) {
+  expect(outcome.deviceName, ask.deviceName);
+  expect(outcome.role, ask.role);
+}
+
 void main() {
   test(
     '${_typePrefix}_join_with_code_property_echoes_the_asked_device',
@@ -43,23 +54,16 @@ void main() {
       final Random random = seededRandom(88601);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final SimulatedPairingNode simulated = buildPairingNode();
-        final NodeBackedPairingRepository repository = buildPairingRepository(
-          simulated,
-          MovableClock(pairingStart),
-        );
-        final String deviceName = _randomDeviceName(random);
-        final DeviceRole role = pickOne(random, DeviceRole.values);
+        final _RandomDeviceAsk ask = _openRandomDeviceAsk(random);
 
         final PairingOutcome outcome = await _join(
-          repository,
-          deviceName: deviceName,
-          role: role,
+          ask.repository,
+          deviceName: ask.deviceName,
+          role: ask.role,
         );
 
-        expect(outcome.deviceName, deviceName);
-        expect(outcome.role, role);
-        repository.dispose();
+        _expectAskEchoed(outcome, ask);
+        ask.repository.dispose();
       }
     },
   );
@@ -70,28 +74,24 @@ void main() {
       final Random random = seededRandom(88602);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final SimulatedPairingNode simulated = buildPairingNode();
-        final NodeBackedPairingRepository repository = buildPairingRepository(
-          simulated,
-          MovableClock(pairingStart),
-        );
+        final _RandomDeviceAsk ask = _openRandomDeviceAsk(random);
         await _join(
-          repository,
-          deviceName: _randomDeviceName(random),
-          role: pickOne(random, DeviceRole.values),
+          ask.repository,
+          deviceName: ask.deviceName,
+          role: ask.role,
         );
-        final String laterName = _randomDeviceName(random);
+        final String laterName = randomDeviceName(random);
         final DeviceRole laterRole = pickOne(random, DeviceRole.values);
 
         final PairingOutcome outcome = await _join(
-          repository,
+          ask.repository,
           deviceName: laterName,
           role: laterRole,
         );
 
         expect(outcome.deviceName, laterName);
         expect(outcome.role, laterRole);
-        repository.dispose();
+        ask.repository.dispose();
       }
     },
   );
@@ -102,23 +102,17 @@ void main() {
       final Random random = seededRandom(88603);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final SimulatedPairingNode simulated = buildPairingNode();
-        final NodeBackedPairingRepository repository = buildPairingRepository(
-          simulated,
-          MovableClock(pairingStart),
-        );
-        final String deviceName = _randomDeviceName(random);
-        final DeviceRole role = pickOne(random, DeviceRole.values);
+        final _RandomDeviceAsk ask = _openRandomDeviceAsk(random);
 
-        final PairingOutcome outcome = await repository.createHostedAccount(
-          workspaceName: _randomDeviceName(random),
-          deviceName: deviceName,
-          role: role,
-        );
+        final PairingOutcome outcome = await ask.repository
+            .createHostedAccount(
+              workspaceName: randomDeviceName(random),
+              deviceName: ask.deviceName,
+              role: ask.role,
+            );
 
-        expect(outcome.deviceName, deviceName);
-        expect(outcome.role, role);
-        repository.dispose();
+        _expectAskEchoed(outcome, ask);
+        ask.repository.dispose();
       }
     },
   );

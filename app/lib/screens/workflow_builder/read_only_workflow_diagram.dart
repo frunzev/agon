@@ -50,7 +50,6 @@ class _ReadOnlyWorkflowDiagramState extends State<ReadOnlyWorkflowDiagram> {
           size: measureCanvas(diagramBounds),
           nodes: widget.nodes,
           edges: widget.edges,
-          drawnEdge: null,
         ),
       ),
     );

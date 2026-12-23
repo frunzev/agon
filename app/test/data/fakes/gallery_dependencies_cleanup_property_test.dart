@@ -1,12 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
+import 'package:agent_orchestration/data/models/agon_action.dart';
+import 'package:agent_orchestration/data/models/agon_chat.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -17,7 +17,9 @@ import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
+import 'package:agent_orchestration/data/repository/agon_repository.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 
@@ -73,6 +75,28 @@ void main() {
       for (final Task task in _listWork(dependencies)) {
         expect(task.skills, isNot(contains(doomed.id)));
       }
+    }
+  });
+
+  test('${_typePrefix}_property_agon_answers_and_changes_nothing', () async {
+    final Random random = seededRandom(92803);
+    final AppDependencies dependencies = buildGalleryDependencies();
+    final AgonRepository agon = dependencies.agonRepository;
+    final List<Task> workBefore = _listWork(dependencies);
+
+    for (int i = 0; i < _galleryIterations; i += 1) {
+      final String asked = randomText(random);
+      await agon.sendMessage(asked);
+      final Object? found = await agon.lookUp(
+        AgonAction(name: asked, arguments: const <String, Object?>{}),
+      );
+
+      final AgonChat chat = agon.chat!;
+      expect(chat.turn, AgonTurn.answered);
+      expect(chat.messages[chat.messages.length - 2].text, asked);
+      expect(chat.messages.last.author, ChatAuthor.agent);
+      expect(found, isNull);
+      expect(_listWork(dependencies), workBefore);
     }
   });
 

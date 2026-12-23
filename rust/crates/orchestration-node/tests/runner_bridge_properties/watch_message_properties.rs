@@ -5,11 +5,10 @@ use orchestration_node::live_link_messages::{
     ClientMessage, FileAnswer, RunnerMessage,
 };
 use proptest::prelude::*;
-use serde_json::Value;
 
 use crate::runner_bridge_properties::scripted_desk::{
     LINK_LIMIT, QUIET_PAUSE, ScriptedDesk, is_linked_view, open_scripted_desk,
-    session_events,
+    session_events, watch_in_parallel,
 };
 use crate::runner_bridge_properties::scripted_runner::Opening;
 use crate::support::test_device::fail;
@@ -18,7 +17,6 @@ use crate::support::waiting::wait_for;
 const WATCH_CASES: u32 = 1;
 const MOST_EVENTS: usize = 6;
 const MOST_MESSAGES: usize = 4;
-const PARALLEL_WATCHERS: usize = 3;
 const CHAT_PATTERN: &str =
     "[A-Za-z\u{e9}\u{4e16}][A-Za-z0-9 \u{e9}\u{4e16}]{0,24}";
 const UNREADABLE_FRAME: &[u8] = b"{ not a runner message";
@@ -40,21 +38,6 @@ fn wait_for_chats(
     wait_for(LINK_LIMIT, "the chat to reach the runner", || {
         let texts = chat_texts(&desk.runner.received());
         Ok((texts.len() >= chat_count).then_some(texts))
-    })
-}
-
-fn watch_in_parallel(desk: &ScriptedDesk) -> Vec<Result<Value, String>> {
-    thread::scope(|scope| {
-        let mut watching = Vec::new();
-        for _ in 0..PARALLEL_WATCHERS {
-            watching.push(scope.spawn(|| desk.watch()));
-        }
-        let mut replies = Vec::new();
-        for watcher in watching {
-            let reply = watcher.join();
-            replies.push(reply.unwrap_or_else(|_| Err("panicked".to_owned())));
-        }
-        replies
     })
 }
 

@@ -1,8 +1,7 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/clock.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 
@@ -63,9 +62,10 @@ void main() {
 
   test('test_system_clock_now_property_lies_between_surrounding_'
       'readings', () {
-    const Clock clock = SystemClock();
+    const Clock Function() buildClock = SystemClock.new;
 
     for (int i = 0; i < _readingCount; i += 1) {
+      final Clock clock = buildClock();
       final DateTime before = DateTime.now();
       final DateTime reading = clock.now();
       final DateTime after = DateTime.now();

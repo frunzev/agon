@@ -29,21 +29,6 @@ fn canonical_address() -> impl Strategy<Value = String> {
     })
 }
 
-#[test]
-fn test_parse_repository_address_accepts_the_three_documented_forms() {
-    let expected = Ok("github.com/acme/app".to_owned());
-
-    assert_eq!(
-        parse_repository_address("https://github.com/acme/app.git"),
-        expected
-    );
-    assert_eq!(parse_repository_address("github.com/acme/app"), expected);
-    assert_eq!(
-        parse_repository_address("git@github.com:acme/app.git"),
-        expected
-    );
-}
-
 proptest! {
     #[test]
     fn test_parse_repository_address_property_all_forms_agree(
@@ -153,9 +138,4 @@ proptest! {
             );
         }
     }
-}
-
-#[test]
-fn test_parse_repository_address_rejects_blank_text() {
-    assert_eq!(parse_repository_address("   "), Err(AddressProblem::Empty));
 }

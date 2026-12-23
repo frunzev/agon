@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
@@ -9,6 +7,7 @@ import 'package:agent_orchestration/screens/shared/agent_login_pointer.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 
@@ -21,8 +20,8 @@ RunId _randomRunId(Random random) {
 List<AppRoute> _sampleRoutes(Random random) {
   return <AppRoute>[
     SectionRoute(pickOne(random, AppSection.values)),
-    const NewTaskRoute(),
-    EditTaskRoute(TaskId('task-${random.nextInt(3)}')),
+    const WorkspaceSwitcherRoute(),
+    TaskDetailRoute(TaskId('task-${random.nextInt(3)}')),
     TaskRunRoute(_randomRunId(random)),
     TaskRunRoute(_randomRunId(random)),
     ProjectRoute(ProjectId('project-${random.nextInt(3)}')),

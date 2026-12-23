@@ -1,11 +1,10 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/background/login_item.dart';
 import 'package:agent_orchestration/background/runner_presence.dart';
 import 'package:agent_orchestration/data/models/device.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/memory_start_at_login_choice_store.dart';
 import '../support/random_inputs.dart';
@@ -72,6 +71,18 @@ Future<void> _startRandomLoginChange(Random random, RunnerPresence presence) {
   return presence.stopStartingAtLogin();
 }
 
+List<Future<void>> _startRandomLoginChanges(
+  Random random, {
+  required RunnerPresence presence,
+  required int changeCount,
+}) {
+  final List<Future<void>> changes = <Future<void>>[];
+  for (int i = 0; i < changeCount; i += 1) {
+    changes.add(_startRandomLoginChange(random, presence));
+  }
+  return changes;
+}
+
 List<_PlannedChange> _planRandomChanges(Random random) {
   final List<_PlannedChange> plannedChanges = <_PlannedChange>[];
   final int changeCount = 1 + random.nextInt(_largestChangeCount);
@@ -96,10 +107,11 @@ void main() {
         final _GatedLoginItem loginItem = _GatedLoginItem();
         final RunnerPresence presence = _buildPresence(loginItem, random);
         final int changeCount = 2 + random.nextInt(_largestChangeCount);
-        final List<Future<void>> changes = <Future<void>>[];
-        for (int change = 0; change < changeCount; change += 1) {
-          changes.add(_startRandomLoginChange(random, presence));
-        }
+        final List<Future<void>> changes = _startRandomLoginChanges(
+          random,
+          presence: presence,
+          changeCount: changeCount,
+        );
 
         for (int change = 0; change < changeCount; change += 1) {
           await _letQueuedWorkRun();
@@ -128,10 +140,11 @@ void main() {
           failingCallNumbers: failingCallNumbers,
         );
         final RunnerPresence presence = _buildPresence(loginItem, random);
-        final List<Future<void>> changes = <Future<void>>[];
-        for (int change = 0; change < changeCount; change += 1) {
-          changes.add(_startRandomLoginChange(random, presence));
-        }
+        final List<Future<void>> changes = _startRandomLoginChanges(
+          random,
+          presence: presence,
+          changeCount: changeCount,
+        );
 
         for (int change = 0; change < changeCount; change += 1) {
           if (failingCallNumbers.contains(change)) {

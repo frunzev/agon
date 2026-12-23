@@ -41,7 +41,7 @@ pub fn open_log_line(
     keyring: &WorkspaceKeyring,
     line: &LogLine,
 ) -> Result<LogLine, NodeError> {
-    let open = |text: &str| keyring.open_text(text);
+    let open = |text: &str| Ok(keyring.open_text(text)?);
     convert_log_line_texts(line, &open)
 }
 

@@ -1,0 +1,168 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:agent_orchestration/background/runner_presence.dart';
+import 'package:agent_orchestration/bridge/codecs/json_values.dart';
+import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
+import 'package:agent_orchestration/data/clock.dart';
+import 'package:agent_orchestration/data/models/device.dart';
+import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:agent_orchestration/data/rules/device_roles.dart';
+import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:agent_orchestration/startup/node_app_start.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../bridge/support/random_account_json.dart';
+import '../bridge/support/random_catalog_json.dart';
+import '../bridge/support/scripted_node_transport.dart';
+import '../bridge/support/wire_json_edits.dart';
+import '../data/node_backed/support/node_dependencies_building.dart';
+import '../data/node_backed/support/simulated_server_group.dart';
+import '../support/fixed_qr_code_scanner.dart';
+import '../support/memory_device_role_store.dart';
+import '../support/random_inputs.dart';
+import '../support/recording_runner_presence.dart';
+
+const int _startIterations = 25;
+const String _listCommandPrefix = 'list_';
+
+final class _EmptyAccountNode {
+  _EmptyAccountNode({required this.account});
+
+  JsonObject? account;
+  final List<String> receivedCommands = <String>[];
+
+  String answer(String inputJson) {
+    final JsonObject command = decodeObject(jsonDecode(inputJson));
+    final String name = readField(command, 'command', decodeText);
+    receivedCommands.add(name);
+
+    return encodeSuccessReply(switch (name) {
+      'status' => <String, Object?>{
+        'server_address': null,
+        'server_reachable': false,
+        'device_id': null,
+        'account': account,
+        'pending_join': null,
+        'app_servers': describeStandaloneServer(),
+      },
+      'poll_events' => <String, Object?>{
+        'changes': const <Object?>[],
+        'notifications': const <Object?>[],
+        'latest_sequence': 0,
+      },
+      'list_approvals' => const <String, Object?>{
+        'waiting_count': 0,
+        'approvals': <Object?>[],
+      },
+      'list_tasks' => const <String, Object?>{
+        'summary': <String, Object?>{
+          'to_do': 0,
+          'running': 0,
+          'waiting_for_approval': 0,
+          'failed': 0,
+          'done': 0,
+        },
+        'summary_text': '',
+        'tasks': <Object?>[],
+      },
+      'list_runners' => const <String, Object?>{
+        'summary': <String, Object?>{'online_count': 0, 'free_slot_count': 0},
+        'summary_text': '',
+        'runners': <Object?>[],
+        'this_device_problem': null,
+        'this_device_settings': null,
+        'this_device_offers': null,
+      },
+      _ => name.startsWith(_listCommandPrefix) ? const <Object?>[] : null,
+    });
+  }
+}
+
+JsonObject _randomAccountWithRole(Random random, DeviceRole role) {
+  return replaceWireField(
+    randomAccountSummaryJson(random),
+    'device',
+    replaceWireField(randomDeviceJson(random), 'role', role.wireName),
+  );
+}
+
+NodeDependencies _buildNodeDependencies(
+  NodeCommandChannel channel,
+  RunnerPresence? runnerPresence,
+) {
+  return buildDependenciesWith(channel, (
+    clock: const SystemClock(),
+    qrCodeScanner: FixedQrCodeScanner(null),
+    runnerPresence: runnerPresence,
+  ));
+}
+
+void main() {
+  test('test_start_app_on_node_property_an_account_opens_tasks', () async {
+    final Random random = seededRandom(95221);
+
+    for (int i = 0; i < _startIterations; i += 1) {
+      final DeviceRole role = pickOne(random, DeviceRole.values);
+      final _EmptyAccountNode simulated = _EmptyAccountNode(
+        account: _randomAccountWithRole(random, role),
+      );
+      final NodeCommandChannel channel = NodeCommandChannel(
+        transport: ScriptedNodeTransport(answer: simulated.answer),
+      );
+      final NodeDependencies nodeDependencies = _buildNodeDependencies(
+        channel,
+        null,
+      );
+
+      final StartedApp started = await startAppOnNode(
+        channel: channel,
+        nodeDependencies: nodeDependencies,
+        roleStore: MemoryDeviceRoleStore(),
+      );
+      await nodeDependencies.synchronization.stop();
+
+      expect(started.navigation.routes, const <AppRoute>[
+        SectionRoute(AppSection.tasks),
+      ]);
+      expect(started.dependencies, same(nodeDependencies.app));
+      expect(started.runningNode, isNotNull);
+      expect(simulated.receivedCommands, contains('list_devices'));
+    }
+  });
+
+  test('test_start_app_on_node_property_a_new_account_starts_the_device_'
+      'work', () async {
+    final Random random = seededRandom(95222);
+
+    for (int i = 0; i < _startIterations; i += 1) {
+      final DeviceRole role = pickOne(random, DeviceRole.values);
+      final _EmptyAccountNode simulated = _EmptyAccountNode(account: null);
+      final NodeCommandChannel channel = NodeCommandChannel(
+        transport: ScriptedNodeTransport(answer: simulated.answer),
+      );
+      final RecordedRunnerPresence runnerPresence = RecordedRunnerPresence(
+        isStartAtLoginChosen: true,
+      );
+      final NodeDependencies nodeDependencies = _buildNodeDependencies(
+        channel,
+        runnerPresence.presence,
+      );
+      final StartedApp started = await startAppOnNode(
+        channel: channel,
+        nodeDependencies: nodeDependencies,
+        roleStore: MemoryDeviceRoleStore(),
+      );
+      expect(simulated.receivedCommands, isNot(contains('list_devices')));
+
+      simulated.account = _randomAccountWithRole(random, role);
+      started.navigation.openSection(const SectionRoute(AppSection.tasks));
+      await pumpEventQueue();
+      await nodeDependencies.synchronization.stop();
+
+      expect(simulated.receivedCommands, contains('list_devices'));
+      expect(runnerPresence.isKeptInBackground, roleRunsTasks(role));
+    }
+  });
+}

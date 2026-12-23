@@ -138,10 +138,7 @@ Widget _buildBlock(markdown.Element element, int indentDepth) {
   if (tag == _ruleTag) {
     return Container(height: AppBorders.thin, color: AppColors.line);
   }
-  if (tag == _tableTag) {
-    return buildMarkdownTable(element);
-  }
-  return Text(element.textContent);
+  return buildMarkdownTable(element);
 }
 
 Widget _buildCodeBlock(String code) {
@@ -165,10 +162,9 @@ Widget _buildList(markdown.Element list, int indentDepth) {
   final List<Widget> rows = <Widget>[];
 
   for (int index = 0; index < items.length; index += 1) {
-    final markdown.Node item = items[index];
-    final List<markdown.Node> content = item is markdown.Element
-        ? item.children ?? const <markdown.Node>[]
-        : <markdown.Node>[item];
+    final markdown.Element item = items[index] as markdown.Element;
+    final List<markdown.Node> content =
+        item.children ?? const <markdown.Node>[];
     final String countedMarker = isOrdered
         ? '${firstNumber + index}.'
         : _bulletMarker;

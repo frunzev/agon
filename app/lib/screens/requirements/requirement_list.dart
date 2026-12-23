@@ -63,7 +63,7 @@ RequirementTotals countRequirementTotals({
     final RequirementReview? review =
         reviews[keyForScenario(load.repositoryAddress, scenario)];
     final AgentFindings findings = findAgentFindings(load.findings, scenario);
-    if (review?.approval != null) {
+    if (review?.isApproved ?? false) {
       approved++;
     }
     if (findings.checks > 0) {
@@ -138,7 +138,6 @@ class RequirementList extends StatelessWidget {
       }
       rows.add(
         RequirementRow(
-          key: ValueKey<RequirementKey>(key),
           scenario: scenario,
           requirementKey: key,
           review: review,

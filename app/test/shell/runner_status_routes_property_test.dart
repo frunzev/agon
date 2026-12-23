@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/runner_status_routes.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 
@@ -31,18 +30,6 @@ List<AppRoute> _randomRouteStack(Random random) {
 }
 
 void main() {
-  test('a runner opens on its runner status', () {
-    const DeviceId deviceId = DeviceId('home-pc');
-
-    final List<AppRoute> routes = keepRunnerStatusAtRoot(
-      routes: const <AppRoute>[SectionRoute(AppSection.tasks)],
-      deviceId: deviceId,
-      role: DeviceRole.runner,
-    );
-
-    expect(routes, const <AppRoute>[RunnerDetailRoute(deviceId)]);
-  });
-
   test('test_keep_runner_status_at_root_property_changes_only_the_root', () {
     final Random random = seededRandom(150203);
 

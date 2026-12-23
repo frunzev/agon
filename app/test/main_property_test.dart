@@ -2,9 +2,6 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/problem_messenger.dart';
@@ -15,6 +12,8 @@ import 'package:agent_orchestration/startup/single_window_app.dart';
 import 'package:agent_orchestration/startup/startup_pages.dart';
 import 'package:agent_orchestration/startup/startup_stage.dart';
 import 'package:agent_orchestration/windows/several_windows_support.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'support/app_harness.dart';
 import 'support/main_wiring_harness.dart';

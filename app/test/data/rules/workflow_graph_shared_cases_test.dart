@@ -2,16 +2,17 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/workflow_graph.dart';
 import 'package:agent_orchestration/data/rules/workflow_problems.dart';
+import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/changed_workflows.dart';
 import '../../support/random_inputs.dart';
+import '../../support/rearranged_workflows.dart';
 import 'support/workflow_run_planning.dart';
 
 const String _sharedCasesPath =
@@ -213,7 +214,7 @@ void main() {
       if (runSteps == null) {
         continue;
       }
-      final Workflow reordered = shuffleStorageOrder(
+      final Workflow reordered = shuffleWorkflowSteps(
         random,
         sharedCase.workflow,
       );

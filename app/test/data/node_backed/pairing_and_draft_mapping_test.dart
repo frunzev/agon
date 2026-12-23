@@ -1,34 +1,15 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/pairing_values.dart' as node;
-import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
-import 'package:agent_orchestration/data/models/scope.dart';
-import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/models/workflow_draft.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-import '../../bridge/support/node_json_primitives.dart';
 import '../../bridge/support/random_account_json.dart';
-import '../../bridge/support/random_run_json.dart';
 import '../../support/random_inputs.dart';
-
-List<node.Run> _randomRuns(Random random) {
-  return <node.Run>[
-    for (final Object? json in randomListOf(random, randomRunJson))
-      node.decodeRun(json),
-  ];
-}
-
-Workflow _randomShell(Random random) {
-  return buildDraftShell(workflowId: WorkflowId(randomUuidText(random)));
-}
 
 void main() {
   test('test_map_pairing_session_from_node_property_keeps_countdown', () {
@@ -90,111 +71,6 @@ void main() {
       ]);
       expect(outcome.runnerLabels, labels);
       expect(outcome.approverName, approverName);
-    }
-  });
-
-  test('test_build_draft_shell_property_is_empty_and_unsigned', () {
-    final Random random = seededRandom(9404);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final WorkflowId workflowId = WorkflowId(randomUuidText(random));
-      final Workflow shell = buildDraftShell(workflowId: workflowId);
-      expect(shell.id, workflowId);
-      expect(shell.name, isEmpty);
-      final WorkspaceScope availability = shell.availability;
-      expect(availability, isA<OnlyWorkspaces>());
-      expect((availability as OnlyWorkspaces).workspaces, isEmpty);
-      expect(shell.agents, isEmpty);
-      expect(shell.connections, isEmpty);
-      expect(shell.signature, isNull);
-    }
-  });
-
-  test('test_find_latest_run_property_highest_number_or_none', () {
-    final Random random = seededRandom(9409);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<node.Run> runs = _randomRuns(random);
-      final node.Run? latest = findLatestRun(runs);
-      if (runs.isEmpty) {
-        expect(latest, isNull);
-        continue;
-      }
-      expect(runs, contains(latest));
-      for (final node.Run run in runs) {
-        expect(run.number, lessThanOrEqualTo(latest!.number));
-      }
-    }
-  });
-
-  test('test_find_drafter_device_id_property_reads_latest_run', () {
-    final Random random = seededRandom(9406);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<node.Run> runs = _randomRuns(random);
-      final DeviceId? drafter = findDrafterDeviceId(runs);
-      if (runs.isEmpty) {
-        expect(drafter, isNull);
-        continue;
-      }
-      node.Run latest = runs.first;
-      for (final node.Run run in runs) {
-        if (run.number > latest.number) {
-          latest = run;
-        }
-      }
-      final List<DeviceId> runners = <DeviceId>[
-        for (final node.RunStep step in latest.steps)
-          if (step.runner case final DeviceId runner) runner,
-      ];
-      expect(drafter, runners.isEmpty ? isNull : runners.first);
-    }
-  });
-
-  test('test_build_working_draft_progress_property_waits_for_runner', () {
-    final Random random = seededRandom(9407);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<node.Run> runs = _randomRuns(random);
-      final Workflow shell = _randomShell(random);
-      final DeviceId? drafter = findDrafterDeviceId(runs);
-      final WorkflowDraftProgress? progress = buildWorkingDraftProgress(
-        runs: runs,
-        draftShell: shell,
-        drafterKind: AgentKind.codex,
-      );
-      if (drafter == null) {
-        expect(progress, isNull);
-        continue;
-      }
-      expect(progress?.drafterDeviceId, drafter);
-      expect(progress?.drafterKind, AgentKind.codex);
-      expect(progress?.isFinished, isFalse);
-      expect(progress?.workflow, same(shell));
-    }
-  });
-
-  test('test_build_finished_draft_progress_property_is_finished', () {
-    final Random random = seededRandom(9408);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<node.Run> runs = _randomRuns(random);
-      final Workflow drafted = _randomShell(random);
-      final DeviceId? drafter = findDrafterDeviceId(runs);
-      if (drafter == null) {
-        expect(
-          () => buildFinishedDraftProgress(
-            drafted: drafted,
-            runs: runs,
-            drafterKind: AgentKind.geminiCli,
-          ),
-          throwsStateError,
-        );
-        continue;
-      }
-      final WorkflowDraftProgress progress = buildFinishedDraftProgress(
-        drafted: drafted,
-        runs: runs,
-        drafterKind: AgentKind.geminiCli,
-      );
-      expect(progress.isFinished, isTrue);
-      expect(progress.workflow, same(drafted));
-      expect(progress.drafterDeviceId, drafter);
     }
   });
 }

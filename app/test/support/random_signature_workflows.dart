@@ -49,9 +49,6 @@ FakeWorkflowRepository buildSignatureStateRepository(
     changes: _listPendingChanges(choices),
     clock: FixedClock(galleryNow),
     currentDeviceId: GalleryDeviceIds.airLaptop,
-    draftTemplate: galleryWorkflows.first,
-    drafterDeviceId: GalleryDeviceIds.officeServer,
-    draftStepDelay: Duration.zero,
     workspaceRepository: buildAcmeWorkspaceRepository(),
   );
 }

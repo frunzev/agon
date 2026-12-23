@@ -2,8 +2,6 @@ import 'package:agent_orchestration/data/models/diff_line.dart';
 import 'package:agent_orchestration/data/rules/document_line_diff.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
 
-const int diffMarkerWidth = 2;
-
 List<CodeBlockLine> splitDocumentLines(String document) {
   return <CodeBlockLine>[
     for (final String line in readDocumentLines(document)) CodeBlockLine(line),

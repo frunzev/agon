@@ -76,7 +76,8 @@ Feature: Approvals
       When the agent of "Fix login" runs "rm -rf build"
       Then no approval is asked for
 
-    @ui
-    Scenario: The task form sets whether the agent asks
-      When the user opens the form of the task "Fix login"
-      Then the user can choose "Auto" or "Ask me" for commands and pushes
+    @server @runner
+    Scenario: The user sets through Agon whether a task asks
+      Given the task "Fix login" is set to ask
+      When the user tells Agon "let Fix login never ask me"
+      Then the task "Fix login" is set to never ask

@@ -60,7 +60,7 @@ fn describe_clone_source(
     })
 }
 
-fn pick_passed_environment(
+pub(super) fn pick_passed_environment(
     settings: &RunnerSettings,
     process_environment: &BTreeMap<String, String>,
 ) -> Result<BTreeMap<String, String>, NodeError> {
@@ -77,7 +77,7 @@ fn pick_passed_environment(
     Ok(agent_environment)
 }
 
-fn describe_sandbox(
+pub(super) fn describe_sandbox(
     sandbox: &SandboxSettings,
     agent_environment: BTreeMap<String, String>,
 ) -> AgentSandbox {

@@ -10,7 +10,7 @@ use orchestration_core::peer_address::PeerAddress;
 use orchestration_p2p::peer_address::add_same_machine_addresses;
 use orchestration_p2p::peer_configuration::PeerConfiguration;
 use orchestration_p2p::peer_endpoint::PeerEndpoint;
-use orchestration_p2p::record_board::RecordBoard;
+use orchestration_p2p::record_board::{PUBLIC_RECORD_BOARD, RecordBoard};
 use serde::Serialize;
 use tokio::runtime::Runtime;
 
@@ -51,7 +51,7 @@ impl PeerSide {
             relay: relay.to_relay_choice(),
         };
         let endpoint = runtime.block_on(PeerEndpoint::bind(configuration))?;
-        let record_board = endpoint.open_record_board()?;
+        let record_board = endpoint.open_record_board(PUBLIC_RECORD_BOARD)?;
         Ok(Self {
             endpoint: Arc::new(endpoint),
             record_board,

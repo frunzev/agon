@@ -10,11 +10,10 @@ use serde_json::{Value, json};
 
 use crate::bound_features::{CLI_TAG, RUNNER_TAG, SERVER_TAG};
 use crate::fleet_text::describe;
-use crate::fleet_work::CLAIM_LIMIT;
+use crate::listed_runners::wait_for_runner_online;
 use crate::machine_roles_world::{MachineRolesWorld, convert_role_word};
 use crate::machine_setup_steps::SETUP_STEPS;
 use crate::runners_steps::captured;
-use crate::waiting::wait_for;
 
 pub const MACHINE_ROLES_FEATURE: &str = "machine-roles.feature";
 const ACCOUNT_FILE_NAME: &str = "account.json";
@@ -143,21 +142,7 @@ fn check_runner_online_and_taking_runs(
 ) -> Result<(), String> {
     let machine_name = captured(captures, 0)?;
     let device_id = world.device_id_of(&machine_name)?;
-    let fleet = world.fleet()?;
-    wait_for(CLAIM_LIMIT, "the runner to be online", || {
-        let runners = fleet.run(&json!({
-            "command": "list_runners",
-            "workspace_id": fleet.workspace_id,
-        }))?;
-        let listed =
-            runners["runners"].as_array().cloned().unwrap_or_default();
-        let is_online = listed.iter().any(|listed| {
-            let runner = &listed["runner"];
-            runner["device_id"] == device_id.as_str()
-                && runner["online"] == true
-        });
-        Ok(is_online.then_some(()))
-    })?;
+    wait_for_runner_online(world.fleet()?, &device_id)?;
     world.check_machine_takes_runs(&machine_name)
 }
 

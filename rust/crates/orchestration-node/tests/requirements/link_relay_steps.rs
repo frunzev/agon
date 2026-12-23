@@ -35,12 +35,7 @@ pub fn connect_through_relay(
         let dialer_secret = draw_endpoint_secret()?;
         let dialer =
             bind_peer_endpoint(dialer_secret, RelayChoice::Default).await?;
-        let connected = connect_within_limit(&dialer, &answerer_address).await;
-        resources.endpoints.insert(dialer_name.to_owned(), dialer);
-        let link = connected?;
-        let link_kind = link.sender.link_kind();
-        resources.link = Some(link);
-        Ok(ConnectionOutcome::Linked(link_kind))
+        resources.dial(dialer_name, dialer, &answerer_address).await
     })
 }
 

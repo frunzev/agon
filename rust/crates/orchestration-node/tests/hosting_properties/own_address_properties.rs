@@ -1,17 +1,19 @@
 use std::fs;
+use std::path::PathBuf;
 
 use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::Value;
 
 use crate::hosting_properties::backup_group::{
-    STEADY_TAKEOVER_SECONDS, pair_a_keeping_device, shared_backup_group,
+    PairedDevice, STEADY_TAKEOVER_SECONDS, pair_a_keeping_device,
+    shared_backup_group,
 };
 use crate::hosting_properties::hosting_desk::{
-    heavy_cases, host_a_server, read_own_group, shared_hosting,
-    wait_until_listed_address_is_current,
+    check_after_each_restart, heavy_cases, host_a_server, read_own_group,
+    shared_hosting, wait_until_listed_address_is_current,
 };
-use crate::support::hosting_steps::{HostingDevice, hosted_server_files};
+use crate::support::hosting_steps::hosted_server_files;
 use crate::support::server_backups::{read_app_servers, start_server_backup};
 use crate::support::test_device::{TestDevice, fail};
 
@@ -28,6 +30,18 @@ fn refuse_backup(device: &TestDevice) -> Result<String, TestCaseError> {
         Ok(view) => Err(fail(format!("the backup started: {view}"))),
         Err(problem) => Ok(problem),
     }
+}
+
+fn pair_with_a_damaged_key(
+    damaged_key: &[u8],
+) -> Result<(PairedDevice, PathBuf), TestCaseError> {
+    let paired =
+        pair_a_keeping_device(STEADY_TAKEOVER_SECONDS).map_err(fail)?;
+    let [server_directory, _record] = hosted_server_files(&paired.device);
+    fs::create_dir_all(&server_directory).map_err(fail)?;
+    let key_path = server_directory.join(SERVER_KEY_FILE_NAME);
+    fs::write(&key_path, damaged_key).map_err(fail)?;
+    Ok((paired, key_path))
 }
 
 proptest! {
@@ -70,27 +84,21 @@ proptest! {
     fn test_describe_own_address_property_a_restart_refreshes_the_member(
         restart_count in 1_usize..3,
     ) {
-        let HostingDevice { mut device, port, .. } =
-            host_a_server().map_err(fail)?;
+        let hosting = host_a_server().map_err(fail)?;
 
-        for _ in 0..restart_count {
-            device = device.stop_and_start_again().map_err(fail)?;
+        check_after_each_restart(hosting, restart_count, |device, port| {
             let current =
-                wait_until_listed_address_is_current(&device, &device, port);
+                wait_until_listed_address_is_current(device, device, port);
             prop_assert!(current.is_ok(), "{current:?}");
-        }
+            Ok(())
+        })?;
     }
 
     #[test]
     fn test_describe_server_problem_property_a_damaged_server_key_is_named(
         damaged_key in damaged_key_strategy(),
     ) {
-        let paired =
-            pair_a_keeping_device(STEADY_TAKEOVER_SECONDS).map_err(fail)?;
-        let [server_directory, _record] = hosted_server_files(&paired.device);
-        fs::create_dir_all(&server_directory).map_err(fail)?;
-        let key_path = server_directory.join(SERVER_KEY_FILE_NAME);
-        fs::write(&key_path, &damaged_key).map_err(fail)?;
+        let (paired, _key_path) = pair_with_a_damaged_key(&damaged_key)?;
 
         let problem = refuse_backup(&paired.device)?;
         let view = read_own_group(&paired.hosting.device, paired.hosting.port)
@@ -128,12 +136,7 @@ proptest! {
     fn test_describe_server_problem_property_a_repaired_device_starts(
         damaged_key in damaged_key_strategy(),
     ) {
-        let paired =
-            pair_a_keeping_device(STEADY_TAKEOVER_SECONDS).map_err(fail)?;
-        let [server_directory, _record] = hosted_server_files(&paired.device);
-        fs::create_dir_all(&server_directory).map_err(fail)?;
-        let key_path = server_directory.join(SERVER_KEY_FILE_NAME);
-        fs::write(&key_path, &damaged_key).map_err(fail)?;
+        let (paired, key_path) = pair_with_a_damaged_key(&damaged_key)?;
 
         refuse_backup(&paired.device)?;
         fs::remove_file(&key_path).map_err(fail)?;

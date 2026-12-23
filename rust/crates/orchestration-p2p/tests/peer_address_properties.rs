@@ -1,5 +1,9 @@
+#[path = "link_support/endpoint_setup.rs"]
+mod endpoint_setup;
+
 use std::net::{IpAddr, SocketAddr};
 
+use endpoint_setup::{SecretKeyBytes, build_runtime, local_configuration};
 use iroh::SecretKey;
 use orchestration_p2p::peer_address::PeerAddress;
 use orchestration_p2p::peer_configuration::{
@@ -8,25 +12,11 @@ use orchestration_p2p::peer_configuration::{
 use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use orchestration_p2p::peer_error::PeerError;
 use proptest::prelude::*;
-use tokio::runtime::{Builder, Runtime};
 
 const DIRECT_ADDRESS_COUNT_LIMIT: usize = 8;
 const ENDPOINT_PROPERTY_CASES: u32 = 16;
 const UNPARSABLE_RELAY_PATTERN: &str = "[a-z ]{0,24}";
 const RELAY_URL_PATTERN: &str = "https://[a-z]{1,12}\\.example\\.org/";
-
-type SecretKeyBytes = [u8; SECRET_KEY_LENGTH];
-
-fn build_runtime() -> Result<Runtime, std::io::Error> {
-    Builder::new_multi_thread().enable_all().build()
-}
-
-fn local_configuration(secret_key: SecretKeyBytes) -> PeerConfiguration {
-    PeerConfiguration {
-        secret_key,
-        relay: RelayChoice::Disabled,
-    }
-}
 
 type PeerAddressParts = ([u8; 32], Vec<SocketAddr>, Option<String>);
 
@@ -98,6 +88,26 @@ proptest! {
             serde_json::from_str::<PeerAddress>(&arbitrary_text);
 
         prop_assert!(decoding_outcome.is_err());
+    }
+
+    #[test]
+    fn test_peer_configuration_fmt_property_never_shows_the_secret_key(
+        secret_key in any::<SecretKeyBytes>(),
+        relay_url in RELAY_URL_PATTERN,
+    ) {
+        let configuration = PeerConfiguration {
+            secret_key,
+            relay: RelayChoice::Custom(relay_url.clone()),
+        };
+        let same_relay_only = PeerConfiguration {
+            secret_key: [0; SECRET_KEY_LENGTH],
+            relay: RelayChoice::Custom(relay_url.clone()),
+        };
+
+        let described = format!("{configuration:?}");
+
+        prop_assert!(described.contains(&relay_url), "{described}");
+        prop_assert_eq!(described, format!("{same_relay_only:?}"));
     }
 
     #[test]

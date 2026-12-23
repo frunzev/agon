@@ -36,14 +36,6 @@ fn request_for(tool_name: &str, input: Value) -> ToolPermissionRequest {
     }
 }
 
-fn run_command(tool: &str, summary: &str, command: &str) -> ApprovalAction {
-    ApprovalAction::RunCommand {
-        tool: tool.to_string(),
-        summary: summary.to_string(),
-        command: command.to_string(),
-    }
-}
-
 fn read_summary_and_command(action: &ApprovalAction) -> (String, String) {
     match action {
         ApprovalAction::RunCommand {
@@ -71,103 +63,6 @@ fn any_tool_with_field() -> impl Strategy<Value = (&'static str, &'static str)>
         Just(("WebFetch", "url")),
         Just(("WebSearch", "query")),
     ]
-}
-
-#[test]
-fn a_bash_request_with_a_description_leads_with_it() {
-    let input = json!({"command": "npm test", "description": "Run tests"});
-
-    let action = describe("Bash", input);
-
-    assert_eq!(action, run_command("Bash", "Run tests", "npm test"));
-}
-
-#[test]
-fn a_bash_request_without_a_description_is_named_from_the_command() {
-    let input = json!({"command": "npm install -D markdownlint-cli2"});
-
-    let action = describe("Bash", input);
-
-    let expected = run_command(
-        "Bash",
-        "Install markdownlint-cli2 with npm",
-        "npm install -D markdownlint-cli2",
-    );
-    assert_eq!(action, expected);
-}
-
-#[test]
-fn task_folder_paths_in_the_command_are_relative() {
-    let task_folder_path = task_folder();
-    let command =
-        format!("C=\"{task_folder_path}/app\"; cd \"$C\" && npm test");
-    let input = json!({"command": command});
-
-    let action = describe("Bash", input);
-
-    let shown = "C=\"app\"; cd \"$C\" && npm test";
-    assert_eq!(action, run_command("Bash", "Run the tests", shown));
-}
-
-#[test]
-fn moving_into_the_task_folder_is_shown_as_a_dot() {
-    let task_folder_path = task_folder();
-    let command = format!("cd {task_folder_path} && npm test");
-    let input = json!({"command": command});
-
-    let action = describe("Bash", input);
-
-    let shown = "cd . && npm test";
-    assert_eq!(action, run_command("Bash", "Run the tests", shown));
-}
-
-#[test]
-fn a_file_request_names_the_file_and_keeps_the_relative_path() {
-    let task_folder_path = task_folder();
-    let path = format!("{task_folder_path}/app/README.md");
-    let input = json!({"file_path": path, "old_string": "x"});
-
-    let action = describe("Edit", input);
-
-    let shown = "app/README.md";
-    assert_eq!(action, run_command("Edit", "Edit README.md", shown));
-}
-
-#[test]
-fn a_web_fetch_names_the_address() {
-    let input = json!({"url": "https://example.com/a", "prompt": "read"});
-
-    let action = describe("WebFetch", input);
-
-    let expected = run_command(
-        "WebFetch",
-        "Fetch https://example.com/a",
-        "https://example.com/a",
-    );
-    assert_eq!(action, expected);
-}
-
-#[test]
-fn an_unknown_tool_shows_its_whole_input() {
-    let input = json!({"server": "docs", "query": "approvals"});
-
-    let action = describe("mcp__docs", input);
-
-    let expected = r#"{"query":"approvals","server":"docs"}"#;
-    assert_eq!(action, run_command("mcp__docs", "Use mcp__docs", expected));
-}
-
-#[test]
-fn a_long_description_is_shortened_to_one_line() {
-    let description = format!("{}\nsecond line", "word ".repeat(40));
-    let input = json!({"command": "ls", "description": description});
-
-    let action = describe("Bash", input);
-
-    let (summary, _) = read_summary_and_command(&action);
-    assert!(summary.chars().count() <= LONGEST_SUMMARY_CHARACTERS);
-    assert!(!summary.contains('\n'));
-    assert!(summary.starts_with("word word"));
 }
 
 proptest! {

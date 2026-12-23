@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 
 use crate::runner_bridge_properties::file_host_fixture::FileHost;
 use crate::support::command_builders::create_task_command;
+use crate::support::run_chat_texts::read_run_chat_texts;
 use crate::support::test_device::{describe, read_text};
 use crate::support::waiting::wait_for;
 
@@ -78,14 +79,7 @@ pub fn read_chat_texts(
     run_id: RunId,
 ) -> Result<Vec<String>, String> {
     let run = show_run(host, run_id)?;
-    let messages = run["chat"].as_array().cloned().unwrap_or_default();
-    let mut texts = Vec::new();
-    for message in messages {
-        if let Some(text) = message["text"].as_str() {
-            texts.push(text.to_owned());
-        }
-    }
-    Ok(texts)
+    Ok(read_run_chat_texts(&run))
 }
 
 pub fn wait_for_chat_text(

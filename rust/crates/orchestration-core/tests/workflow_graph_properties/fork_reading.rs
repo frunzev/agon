@@ -12,6 +12,8 @@ use crate::workflow_graph_properties::layout_reading::{
 const DRAWN_STEP_WIDTH: f64 = 160.0;
 const SIDES_OF_A_ROW: f64 = 2.0;
 
+type LaneSpan = (f64, f64);
+
 pub struct LaneRow {
     pub centre: f64,
     pub step_count: usize,
@@ -73,14 +75,23 @@ pub fn measure_leaf_lane_width(lane_rows: &[LaneRow]) -> f64 {
     measure_count(widest_count)
 }
 
+fn find_both_spans(
+    workflow: &Workflow,
+    first: &StepIds,
+    second: &StepIds,
+) -> Option<(LaneSpan, LaneSpan)> {
+    let first_span = find_span(&list_columns_of(workflow, first))?;
+    let second_span = find_span(&list_columns_of(workflow, second))?;
+    Some((first_span, second_span))
+}
+
 pub fn are_lanes_apart(
     workflow: &Workflow,
     first: &StepIds,
     second: &StepIds,
 ) -> bool {
-    let first_span = find_span(&list_columns_of(workflow, first));
-    let second_span = find_span(&list_columns_of(workflow, second));
-    let (Some(first_span), Some(second_span)) = (first_span, second_span)
+    let Some((first_span, second_span)) =
+        find_both_spans(workflow, first, second)
     else {
         return true;
     };
@@ -147,9 +158,8 @@ pub fn is_lane_left_of(
     first: &StepIds,
     second: &StepIds,
 ) -> bool {
-    let first_span = find_span(&list_columns_of(workflow, first));
-    let second_span = find_span(&list_columns_of(workflow, second));
-    let (Some(first_span), Some(second_span)) = (first_span, second_span)
+    let Some((first_span, second_span)) =
+        find_both_spans(workflow, first, second)
     else {
         return true;
     };

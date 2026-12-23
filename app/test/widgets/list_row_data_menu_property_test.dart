@@ -1,9 +1,8 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 
 import '../support/item_menus.dart';
 import '../support/list_row_menu_checks.dart';

@@ -1,9 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/node/node_start_configuration.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/wire_json_edits.dart';
@@ -19,6 +18,7 @@ const String _foreignCharacters = 'ABCDEFGHghxyz ٣\n-+';
 typedef _PlainStoreRow = ({
   String typeName,
   IdentityStoreSettings store,
+  IdentityStoreSettings Function() construct,
   String wireName,
   String rustName,
 });
@@ -27,12 +27,14 @@ const List<_PlainStoreRow> _plainStoreRows = <_PlainStoreRow>[
   (
     typeName: 'keychain_identity_store',
     store: KeychainIdentityStore(),
+    construct: KeychainIdentityStore.new,
     wireName: KeychainIdentityStore.wireName,
     rustName: _rustKeychainName,
   ),
   (
     typeName: 'file_identity_store',
     store: FileIdentityStore(),
+    construct: FileIdentityStore.new,
     wireName: FileIdentityStore.wireName,
     rustName: _rustFileName,
   ),
@@ -51,7 +53,7 @@ String _randomBrokenKey(Random random) {
 void _testPlainStoreRow(_PlainStoreRow row) {
   test('test_${row.typeName}_constructor_property_is_one_constant', () {
     expect(row.store, isA<IdentityStoreSettings>());
-    expect(row.store.toJson(), row.store.toJson());
+    expect(row.construct().toJson(), row.store.toJson());
   });
 
   test('test_${row.typeName}_constructor_property_unlike_other_stores', () {

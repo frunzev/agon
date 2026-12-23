@@ -1,18 +1,16 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/screens/files/file_pickers.dart';
-import 'package:agent_orchestration/screens/files/file_source_status.dart';
 import 'package:agent_orchestration/screens/files/file_tree_view.dart';
 import 'package:agent_orchestration/screens/files/files_page_parts.dart';
 import 'package:agent_orchestration/screens/files/no_runner_view.dart';
 import 'package:agent_orchestration/screens/files/readme_section.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
@@ -20,6 +18,7 @@ import 'files_screen_pumps.dart';
 import 'files_screen_repositories.dart';
 import 'files_screen_scenarios.dart';
 import 'project_files_screen_steps.dart';
+import 'support/opened_files_screens.dart';
 
 void main() {
   testWidgets('test_project_files_screen_open_repository_property_branch', (
@@ -28,17 +27,13 @@ void main() {
     final Random random = seededRandom(736001);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilesScreenScenario scenario = randomScenarioWithSource(
-        random,
-        FilesSourceKind.runner,
-      );
-      await pumpProjectFilesAt(
+      final OpenedFilesScreen opened = await openRandomFilesScreen(
         tester,
-        scenario: scenario,
-        size: randomScreenSize(random),
+        random,
+        randomRunnerScenario,
       );
 
-      final String? expected = predictInitialBranch(scenario);
+      final String? expected = predictInitialBranch(opened.scenario);
       final Iterable<BranchPicker> pickers = tester.widgetList(
         find.byType(BranchPicker),
       );
@@ -136,16 +131,16 @@ void main() {
     final Random random = seededRandom(736005);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilesScreenScenario scenario = randomFilesScreenScenario(random);
-      final ScreenFileRepository files = await pumpProjectFilesAt(
+      final OpenedFilesScreen opened = await openRandomFilesScreen(
         tester,
-        scenario: scenario,
-        size: randomScreenSize(random),
+        random,
+        randomFilesScreenScenario,
       );
 
-      expect(files.readPaths.length, lessThan(2));
-      for (final String path in files.readPaths) {
-        expect(path, findRootReadmePath(scenario));
+      final List<String> readPaths = opened.files.readPaths;
+      expect(readPaths.length, lessThan(2));
+      for (final String path in readPaths) {
+        expect(path, findRootReadmePath(opened.scenario));
       }
     }
   });
@@ -233,21 +228,13 @@ void main() {
     final Random random = seededRandom(736009);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilesScreenScenario scenario = randomScenarioWithSource(
-        random,
-        FilesSourceKind.runner,
-      );
-      await pumpProjectFilesAt(
+      final OpenedFilesScreen opened = await openRandomFilesScreen(
         tester,
-        scenario: scenario,
-        size: randomScreenSize(random),
+        random,
+        randomRunnerScenario,
       );
 
-      final FilesFromRunner source = scenario.source! as FilesFromRunner;
-      final FileSourceStatus status = tester.widget(
-        find.byType(FileSourceStatus),
-      );
-      expect(status.runnerName, source.runnerName);
+      expectStatusNamesTheRunner(tester, opened.scenario);
       expect(find.byType(FilesProblem), findsNothing);
     }
   });

@@ -1,6 +1,3 @@
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_pairing.dart';
@@ -9,6 +6,8 @@ import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../support/planned_refusal.dart';
@@ -67,7 +66,6 @@ RefusedActionCase _buildDecisionCase({
   return RefusedActionCase(
     functionName: functionName,
     actionLabel: actionLabel,
-    place: RefusalPlace.dialogOverPage,
     openPage: (tester, {required size, required refusal}) => page.open(
       tester,
       size: size,
@@ -91,7 +89,6 @@ RefusedActionCase _buildCancelPairingCase() {
   return RefusedActionCase(
     functionName: 'cancel_pairing',
     actionLabel: _cancelLabel,
-    place: RefusalPlace.dialogOverPage,
     openPage: (tester, {required size, required refusal}) => page.open(
       tester,
       size: size,
@@ -118,7 +115,6 @@ RefusedActionCase _buildShowNewCodeCase() {
   return RefusedActionCase(
     functionName: 'show_new_code',
     actionLabel: _showNewCodeLabel,
-    place: RefusalPlace.dialogOverPage,
     openPage: (tester, {required size, required refusal}) => page.open(
       tester,
       size: size,

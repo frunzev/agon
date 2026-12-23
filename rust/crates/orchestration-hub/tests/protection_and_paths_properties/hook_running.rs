@@ -1,6 +1,6 @@
 use std::fmt::Display;
 use std::io::Write;
-use std::process::{Command, Stdio};
+use std::process::{Command, Output, Stdio};
 
 use orchestration_core::protected_files::{
     ProtectedFiles, validate_protected_pattern,
@@ -34,17 +34,11 @@ pub fn hook_for(patterns: &[String]) -> String {
     write_protected_files_hook(&protect(patterns))
 }
 
-pub fn run_hook(
+pub fn feed_hook(
     hook: &str,
     home: &str,
-    tool_name: &str,
-    tool_input: &Value,
-) -> Result<String, TestCaseError> {
-    let hook_input = json!({
-        "hook_event_name": HOOK_EVENT,
-        "tool_name": tool_name,
-        "tool_input": tool_input,
-    });
+    hook_input: &str,
+) -> Result<Output, TestCaseError> {
     let mut child = Command::new(SHELL_PROGRAM)
         .arg("-c")
         .arg(hook)
@@ -58,11 +52,25 @@ pub fn run_hook(
         .take()
         .ok_or_else(|| to_case_error("the hook takes no input"))?;
     input
-        .write_all(hook_input.to_string().as_bytes())
+        .write_all(hook_input.as_bytes())
         .map_err(to_case_error)?;
     drop(input);
 
-    let output = child.wait_with_output().map_err(to_case_error)?;
+    child.wait_with_output().map_err(to_case_error)
+}
+
+pub fn run_hook(
+    hook: &str,
+    home: &str,
+    tool_name: &str,
+    tool_input: &Value,
+) -> Result<String, TestCaseError> {
+    let hook_input = json!({
+        "hook_event_name": HOOK_EVENT,
+        "tool_name": tool_name,
+        "tool_input": tool_input,
+    });
+    let output = feed_hook(hook, home, &hook_input.to_string())?;
     if !output.status.success() {
         return Err(to_case_error(format!("the hook failed: {output:?}")));
     }

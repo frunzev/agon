@@ -252,15 +252,3 @@ proptest! {
         prop_assert!(written_stream.is_empty());
     }
 }
-
-#[test]
-fn test_read_frame_returns_none_at_the_end_of_the_stream()
--> Result<(), FrameError> {
-    let runtime = build_runtime()?;
-    let mut empty_stream: &[u8] = &[];
-
-    let read_outcome = runtime.block_on(read_frame(&mut empty_stream))?;
-
-    assert_eq!(read_outcome, None);
-    Ok(())
-}

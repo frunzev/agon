@@ -1,19 +1,21 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/random_file_json.dart';
 import '../../bridge/support/random_typed_values.dart';
 import '../../bridge/support/scripted_node_transport.dart';
 import '../../support/random_inputs.dart';
+import 'support/random_branch_locations.dart';
 
 typedef _ReplyMaker = JsonObject Function(Random random);
+
+typedef _ListedFolder = ({List<RepositoryEntry> entries, JsonObject reply});
 
 const Map<String, PreviewUnavailableReason> _unavailableReasons =
     <String, PreviewUnavailableReason>{
@@ -49,13 +51,18 @@ final class _FreshReplyNode {
   }
 }
 
-RepositoryBranchLocation _randomLocation(Random random) {
-  return RepositoryBranchLocation(
-    projectId: randomProjectId(random),
-    repositoryAddress: randomText(random),
-    runnerId: randomDeviceId(random),
-    branch: randomText(random),
+Future<_ListedFolder> _listRandomFolder(
+  Random random, {
+  required String folder,
+}) async {
+  final _FreshReplyNode freshNode = _FreshReplyNode(
+    random: random,
+    makeReply: randomRepositoryFolderJson,
   );
+  final List<RepositoryEntry> entries = await NodeBackedFileRepository(
+    channel: freshNode.channel,
+  ).listFolder(location: randomBranchLocation(random), folder: folder);
+  return (entries: entries, reply: freshNode.replies.single);
 }
 
 List<Object?> _describeHolderJson(Object? holder) {
@@ -151,7 +158,7 @@ void main() {
         );
 
         await NodeBackedFileRepository(channel: asked.channel)
-            .listFolder(location: _randomLocation(random), folder: '');
+            .listFolder(location: randomBranchLocation(random), folder: '');
 
         expect(asked.commandNames, <String>['list_repository_files']);
         expect(other.commandNames, isEmpty);
@@ -172,7 +179,7 @@ void main() {
         final NodeBackedFileRepository repository = NodeBackedFileRepository(
           channel: freshNode.channel,
         );
-        final RepositoryBranchLocation location = _randomLocation(random);
+        final RepositoryBranchLocation location = randomBranchLocation(random);
 
         final RepositoryFile first = await repository.readFile(
           location: location,
@@ -216,20 +223,15 @@ void main() {
   test('test_list_folder_property_keeps_entries_in_node_order', () async {
     final Random random = seededRandom(77005);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _FreshReplyNode freshNode = _FreshReplyNode(
-        random: random,
-        makeReply: randomRepositoryFolderJson,
+      final _ListedFolder listed = await _listRandomFolder(
+        random,
+        folder: 'src',
       );
 
-      final List<RepositoryEntry> entries = await NodeBackedFileRepository(
-        channel: freshNode.channel,
-      ).listFolder(location: _randomLocation(random), folder: 'src');
-
-      final List<Object?> wire =
-          freshNode.replies.single['entries']! as List<Object?>;
+      final List<Object?> wire = listed.reply['entries']! as List<Object?>;
       expect(
         <Object?>[
-          for (final RepositoryEntry entry in entries)
+          for (final RepositoryEntry entry in listed.entries)
             <Object?>[entry.name, entry.kind, entry.size],
         ],
         <Object?>[for (final Object? entry in wire) _describeEntryJson(entry)],
@@ -240,17 +242,10 @@ void main() {
   test('test_list_folder_property_listing_cannot_be_changed', () async {
     final Random random = seededRandom(77006);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _FreshReplyNode freshNode = _FreshReplyNode(
-        random: random,
-        makeReply: randomRepositoryFolderJson,
-      );
-
-      final List<RepositoryEntry> entries = await NodeBackedFileRepository(
-        channel: freshNode.channel,
-      ).listFolder(location: _randomLocation(random), folder: '');
+      final _ListedFolder listed = await _listRandomFolder(random, folder: '');
 
       expect(
-        () => entries.add(
+        () => listed.entries.add(
           const RepositoryEntry(
             name: 'x',
             kind: RepositoryEntryKind.file,
@@ -259,7 +254,7 @@ void main() {
         ),
         throwsUnsupportedError,
       );
-      expect(entries.clear, throwsUnsupportedError);
+      expect(listed.entries.clear, throwsUnsupportedError);
     }
   });
 
@@ -271,9 +266,11 @@ void main() {
         makeReply: randomRepositoryFileJson,
       );
 
-      final RepositoryFile file = await NodeBackedFileRepository(
-        channel: freshNode.channel,
-      ).readFile(location: _randomLocation(random), path: randomText(random));
+      final RepositoryFile file =
+          await NodeBackedFileRepository(channel: freshNode.channel).readFile(
+            location: randomBranchLocation(random),
+            path: randomText(random),
+          );
 
       final JsonObject reply = freshNode.replies.single;
       expect(file.size, reply['size']);

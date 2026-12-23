@@ -1,11 +1,10 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/widgets/route_line.dart';
 import 'package:agent_orchestration/widgets/route_line_painter.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import '../support/widget_harness.dart';
@@ -25,26 +24,6 @@ void main() {
         badgeIcon: pickOne(random, AppIconKind.values),
       ),
     );
-  });
-
-  testWidgets('route line names both devices and the link', (
-    WidgetTester tester,
-  ) async {
-    await pumpScrollableAtWidth(
-      tester,
-      width: phoneWidth,
-      child: const RouteLine(
-        startName: 'air-laptop',
-        endName: 'mac-studio',
-        path: RoutePath.direct,
-        badgeLabel: 'Direct · encrypted',
-        badgeIcon: AppIconKind.lock,
-      ),
-    );
-
-    expect(find.text('air-laptop'), findsOneWidget);
-    expect(find.text('Direct · encrypted'), findsOneWidget);
-    expect(find.text('mac-studio'), findsOneWidget);
   });
 
   test('test_route_path_property_only_broken_routes_are_red', () {

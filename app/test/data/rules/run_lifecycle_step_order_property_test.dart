@@ -1,14 +1,15 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/workflow_graph.dart';
+import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/changed_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_workflows.dart';
+import '../../support/rearranged_workflows.dart';
 import 'support/workflow_run_planning.dart';
 
 Workflow _randomRunnableWorkflow(Random random) {
@@ -51,7 +52,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final Workflow workflow = _randomRunnableWorkflow(random);
-      final Workflow reordered = shuffleStorageOrder(random, workflow);
+      final Workflow reordered = shuffleWorkflowSteps(random, workflow);
 
       final Run run = planWorkflowRun(random, workflow);
       final Run reorderedRun = planWorkflowRun(random, reordered);
@@ -64,7 +65,7 @@ void main() {
     final Random random = seededRandom(47103);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = shuffleStorageOrder(
+      final Workflow workflow = shuffleWorkflowSteps(
         random,
         _randomRunnableWorkflow(random),
       );
@@ -84,7 +85,7 @@ void main() {
     final Random random = seededRandom(47104);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = shuffleStorageOrder(
+      final Workflow workflow = shuffleWorkflowSteps(
         random,
         _randomRunnableWorkflow(random),
       );

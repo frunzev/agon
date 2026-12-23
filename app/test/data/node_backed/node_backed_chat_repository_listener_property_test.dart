@@ -13,6 +13,15 @@ final class _HeardChanges {
   void hear() => count += 1;
 }
 
+typedef _HeardChatRig = ({ChatRig fixture, _HeardChanges heard});
+
+_HeardChatRig _buildHeardChatRig(Random random) {
+  final ChatRig fixture = buildChatRig(random);
+  final _HeardChanges heard = _HeardChanges();
+  fixture.chat.addListener(heard.hear);
+  return (fixture: fixture, heard: heard);
+}
+
 void main() {
   test('test_add_listener_property_hears_every_run_source_change', () {
     final Random random = seededRandom(76606);
@@ -48,28 +57,26 @@ void main() {
   test('test_add_listener_property_hears_nothing_before_a_change', () {
     final Random random = seededRandom(76608);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ChatRig fixture = buildChatRig(random);
-      int heard = 0;
-      fixture.chat.addListener(() => heard += 1);
+      final _HeardChatRig opened = _buildHeardChatRig(random);
 
-      fixture.chat.findConversation(fixture.runSource.runs.keys.first);
+      opened.fixture.chat.findConversation(
+        opened.fixture.runSource.runs.keys.first,
+      );
 
-      expect(heard, 0);
-      expect(fixture.node.commands, isEmpty);
+      expect(opened.heard.count, 0);
+      expect(opened.fixture.node.commands, isEmpty);
     }
   });
 
   test('test_remove_listener_property_removed_listener_hears_nothing', () {
     final Random random = seededRandom(76609);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ChatRig fixture = buildChatRig(random);
-      final _HeardChanges removed = _HeardChanges();
-      fixture.chat.addListener(removed.hear);
-      fixture.chat.removeListener(removed.hear);
+      final _HeardChatRig opened = _buildHeardChatRig(random);
+      opened.fixture.chat.removeListener(opened.heard.hear);
 
-      fixture.runSource.storeRun(randomMappedRun(random));
+      opened.fixture.runSource.storeRun(randomMappedRun(random));
 
-      expect(removed.count, 0);
+      expect(opened.heard.count, 0);
     }
   });
 
@@ -93,14 +100,12 @@ void main() {
   test('test_remove_listener_property_unknown_listener_is_harmless', () {
     final Random random = seededRandom(76611);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final ChatRig fixture = buildChatRig(random);
-      int heard = 0;
-      fixture.chat.addListener(() => heard += 1);
+      final _HeardChatRig opened = _buildHeardChatRig(random);
 
-      fixture.chat.removeListener(() {});
-      fixture.runSource.storeRun(randomMappedRun(random));
+      opened.fixture.chat.removeListener(() {});
+      opened.fixture.runSource.storeRun(randomMappedRun(random));
 
-      expect(heard, 1);
+      expect(opened.heard.count, 1);
     }
   });
 }

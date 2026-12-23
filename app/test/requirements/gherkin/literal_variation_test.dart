@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'feature_model.dart';
+import 'feature_rendering.dart';
 import 'literal_variation.dart';
 import 'one_step_scenarios.dart';
-import 'feature_rendering.dart';
 
 List<Object> _varied(Scenario scenario, Map<String, String> replacements) {
   return describeScenario(varyScenarioLiterals(scenario, replacements));

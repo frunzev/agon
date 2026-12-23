@@ -4,11 +4,11 @@ use serde_json::{Value, json};
 use crate::command_handler_properties::handler_desk::{
     POST_METHOD, count_requests_to, read_problem, uuid_text_strategy,
 };
-use crate::support::test_device::{fail, read_text};
+use crate::support::test_device::{fail, read_device_id};
 use crate::work_command_properties::work_desk::check_on_workspace;
 use crate::work_command_properties::workflow_desk::{
-    PUT_METHOD, WORKFLOWS_PATH, create_workflow, find_workflow_view,
-    run_on_workflow, save_workflow,
+    PUT_METHOD, WORKFLOWS_PATH, create_signed_workflow, create_workflow,
+    find_workflow_view, run_on_workflow, save_changed_plan, save_workflow,
 };
 
 const STEP_TASK_PATTERN: &str = "[A-Z][a-z]{3,10} [a-z]{3,10}";
@@ -16,15 +16,6 @@ const MOST_SAVES: usize = 3;
 const MOST_SIGNINGS: usize = 3;
 const MISSING_KEY_START: &str = "this device holds no key for workspace";
 const SIGN_PATH_END: &str = "/sign";
-
-fn create_and_sign(
-    prepared: &crate::support::command_builders::PreparedWorkspace,
-    plan_task: &str,
-) -> Result<Value, String> {
-    let created = create_workflow(prepared, plan_task, "Build")?;
-    let workflow_id = created["workflow"]["id"].clone();
-    run_on_workflow(&prepared.device, "sign_workflow", &workflow_id)
-}
 
 fn count_sign_requests(
     server: &crate::support::test_server::TestServer,
@@ -44,7 +35,8 @@ fn count_sign_requests(
 fn test_prepare_workflow_resave_property_unchanged_saves_stay_signed() {
     let cases = (STEP_TASK_PATTERN, 1..=MOST_SAVES);
     check_on_workspace(&cases, |prepared, (plan_task, save_count)| {
-        let signed = create_and_sign(prepared, &plan_task).map_err(fail)?;
+        let signed =
+            create_signed_workflow(prepared, &plan_task).map_err(fail)?;
         let opened_workflow = signed["workflow"].clone();
 
         let mut last_save = Value::Null;
@@ -69,13 +61,11 @@ fn test_prepare_workflow_resave_property_a_changed_task_needs_signing() {
     let cases = (STEP_TASK_PATTERN, STEP_TASK_PATTERN);
     check_on_workspace(&cases, |prepared, (plan_task, changed_task)| {
         prop_assume!(plan_task != changed_task);
-        let signed = create_and_sign(prepared, &plan_task).map_err(fail)?;
-        let mut changed_workflow = signed["workflow"].clone();
-        changed_workflow["agents"][0]["task"] = json!(changed_task);
+        let signed =
+            create_signed_workflow(prepared, &plan_task).map_err(fail)?;
 
-        let saved =
-            save_workflow(prepared, &prepared.workspace_id, &changed_workflow)
-                .map_err(fail)?;
+        let saved = save_changed_plan(prepared, &signed, &changed_task)
+            .map_err(fail)?;
 
         prop_assert_eq!(&saved["signature_state"], "changed_not_signed");
         let changes = saved["changes"].as_array().cloned().unwrap_or_default();
@@ -99,7 +89,8 @@ fn test_prepare_workflow_resave_property_a_changed_task_needs_signing() {
 fn test_prepare_workflow_resave_property_a_keyless_workspace_is_refused() {
     let cases = (STEP_TASK_PATTERN, uuid_text_strategy());
     check_on_workspace(&cases, |prepared, (plan_task, foreign_workspace)| {
-        let signed = create_and_sign(prepared, &plan_task).map_err(fail)?;
+        let signed =
+            create_signed_workflow(prepared, &plan_task).map_err(fail)?;
         let puts_before =
             count_requests_to(&prepared.server, PUT_METHOD, WORKFLOWS_PATH);
 
@@ -175,13 +166,10 @@ fn test_sign_workflow_property_an_unknown_workflow_is_not_found() {
 #[test]
 fn test_sign_workflow_property_the_signature_names_this_device() {
     check_on_workspace(&STEP_TASK_PATTERN, |prepared, plan_task| {
-        let status = prepared
-            .device
-            .run(&json!({ "command": "status" }))
-            .map_err(fail)?;
-        let own_device_id = read_text(&status, "/device_id").map_err(fail)?;
+        let own_device_id = read_device_id(&prepared.device).map_err(fail)?;
 
-        let signed = create_and_sign(prepared, &plan_task).map_err(fail)?;
+        let signed =
+            create_signed_workflow(prepared, &plan_task).map_err(fail)?;
 
         let signature = &signed["workflow"]["signature"];
         prop_assert_eq!(&signature["signed_by"], &json!(own_device_id));

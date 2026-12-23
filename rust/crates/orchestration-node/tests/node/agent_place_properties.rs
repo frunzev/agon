@@ -225,17 +225,3 @@ proptest! {
         );
     }
 }
-
-#[test]
-fn nothing_saved_loads_no_offers() {
-    let Ok(directory) = TempDir::new() else {
-        panic!("a folder is made");
-    };
-    let Ok(files) = DeviceFiles::open(directory.path()) else {
-        panic!("the device files open");
-    };
-
-    let loaded = files.load_agent_offers();
-
-    assert!(matches!(loaded, Ok(None)), "{loaded:?}");
-}

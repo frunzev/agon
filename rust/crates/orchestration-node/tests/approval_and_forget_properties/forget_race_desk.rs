@@ -145,6 +145,16 @@ pub fn is_success(reply: &Value) -> bool {
     reply.get("ok").is_some()
 }
 
+pub fn check_nothing_revived(
+    desk: &RaceDesk,
+    outcome: &RaceOutcome,
+) -> RaceCheck {
+    prop_assert!(is_success(&outcome.forget_reply), "{:?}", outcome);
+    let saved = read_saved_account(&desk.device).map_err(fail)?;
+    prop_assert!(saved.is_none(), "{:?} {:?}", saved, outcome);
+    Ok(())
+}
+
 pub fn is_no_account_refusal(reply: &Value) -> bool {
     reply["error"] == json!(NO_ACCOUNT_PROBLEM)
         && reply["error_kind"] == json!(NO_ACCOUNT_KIND)

@@ -149,6 +149,15 @@ pub fn show_on_screen(
     screen.lines()
 }
 
+pub fn expect_reference_match(
+    size: TerminalSize,
+    operations: &[ScreenOperation],
+) -> Result<(), TestCaseError> {
+    let shown = show_on_screen(size, operations);
+    prop_assert_eq!(shown, show_on_reference(size, operations));
+    Ok(())
+}
+
 pub fn show_on_reference(
     size: TerminalSize,
     operations: &[ScreenOperation],

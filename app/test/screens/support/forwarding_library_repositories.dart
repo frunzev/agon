@@ -1,11 +1,8 @@
-import 'package:flutter/foundation.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
-import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/repository/job_repository.dart';
 import 'package:agent_orchestration/data/repository/rule_repository.dart';
 import 'package:agent_orchestration/data/repository/skill_repository.dart';
+import 'package:flutter/foundation.dart';
 
 abstract class ForwardingRuleRepository implements RuleRepository {
   ForwardingRuleRepository({required this.stored});
@@ -78,35 +75,4 @@ abstract class ForwardingSkillRepository implements SkillRepository {
   Future<Skill> undoLatestAgentChange(SkillId skillId) {
     return stored.undoLatestAgentChange(skillId);
   }
-}
-
-abstract class ForwardingJobRepository implements JobRepository {
-  ForwardingJobRepository({required this.stored});
-
-  final JobRepository stored;
-
-  @override
-  void addListener(VoidCallback listener) => stored.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) {
-    stored.removeListener(listener);
-  }
-
-  @override
-  List<Task> listJobs() => stored.listJobs();
-
-  @override
-  Task findJob(TaskId jobId) => stored.findJob(jobId);
-
-  @override
-  Future<Task> createJob(JobDraft draft) => stored.createJob(draft);
-
-  @override
-  Future<Task> updateJob(TaskId jobId, JobDraft draft) {
-    return stored.updateJob(jobId, draft);
-  }
-
-  @override
-  Future<void> deleteJob(TaskId jobId) => stored.deleteJob(jobId);
 }

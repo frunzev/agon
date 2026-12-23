@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/gallery/gallery_approvals.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
@@ -16,8 +13,11 @@ import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/list_harness.dart';
@@ -30,16 +30,16 @@ const String _jobsMessage =
     'A job is a task that repeats on a schedule, like nightly tests or a '
     'weekly dependency update.';
 const String _skillsMessage =
-    'Write the steps an agent should follow for one kind of work, like '
+    'Tell Agon the steps an agent should follow for one kind of work, like '
     'releasing the iOS app.';
 const String _rulesMessage =
-    'Write what every agent must follow, like never pushing to main, and '
+    'Tell Agon what every agent must follow, like never pushing to main, and '
     "each run's AGENTS.md gets it.";
 const String _projectsMessage =
-    'Add a project with the repos its tasks should work on.';
+    'Tell Agon which folder or repo to work on, and it makes the project.';
 const String _workflowsMessage =
-    'Describe what a chain of agents should do and an agent drafts the '
-    'workflow for you.';
+    'Tell Agon what a chain of agents should do, and it designs the workflow '
+    'for you.';
 const List<Size> _sizes = <Size>[phoneSize, desktopSize];
 
 Future<void> _pumpSection(
@@ -125,7 +125,10 @@ void main() {
       );
 
       _expectEmptyStateFor(jobs, title: 'No jobs yet', message: _jobsMessage);
-      expect(find.text('New job'), findsOneWidget);
+      expect(
+        find.byType(AskAgonButton),
+        jobs.isEmpty ? findsOneWidget : findsNothing,
+      );
       expect(
         find.text('Tasks that repeat on a schedule.'),
         jobs.isNotEmpty ? findsOneWidget : findsNothing,
@@ -152,7 +155,10 @@ void main() {
         title: 'No skills yet',
         message: _skillsMessage,
       );
-      expect(find.text('New skill'), findsOneWidget);
+      expect(
+        find.byType(AskAgonButton),
+        skills.isEmpty ? findsOneWidget : findsNothing,
+      );
     }
   });
 
@@ -175,7 +181,10 @@ void main() {
         title: 'No rules yet',
         message: _rulesMessage,
       );
-      expect(find.text('New rule'), findsOneWidget);
+      expect(
+        find.byType(AskAgonButton),
+        rules.isEmpty ? findsOneWidget : findsNothing,
+      );
       expect(
         find.textContaining('AGENTS.md for'),
         rules.isNotEmpty ? findsOneWidget : findsNothing,
@@ -209,7 +218,10 @@ void main() {
         title: 'No projects yet',
         message: _projectsMessage,
       );
-      expect(find.text('New project'), findsOneWidget);
+      expect(
+        find.byType(AskAgonButton),
+        acmeProjects.isEmpty ? findsOneWidget : findsNothing,
+      );
       expect(
         find.text('Each project holds the repos its tasks work on.'),
         acmeProjects.isEmpty ? findsNothing : findsOneWidget,
@@ -239,7 +251,10 @@ void main() {
         title: 'No workflows yet',
         message: _workflowsMessage,
       );
-      expect(find.text('New workflow'), findsOneWidget);
+      expect(
+        find.byType(AskAgonButton),
+        workflows.isEmpty ? findsOneWidget : findsNothing,
+      );
       expect(
         find.text('Available in all your workspaces unless you limit it.'),
         workflows.isNotEmpty ? findsOneWidget : findsNothing,

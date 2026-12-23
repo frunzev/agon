@@ -2,13 +2,16 @@ use std::future::IntoFuture;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use axum::Router;
-use axum::extract::State;
-use axum::http::{Method, StatusCode, Uri};
+use axum::extract::{Request, State};
+use axum::http::{Method, StatusCode};
+use hyper_util::rt::TokioIo;
 use orchestration_p2p::record_board::PUBLIC_RECORD_BOARD;
 use serde_json::{Value, json};
 use tempfile::TempDir;
-use tokio::net::TcpListener;
+use tokio::io::copy_bidirectional;
+use tokio::net::{TcpListener, TcpStream};
 use tokio::runtime::Runtime;
+use tokio::task::JoinSet;
 use url::Url;
 
 use crate::rendezvous_pairing_properties::command_device::CommandDevice;
@@ -35,9 +38,12 @@ const PROXY_VARIABLES: [&str; 6] = [
 const BYPASS_VARIABLES: [&str; 2] = ["NO_PROXY", "no_proxy"];
 
 type RequestLines = Arc<Mutex<Vec<String>>>;
+type SharedAnswer = Arc<Mutex<TunnelAnswer>>;
+type OpenTunnels = Arc<Mutex<JoinSet<()>>>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TunnelAnswer {
+    Passage,
     Refusal,
     Silence,
 }
@@ -45,13 +51,14 @@ pub enum TunnelAnswer {
 #[derive(Clone, Debug)]
 struct ProxyState {
     request_lines: RequestLines,
-    tunnel_answer: TunnelAnswer,
+    tunnel_answer: SharedAnswer,
+    open_tunnels: OpenTunnels,
 }
 
 #[derive(Debug)]
 pub struct BoardProxy {
     address: String,
-    request_lines: RequestLines,
+    state: ProxyState,
     _serving_runtime: Runtime,
 }
 
@@ -68,25 +75,30 @@ impl BoardProxy {
             .block_on(TcpListener::bind(LOOPBACK_ADDRESS))
             .map_err(describe)?;
         let local_address = listener.local_addr().map_err(describe)?;
-        let request_lines = RequestLines::default();
-        let proxy_state = ProxyState {
-            request_lines: Arc::clone(&request_lines),
-            tunnel_answer,
+        let state = ProxyState {
+            request_lines: RequestLines::default(),
+            tunnel_answer: Arc::new(Mutex::new(tunnel_answer)),
+            open_tunnels: OpenTunnels::default(),
         };
         let router = Router::new()
             .fallback(record_and_answer)
-            .with_state(proxy_state);
+            .with_state(state.clone());
         runtime.spawn(axum::serve(listener, router).into_future());
         Ok(Self {
             address: format!("{ADDRESS_SCHEME}{local_address}"),
-            request_lines,
+            state,
             _serving_runtime: runtime,
         })
     }
 
+    pub fn cut_tunnels(&self) {
+        *lock_shared(&self.state.tunnel_answer) = TunnelAnswer::Refusal;
+        lock_shared(&self.state.open_tunnels).abort_all();
+    }
+
     pub fn count_board_tunnels(&self) -> Result<usize, String> {
         let board_line = describe_board_tunnel()?;
-        let request_lines = lock_request_lines(&self.request_lines);
+        let request_lines = lock_shared(&self.state.request_lines);
         let mut tunnel_count = 0;
         for request_line in request_lines.iter() {
             if *request_line == board_line {
@@ -97,10 +109,16 @@ impl BoardProxy {
     }
 
     fn has_seen(&self, expected_line: &str) -> bool {
-        let request_lines = lock_request_lines(&self.request_lines);
+        let request_lines = lock_shared(&self.state.request_lines);
         request_lines
             .iter()
             .any(|line| line.contains(expected_line))
+    }
+}
+
+impl AsRef<BoardProxy> for BoardProxy {
+    fn as_ref(&self) -> &BoardProxy {
+        self
     }
 }
 
@@ -167,21 +185,39 @@ fn describe_board_tunnel() -> Result<String, String> {
 
 async fn record_and_answer(
     State(proxy_state): State<ProxyState>,
-    method: Method,
-    uri: Uri,
+    request: Request,
 ) -> StatusCode {
-    let request_line = format!("{method} {uri}");
-    lock_request_lines(&proxy_state.request_lines).push(request_line);
-    let is_silenced_tunnel = method == Method::CONNECT
-        && proxy_state.tunnel_answer == TunnelAnswer::Silence;
-    if is_silenced_tunnel {
-        return std::future::pending().await;
+    let request_line = format!("{} {}", request.method(), request.uri());
+    let is_board_tunnel =
+        describe_board_tunnel().as_ref() == Ok(&request_line);
+    lock_shared(&proxy_state.request_lines).push(request_line);
+    if request.method() != Method::CONNECT {
+        return StatusCode::FORBIDDEN;
     }
-    StatusCode::FORBIDDEN
+    let tunnel_answer = *lock_shared(&proxy_state.tunnel_answer);
+    match tunnel_answer {
+        TunnelAnswer::Passage if is_board_tunnel => {
+            lock_shared(&proxy_state.open_tunnels)
+                .spawn(carry_tunnel(request));
+            StatusCode::OK
+        }
+        TunnelAnswer::Passage | TunnelAnswer::Refusal => StatusCode::FORBIDDEN,
+        TunnelAnswer::Silence => std::future::pending().await,
+    }
 }
 
-fn lock_request_lines(
-    request_lines: &RequestLines,
-) -> MutexGuard<'_, Vec<String>> {
-    request_lines.lock().unwrap_or_else(PoisonError::into_inner)
+async fn carry_tunnel(request: Request) {
+    let far_address = request.uri().to_string();
+    let Ok(mut far_side) = TcpStream::connect(far_address).await else {
+        return;
+    };
+    let Ok(near_side) = hyper::upgrade::on(request).await else {
+        return;
+    };
+    let mut near_side = TokioIo::new(near_side);
+    let _carried = copy_bidirectional(&mut near_side, &mut far_side).await;
+}
+
+fn lock_shared<Shared>(shared: &Mutex<Shared>) -> MutexGuard<'_, Shared> {
+    shared.lock().unwrap_or_else(PoisonError::into_inner)
 }

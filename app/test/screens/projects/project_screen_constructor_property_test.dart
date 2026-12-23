@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
@@ -10,8 +7,9 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/fixed_folder_picker.dart';
 import '../../support/random_inputs.dart';
 
 ProjectScreen _buildScreen(
@@ -27,7 +25,6 @@ ProjectScreen _buildScreen(
     taskRepository: dependencies.taskRepository,
     ruleRepository: dependencies.ruleRepository,
     deviceRepository: dependencies.deviceRepository,
-    folderPicker: FixedFolderPicker(null),
     navigation: AppNavigation(initialRoute: ProjectRoute(projectId)),
   );
 }
@@ -51,25 +48,6 @@ void main() {
       expect(screen.ruleRepository, same(dependencies.ruleRepository));
       expect(screen.deviceRepository, same(dependencies.deviceRepository));
     }
-  });
-
-  test('test_project_screen_new_property_folder_picker_may_be_missing', () {
-    final AppDependencies dependencies = buildGalleryDependencies();
-    final ProjectScreen screen = ProjectScreen(
-      projectId: GalleryProjectIds.docs,
-      projectRepository: dependencies.projectRepository,
-      workspaceRepository: dependencies.workspaceRepository,
-      taskRepository: dependencies.taskRepository,
-      ruleRepository: dependencies.ruleRepository,
-      deviceRepository: dependencies.deviceRepository,
-      folderPicker: null,
-      navigation: AppNavigation(
-        initialRoute: const ProjectRoute(GalleryProjectIds.docs),
-      ),
-    );
-
-    expect(screen.folderPicker, isNull);
-    expect(screen.workspaceRepository, same(dependencies.workspaceRepository));
   });
 
   test('test_project_screen_new_property_keeps_the_key', () {

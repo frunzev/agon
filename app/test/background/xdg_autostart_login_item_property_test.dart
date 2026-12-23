@@ -1,15 +1,13 @@
 import 'dart:io';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/background/xdg_autostart.dart';
 import 'package:agent_orchestration/background/xdg_autostart_login_item.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
-import 'support/autostart_expectations.dart';
 import 'support/autostart_folders.dart';
-import 'support/hostile_paths.dart';
+import 'support/random_autostart_places.dart';
 
 const int _iterations = 30;
 const int _largestChangeCount = 6;
@@ -46,19 +44,15 @@ void main() {
       final Random random = seededRandom(48704);
 
       for (int i = 0; i < _iterations; i += 1) {
-        final Directory root = createTemporaryFolder();
-        final Map<String, String> environment = randomEnvironmentInside(
-          random,
-          root,
-        );
-        final File entry = File(locateAutostartEntry(environment));
+        final AutostartPlace place = randomAutostartPlace(random);
+        final File entry = File(place.entryPath);
         final int changeCount = 1 + random.nextInt(_largestChangeCount);
         String? lastRegisteredPath;
 
         for (int change = 0; change < changeCount; change += 1) {
-          final XdgAutostartLoginItem loginItem = XdgAutostartLoginItem(
-            environment: environment,
-            executablePath: randomHostileAbsolutePath(random),
+          final XdgAutostartLoginItem loginItem = buildRandomLoginItem(
+            random,
+            place,
           );
           if (random.nextBool()) {
             await loginItem.register();
@@ -86,19 +80,14 @@ void main() {
       final Random random = seededRandom(48705);
 
       for (int i = 0; i < _iterations; i += 1) {
-        final Directory root = createTemporaryFolder();
-        final Map<String, String> environment = randomEnvironmentInside(
-          random,
-          root,
-        );
-        final String entryPath = locateAutostartEntry(environment);
+        final AutostartPlace place = randomAutostartPlace(random);
         final Map<String, String> neighbourTexts = _writeRandomNeighbours(
           random,
-          File(entryPath).parent.path,
+          File(place.entryPath).parent.path,
         );
-        final XdgAutostartLoginItem loginItem = XdgAutostartLoginItem(
-          environment: environment,
-          executablePath: randomHostileAbsolutePath(random),
+        final XdgAutostartLoginItem loginItem = buildRandomLoginItem(
+          random,
+          place,
         );
 
         if (random.nextBool()) {
@@ -106,7 +95,7 @@ void main() {
         }
         await loginItem.unregister();
 
-        expect(File(entryPath).existsSync(), isFalse);
+        expect(File(place.entryPath).existsSync(), isFalse);
         for (final MapEntry<String, String> neighbour
             in neighbourTexts.entries) {
           expect(File(neighbour.key).readAsStringSync(), neighbour.value);
@@ -121,25 +110,16 @@ void main() {
       final Random random = seededRandom(48706);
 
       for (int i = 0; i < _iterations; i += 1) {
-        final Directory root = createTemporaryFolder();
-        final Map<String, String> environment = randomEnvironmentInside(
+        final AutostartPlace place = randomAutostartPlace(random);
+        blockWithFile(pickFolderAboveEntry(random, place));
+        final XdgAutostartLoginItem loginItem = buildRandomLoginItem(
           random,
-          root,
-        );
-        final String entryPath = locateAutostartEntry(environment);
-        final List<String> folders = listFoldersBetween(
-          root: root,
-          entryPath: entryPath,
-        );
-        blockWithFile(pickOne(random, folders));
-        final XdgAutostartLoginItem loginItem = XdgAutostartLoginItem(
-          environment: environment,
-          executablePath: randomHostileAbsolutePath(random),
+          place,
         );
 
         await loginItem.unregister();
 
-        expect(File(entryPath).existsSync(), isFalse);
+        expect(File(place.entryPath).existsSync(), isFalse);
       }
     },
   );

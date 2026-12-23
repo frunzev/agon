@@ -1,19 +1,14 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/rules/default_protected_patterns.dart';
-import 'package:agent_orchestration/screens/settings.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
-import 'package:agent_orchestration/widgets/page_section.dart';
-import 'package:agent_orchestration/widgets/tab_strip.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/form_finders.dart';
 import '../support/random_inputs.dart';
-
 import 'protected_files_section_steps.dart';
 
 const String _resetLabel = 'Reset to defaults';
@@ -40,23 +35,6 @@ void main() {
         findsNWidgets(patterns.length),
       );
     }
-  });
-
-  testWidgets('the files tab shows only its section', (
-    WidgetTester tester,
-  ) async {
-    await openProtectedFilesSettings(
-      tester,
-      patterns: defaultProtectedPatterns,
-    );
-
-    final Rect tabs = tester.getRect(find.byType(TabStrip));
-    final Rect section = tester.getRect(find.byType(ProtectedFilesSection));
-    expect(section.top, greaterThan(tabs.bottom));
-    expect(find.byType(PageSection), findsOneWidget);
-    expect(find.byType(AppServerSection), findsNothing);
-    expect(find.byType(WorkspaceApprovalPolicySection), findsNothing);
-    expect(find.textContaining('Claude Code refuses them'), findsOneWidget);
   });
 
   testWidgets('test_reset_protected_files_property_restores_the_defaults', (

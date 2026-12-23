@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
@@ -10,6 +7,8 @@ import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import '../support/widget_harness.dart';
@@ -21,6 +20,7 @@ const double _denseRowPadding = 8;
 const double _touchRowPadding = 12;
 const double _endWidgetWidth = 40;
 const double _tallEndHeight = 40;
+const int _mostMetaCells = 6;
 const Key _endKey = ValueKey<String>('row end');
 const String _rowTitle = 'mac-studio';
 const String _rowMeta = 'Runner';
@@ -191,6 +191,33 @@ void main() {
       final String reason = '$platform at width $width';
       expect(end.top - list.top, rowPadding, reason: reason);
       expect(list.bottom - end.bottom, rowPadding, reason: reason);
+    }
+  });
+
+  testWidgets('test_list_table_property_refuses_rows_that_miss_the_columns', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(7904);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final _GridCase gridCase = pickOne(random, _gridCases);
+      final int fittingCount = gridCase.fractions.length - 1;
+      final int metaCount = 1 + random.nextInt(_mostMetaCells);
+      await pumpScrollableAtWidth(
+        tester,
+        width: desktopWidth,
+        child: ResponsiveList(
+          columns: gridCase.columns,
+          rows: <ListRowData>[_buildRow(metaCount)],
+        ),
+      );
+
+      final Object? problem = tester.takeException();
+      if (metaCount == fittingCount) {
+        expect(problem, isNull);
+      } else {
+        expect(problem, isArgumentError);
+      }
     }
   });
 }

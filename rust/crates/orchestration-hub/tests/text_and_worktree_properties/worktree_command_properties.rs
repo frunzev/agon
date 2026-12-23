@@ -8,6 +8,7 @@ use orchestration_hub::worktree_plan::{
 };
 use proptest::prelude::*;
 
+use crate::worktree_requests::{any_request_titled, any_worktree_request};
 use crate::worktree_support::{
     CACHE_ROOT, any_canonical_address, any_hostile_title, any_lifetime,
     any_task_id, plan_or_fail, repository_at, request_for,
@@ -47,18 +48,13 @@ fn prompt_is_off(command: &CommandSpecification) -> bool {
 proptest! {
     #[test]
     fn test_clone_command_property_clones_without_checkout_into_cache(
-        task_id in any_task_id(),
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        address in any_canonical_address(),
+        request in any_worktree_request(),
     ) {
-        let repositories = vec![repository_at(&address)];
-        let request = request_for(task_id, &title, lifetime, repositories);
-
         let planned = plan_one(&request)?;
 
+        let address = &request.repositories[0].address;
         let cached_clone =
-            cached_clone_folder(&PathBuf::from(CACHE_ROOT), &address);
+            cached_clone_folder(&PathBuf::from(CACHE_ROOT), address);
         let clone_url = format!("https://{address}.git");
         let expected = vec![
             "clone".to_owned(),
@@ -73,14 +69,8 @@ proptest! {
 
     #[test]
     fn test_clone_command_property_runs_anywhere_without_prompts(
-        task_id in any_task_id(),
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        address in any_canonical_address(),
+        request in any_worktree_request(),
     ) {
-        let repositories = vec![repository_at(&address)];
-        let request = request_for(task_id, &title, lifetime, repositories);
-
         let planned = plan_one(&request)?;
 
         prop_assert_eq!(&planned.clone_command.program, "git");
@@ -120,14 +110,8 @@ proptest! {
 
     #[test]
     fn test_fetch_command_property_fetches_and_prunes_origin_in_the_clone(
-        task_id in any_task_id(),
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        address in any_canonical_address(),
+        request in any_worktree_request(),
     ) {
-        let repositories = vec![repository_at(&address)];
-        let request = request_for(task_id, &title, lifetime, repositories);
-
         let planned = plan_one(&request)?;
 
         let expected = vec![
@@ -179,15 +163,11 @@ proptest! {
 
     #[test]
     fn test_add_worktree_command_property_branches_off_the_remote_default(
-        task_id in any_task_id(),
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        address in any_canonical_address(),
+        request in any_worktree_request(),
         default_branch in "[a-z]{1,8}(/[a-z0-9_]{1,8}){0,2}",
     ) {
-        let mut repository = repository_at(&address);
-        repository.default_branch = default_branch.clone();
-        let request = request_for(task_id, &title, lifetime, vec![repository]);
+        let mut request = request;
+        request.repositories[0].default_branch.clone_from(&default_branch);
         let plan = plan_or_fail(&request)?;
         let planned = &plan.repositories[0];
 
@@ -208,22 +188,12 @@ proptest! {
 
     #[test]
     fn test_add_worktree_command_property_no_argument_reads_as_an_option(
-        task_id in any_task_id(),
-        title in prop_oneof![
+        request in any_request_titled(prop_oneof![
             any_hostile_title(),
             Just("--force".to_owned()),
             Just("-b".to_owned()),
-        ],
-        lifetime in any_lifetime(),
-        address in any_canonical_address(),
+        ]),
     ) {
-        let request = request_for(
-            task_id,
-            &title,
-            lifetime,
-            vec![repository_at(&address)],
-        );
-
         let planned = plan_one(&request)?;
 
         let named_arguments = &planned.add_worktree_command.arguments[3..];
@@ -234,17 +204,8 @@ proptest! {
 
     #[test]
     fn test_add_worktree_command_property_worktree_sits_in_the_task_folder(
-        task_id in any_task_id(),
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        address in any_canonical_address(),
+        request in any_worktree_request(),
     ) {
-        let request = request_for(
-            task_id,
-            &title,
-            lifetime,
-            vec![repository_at(&address)],
-        );
         let plan = plan_or_fail(&request)?;
 
         let planned = &plan.repositories[0];

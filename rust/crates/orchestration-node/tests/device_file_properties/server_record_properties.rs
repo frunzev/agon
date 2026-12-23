@@ -5,7 +5,7 @@ use proptest::sample::Index;
 use serde_json::{Value, json};
 
 use crate::device_file_properties::device_folder::{
-    HOSTED_SERVER_FILE_NAME, RECORD_FILE_NAMES, SERVER_FILE_NAME,
+    HOSTED_SERVER_FILE_NAME, SERVER_FILE_NAME,
 };
 use crate::device_file_properties::record_checks::{
     check_half_written_file_is_refused, check_last_save_wins,
@@ -13,21 +13,13 @@ use crate::device_file_properties::record_checks::{
     check_unrelated_files_load_nothing, check_wrong_shape_is_refused,
 };
 use crate::device_file_properties::record_strategies::{
-    app_server_strategy, hosted_server_strategy, wrong_shape_strategy,
+    app_server_strategy, hosted_server_strategy, unrelated_content_strategy,
+    unrelated_name_strategy, wrong_shape_strategy,
 };
 
 const CASE_COUNT: u32 = 32;
 const MOST_SAVES: usize = 6;
-const LONGEST_UNRELATED_CONTENT: usize = 64;
 const FIRST_PORT_BEYOND_RANGE: i64 = 65_536;
-
-fn unrelated_name_strategy() -> impl Strategy<Value = &'static str> {
-    prop::sample::select(RECORD_FILE_NAMES.to_vec())
-}
-
-fn unrelated_content_strategy() -> impl Strategy<Value = Vec<u8>> {
-    vec(any::<u8>(), 0..LONGEST_UNRELATED_CONTENT)
-}
 
 fn wrong_port_strategy() -> impl Strategy<Value = Value> {
     prop_oneof![

@@ -6,19 +6,22 @@ import 'package:agent_orchestration/bridge/codecs/schedule_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workflow_values.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/item_draft.dart';
+import 'package:agent_orchestration/data/models/drafted_work.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 
 export 'package:agent_orchestration/data/models/task.dart'
     show OneAgentDoer, Task, TaskDoer, TaskStatus, WorkflowDoer;
 
 enum TaskStart implements WireNamed {
+  now('now'),
   later('later');
 
   TaskStart(this.wireName);
 
   @override
   final String wireName;
+
+  static TaskStart decode(Object? json) => decodeWireName(values, json);
 }
 
 const String _oneAgentKind = 'one_agent';

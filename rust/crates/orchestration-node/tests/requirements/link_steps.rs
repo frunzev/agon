@@ -36,7 +36,7 @@ fn place_client(
     Ok(())
 }
 
-fn place_runner(
+pub fn place_runner(
     world: &mut LinkWorld,
     captures: &StepCaptures,
     _table: &DataTable,
@@ -88,12 +88,7 @@ fn connect_on_shared_network(
             add_same_machine_addresses(answerer.peer_address());
         let frames = collect_frames(Arc::new(answerer));
         resources.received_frames = Some(frames);
-        let connected = connect_within_limit(&dialer, &answerer_address).await;
-        resources.endpoints.insert(dialer_name.to_owned(), dialer);
-        let link = connected?;
-        let link_kind = link.sender.link_kind();
-        resources.link = Some(link);
-        Ok(ConnectionOutcome::Linked(link_kind))
+        resources.dial(dialer_name, dialer, &answerer_address).await
     })
 }
 

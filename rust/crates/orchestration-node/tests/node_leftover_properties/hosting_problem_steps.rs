@@ -8,9 +8,10 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use crate::server_hosting_backup_properties::runtime_steps::{
-    host_on, hosted_directory_in, hosted_record_in, run_on, start_runtime,
+    host_on, hosted_directory_in, hosted_record_in, start_runtime,
 };
 use crate::support::hosting_steps::pick_free_port;
+use crate::support::runtime_commands::run_on_runtime;
 use crate::support::test_device::describe;
 
 const DAMAGED_TEXT_PATTERN: &str = "\\PC{0,40}";
@@ -86,11 +87,11 @@ fn drop_every_connection(listener: &TcpListener) {
 }
 
 pub fn read_status_on(runtime: &NodeRuntime) -> Result<Value, String> {
-    run_on(runtime, &json!({ "command": "status" }))
+    run_on_runtime(runtime, &json!({ "command": "status" }))
 }
 
 pub fn forget_device_on(runtime: &NodeRuntime) -> Result<Value, String> {
-    run_on(runtime, &json!({ "command": "forget_this_device" }))
+    run_on_runtime(runtime, &json!({ "command": "forget_this_device" }))
 }
 
 pub fn has_hosted_files(hosted: &HostedData) -> bool {

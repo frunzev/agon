@@ -67,6 +67,25 @@ pub fn run_on_workflow(
     }))
 }
 
+pub fn create_signed_workflow(
+    prepared: &PreparedWorkspace,
+    plan_task: &str,
+) -> Result<Value, String> {
+    let created = create_workflow(prepared, plan_task, "Build")?;
+    let workflow_id = created["workflow"]["id"].clone();
+    run_on_workflow(&prepared.device, "sign_workflow", &workflow_id)
+}
+
+pub fn save_changed_plan(
+    prepared: &PreparedWorkspace,
+    signed: &Value,
+    changed_task: &str,
+) -> Result<Value, String> {
+    let mut changed_workflow = signed["workflow"].clone();
+    changed_workflow["agents"][0]["task"] = json!(changed_task);
+    save_workflow(prepared, &prepared.workspace_id, &changed_workflow)
+}
+
 pub fn save_workflow(
     prepared: &PreparedWorkspace,
     workspace_id: &str,

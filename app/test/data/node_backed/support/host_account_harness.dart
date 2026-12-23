@@ -1,7 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/device_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
@@ -14,6 +12,7 @@ import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/bridge/node/node_lifecycle.dart';
 import 'package:agent_orchestration/bridge/node/node_start_configuration.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../../bridge/node/support/peer_relay_choices.dart';
 import '../../../bridge/support/host_node_files.dart';

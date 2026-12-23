@@ -1,89 +1,32 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_library.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/job_repository.dart';
-import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/rules/device_roles.dart';
-import 'package:agent_orchestration/data/rules/naming.dart';
 import 'package:agent_orchestration/presentation/runner_text.dart';
 import 'package:agent_orchestration/screens/devices/workspace_devices_section.dart';
 import 'package:agent_orchestration/screens/rules.dart';
 import 'package:agent_orchestration/screens/runners.dart';
 import 'package:agent_orchestration/screens/settings.dart';
 import 'package:agent_orchestration/screens/setup.dart';
-import 'package:agent_orchestration/screens/shared/scope_selection.dart';
-import 'package:agent_orchestration/screens/skills/skill_name_problem.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import '../support/sample_runners.dart';
 import '../support/sample_scopes.dart';
 
 void main() {
-  final ProjectRepository projectRepository =
-      buildGalleryDependencies().projectRepository;
-
-  test('test_describe_skill_name_problem_property_naming_then_taken', () {
-    final Random random = seededRandom(9801);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final String name = random.nextBool()
-          ? pickOne(random, gallerySkills).name
-          : randomWordPhrase(random).replaceAll(' ', '-');
-      final String? problem = describeSkillNameProblem(
-        name: name,
-        existingSkills: gallerySkills,
-      );
-      final String? namingProblem = describeNameProblem(name);
-      final bool isTaken = gallerySkills.any((skill) => skill.name == name);
-
-      if (namingProblem != null) {
-        expect(problem, namingProblem);
-      } else if (isTaken) {
-        expect(problem, 'A skill named $name already exists');
-      } else {
-        expect(problem, isNull);
-      }
-    }
-  });
-
-  test('test_build_preset_rule_scope_property_project_and_its_workspace', () {
-    final Random random = seededRandom(9802);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Project? project = random.nextBool()
-          ? pickOne(random, galleryProjects)
-          : null;
-      final ScopeSelection selection = buildPresetRuleScope(
-        presetProjectId: project?.id,
-        projectRepository: projectRepository,
-      );
-
-      if (project == null) {
-        expect(selection.workspaceIds, isEmpty);
-        expect(selection.projectIds, isEmpty);
-      } else {
-        expect(selection.workspaceIds, <WorkspaceId>[project.workspaceId]);
-        expect(selection.projectIds, <ProjectId>[project.id]);
-      }
-    }
-  });
-
   test('test_split_markdown_lines_property_one_code_line_per_text_line', () {
     final Random random = seededRandom(9803);
 
@@ -231,13 +174,6 @@ void main() {
     expect(
       describePairedRoleNote(role: DeviceRole.runner, trayName: 'tray'),
       startsWith('It starts when you log in, stays in the tray and keeps'),
-    );
-  });
-
-  test('gallery workspaces are the ones the presets resolve against', () {
-    expect(
-      galleryWorkspaces.map((Workspace workspace) => workspace.id),
-      sampleWorkspaceIds,
     );
   });
 }

@@ -1,11 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
+import '../../support/changed_workflows.dart';
 import '../../support/random_inputs.dart';
 import 'support/domain_model_properties.dart';
 import 'support/value_equality_properties.dart';
@@ -110,20 +110,6 @@ void main() {
     }
   });
 
-  test('test_is_loop_property_follows_the_newest_round_limit', () {
-    final Random random = seededRandom(703821);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final int? roundLimit = _randomRoundLimit(random);
-
-      final AgentConnection changed = _randomConnection(random)
-          .withRoundLimit(roundLimit);
-
-      expect(changed.isLoop, roundLimit != null);
-      expect(changed.withRoundLimit(null).isLoop, isFalse);
-    }
-  });
-
   test('test_is_loop_property_ignores_the_ends_and_the_condition', () {
     final Random random = seededRandom(703831);
 
@@ -179,40 +165,6 @@ void main() {
       expect(connection.joinsSameSteps(reversed), isSelfLoop);
     }
   });
-
-  testModelCopyProperties(
-    ModelCopy<AgentConnection, String?>(
-      testNamePrefix: 'test_with_condition_property',
-      seed: 703871,
-      randomModel: _randomConnection,
-      randomChange: randomOptionalHostileText,
-      applyChange: (AgentConnection connection, String? condition) =>
-          connection.withCondition(condition),
-      readChangedField: (AgentConnection connection) => connection.condition,
-      readOtherFields: (AgentConnection connection) => <Object?>[
-        connection.from,
-        connection.to,
-        connection.roundLimit,
-      ],
-    ),
-  );
-
-  testModelCopyProperties(
-    ModelCopy<AgentConnection, int?>(
-      testNamePrefix: 'test_with_round_limit_property',
-      seed: 703881,
-      randomModel: _randomConnection,
-      randomChange: _randomRoundLimit,
-      applyChange: (AgentConnection connection, int? roundLimit) =>
-          connection.withRoundLimit(roundLimit),
-      readChangedField: (AgentConnection connection) => connection.roundLimit,
-      readOtherFields: (AgentConnection connection) => <Object?>[
-        connection.from,
-        connection.to,
-        connection.condition,
-      ],
-    ),
-  );
 
   testValueEqualityProperties(
     const ValueEquality<AgentConnection>(

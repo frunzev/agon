@@ -1,15 +1,15 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/random_diagram_layouts.dart';
 import 'support/route_box_checks.dart';
+import 'support/routed_diagram_edges.dart';
 
 const double _sizeTolerance = 1e-6;
 const double _columnGap = layoutColumnPitch - CanvasMetrics.nodeWidth;
@@ -93,19 +93,15 @@ void main() {
   test('test_route_loop_property_never_crosses_its_own_steps', () {
     final Random random = seededRandom(119504);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomDiagramWorkflow(random);
-
-      for (final DiagramEdge edge in _listLoopEdges(workflow)) {
-        final Rect source = findAgentRect(workflow, edge.connection.from);
-        final Rect target = findAgentRect(workflow, edge.connection.to);
-        if (_overlapsInside(source, target)) {
-          continue;
-        }
-
-        expect(doesRouteEnterBox(edge.route, source), isFalse);
-        expect(doesRouteEnterBox(edge.route, target), isFalse);
+    for (final RoutedEdge<LoopRoute> loop in generateRoutedEdges<LoopRoute>(
+      random,
+    )) {
+      if (_overlapsInside(loop.source, loop.target)) {
+        continue;
       }
+
+      expect(doesRouteEnterBox(loop.route, loop.source), isFalse);
+      expect(doesRouteEnterBox(loop.route, loop.target), isFalse);
     }
   });
 
@@ -144,8 +140,6 @@ void main() {
         final EdgeRoute route = describeDiagramEdges(
           agents: <WorkflowAgent>[target, source],
           connections: <AgentConnection>[loop],
-          selected: null,
-          drawnLoop: null,
         ).single.route;
 
         expect(

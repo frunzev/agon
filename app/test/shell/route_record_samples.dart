@@ -9,7 +9,6 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/models/workflow_draft.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -24,27 +23,12 @@ const int _identifierSpan = 1 << 30;
 List<AppRoute> listPagesWithoutRecords(Random random) {
   return <AppRoute>[
     SectionRoute(pickOne(random, AppSection.values)),
-    const NewTaskRoute(),
-    const NewJobRoute(),
-    const NewSkillRoute(),
-    const NewProjectRoute(),
-    const NewWorkflowRoute(),
-    const WorkflowRequestRoute(),
-    WorkflowDraftingRoute(WorkflowDraft(description: randomText(random))),
     const WorkspaceSwitcherRoute(),
     const PairingCodeRoute(),
     const PairingApprovalRoute(),
     const SetupRoleRoute(),
     PairingCodeEntryRoute(pickOne(random, DeviceRole.values)),
-    const NewRuleRoute(presetProjectId: null),
-    ItemDraftingRoute(
-      pickOne(random, <DraftableFormRoute>[
-        const NewTaskRoute(),
-        const NewJobRoute(),
-        const NewSkillRoute(),
-        const NewRuleRoute(presetProjectId: null),
-      ]),
-    ),
+    AgonWorkRoute(pickOne(random, AppSection.values)),
   ];
 }
 
@@ -151,29 +135,16 @@ SampledRoute sampleRecordRoute(Random random, AppDependencies dependencies) {
   );
   final List<(AppRoute, int)> choices = <(AppRoute, int)>[
     (SkillDetailRoute(skillId), 0),
-    (EditSkillRoute(skillId), 0),
     (RuleDetailRoute(ruleId), 1),
-    (EditRuleRoute(ruleId), 1),
-    (EditTaskRoute(taskId), 2),
-    (EditJobRoute(jobId), 3),
+    (TaskDetailRoute(taskId), 2),
+    (JobDetailRoute(jobId), 3),
     (TaskRunRoute(runId), 4),
     (TaskRunRoute(runId), 4),
     (WorkflowDetailRoute(workflowId), 5),
     (WorkflowChangeRoute(workflowId), 5),
-    (
-      WorkflowBuilderRoute(
-        workflowId,
-        opening: pickOne(random, BuilderOpening.values),
-      ),
-      5,
-    ),
-    (NewWorkflowTaskRoute(workflowId), 5),
-    (ItemDraftingRoute(NewWorkflowTaskRoute(workflowId)), 5),
     (ProjectRoute(projectId), 6),
     (filesRoute, 6),
     (ProjectRequirementsRoute(projectId: projectId), 6),
-    (NewRuleRoute(presetProjectId: projectId), 6),
-    (ItemDraftingRoute(NewRuleRoute(presetProjectId: projectId)), 6),
     (RunnerDetailRoute(runnerId), 7),
   ];
   final (AppRoute route, int recordIndex) = pickOne(random, choices);

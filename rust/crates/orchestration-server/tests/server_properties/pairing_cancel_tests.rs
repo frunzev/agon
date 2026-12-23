@@ -191,6 +191,26 @@ proptest! {
     }
 
     #[test]
+    fn test_reject_pairing_property_ends_a_session_nobody_joined(
+        typing in any_code_typing(),
+    ) {
+        let test = TestServer::start();
+        let (reject_status, join_status) = block_on(async {
+            let account = create_account(&test).await;
+            let session = start_pairing(&test, &account).await;
+            let typed_code = type_code(&session.code, typing);
+            let rejected = test
+                .post_empty(&account.owner, &reject_path(&typed_code))
+                .await;
+            let joined = try_joining(&test, &session.code).await;
+            (rejected.status, joined.status)
+        });
+
+        prop_assert_eq!(reject_status, StatusCode::NO_CONTENT);
+        prop_assert_eq!(join_status, StatusCode::NOT_FOUND);
+    }
+
+    #[test]
     fn test_cancel_pairing_property_only_the_starting_device_may_cancel(
         role in any_role(),
     ) {

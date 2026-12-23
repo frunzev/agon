@@ -1,16 +1,13 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/library.dart';
-import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/skill_text.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/form_finders.dart';
@@ -18,15 +15,6 @@ import '../../support/random_inputs.dart';
 import 'random_skills.dart';
 import 'skill_form_screen_page.dart';
 import 'skills_screen_page.dart';
-
-const String _newSkillLabel = 'New skill';
-
-List<Skill> _randomListedOrNone(Random random) {
-  if (random.nextBool()) {
-    return const <Skill>[];
-  }
-  return randomShownSkills(random);
-}
 
 typedef _RowBand = ({double top, double bottom});
 
@@ -62,72 +50,6 @@ List<Element> _findInBand(WidgetTester tester, _RowBand band, Finder found) {
 }
 
 void main() {
-  testWidgets('test_build_new_skill_button_property_opens_the_new_skill_'
-      'page_from_both_states', (WidgetTester tester) async {
-    final Random random = seededRandom(1121701);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SkillsPage page = await openSkillsPage(
-        tester,
-        random,
-        skills: _randomListedOrNone(random),
-      );
-
-      await tapVisible(tester, find.text(_newSkillLabel));
-      await pumpFrames(tester);
-
-      expect(page.navigation.routes, const <AppRoute>[
-        skillsSectionRoute,
-        NewSkillRoute(),
-      ]);
-      expect(tester.takeException(), isNull);
-    }
-  });
-
-  testWidgets('test_build_new_skill_button_property_one_primary_plus_'
-      'button', (WidgetTester tester) async {
-    final Random random = seededRandom(1121702);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await openSkillsPage(
-        tester,
-        random,
-        skills: _randomListedOrNone(random),
-      );
-
-      final Finder button = find.widgetWithText(AppButton, _newSkillLabel);
-      expect(button, findsOneWidget);
-      final AppButton shown = tester.widget<AppButton>(button);
-      expect(shown.icon, AppIconKind.plus);
-      expect(shown.tone, ButtonTone.primary);
-    }
-  });
-
-  testWidgets('test_build_new_skill_button_property_a_second_tap_opens_'
-      'nothing_more', (WidgetTester tester) async {
-    final Random random = seededRandom(1121703);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SkillsPage page = await openSkillsPage(
-        tester,
-        random,
-        skills: _randomListedOrNone(random),
-      );
-      final AppButton button = tester.widget<AppButton>(
-        find.widgetWithText(AppButton, _newSkillLabel),
-      );
-
-      button.onPressed!();
-      button.onPressed!();
-      await pumpFrames(tester);
-
-      expect(page.navigation.routes, const <AppRoute>[
-        skillsSectionRoute,
-        NewSkillRoute(),
-      ]);
-    }
-  });
-
   testWidgets('test_skills_screen_build_row_property_shows_reach_users_'
       'and_use', (WidgetTester tester) async {
     final Random random = seededRandom(1121704);

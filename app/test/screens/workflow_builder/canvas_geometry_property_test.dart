@@ -1,10 +1,9 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/random_canvas_points.dart';
@@ -143,76 +142,6 @@ void main() {
       expect(findNodesBounds(const <CanvasPosition>[]), Rect.zero);
       expect(lone, findNodeRect(position));
       expect(lone.isFinite, isTrue);
-    }
-  });
-
-  test('test_move_canvas_position_property_zero_move_changes_nothing', () {
-    final Random random = seededRandom(117314);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final CanvasPosition position = randomPlacedPosition(
-        random,
-        reach: hugeCanvasReach,
-      );
-
-      expect(moveCanvasPosition(position, Offset.zero), position);
-    }
-  });
-
-  test('test_move_canvas_position_property_each_axis_stops_at_zero', () {
-    final Random random = seededRandom(117315);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final CanvasPosition position = randomPlacedPosition(
-        random,
-        reach: ordinaryCanvasReach,
-      );
-      final Offset delta = randomCanvasPoint(
-        random,
-        reach: ordinaryCanvasReach,
-      );
-
-      final CanvasPosition moved = moveCanvasPosition(position, delta);
-
-      expect(
-        moved.horizontal,
-        closeTo(max(0, position.horizontal + delta.dx), 1e-9),
-      );
-      expect(
-        moved.vertical,
-        closeTo(max(0, position.vertical + delta.dy), 1e-9),
-      );
-    }
-  });
-
-  test('test_move_canvas_position_property_unclamped_moves_add_up', () {
-    final Random random = seededRandom(117316);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final CanvasPosition position = randomPlacedPosition(
-        random,
-        reach: ordinaryCanvasReach,
-      );
-      final Offset first = Offset(
-        random.nextDouble() * ordinaryCanvasReach,
-        random.nextDouble() * ordinaryCanvasReach,
-      );
-      final Offset second = Offset(
-        random.nextDouble() * ordinaryCanvasReach,
-        random.nextDouble() * ordinaryCanvasReach,
-      );
-
-      final CanvasPosition stepped = moveCanvasPosition(
-        moveCanvasPosition(position, first),
-        second,
-      );
-      final CanvasPosition jumped = moveCanvasPosition(
-        position,
-        first + second,
-      );
-
-      expect(stepped.horizontal, closeTo(jumped.horizontal, 1e-9));
-      expect(stepped.vertical, closeTo(jumped.vertical, 1e-9));
     }
   });
 }

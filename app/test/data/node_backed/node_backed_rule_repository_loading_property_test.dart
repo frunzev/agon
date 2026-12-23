@@ -1,9 +1,7 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/catalog_repository_rigs.dart';
@@ -11,32 +9,10 @@ import 'support/out_of_order_replies.dart';
 import 'support/rule_reply_race.dart';
 import 'support/simulated_catalog_node.dart';
 import 'support/simulated_node_replies.dart';
-import 'support/simulated_scopes.dart';
+import 'support/workspace_rule_rigs.dart';
 
 const int _rigIterations = 40;
 const String _listRulesCommand = 'list_rules';
-
-List<String> _listNodeRuleIdsHere(RuleRig rig) {
-  final String currentWorkspaceId = rig.workspaces.currentWorkspace().id.value;
-  return <String>[
-    for (final Map<String, Object?> rule in rig.node.simulated.rules)
-      if (isSimulatedScopeInWorkspace(rule, currentWorkspaceId))
-        rule['id']! as String,
-  ];
-}
-
-List<String> _listShownRuleIds(RuleRig rig) {
-  return <String>[
-    for (final Rule rule in rig.rules.listRules()) rule.id.value,
-  ];
-}
-
-Future<RuleRig> _openRigInRandomWorkspace(Random random) async {
-  final RuleRig rig = await openRuleRig(random);
-  await rig.workspaces.switchWorkspace(pickOne(random, rig.workspaceIds));
-  await pumpEventQueue();
-  return rig;
-}
 
 void main() {
   test('test_node_backed_rule_repository_load_rules_property_no_workspace_'
@@ -71,13 +47,13 @@ void main() {
       'current_workspace_only', () async {
     final Random random = seededRandom(80811);
     for (int i = 0; i < _rigIterations; i += 1) {
-      final RuleRig rig = await _openRigInRandomWorkspace(random);
+      final RuleRig rig = await openRuleRigInRandomWorkspace(random);
       final int before = rig.node.countCommands(_listRulesCommand);
 
       await rig.rules.load();
 
       expect(rig.node.countCommands(_listRulesCommand) - before, 1);
-      expect(_listShownRuleIds(rig), _listNodeRuleIdsHere(rig));
+      expect(listShownRuleIds(rig), listNodeRuleIdsHere(rig));
       closeRuleRig(rig);
     }
   });
@@ -86,7 +62,7 @@ void main() {
       'keeps_the_rules', () async {
     final Random random = seededRandom(80812);
     for (int i = 0; i < _rigIterations; i += 1) {
-      final RuleRig rig = await _openRigInRandomWorkspace(random);
+      final RuleRig rig = await openRuleRigInRandomWorkspace(random);
       final List<String> before = describeSortedRules(rig.rules.listRules());
       final int notificationsBefore = rig.notifications.count;
       rig.node.simulated.rules.clear();
@@ -104,7 +80,7 @@ void main() {
       'changes_elsewhere', () async {
     final Random random = seededRandom(80813);
     for (int i = 0; i < _rigIterations; i += 1) {
-      final RuleRig rig = await _openRigInRandomWorkspace(random);
+      final RuleRig rig = await openRuleRigInRandomWorkspace(random);
       rig.node.simulated.addRule(
         workspaceId: rig.workspaces.currentWorkspace().id.value,
         title: 'Rule ${randomText(random)}x',
@@ -128,7 +104,7 @@ void main() {
     () async {
       final Random random = seededRandom(80814);
       for (int i = 0; i < _rigIterations; i += 1) {
-        final RuleRig rig = await _openRigInRandomWorkspace(random);
+        final RuleRig rig = await openRuleRigInRandomWorkspace(random);
         final List<String> first = describeSortedRules(rig.rules.listRules());
         final int notificationsBefore = rig.notifications.count;
         final int loadCount = 1 + random.nextInt(4);

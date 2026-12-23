@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
@@ -22,6 +20,7 @@ import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/presentation/runner_target_text.dart';
 import 'package:agent_orchestration/presentation/step_text.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import '../support/run_step_status_change.dart';
@@ -43,6 +42,15 @@ Run randomRunWithStatuses(Random random) {
     nextSteps: steps,
     nextFinishedAt: random.nextBool() ? galleryNow : null,
   );
+}
+
+void _expectSkippedStepWording(RunStep step, String text) {
+  if (step.status == StepStatus.skipped && step.startedAt == null) {
+    expect(text, 'Did not start');
+  }
+  if (step.status == StepStatus.skipped && step.startedAt != null) {
+    expect(text, startsWith('Stopped after '));
+  }
 }
 
 void main() {
@@ -261,12 +269,7 @@ void main() {
       if (step.status == StepStatus.waitingForPerson) {
         expect(text, startsWith('Asked you '));
       }
-      if (step.status == StepStatus.skipped && step.startedAt == null) {
-        expect(text, 'Did not start');
-      }
-      if (step.status == StepStatus.skipped && step.startedAt != null) {
-        expect(text, startsWith('Stopped after '));
-      }
+      _expectSkippedStepWording(step, text);
     }
   });
 
@@ -286,12 +289,7 @@ void main() {
       );
 
       expect(text, isNotEmpty);
-      if (step.status == StepStatus.skipped && step.startedAt == null) {
-        expect(text, 'Did not start');
-      }
-      if (step.status == StepStatus.skipped && step.startedAt != null) {
-        expect(text, startsWith('Stopped after '));
-      }
+      _expectSkippedStepWording(step, text);
       if (step.status == StepStatus.running) {
         expect(text, endsWith(' so far'));
       }

@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
@@ -9,16 +7,14 @@ import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
-import 'package:agent_orchestration/data/rules/repository_address.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/count_text.dart';
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
 import '../support/random_gallery_runners.dart';
-import 'project_repositories_editor_inputs.dart';
 
 const Map<AgentAccess, String> _designedAccessWords = <AgentAccess, String>{
   AgentAccess.readOnly: 'Read',
@@ -168,49 +164,6 @@ void main() {
         ),
         inInclusiveRange(0, runners.length),
       );
-    }
-  });
-
-  test('test_describe_repository_entry_problem_property_any_spelling_of_'
-      'an_added_address', () {
-    final Random random = seededRandom(1050705);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final String address = randomCanonicalHostedAddress(random);
-      final List<String> added = <String>[
-        randomCanonicalHostedAddress(random),
-        if (random.nextBool()) address,
-      ];
-
-      expect(
-        describeRepositoryEntryProblem(
-          text: randomSpellingOf(random, address),
-          addedAddresses: added,
-        ),
-        added.contains(address) ? repositoryAlreadyAddedProblem : isNull,
-      );
-    }
-  });
-
-  test('test_describe_repository_entry_problem_property_null_only_for_'
-      'new_addresses', () {
-    final Random random = seededRandom(1050706);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final String text = random.nextBool()
-          ? randomHostileText(random)
-          : randomSpellingOf(random, randomCanonicalHostedAddress(random));
-      final List<String> added = <String>[
-        if (random.nextBool()) ?parseRepositoryAddress(text),
-      ];
-      final String? problem = describeRepositoryEntryProblem(
-        text: text,
-        addedAddresses: added,
-      );
-      final String? address = parseRepositoryAddress(text);
-
-      expect(problem == null, address != null && !added.contains(address));
-      expect(problem, isNot(''));
     }
   });
 }

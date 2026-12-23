@@ -12,10 +12,12 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
+use crate::device_file_properties::device_folder::RECORD_FILE_NAMES;
 use crate::support::file_reader_samples::{build_device, reader_shape};
 
 const HOSTILE_TEXT_PATTERN: &str =
     "[\"\\\\{}\\[\\]\\x00-\\x1F\u{2028}\u{FEFF}\u{1F600} a-z]{1,24}";
+const LONGEST_UNRELATED_CONTENT: usize = 64;
 const LONGEST_BYTES: usize = 48;
 const MOST_WORKSPACES: usize = 3;
 const LONGEST_LONG_TEXT: usize = 4096;
@@ -110,6 +112,14 @@ pub fn account_strategy() -> impl Strategy<Value = AccountView> {
                 })
             },
         )
+}
+
+pub fn unrelated_name_strategy() -> impl Strategy<Value = &'static str> {
+    prop::sample::select(RECORD_FILE_NAMES.to_vec())
+}
+
+pub fn unrelated_content_strategy() -> impl Strategy<Value = Vec<u8>> {
+    vec(any::<u8>(), 0..LONGEST_UNRELATED_CONTENT)
 }
 
 pub fn wrong_shape_strategy() -> impl Strategy<Value = Value> {

@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
@@ -9,53 +7,20 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/rules/run_conversation.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
+import 'support/chat_fixtures.dart';
 import 'support/chat_inputs.dart';
-import 'support/notification_counter.dart';
 
 const String _typePrefix = 'test_fake_chat_repository';
 const String _runKind = 'run';
-
-typedef _ChatFixture = ({
-  FakeChatRepository repository,
-  FakeTaskRepository runs,
-  List<Conversation> seeded,
-  NotificationCounter notifications,
-});
-
-_ChatFixture _buildFixture(Random random) {
-  final List<Conversation> seeded = randomConversations(random);
-  final FakeTaskRepository runs = buildChatTaskRepository(random);
-  final FakeChatRepository repository = FakeChatRepository(
-    conversations: seeded,
-    taskRepository: runs,
-    clock: FixedClock(randomUtcMoment(random)),
-  );
-  final NotificationCounter notifications = NotificationCounter();
-  repository.addListener(notifications.record);
-  return (
-    repository: repository,
-    runs: runs,
-    seeded: seeded,
-    notifications: notifications,
-  );
-}
 
 Matcher _isMissingRun(RunId runId) {
   return isA<RecordNotFound>()
       .having((RecordNotFound e) => e.kind, 'kind', _runKind)
       .having((RecordNotFound e) => e.identifier, 'identifier', runId.value);
-}
-
-void _expectSeedsUnchanged(_ChatFixture fixture) {
-  for (final Conversation conversation in fixture.seeded) {
-    final Conversation found = fixture.repository.findConversation(
-      conversation.runId,
-    );
-    expect(identical(found, conversation), isTrue);
-  }
 }
 
 List<Conversation> _withDuplicate(Random random, List<Conversation> seeded) {
@@ -72,16 +37,18 @@ void main() {
     final Random random = seededRandom(66101);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _ChatFixture fixture = _buildFixture(random);
-      final RunId runId = randomMissingChatRunId(random);
+      final MissingChatRun missing = buildChatFixtureWithMissingRun(random);
 
       expect(
-        () => fixture.repository.findConversation(runId),
-        throwsA(_isMissingRun(runId)),
+        () => missing.fixture.repository.findConversation(missing.runId),
+        throwsA(_isMissingRun(missing.runId)),
       );
 
-      expect(fixture.notifications.count, 0);
-      _expectSeedsUnchanged(fixture);
+      expect(missing.fixture.notifications.count, 0);
+      expectConversationsKept(
+        missing.fixture.repository,
+        missing.fixture.seeded,
+      );
     }
   });
 
@@ -90,7 +57,7 @@ void main() {
     final Random random = seededRandom(66102);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _ChatFixture fixture = _buildFixture(random);
+      final ChatFixture fixture = buildChatFixture(random);
       final RunId runId = RunId(
         '$otherChatRunPrefix${random.nextInt(otherChatRunCount)}',
       );
@@ -107,20 +74,25 @@ void main() {
     final Random random = seededRandom(66103);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _ChatFixture fixture = _buildFixture(random);
-      final RunId runId = randomMissingChatRunId(random);
+      final MissingChatRun missing = buildChatFixtureWithMissingRun(random);
 
       await expectLater(
-        fixture.repository.sendMessage(runId, randomChatMessageText(random)),
-        throwsA(_isMissingRun(runId)),
+        missing.fixture.repository.sendMessage(
+          missing.runId,
+          randomChatMessageText(random),
+        ),
+        throwsA(_isMissingRun(missing.runId)),
       );
 
-      expect(fixture.notifications.count, 0);
+      expect(missing.fixture.notifications.count, 0);
       expect(
-        () => fixture.repository.findConversation(runId),
-        throwsA(_isMissingRun(runId)),
+        () => missing.fixture.repository.findConversation(missing.runId),
+        throwsA(_isMissingRun(missing.runId)),
       );
-      _expectSeedsUnchanged(fixture);
+      expectConversationsKept(
+        missing.fixture.repository,
+        missing.fixture.seeded,
+      );
     }
   });
 
@@ -129,7 +101,7 @@ void main() {
     final Random random = seededRandom(66104);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _ChatFixture fixture = _buildFixture(random);
+      final ChatFixture fixture = buildChatFixture(random);
       final String blank =
           pickOne(random, blankChatTexts) + pickOne(random, blankChatTexts);
 
@@ -147,7 +119,7 @@ void main() {
     final Random random = seededRandom(66105);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _ChatFixture fixture = _buildFixture(random);
+      final ChatFixture fixture = buildChatFixture(random);
       final RunId runId = RunId(
         '$otherChatRunPrefix${random.nextInt(otherChatRunCount)}',
       );
@@ -221,18 +193,9 @@ void main() {
       final List<Conversation> seeded = randomConversations(random);
       seeded.shuffle(random);
 
-      final FakeChatRepository repository = FakeChatRepository(
-        conversations: seeded,
-        taskRepository: buildChatTaskRepository(random),
-        clock: FixedClock(randomUtcMoment(random)),
-      );
+      final ChatFixture fixture = buildChatFixtureOver(random, seeded);
 
-      for (final Conversation conversation in seeded) {
-        final Conversation found = repository.findConversation(
-          conversation.runId,
-        );
-        expect(identical(found, conversation), isTrue);
-      }
+      expectConversationsKept(fixture.repository, seeded);
     }
   });
 }

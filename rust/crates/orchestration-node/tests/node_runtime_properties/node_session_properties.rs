@@ -7,6 +7,7 @@ use orchestration_node::content_sealing::WorkspaceKeyring;
 use orchestration_node::node::{DeviceSession, Node};
 use orchestration_node::node_error::NodeError;
 use orchestration_security::identity::DeviceIdentity;
+use proptest::collection::vec;
 use proptest::prelude::*;
 
 use crate::node_access_properties::access_node::open_node;
@@ -17,6 +18,7 @@ use crate::support::test_server::TestServer;
 
 const SESSION_CASES: u32 = 3;
 const MOST_CALLS: usize = 5;
+const MOST_DAMAGED_BYTES: usize = 120;
 const WORKSPACE_NAME: &str = "acme";
 const NOT_PAIRED_REASON: &str = "the device is not paired";
 
@@ -63,6 +65,23 @@ proptest! {
             prop_assert_eq!(session.server.address().to_string(),
                 server.address.clone());
         }
+    }
+
+    #[test]
+    fn test_open_session_property_damaged_workspace_keys_are_refused(
+        damaged_key in vec(any::<u8>(), 0..MOST_DAMAGED_BYTES),
+    ) {
+        let (_server, device) = start_with_account()?;
+        let node = open_node(&device.data_directory).map_err(fail)?;
+        let mut account = node.open_session().map_err(fail)?.account;
+        for sealed_key in &mut account.sealed_workspace_keys {
+            sealed_key.sealed_key.clone_from(&damaged_key);
+        }
+        node.device_files().save_account(&account).map_err(fail)?;
+
+        let opened = node.open_session();
+
+        prop_assert!(matches!(opened, Err(NodeError::Security(_))));
     }
 
     #[test]

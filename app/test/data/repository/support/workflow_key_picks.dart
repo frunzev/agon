@@ -1,8 +1,7 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/random_inputs.dart';
 import 'workflow_contract_checks.dart';
@@ -20,7 +19,7 @@ String? pickListedWorkflowKey(Random random, WorkflowContractWorld world) {
 }
 
 String? pickUndraftedKey(Random random, WorkflowContractWorld world) {
-  final List<String> keys = listUndraftedKeys(world);
+  final List<String> keys = listWorkflowKeys(world);
   if (keys.isEmpty) {
     return null;
   }

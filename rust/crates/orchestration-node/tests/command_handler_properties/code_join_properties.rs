@@ -51,6 +51,52 @@ fn start_pairing_code(device: &TestDevice) -> Result<String, String> {
     read_text(&session, "/display_code")
 }
 
+#[derive(Debug)]
+struct HostedJoin {
+    hosting: HostingDevice,
+    joining: TestDevice,
+    code: String,
+    joined: Result<Value, String>,
+}
+
+fn join_hosting_device() -> Result<HostedJoin, TestCaseError> {
+    let hosting = start_hosting()?;
+    let joining = start_joining_device()?;
+    let code = start_pairing_code(&hosting.device).map_err(fail)?;
+    let joined =
+        join_until_a_server_accepts(|| join_on_local_network(&joining, &code));
+    Ok(HostedJoin {
+        hosting,
+        joining,
+        code,
+        joined,
+    })
+}
+
+fn check_join_waits(
+    joining: &TestDevice,
+    code: &str,
+) -> Result<(), TestCaseError> {
+    let join_status = read_join_status(joining).map_err(fail)?;
+    prop_assert_eq!(&join_status["state"], &json!(WAITING_STATE));
+    let pending = read_pending_join(joining).map_err(fail)?;
+    prop_assert_eq!(&pending["display_code"], &json!(code));
+    Ok(())
+}
+
+fn check_refused_join(
+    joining: &TestDevice,
+    joined: Result<Value, String>,
+    refusal_start: &str,
+) -> Result<(), TestCaseError> {
+    let problem = joined.err().unwrap_or_default();
+    prop_assert!(problem.starts_with(refusal_start), "{}", problem);
+    let join_status = read_join_status(joining);
+    prop_assert_eq!(join_status, Err(NO_PENDING_JOIN.to_owned()));
+    prop_assert_eq!(read_remembered_server(joining), Ok(Value::Null));
+    Ok(())
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(JOIN_CASES))]
 
@@ -62,12 +108,8 @@ proptest! {
 
         let joined =
             join_at_address(&joining, UNREACHABLE_SERVER_ADDRESS, &code);
-        let problem = joined.err().unwrap_or_default();
 
-        prop_assert!(problem.starts_with(UNREACHABLE_START), "{}", problem);
-        let join_status = read_join_status(&joining);
-        prop_assert_eq!(join_status, Err(NO_PENDING_JOIN.to_owned()));
-        prop_assert_eq!(read_remembered_server(&joining), Ok(Value::Null));
+        check_refused_join(&joining, joined, UNREACHABLE_START)?;
     }
 
     #[test]
@@ -77,14 +119,9 @@ proptest! {
         let server = TestServer::start().map_err(fail)?;
         let joining = start_joining_device()?;
 
-        let problem = join_at_address(&joining, &server.address, &code)
-            .err()
-            .unwrap_or_default();
+        let joined = join_at_address(&joining, &server.address, &code);
 
-        prop_assert!(problem.starts_with(CLIENT_REFUSAL_START), "{}", problem);
-        let join_status = read_join_status(&joining);
-        prop_assert_eq!(join_status, Err(NO_PENDING_JOIN.to_owned()));
-        prop_assert_eq!(read_remembered_server(&joining), Ok(Value::Null));
+        check_refused_join(&joining, joined, CLIENT_REFUSAL_START)?;
     }
 
     #[test]
@@ -105,10 +142,7 @@ proptest! {
             .map_err(fail)?;
 
         prop_assert_eq!(&joined["display_code"], &json!(code));
-        let join_status = read_join_status(&joining).map_err(fail)?;
-        prop_assert_eq!(&join_status["state"], &json!(WAITING_STATE));
-        let pending = read_pending_join(&joining).map_err(fail)?;
-        prop_assert_eq!(&pending["display_code"], &json!(code));
+        check_join_waits(&joining, &code)?;
         prop_assert_eq!(
             read_remembered_server(&joining),
             Ok(json!(prepared.server.address))
@@ -149,20 +183,14 @@ proptest! {
     fn test_join_server_by_code_property_finds_the_issuing_hosted_server(
         _seed in any::<u8>(),
     ) {
-        let hosting = start_hosting()?;
-        let joining = start_joining_device()?;
-        let code = start_pairing_code(&hosting.device).map_err(fail)?;
+        let join = join_hosting_device()?;
 
-        let joined = join_until_a_server_accepts(|| {
-            join_on_local_network(&joining, &code)
-        });
-
-        prop_assert!(joined.is_ok(), "{:?}", joined);
-        let remembered = read_remembered_server(&joining)
+        prop_assert!(join.joined.is_ok(), "{:?}", join.joined);
+        let remembered = read_remembered_server(&join.joining)
             .map(|address| address.as_str().unwrap_or_default().to_owned());
         prop_assert_eq!(
             read_server_identity(remembered),
-            read_server_identity(read_hosted_address(&hosting.device))
+            read_server_identity(read_hosted_address(&join.hosting.device))
         );
     }
 
@@ -183,16 +211,10 @@ proptest! {
     fn test_join_server_on_local_network_property_shows_the_issued_code(
         _seed in any::<u8>(),
     ) {
-        let hosting = start_hosting()?;
-        let joining = start_joining_device()?;
-        let code = start_pairing_code(&hosting.device).map_err(fail)?;
+        let join = join_hosting_device()?;
 
-        let joined = join_until_a_server_accepts(|| {
-            join_on_local_network(&joining, &code)
-        })
-        .map_err(fail)?;
-
-        prop_assert_eq!(&joined["display_code"], &json!(code));
+        let joined = join.joined.map_err(fail)?;
+        prop_assert_eq!(&joined["display_code"], &json!(join.code));
     }
 
     #[test]
@@ -237,18 +259,9 @@ proptest! {
     fn test_wait_for_next_server_property_hands_over_an_announced_server(
         _seed in any::<u8>(),
     ) {
-        let hosting = start_hosting()?;
-        let joining = start_joining_device()?;
-        let code = start_pairing_code(&hosting.device).map_err(fail)?;
+        let join = join_hosting_device()?;
 
-        let joined = join_until_a_server_accepts(|| {
-            join_on_local_network(&joining, &code)
-        });
-
-        prop_assert!(joined.is_ok(), "{:?}", joined);
-        let join_status = read_join_status(&joining).map_err(fail)?;
-        prop_assert_eq!(&join_status["state"], &json!(WAITING_STATE));
-        let pending = read_pending_join(&joining).map_err(fail)?;
-        prop_assert_eq!(&pending["display_code"], &json!(code));
+        prop_assert!(join.joined.is_ok(), "{:?}", join.joined);
+        check_join_waits(&join.joining, &join.code)?;
     }
 }

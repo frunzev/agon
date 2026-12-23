@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/runner_memberships.dart';
@@ -19,21 +18,6 @@ const List<WorkspaceId> _workspaceIds = <WorkspaceId>[
   GalleryWorkspaceIds.acme,
   GalleryWorkspaceIds.personal,
 ];
-
-Runner _runnerOn(Random random, DeviceId deviceId) {
-  final Runner shape = randomRunner(random);
-  return Runner(
-    deviceId: deviceId,
-    labels: shape.labels,
-    slotsTotal: shape.slotsTotal,
-    slotsBusy: shape.slotsBusy,
-    link: shape.link,
-    online: shape.online,
-    acceptingNewRuns: shape.acceptingNewRuns,
-    offers: shape.offers,
-    allowedHosts: shape.allowedHosts,
-  );
-}
 
 FakeRunnerRepository _buildRunners({
   required Runner runner,
@@ -59,7 +43,7 @@ void main() {
         (WorkspaceId workspaceId) => workspaceId != current,
       );
       final FakeRunnerRepository repository = _buildRunners(
-        runner: _runnerOn(random, _deviceId),
+        runner: randomRunnerForDevice(random, _deviceId),
         devices: <Device>[
           buildMemberDevice(_deviceId, <WorkspaceId>[other]),
         ],
@@ -74,7 +58,7 @@ void main() {
     final Random random = seededRandom(88702);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Runner runner = _runnerOn(random, _deviceId);
+      final Runner runner = randomRunnerForDevice(random, _deviceId);
       final FakeWorkspaceRepository workspaces = buildMembershipWorkspaces(
         pickOne(random, _workspaceIds),
       );
@@ -100,7 +84,10 @@ void main() {
         pickOne(random, _workspaceIds),
       );
       final FakeRunnerRepository repository = _buildRunners(
-        runner: _runnerOn(random, DeviceId('unknown-${randomText(random)}')),
+        runner: randomRunnerForDevice(
+          random,
+          DeviceId('unknown-${randomText(random)}'),
+        ),
         devices: const <Device>[],
         workspaces: workspaces,
       );

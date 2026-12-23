@@ -188,7 +188,7 @@ fn start_requested_run(
     let event_text = format!("Started {}", describe_run(state, &run));
     let detail = describe_run_detail(state, &run);
     let topic = ChangeTopic::Run { run_id: run.id };
-    Ok(Change::recorded(run, topic, event_text).with_detail(detail))
+    Ok(Change::recorded_with_detail(run, topic, event_text, detail))
 }
 
 fn cancel_stored_run(
@@ -234,8 +234,8 @@ pub fn store_changed_run(
     sync_task_status(state, run.task_id);
     let event_text = format!("{event_prefix} {}", describe_run(state, &run));
     let detail = describe_run_detail(state, &run);
-    Change::recorded(run, ChangeTopic::Run { run_id }, event_text)
-        .with_detail(detail)
+    let topic = ChangeTopic::Run { run_id };
+    Change::recorded_with_detail(run, topic, event_text, detail)
 }
 
 fn send_person_message(

@@ -28,7 +28,7 @@ Feature: Skills
 
     @ui
     Scenario: A created skill appears in the skills list
-      When the user creates the skill "Release iOS app" in the app
+      When Agon creates the skill "Release iOS app"
       Then the skills list shows "Release iOS app"
 
   Rule: Agents can improve a skill only when the skill allows it
@@ -60,10 +60,11 @@ Feature: Skills
       Then the proposal is refused
       And "Release iOS app" keeps its old instructions
 
-    @ui
-    Scenario: The skill form sets whether agents may improve it
-      When the user opens the form of the skill "Release iOS app"
-      Then the user can choose "never", "ask me" or "automatically"
+    @server @runner
+    Scenario: The user sets through Agon who may improve a skill
+      Given the skill "Release iOS app" may be improved without asking
+      When the user tells Agon "ask me before changing that skill"
+      Then "Release iOS app" may be improved only after asking
 
     @ui
     Scenario: A proposed change shows what lines it adds and removes

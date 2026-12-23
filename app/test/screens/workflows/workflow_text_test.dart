@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
@@ -16,10 +14,11 @@ import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
-import '../support/random_gallery_runners.dart';
 import '../../support/random_workflows.dart';
+import '../support/random_gallery_runners.dart';
 
 final DeviceNames _deviceNames = DeviceNames(galleryDevices);
 
@@ -133,25 +132,6 @@ void main() {
       expect(describeLastUse(moment, moment), 'Just now');
     }
     expect(describeLastUse(null, galleryNow), 'Never');
-  });
-
-  test('test_describe_builder_summary_property_counts_agents', () {
-    expect(
-      describeBuilderSummary(
-        workflow: galleryWorkflows[2],
-        state: SignatureState.notSignedYet,
-        workspaces: galleryWorkspaces,
-      ),
-      '5 agents · all workspaces · not signed yet',
-    );
-    expect(
-      describeBuilderSummary(
-        workflow: galleryWorkflows[4],
-        state: SignatureState.signed,
-        workspaces: galleryWorkspaces,
-      ),
-      '1 agent · acme · signed',
-    );
   });
 
   test('test_describe_signed_summary_property_names_signer', () {

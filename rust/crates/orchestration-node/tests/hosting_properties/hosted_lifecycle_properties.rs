@@ -15,7 +15,7 @@ use crate::hosting_properties::hosting_desk::{
     shared_hosting, start_node_with, stop_and_keep_data,
 };
 use crate::hosting_properties::local_announcements::{
-    describe_announced_address, watch_for_announcement,
+    AnnouncedHosting, host_and_watch,
 };
 use crate::hosting_properties::start_problem_reading::read_hosting_problem_after_start;
 use crate::support::hosting_steps::{
@@ -124,12 +124,8 @@ proptest! {
     fn test_hosted_app_server_drop_property_forgetting_says_goodbye(
         _round in 0_u8..1,
     ) {
-        let hosting = host_a_server().map_err(fail)?;
-        let peer_address =
-            read_hosted_peer_address(&hosting.device).map_err(fail)?;
-        let wanted = describe_announced_address(&peer_address);
-        let (watch, announced) =
-            watch_for_announcement(&wanted).map_err(fail)?;
+        let AnnouncedHosting { hosting, watch, announced } =
+            host_and_watch().map_err(fail)?;
 
         forget(&hosting.device)?;
         let withdrawn = watch.wait_for_withdrawal(&announced.full_name);
@@ -141,12 +137,8 @@ proptest! {
     fn test_hosted_app_server_drop_property_stopping_says_goodbye(
         _round in 0_u8..1,
     ) {
-        let hosting = host_a_server().map_err(fail)?;
-        let peer_address =
-            read_hosted_peer_address(&hosting.device).map_err(fail)?;
-        let wanted = describe_announced_address(&peer_address);
-        let (watch, announced) =
-            watch_for_announcement(&wanted).map_err(fail)?;
+        let AnnouncedHosting { hosting, watch, announced } =
+            host_and_watch().map_err(fail)?;
 
         let stopped = hosting.device.stop();
         let withdrawn = watch.wait_for_withdrawal(&announced.full_name);

@@ -112,6 +112,15 @@ Future<void> startPairingEverywhere(PairingContractWorld world) async {
   }
 }
 
+Future<PairingContractWorld> buildCancelledPairingWorld() async {
+  final PairingContractWorld world = buildIdlePairingWorld();
+  await startPairingEverywhere(world);
+  for (final NamedPairingRepository implementation in world.implementations) {
+    await implementation.repository.cancelPairing();
+  }
+  return world;
+}
+
 void expirePairingCodes(PairingContractWorld world) {
   world.clock.moment = world.clock.moment.add(pairingLifetime);
 }

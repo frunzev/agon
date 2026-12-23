@@ -1,23 +1,19 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
-import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
-import '../support/random_page_windows.dart';
 import 'projects_page_inputs.dart';
 
 Finder _findLinkButton() {
@@ -114,55 +110,6 @@ void main() {
       final Rect title = tester.getRect(find.text('Projects').last);
       expect(find.text('${other.name} workspace'), findsOneWidget);
       expect(link.bottom, lessThanOrEqualTo(title.top + 0.5));
-    }
-  });
-
-  testWidgets('test_projects_screen_build_new_project_button_property_'
-      'opens_the_new_project_page', (WidgetTester tester) async {
-    final Random random = seededRandom(1062313);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ProjectsPage page = await openProjectsPage(tester, random);
-
-      await tapShownText(tester, 'New project');
-      await pumpFrames(tester);
-
-      expect(page.navigation.routes, const <AppRoute>[
-        projectsSectionRoute,
-        NewProjectRoute(),
-      ]);
-    }
-  });
-
-  testWidgets('test_projects_screen_build_new_project_button_property_is_'
-      'a_primary_plus_button', (WidgetTester tester) async {
-    final Random random = seededRandom(1062314);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await openProjectsPage(tester, random);
-
-      final AppButton button = tester.widget(
-        find.widgetWithText(AppButton, 'New project'),
-      );
-
-      expect(button.tone, ButtonTone.primary);
-      expect(button.icon, AppIconKind.plus);
-      expect(button.onPressed, isNotNull);
-    }
-  });
-
-  testWidgets('test_projects_screen_build_new_project_button_property_'
-      'changes_no_data', (WidgetTester tester) async {
-    final Random random = seededRandom(1062315);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ProjectsPage page = await openProjectsPage(tester, random);
-      final List<String> before = listProjectNames(listCurrentProjects(page));
-
-      await tapShownText(tester, 'New project');
-      await pumpFrames(tester);
-
-      expect(listProjectNames(listCurrentProjects(page)), before);
     }
   });
 

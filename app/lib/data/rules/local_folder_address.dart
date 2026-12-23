@@ -1,5 +1,4 @@
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/rules/control_characters.dart';
 import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
@@ -11,7 +10,6 @@ const String _deviceIdProblem = 'This is not a device id';
 const String _folderPathProblem =
     'Choose an absolute folder with no control character, empty part, '
     '. or .. part';
-const List<String> _folderPathStarts = <String>['/', r'\', '~'];
 const List<String> _reservedFolderParts = <String>['.', '..'];
 final RegExp _folderSeparators = RegExp(r'[\\/]');
 final RegExp _driveRoot = RegExp(r'^[A-Za-z]:[\\/]');
@@ -102,26 +100,4 @@ String describeFolderName(String path) {
     return path;
   }
   return namedParts.last;
-}
-
-bool looksLikeFolderPath(String text) {
-  final String trimmed = text.trim();
-  for (final String start in _folderPathStarts) {
-    if (trimmed.startsWith(start)) {
-      return true;
-    }
-  }
-  return _driveRoot.hasMatch(trimmed);
-}
-
-LocalFolderAddress? findLocalFolder(List<Repository> repositories) {
-  for (final Repository repository in repositories) {
-    final LocalFolderAddress? folder = parseLocalFolderAddress(
-      repository.address,
-    );
-    if (folder != null) {
-      return folder;
-    }
-  }
-  return null;
 }

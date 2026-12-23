@@ -4,6 +4,8 @@ mod agent_login_commands;
 #[cfg(feature = "runner")]
 mod agent_login_status;
 mod agent_place_commands;
+mod agon_chat_commands;
+mod agon_prompt;
 mod approval_commands;
 mod approval_logging;
 mod code_joining;
@@ -12,13 +14,11 @@ mod deletion_commands;
 mod device_commands;
 mod device_forgetting;
 mod device_registration;
-mod drafting_context_reading;
 mod file_commands;
 mod file_holders;
 mod folder_git_start;
 #[cfg(feature = "app-server")]
 mod hosted_account;
-mod item_draft_commands;
 mod join_status;
 mod library_commands;
 mod library_edits;
@@ -40,10 +40,7 @@ mod skill_change_view;
 mod skill_logging;
 mod task_commands;
 mod task_views;
-mod workflow_agent_commands;
-mod workflow_agent_prompts;
 mod workflow_commands;
-mod workflow_drafts;
 mod workflow_logging;
 mod workflow_skill_removal;
 mod workflow_view;
@@ -108,20 +105,9 @@ async fn run_command(
             let parsed = parse_command(&name, command)?;
             workflow_commands::handle_workflow_command(node, parsed).await
         }
-        CommandArea::WorkflowAgent => {
+        CommandArea::AgonChat => {
             let parsed = parse_command(&name, command)?;
-            workflow_agent_commands::handle_workflow_agent_command(
-                node, parsed,
-            )
-            .await
-        }
-        CommandArea::WorkflowDraft => {
-            let parsed = parse_command(&name, command)?;
-            workflow_drafts::handle_workflow_draft_command(node, parsed).await
-        }
-        CommandArea::ItemDraft => {
-            let parsed = parse_command(&name, command)?;
-            item_draft_commands::handle_item_draft_command(node, parsed).await
+            agon_chat_commands::handle_agon_chat_command(node, parsed).await
         }
         CommandArea::Task => {
             let parsed = parse_command(&name, command)?;

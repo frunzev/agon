@@ -19,6 +19,7 @@ const IMAGE_SUFFIX: &str = ".image";
 const RECORD_CALL: &str = "printf '%s\\n' \"$1\" >> \"$0.calls\"\n";
 const RECORD_IMAGE: &str = "printf '%s' \"$3\" > \"$0.image\"\n";
 const READ_ALL_INPUT: &str = "cat > /dev/null\n";
+const REMOVE_ENGINE: &str = "rm \"$0\"\n";
 const WRITE_LOUDLY: &str = "head -c 2000000 /dev/zero\n\
      head -c 2000000 /dev/zero >&2\n";
 
@@ -33,6 +34,7 @@ pub enum EngineManner {
     Plain,
     ReadsInput,
     WritesLoudly,
+    RemovesItself,
 }
 
 fn describe_manner(manner: EngineManner) -> &'static str {
@@ -40,6 +42,7 @@ fn describe_manner(manner: EngineManner) -> &'static str {
         EngineManner::Plain => "",
         EngineManner::ReadsInput => READ_ALL_INPUT,
         EngineManner::WritesLoudly => WRITE_LOUDLY,
+        EngineManner::RemovesItself => REMOVE_ENGINE,
     }
 }
 

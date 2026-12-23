@@ -1,24 +1,14 @@
-use orchestration_hub::terminal_screen::TerminalSize;
 use proptest::prelude::*;
 use proptest::sample::select;
 
 use crate::sandbox_and_screen_properties::screen_operations::{
     MARK_CHARACTERS, NARROW_CHARACTERS, ScreenOperation, WIDE_CHARACTERS,
-    any_operations, any_size, any_unicode_print, show_on_reference,
+    any_operations, any_size, any_unicode_print, expect_reference_match,
     show_on_screen,
 };
 
 const SAVED_LINES_SCOPE: usize = 3;
 const LEFT_HALF_SCOPE: usize = 1;
-
-fn check(
-    size: TerminalSize,
-    operations: &[ScreenOperation],
-) -> Result<(), TestCaseError> {
-    let shown = show_on_screen(size, operations);
-    prop_assert_eq!(shown, show_on_reference(size, operations));
-    Ok(())
-}
 
 fn any_wide() -> impl Strategy<Value = char> {
     select(WIDE_CHARACTERS.to_vec())
@@ -79,7 +69,7 @@ proptest! {
         operations.push(ScreenOperation::Print(mark));
         operations.push(ScreenOperation::Print('x'));
 
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]
@@ -93,7 +83,7 @@ proptest! {
         let shown = show_on_screen(size, &operations);
 
         prop_assert!(shown.len() <= usize::from(size.rows));
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]
@@ -109,7 +99,7 @@ proptest! {
         operations.push(ScreenOperation::EraseDisplay(SAVED_LINES_SCOPE));
         operations.push(ScreenOperation::Print('X'));
 
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]
@@ -138,7 +128,7 @@ proptest! {
         operations.push(ScreenOperation::Up(up_count));
         operations.push(ScreenOperation::Print('X'));
 
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]
@@ -168,7 +158,7 @@ proptest! {
         operations.push(ScreenOperation::Position(row, 1));
         operations.push(ScreenOperation::Print('X'));
 
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]
@@ -198,7 +188,7 @@ proptest! {
         operations.push(ScreenOperation::CarriageReturn);
         operations.push(ScreenOperation::Print('x'));
 
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]
@@ -223,6 +213,6 @@ proptest! {
             let first_text = first.to_string();
             prop_assert!(!shown.concat().contains(&first_text), "{shown:?}");
         }
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 }

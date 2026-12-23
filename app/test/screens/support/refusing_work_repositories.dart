@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -10,6 +8,7 @@ import 'package:agent_orchestration/data/repository/agent_login_repository.dart'
 import 'package:agent_orchestration/data/repository/approval_repository.dart';
 import 'package:agent_orchestration/data/repository/chat_repository.dart';
 import 'package:agent_orchestration/data/repository/runner_repository.dart';
+import 'package:flutter/foundation.dart';
 
 import 'forwarding_task_repository.dart';
 import 'planned_refusal.dart';

@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/presentation/runner_text.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import '../support/sample_runners.dart';
@@ -51,18 +50,20 @@ void main() {
 
   test('test_find_runner_reach_property_only_relay_waits_for_server', () {
     final Random random = seededRandom(930902);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Runner runner = randomRunner(random);
-      final AppServerState state = pickOne(random, AppServerState.values);
-
-      final RunnerReach reach = findRunnerReach(runner, state);
+    for (final RunnerUnderServer sample in generateRunnersUnderServers(
+      random,
+    )) {
+      final RunnerReach reach = findRunnerReach(
+        sample.runner,
+        sample.serverState,
+      );
 
       final bool waits = reach == RunnerReach.needsServer;
       expect(
         waits,
-        runner.online &&
-            runner.link == RunnerLink.relay &&
-            state == AppServerState.unreachable,
+        sample.runner.online &&
+            sample.runner.link == RunnerLink.relay &&
+            sample.serverState == AppServerState.unreachable,
       );
     }
   });

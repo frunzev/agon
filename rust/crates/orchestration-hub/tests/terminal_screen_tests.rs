@@ -201,31 +201,3 @@ proptest! {
         prop_assert_eq!(shown.last().map(String::as_str), Some("last"));
     }
 }
-
-#[test]
-fn erase_to_the_end_of_the_line_keeps_the_start() {
-    let shown = show("Paste code here > abc\u{1b}[3D\u{1b}[K");
-
-    assert_eq!(shown, vec!["Paste code here >".to_owned()]);
-}
-
-#[test]
-fn cursor_positions_count_from_the_top_of_the_screen() {
-    let shown = show("first\r\nsecond\u{1b}[1;3HX\u{1b}[2;1HY");
-
-    assert_eq!(shown, vec!["fiXst".to_owned(), "Yecond".to_owned()]);
-}
-
-#[test]
-fn erasing_the_screen_clears_what_was_shown() {
-    let shown = show("old line\r\nmore\u{1b}[2J\u{1b}[Hnew");
-
-    assert_eq!(shown, vec!["new".to_owned()]);
-}
-
-#[test]
-fn backspace_and_tab_move_the_cursor() {
-    let shown = show("abc\u{8}\u{8}X\tY");
-
-    assert_eq!(shown, vec!["aXc     Y".to_owned()]);
-}

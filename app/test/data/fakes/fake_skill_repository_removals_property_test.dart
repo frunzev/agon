@@ -1,17 +1,17 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/task.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_task_work_links.dart';
 import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
 import '../../support/sample_scopes.dart';
+import 'support/forgotten_project_checks.dart';
 import 'support/notification_counter.dart';
 import 'support/skill_inputs.dart';
 import 'support/task_inputs.dart';
@@ -101,14 +101,6 @@ Skill _everywhereWithProjects(Random random, int index) {
     seeded,
     Scope(workspaces: const AllWorkspaces(), projects: projects),
   );
-}
-
-List<ProjectId>? _listedProjects(Skill skill) {
-  final ProjectScope projects = skill.scope.projects;
-  if (projects is OnlyProjects) {
-    return projects.projects;
-  }
-  return null;
 }
 
 void main() {
@@ -209,19 +201,13 @@ void main() {
       repository.forgetProjects(forgotten);
 
       final List<Skill> listed = repository.listSkills();
-      expect(listed, hasLength(seeded.length));
+      expectProjectsLeftScopes(
+        before: <Scope>[for (final Skill skill in seeded) skill.scope],
+        after: <Scope>[for (final Skill skill in listed) skill.scope],
+        forgotten: forgotten,
+      );
       for (int index = 0; index < seeded.length; index += 1) {
-        final List<ProjectId>? before = _listedProjects(seeded[index]);
-        final List<ProjectId>? after = _listedProjects(listed[index]);
         expect(listed[index].id, seeded[index].id);
-        if (before == null) {
-          expect(after, isNull);
-          continue;
-        }
-        expect(after, <ProjectId>[
-          for (final ProjectId projectId in before)
-            if (!forgotten.contains(projectId)) projectId,
-        ]);
       }
     }
   });
@@ -261,14 +247,14 @@ void main() {
       linked.skills.forgetProjects(forgotten);
       final List<List<ProjectId>?> once = <List<ProjectId>?>[
         for (final Skill skill in linked.skills.listSkills())
-          _listedProjects(skill),
+          listScopedProjects(skill.scope),
       ];
       linked.skills.forgetProjects(forgotten);
 
       expect(notifications.count, 2);
       expect(<List<ProjectId>?>[
         for (final Skill skill in linked.skills.listSkills())
-          _listedProjects(skill),
+          listScopedProjects(skill.scope),
       ], once);
     }
   });

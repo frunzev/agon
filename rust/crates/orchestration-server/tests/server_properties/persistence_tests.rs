@@ -1,8 +1,7 @@
 use orchestration_server::StateStorage;
 use proptest::prelude::*;
 
-use crate::fixtures::{create_account, create_project};
-use crate::operations::{operation_strategy, perform_operation};
+use crate::operations::{operation_strategy, perform_in_new_project};
 use crate::test_client::{TestServer, block_on};
 
 proptest! {
@@ -13,13 +12,7 @@ proptest! {
         operations in proptest::collection::vec(operation_strategy(), 0..10),
     ) {
         let test = TestServer::start();
-        block_on(async {
-            let account = create_account(&test).await;
-            let project = create_project(&test, &account).await;
-            for operation in &operations {
-                perform_operation(&test, &account, &project, *operation).await;
-            }
-        });
+        block_on(perform_in_new_project(&test, &operations));
         let state_in_memory =
             test.server.snapshot_state().expect("the state is readable");
         let storage = StateStorage::new(test.directory.path().to_path_buf());

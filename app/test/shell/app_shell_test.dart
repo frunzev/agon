@@ -1,34 +1,34 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/bottom_tabs.dart';
+import 'package:agent_orchestration/shell/rail_workspace_header.dart';
 import 'package:agent_orchestration/shell/side_rail.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
-import 'package:agent_orchestration/widgets/page_header.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/random_inputs.dart';
 import '../support/random_windows.dart';
+import '../support/run_window_harness.dart';
 import '../support/widget_harness.dart';
+
+const int _mostOpenedPages = 3;
 
 List<AppRoute> galleryRoutes() {
   return <AppRoute>[
     const SectionRoute(AppSection.tasks),
-    const NewTaskRoute(),
-    const EditTaskRoute(GalleryTaskIds.cleanUpBranches),
+    const TaskDetailRoute(GalleryTaskIds.cleanUpBranches),
     const TaskRunRoute(GalleryRunIds.release42),
     const TaskRunRoute(GalleryRunIds.release41),
     const TaskRunRoute(GalleryRunIds.release42),
     const SectionRoute(AppSection.jobs),
-    const NewJobRoute(),
-    const EditJobRoute(GalleryTaskIds.updateDependencies),
+    const JobDetailRoute(GalleryTaskIds.updateDependencies),
     const SectionRoute(AppSection.approvals),
     const SectionRoute(AppSection.more),
     const SectionRoute(AppSection.projects),
@@ -134,29 +134,57 @@ void main() {
     }
   });
 
-  testWidgets('back links and the system back close pushed pages', (
+  testWidgets('test_open_workspace_switcher_property_rail_name_opens_it', (
     WidgetTester tester,
   ) async {
-    final AppNavigation navigation = await pumpApp(
-      tester,
-      size: phoneSize,
-      route: const SectionRoute(AppSection.jobs),
-      dependencies: buildGalleryDependencies(),
-    );
-    navigation.openRoute(const NewJobRoute());
-    await pumpFrames(tester);
+    final Random random = seededRandom(3105);
 
-    await tester.tap(find.byType(BackLinkButton));
-    await pumpFrames(tester);
-    expect(navigation.routes.length, 1);
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final SectionRoute start = SectionRoute(pickOne(random, railSections));
+      final AppNavigation navigation = await pumpApp(
+        tester,
+        size: desktopSize,
+        route: start,
+        dependencies: buildGalleryDependencies(),
+      );
+      await tester.tap(find.byType(RailWorkspaceHeader));
+      await pumpFrames(tester);
 
-    navigation.openRoute(const NewJobRoute());
-    await pumpFrames(tester);
-    final NavigatorState content = tester.state<NavigatorState>(
-      find.byType(Navigator).last,
-    );
-    await content.maybePop();
-    await pumpFrames(tester);
-    expect(navigation.routes.length, 1);
+      expect(navigation.routes, <AppRoute>[
+        start,
+        const WorkspaceSwitcherRoute(),
+      ]);
+    }
+  });
+
+  testWidgets('test_pop_content_page_property_system_back_closes_one_page', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(3106);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final AppAtWidth app = await pumpAppAtRandomWidth(
+        tester,
+        random: random,
+        route: const SectionRoute(AppSection.tasks),
+        dependencies: removeApprovals(buildGalleryDependencies()),
+      );
+      final AppNavigation navigation = app.navigation;
+      for (int j = 0; j <= random.nextInt(_mostOpenedPages); j += 1) {
+        navigation.openRoute(pickOne(random, galleryRoutes()));
+        await pumpFrames(tester);
+      }
+
+      while (navigation.routes.length > 1) {
+        final List<AppRoute> below = navigation.routes.sublist(
+          0,
+          navigation.routes.length - 1,
+        );
+        await tester.binding.handlePopRoute();
+        await pumpFrames(tester);
+
+        expect(navigation.routes, below);
+      }
+    }
   });
 }

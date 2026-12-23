@@ -8,8 +8,6 @@ import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
-import 'package:agent_orchestration/screens/shared/deletion_prompts.dart';
-import 'package:agent_orchestration/screens/shared/deletion_review.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -97,13 +95,11 @@ class RunPageHeader extends StatelessWidget {
       ];
     }
 
-    final Widget? deleteButton = _buildDeleteAction(context);
     if (run.status == RunStatus.done) {
-      return <Widget>[?deleteButton];
+      return const <Widget>[];
     }
 
     return <Widget>[
-      ?deleteButton,
       AppButton.primary(
         label: retryRunLabel,
         icon: AppIconKind.retry,
@@ -124,32 +120,8 @@ class RunPageHeader extends StatelessWidget {
     return () => unawaited(_retryRun(context));
   }
 
-  Widget? _buildDeleteAction(BuildContext context) {
-    if (!canLeaveRun(navigation)) {
-      return null;
-    }
-    return AppButton.secondary(
-      label: 'Delete',
-      onPressed: () => unawaited(_reviewDeletion(context)),
-    );
-  }
-
   void _returnToTasks() {
     navigation.returnTo(_tasksRoute);
-  }
-
-  Future<void> _reviewDeletion(BuildContext context) {
-    final DeletionPrompt prompt = task.schedule == null
-        ? describeTaskDeletion(task)
-        : describeJobDeletion(task);
-
-    return reviewDeletion(
-      context: context,
-      prompt: prompt,
-      navigation: navigation,
-      leavePage: _returnToTasks,
-      deleteRecord: () => taskRepository.deleteTask(task.id),
-    );
   }
 
   Future<void> _cancelRun(BuildContext context) {

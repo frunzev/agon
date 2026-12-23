@@ -1,9 +1,7 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/models/workflow_draft.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/random_inputs.dart';
 import 'workflow_contract_rigs.dart';
@@ -101,13 +99,6 @@ Workflow? findFirstListedWorkflow(WorkflowContractWorld world, String key) {
   return findListedWorkflow(world.implementations.first, key);
 }
 
-List<String> listUndraftedKeys(WorkflowContractWorld world) {
-  return <String>[
-    for (final String key in listWorkflowKeys(world))
-      if (!key.startsWith(draftedKeyPrefix)) key,
-  ];
-}
-
 bool hasFirstPendingChange(WorkflowContractWorld world, String key) {
   final ContractWorkflowImplementation first = world.implementations.first;
   return first.repository.findPendingChange(first.resolveKey(key)) != null;
@@ -151,26 +142,6 @@ Future<List<WorkflowOutcome>> signOnEveryRepository(
     world,
     (ContractWorkflowImplementation implementation) =>
         _sign(implementation, key),
-  );
-}
-
-Future<void> _stopDrafting(
-  ContractWorkflowImplementation implementation,
-  String description,
-) {
-  return implementation.repository.stopDrafting(
-    WorkflowDraft(description: description),
-  );
-}
-
-Future<List<WorkflowOutcome>> stopDraftingOnEveryRepository(
-  WorkflowContractWorld world,
-  String description,
-) {
-  return runOnEveryWorkflowRepository(
-    world,
-    (ContractWorkflowImplementation implementation) =>
-        _stopDrafting(implementation, description),
   );
 }
 

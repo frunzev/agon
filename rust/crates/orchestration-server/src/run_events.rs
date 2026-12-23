@@ -74,9 +74,8 @@ fn record_run_events(
     let run_label = describe_run(state, &run);
     let event_text = describe_events(&request.events, &run_label);
     let detail = describe_run_detail(state, &run);
-    let change =
-        Change::recorded(run, ChangeTopic::Run { run_id }, event_text);
-    Ok(change.with_detail(detail))
+    let topic = ChangeTopic::Run { run_id };
+    Ok(Change::recorded_with_detail(run, topic, event_text, detail))
 }
 
 fn is_run_runner(record: &RunRecord, runner_id: &DeviceId) -> bool {

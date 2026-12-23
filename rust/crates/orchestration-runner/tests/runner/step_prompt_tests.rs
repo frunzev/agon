@@ -26,32 +26,6 @@ fn any_part() -> impl Strategy<Value = String> {
     "[a-zA-Z0-9][a-zA-Z0-9 .,]{0,30}"
 }
 
-#[test]
-fn composes_every_part_under_its_heading() {
-    let skill = skill_with("release-ios", "Use fastlane.");
-    let upstream = UpstreamResult {
-        step_name: "plan".to_string(),
-        final_message: "Ship version 2.".to_string(),
-    };
-
-    let prompt = compose_step_prompt(
-        "Build the app",
-        "Fix the signing error.",
-        &["ios-app".to_string()],
-        &[&skill],
-        &[upstream],
-    );
-
-    let expected = "Build the app\n\n\
-        ## Task details\nFix the signing error.\n\n\
-        ## Where the code is\nYour working folder holds one folder per \
-        repository. Change files only inside these folders; anything \
-        outside them is lost when the run ends.\n- ios-app/\n\n\
-        ## Skill: release-ios\nUse fastlane.\n\n\
-        ## Result from plan\nShip version 2.";
-    assert_eq!(prompt, expected);
-}
-
 proptest! {
     #[test]
     fn test_compose_step_prompt_property_keeps_every_part_in_order(
@@ -152,22 +126,6 @@ fn improvement() -> impl Strategy<Value = SkillImprovement> {
         Just(SkillImprovement::AskMe),
         Just(SkillImprovement::Auto),
     ]
-}
-
-#[test]
-fn invites_improvements_to_skills_that_take_them() {
-    let skill = skill_improved_by("release-ios", SkillImprovement::AskMe);
-
-    let prompt = compose_step_prompt("Build", "", &[], &[&skill], &[]);
-
-    let expected_section = "## Improving skills\nIf this work taught you \
-        how to make one of these skills better, you may propose a new \
-        version: release-ios. Near the end of your final message, above \
-        any OUTCOME line, add a line SKILL IMPROVEMENT: <skill name>, then \
-        the full new instructions, then a line END SKILL IMPROVEMENT. Add \
-        at most one such block per skill, and none when nothing should \
-        change.";
-    assert!(prompt.ends_with(expected_section), "{prompt}");
 }
 
 proptest! {

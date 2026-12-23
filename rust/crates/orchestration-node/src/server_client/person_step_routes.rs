@@ -27,7 +27,7 @@ impl SignedServerClient<'_> {
         let encoded_step_name = encode_path_segment(step_name);
         let template =
             RUN_STEP_ANSWER.replace(STEP_NAME_MARKER, &encoded_step_name);
-        let path = fill_run_route(&template, run_id)?;
+        let path = fill_run_route(&template, run_id);
         self.exchange(Method::POST, &path, request).await
     }
 }

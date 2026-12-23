@@ -15,6 +15,7 @@ use tokio::task::JoinHandle;
 
 use crate::fleet::{CLIENT_DEVICE_NAME, Fleet, WORKSPACE_NAME};
 use crate::fleet_text::describe;
+use crate::link_endpoints::connect_within_limit;
 use crate::link_hop::LinkHop;
 use crate::paired_machines::PairedMachine;
 use crate::trust_world::TrustState;
@@ -37,6 +38,22 @@ pub struct LinkResources {
     pub hop: Option<LinkHop>,
     pub attacker_watch: Option<JoinHandle<bool>>,
     pub paired: BTreeMap<String, PairedMachine>,
+}
+
+impl LinkResources {
+    pub async fn dial(
+        &mut self,
+        dialer_name: &str,
+        dialer: PeerEndpoint,
+        answerer_address: &PeerAddress,
+    ) -> Result<ConnectionOutcome, String> {
+        let connected = connect_within_limit(&dialer, answerer_address).await;
+        self.endpoints.insert(dialer_name.to_owned(), dialer);
+        let link = connected?;
+        let link_kind = link.sender.link_kind();
+        self.link = Some(link);
+        Ok(ConnectionOutcome::Linked(link_kind))
+    }
 }
 
 #[derive(Debug, Default)]

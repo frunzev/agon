@@ -122,7 +122,7 @@ pub fn wait_for_step_status(
     })
 }
 
-fn write_agent_request(
+pub fn write_agent_request(
     fleet: &Fleet,
     agent_key: &str,
     file_name: &str,

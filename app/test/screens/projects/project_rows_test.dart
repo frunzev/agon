@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_library.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
@@ -15,8 +12,9 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/rules/scope_rules.dart';
 import 'package:agent_orchestration/screens/projects.dart';
-import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 
@@ -98,7 +96,6 @@ void main() {
         work: ProjectWork(tasks: const [], runs: const []),
         now: galleryNow,
         onTap: () => taps += 1,
-        menuActions: const <ItemAction>[],
       );
 
       expect(row.key, ValueKey<ProjectId>(project.id));
@@ -124,26 +121,4 @@ void main() {
       }
     }
   });
-
-  test(
-    'test_describe_repository_entry_problem_property_new_addresses_only',
-    () {
-      final Random random = seededRandom(9302);
-
-      for (int i = 0; i < propertyIterations; i += 1) {
-        final String text = pickOne(random, <String>[
-          'github.com/acme/app',
-          'https://github.com/acme/new.git',
-          'nonsense',
-          '',
-        ]);
-        final String? problem = describeRepositoryEntryProblem(
-          text: text,
-          addedAddresses: const <String>['github.com/acme/app'],
-        );
-
-        expect(problem == null, text == 'https://github.com/acme/new.git');
-      }
-    },
-  );
 }

@@ -2,7 +2,7 @@ use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_event::ToolAnswer;
 use proptest::collection::vec;
 use proptest::prelude::*;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::agent_streams::codex_lines::{any_finished_status, completed_line};
 use crate::tool_detail_properties::tool_detail_support::{
@@ -12,8 +12,19 @@ use crate::tool_detail_properties::tool_detail_support::{
 
 const FAILED_STATUSES: [&str; 2] = ["failed", "declined"];
 
-fn read_codex_answers(lines: &[String]) -> Vec<ToolAnswer> {
-    read_tool_answers(&read_events(AgentKind::Codex, lines))
+fn read_codex_answers(item: &Value) -> Vec<ToolAnswer> {
+    let lines = [completed_line(item)];
+    read_tool_answers(&read_events(AgentKind::Codex, &lines))
+}
+
+fn read_single_codex_answer(
+    item: &Value,
+) -> Result<ToolAnswer, TestCaseError> {
+    let answers = read_codex_answers(item);
+    match answers.as_slice() {
+        [answer] => Ok(answer.clone()),
+        _ => Err(TestCaseError::fail(format!("{answers:?}"))),
+    }
 }
 
 proptest! {
@@ -25,11 +36,8 @@ proptest! {
     ) {
         let item = codex_command_item(&item_id, "ls", status, &output);
 
-        let answers = read_codex_answers(&[completed_line(&item)]);
+        let answer = read_single_codex_answer(&item)?;
 
-        let [answer] = answers.as_slice() else {
-            return Err(TestCaseError::fail(format!("{answers:?}")));
-        };
         prop_assert_eq!(&answer.output.call_id, &item_id);
         prop_assert_eq!(&answer.output.text, &output);
         prop_assert_eq!(answer.has_failed, FAILED_STATUSES.contains(&status));
@@ -42,11 +50,8 @@ proptest! {
     ) {
         let item = codex_command_item("item_1", "ls", status, &output);
 
-        let answers = read_codex_answers(&[completed_line(&item)]);
+        let answer = read_single_codex_answer(&item)?;
 
-        let [answer] = answers.as_slice() else {
-            return Err(TestCaseError::fail("expected one answer"));
-        };
         prop_assert!(is_capped_copy(
             &answer.output.text,
             &output,
@@ -74,16 +79,13 @@ proptest! {
             "status": status,
         });
 
-        let answers = read_codex_answers(&[completed_line(&item)]);
+        let answer = read_single_codex_answer(&item)?;
 
         let shows_message = has_failed && !message.trim().is_empty();
         let expected_text = if shows_message {
             &message
         } else {
             &result_text
-        };
-        let [answer] = answers.as_slice() else {
-            return Err(TestCaseError::fail(format!("{answers:?}")));
         };
         prop_assert_eq!(&answer.output.call_id, &item_id);
         prop_assert_eq!(&answer.output.text, expected_text);
@@ -108,7 +110,7 @@ proptest! {
             "status": "failed",
         });
 
-        let answers = read_codex_answers(&[completed_line(&item)]);
+        let answers = read_codex_answers(&item);
 
         let texts: Vec<&str> = answers
             .iter()

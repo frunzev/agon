@@ -73,22 +73,6 @@ async fn run_with_levels(levels: ApprovalLevels) -> TestResult<LevelRun> {
     })
 }
 
-#[test]
-fn test_plan_assigned_step_starts_untouched_levels_on_auto() -> TestResult<()>
-{
-    let levels = ApprovalLevels {
-        step: None,
-        project: None,
-        workspace: ApprovalPolicy::default(),
-    };
-    let assignment = assignment_with_levels(levels, Vec::new())?;
-
-    let step = plan_assigned_step(&assignment)?;
-
-    assert_eq!(step.approval_policy, ApprovalPolicy::NeverAsk);
-    Ok(())
-}
-
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(LEVEL_CASES))]
 

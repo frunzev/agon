@@ -11,6 +11,7 @@ import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import '../../../bridge/support/scripted_node_transport.dart';
 import '../../../support/random_inputs.dart';
 import '../../fakes/support/project_inputs.dart';
+import 'announced_race_channels.dart';
 import 'out_of_order_replies.dart';
 import 'simulated_catalog_node.dart';
 
@@ -65,28 +66,21 @@ Future<HeldProjectRepositories> openProjectsHoldingReplies(
   required NodeAnswer answer,
   required Set<String> changeCommands,
 }) async {
-  final AnnouncingNodeAnswer announcements = AnnouncingNodeAnswer(
+  final AnnouncedRaceChannel raced = await openAnnouncedRaceChannel(
     answer: answer,
     changeCommands: changeCommands,
-  );
-  final OutOfOrderReplyTransport transport = OutOfOrderReplyTransport(
-    answer: announcements.answerAndAnnounce,
     random: random,
   );
-  final NodeCommandChannel channel = NodeCommandChannel(transport: transport);
-  final NodeBackedWorkspaceRepository workspaces = await openRaceWorkspaces(
-    channel,
-  );
   final NodeBackedProjectRepository projects = NodeBackedProjectRepository(
-    channel: channel,
-    workspaceRepository: workspaces,
+    channel: raced.channel,
+    workspaceRepository: raced.workspaces,
   );
   await projects.load();
-  transport.isHoldingReplies = true;
+  raced.transport.isHoldingReplies = true;
   return (
-    announcements: announcements,
-    transport: transport,
-    workspaces: workspaces,
+    announcements: raced.announcements,
+    transport: raced.transport,
+    workspaces: raced.workspaces,
     projects: projects,
   );
 }

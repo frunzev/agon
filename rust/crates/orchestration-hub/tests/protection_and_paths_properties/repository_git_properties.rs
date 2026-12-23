@@ -13,6 +13,7 @@ use crate::protection_and_paths_properties::repository_copies::{
 
 const OBJECTS_FOLDER: &str = ".git/objects";
 const BRANCH_LISTING_PROGRAM: &str = "for-each-ref ";
+const LONGER_THAN_ANY_ARGUMENT: usize = 4 * 1024 * 1024;
 
 fn any_unusual_name() -> impl Strategy<Value = String> {
     prop_oneof![
@@ -121,5 +122,23 @@ proptest! {
 
         prop_assert_eq!(branches.branches, vec![MAIN_BRANCH.to_owned()]);
         prop_assert!(!entries.is_empty());
+    }
+
+    #[test]
+    fn test_read_tree_property_a_path_git_cannot_take_is_not_a_missing_folder(
+        folder_name in "[a-z]{1,8}",
+        files in any_file_tree(),
+    ) {
+        let copy = create_repository()?;
+        copy.commit_tree(&files)?;
+        let reader = copy.open_reader()?;
+        let repeat_count = LONGER_THAN_ANY_ARGUMENT / folder_name.len();
+        let endless_path = format!("{folder_name}/").repeat(repeat_count);
+
+        let listing = reader.list_folder(MAIN_BRANCH, &endless_path);
+
+        let is_start_problem =
+            matches!(listing, Err(RepositoryReadError::StartGit(_)));
+        prop_assert!(is_start_problem);
     }
 }

@@ -1,11 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../bridge/support/list_copy_properties.dart';
@@ -165,20 +163,4 @@ void main() {
       );
     }
   });
-
-  testModelCopyProperties(
-    ModelCopy<WorkflowAgent, ApprovalPolicy?>(
-      testNamePrefix: 'test_workflow_agent_with_approval_policy_property',
-      seed: 703701,
-      randomModel: _randomAgent,
-      randomChange: randomInheritableApprovalPolicy,
-      applyChange: (WorkflowAgent agent, ApprovalPolicy? policy) =>
-          agent.withApprovalPolicy(policy),
-      readChangedField: (WorkflowAgent agent) => agent.approvalPolicy,
-      readOtherFields: (WorkflowAgent agent) => readWorkflowAgentFieldsBesides(
-        agent,
-        workflowAgentApprovalPolicyField,
-      ),
-    ),
-  );
 }

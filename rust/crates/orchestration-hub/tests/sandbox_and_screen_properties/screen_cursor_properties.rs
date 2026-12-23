@@ -1,11 +1,10 @@
-use orchestration_hub::terminal_screen::TerminalSize;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::select;
 
 use crate::sandbox_and_screen_properties::screen_operations::{
     NARROW_CHARACTERS, ScreenOperation, any_narrow_print, any_size,
-    any_unicode_print, show_on_reference, show_on_screen,
+    any_unicode_print, expect_reference_match, show_on_screen,
 };
 
 const FAR: usize = 500;
@@ -44,22 +43,13 @@ fn lines_of(count: usize) -> Vec<ScreenOperation> {
     operations
 }
 
-fn check(
-    size: TerminalSize,
-    operations: &[ScreenOperation],
-) -> Result<(), TestCaseError> {
-    let shown = show_on_screen(size, operations);
-    prop_assert_eq!(shown, show_on_reference(size, operations));
-    Ok(())
-}
-
 proptest! {
     #[test]
     fn test_move_up_property_matches_the_reference(
         size in any_size(),
         operations in any_vertical_moves(),
     ) {
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]
@@ -71,7 +61,7 @@ proptest! {
         operations.push(ScreenOperation::Up(FAR));
         operations.push(ScreenOperation::Print('X'));
 
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]
@@ -84,7 +74,7 @@ proptest! {
         operations.push(ScreenOperation::PreviousLine(count));
         operations.push(ScreenOperation::Print('X'));
 
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]
@@ -96,7 +86,7 @@ proptest! {
         let mut operations = operations;
         operations.extend(horizontal);
 
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]
@@ -112,7 +102,7 @@ proptest! {
 
         let rows = usize::from(size.rows);
         prop_assert_eq!(shown.len(), rows.max(line_count + 1));
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]
@@ -130,7 +120,7 @@ proptest! {
         let shown = show_on_screen(size, &operations);
 
         prop_assert!(shown.len() <= usize::from(size.rows));
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]
@@ -145,7 +135,7 @@ proptest! {
         let shown = show_on_screen(size, &operations);
 
         prop_assert!(shown.last().is_some_and(|line| line.starts_with('X')));
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]
@@ -158,7 +148,7 @@ proptest! {
         operations.push(ScreenOperation::LineFeed);
         operations.push(ScreenOperation::Print('X'));
 
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]
@@ -172,7 +162,7 @@ proptest! {
         let shown = show_on_screen(size, &operations);
 
         prop_assert_eq!(shown.len(), line_count + 1);
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]
@@ -186,7 +176,7 @@ proptest! {
         operations.push(ScreenOperation::Position(row, column));
         operations.push(ScreenOperation::Print('X'));
 
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]
@@ -205,7 +195,7 @@ proptest! {
         for saved_line in &shown[..saved_count.min(shown.len())] {
             prop_assert_eq!(saved_line.as_str(), "l");
         }
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]
@@ -219,7 +209,7 @@ proptest! {
         operations.push(ScreenOperation::Position(row, 1));
         operations.extend(horizontal);
 
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]
@@ -250,7 +240,7 @@ proptest! {
         operations.extend(vec![ScreenOperation::Tab; tab_count]);
         operations.push(ScreenOperation::Print('X'));
 
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 
     #[test]
@@ -258,6 +248,6 @@ proptest! {
         size in any_size(),
         operations in any_horizontal_moves(),
     ) {
-        check(size, &operations)?;
+        expect_reference_match(size, &operations)?;
     }
 }

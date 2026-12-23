@@ -77,6 +77,14 @@ pub fn failures(events: &[RunEvent]) -> Vec<RunFailure> {
     reported_failures
 }
 
+pub fn failure_reasons(events: &[RunEvent]) -> Vec<String> {
+    let mut reasons = Vec::new();
+    for failure in failures(events) {
+        reasons.push(failure.reason);
+    }
+    reasons
+}
+
 pub fn step_results(events: &[RunEvent]) -> Vec<(String, String)> {
     let mut results = Vec::new();
     for event in events {

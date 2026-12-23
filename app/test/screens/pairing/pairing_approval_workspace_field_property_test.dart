@@ -1,10 +1,10 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/widgets/forms/tag_input_field.dart';
+import 'package:agent_orchestration/widgets/forms/tag_suggestions.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/form_finders.dart';
@@ -196,6 +196,37 @@ void main() {
       expect(find.text(_noWorkspaceProblem), findsOneWidget);
       expect(opened.page.pairing.approvedWorkspaces, isEmpty);
       expect(opened.page.pairing.findPendingRequest(), isNotNull);
+    }
+  });
+
+  testWidgets('test_tag_suggestion_list_property_a_tapped_workspace_is_'
+      'chosen', (WidgetTester tester) async {
+    final Random random = seededRandom(104919);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final OpenedApproval opened = await openApprovalWithSpareWorkspaces(
+        tester,
+        random,
+      );
+      final String chosen = opened.workspaces.first.name;
+      final String tapped = opened.workspaces.last.name;
+      await enterFieldText(
+        tester,
+        label: workspacesLabel,
+        text: random.nextBool() ? tapped : tapped.toUpperCase(),
+      );
+
+      await pumpFrames(tester);
+
+      final Finder suggestion = find.descendant(
+        of: find.byType(TagSuggestionList),
+        matching: find.text(tapped),
+      );
+      await tester.ensureVisible(suggestion);
+      await tester.tap(suggestion);
+      await pumpFrames(tester);
+
+      expect(readShownTags(tester), <String>[chosen, tapped]);
     }
   });
 }

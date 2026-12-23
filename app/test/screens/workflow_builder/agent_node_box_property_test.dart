@@ -1,10 +1,8 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/screens/workflow_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/screens/workflow_builder.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
@@ -36,11 +34,7 @@ void main() {
 
       expect(
         tester.getSemantics(find.byType(AgentNodeBox)),
-        isSemantics(
-          label: '${parts.name}, ${parts.kindText}',
-          isButton: parts.look != NodeLook.pending,
-          isSelected: parts.look == NodeLook.selected,
-        ),
+        isSemantics(label: '${parts.name}, ${parts.kindText}'),
       );
     }
     semantics.dispose();
@@ -63,57 +57,6 @@ void main() {
         ?parts.targetText,
       ];
       expect(shown, expected);
-    }
-  });
-
-  testWidgets('test_build_outline_property_pending_steps_are_dashed', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(1161904);
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NodeParts parts = await pumpRandomNodeBox(tester, random);
-      final bool isPending = parts.look == NodeLook.pending;
-
-      expect(
-        findDashedNodeOutline(),
-        isPending ? findsOneWidget : findsNothing,
-      );
-      expect(findNodeOutlineBox(), isPending ? findsNothing : findsOneWidget);
-    }
-  });
-
-  testWidgets('test_build_outline_property_selected_steps_use_action_edge', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(1161905);
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NodeParts parts = await pumpRandomNodeBox(tester, random);
-      if (parts.look == NodeLook.pending) {
-        continue;
-      }
-      final BoxDecoration outline = readNodeOutline(tester);
-      final bool isSelected = parts.look == NodeLook.selected;
-
-      expect(outline.color == AppColors.actionTint, isSelected);
-      expect(
-        (outline.border! as Border).top.color == AppColors.action,
-        isSelected,
-      );
-    }
-  });
-
-  testWidgets('test_build_outline_property_pending_names_are_muted', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(1161906);
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NodeParts parts = await pumpRandomNodeBox(tester, random);
-      final Text name = tester.widget(find.text(parts.name).first);
-
-      final Color expected = parts.look == NodeLook.pending
-          ? AppColors.inkMuted
-          : AppColors.ink;
-      expect(name.style!.color, expected);
     }
   });
 

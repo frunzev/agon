@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/device.dart';
@@ -10,11 +8,11 @@ import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/models/workflow_draft.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/rules/naming.dart';
 import 'package:agent_orchestration/data/rules/workflow_problems.dart';
 import 'package:agent_orchestration/screens/workflows/workflow_text.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 
@@ -172,31 +170,6 @@ void main() {
         hasLength(workspace.protectedFiles.length),
       );
     }
-  });
-
-  test('test_build_gallery_dependencies_property_drafts_validate', () async {
-    final Random random = seededRandom(68302);
-    final AppDependencies dependencies = buildGalleryDependencies();
-    final List<String> namesBefore = <String>[
-      for (final Workflow workflow
-          in dependencies.workflowRepository.listWorkflows())
-        workflow.name,
-    ];
-    final WorkflowDraft draft = WorkflowDraft(
-      description: 'Plan ${randomText(random)} and ship',
-    );
-
-    final WorkflowDraftProgress finished = await dependencies
-        .workflowRepository
-        .draftWorkflow(draft)
-        .last;
-
-    final Workflow drafted = dependencies.workflowRepository.findWorkflow(
-      finished.workflow.id,
-    );
-    expect(describeNameProblem(drafted.name), isNull);
-    expect(describeWorkflowProblem(drafted), isNull);
-    expect(namesBefore, isNot(contains(drafted.name)));
   });
 
   test(

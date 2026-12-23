@@ -3,24 +3,13 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use crate::support::fake_engine::{
-    DEFAULT_IMAGE, EngineAnswers, EngineRunner, container_sandbox,
+    DEFAULT_IMAGE, EngineAnswers, EngineRunner, MISSING_IMAGE, READY_ENGINE,
+    STOPPED_ENGINE, container_sandbox,
 };
 use crate::support::waiting::wait_for;
 
 const QUIET_PERIOD: Duration = Duration::from_secs(2);
 const HEARTBEAT_LIMIT: Duration = Duration::from_secs(20);
-const RUNNING_ENGINE_MISSING_IMAGE: EngineAnswers = EngineAnswers {
-    info_exit_code: 0,
-    image_exit_code: 1,
-};
-const STOPPED_ENGINE: EngineAnswers = EngineAnswers {
-    info_exit_code: 1,
-    image_exit_code: 1,
-};
-const READY_ENGINE: EngineAnswers = EngineAnswers {
-    info_exit_code: 0,
-    image_exit_code: 0,
-};
 
 fn start_container_runner(answers: EngineAnswers) -> EngineRunner {
     let Ok(started) = EngineRunner::start(&container_sandbox(), answers)
@@ -32,7 +21,7 @@ fn start_container_runner(answers: EngineAnswers) -> EngineRunner {
 
 #[test]
 fn a_missing_image_keeps_the_runner_from_claiming_and_says_why() {
-    let started = start_container_runner(RUNNING_ENGINE_MISSING_IMAGE);
+    let started = start_container_runner(MISSING_IMAGE);
 
     std::thread::sleep(QUIET_PERIOD);
     let status = started.read_status();

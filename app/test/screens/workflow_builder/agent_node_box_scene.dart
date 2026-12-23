@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
@@ -19,7 +18,6 @@ typedef NodeParts = ({
   String name,
   String? targetText,
   StepKind stepKind,
-  NodeLook look,
 });
 
 String _randomNodeText(Random random) {
@@ -37,7 +35,6 @@ NodeParts randomNodeParts(Random random) {
     name: _randomNodeText(random),
     targetText: random.nextBool() ? null : _randomNodeText(random),
     stepKind: pickOne(random, StepKind.values),
-    look: pickOne(random, NodeLook.values),
   );
 }
 
@@ -47,7 +44,6 @@ AgentNodeBox buildNodeBox(NodeParts parts) {
     name: parts.name,
     targetText: parts.targetText,
     stepKind: parts.stepKind,
-    look: parts.look,
   );
 }
 
@@ -87,12 +83,5 @@ Finder findNodePorts() {
           widget.decoration is BoxDecoration &&
           (widget.decoration! as BoxDecoration).shape == BoxShape.circle,
     ),
-  );
-}
-
-Finder findDashedNodeOutline() {
-  return find.byWidgetPredicate(
-    (Widget widget) =>
-        widget is CustomPaint && widget.painter is DashedOutlinePainter,
   );
 }

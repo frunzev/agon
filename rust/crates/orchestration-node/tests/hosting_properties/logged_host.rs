@@ -1,5 +1,5 @@
 use std::io::{BufRead, BufReader, Write};
-use std::process::{Child, ChildStdin, Command, Stdio};
+use std::process::{Child, ChildStdin, Command, ExitStatus, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
@@ -7,12 +7,16 @@ use std::time::Duration;
 
 use serde_json::Value;
 
+use crate::support::node_process::kill_if_running;
 use crate::support::test_device::{describe, read_success};
 use crate::support::waiting::wait_for;
 
 const HOST_PROGRAM: &str = env!("CARGO_BIN_EXE_orchestration_node_host");
 const STOP_LIMIT: Duration = Duration::from_secs(30);
 const REPLY_LIMIT: Duration = Duration::from_secs(120);
+const SIGNAL_PROGRAM: &str = "kill";
+const FREEZE_SIGNAL: &str = "-STOP";
+const THAW_SIGNAL: &str = "-CONT";
 const LOG_READER_PANICKED: &str = "the log reader panicked";
 const LOG_SEPARATOR: &str = " | ";
 
@@ -90,9 +94,7 @@ impl LoggedHost {
 
     pub fn stop(mut self) -> Result<Vec<String>, String> {
         drop(self.commands.take());
-        let exit = wait_for(STOP_LIMIT, "the host to stop", || {
-            self.child.try_wait().map_err(describe)
-        })?;
+        let exit = self.wait_for_exit()?;
         if !exit.success() {
             return Err(format!("the host ended with {exit}"));
         }
@@ -105,6 +107,32 @@ impl LoggedHost {
                 .map_err(|_| LOG_READER_PANICKED.to_owned())?;
         }
         Ok(self.read_logged_lines())
+    }
+
+    pub fn freeze(&self) -> Result<(), String> {
+        self.send_signal(FREEZE_SIGNAL)
+    }
+
+    pub fn thaw(&self) -> Result<(), String> {
+        self.send_signal(THAW_SIGNAL)
+    }
+
+    fn send_signal(&self, signal: &str) -> Result<(), String> {
+        let process_id = self.child.id().to_string();
+        let sent = Command::new(SIGNAL_PROGRAM)
+            .args([signal, &process_id])
+            .status()
+            .map_err(describe)?;
+        if !sent.success() {
+            return Err(format!("the signal {signal} was not sent: {sent}"));
+        }
+        Ok(())
+    }
+
+    fn wait_for_exit(&mut self) -> Result<ExitStatus, String> {
+        wait_for(STOP_LIMIT, "the host to stop", || {
+            self.child.try_wait().map_err(describe)
+        })
     }
 
     fn send(&mut self, message: &Value) -> Result<Value, String> {
@@ -132,11 +160,9 @@ impl LoggedHost {
 
 impl Drop for LoggedHost {
     fn drop(&mut self) {
-        let is_running = matches!(self.child.try_wait(), Ok(None));
-        if is_running {
-            let _kill_outcome = self.child.kill();
-            let _exit = self.child.wait();
-        }
+        drop(self.commands.take());
+        let _ended_by_itself = self.wait_for_exit();
+        kill_if_running(&mut self.child);
     }
 }
 

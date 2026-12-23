@@ -1,10 +1,10 @@
 use super::{
-    account_commands, agent_place_commands, approval_commands,
-    deletion_commands, device_commands, file_commands, item_draft_commands,
+    account_commands, agent_place_commands, agon_chat_commands,
+    approval_commands, deletion_commands, device_commands, file_commands,
     library_commands, library_edits, live_commands, pairing_commands,
     project_commands, protected_files_commands, requirement_review_commands,
     run_commands, runner_commands, server_backup_commands, task_commands,
-    workflow_agent_commands, workflow_commands, workflow_drafts,
+    workflow_commands,
 };
 use crate::node_error::NodeError;
 
@@ -37,9 +37,7 @@ pub(super) enum CommandArea {
     Library,
     LibraryEdit,
     Workflow,
-    WorkflowAgent,
-    WorkflowDraft,
-    ItemDraft,
+    AgonChat,
     Task,
     Run,
     Live,
@@ -52,7 +50,7 @@ pub(super) enum CommandArea {
     RequirementReview,
 }
 
-const COMMAND_AREAS: [(CommandArea, &[&str]); 23] = [
+const COMMAND_AREAS: [(CommandArea, &[&str]); 21] = [
     (
         CommandArea::Account,
         &account_commands::ACCOUNT_COMMAND_NAMES,
@@ -83,16 +81,8 @@ const COMMAND_AREAS: [(CommandArea, &[&str]); 23] = [
         &workflow_commands::WORKFLOW_COMMAND_NAMES,
     ),
     (
-        CommandArea::WorkflowAgent,
-        &workflow_agent_commands::WORKFLOW_AGENT_COMMAND_NAMES,
-    ),
-    (
-        CommandArea::WorkflowDraft,
-        &workflow_drafts::WORKFLOW_DRAFT_COMMAND_NAMES,
-    ),
-    (
-        CommandArea::ItemDraft,
-        &item_draft_commands::ITEM_DRAFT_COMMAND_NAMES,
+        CommandArea::AgonChat,
+        &agon_chat_commands::AGON_CHAT_COMMAND_NAMES,
     ),
     (CommandArea::Task, &task_commands::TASK_COMMAND_NAMES),
     (CommandArea::Run, &run_commands::RUN_COMMAND_NAMES),

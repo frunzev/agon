@@ -4,7 +4,7 @@ use orchestration_core::identifiers::WorkspaceId;
 use orchestration_core::workspace::Workspace;
 use reqwest::Method;
 
-use super::route_paths::fill_route;
+use super::route_paths::fill_identifier_route;
 use super::signed_server_client::SignedServerClient;
 use crate::node_error::NodeError;
 
@@ -16,11 +16,11 @@ impl SignedServerClient<'_> {
         workspace_id: WorkspaceId,
         request: &SetProtectedFilesRequest,
     ) -> Result<Workspace, NodeError> {
-        let workspace_text = workspace_id.0.to_string();
-        let path = fill_route(
+        let path = fill_identifier_route(
             WORKSPACE_PROTECTED_FILES,
-            &[(WORKSPACE_PLACEHOLDER, &workspace_text)],
-        )?;
+            WORKSPACE_PLACEHOLDER,
+            workspace_id.0,
+        );
         self.exchange(Method::PUT, &path, request).await
     }
 }

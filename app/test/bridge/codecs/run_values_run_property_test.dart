@@ -1,13 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/device_values.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/run_chat_values.dart';
 import 'package:agent_orchestration/bridge/codecs/run_round_values.dart';
 import 'package:agent_orchestration/bridge/codecs/run_values.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/hostile_texts.dart';
@@ -18,33 +17,11 @@ import '../support/random_moments.dart';
 import '../support/random_run_json.dart';
 import '../support/random_typed_values.dart';
 import '../support/random_wire_numbers.dart';
+import '../support/run_wire_fields.dart';
 import '../support/wire_contract_checks.dart';
 import '../support/wire_encoded_model.dart';
 import '../support/wire_encoded_runs.dart';
 import '../support/wire_json_edits.dart';
-
-const WireFields _runFields = WireFields(
-  requiredFields: <String>[
-    'id',
-    'task_id',
-    'number',
-    'status',
-    'steps',
-    'log',
-    'chat',
-    'link',
-    'started_by',
-    'started_at',
-  ],
-  optionalFields: <String>[
-    'failure',
-    'link_lost_at',
-    'agent_session',
-    'worktree_branch',
-    'finished_at',
-  ],
-  defaultedListFields: <String>['notes'],
-);
 
 final class _RunLists {
   _RunLists(Random random)
@@ -177,11 +154,11 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject json = randomRunJson(random);
 
-      expectRequiredFieldsAreNeeded(json, _runFields, decodeWireEncodedRun);
+      expectRequiredFieldsAreNeeded(json, runWireFields, decodeWireEncodedRun);
       expectOptionalFieldsMayBeLeftOut(
         random,
         json,
-        _runFields,
+        runWireFields,
         decodeWireEncodedRun,
       );
     }
@@ -232,7 +209,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final Run run = _buildLocalRun(random, _RunLists(random));
 
-      expect(encodeRun(run).keys.toSet(), equals(_runFields.everyField));
+      expect(encodeRun(run).keys.toSet(), equals(runWireFields.everyField));
     }
   });
 

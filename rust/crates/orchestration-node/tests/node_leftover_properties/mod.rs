@@ -15,3 +15,4 @@ pub(crate) mod slow_board;
 mod slow_board_properties;
 mod unit_command_checks;
 mod unit_command_properties;
+mod unreadable_record_properties;

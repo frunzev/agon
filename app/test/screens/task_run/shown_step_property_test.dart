@@ -1,9 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/screens/task_run/shown_step.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
@@ -163,16 +162,20 @@ void main() {
     }
   });
 
-  test('test_choose_default_shown_step_run_without_steps_fails_fast', () {
-    final Run run = buildTimedRun(
-      steps: const <RunStep>[],
-      status: RunStatus.queued,
-    );
+  test('test_find_shown_step_property_refuses_a_run_without_steps', () {
+    final Random random = seededRandom(79008);
 
-    expect(() => chooseDefaultShownStep(run), throwsStateError);
-    expect(
-      () => findShownStep(run: run, chosenStepName: null),
-      throwsStateError,
-    );
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Run run = buildTimedRun(
+        steps: const <RunStep>[],
+        status: randomRunStatus(random),
+      );
+
+      expect(
+        () =>
+            findShownStep(run: run, chosenStepName: randomHostileText(random)),
+        throwsStateError,
+      );
+    }
   });
 }

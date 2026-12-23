@@ -3,6 +3,9 @@ use orchestration_runner::runner_server::RunnerServer;
 use proptest::prelude::*;
 use serde_json::json;
 
+use crate::runner_launch_properties::claimed_desk::{
+    ClaimedDesk, open_claimed_desk, open_desk_with_runner,
+};
 use crate::runner_launch_properties::server_desk::{
     DETAILS_PATTERN, NO_ACCOUNT, SERVER_CASES, chat_event,
     open_accountless_runner, server_desk, unknown_run,
@@ -29,10 +32,8 @@ proptest! {
         person_texts in prop::collection::vec(CHAT_PATTERN, 1..MOST_MESSAGES),
         agent_texts in prop::collection::vec(CHAT_PATTERN, 1..MOST_MESSAGES),
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let runner = desk.open_runner().map_err(fail)?;
-        let assignment =
-            desk.claim_fresh_run(&runner, "person chat").map_err(fail)?;
+        let ClaimedDesk { desk, runner, assignment } =
+            open_claimed_desk("person chat").map_err(fail)?;
         let run_id = assignment.run.id;
         for (person_text, agent_text) in person_texts.iter().zip(&agent_texts)
         {
@@ -55,8 +56,7 @@ proptest! {
     fn test_read_user_messages_property_an_unknown_run_is_refused(
         number in any::<u128>(),
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let runner = desk.open_runner().map_err(fail)?;
+        let (desk, runner) = open_desk_with_runner().map_err(fail)?;
 
         let run_id = unknown_run(number);
         let messages = desk.wait(runner.read_user_messages(run_id));
@@ -69,10 +69,8 @@ proptest! {
         details in DETAILS_PATTERN,
         agent_texts in prop::collection::vec(CHAT_PATTERN, 0..MOST_MESSAGES),
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let runner = desk.open_runner().map_err(fail)?;
-        let assignment =
-            desk.claim_fresh_run(&runner, &details).map_err(fail)?;
+        let ClaimedDesk { desk, runner, assignment } =
+            open_claimed_desk(&details).map_err(fail)?;
         for agent_text in &agent_texts {
             let event = chat_event(ChatAuthor::Agent, agent_text);
             desk.post(&runner, assignment.run.id, vec![event])
@@ -90,10 +88,8 @@ proptest! {
     fn test_read_opened_user_messages_property_opens_every_text_exactly(
         text in UNICODE_PATTERN,
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let runner = desk.open_runner().map_err(fail)?;
-        let assignment =
-            desk.claim_fresh_run(&runner, "unicode chat").map_err(fail)?;
+        let ClaimedDesk { desk, runner, assignment } =
+            open_claimed_desk("unicode chat").map_err(fail)?;
 
         desk.send_chat(assignment.run.id, &text).map_err(fail)?;
         let messages = desk
@@ -107,10 +103,8 @@ proptest! {
     fn test_read_opened_user_messages_property_keeps_the_sending_order(
         texts in prop::collection::vec(CHAT_PATTERN, 1..MOST_MESSAGES),
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let runner = desk.open_runner().map_err(fail)?;
-        let assignment =
-            desk.claim_fresh_run(&runner, "ordered chat").map_err(fail)?;
+        let ClaimedDesk { desk, runner, assignment } =
+            open_claimed_desk("ordered chat").map_err(fail)?;
         for text in &texts {
             desk.send_chat(assignment.run.id, text).map_err(fail)?;
         }
@@ -141,10 +135,8 @@ proptest! {
         details in DETAILS_PATTERN,
         repeat_count in 1_usize..3,
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let runner = desk.open_runner().map_err(fail)?;
-        let assignment =
-            desk.claim_fresh_run(&runner, &details).map_err(fail)?;
+        let ClaimedDesk { desk, runner, assignment } =
+            open_claimed_desk(&details).map_err(fail)?;
 
         for _ in 0..repeat_count {
             let stopped =
@@ -157,10 +149,8 @@ proptest! {
     fn test_is_run_stopped_property_a_cancelled_run_is_stopped(
         details in DETAILS_PATTERN,
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let runner = desk.open_runner().map_err(fail)?;
-        let assignment =
-            desk.claim_fresh_run(&runner, &details).map_err(fail)?;
+        let ClaimedDesk { desk, runner, assignment } =
+            open_claimed_desk(&details).map_err(fail)?;
 
         desk.device()
             .run(&json!({
@@ -177,8 +167,7 @@ proptest! {
     fn test_is_run_stopped_property_an_unknown_run_is_refused(
         number in any::<u128>(),
     ) {
-        let desk = server_desk().map_err(fail)?;
-        let runner = desk.open_runner().map_err(fail)?;
+        let (desk, runner) = open_desk_with_runner().map_err(fail)?;
 
         let stopped = desk.wait(runner.is_run_stopped(unknown_run(number)));
 

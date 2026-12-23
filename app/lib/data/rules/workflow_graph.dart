@@ -1,23 +1,8 @@
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/rules/code_point_order.dart';
 
 const int _firstRemainingIndex = 0;
-const String _loopPointsForwardProblem =
-    'A loop must go back to an earlier step';
-const String _backwardWithoutRoundsProblem =
-    'Going back to an earlier step needs a round limit';
-
-enum ConnectionProblem {
-  sameAgent("A step can't feed into itself"),
-  alreadyConnected('These steps are already connected');
-
-  ConnectionProblem(this.message);
-
-  final String message;
-}
-
 List<AgentConnection> listForwardConnections(Workflow workflow) {
   return <AgentConnection>[
     for (final AgentConnection connection in workflow.connections)
@@ -123,50 +108,4 @@ bool reachesForward(
 
 bool pointsBack(Workflow workflow, AgentConnection connection) {
   return reachesForward(workflow, from: connection.to, to: connection.from);
-}
-
-ConnectionProblem? findConnectionProblem(
-  Workflow workflow,
-  AgentConnection connection,
-) {
-  if (connection.from == connection.to) {
-    return ConnectionProblem.sameAgent;
-  }
-  for (final AgentConnection existing in workflow.connections) {
-    if (existing.joinsSameSteps(connection)) {
-      return ConnectionProblem.alreadyConnected;
-    }
-  }
-  return null;
-}
-
-String? _describeDirectionProblem(
-  Workflow workflow,
-  AgentConnection connection,
-) {
-  final bool isBackward = pointsBack(workflow, connection);
-  if (connection.isLoop && !isBackward) {
-    return _loopPointsForwardProblem;
-  }
-  if (!connection.isLoop && isBackward) {
-    return _backwardWithoutRoundsProblem;
-  }
-  return null;
-}
-
-Workflow connectAgents(Workflow workflow, AgentConnection connection) {
-  workflow.findAgent(connection.from);
-  workflow.findAgent(connection.to);
-
-  final String? problem =
-      findConnectionProblem(workflow, connection)?.message ??
-      _describeDirectionProblem(workflow, connection);
-  if (problem != null) {
-    throw PeopleFacingRefusal(problem);
-  }
-
-  return workflow.withGraph(
-    agents: workflow.agents,
-    connections: <AgentConnection>[...workflow.connections, connection],
-  );
 }

@@ -78,4 +78,20 @@ proptest! {
 
         prop_assert_eq!(title, format!("Sign workflow {workflow_name}"));
     }
+
+    #[test]
+    fn test_describe_approval_action_property_a_deletion_names_what_and_where(
+        repository in "[a-z]{1,12}/[a-z]{1,12}",
+        what in "[a-z ]{1,24}",
+        other_names in workflow_names_strategy(),
+    ) {
+        let action = ApprovalAction::DeleteBranchOrFiles {
+            repository: repository.clone(),
+            what: what.clone(),
+        };
+
+        let title = describe_approval_action(&action, &other_names);
+
+        prop_assert_eq!(title, format!("Delete {what} in {repository}"));
+    }
 }

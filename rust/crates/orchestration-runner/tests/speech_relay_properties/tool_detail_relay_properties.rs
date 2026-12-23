@@ -1,3 +1,4 @@
+use orchestration_api::work::RunEvent;
 use orchestration_core::tool_activity::{ToolCall, ToolOutput};
 use orchestration_core::workflow::AgentKind;
 use proptest::collection::vec;
@@ -74,6 +75,15 @@ fn expected_log_lines(shell_calls: &[ShellCall]) -> Vec<(String, bool)> {
     texts
 }
 
+fn relay_claude_lines(
+    lines: &[String],
+) -> Result<Vec<RunEvent>, TestCaseError> {
+    let (_ending, events) =
+        relay_until_output_ends(AgentKind::ClaudeCode, lines)
+            .map_err(to_case_error)?;
+    Ok(events)
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(RELAY_CASES))]
 
@@ -81,11 +91,7 @@ proptest! {
     fn test_describe_relayed_events_property_log_lines_carry_tool_details(
         shell_calls in vec(any_shell_call(), 0..LARGEST_CALL_COUNT),
     ) {
-        let lines = build_call_lines(&shell_calls);
-
-        let (_ending, events) =
-            relay_until_output_ends(AgentKind::ClaudeCode, &lines)
-                .map_err(to_case_error)?;
+        let events = relay_claude_lines(&build_call_lines(&shell_calls))?;
 
         let shown_lines = log_lines(&events);
         prop_assert_eq!(shown_lines.len(), shell_calls.len() * 2);
@@ -116,11 +122,7 @@ proptest! {
     fn test_describe_relayed_events_property_summaries_stay_one_line(
         shell_calls in vec(any_shell_call(), 0..LARGEST_CALL_COUNT),
     ) {
-        let lines = build_call_lines(&shell_calls);
-
-        let (_ending, events) =
-            relay_until_output_ends(AgentKind::ClaudeCode, &lines)
-                .map_err(to_case_error)?;
+        let events = relay_claude_lines(&build_call_lines(&shell_calls))?;
 
         let shown: Vec<(String, bool)> = log_lines(&events)
             .into_iter()
@@ -136,11 +138,7 @@ proptest! {
     fn test_describe_relayed_events_property_chat_gets_only_summaries(
         shell_calls in vec(any_shell_call(), 0..LARGEST_CALL_COUNT),
     ) {
-        let lines = build_call_lines(&shell_calls);
-
-        let (_ending, events) =
-            relay_until_output_ends(AgentKind::ClaudeCode, &lines)
-                .map_err(to_case_error)?;
+        let events = relay_claude_lines(&build_call_lines(&shell_calls))?;
 
         let expected: Vec<String> = shell_calls
             .iter()
@@ -157,9 +155,7 @@ proptest! {
         let mut lines = printed_lines.clone();
         lines.extend(build_call_lines(&shell_calls));
 
-        let (_ending, events) =
-            relay_until_output_ends(AgentKind::ClaudeCode, &lines)
-                .map_err(to_case_error)?;
+        let events = relay_claude_lines(&lines)?;
 
         for log_line in log_lines(&events) {
             let carries_both =
@@ -176,9 +172,7 @@ proptest! {
         let said = json!([{"type": "text", "text": speech}]);
         let lines = vec![claude_line("assistant", &said)];
 
-        let (_ending, events) =
-            relay_until_output_ends(AgentKind::ClaudeCode, &lines)
-                .map_err(to_case_error)?;
+        let events = relay_claude_lines(&lines)?;
 
         let texts: Vec<String> = log_lines(&events)
             .into_iter()

@@ -221,10 +221,6 @@ class _PairingApprovalScreenState extends State<PairingApprovalScreen> {
     final WorkspaceId workspaceId = _buildWorkspaceCatalog().findWorkspaceId(
       workspaceName,
     );
-    if (_workspaceIds.contains(workspaceId)) {
-      return;
-    }
-
     setState(
       () => _workspaceIds = <WorkspaceId>[..._workspaceIds, workspaceId],
     );

@@ -1,7 +1,10 @@
 use std::collections::BTreeMap;
+use std::error::Error;
 
 use orchestration_core::identifiers::WorkspaceId;
-use orchestration_node::content_sealing::WorkspaceKeyring;
+use orchestration_node::content_sealing::{
+    UnreadableSealedText, WorkspaceKeyring,
+};
 use orchestration_node::node_error::NodeError;
 use orchestration_security::sealing::{SEALED_TEXT_PREFIX, WorkspaceKey};
 use proptest::prelude::*;
@@ -112,6 +115,14 @@ pub fn tamper_sealed_text(
     String::from_iter(tampered_characters)
 }
 
-pub fn is_unreadable<Opened>(outcome: &Result<Opened, NodeError>) -> bool {
-    matches!(outcome, Err(NodeError::UnreadableSealedText))
+pub fn is_unreadable<Opened, Problem: Error + 'static>(
+    outcome: &Result<Opened, Problem>,
+) -> bool {
+    let Err(problem) = outcome else {
+        return false;
+    };
+    let problem: &(dyn Error + 'static) = problem;
+    let node_problem = problem.downcast_ref::<NodeError>();
+    problem.is::<UnreadableSealedText>()
+        || matches!(node_problem, Some(NodeError::UnreadableSealedText(_)))
 }

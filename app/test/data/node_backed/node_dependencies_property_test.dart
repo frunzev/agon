@@ -1,12 +1,11 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/node/support/feed_poll_transport.dart';
 import '../../bridge/support/scripted_node_transport.dart';
@@ -75,7 +74,7 @@ List<Object> _listRepositories(AppDependencies app) {
     app.deviceRepository,
     app.pairingRepository,
     app.fileRepository,
-    app.itemDraftRepository,
+    app.agonRepository,
   ];
 }
 
@@ -104,10 +103,6 @@ void main() {
       expect(identical(built.app.clock, collaborators.clock), isTrue);
       expect(
         identical(built.app.qrCodeScanner, collaborators.qrCodeScanner),
-        isTrue,
-      );
-      expect(
-        identical(built.app.folderPicker, collaborators.folderPicker),
         isTrue,
       );
       expect(

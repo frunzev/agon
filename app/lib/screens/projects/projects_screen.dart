@@ -6,18 +6,14 @@ import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
-import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
 import 'package:agent_orchestration/screens/projects.dart';
-import 'package:agent_orchestration/screens/shared/deletion_prompts.dart';
-import 'package:agent_orchestration/screens/shared/item_actions.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
-import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
@@ -75,19 +71,20 @@ class ProjectsScreen extends StatelessWidget {
           ),
           EmptyState(
             title: 'No projects yet',
-            message: 'Add a project with the repos its tasks should work on.',
-            action: _buildNewProjectButton(),
+            message:
+                'Tell Agon which folder or repo to work on, and it makes the '
+                'project.',
+            action: AskAgonButton(navigation: navigation),
           ),
         ],
       );
     }
 
-    final PageHeader header = PageHeader(
+    const PageHeader header = PageHeader(
       title: 'Projects',
-      summary: const <TextSegment>[
+      summary: <TextSegment>[
         TextSegment('Each project holds the repos its tasks work on.'),
       ],
-      actions: <Widget>[_buildNewProjectButton()],
     );
     return AppPage(
       children: <Widget>[
@@ -95,8 +92,7 @@ class ProjectsScreen extends StatelessWidget {
         ResponsiveList(
           columns: buildStandardColumns(_columnLabels),
           rows: <ListRowData>[
-            for (final Project project in projects)
-              _buildRow(context, project),
+            for (final Project project in projects) _buildRow(project),
           ],
         ),
       ],
@@ -126,15 +122,7 @@ class ProjectsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildNewProjectButton() {
-    return AppButton.primary(
-      label: 'New project',
-      icon: AppIconKind.plus,
-      onPressed: () => navigation.openRoute(const NewProjectRoute()),
-    );
-  }
-
-  ListRowData _buildRow(BuildContext context, Project project) {
+  ListRowData _buildRow(Project project) {
     final ProjectRoute projectPage = ProjectRoute(project.id);
 
     return buildProjectRow(
@@ -146,18 +134,6 @@ class ProjectsScreen extends StatelessWidget {
       ),
       now: clock.now(),
       onTap: () => navigation.openRoute(projectPage),
-      menuActions: <ItemAction>[
-        buildRouteAction(
-          label: openItemLabel,
-          navigation: navigation,
-          route: projectPage,
-        ),
-        buildDeletionAction(
-          context: context,
-          prompt: describeProjectDeletion(project),
-          deleteRecord: () => projectRepository.deleteProject(project.id),
-        ),
-      ],
     );
   }
 }

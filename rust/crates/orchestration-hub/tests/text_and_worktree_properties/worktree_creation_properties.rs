@@ -8,7 +8,8 @@ use proptest::prelude::*;
 use crate::git_support::commit_file;
 use crate::hub_files_and_terminal_properties::held_folders::to_case_error;
 use crate::text_and_worktree_properties::worktree_folders::{
-    GIT_CASES, REPOSITORY_NAMES, create, create_origins, git, plan_task,
+    GIT_CASES, REPOSITORY_NAMES, any_task_shape, create, create_new_task,
+    create_origins, git, plan_new_task, plan_shaped_task, plan_task,
     prepare_folders,
 };
 use crate::worktree_support::{any_hostile_title, any_lifetime};
@@ -21,21 +22,17 @@ proptest! {
 
     #[test]
     fn test_create_worktrees_property_second_creation_reuses_everything(
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        repository_count in 1..=REPOSITORY_NAMES.len(),
+        shape in any_task_shape(),
     ) {
-        let folders = prepare_folders()?;
-        let origins = create_origins(&folders, repository_count)?;
-        let plan =
-            plan_task(&folders, FIRST_TASK, &title, lifetime, &origins)?;
+        let task = plan_shaped_task(FIRST_TASK, &shape)?;
+        let plan = &task.plan;
 
-        let first = create(&plan)?;
+        let first = create(plan)?;
         let replanned =
-            plan_task(&folders, FIRST_TASK, &title, lifetime, &origins)?;
+            task.plan_sibling(FIRST_TASK, &shape.title, shape.lifetime)?;
         let second = create(&replanned)?;
 
-        prop_assert_eq!(&replanned, &plan);
+        prop_assert_eq!(&replanned, plan);
         let are_all_created = first
             .worktrees
             .iter()
@@ -51,19 +48,16 @@ proptest! {
 
     #[test]
     fn test_create_worktrees_property_worktrees_start_on_the_task_branch(
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        repository_count in 1..=REPOSITORY_NAMES.len(),
+        shape in any_task_shape(),
     ) {
-        let folders = prepare_folders()?;
-        let origins = create_origins(&folders, repository_count)?;
-        let plan =
-            plan_task(&folders, FIRST_TASK, &title, lifetime, &origins)?;
+        let task = plan_shaped_task(FIRST_TASK, &shape)?;
+        let plan = &task.plan;
 
-        create(&plan)?;
+        create(plan)?;
 
         let expected_head = format!("refs/heads/{}", plan.branch);
-        for (repository, origin) in plan.repositories.iter().zip(&origins) {
+        let repositories = plan.repositories.iter();
+        for (repository, origin) in repositories.zip(&task.origins) {
             let head = git(&repository.worktree, &["symbolic-ref", "HEAD"])?;
             let commit = git(&repository.worktree, &["rev-parse", "HEAD"])?;
             let origin_commit = git(origin, &["rev-parse", "main"])?;
@@ -77,13 +71,15 @@ proptest! {
         title in any_hostile_title(),
         repository_count in 1..=REPOSITORY_NAMES.len(),
     ) {
-        let folders = prepare_folders()?;
-        let origins = create_origins(&folders, repository_count)?;
-        let lifetime = WorktreeLifetime::PerTask;
-        let plan =
-            plan_task(&folders, FIRST_TASK, &title, lifetime, &origins)?;
+        let task = plan_new_task(
+            FIRST_TASK,
+            &title,
+            WorktreeLifetime::PerTask,
+            repository_count,
+        )?;
+        let plan = &task.plan;
 
-        let prepared = create(&plan)?;
+        let prepared = create(plan)?;
 
         let real_task_folder =
             plan.task_folder.canonicalize().map_err(to_case_error)?;
@@ -118,22 +114,17 @@ proptest! {
         title in any_hostile_title(),
         note in "[a-z]{1,20}",
     ) {
-        let folders = prepare_folders()?;
-        let origins = create_origins(&folders, 1)?;
         let lifetime = WorktreeLifetime::PerTask;
-        let first =
-            plan_task(&folders, FIRST_TASK, &title, lifetime, &origins)?;
-        create(&first)?;
-        let old_commit = git(&origins[0], &["rev-parse", "main"])?;
-        commit_file(&origins[0], "notes.txt", &note).map_err(to_case_error)?;
-        let new_commit = git(&origins[0], &["rev-parse", "main"])?;
+        let task = create_new_task(FIRST_TASK, &title, lifetime, 1)?;
+        let origin = &task.origins[0];
+        let old_commit = git(origin, &["rev-parse", "main"])?;
+        commit_file(origin, "notes.txt", &note).map_err(to_case_error)?;
+        let new_commit = git(origin, &["rev-parse", "main"])?;
 
-        let second =
-            plan_task(&folders, SECOND_TASK, &title, lifetime, &origins)?;
+        let second = task.plan_sibling(SECOND_TASK, &title, lifetime)?;
         create(&second)?;
 
-        let first_head =
-            git(&first.repositories[0].worktree, &["rev-parse", "HEAD"])?;
+        let first_head = git(task.first_worktree(), &["rev-parse", "HEAD"])?;
         let second_head =
             git(&second.repositories[0].worktree, &["rev-parse", "HEAD"])?;
         prop_assert_eq!(first_head, old_commit);
@@ -145,14 +136,12 @@ proptest! {
         title in any_hostile_title(),
         lifetime in any_lifetime(),
     ) {
-        let folders = prepare_folders()?;
-        let origins = create_origins(&folders, 1)?;
-        let plan =
-            plan_task(&folders, FIRST_TASK, &title, lifetime, &origins)?;
+        let task = plan_new_task(FIRST_TASK, &title, lifetime, 1)?;
+        let plan = &task.plan;
         let worktree = &plan.repositories[0].worktree;
         fs::create_dir_all(worktree).map_err(to_case_error)?;
 
-        let prepared = create(&plan)?;
+        let prepared = create(plan)?;
 
         prop_assert_eq!(prepared.worktrees[0].origin, WorktreeOrigin::Created);
         prop_assert!(worktree.join("README.md").is_file());

@@ -1,16 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/requirement_review.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_filters.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_scenarios.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
-
-const DeviceId _firstDevice = DeviceId('first-device');
-const DeviceId _secondDevice = DeviceId('second-device');
 
 RequirementKey _randomKey(Random random) {
   return RequirementKey(
@@ -53,8 +48,6 @@ void main() {
         reviews = applyRequirementReviewChoice(
           reviews: reviews,
           choice: choices[c],
-          approver: _firstDevice,
-          now: DateTime.utc(2026, 1, 1, 0, 0, c),
         );
       }
 
@@ -73,41 +66,10 @@ void main() {
         }
         expect(found.length, 1);
         expect(found.single.importance, choice.importance);
-        expect(found.single.approval != null, choice.approved);
+        expect(found.single.isApproved, choice.approved);
       }
     }
   });
-
-  test(
-    'test_apply_requirement_review_choice_property_keeps_first_approval',
-    () {
-      final Random random = seededRandom(22);
-      for (int i = 0; i < propertyIterations; i += 1) {
-        final RequirementReviewChoice approved = _randomChoice(random)
-            .withApproval(approved: true);
-        final DateTime firstMoment = DateTime.utc(2026);
-
-        final List<RequirementReview> afterFirst =
-            applyRequirementReviewChoice(
-              reviews: const <RequirementReview>[],
-              choice: approved,
-              approver: _firstDevice,
-              now: firstMoment,
-            );
-        final List<RequirementReview> afterSecond =
-            applyRequirementReviewChoice(
-              reviews: afterFirst,
-              choice: approved.withImportance(RequirementImportance.low),
-              approver: _secondDevice,
-              now: DateTime.utc(2026, 2),
-            );
-
-        final RequirementApproval approval = afterSecond.single.approval!;
-        expect(approval.approvedBy, _firstDevice);
-        expect(approval.approvedAt, firstMoment);
-      }
-    },
-  );
 
   test(
     'test_requirement_filters_property_approval_filters_split_the_list',
@@ -117,7 +79,6 @@ void main() {
         feature: 'feature0.feature',
         name: 'Scenario: case 0',
         rule: '',
-        tags: <String>[],
         steps: 'When it runs',
       );
       for (int i = 0; i < propertyIterations; i += 1) {
@@ -125,8 +86,6 @@ void main() {
         final List<RequirementReview> reviews = applyRequirementReviewChoice(
           reviews: const <RequirementReview>[],
           choice: choice,
-          approver: _firstDevice,
-          now: DateTime.utc(2026),
         );
         final RequirementReview? review = reviews.isEmpty
             ? null

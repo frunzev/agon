@@ -5,29 +5,16 @@ use proptest::prelude::*;
 
 use crate::runner_bridge_properties::scripted_desk::{
     QUIET_PAUSE, ScriptedDesk, is_linked_view, open_scripted_desk,
-    session_events,
+    session_events, watch_in_parallel,
 };
 use crate::runner_bridge_properties::scripted_runner::Opening;
 use crate::support::test_device::fail;
 
 const WATCH_CASES: u32 = 1;
 const MOST_EVENTS: usize = 6;
-const PARALLEL_WATCHERS: usize = 3;
 
-fn watch_in_parallel(desk: &ScriptedDesk) -> Result<(), TestCaseError> {
-    let replies = thread::scope(|scope| {
-        let mut watching = Vec::new();
-        for _ in 0..PARALLEL_WATCHERS {
-            watching.push(scope.spawn(|| desk.watch()));
-        }
-        let mut replies = Vec::new();
-        for watcher in watching {
-            let reply = watcher.join();
-            replies.push(reply.unwrap_or_else(|_| Err("panicked".into())));
-        }
-        replies
-    });
-    for reply in replies {
+fn require_parallel_watches(desk: &ScriptedDesk) -> Result<(), TestCaseError> {
+    for reply in watch_in_parallel(desk) {
         reply.map_err(fail)?;
     }
     Ok(())
@@ -41,7 +28,7 @@ proptest! {
         event_count in 1..MOST_EVENTS,
     ) {
         let desk = open_scripted_desk(Opening::Accept).map_err(fail)?;
-        watch_in_parallel(&desk)?;
+        require_parallel_watches(&desk)?;
         let first = session_events("first", event_count);
         let second = session_events("second", event_count);
 
@@ -62,7 +49,7 @@ proptest! {
         _seed in any::<u8>(),
     ) {
         let desk = open_scripted_desk(Opening::Accept).map_err(fail)?;
-        watch_in_parallel(&desk)?;
+        require_parallel_watches(&desk)?;
 
         thread::sleep(QUIET_PAUSE);
         let shown = desk.show_run().map_err(fail)?;
@@ -77,7 +64,7 @@ proptest! {
         event_count in 1..MOST_EVENTS,
     ) {
         let desk = open_scripted_desk(Opening::Accept).map_err(fail)?;
-        watch_in_parallel(&desk)?;
+        require_parallel_watches(&desk)?;
         desk.runner.close_every_link();
         desk.wait_until_lost().map_err(fail)?;
         desk.watch().map_err(fail)?;

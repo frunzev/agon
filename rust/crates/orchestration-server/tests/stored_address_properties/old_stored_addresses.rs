@@ -11,6 +11,7 @@ use proptest::prelude::*;
 use uuid::Uuid;
 
 use crate::address_strategies::{GIT_SUFFIX, canonical_address};
+use crate::saved_state::restart_after_change;
 use crate::test_client::TestServer;
 
 const PROJECT_NAME: &str = "old-project";
@@ -231,11 +232,9 @@ pub fn restart_with_stored_addresses(
     project_id: ProjectId,
     stored_addresses: &[String],
 ) -> TestServer {
-    let state = test.server.snapshot_state().expect("the state is readable");
-    let old_state = replace_repositories(&state, project_id, stored_addresses);
-    let storage = StateStorage::new(test.directory.path().to_path_buf());
-    storage.save_state(&old_state).expect("the old state saves");
-    test.restart()
+    restart_after_change(test, |state| {
+        *state = replace_repositories(state, project_id, stored_addresses);
+    })
 }
 
 pub fn repositories_path(project_id: ProjectId) -> String {

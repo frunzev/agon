@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/screens/projects.dart';
@@ -11,6 +8,8 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/sample_scopes.dart';
@@ -59,24 +58,6 @@ void main() {
       expect(
         find.text('No rules apply to this project yet.'),
         shown.applying.isEmpty ? findsOneWidget : findsNothing,
-      );
-    }
-  });
-
-  testWidgets('test_project_rules_section_build_property_add_rule_presets_'
-      'the_project', (WidgetTester tester) async {
-    final Random random = seededRandom(1050905);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final (AppNavigation navigation, Project project, _) =
-          await pumpRandomRulesSection(tester, random);
-
-      await tester.tap(find.text('Add rule'));
-      await tester.pump();
-
-      expect(
-        navigation.currentRoute,
-        NewRuleRoute(presetProjectId: project.id),
       );
     }
   });
@@ -159,7 +140,7 @@ void main() {
     }
   });
 
-  testWidgets('test_project_rules_section_build_property_title_and_action_'
+  testWidgets('test_project_rules_section_build_property_title_'
       'always_shown', (WidgetTester tester) async {
     final Random random = seededRandom(1050912);
 
@@ -168,7 +149,6 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('Rules'), findsOneWidget);
-      expect(find.text('Add rule'), findsOneWidget);
     }
   });
 }

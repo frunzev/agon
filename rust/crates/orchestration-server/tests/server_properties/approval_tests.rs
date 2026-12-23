@@ -19,7 +19,7 @@ use crate::test_client::{TestServer, block_on};
 
 const RUNNER_SEED: u8 = 60;
 
-fn push_action() -> ApprovalAction {
+pub fn push_action() -> ApprovalAction {
     ApprovalAction::PushCommits {
         repository: "github.com/acme/app".to_owned(),
         branch: "release".to_owned(),
@@ -27,8 +27,9 @@ fn push_action() -> ApprovalAction {
     }
 }
 
-async fn request_approval(
+pub async fn request_approval(
     test: &TestServer,
+    action: ApprovalAction,
 ) -> (Account, DeviceIdentity, ApprovalRequest) {
     let account = create_account(test).await;
     let project = create_project(test, &account).await;
@@ -43,14 +44,14 @@ async fn request_approval(
     let run = claim.assignment.expect("the runner gets the run").run;
     let request = CreateApprovalRequest {
         run_id: Some(run.id),
-        action: push_action(),
+        action,
     };
     let response = test.post(&runner, "/approvals", &request).await;
     assert_eq!(response.status, StatusCode::CREATED, "{response:?}");
     (account, runner, response.json())
 }
 
-fn decision_path(approval: &ApprovalRequest) -> String {
+pub fn decision_path(approval: &ApprovalRequest) -> String {
     format!("/approvals/{}/decision", approval.id.0)
 }
 
@@ -64,7 +65,8 @@ proptest! {
     ) {
         let test = TestServer::start();
         let (status, approvals) = block_on(async {
-            let (account, _runner, approval) = request_approval(&test).await;
+            let (account, _runner, approval) =
+                request_approval(&test, push_action()).await;
             let decision = if is_approved {
                 ApprovalDecision::Approved
             } else {
@@ -98,7 +100,8 @@ proptest! {
     ) {
         let test = TestServer::start();
         let (first_status, second_status, approvals) = block_on(async {
-            let (account, _runner, approval) = request_approval(&test).await;
+            let (account, _runner, approval) =
+                request_approval(&test, push_action()).await;
             let mut statuses = Vec::new();
             for approves in [first_approves, second_approves] {
                 let decision = if approves {
@@ -140,7 +143,8 @@ proptest! {
 fn clients_cannot_ask_for_approvals_and_runners_cannot_decide() {
     let test = TestServer::start();
     let (client_status, runner_status) = block_on(async {
-        let (account, runner, approval) = request_approval(&test).await;
+        let (account, runner, approval) =
+            request_approval(&test, push_action()).await;
         let request = CreateApprovalRequest {
             run_id: None,
             action: push_action(),

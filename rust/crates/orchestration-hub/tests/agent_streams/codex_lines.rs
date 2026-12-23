@@ -1,6 +1,9 @@
+use orchestration_core::workflow::AgentKind;
+use orchestration_hub::agent_event::AgentEvent;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
+use crate::agent_reading::parse_agent_line;
 use crate::agent_streams::stream_support::any_tool_detail;
 
 pub type FileChangeVerb = (&'static str, &'static str);
@@ -11,6 +14,10 @@ pub const FILE_CHANGE_VERBS: [FileChangeVerb; 3] = [
     ("delete", "Deleted"),
 ];
 pub const FINISHED_STATUSES: [&str; 3] = ["completed", "failed", "declined"];
+
+pub fn parse_codex(line: &str) -> Vec<AgentEvent> {
+    parse_agent_line(AgentKind::Codex, line)
+}
 
 pub fn codex_event(event_type: &str) -> String {
     json!({"type": event_type}).to_string()

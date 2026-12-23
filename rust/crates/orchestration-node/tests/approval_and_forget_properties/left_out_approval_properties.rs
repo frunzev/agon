@@ -1,11 +1,10 @@
 use orchestration_core::approval::{ApprovalAction, ApprovalRequest};
 use proptest::prelude::*;
-use serde_json::Value;
 
 use crate::approval_and_forget_properties::unreadable_approval_desk::{
-    check_listings, create_asking_skill, list_approvals,
-    post_unreadable_proposal, seal_unreadably, unreadable_texts,
+    check_listings, list_approvals, propose_unreadably, unreadable_texts,
 };
+use crate::command_handler_properties::handler_desk::list_object_keys;
 use crate::support::runner_access::ClaimedRun;
 use crate::support::server_access::use_server_at;
 use crate::support::test_device::fail;
@@ -14,17 +13,6 @@ const LISTING_FIELDS: [&str; 2] = ["approvals", "waiting_count"];
 const VIEW_FIELDS: [&str; 4] =
     ["approval", "description", "is_waiting", "skill_change"];
 const MOST_REPEATED_PROPOSALS: usize = 3;
-
-fn sorted_keys(value: &Value) -> Vec<String> {
-    let mut keys = Vec::new();
-    if let Some(fields) = value.as_object() {
-        for key in fields.keys() {
-            keys.push(key.clone());
-        }
-    }
-    keys.sort();
-    keys
-}
 
 fn owned_texts(texts: &[&str]) -> Vec<String> {
     texts.iter().map(|text| (*text).to_owned()).collect()
@@ -52,17 +40,18 @@ fn is_proposal_for(approval: &ApprovalRequest, skill_id: &str) -> bool {
 #[test]
 fn test_log_left_out_approval_property_the_reply_keeps_its_shape() {
     check_listings(&unreadable_texts(), |claimed, unreadable| {
-        let (skill_id, _) = create_asking_skill(claimed).map_err(fail)?;
-        let sealed = seal_unreadably(&unreadable).map_err(fail)?;
-        post_unreadable_proposal(claimed, &skill_id, &sealed).map_err(fail)?;
+        propose_unreadably(claimed, &unreadable).map_err(fail)?;
 
         let listing = list_approvals(claimed).map_err(fail)?;
 
-        prop_assert_eq!(sorted_keys(&listing), owned_texts(&LISTING_FIELDS));
+        prop_assert_eq!(
+            list_object_keys(&listing),
+            owned_texts(&LISTING_FIELDS)
+        );
         let views =
             listing["approvals"].as_array().cloned().unwrap_or_default();
         for view in &views {
-            prop_assert_eq!(sorted_keys(view), owned_texts(&VIEW_FIELDS));
+            prop_assert_eq!(list_object_keys(view), owned_texts(&VIEW_FIELDS));
         }
         Ok(())
     });
@@ -76,10 +65,7 @@ fn test_log_left_out_approval_property_every_listing_still_answers() {
     );
     check_listings(&cases, |claimed, unreadable_texts| {
         for unreadable in &unreadable_texts {
-            let (skill_id, _) = create_asking_skill(claimed).map_err(fail)?;
-            let sealed = seal_unreadably(unreadable).map_err(fail)?;
-            post_unreadable_proposal(claimed, &skill_id, &sealed)
-                .map_err(fail)?;
+            propose_unreadably(claimed, unreadable).map_err(fail)?;
 
             let listing = list_approvals(claimed);
 
@@ -92,9 +78,8 @@ fn test_log_left_out_approval_property_every_listing_still_answers() {
 #[test]
 fn test_log_left_out_approval_property_the_server_keeps_the_approval() {
     check_listings(&unreadable_texts(), |claimed, unreadable| {
-        let (skill_id, _) = create_asking_skill(claimed).map_err(fail)?;
-        let sealed = seal_unreadably(&unreadable).map_err(fail)?;
-        post_unreadable_proposal(claimed, &skill_id, &sealed).map_err(fail)?;
+        let skill_id =
+            propose_unreadably(claimed, &unreadable).map_err(fail)?;
 
         list_approvals(claimed).map_err(fail)?;
 

@@ -1,25 +1,18 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/bridge/codecs/json_values.dart';
-
 import '../../support/random_inputs.dart';
-import '../support/branching_node_shapes.dart';
-import '../support/link_node_shapes.dart';
+import '../support/every_node_shape.dart';
 import '../support/node_shapes.dart';
 
 const int _firstSeed = 4100;
 
 void main() {
-  final List<NodeShape> shapes = <NodeShape>[
-    ...nodeShapes,
-    ...linkNodeShapes,
-    ...branchingNodeShapes,
-  ];
-  for (int index = 0; index < shapes.length; index += 1) {
-    final NodeShape shape = shapes[index];
+  for (int index = 0; index < everyNodeShape.length; index += 1) {
+    final NodeShape shape = everyNodeShape[index];
 
     test('test_${shape.decoderName}_property_round_trips_node_json', () {
       final Random random = seededRandom(_firstSeed + index);

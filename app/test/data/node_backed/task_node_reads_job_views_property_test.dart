@@ -1,17 +1,13 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/bridge/codecs/task_views.dart' as node;
+import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/node_backed/task_node_reads.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/bridge/codecs/task_views.dart' as node;
-import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
-import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/task_node_reads.dart';
-
-import '../../support/memory_workspace_choice_store.dart';
 import '../../support/random_inputs.dart';
 import '../fakes/support/workspace_work_rig.dart';
+import 'support/node_without_workspaces.dart';
 import 'support/simulated_node_replies.dart';
 import 'support/simulated_work_node.dart';
 import 'support/task_repository_rig.dart';
@@ -37,29 +33,19 @@ void main() {
       'nothing', () async {
     final Random random = seededRandom(112401);
     for (int i = 0; i < _readIterations; i += 1) {
-      final SimulatedWorkNode simulated = SimulatedWorkNode(
+      final NodeWithoutWorkspaces opened = openNodeWithoutWorkspaces(
+        random,
         thisDeviceId: 'job-reads-device',
       );
-      seedTasksWithRuns(random, simulated);
-      final NodeCommandChannel channel = buildSimulatedChannel(
-        simulated.answer,
-      );
-      final NodeBackedWorkspaceRepository noWorkspaces =
-          NodeBackedWorkspaceRepository(
-            channel: channel,
-            clock: FixedClock(taskRigMoment),
-            retryInterval: const Duration(seconds: 30),
-            choiceStore: MemoryWorkspaceChoiceStore(chosenWorkspaceId: null),
-          );
 
       final List<node.JobView> views = await fetchCurrentWorkspaceJobViews(
-        channel: channel,
-        workspaceRepository: noWorkspaces,
+        channel: opened.channel,
+        workspaceRepository: opened.workspaces,
       );
 
       expect(views, isEmpty);
-      expect(simulated.receivedCommands, isEmpty);
-      noWorkspaces.dispose();
+      expect(opened.node.receivedCommands, isEmpty);
+      opened.workspaces.dispose();
     }
   });
 

@@ -1,29 +1,25 @@
 use orchestration_core::run::{RunStatus, RunStep, StepStatus};
 use orchestration_core::run_lifecycle::{
-    apply_step_status, is_step_finished, skip_unfinished_steps,
+    is_step_finished, skip_unfinished_steps,
 };
 use proptest::prelude::*;
 
 use crate::entity_strategies::ordinary_timestamp;
+use crate::repository_and_run_properties::step_status_support::{
+    fail_known_step, list_failure_bystanders, with_chosen_step,
+};
 use crate::run_engine_fix_properties::skipped_step_support::{
-    choose_step_name, is_step_open, scattered_steps, unfinished_scattered_run,
+    is_step_open, scattered_steps, unfinished_scattered_run,
 };
 
 proptest! {
     #[test]
     fn test_apply_step_status_property_a_failed_run_leaves_no_open_step(
-        run in unfinished_scattered_run(),
-        choice in any::<prop::sample::Index>(),
+        (run, step_name) in with_chosen_step(unfinished_scattered_run()),
         at in ordinary_timestamp(),
     ) {
-        let step_name = choose_step_name(&run, choice);
+        let failed = fail_known_step(&run, &step_name, at)?;
 
-        let failed_status = StepStatus::Failed;
-        let failed = apply_step_status(&run, &step_name, failed_status, at);
-
-        let Ok(failed) = failed else {
-            return Err(TestCaseError::fail("a known step must fail"));
-        };
         prop_assert_eq!(failed.status, RunStatus::Failed);
         prop_assert_eq!(failed.finished_at, Some(at));
         for step in &failed.steps {
@@ -33,48 +29,32 @@ proptest! {
 
     #[test]
     fn test_skip_unfinished_steps_property_a_failure_skips_every_open_step(
-        run in unfinished_scattered_run(),
-        choice in any::<prop::sample::Index>(),
+        (run, step_name) in with_chosen_step(unfinished_scattered_run()),
         at in ordinary_timestamp(),
     ) {
-        let step_name = choose_step_name(&run, choice);
+        let bystanders = list_failure_bystanders(&run, &step_name, at)?;
 
-        let failed_status = StepStatus::Failed;
-        let failed = apply_step_status(&run, &step_name, failed_status, at);
-
-        let Ok(failed) = failed else {
-            return Err(TestCaseError::fail("a known step must fail"));
-        };
-        for (before, after) in run.steps.iter().zip(&failed.steps) {
-            let is_bystander = before.name != step_name;
-            if is_bystander && is_step_open(before.status) {
+        for (before, after) in bystanders {
+            if is_step_open(before.status) {
                 let skipped = RunStep {
                     status: StepStatus::Skipped,
                     finished_at: Some(at),
-                    ..before.clone()
+                    ..before
                 };
-                prop_assert_eq!(after, &skipped);
+                prop_assert_eq!(after, skipped);
             }
         }
     }
 
     #[test]
     fn test_skip_unfinished_steps_property_a_failure_keeps_finished_steps(
-        run in unfinished_scattered_run(),
-        choice in any::<prop::sample::Index>(),
+        (run, step_name) in with_chosen_step(unfinished_scattered_run()),
         at in ordinary_timestamp(),
     ) {
-        let step_name = choose_step_name(&run, choice);
+        let bystanders = list_failure_bystanders(&run, &step_name, at)?;
 
-        let failed_status = StepStatus::Failed;
-        let failed = apply_step_status(&run, &step_name, failed_status, at);
-
-        let Ok(failed) = failed else {
-            return Err(TestCaseError::fail("a known step must fail"));
-        };
-        for (before, after) in run.steps.iter().zip(&failed.steps) {
-            let is_bystander = before.name != step_name;
-            if is_bystander && is_step_finished(before.status) {
+        for (before, after) in bystanders {
+            if is_step_finished(before.status) {
                 prop_assert_eq!(after, before);
             }
         }

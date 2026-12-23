@@ -1,8 +1,7 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/rules/naming.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/mirrored_rule_tables.dart';
@@ -50,15 +49,6 @@ void main() {
 
       final String? expected = _describeKind(sharedCase.problem);
       expect(problem, expected, reason: sharedCase.name.runes.toString());
-    }
-  });
-
-  test('test_convert_to_project_name_property_agrees_with_shared_table', () {
-    for (final SharedNamingCase sharedCase in sharedCases) {
-      final String projectName = convertToProjectName(sharedCase.name);
-
-      final String reason = sharedCase.name.runes.toString();
-      expect(projectName, sharedCase.projectName, reason: reason);
     }
   });
 

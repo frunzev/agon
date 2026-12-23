@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use orchestration_core::run::{Run, RunStatus, StepStatus};
 use orchestration_core::run_lifecycle::is_run_finished;
-use orchestration_server::StateStorage;
+use orchestration_server::StoredState;
 use proptest::prelude::*;
 
 use crate::chat_follow_up_properties::follow_up_desk::{
@@ -9,6 +9,7 @@ use crate::chat_follow_up_properties::follow_up_desk::{
     run_endings_strategy,
 };
 use crate::follow_up_fixtures::{RunEnding, chat_texts};
+use crate::saved_state::restart_after_change;
 use crate::test_client::block_on;
 
 const LEGACY_CASES: u32 = 8;
@@ -26,12 +27,7 @@ fn reopen_as_left_by_an_old_retry(run: &Run) -> Run {
     }
 }
 
-fn keep_oldest_run_active(desk: FollowUpDesk) -> FollowUpDesk {
-    let mut state = desk
-        .test
-        .server
-        .snapshot_state()
-        .expect("the state is readable");
+fn keep_oldest_run_active(state: &mut StoredState) {
     let oldest_id = state
         .runs
         .values()
@@ -40,12 +36,6 @@ fn keep_oldest_run_active(desk: FollowUpDesk) -> FollowUpDesk {
         .expect("a run exists");
     let record = state.runs.get_mut(&oldest_id).expect("the run is stored");
     record.run = reopen_as_left_by_an_old_retry(&record.run);
-    let storage = StateStorage::new(desk.test.directory.path().to_path_buf());
-    storage.save_state(&state).expect("the state saves");
-    FollowUpDesk {
-        test: desk.test.restart(),
-        ..desk
-    }
 }
 
 async fn open_desk_with_a_legacy_active_run(
@@ -53,7 +43,10 @@ async fn open_desk_with_a_legacy_active_run(
 ) -> FollowUpDesk {
     let desk = open_follow_up_desk().await;
     desk.run_all_to_end(endings).await;
-    keep_oldest_run_active(desk)
+    FollowUpDesk {
+        test: restart_after_change(&desk.test, keep_oldest_run_active),
+        ..desk
+    }
 }
 
 proptest! {

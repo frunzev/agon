@@ -1,17 +1,29 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/project_inputs.dart';
 import 'support/refusals.dart';
 
 const String _typePrefix = 'test_fake_project_repository';
+
+typedef _ListedSpelling = ({
+  CountedProjects counted,
+  Project picked,
+  String listed,
+  String spelled,
+});
+
+typedef _UnlistedAddress = ({
+  CountedProjects counted,
+  Project picked,
+  String canonical,
+});
 
 bool _isProjectRefusal(Object error) {
   return error is StateError ||
@@ -27,27 +39,52 @@ Project _pickProjectWithRepositories(Random random, List<Project> projects) {
   return pickOne(random, withRepositories);
 }
 
+_ListedSpelling _spellListedAddress(Random random) {
+  final CountedProjects counted = buildCountedProjects(
+    randomSeededProjects(random),
+  );
+  final Project picked = _pickProjectWithRepositories(random, counted.seeded);
+  final String listed = pickOne(random, listAddresses(picked));
+  return (
+    counted: counted,
+    picked: picked,
+    listed: listed,
+    spelled: spellAddressDifferently(random, listed),
+  );
+}
+
+_UnlistedAddress _pickUnlistedAddress(Random random) {
+  final CountedProjects counted = buildCountedProjects(
+    randomSeededProjects(random),
+  );
+  final Project picked = pickOne(random, counted.seeded);
+  return (
+    counted: counted,
+    picked: picked,
+    canonical: randomCanonicalAddress(random),
+  );
+}
+
 void main() {
   test('${_typePrefix}_add_repository_property_stores_the_canonical_'
       'address', () async {
     final Random random = seededRandom(65701);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedProjects counted = buildCountedProjects(
-        randomSeededProjects(random),
+      final _UnlistedAddress unlisted = _pickUnlistedAddress(random);
+      final String spelled = spellAddressDifferently(
+        random,
+        unlisted.canonical,
       );
-      final Project picked = pickOne(random, counted.seeded);
-      final String canonical = randomCanonicalAddress(random);
-      final String spelled = spellAddressDifferently(random, canonical);
 
-      final Project updated = await counted.repository.addRepository(
-        picked.id,
+      final Project updated = await unlisted.counted.repository.addRepository(
+        unlisted.picked.id,
         randomRepositoryAt(random, spelled),
       );
 
       expect(listAddresses(updated), <String>[
-        ...listAddresses(picked),
-        canonical,
+        ...listAddresses(unlisted.picked),
+        unlisted.canonical,
       ], reason: spelled);
     }
   });
@@ -57,29 +94,24 @@ void main() {
     final Random random = seededRandom(65702);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedProjects counted = buildCountedProjects(
-        randomSeededProjects(random),
-      );
-      final Project picked = _pickProjectWithRepositories(
-        random,
-        counted.seeded,
-      );
-      final String listed = pickOne(random, listAddresses(picked));
-      final String spelled = spellAddressDifferently(random, listed);
+      final _ListedSpelling spelling = _spellListedAddress(random);
 
       await expectLater(
-        counted.repository.addRepository(
-          picked.id,
-          randomRepositoryAt(random, spelled),
+        spelling.counted.repository.addRepository(
+          spelling.picked.id,
+          randomRepositoryAt(random, spelling.spelled),
         ),
         throwsStateError,
-        reason: spelled,
+        reason: spelling.spelled,
       );
       expect(
-        identical(counted.repository.findProject(picked.id), picked),
+        identical(
+          spelling.counted.repository.findProject(spelling.picked.id),
+          spelling.picked,
+        ),
         isTrue,
       );
-      expect(counted.notifications.count, 0);
+      expect(spelling.counted.notifications.count, 0);
     }
   });
 
@@ -123,25 +155,15 @@ void main() {
     final Random random = seededRandom(65704);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedProjects counted = buildCountedProjects(
-        randomSeededProjects(random),
-      );
-      final Project picked = _pickProjectWithRepositories(
-        random,
-        counted.seeded,
-      );
-      final String listed = pickOne(random, listAddresses(picked));
-      final String spelled = spellAddressDifferently(random, listed);
+      final _ListedSpelling spelling = _spellListedAddress(random);
 
-      final Project updated = await counted.repository.removeRepository(
-        picked.id,
-        spelled,
-      );
+      final Project updated = await spelling.counted.repository
+          .removeRepository(spelling.picked.id, spelling.spelled);
 
       expect(listAddresses(updated), <String>[
-        for (final String address in listAddresses(picked))
-          if (address != listed) address,
-      ], reason: spelled);
+        for (final String address in listAddresses(spelling.picked))
+          if (address != spelling.listed) address,
+      ], reason: spelling.spelled);
     }
   });
 
@@ -150,14 +172,13 @@ void main() {
     final Random random = seededRandom(65705);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedProjects counted = buildCountedProjects(
-        randomSeededProjects(random),
-      );
-      final Project picked = pickOne(random, counted.seeded);
-      final String unlisted = randomCanonicalAddress(random);
+      final _UnlistedAddress unlisted = _pickUnlistedAddress(random);
 
       await expectLater(
-        counted.repository.removeRepository(picked.id, unlisted),
+        unlisted.counted.repository.removeRepository(
+          unlisted.picked.id,
+          unlisted.canonical,
+        ),
         throwsA(
           isA<AppServerRefusal>().having(
             (AppServerRefusal refusal) => refusal.message,
@@ -167,10 +188,13 @@ void main() {
         ),
       );
       expect(
-        identical(counted.repository.findProject(picked.id), picked),
+        identical(
+          unlisted.counted.repository.findProject(unlisted.picked.id),
+          unlisted.picked,
+        ),
         isTrue,
       );
-      expect(counted.notifications.count, 0);
+      expect(unlisted.counted.notifications.count, 0);
     }
   });
 
@@ -179,23 +203,23 @@ void main() {
     final Random random = seededRandom(65706);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedProjects counted = buildCountedProjects(
-        randomSeededProjects(random),
-      );
-      final Project picked = pickOne(random, counted.seeded);
-      final String canonical = randomCanonicalAddress(random);
-      await counted.repository.addRepository(
-        picked.id,
-        randomRepositoryAt(random, spellAddressDifferently(random, canonical)),
-      );
-
-      final Project restored = await counted.repository.removeRepository(
-        picked.id,
-        spellAddressDifferently(random, canonical),
+      final _UnlistedAddress unlisted = _pickUnlistedAddress(random);
+      await unlisted.counted.repository.addRepository(
+        unlisted.picked.id,
+        randomRepositoryAt(
+          random,
+          spellAddressDifferently(random, unlisted.canonical),
+        ),
       );
 
-      expect(listAddresses(restored), listAddresses(picked));
-      expect(counted.notifications.count, 2);
+      final Project restored = await unlisted.counted.repository
+          .removeRepository(
+            unlisted.picked.id,
+            spellAddressDifferently(random, unlisted.canonical),
+          );
+
+      expect(listAddresses(restored), listAddresses(unlisted.picked));
+      expect(unlisted.counted.notifications.count, 2);
     }
   });
 

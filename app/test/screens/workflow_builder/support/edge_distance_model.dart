@@ -44,30 +44,6 @@ List<Offset> sampleCurveDensely(EdgeCurve curve) {
   ];
 }
 
-double measureReferenceDistanceToRoute(EdgeRoute route, Offset point) {
-  switch (route) {
-    case EdgeCurve():
-      return measureReferenceDistanceToPoints(
-        sampleCurveDensely(route),
-        point,
-      );
-    case LoopRoute():
-      return measureReferenceDistanceToPoints(route.corners, point);
-  }
-}
-
-Offset pickPointOnRoute(Random random, EdgeRoute route) {
-  switch (route) {
-    case EdgeCurve():
-      return findCurvePoint(route, random.nextDouble());
-    case LoopRoute():
-      final int segmentEnd = 1 + random.nextInt(route.corners.length - 1);
-      final Offset start = route.corners[segmentEnd - 1];
-      final Offset end = route.corners[segmentEnd];
-      return start + (end - start) * random.nextDouble();
-  }
-}
-
 Rect findRouteBounds(EdgeRoute route) {
   final List<Offset> points = switch (route) {
     EdgeCurve() => <Offset>[

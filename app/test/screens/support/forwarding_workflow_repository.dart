@@ -1,9 +1,7 @@
-import 'package:flutter/foundation.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/models/workflow_draft.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
+import 'package:flutter/foundation.dart';
 
 abstract class ForwardingWorkflowRepository implements WorkflowRepository {
   ForwardingWorkflowRepository({required this.stored});
@@ -54,32 +52,5 @@ abstract class ForwardingWorkflowRepository implements WorkflowRepository {
   @override
   Future<void> deleteWorkflow(WorkflowId workflowId) {
     return stored.deleteWorkflow(workflowId);
-  }
-
-  @override
-  Stream<WorkflowDraftProgress> draftWorkflow(WorkflowDraft draft) {
-    return stored.draftWorkflow(draft);
-  }
-
-  @override
-  Future<void> stopDrafting(WorkflowDraft draft) {
-    return stored.stopDrafting(draft);
-  }
-
-  @override
-  Future<Workflow> changeWorkflow(
-    WorkflowId workflowId,
-    String request,
-    AgentKind agent,
-  ) {
-    return stored.changeWorkflow(workflowId, request, agent);
-  }
-
-  @override
-  Future<Workflow> fillAgentSettings(
-    WorkflowId workflowId,
-    WorkflowAgentId agentId,
-  ) {
-    return stored.fillAgentSettings(workflowId, agentId);
   }
 }

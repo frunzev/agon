@@ -45,14 +45,6 @@ enum ButtonTone {
 }
 
 class AppButton extends StatelessWidget {
-  const AppButton({
-    required this.label,
-    required this.onPressed,
-    required this.tone,
-    super.key,
-    this.icon,
-  });
-
   const AppButton.secondary({
     required this.label,
     required this.onPressed,

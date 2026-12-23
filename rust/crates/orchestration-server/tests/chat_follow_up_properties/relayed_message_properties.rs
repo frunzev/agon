@@ -26,9 +26,8 @@ proptest! {
         let (older_before, relayed, older_after, runs_after) =
             block_on(async {
                 let desk = open_follow_up_desk().await;
-                let runs = desk.run_all_to_end(&endings).await;
-                let older_position = older_choice % (runs.len() - 1);
-                let older_before = runs[older_position].clone();
+                let older_before =
+                    desk.run_all_and_pick_older(&endings, older_choice).await;
                 let relayed = desk.relay_message(&older_before, 0).await;
                 let older_after = desk.read_run(&older_before).await;
                 (older_before, relayed, older_after, desk.list_runs().await)

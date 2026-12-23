@@ -2,24 +2,8 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/workflow.dart';
 
-import 'random_branching_workflows.dart';
+import 'changed_workflows.dart';
 import 'random_inputs.dart';
-
-const String completeAgentTask = 'Do the work';
-
-Workflow randomCompleteWorkflow(Random random) {
-  final Workflow workflow = randomBranchingWorkflow(random);
-  return workflow.withGraph(
-    agents: <WorkflowAgent>[
-      for (final WorkflowAgent agent in workflow.agents)
-        agent.copyWith(
-          kind: agent.kind ?? pickOne(random, AgentKind.values),
-          task: completeAgentTask,
-        ),
-    ],
-    connections: workflow.connections,
-  );
-}
 
 Workflow appendConnection(Workflow workflow, AgentConnection connection) {
   return workflow.withGraph(

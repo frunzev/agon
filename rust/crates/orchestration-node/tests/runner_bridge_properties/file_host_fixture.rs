@@ -55,7 +55,7 @@ pub fn file_host() -> Result<&'static FileHost, String> {
     FILE_HOST.as_ref().map_err(Clone::clone)
 }
 
-fn prepare_file_host() -> Result<FileHost, String> {
+pub fn prepare_file_host() -> Result<FileHost, String> {
     let nodes = start_two_nodes_or_panic();
     add_crafted_files(nodes.origin_root.path())?;
     let project_id =

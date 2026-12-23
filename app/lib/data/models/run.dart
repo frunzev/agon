@@ -128,6 +128,16 @@ final class ChatMessage {
   final String text;
   final bool isError;
   final bool waitingToSend;
+
+  ChatMessage withText(String newText) {
+    return ChatMessage(
+      at: at,
+      author: author,
+      text: newText,
+      isError: isError,
+      waitingToSend: waitingToSend,
+    );
+  }
 }
 
 final class RunFailure {

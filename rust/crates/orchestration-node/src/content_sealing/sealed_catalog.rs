@@ -7,7 +7,7 @@ use orchestration_core::yaml_text::render_yaml_scalar;
 use orchestration_security::sealing::{WorkspaceKey, open_text, seal_text};
 
 use super::sealed_document::read_step_sealed_texts;
-use super::workspace_keyring::WorkspaceKeyring;
+use super::workspace_keyring::{UnreadableSealedText, WorkspaceKeyring};
 use crate::node_error::NodeError;
 
 pub fn seal_task(
@@ -23,7 +23,7 @@ pub fn seal_task(
 pub fn open_task(
     keyring: &WorkspaceKeyring,
     task: &Task,
-) -> Result<Task, NodeError> {
+) -> Result<Task, UnreadableSealedText> {
     Ok(Task {
         details: keyring.open_text(&task.details)?,
         ..task.clone()
@@ -52,7 +52,7 @@ pub fn seal_skill(
 pub fn open_skill(
     keyring: &WorkspaceKeyring,
     skill: &Skill,
-) -> Result<Skill, NodeError> {
+) -> Result<Skill, UnreadableSealedText> {
     let mut opened_history = Vec::new();
     for change in &skill.history {
         let replaced = &change.replaced_instructions;
@@ -81,7 +81,7 @@ pub fn seal_rule(
 pub fn open_rule(
     keyring: &WorkspaceKeyring,
     rule: &Rule,
-) -> Result<Rule, NodeError> {
+) -> Result<Rule, UnreadableSealedText> {
     Ok(Rule {
         details: keyring.open_text(&rule.details)?,
         ..rule.clone()
@@ -183,7 +183,7 @@ fn seals_same_text(
 pub fn open_workflow(
     keyring: &WorkspaceKeyring,
     workflow: &Workflow,
-) -> Result<Workflow, NodeError> {
+) -> Result<Workflow, UnreadableSealedText> {
     let mut opened_agents = Vec::new();
     for agent in &workflow.agents {
         opened_agents.push(WorkflowAgent {

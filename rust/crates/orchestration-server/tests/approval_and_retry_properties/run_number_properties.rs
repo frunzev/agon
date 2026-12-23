@@ -23,6 +23,13 @@ fn numbers_from_one(count: usize) -> Vec<u32> {
         .collect()
 }
 
+fn stop_runs_on_new_desk(turns: &[bool]) -> (Vec<Run>, Vec<Run>) {
+    block_on(async {
+        let desk = open_two_task_desk().await;
+        stop_runs_in_turns(&desk, turns).await
+    })
+}
+
 async fn stop_runs_in_turns(
     desk: &TwoTaskDesk,
     turns: &[bool],
@@ -40,6 +47,17 @@ async fn stop_runs_in_turns(
     (first_runs, second_runs)
 }
 
+async fn open_desk_with_stopped_runs(
+    run_count: usize,
+) -> (TwoTaskDesk, Vec<Run>) {
+    let desk = open_two_task_desk().await;
+    for _ in 0..run_count {
+        desk.start_and_cancel(desk.first_task).await;
+    }
+    let runs = desk.list_runs(desk.first_task).await;
+    (desk, runs)
+}
+
 fn count_turns(turns: &[bool], is_first_task: bool) -> usize {
     turns.iter().filter(|turn| **turn == is_first_task).count()
 }
@@ -51,10 +69,7 @@ proptest! {
     fn test_next_run_number_property_numbers_count_from_one_per_task(
         turns in proptest::collection::vec(any::<bool>(), 1..9),
     ) {
-        let (first_runs, second_runs) = block_on(async {
-            let desk = open_two_task_desk().await;
-            stop_runs_in_turns(&desk, &turns).await
-        });
+        let (first_runs, second_runs) = stop_runs_on_new_desk(&turns);
 
         let first_count = count_turns(&turns, true);
         let second_count = count_turns(&turns, false);
@@ -73,16 +88,11 @@ proptest! {
         run_count in 1..=MOST_RUNS_PER_TASK,
     ) {
         let numbers = block_on(async {
-            let desk = open_two_task_desk().await;
-            let task_id = desk.first_task;
-            for _ in 0..run_count {
-                desk.start_and_cancel(task_id).await;
-            }
-            let runs = desk.list_runs(task_id).await;
+            let (desk, runs) = open_desk_with_stopped_runs(run_count).await;
             let retried: Run = desk.retry(&runs[run_count - 1]).await.json();
             desk.cancel(&retried).await;
-            desk.start_and_cancel(task_id).await;
-            run_numbers(&desk.list_runs(task_id).await)
+            desk.start_and_cancel(desk.first_task).await;
+            run_numbers(&desk.list_runs(desk.first_task).await)
         });
 
         prop_assert_eq!(numbers, numbers_from_one(run_count + 1));
@@ -92,10 +102,7 @@ proptest! {
     fn test_next_run_number_property_numbers_never_repeat(
         turns in proptest::collection::vec(any::<bool>(), 1..9),
     ) {
-        let (first_runs, second_runs) = block_on(async {
-            let desk = open_two_task_desk().await;
-            stop_runs_in_turns(&desk, &turns).await
-        });
+        let (first_runs, second_runs) = stop_runs_on_new_desk(&turns);
 
         for runs in [&first_runs, &second_runs] {
             let mut numbers = run_numbers(runs);
@@ -130,12 +137,7 @@ proptest! {
         older_choice in any::<usize>(),
     ) {
         let (latest_again, older) = block_on(async {
-            let desk = open_two_task_desk().await;
-            let task_id = desk.first_task;
-            for _ in 0..run_count {
-                desk.start_and_cancel(task_id).await;
-            }
-            let runs = desk.list_runs(task_id).await;
+            let (desk, runs) = open_desk_with_stopped_runs(run_count).await;
             let retried: Run = desk.retry(&runs[run_count - 1]).await.json();
             desk.cancel(&retried).await;
             let latest_again = desk.retry(&retried).await;
@@ -171,12 +173,7 @@ proptest! {
         run_count in 2..=MOST_RUNS_PER_TASK,
     ) {
         let (older_statuses, latest_status) = block_on(async {
-            let desk = open_two_task_desk().await;
-            let task_id = desk.first_task;
-            for _ in 0..run_count {
-                desk.start_and_cancel(task_id).await;
-            }
-            let runs = desk.list_runs(task_id).await;
+            let (desk, runs) = open_desk_with_stopped_runs(run_count).await;
             let mut older_statuses = Vec::new();
             for older_run in &runs[..run_count - 1] {
                 older_statuses.push(desk.retry(older_run).await.status);
@@ -197,12 +194,7 @@ proptest! {
         older_choice in any::<usize>(),
     ) {
         let older = block_on(async {
-            let desk = open_two_task_desk().await;
-            let task_id = desk.first_task;
-            for _ in 0..run_count {
-                desk.start_and_cancel(task_id).await;
-            }
-            let runs = desk.list_runs(task_id).await;
+            let (desk, runs) = open_desk_with_stopped_runs(run_count).await;
             desk.retry(&runs[run_count - 1]).await;
             let older_run = &runs[older_choice % (run_count - 1)];
             desk.retry(older_run).await
@@ -218,15 +210,10 @@ proptest! {
         older_choice in any::<usize>(),
     ) {
         let (before, after) = block_on(async {
-            let desk = open_two_task_desk().await;
-            let task_id = desk.first_task;
-            for _ in 0..run_count {
-                desk.start_and_cancel(task_id).await;
-            }
-            let before = desk.list_runs(task_id).await;
+            let (desk, before) = open_desk_with_stopped_runs(run_count).await;
             let older_run = &before[older_choice % (run_count - 1)];
             desk.retry(older_run).await;
-            let after = desk.list_runs(task_id).await;
+            let after = desk.list_runs(desk.first_task).await;
             (before, after)
         });
 

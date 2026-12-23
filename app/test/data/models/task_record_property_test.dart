@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/models/task.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../bridge/support/list_copy_properties.dart';
@@ -15,6 +14,7 @@ import '../../bridge/support/random_typed_values.dart';
 import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
 import 'support/domain_model_properties.dart';
+import 'support/task_draft_fields.dart';
 
 const int _draftFieldCount = 9;
 const int _skillsField = 7;
@@ -29,15 +29,7 @@ Schedule? _randomOptionalSchedule(Random random) {
 ModelFieldValues _randomTaskFields(Random random) {
   return <Object?>[
     randomTaskId(random),
-    randomHostileText(random),
-    randomHostileText(random),
-    randomProjectId(random),
-    randomTaskDoer(random),
-    randomRunnerTarget(random),
-    pickOne(random, AgentPlace.values),
-    randomSkillIds(random),
-    random.nextBool(),
-    randomInheritableApprovalPolicy(random),
+    ...randomTaskDraftFields(random),
     _randomOptionalSchedule(random),
     pickOne(random, TaskStatus.values),
     randomPreciseMoment(random),
@@ -85,20 +77,6 @@ ModelFieldValues _readDraftPartOfTask(Task task) {
     task.skills,
     task.usesAutomaticSkills,
     task.approvalPolicy,
-  ];
-}
-
-ModelFieldValues _readDraftFields(TaskDraft draft) {
-  return <Object?>[
-    draft.title,
-    draft.details,
-    draft.projectId,
-    draft.doer,
-    draft.runsOn,
-    draft.agentPlace,
-    draft.skills,
-    draft.usesAutomaticSkills,
-    draft.approvalPolicy,
   ];
 }
 
@@ -182,7 +160,7 @@ void main() {
         task.createdAt,
       ];
 
-      expect(_readDraftPartOfTask(task), _readDraftFields(draft));
+      expect(_readDraftPartOfTask(task), readTaskDraftFields(draft));
       expect(keptFields, givenFields);
     }
   });
@@ -224,8 +202,8 @@ void main() {
 
       final TaskDraft draft = task.toDraft();
 
-      expect(_readDraftFields(draft), hasLength(_draftFieldCount));
-      expect(_readDraftFields(draft), _readDraftPartOfTask(task));
+      expect(readTaskDraftFields(draft), hasLength(_draftFieldCount));
+      expect(readTaskDraftFields(draft), _readDraftPartOfTask(task));
     }
   });
 
@@ -238,7 +216,7 @@ void main() {
 
       final TaskDraft reread = task.toDraft();
 
-      expect(_readDraftFields(reread), _readDraftFields(draft));
+      expect(readTaskDraftFields(reread), readTaskDraftFields(draft));
     }
   });
 
@@ -252,7 +230,7 @@ void main() {
 
       final TaskDraft second = task.toDraft();
 
-      expect(_readDraftFields(second), _readDraftFields(first));
+      expect(readTaskDraftFields(second), readTaskDraftFields(first));
       expect(
         () => first.skills.add(SkillId(randomHostileText(random))),
         throwsUnsupportedError,

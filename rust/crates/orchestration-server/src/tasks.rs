@@ -113,10 +113,12 @@ fn store_task(
         task: saved_task,
         run,
     };
-    let change = Change::recorded(saved, ChangeTopic::Tasks, event_text);
+    let topic = ChangeTopic::Tasks;
     Ok(match detail {
-        Some(detail) => change.with_detail(detail),
-        None => change,
+        Some(detail) => {
+            Change::recorded_with_detail(saved, topic, event_text, detail)
+        }
+        None => Change::recorded(saved, topic, event_text),
     })
 }
 

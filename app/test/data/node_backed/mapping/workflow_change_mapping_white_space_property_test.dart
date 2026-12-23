@@ -2,39 +2,20 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/random_inputs.dart';
+import 'support/document_difference_descriptions.dart';
 import 'support/workflow_view_values.dart';
 
 const String _sharedTablePath =
     '../rust/crates/orchestration-core/tests/fixtures/'
     'document_diff_cases.json';
-const String _addedSubject = 'Added';
-const String _removedSubject = 'Removed';
 const List<String> _whiteSpaceCharacters = <String>[' ', '\t', ' ', '　'];
 const int _longestIndentation = 6;
-
-List<List<String>> _describeDifferences(List<WorkflowDifference> differences) {
-  return <List<String>>[
-    for (final WorkflowDifference difference in differences)
-      <String>[difference.subject, difference.change],
-  ];
-}
-
-List<List<String>> _expectShownLines(List<node.DiffLine> lines) {
-  return <List<String>>[
-    for (final node.DiffLine line in lines)
-      if (line.change == node.DiffLineChange.added)
-        <String>[_addedSubject, line.text]
-      else if (line.change == node.DiffLineChange.removed)
-        <String>[_removedSubject, line.text],
-  ];
-}
 
 String _randomWhiteSpace(Random random) {
   final int length = random.nextInt(_longestIndentation);
@@ -82,7 +63,7 @@ void main() {
         diff,
       );
 
-      expect(_describeDifferences(differences), _expectShownLines(diff));
+      expect(describeDifferences(differences), expectShownLines(diff));
     }
   });
 
@@ -137,7 +118,7 @@ void main() {
         padded,
       );
 
-      expect(_describeDifferences(differences), _expectShownLines(padded));
+      expect(describeDifferences(differences), expectShownLines(padded));
     }
   });
 }

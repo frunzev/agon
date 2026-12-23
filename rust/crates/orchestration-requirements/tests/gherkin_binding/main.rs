@@ -1,5 +1,4 @@
 mod feature_parsing_properties;
-mod feature_parsing_tests;
 mod feature_strategies;
 mod literal_variation_tests;
 mod outline_expansion_properties;

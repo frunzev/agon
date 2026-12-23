@@ -1,9 +1,8 @@
-import 'package:flutter/foundation.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
+import 'package:flutter/foundation.dart';
 
 abstract class ForwardingTaskRepository implements TaskRepository {
   ForwardingTaskRepository({required this.stored});
@@ -29,6 +28,9 @@ abstract class ForwardingTaskRepository implements TaskRepository {
 
   @override
   Run findRun(RunId runId) => stored.findRun(runId);
+
+  @override
+  Future<Run> refreshRun(RunId runId) => stored.refreshRun(runId);
 
   @override
   Future<Task> createTask(TaskDraft draft) => stored.createTask(draft);

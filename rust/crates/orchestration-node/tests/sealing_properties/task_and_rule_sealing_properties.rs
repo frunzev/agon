@@ -1,3 +1,4 @@
+use orchestration_core::task::Task;
 use orchestration_node::content_sealing::{
     open_rule, open_task, seal_rule, seal_task,
 };
@@ -14,6 +15,14 @@ use crate::support::entity_strategies::{
 };
 use crate::support::test_device::fail;
 
+fn seal_sample_task(details: &str) -> Result<(Task, Task), TestCaseError> {
+    let (workspace_key, _) =
+        sample_keyring(workspace_number(1)).map_err(fail)?;
+    let task = sample_task(details);
+    let sealed_task = seal_task(&workspace_key, &task).map_err(fail)?;
+    Ok((task, sealed_task))
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(SEALING_CASES))]
 
@@ -21,11 +30,7 @@ proptest! {
     fn test_seal_task_property_hides_hostile_details_behind_hex(
         details in hostile_text_strategy(),
     ) {
-        let (workspace_key, _) =
-            sample_keyring(workspace_number(1)).map_err(fail)?;
-        let task = sample_task(&details);
-
-        let sealed_task = seal_task(&workspace_key, &task).map_err(fail)?;
+        let (_, sealed_task) = seal_sample_task(&details)?;
 
         prop_assert!(is_hex_only_sealed_text(&sealed_task.details));
         prop_assert_ne!(&sealed_task.details, &details);
@@ -35,11 +40,7 @@ proptest! {
     fn test_seal_task_property_keeps_every_other_field(
         details in hostile_text_strategy(),
     ) {
-        let (workspace_key, _) =
-            sample_keyring(workspace_number(1)).map_err(fail)?;
-        let task = sample_task(&details);
-
-        let sealed_task = seal_task(&workspace_key, &task).map_err(fail)?;
+        let (task, sealed_task) = seal_sample_task(&details)?;
 
         let mut expected_task = task.clone();
         expected_task.details.clone_from(&sealed_task.details);

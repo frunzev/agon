@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/screens/task_run/message_steps.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/random_moments.dart';
 import '../../support/random_inputs.dart';

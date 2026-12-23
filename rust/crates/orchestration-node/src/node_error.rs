@@ -12,6 +12,7 @@ use orchestration_security::error::SecurityError;
 use thiserror::Error;
 use uuid::Uuid;
 
+use crate::content_sealing::UnreadableSealedText;
 use crate::identity_store::IdentityStoreError;
 
 #[derive(Debug, Error)]
@@ -97,8 +98,8 @@ pub enum NodeError {
     PairingTranscriptChanged,
     #[error("this device holds no key for workspace {0}")]
     MissingWorkspaceKey(Uuid),
-    #[error("the sealed text cannot be opened with any workspace key")]
-    UnreadableSealedText,
+    #[error(transparent)]
+    UnreadableSealedText(#[from] UnreadableSealedText),
     #[error("{kind} {identifier} was not found")]
     NotFound {
         kind: &'static str,
@@ -122,16 +123,6 @@ pub enum NodeError {
         "a skill improvement is proposed through its skill, not as an approval"
     )]
     SkillProposalAsApproval,
-    #[error("the drafting agent did not answer with a workflow: {0}")]
-    DraftNotWorkflow(String),
-    #[error("the drafting agent answered without a message")]
-    DraftWithoutAnswer,
-    #[error("the drafting agent wrote workflow {found}, not {expected}")]
-    DraftForAnotherWorkflow { expected: Uuid, found: Uuid },
-    #[error("the drafting run did not finish: {0}")]
-    DraftFailed(String),
-    #[error("the drafting agent did not answer with a {kind}: {problem}")]
-    DraftNotItem { kind: &'static str, problem: String },
     #[error("this device cannot run tasks")]
     RunnerUnavailable,
     #[error("a runner offers at least one place for agents to run")]

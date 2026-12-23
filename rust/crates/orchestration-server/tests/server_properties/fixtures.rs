@@ -18,7 +18,9 @@ use orchestration_core::task::{
     Schedule, Task, TaskDoer, TaskPlace, TaskStatus,
 };
 use orchestration_core::workflow::AgentKind;
-use orchestration_core::workspace::{AgentAccess, Project, Repository};
+use orchestration_core::workspace::{
+    AgentAccess, Project, Repository, Workspace,
+};
 use orchestration_security::identity::{
     DeviceIdentity, IDENTITY_SECRET_LENGTH,
 };
@@ -132,6 +134,19 @@ pub async fn create_project(test: &TestServer, account: &Account) -> Project {
     let response = test.post(&account.owner, PROJECTS, &request).await;
     assert_eq!(response.status, StatusCode::OK, "{response:?}");
     response.json()
+}
+
+pub async fn read_workspace(
+    test: &TestServer,
+    account: &Account,
+) -> Workspace {
+    let response = test.get(&account.owner, "/workspaces").await;
+    assert_eq!(response.status, StatusCode::OK, "{response:?}");
+    let workspaces: Vec<Workspace> = response.json();
+    workspaces
+        .into_iter()
+        .find(|workspace| workspace.id == account.workspace_id)
+        .expect("the account's workspace is listed")
 }
 
 pub fn one_agent_task(

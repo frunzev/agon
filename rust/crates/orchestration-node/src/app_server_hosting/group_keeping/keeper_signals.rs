@@ -40,11 +40,10 @@ pub(super) fn is_refusal(problem: &NodeError) -> bool {
 }
 
 pub(super) fn is_silence(problem: &NodeError) -> bool {
-    match problem {
-        NodeError::ServerUnreachable(_) => true,
-        NodeError::ServerRejected { status, .. } => {
-            *status == StatusCode::MISDIRECTED_REQUEST.as_u16()
-        }
-        _ => false,
-    }
+    let misdirected = StatusCode::MISDIRECTED_REQUEST.as_u16();
+    let is_misdirected = matches!(
+        problem,
+        NodeError::ServerRejected { status, .. } if *status == misdirected
+    );
+    is_misdirected || matches!(problem, NodeError::ServerUnreachable(_))
 }

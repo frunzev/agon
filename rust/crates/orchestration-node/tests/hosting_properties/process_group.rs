@@ -1,6 +1,5 @@
 use std::time::Duration;
 
-use serde_json::json;
 use tempfile::TempDir;
 
 use crate::hosting_properties::backup_group::{
@@ -12,13 +11,12 @@ use crate::hosting_properties::hosting_desk::{
 };
 use crate::hosting_properties::logged_host::LoggedHost;
 use crate::support::hosting_steps::{
-    HOSTED_WORKSPACE_NAME, HOSTING_DEVICE_NAME, HostingDevice, pick_free_port,
+    HostingDevice, build_hosted_account_command, pick_free_port,
 };
 use crate::support::test_device::describe;
 use crate::support::waiting::wait_for;
 
 pub const LOG_LIMIT: Duration = Duration::from_secs(60);
-const HOSTING_ROLE: &str = "client";
 
 #[derive(Debug)]
 pub struct ProcessBackup {
@@ -86,12 +84,7 @@ pub fn host_in_a_process() -> Result<ProcessHosting, String> {
     let port = pick_free_port()?;
     let configuration = hosting_configuration(data_directory.path(), port);
     let mut host = LoggedHost::start(&configuration)?;
-    host.run(&json!({
-        "command": "create_hosted_account",
-        "workspace_name": HOSTED_WORKSPACE_NAME,
-        "device_name": HOSTING_DEVICE_NAME,
-        "role": HOSTING_ROLE,
-    }))?;
+    host.run(&build_hosted_account_command())?;
     Ok(ProcessHosting {
         host,
         port,

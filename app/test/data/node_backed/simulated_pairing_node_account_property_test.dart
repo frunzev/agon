@@ -1,18 +1,16 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
+import '../fakes/support/pairing_inputs.dart';
 import 'support/pairing_repository_harness.dart';
 import 'support/simulated_pairing_node.dart';
 
 const String _typePrefix = 'test_simulated_pairing_node';
-const String _nameCharacters = 'abcdefghijklmnopqrstuvwxyz0123456789-';
-const int _largestNameLength = 20;
 const int _largestWaitingPolls = 3;
 const String _joinedWorkspaceName = 'home';
 const Map<DeviceRole, String> _roleWireNames = <DeviceRole, String>{
@@ -24,15 +22,6 @@ const List<String> _serverAddresses = <String>[
   'https://relay.example.com',
   'http://127.0.0.1:7070',
 ];
-
-String _randomName(Random random) {
-  final int length = 1 + random.nextInt(_largestNameLength);
-  final StringBuffer name = StringBuffer();
-  for (int i = 0; i < length; i += 1) {
-    name.write(pickOne(random, _nameCharacters.split('')));
-  }
-  return name.toString();
-}
 
 NodeBackedPairingRepository _repositoryFor(SimulatedPairingNode simulated) {
   return buildPairingRepository(simulated, MovableClock(pairingStart));
@@ -64,7 +53,7 @@ void main() {
       await _join(
         repository,
         serverAddress: serverAddress,
-        deviceName: _randomName(random),
+        deviceName: randomDeviceName(random),
         role: pickOne(random, DeviceRole.values),
       );
 
@@ -79,7 +68,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final SimulatedPairingNode simulated = buildPairingNode();
       final NodeBackedPairingRepository repository = _repositoryFor(simulated);
-      final String deviceName = _randomName(random);
+      final String deviceName = randomDeviceName(random);
       final DeviceRole role = pickOne(random, DeviceRole.values);
 
       await _join(
@@ -104,7 +93,7 @@ void main() {
         joinPollsBeforeAnswer: waitingPolls,
       );
       final NodeBackedPairingRepository repository = _repositoryFor(simulated);
-      final String deviceName = _randomName(random);
+      final String deviceName = randomDeviceName(random);
 
       final PairingOutcome outcome = await _join(
         repository,
@@ -136,7 +125,7 @@ void main() {
           _join(
             repository,
             serverAddress: null,
-            deviceName: _randomName(random),
+            deviceName: randomDeviceName(random),
             role: pickOne(random, DeviceRole.values),
           ),
           throwsA(anything),
@@ -157,15 +146,15 @@ void main() {
       final DeviceRole role = pickOne(random, DeviceRole.values);
 
       await repository.createHostedAccount(
-        workspaceName: _randomName(random),
-        deviceName: _randomName(random),
+        workspaceName: randomDeviceName(random),
+        deviceName: randomDeviceName(random),
         role: role,
       );
 
       await expectLater(
         repository.createHostedAccount(
-          workspaceName: _randomName(random),
-          deviceName: _randomName(random),
+          workspaceName: randomDeviceName(random),
+          deviceName: randomDeviceName(random),
           role: role,
         ),
         throwsA(anything),
@@ -184,11 +173,11 @@ void main() {
         final NodeBackedPairingRepository repository = _repositoryFor(
           simulated,
         );
-        final String workspaceName = _randomName(random);
+        final String workspaceName = randomDeviceName(random);
 
         final PairingOutcome outcome = await repository.createHostedAccount(
           workspaceName: workspaceName,
-          deviceName: _randomName(random),
+          deviceName: randomDeviceName(random),
           role: pickOne(random, DeviceRole.values),
         );
 
@@ -208,7 +197,7 @@ void main() {
       final PairingOutcome outcome = await _join(
         repository,
         serverAddress: null,
-        deviceName: _randomName(random),
+        deviceName: randomDeviceName(random),
         role: pickOne(random, DeviceRole.values),
       );
 
@@ -231,7 +220,7 @@ void main() {
         final PairingOutcome outcome = await _join(
           repository,
           serverAddress: null,
-          deviceName: _randomName(random),
+          deviceName: randomDeviceName(random),
           role: role,
         );
 
@@ -260,13 +249,13 @@ void main() {
         final PairingOutcome joined = await _join(
           joiningRepository,
           serverAddress: null,
-          deviceName: _randomName(random),
+          deviceName: randomDeviceName(random),
           role: role,
         );
         final PairingOutcome hosted = await hostingRepository
             .createHostedAccount(
-              workspaceName: _randomName(random),
-              deviceName: _randomName(random),
+              workspaceName: randomDeviceName(random),
+              deviceName: randomDeviceName(random),
               role: role,
             );
 

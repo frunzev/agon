@@ -1,14 +1,16 @@
 use std::fmt::Write;
 
 use axum::http::{Method, StatusCode};
-use chrono::TimeDelta;
+use chrono::{DateTime, TimeDelta, Utc};
 use orchestration_api::accounts::{RevokeDeviceRequest, revocation_statement};
 use orchestration_core::device::DeviceRole;
 use orchestration_security::request_signing::REQUEST_TIMESTAMP_WINDOW;
 use proptest::prelude::*;
 
-use crate::fixtures::{create_account, identity_from_seed, pair_device};
-use crate::test_client::{TestServer, block_on, sign_headers};
+use crate::fixtures::{
+    Account, create_account, identity_from_seed, pair_device,
+};
+use crate::test_client::{TestResponse, TestServer, block_on, sign_headers};
 
 const PROTECTED_ROUTES: [(&str, &str); 19] = [
     ("GET", "/accounts"),
@@ -45,6 +47,18 @@ fn protected_route() -> impl Strategy<Value = (Method, String)> {
 
 fn is_rejected_as_unauthenticated(status: StatusCode) -> bool {
     status == StatusCode::UNAUTHORIZED
+}
+
+async fn list_projects_signed_at(
+    test: &TestServer,
+    account: &Account,
+    timestamp: DateTime<Utc>,
+) -> TestResponse {
+    let path = "/projects";
+    let header_values =
+        sign_headers(&account.owner, &Method::GET, path, &[], timestamp);
+    test.send_with_headers(Method::GET, path, Vec::new(), &header_values)
+        .await
 }
 
 proptest! {
@@ -124,20 +138,7 @@ proptest! {
             } else {
                 test.now() - distance
             };
-            let header_values = sign_headers(
-                &account.owner,
-                &Method::GET,
-                "/projects",
-                &[],
-                timestamp,
-            );
-            test.send_with_headers(
-                Method::GET,
-                "/projects",
-                Vec::new(),
-                &header_values,
-            )
-            .await
+            list_projects_signed_at(&test, &account, timestamp).await
         });
 
         prop_assert!(is_rejected_as_unauthenticated(response.status));
@@ -151,20 +152,7 @@ proptest! {
         let response = block_on(async {
             let account = create_account(&test).await;
             let timestamp = test.now() + TimeDelta::seconds(offset_seconds);
-            let header_values = sign_headers(
-                &account.owner,
-                &Method::GET,
-                "/projects",
-                &[],
-                timestamp,
-            );
-            test.send_with_headers(
-                Method::GET,
-                "/projects",
-                Vec::new(),
-                &header_values,
-            )
-            .await
+            list_projects_signed_at(&test, &account, timestamp).await
         });
 
         prop_assert_eq!(response.status, StatusCode::OK);

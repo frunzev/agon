@@ -1,12 +1,13 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
+
+const int _markerWidth = 2;
 
 const List<String> _sampleLines = <String>[
   'name: release',
@@ -30,7 +31,7 @@ String _rebuild(List<CodeBlockLine> lines, LineChange skipped) {
   final StringBuffer buffer = StringBuffer();
   for (final CodeBlockLine line in lines) {
     if (line.change != skipped) {
-      buffer.writeln(line.text.substring(diffMarkerWidth));
+      buffer.writeln(line.text.substring(_markerWidth));
     }
   }
   return buffer.toString();
@@ -72,28 +73,6 @@ void main() {
 
       expect(diffDocumentLines(before, after), isA<List<CodeBlockLine>>());
     }
-  });
-
-  test('diff document lines pins the gallery train-ranker change', () {
-    final List<CodeBlockLine> lines = diffDocumentLines(
-      trainRankerSignedDocument,
-      trainRankerChangedDocument,
-    );
-
-    expect(
-      <String>[for (final CodeBlockLine line in lines) line.text],
-      <String>[
-        '  name: train-ranker',
-        '  steps:',
-        '    - name: prepare',
-        '      runs_on: office-server',
-        '    - name: train',
-        '      requires: [gpu]',
-        '-     timeout: 2h',
-        '+     timeout: 6h',
-        '+     egress: [huggingface.co]',
-      ],
-    );
   });
 
   test('test_split_document_lines_property_one_line_per_text_line', () {

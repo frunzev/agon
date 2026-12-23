@@ -1,10 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/rules/local_folder_address.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/sample_folder_paths.dart';
@@ -52,14 +50,6 @@ String _randomFolderPath(Random random) {
   return buildWindowsFolderPath(
     driveLetter: _systemDriveLetter,
     folderNames: parts,
-  );
-}
-
-Repository _repositoryAt(String address) {
-  return Repository(
-    address: address,
-    defaultBranch: 'main',
-    agentAccess: AgentAccess.pushAfterApproval,
   );
 }
 
@@ -129,47 +119,6 @@ void main() {
 
       expect(describeFolderName(unixPath), parts.last);
       expect(describeFolderName(windowsPath), parts.last);
-    }
-  });
-
-  test('test_looks_like_folder_path_property_paths_are_not_addresses', () {
-    final Random random = seededRandom(9104);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final String path = _randomFolderPath(random);
-
-      expect(looksLikeFolderPath('  $path '), isTrue, reason: path);
-    }
-    for (final String address in _githubForms) {
-      expect(looksLikeFolderPath(address), isFalse, reason: address);
-    }
-    expect(looksLikeFolderPath('~/code/app'), isTrue);
-  });
-
-  test('test_find_local_folder_property_finds_the_first_folder', () {
-    final Random random = seededRandom(9105);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final DeviceId deviceId = DeviceId(_randomDeviceId(random));
-      final String path = _randomFolderPath(random);
-      final String folderAddress = renderLocalFolderAddress(
-        deviceId: deviceId,
-        path: path,
-      );
-      final List<Repository> remote = <Repository>[
-        for (final String address in _githubForms.take(random.nextInt(3)))
-          _repositoryAt(address),
-      ];
-      final bool hasFolder = random.nextBool();
-      final List<Repository> repositories = <Repository>[
-        ...remote,
-        if (hasFolder) _repositoryAt(folderAddress),
-      ];
-
-      final LocalFolderAddress? found = findLocalFolder(repositories);
-
-      expect(found?.deviceId, hasFolder ? deviceId : null);
-      expect(found?.path, hasFolder ? path : null);
     }
   });
 }

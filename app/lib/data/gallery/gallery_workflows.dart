@@ -41,6 +41,8 @@ final OnlyWorkspaces _inAcme = OnlyWorkspaces(const <WorkspaceId>[
   GalleryWorkspaceIds.acme,
 ]);
 
+typedef _StackedStep = ({String name, AgentKind kind, RunnerTarget runsOn});
+
 WorkflowSignature _signedOnAirLaptop(String document, int daysAgo) {
   return WorkflowSignature(
     signedBy: GalleryDeviceIds.airLaptop,
@@ -53,19 +55,19 @@ WorkflowSignature _signedOnAirLaptop(String document, int daysAgo) {
 Workflow _buildStackedWorkflow({
   required WorkflowId id,
   required String name,
-  required List<(String, AgentKind, RunnerTarget)> steps,
+  required List<_StackedStep> steps,
   required WorkflowSignature? signature,
 }) {
   final List<WorkflowAgent> agents = <WorkflowAgent>[];
 
   for (int row = 0; row < steps.length; row += 1) {
-    final (String stepName, AgentKind kind, RunnerTarget runsOn) = steps[row];
+    final _StackedStep step = steps[row];
     agents.add(
       buildGalleryAgent(
         workflowName: name,
-        name: stepName,
-        kind: kind,
-        runsOn: runsOn,
+        name: step.name,
+        kind: step.kind,
+        runsOn: step.runsOn,
         position: stackedPosition(row),
       ),
     );
@@ -120,9 +122,9 @@ final List<Workflow> galleryWorkflows = List<Workflow>.unmodifiable(<Workflow>[
   _buildStackedWorkflow(
     id: GalleryWorkflowIds.nightlyTests,
     name: 'nightly-tests',
-    steps: <(String, AgentKind, RunnerTarget)>[
-      ('test', AgentKind.claudeCode, onOfficeServer),
-      ('report', AgentKind.geminiCli, onOfficeServer),
+    steps: <_StackedStep>[
+      (name: 'test', kind: AgentKind.claudeCode, runsOn: onOfficeServer),
+      (name: 'report', kind: AgentKind.geminiCli, runsOn: onOfficeServer),
     ],
     signature: _signedOnAirLaptop('name: nightly-tests\n', 10),
   ),
@@ -137,17 +139,17 @@ final List<Workflow> galleryWorkflows = List<Workflow>.unmodifiable(<Workflow>[
   _buildStackedWorkflow(
     id: GalleryWorkflowIds.trainRanker,
     name: 'train-ranker',
-    steps: <(String, AgentKind, RunnerTarget)>[
-      ('prepare', AgentKind.codex, onOfficeServer),
-      ('train', AgentKind.codex, onGpuRunner),
+    steps: <_StackedStep>[
+      (name: 'prepare', kind: AgentKind.codex, runsOn: onOfficeServer),
+      (name: 'train', kind: AgentKind.codex, runsOn: onGpuRunner),
     ],
     signature: _signedOnAirLaptop(trainRankerSignedDocument, 2),
   ),
   _buildStackedWorkflow(
     id: GalleryWorkflowIds.docsSync,
     name: 'docs-sync',
-    steps: <(String, AgentKind, RunnerTarget)>[
-      ('publish', AgentKind.claudeCode, onOfficeServer),
+    steps: <_StackedStep>[
+      (name: 'publish', kind: AgentKind.claudeCode, runsOn: onOfficeServer),
     ],
     signature: _signedOnAirLaptop('name: docs-sync\n', 20),
   ),

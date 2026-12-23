@@ -103,6 +103,18 @@ Future<WorkspaceRepositoryRig> openLoadedWorkspaceRig(Random random) async {
   return rig;
 }
 
+Future<WorkspaceRepositoryRig> openRigWithRandomReachability(
+  Random random,
+) async {
+  final WorkspaceRepositoryRig rig = WorkspaceRepositoryRig.open(
+    random,
+    hasAccount: true,
+  );
+  rig.node.isServerReachable = random.nextBool();
+  await rig.repository.load();
+  return rig;
+}
+
 Future<Object?> readRepositoryProblem(
   Future<Object?> Function() attempt,
 ) async {

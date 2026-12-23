@@ -10,7 +10,8 @@ use proptest::prelude::*;
 use crate::fixtures::{create_account, identity_from_seed, registration_for};
 use crate::pairing_fixtures::{
     APPROVER_NONCE, JOINER_NONCE, approval_for, approve_path, approve_session,
-    commitment_for, join_session, read_join_status, send_join, start_pairing,
+    commitment_for, join_session, read_join_status, send_approval, send_join,
+    start_pairing,
 };
 use crate::started_pairing::{
     JOINING_NAME, StartedPairing, join_and_reveal, joining_registration,
@@ -73,10 +74,9 @@ proptest! {
             test.clock.advance(
                 PAIRING_SESSION_LIFETIME + TimeDelta::seconds(extra_seconds),
             );
-            let approval =
-                approval_for(&account, &session.code, &registration);
-            let path = approve_path(&session.code);
-            let response = test.post(&account.owner, &path, &approval).await;
+            let response =
+                send_approval(&test, &account, &session.code, &registration)
+                    .await;
             let join_status =
                 read_join_status(&test, accepted.join_id).await;
             (response.status, join_status)

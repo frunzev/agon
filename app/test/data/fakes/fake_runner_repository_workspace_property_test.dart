@@ -1,13 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/runner_memberships.dart';
@@ -30,21 +29,6 @@ typedef _RunnerWorld = ({
   List<Device> memberDevices,
 });
 
-Runner _runnerOn(Random random, DeviceId deviceId) {
-  final Runner shape = randomRunner(random);
-  return Runner(
-    deviceId: deviceId,
-    labels: shape.labels,
-    slotsTotal: shape.slotsTotal,
-    slotsBusy: shape.slotsBusy,
-    link: shape.link,
-    online: shape.online,
-    acceptingNewRuns: shape.acceptingNewRuns,
-    offers: shape.offers,
-    allowedHosts: shape.allowedHosts,
-  );
-}
-
 List<WorkspaceId> _randomMemberships(Random random) {
   return <WorkspaceId>[
     for (final WorkspaceId workspaceId in _workspaceIds)
@@ -62,8 +46,9 @@ _RunnerWorld _buildWorld(Random random) {
       ),
   ];
   final List<Runner> allRunners = <Runner>[
-    for (final Device device in memberDevices) _runnerOn(random, device.id),
-    _runnerOn(random, DeviceId('unknown-${random.nextInt(99)}')),
+    for (final Device device in memberDevices)
+      randomRunnerForDevice(random, device.id),
+    randomRunnerForDevice(random, DeviceId('unknown-${random.nextInt(99)}')),
   ];
   allRunners.shuffle(random);
   final FakeDeviceRepository devices = buildMembershipDevices(memberDevices);

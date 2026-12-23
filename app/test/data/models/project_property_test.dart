@@ -1,11 +1,10 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../bridge/support/list_copy_properties.dart';
@@ -13,23 +12,7 @@ import '../../bridge/support/random_typed_values.dart';
 import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
 import 'support/domain_model_properties.dart';
-
-Repository _randomRepository(Random random) {
-  return Repository(
-    address: randomHostileText(random),
-    defaultBranch: randomHostileText(random),
-    agentAccess: pickOne(random, AgentAccess.values),
-  );
-}
-
-List<Repository> _randomRepositories(Random random) {
-  final List<Repository> repositories = <Repository>[];
-  final int count = random.nextInt(5);
-  for (int i = 0; i < count; i += 1) {
-    repositories.add(_randomRepository(random));
-  }
-  return repositories;
-}
+import 'support/random_repositories.dart';
 
 RepositoryDraft _randomRepositoryDraft(Random random) {
   return RepositoryDraft(
@@ -69,7 +52,7 @@ void main() {
     final Random random = seededRandom(691311);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Repository repository = _randomRepository(random);
+      final Repository repository = randomRepository(random);
 
       final Repository roundTripped = mapRepositoryFromNode(
         mapRepositoryToNode(repository),
@@ -127,7 +110,7 @@ void main() {
       randomFieldValues: (Random random) => <Object?>[
         randomWorkspaceId(random),
         randomHostileText(random),
-        _randomRepositories(random),
+        randomRepositories(random),
         randomInheritableApprovalPolicy(random),
       ],
       construct: (ModelFieldValues fieldValues) => ProjectDraft(
@@ -149,7 +132,7 @@ void main() {
     ListCopy<ProjectDraft, Repository>(
       testNamePrefix: 'test_project_draft_constructor_property_repositories',
       seed: 691351,
-      buildElement: _randomRepository,
+      buildElement: randomRepository,
       construct: (Random random, List<Repository> repositories) =>
           ProjectDraft(
             workspaceId: randomWorkspaceId(random),

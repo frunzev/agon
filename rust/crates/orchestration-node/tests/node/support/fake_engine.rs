@@ -3,11 +3,13 @@ use std::fs;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
+use super::build_box::{
+    BuildBox, build_search_path_from, configure_build_box, start_build_box,
+};
 use super::node_process::{EnvironmentVariable, NodeProcess, ProcessSetup};
 use super::test_device::describe;
 use super::test_server::TestServer;
 
-const SEARCH_PATH_VARIABLE: &str = "PATH";
 const ENGINE_FILE_NAME: &str = "docker";
 const EXECUTABLE_MODE: u32 = 0o755;
 const HEARTBEAT_PATH: &str = "/runners/heartbeat";
@@ -20,6 +22,19 @@ pub struct EngineAnswers {
     pub info_exit_code: u8,
     pub image_exit_code: u8,
 }
+
+pub const MISSING_IMAGE: EngineAnswers = EngineAnswers {
+    info_exit_code: 0,
+    image_exit_code: 1,
+};
+pub const STOPPED_ENGINE: EngineAnswers = EngineAnswers {
+    info_exit_code: 1,
+    image_exit_code: 1,
+};
+pub const READY_ENGINE: EngineAnswers = EngineAnswers {
+    info_exit_code: 0,
+    image_exit_code: 0,
+};
 
 #[derive(Debug)]
 pub struct EngineRunner {
@@ -70,37 +85,21 @@ impl EngineRunner {
         sandbox: &Value,
         answers: EngineAnswers,
     ) -> Result<Self, String> {
-        let server = TestServer::start()?;
         let engine_folder = TempDir::new().map_err(describe)?;
         write_fake_engine(&engine_folder, answers)?;
         let data = TempDir::new().map_err(describe)?;
-        let inherited_path =
-            std::env::var(SEARCH_PATH_VARIABLE).map_err(describe)?;
-        let search_path =
-            format!("{}:{inherited_path}", engine_folder.path().display());
-        let configuration = json!({
-            "data_directory": data.path(),
-            "identity_store": "file",
-            "peer_relay": "disabled",
-            "runner": {
-                "labels": ["linux"],
-                "slot_capacity": 1,
-                "sandbox": sandbox,
-            },
+        let mut configuration = configure_build_box(data.path());
+        configuration["runner"] = json!({
+            "labels": ["linux"],
+            "slot_capacity": 1,
+            "sandbox": sandbox,
         });
-        let environment = vec![(SEARCH_PATH_VARIABLE, search_path)];
-        let runner = NodeProcess::start(&ProcessSetup {
-            configuration: &configuration,
-            environment: &environment,
-        })?;
-        runner.run(&json!({
-            "command": "create_account",
-            "server_address": server.address,
-            "setup_code": server.read_setup_code()?,
-            "device_name": "build-box",
-            "role": "client_and_runner",
-            "workspace_name": "acme",
-        }))?;
+        let search_path = build_search_path_from(engine_folder.path())?;
+        let BuildBox {
+            server,
+            runner,
+            environment,
+        } = start_build_box(&configuration, search_path)?;
         Ok(Self {
             server,
             runner,

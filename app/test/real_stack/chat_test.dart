@@ -1,15 +1,13 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/run_chat_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
-import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
-    as node;
 import 'package:agent_orchestration/screens/chat/chat_composer.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'support/real_stack.dart';
 import 'support/runner_device.dart';
+import 'support/runner_stacks.dart';
 import 'support/stack_navigation.dart';
 import 'support/stack_waiting.dart';
 import 'support/task_steps.dart';
@@ -71,14 +69,11 @@ void main() {
   testWidgets(
     'test_chat_property_sent_message_reaches_the_agent_and_it_replies',
     (WidgetTester tester) async {
-      final RealStack stack = await RealStack.openWithAccount(tester);
-      final RunnerDevice runner = await pairRunnerWithProject(
-        tester,
-        stack: stack,
-        agentAccess: node.AgentAccess.readOnly,
-      );
+      final (:RealStack stack, :RunnerDevice runner) =
+          await openStackWithReadOnlyRunner(tester);
       await startNewTaskNow(
         tester,
+        stack: stack,
         title: _chattingTitle,
         details: 'Answer questions after the release.',
       );
@@ -116,14 +111,11 @@ void main() {
   testWidgets(
     'test_chat_property_message_to_a_finished_run_wakes_the_agent',
     (WidgetTester tester) async {
-      final RealStack stack = await RealStack.openWithAccount(tester);
-      final RunnerDevice runner = await pairRunnerWithProject(
-        tester,
-        stack: stack,
-        agentAccess: node.AgentAccess.readOnly,
-      );
+      final (:RealStack stack, :RunnerDevice runner) =
+          await openStackWithReadOnlyRunner(tester);
       await startNewTaskNow(
         tester,
+        stack: stack,
         title: _finishedTitle,
         details: 'Answer a question after the work.',
       );

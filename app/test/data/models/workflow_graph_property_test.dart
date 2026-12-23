@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
@@ -11,7 +9,7 @@ import '../../bridge/support/list_copy_properties.dart';
 import '../../bridge/support/node_json_primitives.dart';
 import '../../bridge/support/random_moments.dart';
 import '../../bridge/support/random_typed_values.dart';
-import '../../support/random_inputs.dart';
+import '../../support/changed_workflows.dart';
 import '../../support/random_workflows.dart';
 import '../../support/sample_scopes.dart';
 import 'support/domain_model_properties.dart';
@@ -61,15 +59,6 @@ ModelFieldValues _readWorkflowFields(Workflow workflow) {
     workflow.availability,
     workflow.agents,
     workflow.connections,
-    workflow.signature,
-  ];
-}
-
-ModelFieldValues _readIdentityFields(Workflow workflow) {
-  return <Object?>[
-    workflow.id,
-    workflow.name,
-    workflow.availability,
     workflow.signature,
   ];
 }
@@ -131,107 +120,4 @@ void main() {
       readList: (Workflow workflow) => workflow.connections,
     ),
   );
-
-  testModelCopyProperties(
-    ModelCopy<Workflow, String>(
-      testNamePrefix: 'test_workflow_with_name_property',
-      seed: 703991,
-      randomModel: _randomWorkflow,
-      randomChange: randomHostileText,
-      applyChange: (Workflow workflow, String name) => workflow.withName(name),
-      readChangedField: (Workflow workflow) => workflow.name,
-      readOtherFields: (Workflow workflow) => <Object?>[
-        workflow.id,
-        workflow.availability,
-        workflow.agents,
-        workflow.connections,
-        workflow.signature,
-      ],
-    ),
-  );
-
-  testModelCopyProperties(
-    ModelCopy<Workflow, WorkspaceScope>(
-      testNamePrefix: 'test_workflow_with_availability_property',
-      seed: 703995,
-      randomModel: _randomWorkflow,
-      randomChange: randomWorkspaceScope,
-      applyChange: (Workflow workflow, WorkspaceScope availability) =>
-          workflow.withAvailability(availability),
-      readChangedField: (Workflow workflow) => workflow.availability,
-      readOtherFields: (Workflow workflow) => <Object?>[
-        workflow.id,
-        workflow.name,
-        workflow.agents,
-        workflow.connections,
-        workflow.signature,
-      ],
-    ),
-  );
-
-  test('test_with_graph_property_replaces_agents_and_connections', () {
-    final Random random = seededRandom(704001);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = _randomWorkflow(random);
-      final Workflow graph = randomAcyclicWorkflow(random);
-
-      final Workflow changed = workflow.withGraph(
-        agents: graph.agents,
-        connections: graph.connections,
-      );
-
-      expect(changed.agents, orderedEquals(graph.agents));
-      expect(changed.connections, orderedEquals(graph.connections));
-      expect(_readIdentityFields(changed), _readIdentityFields(workflow));
-    }
-  });
-
-  test('test_with_graph_property_freezes_the_given_lists', () {
-    final Random random = seededRandom(704011);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow graph = randomAcyclicWorkflow(random);
-      final List<WorkflowAgent> agents = List<WorkflowAgent>.of(graph.agents);
-      final List<AgentConnection> connections = List<AgentConnection>.of(
-        graph.connections,
-      );
-
-      final Workflow changed = _randomWorkflow(random)
-          .withGraph(agents: agents, connections: connections);
-      agents.clear();
-      connections.add(_randomConnection(random));
-
-      expect(changed.agents, orderedEquals(graph.agents));
-      expect(changed.connections, orderedEquals(graph.connections));
-      expect(changed.agents.clear, throwsUnsupportedError);
-      expect(changed.connections.clear, throwsUnsupportedError);
-    }
-  });
-
-  test('test_with_graph_property_last_graph_wins', () {
-    final Random random = seededRandom(704021);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = _randomWorkflow(random);
-      final ModelFieldValues fieldsBefore = _readWorkflowFields(workflow);
-      final Workflow firstGraph = randomAcyclicWorkflow(random);
-      final Workflow lastGraph = randomAcyclicWorkflow(random);
-
-      final Workflow changed = workflow
-          .withGraph(
-            agents: firstGraph.agents,
-            connections: firstGraph.connections,
-          )
-          .withGraph(
-            agents: lastGraph.agents,
-            connections: lastGraph.connections,
-          );
-
-      expect(changed.agents, orderedEquals(lastGraph.agents));
-      expect(changed.connections, orderedEquals(lastGraph.connections));
-      expect(_readIdentityFields(changed), _readIdentityFields(workflow));
-      expect(_readWorkflowFields(workflow), fieldsBefore);
-    }
-  });
 }

@@ -8,6 +8,7 @@ import '../../../support/random_inputs.dart';
 import '../../support/simple_command_properties.dart';
 import 'command_member_row.dart';
 import 'modelled_command_properties.dart';
+import 'single_field_commands.dart';
 
 const List<CommandMemberRow> pairingFieldlessCommandRows = <CommandMemberRow>[
   CommandMemberRow(
@@ -74,12 +75,12 @@ List<WorkspaceId> randomHostileWorkspaceIds(Random random) {
 
 ModelledCommand _buildPairingRequest(Random random) {
   final String code = randomArgumentText(random);
-  final PairingRequestCommand command = PairingRequestCommand(code: code);
-  return (
-    command: command,
-    givenFields: <Object?>[code],
-    keptFields: <Object?>[command.code],
-    expectedArguments: <String, Object?>{'code': code},
+  return modelSingleFieldCommand<PairingRequestCommand, String>(
+    wireField: 'code',
+    wireText: code,
+    givenField: code,
+    construct: (String code) => PairingRequestCommand(code: code),
+    readField: (PairingRequestCommand command) => command.code,
   );
 }
 
@@ -107,23 +108,23 @@ ModelledCommand buildApprovePairingCommand(Random random) {
 
 ModelledCommand _buildRejectPairing(Random random) {
   final String code = randomArgumentText(random);
-  final RejectPairingCommand command = RejectPairingCommand(code: code);
-  return (
-    command: command,
-    givenFields: <Object?>[code],
-    keptFields: <Object?>[command.code],
-    expectedArguments: <String, Object?>{'code': code},
+  return modelSingleFieldCommand<RejectPairingCommand, String>(
+    wireField: 'code',
+    wireText: code,
+    givenField: code,
+    construct: (String code) => RejectPairingCommand(code: code),
+    readField: (RejectPairingCommand command) => command.code,
   );
 }
 
 ModelledCommand _buildCancelPairing(Random random) {
   final String code = randomArgumentText(random);
-  final CancelPairingCommand command = CancelPairingCommand(code: code);
-  return (
-    command: command,
-    givenFields: <Object?>[code],
-    keptFields: <Object?>[command.code],
-    expectedArguments: <String, Object?>{'code': code},
+  return modelSingleFieldCommand<CancelPairingCommand, String>(
+    wireField: 'code',
+    wireText: code,
+    givenField: code,
+    construct: (String code) => CancelPairingCommand(code: code),
+    readField: (CancelPairingCommand command) => command.code,
   );
 }
 

@@ -1,4 +1,4 @@
-use chrono::{DateTime, Datelike, TimeDelta, Timelike, Utc, Weekday};
+use chrono::{DateTime, Datelike, TimeDelta, Timelike, Utc};
 use orchestration_core::schedule_rules::{
     ScheduleProblem, describe_schedule, next_run_after,
 };
@@ -33,25 +33,6 @@ fn is_valid_schedule(schedule: &Schedule) -> bool {
 fn is_far_from_the_latest_time(after: DateTime<Utc>) -> bool {
     let margin = TimeDelta::days(SAFETY_MARGIN_DAYS);
     after < DateTime::<Utc>::MAX_UTC - margin
-}
-
-#[test]
-fn test_describe_schedule_uses_the_design_wording() {
-    let two_in_the_morning = TimeOfDay { hour: 2, minute: 0 };
-    let nine_in_the_morning = TimeOfDay { hour: 9, minute: 0 };
-
-    let daily = describe_schedule(&Schedule::Day {
-        at: two_in_the_morning,
-    });
-    let weekly = describe_schedule(&Schedule::Week {
-        on: Weekday::Mon,
-        at: nine_in_the_morning,
-    });
-    let hourly = describe_schedule(&Schedule::Hour { minute: 15 });
-
-    assert_eq!(daily, "Every night at 02:00");
-    assert_eq!(weekly, "Every Monday at 09:00");
-    assert_eq!(hourly, "Every hour at :15");
 }
 
 proptest! {

@@ -2,10 +2,11 @@ use orchestration_core::task::TaskStatus;
 use proptest::prelude::*;
 
 use crate::single_active_run_properties::active_run_desk::{
-    ObservedAction, RunAction, count_active_runs, is_accepted,
+    ObservedAction, RunAction, WorkKind, count_active_runs, is_accepted,
     is_refused_as_running, open_desk, run_actions_strategy,
     work_kind_strategy,
 };
+use crate::test_client::TestResponse;
 
 const START_CASES: u32 = 16;
 
@@ -21,6 +22,27 @@ fn highest_run_number(observed: &ObservedAction) -> u32 {
     highest_number
 }
 
+fn observe_actions(
+    kind: WorkKind,
+    actions: &[RunAction],
+) -> Vec<ObservedAction> {
+    let desk = open_desk(kind.schedule());
+    desk.perform_all(actions)
+}
+
+fn find_answered_starts(
+    observed: &[ObservedAction],
+) -> Result<Vec<(&ObservedAction, &TestResponse)>, TestCaseError> {
+    let mut answered_starts = Vec::new();
+    for step in observed.iter().filter(|step| is_start(step.action)) {
+        let Some(response) = &step.response else {
+            return Err(TestCaseError::fail("a start always answers"));
+        };
+        answered_starts.push((step, response));
+    }
+    Ok(answered_starts)
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(START_CASES))]
 
@@ -29,9 +51,7 @@ proptest! {
         actions in run_actions_strategy(),
         kind in work_kind_strategy(),
     ) {
-        let desk = open_desk(kind.schedule());
-
-        let observed = desk.perform_all(&actions);
+        let observed = observe_actions(kind, &actions);
 
         for step in &observed {
             prop_assert!(
@@ -47,14 +67,9 @@ proptest! {
         actions in run_actions_strategy(),
         kind in work_kind_strategy(),
     ) {
-        let desk = open_desk(kind.schedule());
+        let observed = observe_actions(kind, &actions);
 
-        let observed = desk.perform_all(&actions);
-
-        for step in observed.iter().filter(|step| is_start(step.action)) {
-            let Some(response) = &step.response else {
-                return Err(TestCaseError::fail("a start always answers"));
-            };
+        for (step, response) in find_answered_starts(&observed)? {
             let was_idle = count_active_runs(&step.runs_before) == 0;
             prop_assert_eq!(is_accepted(response), was_idle, "{:?}", step);
             if was_idle {
@@ -76,14 +91,9 @@ proptest! {
         actions in run_actions_strategy(),
         kind in work_kind_strategy(),
     ) {
-        let desk = open_desk(kind.schedule());
+        let observed = observe_actions(kind, &actions);
 
-        let observed = desk.perform_all(&actions);
-
-        for step in observed.iter().filter(|step| is_start(step.action)) {
-            let Some(response) = &step.response else {
-                return Err(TestCaseError::fail("a start always answers"));
-            };
+        for (step, response) in find_answered_starts(&observed)? {
             if is_accepted(response) {
                 continue;
             }

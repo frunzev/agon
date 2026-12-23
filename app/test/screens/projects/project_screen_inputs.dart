@@ -1,24 +1,20 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/device.dart';
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
-import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/rules/local_folder_address.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/list_harness.dart';
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
-import '../support/forwarding_project_repository.dart';
 import 'project_repositories_editor_inputs.dart';
 
 const int _largestRepositoryCount = 7;
@@ -93,20 +89,4 @@ Future<ShownProjectPage> pumpRandomProjectPage(
     dependencies: dependencies,
     project: galleryProject.withRepositories(repositories),
   );
-}
-
-final class RefusingRepositoryChanges extends ForwardingProjectRepository {
-  RefusingRepositoryChanges({required super.stored, required this.message});
-
-  final String message;
-
-  @override
-  Future<Project> addRepository(ProjectId projectId, Repository repository) {
-    return Future<Project>.error(PeopleFacingRefusal(message));
-  }
-
-  @override
-  Future<Project> removeRepository(ProjectId projectId, String address) {
-    return Future<Project>.error(PeopleFacingRefusal(message));
-  }
 }

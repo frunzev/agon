@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/approval_inputs.dart';
@@ -17,6 +16,12 @@ const List<RunId> _runPool = <RunId>[
   RunId('rün-ü'),
 ];
 const int _largestApprovalCount = 8;
+
+typedef _RunForgetting = ({
+  List<ApprovalRequest> seeded,
+  FakeApprovalRepository repository,
+  Set<RunId> removedRunIds,
+});
 
 ApprovalRequest _approvalForRun(Random random, int index) {
   final ApprovalRequest base = randomApprovalWithId(random, 'approval-$index');
@@ -45,6 +50,15 @@ Set<RunId> _randomRunIds(Random random) {
   };
 }
 
+_RunForgetting _planRunForgetting(Random random) {
+  final List<ApprovalRequest> seeded = _randomApprovals(random);
+  return (
+    seeded: seeded,
+    repository: FakeApprovalRepository(approvals: seeded),
+    removedRunIds: _randomRunIds(random),
+  );
+}
+
 List<ApprovalId> _idsOf(List<ApprovalRequest> approvals) {
   return <ApprovalId>[
     for (final ApprovalRequest approval in approvals) approval.id,
@@ -57,17 +71,13 @@ void main() {
     final Random random = seededRandom(91301);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<ApprovalRequest> seeded = _randomApprovals(random);
-      final FakeApprovalRepository repository = FakeApprovalRepository(
-        approvals: seeded,
-      );
-      final Set<RunId> removedRunIds = _randomRunIds(random);
+      final _RunForgetting plan = _planRunForgetting(random);
 
-      repository.forgetRunApprovals(removedRunIds);
+      plan.repository.forgetRunApprovals(plan.removedRunIds);
 
-      expect(_idsOf(repository.listApprovals()), <ApprovalId>[
-        for (final ApprovalRequest approval in seeded)
-          if (!removedRunIds.contains(approval.runId)) approval.id,
+      expect(_idsOf(plan.repository.listApprovals()), <ApprovalId>[
+        for (final ApprovalRequest approval in plan.seeded)
+          if (!plan.removedRunIds.contains(approval.runId)) approval.id,
       ]);
     }
   });
@@ -100,19 +110,15 @@ void main() {
     final Random random = seededRandom(91303);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<ApprovalRequest> seeded = _randomApprovals(random);
-      final FakeApprovalRepository repository = FakeApprovalRepository(
-        approvals: seeded,
-      );
-      final Set<RunId> removedRunIds = _randomRunIds(random);
+      final _RunForgetting plan = _planRunForgetting(random);
 
-      repository.forgetRunApprovals(<RunId>{});
-      expect(_idsOf(repository.listApprovals()), _idsOf(seeded));
-      repository.forgetRunApprovals(removedRunIds);
-      final List<ApprovalId> once = _idsOf(repository.listApprovals());
-      repository.forgetRunApprovals(removedRunIds);
+      plan.repository.forgetRunApprovals(<RunId>{});
+      expect(_idsOf(plan.repository.listApprovals()), _idsOf(plan.seeded));
+      plan.repository.forgetRunApprovals(plan.removedRunIds);
+      final List<ApprovalId> once = _idsOf(plan.repository.listApprovals());
+      plan.repository.forgetRunApprovals(plan.removedRunIds);
 
-      expect(_idsOf(repository.listApprovals()), once);
+      expect(_idsOf(plan.repository.listApprovals()), once);
     }
   });
 }

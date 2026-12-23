@@ -1,9 +1,14 @@
 use std::fs;
+use std::path::PathBuf;
 
 use orchestration_node::node_runtime::NodeRuntime;
 use proptest::prelude::*;
 use serde_json::{Value, json};
+use tempfile::TempDir;
 
+use crate::hosting_problem_kind_properties::kind_reading::{
+    SERVER_FAILED_KIND, read_kind,
+};
 use crate::hosting_properties::backup_group::{
     STEADY_TAKEOVER_SECONDS, start_backup_group,
 };
@@ -12,9 +17,13 @@ use crate::hosting_properties::hosting_desk::{
     read_hosted_peer_address, read_loopback_health, start_node_with,
     stop_and_keep_data,
 };
+use crate::node_leftover_properties::hosting_problem_steps::read_status_on;
+use crate::restart_reachability_properties::moved_servers::{
+    ServerOnNewPort, host_a_server_on_a_new_port,
+};
 use crate::restart_reachability_properties::restart_support::{
-    check_health_at, read_hosted_ipv4_port, read_ipv4_peer_port,
-    restart_keeping_the_port_free, restart_with_the_port_taken,
+    check_health_at, read_hosted_ipv4_port, restart_keeping_the_port_free,
+    restart_with_the_port_taken,
 };
 use crate::support::hosting_steps::{
     HEALTHY_ANSWER_START, HostingDevice, hosted_server_files,
@@ -23,6 +32,28 @@ use crate::support::test_device::{fail, read_success};
 
 const PEER_PORT_FILE_NAME: &str = "peer-port.json";
 const LARGEST_PORT: u32 = 65_535;
+
+struct StoppedHost {
+    data_directory: TempDir,
+    port_record: PathBuf,
+    port: u16,
+}
+
+impl StoppedHost {
+    fn configuration(&self) -> Value {
+        hosting_configuration(self.data_directory.path(), self.port)
+    }
+}
+
+fn stop_a_new_host() -> Result<StoppedHost, String> {
+    let HostingDevice { device, port, .. } = host_a_server()?;
+    let [server_directory, _record] = hosted_server_files(&device);
+    Ok(StoppedHost {
+        data_directory: stop_and_keep_data(device),
+        port_record: server_directory.join(PEER_PORT_FILE_NAME),
+        port,
+    })
+}
 
 fn hosts_a_server(runtime: &NodeRuntime) -> Result<bool, TestCaseError> {
     let status_command = json!({ "command": "status" }).to_string();
@@ -63,11 +94,8 @@ proptest! {
     fn test_bind_on_remembered_port_property_a_moved_port_is_kept_next_time(
         restart_count in 1_usize..3,
     ) {
-        let hosting = host_a_server().map_err(fail)?;
-        let moved =
-            restart_with_the_port_taken(hosting.device).map_err(fail)?;
-        let old_port = read_ipv4_peer_port(&moved.old_address).map_err(fail)?;
-        let moved_port = read_hosted_ipv4_port(&moved.device).map_err(fail)?;
+        let ServerOnNewPort { moved, old_port, moved_port } =
+            host_a_server_on_a_new_port().map_err(fail)?;
         drop(moved.taken_port);
 
         prop_assert_ne!(moved_port, old_port);
@@ -83,23 +111,38 @@ proptest! {
     fn test_bind_on_remembered_port_property_a_damaged_record_is_refused(
         damaged_record in damaged_port_record_strategy(),
     ) {
-        let HostingDevice { device, port, .. } =
-            host_a_server().map_err(fail)?;
-        let [server_directory, _record] = hosted_server_files(&device);
-        let record_path = server_directory.join(PEER_PORT_FILE_NAME);
-        let data_directory = stop_and_keep_data(device);
-        fs::write(&record_path, &damaged_record).map_err(fail)?;
+        let stopped = stop_a_new_host().map_err(fail)?;
+        let record_path = &stopped.port_record;
+        fs::write(record_path, &damaged_record).map_err(fail)?;
 
-        let configuration = hosting_configuration(data_directory.path(), port);
+        let configuration = stopped.configuration();
         let started = start_node_with(&configuration);
         let is_hosting = match &started {
             Ok(runtime) => hosts_a_server(runtime)?,
             Err(_) => false,
         };
-        let record_after = fs::read_to_string(&record_path).map_err(fail)?;
+        let record_after = fs::read_to_string(record_path).map_err(fail)?;
 
         prop_assert!(!is_hosting, "a damaged port record was used");
         prop_assert_eq!(&record_after, &damaged_record);
+    }
+
+    #[test]
+    fn test_describe_unreadable_port_property_a_folder_is_not_called_damage(
+        _round in 0_u8..1,
+    ) {
+        let stopped = stop_a_new_host().map_err(fail)?;
+        let record_path = &stopped.port_record;
+        fs::remove_file(record_path).map_err(fail)?;
+        fs::create_dir(record_path).map_err(fail)?;
+
+        let configuration = stopped.configuration();
+        let runtime = start_node_with(&configuration).map_err(fail)?;
+        let status = read_status_on(&runtime).map_err(fail)?;
+
+        prop_assert_eq!(read_kind(&status), json!(SERVER_FAILED_KIND));
+        prop_assert!(!hosts_a_server(&runtime)?);
+        prop_assert!(record_path.is_dir());
     }
 
     #[test]

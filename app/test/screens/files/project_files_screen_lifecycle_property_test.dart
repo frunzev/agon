@@ -1,13 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/screens/files/files_page_parts.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
@@ -17,6 +16,7 @@ import 'files_screen_repositories.dart';
 import 'files_screen_scenarios.dart';
 import 'project_files_screen_steps.dart';
 import 'support/files_screen_closing_checks.dart';
+import 'support/opened_files_screens.dart';
 import 'support/unsettled_files_screen_pumps.dart';
 
 const String _readOnlySummary = 'Read only';
@@ -28,16 +28,15 @@ void main() {
     final Random random = seededRandom(735007);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FilesScreenScenario scenario = randomFilesScreenScenario(random);
-      final ScreenFileRepository files = await pumpProjectFilesAt(
+      final OpenedFilesScreen opened = await openRandomFilesScreen(
         tester,
-        scenario: scenario,
-        size: randomScreenSize(random),
+        random,
+        randomFilesScreenScenario,
       );
 
-      expect(files.countAsked(FileOperation.open), 1);
-      expect(files.preferredRunners, <Object?>[
-        scenario.route.preferredRunnerId,
+      expect(opened.files.countAsked(FileOperation.open), 1);
+      expect(opened.files.preferredRunners, <Object?>[
+        opened.scenario.route.preferredRunnerId,
       ]);
     }
   });

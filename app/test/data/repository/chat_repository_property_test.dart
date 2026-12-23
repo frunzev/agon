@@ -1,13 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/chat_contract_rigs.dart';
@@ -22,6 +21,16 @@ typedef _SendOutcome = ({
   Object? failure,
   MessageProjection? sent,
 });
+
+typedef _StoredRunChat = ({ChatContractWorld world, RunId runId});
+
+Future<_StoredRunChat?> _openStoredRunChat(Random random) async {
+  final ChatContractWorld world = await buildEveryChatRepository(random);
+  if (world.runIds.isEmpty) {
+    return null;
+  }
+  return (world: world, runId: pickOne(random, world.runIds));
+}
 
 String _randomMessage(Random random) {
   if (random.nextInt(4) == 0) {
@@ -154,9 +163,11 @@ void main() {
       );
 
       for (final _SendOutcome outcome in outcomes) {
-        expect(outcome.failure, isA<RecordNotFound>(), reason: outcome.name);
-        final RecordNotFound notFound = outcome.failure! as RecordNotFound;
-        expect(notFound.identifier, missing.value, reason: outcome.name);
+        expectRecordNotFound(
+          outcome.failure,
+          identifier: missing.value,
+          reason: outcome.name,
+        );
       }
     }
   });
@@ -165,22 +176,21 @@ void main() {
       'conversation', () async {
     final Random random = seededRandom(84404);
     for (int i = 0; i < _worldIterations; i += 1) {
-      final ChatContractWorld world = await buildEveryChatRepository(random);
-      if (world.runIds.isEmpty) {
+      final _StoredRunChat? opened = await _openStoredRunChat(random);
+      if (opened == null) {
         continue;
       }
-      final RunId runId = pickOne(random, world.runIds);
 
       final List<_SendOutcome> outcomes = await _sendOnEvery(
-        world.implementations,
-        runId: runId,
+        opened.world.implementations,
+        runId: opened.runId,
         text: 'note ${randomPaddedMessage(random)}',
       );
 
       for (int index = 0; index < outcomes.length; index += 1) {
         final List<MessageProjection> messages = _readMessages(
-          world.implementations[index],
-          runId,
+          opened.world.implementations[index],
+          opened.runId,
         )!;
         expect(
           messages.last,
@@ -230,8 +240,11 @@ void main() {
           () async => implementation.repository.findConversation(missing),
         );
 
-        expect(failure, isA<RecordNotFound>(), reason: implementation.name);
-        expect((failure! as RecordNotFound).identifier, missing.value);
+        expectRecordNotFound(
+          failure,
+          identifier: missing.value,
+          reason: implementation.name,
+        );
       }
     }
   });
@@ -240,30 +253,30 @@ void main() {
       'and_keeps_the_run', () async {
     final Random random = seededRandom(84407);
     for (int i = 0; i < _worldIterations; i += 1) {
-      final ChatContractWorld world = await buildEveryChatRepository(random);
-      if (world.runIds.isEmpty) {
+      final _StoredRunChat? opened = await _openStoredRunChat(random);
+      if (opened == null) {
         continue;
       }
-      final RunId runId = pickOne(random, world.runIds);
 
-      for (final NamedChatRepository implementation in world.implementations) {
+      for (final NamedChatRepository implementation
+          in opened.world.implementations) {
         final Conversation before = implementation.repository.findConversation(
-          runId,
+          opened.runId,
         );
         final int stepCount = 1 + random.nextInt(_longestSequence);
         for (int step = 0; step < stepCount; step += 1) {
           await findStepFailure(
             () => implementation.repository.sendMessage(
-              runId,
+              opened.runId,
               _randomMessage(random),
             ),
           );
         }
         final Conversation after = implementation.repository.findConversation(
-          runId,
+          opened.runId,
         );
 
-        expect(after.runId, runId, reason: implementation.name);
+        expect(after.runId, opened.runId, reason: implementation.name);
         expect(
           projectMessages(after.messages).take(before.messages.length),
           orderedEquals(projectMessages(before.messages)),

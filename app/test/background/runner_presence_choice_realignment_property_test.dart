@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/background/runner_presence.dart';
 import 'package:agent_orchestration/background/start_at_login_choice_store.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import '../support/recording_runner_presence.dart';

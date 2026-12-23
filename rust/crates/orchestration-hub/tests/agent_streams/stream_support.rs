@@ -13,6 +13,16 @@ use crate::json_texts::reads_as_json;
 pub const UNKNOWN_TOOL_FAILURE: &str = "the tool failed";
 pub const UNKNOWN_AGENT_ERROR: &str = "the agent reported an error";
 pub const UNKNOWN_FAILURE_REASON: &str = "the agent stopped with an error";
+const BLANK_TEXTS: [&str; 5] = ["", " ", "\t\n", "\u{a0}\u{3000}", "\r\n "];
+
+pub struct LoggedCommand {
+    pub lines: [String; 2],
+    pub expected: [AgentLogLine; 2],
+}
+
+pub fn any_blank_text() -> impl Strategy<Value = &'static str> {
+    proptest::sample::select(BLANK_TEXTS.to_vec())
+}
 
 pub fn any_tool_detail() -> impl Strategy<Value = String> {
     "[a-zA-Z0-9_.=][a-zA-Z0-9 _./=]{0,58}[a-zA-Z0-9_./=]"
@@ -20,10 +30,6 @@ pub fn any_tool_detail() -> impl Strategy<Value = String> {
 
 pub fn any_relative_path() -> impl Strategy<Value = String> {
     "[a-z0-9_-]{1,12}(/[a-z0-9_-]{1,12}){0,4}/[a-z0-9_-]{1,20}\\.[a-z]{1,4}"
-}
-
-pub fn fixture_lines(stream: &str) -> Vec<String> {
-    stream.lines().map(String::from).collect()
 }
 
 fn read_each_line(
@@ -76,6 +82,25 @@ pub fn describe_container_log(
 ) -> Vec<AgentLogLine> {
     let task_folder = Path::new(CONTAINER_WORKSPACE_DIRECTORY);
     describe_agent_log(agent, task_folder, lines)
+}
+
+pub fn expect_command_log(
+    agent: AgentKind,
+    commands: &[String],
+    log_command: fn(&str) -> LoggedCommand,
+) -> Result<(), TestCaseError> {
+    let mut lines = Vec::new();
+    let mut expected = Vec::new();
+    for command in commands {
+        let logged = log_command(command);
+        lines.extend(logged.lines);
+        expected.extend(logged.expected);
+    }
+
+    let log_lines = describe_container_log(agent, &lines);
+
+    prop_assert_eq!(strip_log_tool_details(log_lines), expected);
+    Ok(())
 }
 
 pub fn shows_no_raw_line(

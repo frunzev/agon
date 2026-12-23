@@ -10,7 +10,10 @@ Future<RealStack> openStackWithSecondWorkspace(
 }) async {
   final RealStack stack = await RealStack.openWithAccount(tester);
   await waitUntilShown(tester, findRailWorkspaceName(homeWorkspaceName));
-  await createWorkspaceThroughSwitcher(tester, workspaceName: workspaceName);
-  await waitUntilShown(tester, findRailWorkspaceName(workspaceName));
+  await createWorkspaceAndSwitchToIt(
+    tester,
+    stack: stack,
+    workspaceName: workspaceName,
+  );
   return stack;
 }

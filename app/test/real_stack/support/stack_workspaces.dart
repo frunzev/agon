@@ -1,14 +1,14 @@
-import 'package:flutter_test/flutter_test.dart';
-
+import 'package:agent_orchestration/bridge/commands/device_commands.dart'
+    as node;
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/shell/rail_workspace_header.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/form_finders.dart';
+import 'real_stack.dart';
+import 'stack_node_commands.dart';
 import 'stack_waiting.dart';
 
 const String _switcherTitle = 'Switch workspace';
-const String _createLabel = 'Create workspace';
 
 Finder findRailWorkspaceName(String workspaceName) {
   return find.descendant(
@@ -32,17 +32,17 @@ Future<void> openWorkspaceSwitcher(WidgetTester tester) async {
   );
 }
 
-Future<void> createWorkspaceThroughSwitcher(
+Future<void> createWorkspaceAndSwitchToIt(
   WidgetTester tester, {
+  required RealStack stack,
   required String workspaceName,
 }) async {
-  await openWorkspaceSwitcher(tester);
-  await tapWhenShown(tester, find.widgetWithText(AppButton, _createLabel));
-  await waitUntilGone(tester, find.text(_switcherTitle));
-  await enterFieldText(tester, label: 'Name', text: workspaceName);
-  await tapWhenShown(tester, find.widgetWithText(AppButton, _createLabel));
-  await waitUntilGone(tester, find.byType(WorkspaceSwitcherDialog));
-  await waitUntilShown(tester, findRailWorkspaceName(workspaceName));
+  await executeOnNode(
+    tester,
+    stack: stack,
+    command: node.CreateWorkspaceCommand(workspaceName: workspaceName),
+  );
+  await switchWorkspaceThroughSwitcher(tester, workspaceName: workspaceName);
 }
 
 Future<void> switchWorkspaceThroughSwitcher(

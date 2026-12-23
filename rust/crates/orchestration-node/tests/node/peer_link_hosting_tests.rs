@@ -16,13 +16,11 @@ use crate::support::hosting_steps::{
     read_hosted_address, read_server_identity, read_status,
     start_hosting_device, start_hosting_device_with_relay,
 };
-use crate::support::pairing_steps::join_at_address;
+use crate::support::pairing_steps::{join_at_address, start_pairing_or_panic};
 use crate::support::server_access::{
     check_health_at, use_server_at, use_server_with_relay,
 };
-use crate::support::test_device::{
-    RELAY_DEFAULT, TestDevice, describe, read_text,
-};
+use crate::support::test_device::{RELAY_DEFAULT, TestDevice, describe};
 
 const NOT_FOUND_ANSWER: &str = "the app server answered 404";
 const RELAY_ATTEMPTS: u32 = 30;
@@ -172,14 +170,7 @@ fn test_handle_command_property_a_small_calling_stack_still_joins() {
     let Ok(address) = read_hosted_address(&hosting.device) else {
         panic!("the status names the hosted address");
     };
-    let Ok(session) =
-        hosting.device.run(&json!({ "command": "start_pairing" }))
-    else {
-        panic!("pairing starts");
-    };
-    let Ok(code) = read_text(&session, "/display_code") else {
-        panic!("the session shows a code");
-    };
+    let (_session, code) = start_pairing_or_panic(&hosting.device);
 
     let joined = thread::scope(|scope| {
         let small_stack = thread::Builder::new().stack_size(SMALL_STACK_SIZE);

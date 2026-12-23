@@ -1,12 +1,12 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
+import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/changed_workflows.dart';
 import '../../support/random_inputs.dart';
 import 'support/random_diagram_layouts.dart';
 import 'support/route_box_checks.dart';
@@ -111,7 +111,7 @@ void main() {
     final Random random = seededRandom(118604);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<DiagramEdge> edges = describeRandomEdgesWithDrawnLoop(random);
+      final List<DiagramEdge> edges = describeRandomEdges(random);
 
       for (final DiagramEdge edge in edges) {
         expect(isRouteFinite(edge.route), isTrue);
@@ -138,39 +138,25 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final Workflow workflow = randomDiagramWorkflow(random);
-      if (workflow.agents.length < 2) {
-        continue;
-      }
-      final AgentConnection drawnLoop = AgentConnection(
-        from: pickOne(random, workflow.agents).id,
-        to: pickOne(random, workflow.agents).id,
-        condition: null,
-        roundLimit: null,
-      );
-
       final List<DiagramEdge> edges = describeDiagramEdges(
         agents: workflow.agents,
         connections: workflow.connections,
-        selected: null,
-        drawnLoop: drawnLoop,
       );
 
       for (final DiagramEdge edge in edges) {
         expect(edge.route is LoopRoute, edge.line == EdgeLine.dashed);
       }
-      expect(edges.last.line, EdgeLine.dashed);
     }
   });
 
   test('test_describe_edge_property_label_is_the_connection_label', () {
     final Random random = seededRandom(118607);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomDiagramWorkflow(random);
-
-      for (final DiagramEdge edge in describeSavedEdges(workflow)) {
-        expect(edge.label, describeConnectionLabel(edge.connection));
-      }
+    for (final ConnectedEdge connected in generateConnectedEdges(random)) {
+      expect(
+        connected.edge.label,
+        describeConnectionLabel(connected.connection),
+      );
     }
   });
 

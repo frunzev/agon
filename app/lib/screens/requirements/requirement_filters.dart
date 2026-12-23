@@ -48,6 +48,31 @@ final class RequirementFilters {
   final CheckFilter check;
   final String search;
 
+  RequirementFilters withFeature(String? nextFeature) {
+    return RequirementFilters(
+      feature: nextFeature,
+      approval: approval,
+      importance: importance,
+      check: check,
+      search: search,
+    );
+  }
+
+  RequirementFilters copyWith({
+    ApprovalFilter? approval,
+    ImportanceFilter? importance,
+    CheckFilter? check,
+    String? search,
+  }) {
+    return RequirementFilters(
+      feature: feature,
+      approval: approval ?? this.approval,
+      importance: importance ?? this.importance,
+      check: check ?? this.check,
+      search: search ?? this.search,
+    );
+  }
+
   bool matches({
     required RequirementScenario scenario,
     required RequirementReview? review,
@@ -56,7 +81,7 @@ final class RequirementFilters {
     if (feature != null && scenario.feature != feature) {
       return false;
     }
-    final bool isApproved = review?.approval != null;
+    final bool isApproved = review?.isApproved ?? false;
     if (approval == ApprovalFilter.approved && !isApproved) {
       return false;
     }
@@ -73,7 +98,7 @@ final class RequirementFilters {
     if (check == CheckFilter.notChecked && isChecked) {
       return false;
     }
-    return _matchesSearch(scenario, review);
+    return _matchesSearch(scenario);
   }
 
   bool _matchesImportance(RequirementImportance? scenarioImportance) {
@@ -91,10 +116,7 @@ final class RequirementFilters {
     }
   }
 
-  bool _matchesSearch(
-    RequirementScenario scenario,
-    RequirementReview? review,
-  ) {
+  bool _matchesSearch(RequirementScenario scenario) {
     final String wanted = search.trim().toLowerCase();
     if (wanted.isEmpty) {
       return true;

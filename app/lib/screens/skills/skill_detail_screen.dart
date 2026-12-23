@@ -10,18 +10,14 @@ import 'package:agent_orchestration/data/repository/job_repository.dart';
 import 'package:agent_orchestration/data/repository/skill_repository.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
-import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/presentation/scope_text.dart';
 import 'package:agent_orchestration/presentation/skill_text.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
-import 'package:agent_orchestration/screens/shared/deletion_prompts.dart';
-import 'package:agent_orchestration/screens/shared/deletion_review.dart';
 import 'package:agent_orchestration/screens/shared/scoped_library_screen.dart';
 import 'package:agent_orchestration/screens/skills/skill_history_section.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
 import 'package:agent_orchestration/widgets/fact_list.dart';
@@ -85,18 +81,6 @@ class SkillDetailScreen extends ScopedLibraryScreen {
             label: 'Skills',
             onPressed: () => navigation.returnTo(_skillsRoute),
           ),
-          actions: <Widget>[
-            AppButton.secondary(
-              label: 'Delete',
-              onPressed: () =>
-                  unawaited(_reviewDeletion(context, skill, users)),
-            ),
-            AppButton.primary(
-              label: 'Edit',
-              icon: AppIconKind.edit,
-              onPressed: () => navigation.openRoute(EditSkillRoute(skill.id)),
-            ),
-          ],
         ),
         SplitLayout(
           start: PageSection(
@@ -158,20 +142,6 @@ class SkillDetailScreen extends ScopedLibraryScreen {
       title: skill.name,
       actionLabel: undoAgentChangeLabel,
       action: () => skillRepository.undoLatestAgentChange(skill.id),
-    );
-  }
-
-  Future<void> _reviewDeletion(
-    BuildContext context,
-    Skill skill,
-    String users,
-  ) {
-    return reviewDeletion(
-      context: context,
-      prompt: describeSkillDeletion(skill: skill, users: users),
-      navigation: navigation,
-      leavePage: () => navigation.returnTo(_skillsRoute),
-      deleteRecord: () => skillRepository.deleteSkill(skill.id),
     );
   }
 }

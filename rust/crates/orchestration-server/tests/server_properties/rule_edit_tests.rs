@@ -1,12 +1,12 @@
 use axum::http::StatusCode;
-use orchestration_api::catalog::SaveRuleRequest;
 use orchestration_core::library::Rule;
 use proptest::prelude::*;
 use proptest::sample::Index;
 
 use crate::fixtures::create_account;
 use crate::library_fixtures::{
-    CHANGED_DETAILS, MOST_ITEMS, list_rules, rule_path, sample_rule, save_rule,
+    CHANGED_DETAILS, DELETED_THEN_MISSING, MOST_ITEMS, delete_twice,
+    list_rules, rule_path, sample_rule, save_rule, save_then_update_rule,
 };
 use crate::test_client::{TestServer, block_on};
 
@@ -20,23 +20,17 @@ proptest! {
     ) {
         let test = TestServer::start();
         let original = sample_rule("Keep commits small", is_enabled);
-        let (status, stored) = block_on(async {
-            let account = create_account(&test).await;
-            save_rule(&test, &account, &original).await;
-            let changed = Rule {
-                title: title.clone(),
-                details: CHANGED_DETAILS.to_owned(),
-                enabled: !is_enabled,
-                added_at: test.now(),
-                ..original.clone()
-            };
-            let request = SaveRuleRequest { rule: changed };
-            let path = rule_path(original.id);
-            let response = test.put(&account.owner, &path, &request).await;
-            (response.status, list_rules(&test, &account).await)
-        });
+        let changed = Rule {
+            title: title.clone(),
+            details: CHANGED_DETAILS.to_owned(),
+            enabled: !is_enabled,
+            added_at: test.now(),
+            ..original.clone()
+        };
+        let (response, stored) =
+            block_on(save_then_update_rule(&test, &original, changed));
 
-        prop_assert_eq!(status, StatusCode::OK);
+        prop_assert_eq!(response.status, StatusCode::OK);
         prop_assert_eq!(stored.len(), 1);
         prop_assert_eq!(stored[0].id, original.id);
         prop_assert_eq!(stored[0].enabled, is_enabled);
@@ -55,20 +49,17 @@ proptest! {
             .map(|number| sample_rule(&format!("Rule {number}"), true))
             .collect();
         let deleted = rules[position.index(count)].clone();
-        let (status, repeated, stored) = block_on(async {
+        let (statuses, stored) = block_on(async {
             let account = create_account(&test).await;
             for rule in &rules {
                 save_rule(&test, &account, rule).await;
             }
             let path = rule_path(deleted.id);
-            let response = test.delete(&account.owner, &path).await;
-            let repeated = test.delete(&account.owner, &path).await;
-            let stored = list_rules(&test, &account).await;
-            (response.status, repeated.status, stored)
+            let statuses = delete_twice(&test, &account, &path).await;
+            (statuses, list_rules(&test, &account).await)
         });
 
-        prop_assert_eq!(status, StatusCode::NO_CONTENT);
-        prop_assert_eq!(repeated, StatusCode::NOT_FOUND);
+        prop_assert_eq!(statuses, DELETED_THEN_MISSING);
         prop_assert_eq!(stored.len(), count - 1);
         prop_assert!(stored.iter().all(|rule| rule.id != deleted.id));
     }

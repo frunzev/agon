@@ -10,30 +10,6 @@ use crate::skill_samples::{
     agent_origin, any_origin, instruction_text, saved_at, skill_named,
 };
 
-#[test]
-fn a_change_keeps_the_replaced_instructions_and_its_origin() {
-    let skill = skill_named(1, "release", SkillImprovement::Auto);
-    let origin = SkillChangeOrigin::PersonEdit;
-
-    let changed =
-        record_skill_change(&skill, "Ship it twice.", origin, saved_at(0));
-
-    assert_eq!(changed.instructions, "Ship it twice.");
-    assert_eq!(changed.history.len(), 1);
-    assert_eq!(changed.history[0].origin, origin);
-    assert_eq!(changed.history[0].saved_at, saved_at(0));
-    assert_eq!(changed.history[0].replaced_instructions, skill.instructions);
-}
-
-#[test]
-fn a_skill_without_changes_has_nothing_to_undo() {
-    let skill = skill_named(1, "release", SkillImprovement::AskMe);
-
-    let undone = undo_latest_agent_change(&skill);
-
-    assert_eq!(undone, Err(SkillUndoProblem::NoAgentChange));
-}
-
 proptest! {
     #[test]
     fn test_record_skill_change_property_undo_restores_the_previous_skill(

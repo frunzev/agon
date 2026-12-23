@@ -1,4 +1,5 @@
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -66,7 +67,11 @@ pub fn list_files_containing(
             found_files.extend(list_files_containing(&entry_path, needle)?);
             continue;
         }
-        let file_bytes = fs::read(&entry_path).map_err(describe)?;
+        let file_bytes = match fs::read(&entry_path) {
+            Ok(file_bytes) => file_bytes,
+            Err(problem) if problem.kind() == ErrorKind::NotFound => continue,
+            Err(problem) => return Err(describe(problem)),
+        };
         if String::from_utf8_lossy(&file_bytes).contains(needle) {
             found_files.push(entry_path);
         }

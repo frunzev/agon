@@ -1,15 +1,13 @@
-use std::collections::BTreeMap;
 use std::fmt::Display;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use orchestration_core::git_ceiling::GIT_CEILING_VARIABLE;
-use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
 use tempfile::TempDir;
 
-pub type FolderFiles = BTreeMap<String, String>;
+use crate::folder_cases::{FolderCase, FolderFiles, FolderShape};
 
 pub const GUARD_WORK_SUBJECT: &str = "Guard work";
 pub const NESTED_START_SUBJECT: &str = "Nested start";
@@ -43,19 +41,6 @@ const EDITED_TRACKED_TEXT: &str = "edited but never committed\n";
 const STAGED_FILE: (&str, &str) = ("staged.txt", "staged in the guard\n");
 const UNTRACKED_FILE: (&str, &str) = ("untracked.txt", "left untracked\n");
 const BROKEN_GIT_LINK: &str = "gitdir: missing-repository\n";
-const FOLDER_NAME_PATTERN: &str = "[a-z\u{e9}][a-z0-9 \u{e9}-]{0,8}";
-const FILE_NAME_PATTERN: &str = "[a-z]{1,6}\\.md";
-const FILE_TEXT_PATTERN: &str = "[a-z \u{e9}\u{4e2d}]{0,16}";
-const MOST_FILES: usize = 3;
-
-#[derive(Clone, Copy, Debug)]
-pub enum FolderShape {
-    WithoutRepository,
-    ReachedThroughParentStep,
-    EmptyGitFolder,
-    BrokenGitLink,
-    OwnRepository,
-}
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct GuardState {
@@ -79,40 +64,8 @@ pub fn fail(problem: impl Display) -> TestCaseError {
     TestCaseError::fail(problem.to_string())
 }
 
-pub fn folder_name_strategy() -> impl Strategy<Value = String> {
-    FOLDER_NAME_PATTERN
-}
-
-pub fn folder_files_strategy() -> impl Strategy<Value = FolderFiles> {
-    prop::collection::btree_map(
-        FILE_NAME_PATTERN,
-        FILE_TEXT_PATTERN,
-        0..=MOST_FILES,
-    )
-}
-
-pub fn shape_without_git_strategy() -> impl Strategy<Value = FolderShape> {
-    prop_oneof![
-        Just(FolderShape::WithoutRepository),
-        Just(FolderShape::ReachedThroughParentStep),
-    ]
-}
-
-pub fn refused_shape_strategy() -> impl Strategy<Value = FolderShape> {
-    prop_oneof![
-        Just(FolderShape::WithoutRepository),
-        Just(FolderShape::ReachedThroughParentStep),
-        Just(FolderShape::EmptyGitFolder),
-        Just(FolderShape::BrokenGitLink),
-    ]
-}
-
 impl OuterGuard {
-    pub fn build(
-        folder_name: &str,
-        files: &FolderFiles,
-        shape: FolderShape,
-    ) -> Result<Self, TestCaseError> {
+    pub fn build(folder: &FolderCase) -> Result<Self, TestCaseError> {
         fs::create_dir_all(CASE_ROOT).map_err(fail)?;
         let case_root = tempfile::Builder::new()
             .prefix(CASE_FOLDER_PREFIX)
@@ -120,8 +73,8 @@ impl OuterGuard {
             .map_err(fail)?;
         let repository = case_root.path().join(GUARD_FOLDER_NAME);
         let origin = case_root.path().join(ORIGIN_FOLDER_NAME);
-        let chosen_folder = repository.join(folder_name);
-        let working_folder = match shape {
+        let chosen_folder = repository.join(&folder.name);
+        let working_folder = match folder.shape {
             FolderShape::ReachedThroughParentStep => {
                 chosen_folder.join(STEP_FOLDER_NAME).join(PARENT_STEP)
             }
@@ -136,7 +89,11 @@ impl OuterGuard {
 
         guard.start_guard_repository()?;
         guard.leave_guard_changes()?;
-        guard.shape_chosen_folder(&chosen_folder, files, shape)?;
+        guard.shape_chosen_folder(
+            &chosen_folder,
+            &folder.files,
+            folder.shape,
+        )?;
         Ok(guard)
     }
 

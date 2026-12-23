@@ -5,16 +5,16 @@ use orchestration_node::device_files::HostedServerRecord;
 use orchestration_node::server_address::ServerAddress;
 use proptest::prelude::*;
 use serde_json::{Value, json};
-use tempfile::TempDir;
 
 use crate::node_leftover_properties::hosting_problem_steps::{
     forget_device_on, read_status_on,
 };
+use crate::server_hosting_backup_properties::hosting_folder::HostingFolder;
 use crate::server_hosting_backup_properties::runtime_steps::{
-    host_on, hosted_record_in, start_runtime,
+    host_on, hosted_record_in,
 };
 use crate::support::hosting_steps::{
-    create_hosted_account, pick_free_port, read_hosted_address, read_status,
+    create_hosted_account, read_hosted_address, read_status,
     start_hosting_device,
 };
 use crate::support::test_device::{TestDevice, fail};
@@ -34,8 +34,8 @@ pub fn read_peer_address(
     }
 }
 
-fn read_record_port(data_directory: &TempDir) -> Result<u16, TestCaseError> {
-    let record_path = hosted_record_in(data_directory.path());
+fn read_record_port(folder: &HostingFolder) -> Result<u16, TestCaseError> {
+    let record_path = hosted_record_in(folder.data_directory.path());
     let record_text = fs::read_to_string(record_path).map_err(fail)?;
     let record: HostedServerRecord =
         serde_json::from_str(&record_text).map_err(fail)?;
@@ -49,14 +49,11 @@ proptest! {
     fn test_app_server_port_property_the_record_keeps_the_configured_port(
         _seed in any::<u8>(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let port = pick_free_port().map_err(fail)?;
-        let runtime =
-            start_runtime(data_directory.path(), port).map_err(fail)?;
+        let folder = HostingFolder::create()?;
+        let runtime = folder.start_hosting()?;
 
-        host_on(&runtime).map_err(fail)?;
-
-        prop_assert_eq!(read_record_port(&data_directory)?, port);
+        let port = folder.port;
+        prop_assert_eq!(read_record_port(&folder)?, port);
         let status = read_status_on(&runtime).map_err(fail)?;
         let expected = json!(format!("http://127.0.0.1:{port}"));
         prop_assert_eq!(&status["server_address"], &expected);
@@ -68,16 +65,13 @@ proptest! {
     ) {
         let mut hosted = Vec::new();
         for _ in 0..device_count {
-            let data_directory = TempDir::new().map_err(fail)?;
-            let port = pick_free_port().map_err(fail)?;
-            let runtime =
-                start_runtime(data_directory.path(), port).map_err(fail)?;
-            host_on(&runtime).map_err(fail)?;
-            hosted.push((data_directory, port, runtime));
+            let folder = HostingFolder::create()?;
+            let runtime = folder.start_hosting()?;
+            hosted.push((folder, runtime));
         }
 
-        for (data_directory, port, _runtime) in &hosted {
-            prop_assert_eq!(read_record_port(data_directory)?, *port);
+        for (folder, _runtime) in &hosted {
+            prop_assert_eq!(read_record_port(folder)?, folder.port);
         }
     }
 
@@ -85,18 +79,14 @@ proptest! {
     fn test_app_server_port_property_restarting_serves_the_same_port(
         restart_count in 1..=MOST_REPEATS,
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let port = pick_free_port().map_err(fail)?;
-        let first = start_runtime(data_directory.path(), port).map_err(fail)?;
-        host_on(&first).map_err(fail)?;
-        drop(first);
+        let folder = HostingFolder::create()?;
+        folder.host_and_stop()?;
 
         for _ in 0..restart_count {
-            let runtime =
-                start_runtime(data_directory.path(), port).map_err(fail)?;
+            let runtime = folder.start()?;
             let status = read_status_on(&runtime).map_err(fail)?;
             prop_assert_eq!(&status["server_reachable"], &json!(true));
-            prop_assert_eq!(read_record_port(&data_directory)?, port);
+            prop_assert_eq!(read_record_port(&folder)?, folder.port);
         }
     }
 
@@ -160,11 +150,8 @@ proptest! {
     fn test_lock_hosted_app_server_property_forgetting_frees_the_slot(
         _seed in any::<u8>(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let port = pick_free_port().map_err(fail)?;
-        let runtime =
-            start_runtime(data_directory.path(), port).map_err(fail)?;
-        host_on(&runtime).map_err(fail)?;
+        let folder = HostingFolder::create()?;
+        let runtime = folder.start_hosting()?;
         let first = read_status_on(&runtime).map_err(fail)?;
 
         forget_device_on(&runtime).map_err(fail)?;
@@ -181,16 +168,11 @@ proptest! {
     fn test_lock_hosted_app_server_property_restarts_fill_the_slot_again(
         restart_count in 1..=MOST_REPEATS,
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let port = pick_free_port().map_err(fail)?;
-        let first = start_runtime(data_directory.path(), port).map_err(fail)?;
-        host_on(&first).map_err(fail)?;
-        drop(first);
+        let folder = HostingFolder::create()?;
+        folder.host_and_stop()?;
 
         for _ in 0..restart_count {
-            let runtime =
-                start_runtime(data_directory.path(), port).map_err(fail)?;
-            let status = read_status_on(&runtime).map_err(fail)?;
+            let status = folder.restart_and_read_status()?;
             prop_assert!(status["hosted_server_address"].is_string());
             prop_assert_eq!(&status["hosting_problem"], &Value::Null);
         }

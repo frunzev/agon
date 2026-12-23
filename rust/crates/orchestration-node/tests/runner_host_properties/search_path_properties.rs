@@ -36,6 +36,15 @@ fn create_folders(count: usize) -> Result<SearchFolders, String> {
     Ok(SearchFolders { root, folders })
 }
 
+fn create_folders_and_choose(
+    count: usize,
+    chosen: Index,
+) -> Result<(SearchFolders, PathBuf), String> {
+    let search = create_folders(count)?;
+    let chosen_folder = search.folders[chosen.index(count)].clone();
+    Ok((search, chosen_folder))
+}
+
 fn has_xcode_label(labels: &[String]) -> bool {
     labels.iter().any(|label| label == XCODE_LABEL)
 }
@@ -48,8 +57,8 @@ proptest! {
         folder_count in 1..=MOST_FOLDERS,
         chosen in any::<Index>(),
     ) {
-        let search = create_folders(folder_count).map_err(fail)?;
-        let chosen_folder = &search.folders[chosen.index(folder_count)];
+        let (search, chosen_folder) =
+            create_folders_and_choose(folder_count, chosen).map_err(fail)?;
         let program_path = chosen_folder.join(XCODE_PROGRAM);
         write_program(&program_path, EXECUTABLE_MODE).map_err(fail)?;
 
@@ -113,9 +122,9 @@ proptest! {
         folder_count in 1..=MOST_FOLDERS,
         chosen in any::<Index>(),
     ) {
-        let search = create_folders(folder_count).map_err(fail)?;
-        let chosen_folder = &search.folders[chosen.index(folder_count)];
-        place_program_folder(chosen_folder).map_err(fail)?;
+        let (search, chosen_folder) =
+            create_folders_and_choose(folder_count, chosen).map_err(fail)?;
+        place_program_folder(&chosen_folder).map_err(fail)?;
 
         let labels = read_detected_labels(&search.folders).map_err(fail)?;
 

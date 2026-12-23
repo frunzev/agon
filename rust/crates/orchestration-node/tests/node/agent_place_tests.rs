@@ -5,10 +5,11 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::support::fake_engine::{
-    EngineAnswers, EngineRunner, container_sandbox, local_sandbox,
+    EngineAnswers, EngineRunner, MISSING_IMAGE, READY_ENGINE, STOPPED_ENGINE,
+    container_sandbox, local_sandbox,
 };
+use crate::support::reachable_workspace::start_reachable_workspace;
 use crate::support::test_device::{TestDevice, read_success};
-use crate::support::test_server::TestServer;
 use crate::support::waiting::wait_for;
 
 const HEARTBEAT_LIMIT: Duration = Duration::from_secs(20);
@@ -18,18 +19,6 @@ const NOT_A_RUNNER: &str = "this device cannot run tasks";
 const NO_OFFERS: &str = "a runner offers at least one place for agents to run";
 const STOPPED_PROBLEM: &str =
     "Docker is not running — start Docker and wait until it is ready";
-const MISSING_IMAGE: EngineAnswers = EngineAnswers {
-    info_exit_code: 0,
-    image_exit_code: 1,
-};
-const STOPPED_ENGINE: EngineAnswers = EngineAnswers {
-    info_exit_code: 1,
-    image_exit_code: 1,
-};
-const READY_ENGINE: EngineAnswers = EngineAnswers {
-    info_exit_code: 0,
-    image_exit_code: 0,
-};
 
 fn start_engine_runner(
     sandbox: &Value,
@@ -172,17 +161,9 @@ fn offering_nothing_is_refused() {
 
 #[test]
 fn a_device_that_runs_no_agents_refuses_the_offers() {
-    let Ok(server) = TestServer::start() else {
-        panic!("the server starts");
-    };
-    let Ok(device) = TestDevice::start() else {
-        panic!("the device starts");
-    };
-    let Ok(_) = device.create_account(&server, "acme") else {
-        panic!("the account is created");
-    };
+    let workspace = start_reachable_workspace();
 
-    let reply = device.send(&json!({
+    let reply = workspace.device.send(&json!({
         "command": "choose_agent_offers",
         "offers": ["local_process"],
     }));

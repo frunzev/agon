@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import 'package:agent_orchestration/agon/agon_session.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/rules/device_roles.dart';
+import 'package:agent_orchestration/screens/agon/agon_host.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -34,6 +36,25 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   final GlobalKey<NavigatorState> _contentNavigatorKey =
       GlobalKey<NavigatorState>();
+  late AgonSession _agonSession = _startAgonSession();
+
+  @override
+  void didUpdateWidget(AppShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final bool isSameApp =
+        oldWidget.dependencies == widget.dependencies &&
+        oldWidget.navigation == widget.navigation;
+    if (!isSameApp) {
+      _agonSession.dispose();
+      _agonSession = _startAgonSession();
+    }
+  }
+
+  @override
+  void dispose() {
+    _agonSession.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,11 +106,12 @@ class _AppShellState extends State<AppShell> {
 
     if (LayoutSize.of(context).isCompact) {
       return Scaffold(
-        body: SafeArea(bottom: false, child: content),
+        body: SafeArea(bottom: false, child: _hostAgon(content)),
         bottomNavigationBar: BottomTabs(
           currentSection: currentSection,
           pendingApprovalCount: pendingCount,
           onSectionSelected: _openSection,
+          onAgonPressed: widget.navigation.openAgon,
         ),
       );
     }
@@ -106,11 +128,28 @@ class _AppShellState extends State<AppShell> {
             currentSection: currentSection,
             pendingApprovalCount: pendingCount,
             onSectionSelected: _openSection,
+            onAgonPressed: widget.navigation.openAgon,
             onWorkspacePressed: _openWorkspaceSwitcher,
           ),
-          Expanded(child: SafeArea(left: false, child: content)),
+          Expanded(child: SafeArea(left: false, child: _hostAgon(content))),
         ],
       ),
+    );
+  }
+
+  AgonSession _startAgonSession() {
+    return AgonSession(
+      dependencies: widget.dependencies,
+      navigation: widget.navigation,
+    );
+  }
+
+  Widget _hostAgon(Widget content) {
+    return AgonHost(
+      dependencies: widget.dependencies,
+      navigation: widget.navigation,
+      session: _agonSession,
+      child: content,
     );
   }
 

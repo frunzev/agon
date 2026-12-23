@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/person_step_values.dart';
 import 'package:agent_orchestration/bridge/codecs/run_values.dart';
 import 'package:agent_orchestration/bridge/commands/person_step_commands.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/arbitrary_json.dart';
@@ -14,6 +13,7 @@ import '../support/decoding_outcome.dart';
 import '../support/hostile_texts.dart';
 import '../support/random_branching_json.dart';
 import '../support/random_run_json.dart';
+import '../support/run_wire_fields.dart';
 import '../support/wire_contract_checks.dart';
 import '../support/wire_encoded_model.dart';
 import '../support/wire_json_edits.dart';
@@ -38,29 +38,6 @@ const WireFields _openPersonStepFields = WireFields(
   ],
   optionalFields: <String>['asked_at'],
   defaultedListFields: <String>[],
-);
-
-const WireFields _runFields = WireFields(
-  requiredFields: <String>[
-    'id',
-    'task_id',
-    'number',
-    'status',
-    'steps',
-    'log',
-    'chat',
-    'link',
-    'started_by',
-    'started_at',
-  ],
-  optionalFields: <String>[
-    'failure',
-    'link_lost_at',
-    'agent_session',
-    'worktree_branch',
-    'finished_at',
-  ],
-  defaultedListFields: <String>['notes'],
 );
 
 AnswerPersonStepCommand _randomAnswerCommand(Random random) {
@@ -216,11 +193,15 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject runJson = randomRunJson(random);
 
-      expectRequiredFieldsAreNeeded(runJson, _runFields, _decodeAnswerReply);
+      expectRequiredFieldsAreNeeded(
+        runJson,
+        runWireFields,
+        _decodeAnswerReply,
+      );
       expectOptionalFieldsMayBeLeftOut(
         random,
         runJson,
-        _runFields,
+        runWireFields,
         _decodeAnswerReply,
       );
     }

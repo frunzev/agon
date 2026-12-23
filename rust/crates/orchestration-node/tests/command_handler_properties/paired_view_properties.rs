@@ -1,6 +1,7 @@
 use proptest::prelude::*;
-use serde_json::{Value, json};
+use serde_json::json;
 
+use crate::command_handler_properties::handler_desk::list_views;
 use crate::support::command_builders::{PreparedWorkspace, prepare_workspace};
 use crate::support::pairing_steps::pair_into_workspace;
 use crate::support::test_device::{TestDevice, fail};
@@ -24,11 +25,6 @@ fn pair_two_devices() -> Result<PairedDevices, String> {
         _joining: joining,
         joining_id,
     })
-}
-
-fn list_views(device: &TestDevice, name: &str) -> Result<Vec<Value>, String> {
-    let listed = device.run(&json!({ "command": name }))?;
-    Ok(listed.as_array().cloned().unwrap_or_default())
 }
 
 proptest! {

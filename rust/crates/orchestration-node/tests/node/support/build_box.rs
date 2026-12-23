@@ -1,0 +1,55 @@
+use std::path::Path;
+
+use serde_json::{Value, json};
+
+use super::node_process::{EnvironmentVariable, NodeProcess, ProcessSetup};
+use super::test_device::describe;
+use super::test_server::TestServer;
+
+const SEARCH_PATH_VARIABLE: &str = "PATH";
+
+#[derive(Debug)]
+pub struct BuildBox {
+    pub server: TestServer,
+    pub runner: NodeProcess,
+    pub environment: Vec<EnvironmentVariable>,
+}
+
+pub fn configure_build_box(data_directory: &Path) -> Value {
+    json!({
+        "data_directory": data_directory,
+        "identity_store": "file",
+        "peer_relay": "disabled",
+    })
+}
+
+pub fn build_search_path_from(first_folder: &Path) -> Result<String, String> {
+    let inherited_path =
+        std::env::var(SEARCH_PATH_VARIABLE).map_err(describe)?;
+    Ok(format!("{}:{inherited_path}", first_folder.display()))
+}
+
+pub fn start_build_box(
+    configuration: &Value,
+    search_path: String,
+) -> Result<BuildBox, String> {
+    let server = TestServer::start()?;
+    let environment = vec![(SEARCH_PATH_VARIABLE, search_path)];
+    let runner = NodeProcess::start(&ProcessSetup {
+        configuration,
+        environment: &environment,
+    })?;
+    runner.run(&json!({
+        "command": "create_account",
+        "server_address": server.address,
+        "setup_code": server.read_setup_code()?,
+        "device_name": "build-box",
+        "role": "client_and_runner",
+        "workspace_name": "acme",
+    }))?;
+    Ok(BuildBox {
+        server,
+        runner,
+        environment,
+    })
+}

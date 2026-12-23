@@ -1,13 +1,13 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/run_chat_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
+import 'package:flutter_test/flutter_test.dart';
 
 import 'support/real_stack.dart';
 import 'support/runner_device.dart';
+import 'support/runner_stacks.dart';
 import 'support/stack_navigation.dart';
 import 'support/stack_waiting.dart';
 import 'support/task_steps.dart';
@@ -28,15 +28,12 @@ void main() {
   testWidgets(
     'test_task_run_property_cancel_run_stops_the_running_agent',
     (WidgetTester tester) async {
-      final RealStack stack = await RealStack.openWithAccount(tester);
-      final RunnerDevice runner = await pairRunnerWithProject(
-        tester,
-        stack: stack,
-        agentAccess: node.AgentAccess.readOnly,
-      );
+      final (:RealStack stack, :RunnerDevice runner) =
+          await openStackWithReadOnlyRunner(tester);
 
       await startNewTaskNow(
         tester,
+        stack: stack,
         title: _blockedTitle,
         details: 'Hold until told.',
       );
@@ -82,6 +79,7 @@ void main() {
 
       await startNewTaskNow(
         tester,
+        stack: stack,
         title: _failingTitle,
         details: 'The first try breaks.',
       );
@@ -146,6 +144,7 @@ void main() {
 
       await startNewTaskNow(
         tester,
+        stack: stack,
         title: _readableLogTitle,
         details: 'The test script is missing.',
       );

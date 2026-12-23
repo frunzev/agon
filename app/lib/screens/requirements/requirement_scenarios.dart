@@ -1,28 +1,29 @@
 import 'dart:convert';
 
+import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
+
 final RegExp _scenarioLine = RegExp(
   r'^\s*(Scenario|Scenario Outline|Example|Scenario Template):',
 );
 final RegExp _ruleLine = RegExp(r'^\s*Rule:');
 final RegExp _tagLine = RegExp(r'^\s*@');
-final RegExp _whitespace = RegExp(r'\s+');
 const String _ruleKeyword = 'Rule:';
 const String _checksField = 'checks';
 const String _testsField = 'tests';
+const String _unreadableFindingsText =
+    'The requirements metadata.json is not valid JSON.';
 
 final class RequirementScenario {
   const RequirementScenario({
     required this.feature,
     required this.name,
     required this.rule,
-    required this.tags,
     required this.steps,
   });
 
   final String feature;
   final String name;
   final String rule;
-  final List<String> tags;
   final String steps;
 
   String get keyword => name.substring(0, name.indexOf(':') + 1);
@@ -69,8 +70,7 @@ List<RequirementScenario> parseRequirementScenarios({
         feature: feature,
         name: lines[line].trim(),
         rule: _findRule(lines, tagStart),
-        tags: _readTags(lines.sublist(tagStart, line)),
-        steps: _dedent(lines.sublist(line + 1, end)),
+        steps: _dedent(lines.sublist(line + 1, _findTagStart(lines, end))),
       ),
     );
   }
@@ -92,18 +92,6 @@ String _findRule(List<String> lines, int before) {
     }
   }
   return '';
-}
-
-List<String> _readTags(List<String> tagLines) {
-  final List<String> tags = <String>[];
-  for (final String tagLine in tagLines) {
-    for (final String tag in tagLine.trim().split(_whitespace)) {
-      if (tag.isNotEmpty) {
-        tags.add(tag);
-      }
-    }
-  }
-  return List<String>.unmodifiable(tags);
 }
 
 String _dedent(List<String> stepLines) {
@@ -132,7 +120,7 @@ String _dedent(List<String> stepLines) {
 }
 
 AgentFindingsByScenario parseAgentFindings(String metadataText) {
-  final Object? decoded = jsonDecode(metadataText);
+  final Object? decoded = _decodeMetadata(metadataText);
   final AgentFindingsByScenario findings =
       <String, Map<String, AgentFindings>>{};
   if (decoded is! Map<String, Object?>) {
@@ -158,6 +146,14 @@ AgentFindingsByScenario parseAgentFindings(String metadataText) {
     findings[featureEntry.key] = featureFindings;
   }
   return findings;
+}
+
+Object? _decodeMetadata(String metadataText) {
+  try {
+    return jsonDecode(metadataText);
+  } on FormatException {
+    throw PeopleFacingRefusal(_unreadableFindingsText);
+  }
 }
 
 int _readCount(Object? value) {

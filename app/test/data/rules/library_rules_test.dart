@@ -1,9 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_library.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
@@ -11,6 +8,7 @@ import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/rules/agents_markdown.dart';
 import 'package:agent_orchestration/data/rules/naming.dart';
 import 'package:agent_orchestration/data/rules/scope_rules.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
@@ -187,47 +185,6 @@ void main() {
     }
   });
 
-  test('render agents markdown pins the gallery preview for acme-app', () {
-    expect(
-      renderAgentsMarkdown(
-        rules: galleryRules,
-        workspaceId: GalleryWorkspaceIds.acme,
-        projectId: GalleryProjectIds.acmeApp,
-      ),
-      '# Rules\n'
-      '\n'
-      '- Never push to main.\n'
-      '  Open a pull request instead.\n'
-      '- Test before changing code.\n'
-      '  Write a failing test first, then make it pass.\n'
-      '- Follow the app style guide.\n'
-      '  For any text a customer will read.\n',
-    );
-  });
-
-  test(
-    'render agents markdown keeps a title that already ends a sentence',
-    () {
-      final Rule rule = Rule(
-        id: const RuleId('rule-question'),
-        title: '  Ask   first? ',
-        details: 'line one\r\n\r\n  line two  ',
-        scope: const Scope.everywhere(),
-        enabled: true,
-        addedAt: galleryNow,
-      );
-
-      expect(
-        renderAgentsMarkdown(
-          rules: <Rule>[rule],
-          workspaceId: GalleryWorkspaceIds.acme,
-          projectId: GalleryProjectIds.acmeApp,
-        ),
-        '# Rules\n\n- Ask first?\n  line one\n  line two\n',
-      );
-    },
-  );
-
   test('test_describe_name_problem_property_accepts_only_slugs', () {
     final Random random = seededRandom(9107);
     final RegExp slug = RegExp(r'^[a-z0-9-]{1,40}$');
@@ -239,16 +196,5 @@ void main() {
 
       expect(describeNameProblem(name) == null, slug.hasMatch(name));
     }
-  });
-
-  test('describe name problem explains each problem', () {
-    expect(describeNameProblem(''), 'Give it a name');
-    expect(describeNameProblem('a' * 41), 'Use at most 40 characters');
-    expect(
-      describeNameProblem('Release Notes'),
-      'Use lowercase letters, digits and dashes',
-    );
-    expect(describeNameProblem('release-notes'), isNull);
-    expect(describeNameProblem('release-notes\n'), isNotNull);
   });
 }

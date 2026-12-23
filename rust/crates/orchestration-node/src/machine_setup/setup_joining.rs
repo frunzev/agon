@@ -120,9 +120,8 @@ fn run_command(
     command: &Value,
 ) -> Result<Value, MachineSetupProblem> {
     let reply_text = node_runtime.handle_command(&command.to_string());
-    let reply: Value = serde_json::from_str(&reply_text).map_err(|_| {
-        MachineSetupProblem::NodeRefusal(UNREADABLE_REPLY.to_owned())
-    })?;
+    let reply: Value =
+        serde_json::from_str(&reply_text).map_err(NodeError::from)?;
     if let Some(answer) = reply.get("ok") {
         return Ok(answer.clone());
     }

@@ -1,10 +1,10 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/workflow_inputs.dart';
@@ -44,6 +44,31 @@ void main() {
       final WorkflowId unknown = WorkflowId(randomText(random));
 
       expect(repository.findPendingChange(unknown), isNull);
+    }
+  });
+
+  test('test_discard_change_property_never_signed_workflows_keep_their_'
+      'change', () async {
+    final Random random = seededRandom(67113);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Workflow unsigned = randomValidWorkflow(
+        random,
+        index: i,
+        signature: null,
+      );
+      final WorkflowChange change = buildSampleChange(unsigned.id);
+      final FakeWorkflowRepository repository = buildWorkflowRepository(
+        workflows: <Workflow>[unsigned],
+        changes: <WorkflowChange>[change],
+      );
+
+      await expectLater(
+        repository.discardChange(unsigned.id),
+        throwsA(isA<PeopleFacingRefusal>()),
+      );
+
+      expect(repository.findPendingChange(unsigned.id), same(change));
     }
   });
 

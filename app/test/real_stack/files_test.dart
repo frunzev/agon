@@ -1,14 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/repository_file_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
 import 'package:agent_orchestration/screens/files/path_breadcrumb.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/form_finders.dart';
 import 'support/local_project_files.dart';
@@ -121,6 +120,7 @@ void main() {
       await askNode(tester, () => _addFilesToBrowse(runner.originDirectory));
       await startNewTaskNow(
         tester,
+        stack: stack,
         title: _taskTitle,
         details: 'Change the readme.',
       );

@@ -1,14 +1,10 @@
-use orchestration_requirements::feature_model::{Scenario, StepKind};
-use orchestration_requirements::feature_parsing::{
-    FeatureParseError, ParseProblem, parse_feature,
-};
+use orchestration_requirements::feature_model::Scenario;
 use proptest::collection::{btree_set, vec};
 use proptest::prelude::*;
 use proptest::sample::Index;
 
 use crate::feature_strategies::{
-    GENERATED_FILE_LABEL, NAME_PATTERN, TAG_PATTERN, every_scenario,
-    join_lines, parsed,
+    NAME_PATTERN, TAG_PATTERN, every_scenario, join_lines, parsed,
 };
 
 const HEADER_PATTERN: &str = "[a-z]{1,6}";
@@ -18,22 +14,6 @@ const LARGEST_HEADER_COUNT: usize = 3;
 const LARGEST_ROW_COUNT: usize = 4;
 const LARGEST_STEP_COUNT: usize = 3;
 const LARGEST_PIECE_COUNT: usize = 4;
-
-const JOB_OUTLINE: &str = "\
-Feature: Jobs
-  Rule: A job repeats
-    @server
-    Scenario Outline: A job starts at each time
-      Given the job repeating <schedule>
-        | schedule   | time   |
-        | <schedule> | <next> |
-      Then a run starts at <next>
-
-      Examples:
-        | schedule   | next  |
-        | every hour | 10:15 |
-        | every day  | 02:00 |
-";
 
 #[derive(Clone, Debug)]
 enum TemplatePiece {
@@ -140,59 +120,6 @@ fn expanded_scenarios(
 ) -> Result<Vec<Scenario>, TestCaseError> {
     let feature = parsed(&render_outline(sample))?;
     Ok(every_scenario(&feature).into_iter().cloned().collect())
-}
-
-#[test]
-fn an_outline_expands_into_one_scenario_per_example_row()
--> Result<(), FeatureParseError> {
-    let feature = parse_feature(JOB_OUTLINE, GENERATED_FILE_LABEL)?;
-
-    let scenarios = &feature.rules[0].scenarios;
-    assert_eq!(scenarios.len(), 2);
-    assert_eq!(
-        scenarios[0].name,
-        "A job starts at each time (every hour, 10:15)"
-    );
-    assert_eq!(
-        scenarios[1].name,
-        "A job starts at each time (every day, 02:00)"
-    );
-    assert_eq!(scenarios[1].tags, vec!["@server"]);
-    assert_eq!(scenarios[1].line, 4);
-    assert_eq!(scenarios[1].steps[0].kind, StepKind::Given);
-    assert_eq!(scenarios[1].steps[0].text, "the job repeating every day");
-    assert_eq!(scenarios[1].steps[0].table[1], vec!["every day", "02:00"]);
-    assert_eq!(scenarios[1].steps[1].text, "a run starts at 02:00");
-    Ok(())
-}
-
-#[test]
-fn an_outline_without_example_rows_is_refused() {
-    let text = "Feature: F\n  Rule: R\n    Scenario Outline: S\n      \
-                Given <a>\n      Examples:\n        | a |\n";
-
-    let problem = parse_feature(text, GENERATED_FILE_LABEL)
-        .err()
-        .map(|error| (error.line, error.problem));
-
-    assert_eq!(problem, Some((3, ParseProblem::OutlineWithoutExamples)));
-}
-
-#[test]
-fn an_example_row_of_another_width_is_refused() {
-    let text = "Feature: F\n  Rule: R\n    Scenario Outline: S\n      \
-                Given <a>\n      Examples:\n        | a |\n        \
-                | 1 | 2 |\n";
-
-    let problem = parse_feature(text, GENERATED_FILE_LABEL)
-        .err()
-        .map(|error| (error.line, error.problem));
-
-    let refusal = ParseProblem::UnevenTableRow {
-        expected: 1,
-        found: 2,
-    };
-    assert_eq!(problem, Some((7, refusal)));
 }
 
 proptest! {

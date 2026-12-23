@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/device_values.dart' as node;
@@ -12,12 +9,15 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../../bridge/support/hostile_texts.dart';
 import '../../../bridge/support/node_json_primitives.dart';
 import '../../../bridge/support/random_account_json.dart';
 import '../../../bridge/support/random_catalog_json.dart';
 import '../../../support/random_inputs.dart';
+import 'support/random_device_views.dart';
 
 node.JoiningDevice _randomJoining(Random random) {
   return node.JoiningDevice.fromJson(randomJoiningDeviceJson(random));
@@ -54,13 +54,6 @@ node.JoiningDevice _joiningWith(
   joiningJson['role'] = role.wireName;
   joiningJson['key_kind'] = keyKind.wireName;
   return node.JoiningDevice.fromJson(joiningJson);
-}
-
-List<node.DeviceView> _randomDeviceViews(Random random) {
-  return <node.DeviceView>[
-    for (final Object? json in randomListOf(random, randomDeviceViewJson))
-      node.DeviceView.fromJson(json),
-  ];
 }
 
 void main() {
@@ -242,7 +235,7 @@ void main() {
   test('test_find_device_name_property_ignores_the_order_of_devices', () {
     final Random random = seededRandom(72209);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<node.DeviceView> devices = _randomDeviceViews(random);
+      final List<node.DeviceView> devices = randomDeviceViews(random);
       final List<node.DeviceView> shuffled = List<node.DeviceView>.of(devices);
       shuffled.shuffle(random);
 
@@ -259,7 +252,7 @@ void main() {
   test('test_find_device_name_property_missing_device_names_the_id', () {
     final Random random = seededRandom(72210);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<node.DeviceView> devices = _randomDeviceViews(random);
+      final List<node.DeviceView> devices = randomDeviceViews(random);
       final DeviceId missingId = DeviceId('missing-${randomText(random)}');
 
       expect(

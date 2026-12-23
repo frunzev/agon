@@ -3,14 +3,13 @@ import 'package:flutter/widgets.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/rules/scope_rules.dart';
-import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/presentation/rule_text.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/screens/shared/muted_note.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
@@ -50,14 +49,6 @@ class ProjectRulesSection extends StatelessWidget {
 
     return PageSection(
       title: 'Rules',
-      actions: <Widget>[
-        AppButton.secondary(
-          label: 'Add rule',
-          icon: AppIconKind.plus,
-          onPressed: () =>
-              navigation.openRoute(NewRuleRoute(presetProjectId: project.id)),
-        ),
-      ],
       children: <Widget>[
         if (projectRules.isEmpty)
           const MutedNote('No rules apply to this project yet.')
@@ -86,10 +77,7 @@ class ProjectRulesSection extends StatelessWidget {
           ),
         ],
       ),
-      end: StatusLabel(
-        text: rule.enabled ? 'On' : 'Off',
-        tone: StatusTone.muted,
-      ),
+      end: StatusLabel(text: describeRuleStatus(rule), tone: StatusTone.muted),
       onTap: () =>
           navigation.openSection(const SectionRoute(AppSection.rules)),
     );

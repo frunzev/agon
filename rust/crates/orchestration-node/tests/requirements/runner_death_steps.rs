@@ -7,7 +7,9 @@ use crate::fleet_work::{
     CLAIM_LIMIT, ask_agent_to_change, find_step, release_agent, show_run,
     wait_for_step_running_on, wait_for_step_status,
 };
-use crate::runners_steps::captured;
+use crate::runners_steps::{
+    RunnerStep, captured, captured_runner_and_title, captured_runner_step,
+};
 use crate::runners_world::RunnersWorld;
 use crate::unfinished_work_checks::{
     check_agent_started_with_change, wait_for_saved_unfinished_work,
@@ -49,9 +51,11 @@ fn runner_runs_step_of_task(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let runner_name = captured(captures, 0)?;
-    let label = captured(captures, 1)?;
-    let title = captured(captures, 2)?;
+    let RunnerStep {
+        runner_name,
+        label,
+        title,
+    } = captured_runner_step(captures)?;
     if world.is_observing() {
         return wait_for_labeled_step_on(world, &runner_name, &label, &title);
     }
@@ -67,9 +71,11 @@ fn runner_continues_step_of_task(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let runner_name = captured(captures, 0)?;
-    let label = captured(captures, 1)?;
-    let title = captured(captures, 2)?;
+    let RunnerStep {
+        runner_name,
+        label,
+        title,
+    } = captured_runner_step(captures)?;
     wait_for_labeled_step_on(world, &runner_name, &label, &title)
 }
 
@@ -113,10 +119,7 @@ fn agent_changed_file(
     let runner_name = captured(captures, 0)?;
     let changed_path = captured(captures, 1)?;
     let title = captured(captures, 2)?;
-    world.pair_runner(&runner_name)?;
-    world.start_task(&title)?;
-    let step = world.first_unfinished_step(&title)?;
-    world.make_runner_take(&runner_name, &title, &step.name)?;
+    let step = world.start_task_on(&runner_name, &title)?;
 
     let changed_text = format!("{CHANGED_TEXT_PREFIX}{runner_name}");
     let run_id = world.task(&title)?.run_id.clone();
@@ -136,8 +139,7 @@ fn agent_continues_task(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let runner_name = captured(captures, 0)?;
-    let title = captured(captures, 1)?;
+    let (runner_name, title) = captured_runner_and_title(captures)?;
     let device_id = world.device_id_of(&runner_name)?;
     let task = world.task(&title)?.clone();
     let fleet = world.fleet()?;

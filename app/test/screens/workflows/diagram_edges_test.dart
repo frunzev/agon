@@ -1,14 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_workflows.dart';
-import '../workflow_builder/support/edge_distance_model.dart';
 import '../workflow_builder/support/random_diagram_layouts.dart';
 
 void main() {
@@ -17,24 +15,16 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final Workflow workflow = randomBranchingWorkflow(random);
-      final AgentConnection? selected = workflow.connections.isEmpty
-          ? null
-          : pickOne(random, workflow.connections);
-
       final List<DiagramEdge> edges = describeDiagramEdges(
         agents: workflow.agents,
         connections: workflow.connections,
-        selected: selected,
-        drawnLoop: null,
       );
 
       expect(edges.length, workflow.connections.length);
-      for (final DiagramEdge edge in edges) {
-        final bool isSelected =
-            selected != null && edge.connection.joinsSameSteps(selected);
-        expect(edge.look == EdgeLook.selected, isSelected);
-        expect(edge.line == EdgeLine.dashed, edge.connection.isLoop);
-        expect(edge.route is LoopRoute, edge.connection.isLoop);
+      for (int index = 0; index < edges.length; index += 1) {
+        final bool isLoop = workflow.connections[index].isLoop;
+        expect(edges[index].line == EdgeLine.dashed, isLoop);
+        expect(edges[index].route is LoopRoute, isLoop);
       }
     }
   });
@@ -56,36 +46,6 @@ void main() {
           expect(label, condition);
         }
       }
-    }
-  });
-
-  test('test_describe_diagram_edges_property_a_drawn_loop_is_dashed', () {
-    final Random random = seededRandom(9803);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-      if (workflow.agents.length < 2) {
-        continue;
-      }
-      final AgentConnection drawnLoop = AgentConnection(
-        from: workflow.agents.last.id,
-        to: workflow.agents.first.id,
-        condition: null,
-        roundLimit: null,
-      );
-
-      final List<DiagramEdge> edges = describeDiagramEdges(
-        agents: workflow.agents,
-        connections: workflow.connections,
-        selected: null,
-        drawnLoop: drawnLoop,
-      );
-
-      expect(edges.length, workflow.connections.length + 1);
-      expect(edges.last.connection, drawnLoop);
-      expect(edges.last.line, EdgeLine.dashed);
-      expect(edges.last.look, EdgeLook.selected);
-      expect(edges.last.route, isA<LoopRoute>());
     }
   });
 
@@ -120,34 +80,6 @@ void main() {
             expect(centre, route.labelArea.center);
         }
       }
-    }
-  });
-
-  test('test_find_edge_hit_property_points_on_an_edge_hit_an_edge', () {
-    final Random random = seededRandom(9806);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-      if (workflow.connections.isEmpty) {
-        continue;
-      }
-      final List<DiagramEdge> edges = describeSavedEdges(workflow);
-      final DiagramEdge edge = pickOne(random, edges);
-      final Offset point = pickPointOnRoute(random, edge.route);
-
-      expect(findEdgeHit(edges, point), isNotNull);
-    }
-  });
-
-  test('test_find_edge_hit_property_far_points_miss_every_edge', () {
-    final Random random = seededRandom(9807);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-      final List<DiagramEdge> edges = describeSavedEdges(workflow);
-      final Offset farAway = Offset(-1000 - random.nextDouble() * 500, -1000);
-
-      expect(findEdgeHit(edges, farAway), isNull);
     }
   });
 }

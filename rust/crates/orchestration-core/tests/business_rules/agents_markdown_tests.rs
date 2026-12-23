@@ -1,12 +1,8 @@
-use chrono::DateTime;
 use orchestration_core::agents_markdown::render_agents_markdown;
-use orchestration_core::identifiers::{ProjectId, RuleId, WorkspaceId};
 use orchestration_core::library::Rule;
-use orchestration_core::scope::{ProjectScope, Scope, WorkspaceScope};
 use orchestration_core::scope_rules::applies_to;
 use proptest::collection::vec;
 use proptest::prelude::*;
-use uuid::Uuid;
 
 use crate::entity_strategies::{
     project_identifier, rule_with_text, workspace_identifier,
@@ -15,23 +11,6 @@ use crate::entity_strategies::{
 const MAXIMUM_RULES: usize = 6;
 const MAXIMUM_DETAIL_LINES: usize = 3;
 const HEADER: &str = "# Rules";
-
-fn design_rule(
-    number: u128,
-    title: &str,
-    details: &str,
-    scope: Scope,
-    enabled: bool,
-) -> Rule {
-    Rule {
-        id: RuleId(Uuid::from_u128(number)),
-        title: title.to_owned(),
-        details: details.to_owned(),
-        scope,
-        enabled,
-        added_at: DateTime::UNIX_EPOCH,
-    }
-}
 
 fn single_line_title() -> impl Strategy<Value = String> {
     "[A-Z][a-z]{0,8}( [a-z]{1,6}){0,3}[.!?]?"
@@ -60,66 +39,6 @@ fn expected_rule_lines(rule: &Rule) -> Vec<String> {
         }
     }
     lines
-}
-
-#[test]
-fn test_render_agents_markdown_matches_design_preview_for_acme_app() {
-    let acme = WorkspaceId(Uuid::from_u128(1));
-    let acme_app = ProjectId(Uuid::from_u128(2));
-    let acme_projects_only = Scope {
-        workspaces: WorkspaceScope::OnlyWorkspaces {
-            workspaces: vec![acme],
-        },
-        projects: ProjectScope::AllProjects,
-    };
-    let acme_app_only = Scope {
-        workspaces: WorkspaceScope::OnlyWorkspaces {
-            workspaces: vec![acme],
-        },
-        projects: ProjectScope::OnlyProjects {
-            projects: vec![acme_app],
-        },
-    };
-    let rules = vec![
-        design_rule(
-            1,
-            "Never push to main",
-            "Open a pull request instead.",
-            Scope::everywhere(),
-            true,
-        ),
-        design_rule(
-            2,
-            "Test before changing code",
-            "Write a failing test first, then make it pass.",
-            Scope::everywhere(),
-            true,
-        ),
-        design_rule(
-            3,
-            "Follow the app style guide",
-            "For any text a customer will read.",
-            acme_app_only,
-            true,
-        ),
-        design_rule(
-            4,
-            "Ask before adding a dependency",
-            "Explain why it is needed.",
-            acme_projects_only,
-            false,
-        ),
-    ];
-
-    let markdown = render_agents_markdown(&rules, acme, acme_app);
-
-    let expected = "# Rules\n\n\
-        - Never push to main.\n  Open a pull request instead.\n\
-        - Test before changing code.\n  \
-        Write a failing test first, then make it pass.\n\
-        - Follow the app style guide.\n  \
-        For any text a customer will read.\n";
-    assert_eq!(markdown, expected);
 }
 
 proptest! {

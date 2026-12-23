@@ -1,3 +1,5 @@
+use std::iter;
+
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -9,6 +11,7 @@ use orchestration_api::accounts::{
 use orchestration_api::updates::ChangeTopic;
 use orchestration_core::device::Device;
 use orchestration_core::identifiers::DeviceId;
+use orchestration_security::error::SecurityError;
 use orchestration_security::pairing::{
     PAIRING_SESSION_LIFETIME, PairingCode, PairingSession,
 };
@@ -73,15 +76,8 @@ fn open_pairing_session(
     started_by: &DeviceId,
     now: DateTime<Utc>,
 ) -> Result<Change<PairingSessionCreated>, ServerError> {
-    let session = PairingSession::start(now).map_err(|_| {
-        ServerError::Internal("the pairing code could not be generated")
-    })?;
+    let session = start_unused_session(state, now)?;
     let code_key = String::from(session.code.clone());
-    if state.pairing_sessions.contains_key(&code_key) {
-        return Err(ServerError::Conflict(
-            "the pairing code is already in use, try again".to_owned(),
-        ));
-    }
 
     let created = PairingSessionCreated {
         code: session.code.display(),
@@ -97,6 +93,25 @@ fn open_pairing_session(
     state.pairing_sessions.insert(code_key, record);
     let event_text = "Started pairing".to_owned();
     Ok(Change::recorded(created, ChangeTopic::Pairing, event_text))
+}
+
+fn start_unused_session(
+    state: &StoredState,
+    now: DateTime<Utc>,
+) -> Result<PairingSession, SecurityError> {
+    iter::repeat_with(|| PairingSession::start(now))
+        .find(|attempt| !names_open_session(state, attempt))
+        .ok_or(SecurityError::RandomSourceFailed)?
+}
+
+fn names_open_session(
+    state: &StoredState,
+    attempt: &Result<PairingSession, SecurityError>,
+) -> bool {
+    attempt.as_ref().is_ok_and(|session| {
+        let code_key = String::from(session.code.clone());
+        state.pairing_sessions.contains_key(&code_key)
+    })
 }
 
 fn build_pairing_view(

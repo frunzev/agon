@@ -5,13 +5,12 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
+use crate::support::branch_subjects::read_branch_subject;
 use crate::support::command_builders::{
     create_rule_command, create_task_command, two_step_workflow_command,
 };
 use crate::support::command_strategies::arbitrary_command_strategy;
-use crate::support::git_origin::{
-    LOCAL_REPOSITORY_ADDRESS, read_branch_subject,
-};
+use crate::support::git_origin::LOCAL_REPOSITORY_ADDRESS;
 use crate::support::task_runs::{
     PUSHING_ACCESS, create_local_project, refuse_an_ended_run,
     start_created_task,

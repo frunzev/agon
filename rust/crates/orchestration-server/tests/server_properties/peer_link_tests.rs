@@ -5,10 +5,13 @@ use orchestration_api::accounts::PublishPeerAddressRequest;
 use orchestration_api::work::RunEvent;
 use orchestration_core::device::{Device, DeviceRole, RunnerLink};
 use orchestration_core::peer_address::PeerAddress;
+use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::peer_addresses::sign_peer_address;
 use proptest::prelude::*;
 
-use crate::fixtures::{create_account, identity_from_seed, pair_device};
+use crate::fixtures::{
+    Account, create_account, identity_from_seed, pair_device,
+};
 use crate::run_fixtures::{post_events, start_claimed_run};
 use crate::test_client::{TestServer, block_on};
 
@@ -21,6 +24,15 @@ fn sample_address(key: [u8; 32], port: u16) -> PeerAddress {
         direct_addresses: vec![SocketAddr::from(([127, 0, 0, 1], port))],
         relay_url: None,
     }
+}
+
+async fn pair_office_runner(
+    test: &TestServer,
+    account: &Account,
+) -> DeviceIdentity {
+    let runner = identity_from_seed(RUNNER_SEED);
+    pair_device(test, account, &runner, "office", DeviceRole::Runner).await;
+    runner
 }
 
 fn link_changed(link: RunnerLink) -> RunEvent {
@@ -38,9 +50,7 @@ proptest! {
         let test = TestServer::start();
         let (status, devices) = block_on(async {
             let account = create_account(&test).await;
-            let runner = identity_from_seed(RUNNER_SEED);
-            let role = DeviceRole::Runner;
-            pair_device(&test, &account, &runner, "office", role).await;
+            let runner = pair_office_runner(&test, &account).await;
             let address = sample_address(key, port);
             let signed = sign_peer_address(&runner, &address, test.now());
             let request = PublishPeerAddressRequest { address: signed };
@@ -94,9 +104,7 @@ fn a_device_cannot_publish_an_address_signed_by_another_device() {
     let test = TestServer::start();
     let status = block_on(async {
         let account = create_account(&test).await;
-        let runner = identity_from_seed(RUNNER_SEED);
-        let role = DeviceRole::Runner;
-        pair_device(&test, &account, &runner, "office", role).await;
+        let runner = pair_office_runner(&test, &account).await;
         let address = sample_address([5; 32], 4000);
         let signed = sign_peer_address(&account.owner, &address, test.now());
         let request = PublishPeerAddressRequest { address: signed };

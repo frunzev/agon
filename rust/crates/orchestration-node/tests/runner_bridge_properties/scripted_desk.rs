@@ -1,3 +1,4 @@
+use std::thread;
 use std::time::{Duration, Instant};
 
 use orchestration_api::work::RunEvent;
@@ -24,6 +25,7 @@ pub const LINK_LIMIT: Duration = Duration::from_secs(20);
 pub const QUIET_PAUSE: Duration = Duration::from_millis(600);
 const WATCHED_DETAILS: &str = "Watch the scripted runner";
 const EVENTS_FIELD: &str = "events";
+const PARALLEL_WATCHERS: usize = 3;
 const POLL_PAUSE: Duration = Duration::from_millis(100);
 
 #[derive(Debug)]
@@ -81,9 +83,9 @@ impl ScriptedDesk {
         let mut collected = Vec::new();
         while collected.len() < expected_count && Instant::now() < deadline {
             collected.extend(read_events(&self.watch()?)?);
-            std::thread::sleep(POLL_PAUSE);
+            thread::sleep(POLL_PAUSE);
         }
-        std::thread::sleep(QUIET_PAUSE);
+        thread::sleep(QUIET_PAUSE);
         collected.extend(read_events(&self.watch()?)?);
         Ok(collected)
     }
@@ -109,6 +111,21 @@ pub fn open_scripted_desk(opening: Opening) -> Result<ScriptedDesk, String> {
     let desk = ScriptedDesk { claimed, runner };
     desk.change_step(StepStatus::Running)?;
     Ok(desk)
+}
+
+pub fn watch_in_parallel(desk: &ScriptedDesk) -> Vec<Result<Value, String>> {
+    thread::scope(|scope| {
+        let mut watching = Vec::new();
+        for _ in 0..PARALLEL_WATCHERS {
+            watching.push(scope.spawn(|| desk.watch()));
+        }
+        let mut replies = Vec::new();
+        for watcher in watching {
+            let reply = watcher.join();
+            replies.push(reply.unwrap_or_else(|_| Err("panicked".to_owned())));
+        }
+        replies
+    })
 }
 
 pub fn read_events(view: &Value) -> Result<Vec<RunEvent>, String> {

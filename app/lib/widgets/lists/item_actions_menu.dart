@@ -11,7 +11,6 @@ const EdgeInsets _entryPadding = EdgeInsets.symmetric(
   horizontal: AppSpacing.space3,
 );
 const String _noActionsProblem = 'A menu needs at least one action';
-const String _missingMenuAreaProblem = 'The window has no room for menus';
 
 class ItemActionsMenuRegion extends StatelessWidget {
   const ItemActionsMenuRegion({
@@ -59,7 +58,8 @@ Future<void> showItemActionsMenu({
   }
 
   final NavigatorState navigator = Navigator.of(context, rootNavigator: true);
-  final RenderBox menuArea = _findMenuArea(navigator);
+  final BuildContext menuAreaContext = navigator.overlay!.context;
+  final RenderBox menuArea = menuAreaContext.findRenderObject()! as RenderBox;
   final Offset pointer = menuArea.globalToLocal(globalPosition);
   final Rect window = Offset.zero & menuArea.size;
   final double entryHeight = AppSizes.controlHeightFor(
@@ -82,12 +82,4 @@ Future<void> showItemActionsMenu({
     ],
   );
   chosenAction?.onSelected();
-}
-
-RenderBox _findMenuArea(NavigatorState navigator) {
-  final RenderObject? menuArea = navigator.overlay?.context.findRenderObject();
-  if (menuArea is! RenderBox) {
-    throw StateError(_missingMenuAreaProblem);
-  }
-  return menuArea;
 }

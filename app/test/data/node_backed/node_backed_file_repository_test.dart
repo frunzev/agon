@@ -1,18 +1,18 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/random_file_json.dart';
 import '../../bridge/support/random_typed_values.dart';
 import '../../bridge/support/scripted_node_transport.dart';
 import '../../support/random_inputs.dart';
+import 'support/random_branch_locations.dart';
 import 'support/simulated_node_replies.dart';
 
 const String _notFoundMessage = 'project 42 was not found';
@@ -27,15 +27,6 @@ final class _RecordingNode {
     commands.add(decodeObject(jsonDecode(inputJson)));
     return encodeSuccessReply(reply);
   }
-}
-
-RepositoryBranchLocation _randomLocation(Random random) {
-  return RepositoryBranchLocation(
-    projectId: randomProjectId(random),
-    repositoryAddress: randomText(random),
-    runnerId: randomDeviceId(random),
-    branch: randomText(random),
-  );
 }
 
 void _expectLocationSent(
@@ -90,7 +81,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject reply = randomRepositoryFolderJson(random);
       final _RecordingNode recordingNode = _RecordingNode(reply: reply);
-      final RepositoryBranchLocation location = _randomLocation(random);
+      final RepositoryBranchLocation location = randomBranchLocation(random);
       final String folder = randomText(random);
 
       final List<RepositoryEntry> entries = await _buildRepository(
@@ -111,7 +102,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final JsonObject reply = randomRepositoryFileJson(random);
       final _RecordingNode recordingNode = _RecordingNode(reply: reply);
-      final RepositoryBranchLocation location = _randomLocation(random);
+      final RepositoryBranchLocation location = randomBranchLocation(random);
       final String path = randomText(random);
 
       final RepositoryFile file = await _buildRepository(recordingNode)
@@ -137,7 +128,7 @@ void main() {
       );
 
       await expectLater(
-        repository.readFile(location: _randomLocation(random), path: 'a'),
+        repository.readFile(location: randomBranchLocation(random), path: 'a'),
         throwsA(
           isA<StateError>().having(
             (StateError error) => error.message,

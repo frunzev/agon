@@ -112,8 +112,7 @@ fn handle_command(command: &str) -> String {
 }
 
 fn into_raw_reply(reply: String) -> *mut c_char {
-    match CString::new(reply) {
-        Ok(reply_text) => reply_text.into_raw(),
-        Err(_) => UNENCODABLE_REPLY.to_owned().into_raw(),
-    }
+    CString::new(reply)
+        .unwrap_or_else(|_| UNENCODABLE_REPLY.to_owned())
+        .into_raw()
 }

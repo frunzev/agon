@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use orchestration_core::identifiers::TaskId;
 use orchestration_hub::cached_clones::list_cached_repositories;
 use orchestration_hub::clone_locks::CloneLocks;
+use orchestration_hub::leftover_removal::remove_unused_clones;
 use orchestration_hub::worktree_plan::{WorktreeLifetime, WorktreePlan};
 use orchestration_hub::worktree_roots::WorktreeRoots;
 use orchestration_hub::worktrees::create_worktrees;
@@ -16,7 +17,7 @@ use crate::process_and_cover_properties::target_folders::{
     create_target_folder, fail_with,
 };
 
-pub const ORIGIN_NAMES: [&str; 2] = ["app", "site"];
+const ORIGIN_NAMES: [&str; 2] = ["app", "site"];
 pub const UNCOMMITTED_FILE: &str = "notes.txt";
 const CACHE_FOLDER_NAME: &str = "cache";
 const WORKTREES_FOLDER_NAME: &str = "worktrees";
@@ -27,8 +28,36 @@ pub struct PlannedTask {
     pub plan: WorktreePlan,
 }
 
-pub fn prepare_target_runner_folders() -> Result<RunnerFolders, TestCaseError>
-{
+pub struct Leftovers {
+    pub folders: RunnerFolders,
+    pub planned_tasks: Vec<PlannedTask>,
+    pub roots: WorktreeRoots,
+}
+
+pub fn create_leftovers(
+    task_count: usize,
+) -> Result<Leftovers, TestCaseError> {
+    let folders = prepare_target_runner_folders()?;
+    let origins = create_origins(&folders)?;
+    let planned_tasks = create_tasks(&folders, &origins, task_count)?;
+    let roots = roots_of(&folders);
+    Ok(Leftovers {
+        folders,
+        planned_tasks,
+        roots,
+    })
+}
+
+pub fn remove_first_clone(
+    roots: &WorktreeRoots,
+) -> Result<Vec<String>, TestCaseError> {
+    let addresses = list_addresses(&roots.cache_root)?;
+    remove_unused_clones(roots, &addresses[..1])
+        .map_err(|problem| fail_with(&problem))?;
+    Ok(addresses)
+}
+
+fn prepare_target_runner_folders() -> Result<RunnerFolders, TestCaseError> {
     let temporary = create_target_folder()?;
     Ok(RunnerFolders {
         cache_root: temporary.path().join(CACHE_FOLDER_NAME),
@@ -37,14 +66,14 @@ pub fn prepare_target_runner_folders() -> Result<RunnerFolders, TestCaseError>
     })
 }
 
-pub fn roots_of(folders: &RunnerFolders) -> WorktreeRoots {
+fn roots_of(folders: &RunnerFolders) -> WorktreeRoots {
     WorktreeRoots {
         cache_root: folders.cache_root.clone(),
         worktrees_root: folders.worktrees_root.clone(),
     }
 }
 
-pub fn create_origins(
+fn create_origins(
     folders: &RunnerFolders,
 ) -> Result<Vec<PathBuf>, TestCaseError> {
     let mut origins = Vec::new();
@@ -57,7 +86,7 @@ pub fn create_origins(
     Ok(origins)
 }
 
-pub fn create_tasks(
+fn create_tasks(
     folders: &RunnerFolders,
     origins: &[PathBuf],
     task_count: usize,

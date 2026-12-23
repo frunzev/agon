@@ -1,19 +1,18 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/clock.dart';
+import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/random_account_json.dart';
 import '../../bridge/support/scripted_node_transport.dart';
-import '../../support/fixed_folder_picker.dart';
 import '../../support/fixed_qr_code_scanner.dart';
 import '../../support/memory_workspace_choice_store.dart';
 import '../../support/random_inputs.dart';
@@ -54,6 +53,7 @@ void _addLibraryRecords(Random random, SimulatedCatalogNode catalog) {
 
 AppDependencies _buildApp(SimulatedCatalogNode catalog) {
   return buildNodeDependencies(
+    agonPlacementStore: FakeAgonPlacementStore(),
     channel: NodeCommandChannel(
       transport: ScriptedNodeTransport(
         answer: IdentifierOrderedCatalogNode(catalog).answer,
@@ -61,7 +61,6 @@ AppDependencies _buildApp(SimulatedCatalogNode catalog) {
     ),
     clock: FixedClock(_contractMoment),
     qrCodeScanner: FixedQrCodeScanner(null),
-    folderPicker: FixedFolderPicker(null),
     workspaceChoiceStore: MemoryWorkspaceChoiceStore(chosenWorkspaceId: null),
     runnerPresence: null,
   ).app;

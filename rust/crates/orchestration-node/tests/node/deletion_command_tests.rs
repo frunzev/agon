@@ -1,36 +1,15 @@
 use proptest::prelude::*;
-use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
 use crate::support::command_builders::{
     PreparedWorkspace, create_task_command, create_workflow_command,
-    prepare_workspace,
+    nightly_job_command,
 };
+use crate::support::folder_checks::prepared_or_panic;
+use crate::support::prepared_workspace_checks::check_on_prepared_workspace;
 use crate::support::test_device::{fail, read_text};
 
 const DELETION_CASES: u32 = 3;
-
-fn prepared_or_panic() -> PreparedWorkspace {
-    match prepare_workspace() {
-        Ok(prepared) => prepared,
-        Err(message) => panic!("the workspace is prepared: {message}"),
-    }
-}
-
-fn job_command(prepared: &PreparedWorkspace) -> Value {
-    let mut job = create_task_command(
-        &prepared.workspace_id,
-        &prepared.project_id,
-        "nightly",
-    );
-    job["command"] = json!("create_job");
-    job["schedule"] =
-        json!({ "every": "day", "at": { "hour": 2, "minute": 0 } });
-    if let Some(fields) = job.as_object_mut() {
-        fields.remove("start");
-    }
-    job
-}
 
 fn count_listed(
     prepared: &PreparedWorkspace,
@@ -49,37 +28,36 @@ fn count_listed(
 
 #[test]
 fn test_delete_task_property_leaves_no_task_or_job_behind() {
-    let prepared = prepared_or_panic();
-    let device = &prepared.device;
-    let mut runner = TestRunner::new(Config::with_cases(DELETION_CASES));
+    check_on_prepared_workspace(
+        DELETION_CASES,
+        &any::<bool>(),
+        |prepared, is_job| {
+            let device = &prepared.device;
+            let command = if is_job {
+                nightly_job_command(prepared)
+            } else {
+                create_task_command(
+                    &prepared.workspace_id,
+                    &prepared.project_id,
+                    "details",
+                )
+            };
+            let created = device.run(&command).map_err(fail)?;
+            let task_id = read_text(&created, "/id").map_err(fail)?;
 
-    let outcome = runner.run(&any::<bool>(), |is_job| {
-        let command = if is_job {
-            job_command(&prepared)
-        } else {
-            create_task_command(
-                &prepared.workspace_id,
-                &prepared.project_id,
-                "details",
-            )
-        };
-        let created = device.run(&command).map_err(fail)?;
-        let task_id = read_text(&created, "/id").map_err(fail)?;
+            let deleted = device
+                .run(&json!({ "command": "delete_task", "task_id": task_id }))
+                .map_err(fail)?;
 
-        let deleted = device
-            .run(&json!({ "command": "delete_task", "task_id": task_id }))
-            .map_err(fail)?;
-
-        prop_assert_eq!(deleted, Value::Null);
-        let task_count =
-            count_listed(&prepared, "list_tasks", "/tasks").map_err(fail)?;
-        let job_count =
-            count_listed(&prepared, "list_jobs", "").map_err(fail)?;
-        prop_assert_eq!(task_count + job_count, 0);
-        Ok(())
-    });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
+            prop_assert_eq!(deleted, Value::Null);
+            let task_count = count_listed(prepared, "list_tasks", "/tasks")
+                .map_err(fail)?;
+            let job_count =
+                count_listed(prepared, "list_jobs", "").map_err(fail)?;
+            prop_assert_eq!(task_count + job_count, 0);
+            Ok(())
+        },
+    );
 }
 
 #[test]

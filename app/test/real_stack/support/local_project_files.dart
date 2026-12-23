@@ -9,15 +9,11 @@ const String _browseFilesLabel = 'Browse files';
 const String _filesPageTitle = 'Files';
 
 Future<void> openLocalProjectFiles(WidgetTester tester) async {
-  await openRailSection(
+  await openSectionItem(
     tester,
-    label: _projectsLabel,
-    pageTitle: _projectsLabel,
-  );
-  await tapAndWait(
-    tester,
-    find.text(localProjectName),
-    expected: findPageTitle(localProjectName),
+    sectionTitle: _projectsLabel,
+    itemTitle: localProjectName,
+    pageTitle: localProjectName,
   );
   await tapAndWait(
     tester,

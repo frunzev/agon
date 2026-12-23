@@ -86,8 +86,7 @@ async fn run_round(
     match view.standing {
         ServerStanding::Active => {
             sleep(GROUP_CHECK_INTERVAL).await;
-            let refreshed = describe_group(context)?;
-            refresh_own_address(context, memory, &refreshed).await?;
+            register_own_address(context)?;
         }
         ServerStanding::Backup => {
             follow_leader(context, memory, &view).await?;
@@ -101,12 +100,9 @@ async fn follow_leader(
     memory: &mut KeeperMemory,
     view: &ServerGroupView,
 ) -> Result<(), NodeError> {
-    let Some(leader) = choose_leader(memory, view) else {
+    let Some(leader) = choose_other_leader(context, memory, view) else {
         return Ok(());
     };
-    if leader == context.server.device_id() {
-        return Ok(());
-    }
     let is_term_server = view.group.active_server_id() == Some(&leader);
     let after_revision = if is_term_server {
         view.revision
@@ -131,7 +127,10 @@ async fn follow_leader(
     }
     memory.last_contact = Instant::now();
     let refreshed = describe_group(context)?;
-    refresh_own_address(context, memory, &refreshed).await
+    let Some(member) = find_moved_member(context, &refreshed) else {
+        return Ok(());
+    };
+    memory.links.send_own_member(&leader, member).await
 }
 
 async fn decide_and_act(
@@ -211,48 +210,45 @@ fn apply_action(
     Ok(())
 }
 
-async fn refresh_own_address(
-    context: &KeeperContext,
-    memory: &mut KeeperMemory,
-    view: &ServerGroupView,
-) -> Result<(), NodeError> {
-    let own_server_id = context.server.device_id();
-    let Some(own_member) = view.group.find_member(&own_server_id) else {
+fn register_own_address(context: &KeeperContext) -> Result<(), NodeError> {
+    let view = describe_group(context)?;
+    let Some(member) = find_moved_member(context, &view) else {
         return Ok(());
     };
-    let current_address = describe_own_address(&context.endpoint);
-    if own_member.address == current_address {
-        return Ok(());
-    }
-    let member = ServerMember {
-        membership: own_member.membership.clone(),
-        address: current_address,
-    };
-    if view.standing == ServerStanding::Active {
-        let device_id = context.identity.device_id();
-        context
-            .server
-            .register_member(&device_id, &member)
-            .map_err(|problem| describe_server_problem(&problem))?;
-        return Ok(());
-    }
-    let Some(leader) = choose_leader(memory, view) else {
-        return Ok(());
-    };
-    if leader == own_server_id {
-        return Ok(());
-    }
-    memory.links.send_own_member(&leader, member).await
+    context
+        .server
+        .register_member(&context.identity.device_id(), &member)
+        .map_err(|problem| describe_server_problem(&problem))?;
+    Ok(())
 }
 
-fn choose_leader(
+fn find_moved_member(
+    context: &KeeperContext,
+    view: &ServerGroupView,
+) -> Option<ServerMember> {
+    let own_member = view.group.find_member(&context.server.device_id())?;
+    let current_address = describe_own_address(&context.endpoint);
+    if own_member.address == current_address {
+        return None;
+    }
+    Some(ServerMember {
+        membership: own_member.membership.clone(),
+        address: current_address,
+    })
+}
+
+fn choose_other_leader(
+    context: &KeeperContext,
     memory: &KeeperMemory,
     view: &ServerGroupView,
 ) -> Option<DeviceId> {
-    memory
-        .followed
-        .clone()
-        .or_else(|| view.group.active_server_id().cloned())
+    let own_server_id = context.server.device_id();
+    let active_server = view.group.active_server_id();
+    let leader = memory.followed.as_ref().or(active_server)?;
+    if *leader == own_server_id {
+        return None;
+    }
+    Some(leader.clone())
 }
 
 fn describe_group(

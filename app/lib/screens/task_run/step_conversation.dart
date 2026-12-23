@@ -46,10 +46,7 @@ ToolAnswer? _findAnswer(List<LogLine> lines, int? outputPosition) {
     return null;
   }
   final LogLine outputLine = lines[outputPosition];
-  final ToolActivity? output = outputLine.toolActivity;
-  if (output is! ToolOutput) {
-    throw StateError('A paired tool output line holds no output');
-  }
+  final ToolOutput output = outputLine.toolActivity! as ToolOutput;
   return ToolAnswer(line: outputLine, output: output);
 }
 

@@ -52,7 +52,15 @@ pub struct ApproverDesk<Approver = TestDevice> {
 #[derive(Debug)]
 pub struct JoinedPairing {
     pub session: Value,
+    pub code: Value,
     pub joiner: TestDevice,
+}
+
+#[derive(Debug)]
+pub struct EndedPairing {
+    pub ended: CommandOutcome,
+    pub status_problem: Value,
+    pub join_state: Value,
 }
 
 impl ApproverDesk<TestDevice> {
@@ -86,7 +94,25 @@ impl<Approver: CommandDevice> ApproverDesk<Approver> {
     pub fn start_and_join(&self) -> Result<JoinedPairing, String> {
         let session = start_pairing(&self.approver)?;
         let joiner = self.join(&session)?;
-        Ok(JoinedPairing { session, joiner })
+        let code = session["code"].clone();
+        Ok(JoinedPairing {
+            session,
+            code,
+            joiner,
+        })
+    }
+
+    pub fn end_and_observe(
+        &self,
+        ending: PairingEnding,
+        joined: &JoinedPairing,
+    ) -> Result<EndedPairing, String> {
+        let ended = self.end(&self.approver, ending, &joined.code);
+        Ok(EndedPairing {
+            ended,
+            status_problem: read_status_problem(&self.approver)?,
+            join_state: read_join_state(&joined.joiner)?,
+        })
     }
 
     pub fn join(&self, session: &Value) -> Result<TestDevice, String> {

@@ -1,11 +1,10 @@
-import 'package:flutter/foundation.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
+import 'package:flutter/foundation.dart';
 
-final class WatchTrackingTaskRepository implements TaskRepository {
+base class WatchTrackingTaskRepository implements TaskRepository {
   WatchTrackingTaskRepository({required TaskRepository stored})
     : _stored = stored;
 
@@ -33,6 +32,9 @@ final class WatchTrackingTaskRepository implements TaskRepository {
 
   @override
   Run findRun(RunId runId) => _stored.findRun(runId);
+
+  @override
+  Future<Run> refreshRun(RunId runId) => _stored.refreshRun(runId);
 
   @override
   Future<Task> createTask(TaskDraft draft) => _stored.createTask(draft);

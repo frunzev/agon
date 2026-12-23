@@ -1,11 +1,8 @@
 use orchestration_core::workflow::{SignatureState, Workflow};
 use orchestration_core::workflow_document::render_workflow_document;
-use orchestration_node::content_sealing::{
-    open_workflow, reseal_workflow, seal_workflow,
-};
-use orchestration_security::documents::{sign_document, signature_state};
+use orchestration_node::content_sealing::open_workflow;
+use orchestration_security::documents::signature_state;
 use orchestration_security::identity::DeviceIdentity;
-use orchestration_security::sealing::WorkspaceKey;
 use proptest::prelude::*;
 use proptest::sample::Index;
 
@@ -13,62 +10,21 @@ use crate::sealing_properties::sealing_samples::{
     hostile_text_strategy, hostile_texts_strategy, is_hex_only_sealed_text,
     workspace_number,
 };
+use crate::skill_and_signing_properties::reseal_desk::{
+    drift_from_signature, save_as_the_server_does, save_change_and_revert,
+    save_one_change, seal_sample, sign_sample, signed_document_of,
+};
 use crate::support::entity_strategies::{sample_keyring, sample_workflow};
-use crate::support::test_device::{describe, fail};
+use crate::support::test_device::fail;
 
 const RESEAL_CASES: u32 = 24;
-const CHANGED_SUFFIX: &str = " (changed)";
+const KEY_NUMBER: u128 = 7;
+const OTHER_KEY_NUMBER: u128 = 8;
 
-pub fn sign_sealed(
-    workspace_key: &WorkspaceKey,
-    identity: &DeviceIdentity,
-    plain_workflow: &Workflow,
-) -> Result<Workflow, String> {
-    let sealed =
-        seal_workflow(workspace_key, plain_workflow).map_err(describe)?;
-    let document = render_workflow_document(&sealed);
-    Ok(Workflow {
-        signature: Some(sign_document(identity, &document)),
-        ..sealed
-    })
-}
-
-pub fn save_as_the_server_does(
-    workspace_key: &WorkspaceKey,
-    plain_workflow: &Workflow,
-    stored_workflow: &Workflow,
-) -> Result<Workflow, String> {
-    let resealed =
-        reseal_workflow(workspace_key, plain_workflow, stored_workflow)
-            .map_err(describe)?;
-    Ok(Workflow {
-        signature: stored_workflow.signature.clone(),
-        ..resealed
-    })
-}
-
-pub fn change_one_step(plain_workflow: &Workflow, step: Index) -> Workflow {
-    let mut changed = plain_workflow.clone();
-    let position = step.index(changed.agents.len());
-    changed.agents[position].task.push_str(CHANGED_SUFFIX);
-    changed
-}
-
-pub fn read_state(
-    identity: &DeviceIdentity,
-    stored: &Workflow,
-) -> SignatureState {
+fn read_state(identity: &DeviceIdentity, stored: &Workflow) -> SignatureState {
     let signer_key = identity.public_identity().signing_public_key;
     let document = render_workflow_document(stored);
     signature_state(stored.signature.as_ref(), &document, Some(&signer_key))
-}
-
-pub fn signed_document_of(stored: &Workflow) -> String {
-    stored
-        .signature
-        .as_ref()
-        .map(|signature| signature.signed_document.clone())
-        .unwrap_or_default()
 }
 
 proptest! {
@@ -79,31 +35,21 @@ proptest! {
         agent_tasks in hostile_texts_strategy(),
         step in any::<Index>(),
     ) {
-        let (workspace_key, keyring) =
-            sample_keyring(workspace_number(7)).map_err(fail)?;
-        let identity = DeviceIdentity::generate().map_err(fail)?;
-        let plain = sample_workflow(&agent_tasks);
-        let signed = sign_sealed(&workspace_key, &identity, &plain)
-            .map_err(fail)?;
-        let changed = change_one_step(&plain, step);
+        let sample = sign_sample(KEY_NUMBER, sample_workflow(&agent_tasks))?;
 
-        let after_change =
-            save_as_the_server_does(&workspace_key, &changed, &signed)
-                .map_err(fail)?;
-        let after_revert =
-            save_as_the_server_does(&workspace_key, &plain, &after_change)
-                .map_err(fail)?;
+        let after_revert = save_change_and_revert(&sample, step)?;
 
         prop_assert_eq!(
             render_workflow_document(&after_revert),
-            signed_document_of(&signed)
+            signed_document_of(&sample.signed)
         );
         prop_assert_eq!(
-            read_state(&identity, &after_revert),
+            read_state(&sample.identity, &after_revert),
             SignatureState::Signed
         );
-        let opened = open_workflow(&keyring, &after_revert).map_err(fail)?;
-        prop_assert_eq!(opened.agents, plain.agents);
+        let opened =
+            open_workflow(&sample.keyring, &after_revert).map_err(fail)?;
+        prop_assert_eq!(opened.agents, sample.plain.agents);
     }
 
     #[test]
@@ -111,56 +57,43 @@ proptest! {
         agent_tasks in hostile_texts_strategy(),
         step in any::<Index>(),
     ) {
-        let (workspace_key, keyring) =
-            sample_keyring(workspace_number(7)).map_err(fail)?;
-        let identity = DeviceIdentity::generate().map_err(fail)?;
-        let plain = sample_workflow(&agent_tasks);
-        let signed = sign_sealed(&workspace_key, &identity, &plain)
-            .map_err(fail)?;
-        let changed = change_one_step(&plain, step);
+        let sample = sign_sample(KEY_NUMBER, sample_workflow(&agent_tasks))?;
 
-        let after_change =
-            save_as_the_server_does(&workspace_key, &changed, &signed)
-                .map_err(fail)?;
-        let saved_again =
-            save_as_the_server_does(&workspace_key, &changed, &after_change)
-                .map_err(fail)?;
+        let change = save_one_change(&sample, step)?;
+        let saved_again = save_as_the_server_does(
+            &sample.workspace_key,
+            &change.changed,
+            &change.after_change,
+        )?;
 
         prop_assert_eq!(
-            read_state(&identity, &saved_again),
+            read_state(&sample.identity, &saved_again),
             SignatureState::ChangedNotSigned
         );
-        prop_assert_eq!(&saved_again.agents, &after_change.agents);
-        let opened = open_workflow(&keyring, &saved_again).map_err(fail)?;
-        prop_assert_eq!(opened.agents, changed.agents);
+        prop_assert_eq!(&saved_again.agents, &change.after_change.agents);
+        let opened =
+            open_workflow(&sample.keyring, &saved_again).map_err(fail)?;
+        prop_assert_eq!(opened.agents, change.changed.agents);
     }
 
     #[test]
     fn test_reseal_step_task_property_a_fresh_copy_of_signed_text_heals(
         agent_tasks in hostile_texts_strategy(),
     ) {
-        let (workspace_key, _) =
-            sample_keyring(workspace_number(7)).map_err(fail)?;
-        let identity = DeviceIdentity::generate().map_err(fail)?;
-        let plain = sample_workflow(&agent_tasks);
-        let signed = sign_sealed(&workspace_key, &identity, &plain)
-            .map_err(fail)?;
-        let fresh_copy =
-            seal_workflow(&workspace_key, &plain).map_err(fail)?;
-        let drifted = Workflow {
-            signature: signed.signature.clone(),
-            ..fresh_copy
-        };
+        let sample = sign_sample(KEY_NUMBER, sample_workflow(&agent_tasks))?;
+        let drifted = drift_from_signature(&sample, &sample.plain)?;
 
-        let healed =
-            save_as_the_server_does(&workspace_key, &plain, &drifted)
-                .map_err(fail)?;
+        let healed = save_as_the_server_does(
+            &sample.workspace_key,
+            &sample.plain,
+            &drifted,
+        )?;
 
         prop_assert_eq!(
-            read_state(&identity, &drifted),
+            read_state(&sample.identity, &drifted),
             SignatureState::ChangedNotSigned
         );
-        let healed_state = read_state(&identity, &healed);
+        let healed_state = read_state(&sample.identity, &healed);
         prop_assert_eq!(healed_state, SignatureState::Signed);
     }
 
@@ -168,42 +101,39 @@ proptest! {
     fn test_read_step_sealed_texts_property_never_borrows_a_foreign_seal(
         agent_tasks in hostile_texts_strategy(),
     ) {
-        let (signing_key, _) =
-            sample_keyring(workspace_number(7)).map_err(fail)?;
+        let sample = sign_sample(KEY_NUMBER, sample_workflow(&agent_tasks))?;
         let (workspace_key, keyring) =
-            sample_keyring(workspace_number(8)).map_err(fail)?;
-        let identity = DeviceIdentity::generate().map_err(fail)?;
-        let plain = sample_workflow(&agent_tasks);
-        let signed = sign_sealed(&signing_key, &identity, &plain)
-            .map_err(fail)?;
-
-        let resealed =
-            save_as_the_server_does(&workspace_key, &plain, &signed)
+            sample_keyring(workspace_number(OTHER_KEY_NUMBER))
                 .map_err(fail)?;
 
-        let pairs = resealed.agents.iter().zip(&signed.agents);
+        let resealed = save_as_the_server_does(
+            &workspace_key,
+            &sample.plain,
+            &sample.signed,
+        )?;
+
+        let pairs = resealed.agents.iter().zip(&sample.signed.agents);
         for (resealed_agent, signed_agent) in pairs {
             prop_assert_ne!(&resealed_agent.task, &signed_agent.task);
             prop_assert!(is_hex_only_sealed_text(&resealed_agent.task));
         }
         let opened = open_workflow(&keyring, &resealed).map_err(fail)?;
-        prop_assert_eq!(opened.agents, plain.agents);
+        prop_assert_eq!(opened.agents, sample.plain.agents);
     }
 
     #[test]
     fn test_read_step_sealed_texts_property_unsigned_keeps_stored_seals(
         agent_tasks in hostile_texts_strategy(),
     ) {
-        let (workspace_key, _) =
-            sample_keyring(workspace_number(7)).map_err(fail)?;
-        let plain = sample_workflow(&agent_tasks);
-        let stored = seal_workflow(&workspace_key, &plain).map_err(fail)?;
+        let sample = seal_sample(KEY_NUMBER, &agent_tasks)?;
 
-        let resealed =
-            save_as_the_server_does(&workspace_key, &plain, &stored)
-                .map_err(fail)?;
+        let resealed = save_as_the_server_does(
+            &sample.workspace_key,
+            &sample.plain,
+            &sample.stored,
+        )?;
 
-        prop_assert_eq!(resealed.agents, stored.agents);
+        prop_assert_eq!(resealed.agents, sample.stored.agents);
     }
 
     #[test]
@@ -212,22 +142,16 @@ proptest! {
         damaged_document in hostile_text_strategy(),
         step in any::<Index>(),
     ) {
-        let (workspace_key, keyring) =
-            sample_keyring(workspace_number(7)).map_err(fail)?;
-        let identity = DeviceIdentity::generate().map_err(fail)?;
-        let plain = sample_workflow(&agent_tasks);
-        let mut signed = sign_sealed(&workspace_key, &identity, &plain)
-            .map_err(fail)?;
-        if let Some(signature) = signed.signature.as_mut() {
+        let mut sample =
+            sign_sample(KEY_NUMBER, sample_workflow(&agent_tasks))?;
+        if let Some(signature) = sample.signed.signature.as_mut() {
             signature.signed_document = damaged_document;
         }
-        let changed = change_one_step(&plain, step);
 
-        let resealed =
-            save_as_the_server_does(&workspace_key, &changed, &signed)
-                .map_err(fail)?;
+        let change = save_one_change(&sample, step)?;
 
-        let opened = open_workflow(&keyring, &resealed).map_err(fail)?;
-        prop_assert_eq!(opened.agents, changed.agents);
+        let opened = open_workflow(&sample.keyring, &change.after_change)
+            .map_err(fail)?;
+        prop_assert_eq!(opened.agents, change.changed.agents);
     }
 }

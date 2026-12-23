@@ -1,13 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/screens/files/file_content_view.dart';
 import 'package:agent_orchestration/screens/files/file_tree_view.dart';
 import 'package:agent_orchestration/screens/files/files_page_parts.dart';
 import 'package:agent_orchestration/screens/files/repository_file_paths.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
@@ -112,15 +111,11 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final FilePage page = randomFilePage(random);
       final String message = 'cannot ${randomHostileText(random)}';
-      await pumpFilePage(
+      await pumpUnreadableFilePage(
         tester,
-        scenario: page.$1,
-        route: page.$2,
+        page: page,
         size: randomSmallScreenSize(random),
-        navigation: navigationToFilePage(page.$1, page.$2),
-        refusals: <FileOperation, Object>{
-          FileOperation.read: PeopleFacingRefusal(message),
-        },
+        problem: PeopleFacingRefusal(message),
       );
 
       final FilesProblem problem = tester.widget(find.byType(FilesProblem));

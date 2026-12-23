@@ -2,13 +2,13 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::sealing_properties::workflow_signing_steps::{
-    save_changed_plan_task, sign_then_change, task_change_strategy,
+    sign_then_change, task_change_strategy,
 };
 use crate::support::command_builders::two_step_workflow_command;
 use crate::support::test_device::fail;
 use crate::work_command_properties::work_desk::check_on_workspace;
 use crate::work_command_properties::workflow_desk::{
-    create_workflow, find_workflow_view, run_on_workflow,
+    create_workflow, find_workflow_view, run_on_workflow, save_changed_plan,
 };
 
 const UNCHANGED_SIDE: &str = "unchanged";
@@ -142,7 +142,7 @@ fn test_build_workflow_view_property_runner_labels_never_pose_as_sealed() {
                 .map_err(fail)?;
         let changed_task = format!("{plan_task}2");
 
-        let saved = save_changed_plan_task(prepared, &signed, &changed_task)
+        let saved = save_changed_plan(prepared, &signed, &changed_task)
             .map_err(fail)?;
 
         let label_line = format!("    requires: [\"{label}\"]");

@@ -1,11 +1,10 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/connection_rules.dart';
-import 'package:agent_orchestration/data/rules/workflow_graph.dart';
+import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/changed_workflows.dart';
 import '../../support/picked_branching_connections.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
@@ -30,15 +29,6 @@ AgentConnection _randomCopy(Random random, AgentConnection original) {
     to: original.to,
     condition: condition,
     roundLimit: random.nextBool() ? null : original.roundLimit,
-  );
-}
-
-AgentConnection _randomPlainConnection(Random random, Workflow workflow) {
-  return AgentConnection(
-    from: pickOne(random, workflow.agents).id,
-    to: pickOne(random, workflow.agents).id,
-    condition: null,
-    roundLimit: null,
   );
 }
 
@@ -73,36 +63,6 @@ void main() {
               .findAgent(picked.connection.to)
               .name;
           expect(problem, contains('from $fromName to $toName'));
-        }
-      }
-    },
-  );
-
-  test(
-    'test_describe_connections_problem_property_agrees_with_the_editor',
-    () {
-      final Random random = seededRandom(77302);
-
-      for (int i = 0; i < propertyIterations; i += 1) {
-        final Workflow workflow = randomAcyclicWorkflow(random);
-        if (workflow.agents.isEmpty) {
-          continue;
-        }
-        final AgentConnection connection = _randomPlainConnection(
-          random,
-          workflow,
-        );
-        final ConnectionProblem? editorProblem = findConnectionProblem(
-          workflow,
-          connection,
-        );
-
-        final String? problem = describeConnectionsProblem(
-          _withConnection(workflow, connection),
-        );
-
-        if (editorProblem == ConnectionProblem.alreadyConnected) {
-          expect(problem, isNotNull);
         }
       }
     },

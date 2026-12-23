@@ -17,9 +17,6 @@ const List<_WorkflowStep> _everyLocalStep = <_WorkflowStep>[
   signRaceWorkflow,
   discardRaceChange,
   deleteRaceWorkflow,
-  draftRaceWorkflow,
-  changeRaceWorkflow,
-  fillRaceAgentSettings,
 ];
 
 const List<_WorkflowCase> _raceCases = <_WorkflowCase>[
@@ -51,24 +48,6 @@ const List<_WorkflowCase> _raceCases = <_WorkflowCase>[
     testedName: 'node_backed_workflow_repository_delete_workflow',
     seed: 81341,
     localSteps: <_WorkflowStep>[deleteRaceWorkflow, createRaceWorkflow],
-    elsewhereSteps: _elsewhereSteps,
-  ),
-  _WorkflowCase(
-    testedName: 'node_backed_workflow_repository_draft_workflow',
-    seed: 81351,
-    localSteps: <_WorkflowStep>[draftRaceWorkflow],
-    elsewhereSteps: _elsewhereSteps,
-  ),
-  _WorkflowCase(
-    testedName: 'node_backed_workflow_repository_change_workflow',
-    seed: 81361,
-    localSteps: <_WorkflowStep>[changeRaceWorkflow],
-    elsewhereSteps: _elsewhereSteps,
-  ),
-  _WorkflowCase(
-    testedName: 'node_backed_workflow_repository_fill_agent_settings',
-    seed: 81371,
-    localSteps: <_WorkflowStep>[fillRaceAgentSettings],
     elsewhereSteps: _elsewhereSteps,
   ),
   _WorkflowCase(

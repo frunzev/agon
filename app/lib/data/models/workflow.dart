@@ -86,21 +86,6 @@ final class WorkflowAgent {
     );
   }
 
-  WorkflowAgent withApprovalPolicy(ApprovalPolicy? nextApprovalPolicy) {
-    return WorkflowAgent(
-      id: id,
-      name: name,
-      stepKind: stepKind,
-      kind: kind,
-      task: task,
-      runsOn: runsOn,
-      skills: skills,
-      usesAutomaticSkills: usesAutomaticSkills,
-      approvalPolicy: nextApprovalPolicy,
-      position: position,
-    );
-  }
-
   @override
   bool operator ==(Object other) {
     return other is WorkflowAgent &&
@@ -149,24 +134,6 @@ final class AgentConnection {
 
   bool joinsSameSteps(AgentConnection other) {
     return other.from == from && other.to == to;
-  }
-
-  AgentConnection withCondition(String? nextCondition) {
-    return AgentConnection(
-      from: from,
-      to: to,
-      condition: nextCondition,
-      roundLimit: roundLimit,
-    );
-  }
-
-  AgentConnection withRoundLimit(int? nextRoundLimit) {
-    return AgentConnection(
-      from: from,
-      to: to,
-      condition: condition,
-      roundLimit: nextRoundLimit,
-    );
   }
 
   @override
@@ -230,28 +197,6 @@ final class Workflow {
     return null;
   }
 
-  Workflow withName(String newName) {
-    return Workflow(
-      id: id,
-      name: newName,
-      availability: availability,
-      agents: agents,
-      connections: connections,
-      signature: signature,
-    );
-  }
-
-  Workflow withAvailability(WorkspaceScope newAvailability) {
-    return Workflow(
-      id: id,
-      name: name,
-      availability: newAvailability,
-      agents: agents,
-      connections: connections,
-      signature: signature,
-    );
-  }
-
   Workflow withSignature(WorkflowSignature? newSignature) {
     return Workflow(
       id: id,
@@ -260,20 +205,6 @@ final class Workflow {
       agents: agents,
       connections: connections,
       signature: newSignature,
-    );
-  }
-
-  Workflow withGraph({
-    required List<WorkflowAgent> agents,
-    required List<AgentConnection> connections,
-  }) {
-    return Workflow(
-      id: id,
-      name: name,
-      availability: availability,
-      agents: agents,
-      connections: connections,
-      signature: signature,
     );
   }
 }

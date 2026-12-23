@@ -1,14 +1,13 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/list_harness.dart';
@@ -173,17 +172,6 @@ void main() {
         hasProjects ? findsOneWidget : findsNothing,
       );
       expect(find.text('Projects'), findsWidgets);
-    }
-  });
-
-  testWidgets('test_projects_screen_build_page_property_one_new_project_'
-      'button', (WidgetTester tester) async {
-    final Random random = seededRandom(1062309);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await openProjectsPage(tester, random);
-
-      expect(find.text('New project'), findsOneWidget);
     }
   });
 }

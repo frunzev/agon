@@ -8,7 +8,7 @@ use proptest::sample::select;
 
 use crate::hub_files_and_terminal_properties::held_folders::to_case_error;
 use crate::hub_files_and_terminal_properties::terminal_support::{
-    TERMINAL_CASES, read_to_end, read_until, start_script,
+    TERMINAL_CASES, finish_program, read_to_end, read_until, start_script,
 };
 
 const READY_MARK: &str = "ready>";
@@ -25,11 +25,18 @@ fn any_typed_text() -> impl Strategy<Value = String> {
         })
 }
 
+fn expected_exit(code: u32) -> ProcessExit {
+    if code == 0 {
+        return ProcessExit::Succeeded;
+    }
+    ProcessExit::FailedWithCode(code)
+}
+
 fn exit_by_signal(signal_name: &str) -> Result<ProcessExit, TestCaseError> {
     let script = format!("kill -{signal_name} $$; sleep 5");
     let mut terminal = start_script(&script, &[])?;
-    let _output = read_to_end(&mut terminal);
-    terminal.process.wait_for_exit().map_err(to_case_error)
+    let (_output, exit) = finish_program(&mut terminal)?;
+    Ok(exit)
 }
 
 proptest! {
@@ -80,15 +87,9 @@ proptest! {
 
         terminal.keyboard.send_keys(&format!("{text}{ENTER_KEY}"))
             .map_err(to_case_error)?;
-        let _output = read_to_end(&mut terminal);
-        let exit = terminal.process.wait_for_exit().map_err(to_case_error)?;
+        let (_output, exit) = finish_program(&mut terminal)?;
 
-        let expected = if code == 0 {
-            ProcessExit::Succeeded
-        } else {
-            ProcessExit::FailedWithCode(u32::from(code))
-        };
-        prop_assert_eq!(exit, expected);
+        prop_assert_eq!(exit, expected_exit(u32::from(code)));
     }
 
     #[test]
@@ -101,8 +102,7 @@ proptest! {
         let started = Instant::now();
 
         terminal.stopper.stop().map_err(to_case_error)?;
-        let _output = read_to_end(&mut terminal);
-        let exit = terminal.process.wait_for_exit().map_err(to_case_error)?;
+        let (_output, exit) = finish_program(&mut terminal)?;
 
         prop_assert!(
             matches!(exit, ProcessExit::KilledBySignal(_)),
@@ -122,8 +122,7 @@ proptest! {
         for _ in 0..stop_count {
             terminal.stopper.stop().map_err(to_case_error)?;
         }
-        let _output = read_to_end(&mut terminal);
-        let exit = terminal.process.wait_for_exit().map_err(to_case_error)?;
+        let (_output, exit) = finish_program(&mut terminal)?;
 
         prop_assert!(
             matches!(exit, ProcessExit::KilledBySignal(_)),
@@ -144,8 +143,7 @@ proptest! {
         read_until(&mut terminal, READY_MARK)?;
 
         terminal.stopper.stop().map_err(to_case_error)?;
-        let output = read_to_end(&mut terminal);
-        let exit = terminal.process.wait_for_exit().map_err(to_case_error)?;
+        let (output, exit) = finish_program(&mut terminal)?;
 
         prop_assert!(output.ends_with("hung"), "{}", output);
         prop_assert_eq!(exit, ProcessExit::FailedWithCode(u32::from(code)));
@@ -157,15 +155,9 @@ proptest! {
     ) {
         let mut terminal = start_script("exit \"$1\"", &[code.to_string()])?;
 
-        let _output = read_to_end(&mut terminal);
-        let exit = terminal.process.wait_for_exit().map_err(to_case_error)?;
+        let (_output, exit) = finish_program(&mut terminal)?;
 
-        let expected = if code == 0 {
-            ProcessExit::Succeeded
-        } else {
-            ProcessExit::FailedWithCode(code)
-        };
-        prop_assert_eq!(exit, expected);
+        prop_assert_eq!(exit, expected_exit(code));
     }
 
     #[test]

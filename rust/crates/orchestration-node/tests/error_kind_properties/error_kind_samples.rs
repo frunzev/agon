@@ -33,7 +33,7 @@ impl ErrorRecipe {
             },
             5 => NodeError::NoAppServer,
             6 => NodeError::AccountExists,
-            _ => NodeError::DraftFailed(text),
+            _ => NodeError::UnknownCommand(text),
         }
     }
 

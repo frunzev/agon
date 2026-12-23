@@ -9,7 +9,7 @@ use crate::device_file_properties::device_folder::{
 };
 use crate::device_file_properties::sealed_store_desk::{
     AGENT_CREDENTIAL_FILE_NAME, PEER_SECRET_FILE_NAME, PeerSecretBytes,
-    SEALED_CASE_COUNT, SEALED_IDENTITY_FILE_NAME, StoreKey,
+    SEALED_CASE_COUNT, SEALED_IDENTITY_FILE_NAME, SealedStoreCase, StoreKey,
     credential_strategy, identity_strategy, open_sealed_store,
 };
 use crate::support::test_device::fail;
@@ -55,6 +55,16 @@ fn save_every_slot(
     store.save_agent_credential(&slots.credential).map_err(fail)
 }
 
+fn open_filled_store(
+    key: &StoreKey,
+    slots: &SavedSlots,
+) -> Result<SealedStoreCase, TestCaseError> {
+    let folder = create_device_folder()?;
+    let store = open_sealed_store(&folder, key)?;
+    save_every_slot(&store, slots)?;
+    Ok(SealedStoreCase { folder, store })
+}
+
 fn load_every_slot(
     store: &EncryptedFileIdentityStore,
 ) -> Result<LoadedSlots, TestCaseError> {
@@ -95,9 +105,7 @@ fn check_forgets_only_its_slot(
     forget: ForgetSlot,
     forgotten_file_name: &str,
 ) -> Result<(), TestCaseError> {
-    let folder = create_device_folder()?;
-    let store = open_sealed_store(&folder, key)?;
-    save_every_slot(&store, slots)?;
+    let SealedStoreCase { folder, store } = open_filled_store(key, slots)?;
 
     forget(&store).map_err(fail)?;
 
@@ -131,14 +139,13 @@ fn check_a_fresh_save_comes_back(
     slots: &SavedSlots,
     forget: ForgetSlot,
 ) -> Result<(), TestCaseError> {
-    let folder = create_device_folder()?;
-    let store = open_sealed_store(&folder, key)?;
-    save_every_slot(&store, slots)?;
+    let filled = open_filled_store(key, slots)?;
+    let store = &filled.store;
 
-    forget(&store).map_err(fail)?;
-    save_every_slot(&store, slots)?;
+    forget(store).map_err(fail)?;
+    save_every_slot(store, slots)?;
 
-    let loaded = load_every_slot(&store)?;
+    let loaded = load_every_slot(store)?;
     prop_assert_eq!(loaded, expect_every_slot(slots));
     Ok(())
 }

@@ -6,11 +6,11 @@ use serde_json::json;
 use crate::agent_log_lines::init_line;
 use crate::agent_reading::parse_agent_line;
 use crate::agent_streams::codex_lines::{
-    codex_event, thread_started_line, turn_failed_line,
+    codex_event, parse_codex, thread_started_line, turn_failed_line,
 };
 use crate::agent_streams::gemini_lines;
 use crate::agent_streams::stream_support::{
-    UNKNOWN_FAILURE_REASON, expect_given_text,
+    UNKNOWN_FAILURE_REASON, any_blank_text, expect_given_text,
 };
 
 const KNOWN_EVENT_TYPES: [&str; 6] = [
@@ -21,15 +21,6 @@ const KNOWN_EVENT_TYPES: [&str; 6] = [
     "turn.failed",
     "error",
 ];
-const BLANK_TEXTS: [&str; 5] = ["", " ", "\t\n", "\u{a0}\u{3000}", "\r\n "];
-
-fn parse_codex(line: &str) -> Vec<AgentEvent> {
-    parse_agent_line(AgentKind::Codex, line)
-}
-
-fn any_blank_text() -> impl Strategy<Value = &'static str> {
-    proptest::sample::select(BLANK_TEXTS.to_vec())
-}
 
 fn any_session_id() -> impl Strategy<Value = String> {
     prop_oneof![

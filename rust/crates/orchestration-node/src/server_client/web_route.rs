@@ -16,7 +16,7 @@ pub(super) struct WebRoute {
 
 impl WebRoute {
     pub(super) fn open(base_address: &str) -> Result<Self, NodeError> {
-        install_crypto_provider()?;
+        install_crypto_provider();
         let http_client = reqwest::Client::builder()
             .connect_timeout(CONNECT_TIMEOUT)
             .build()
@@ -61,17 +61,9 @@ fn describe_unreachable(error: &reqwest::Error) -> NodeError {
     NodeError::ServerUnreachable(error.to_string())
 }
 
-fn install_crypto_provider() -> Result<(), NodeError> {
-    if CryptoProvider::get_default().is_some() {
-        return Ok(());
+fn install_crypto_provider() {
+    if CryptoProvider::get_default().is_none() {
+        let _installed_meanwhile =
+            rustls::crypto::ring::default_provider().install_default();
     }
-    let installation =
-        rustls::crypto::ring::default_provider().install_default();
-    let is_installed = CryptoProvider::get_default().is_some();
-    if installation.is_err() && !is_installed {
-        return Err(NodeError::Startup(
-            "no TLS crypto provider could be installed".to_owned(),
-        ));
-    }
-    Ok(())
 }

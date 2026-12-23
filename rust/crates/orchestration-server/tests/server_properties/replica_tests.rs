@@ -15,7 +15,7 @@ const MOST_OPERATIONS: usize = 6;
 const LONGEST_FUZZ_INPUT: usize = 256;
 const FIRST_REVISION: u64 = 0;
 
-fn fetch_active_state(fixture: &GroupFixture) -> StoredState {
+pub fn fetch_active_state(fixture: &GroupFixture) -> StoredState {
     let replica_bytes = block_on(fetch_replica_bytes(
         &fixture.active,
         &fixture.backup_device,
@@ -24,7 +24,7 @@ fn fetch_active_state(fixture: &GroupFixture) -> StoredState {
     serde_json::from_slice(&replica_bytes).expect("the copy decodes")
 }
 
-fn install_state(
+pub fn install_state(
     fixture: &GroupFixture,
     state: &StoredState,
 ) -> Result<(), ServerError> {

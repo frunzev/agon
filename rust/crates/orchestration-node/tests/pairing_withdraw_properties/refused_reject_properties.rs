@@ -1,15 +1,19 @@
 use proptest::prelude::*;
-use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
 use crate::rendezvous_pairing_properties::approver_desk::{
-    ApproverDesk, DESK_CASES, NOT_STARTED_HERE, PairingEnding, REJECTED_STATE,
-    open_desk_or_panic, read_approver_words, read_join_state,
-    read_joiner_words, read_request, read_status_problem, start_pairing,
+    ApproverDesk, DESK_CASES, PairingEnding, read_status_problem,
+    start_pairing,
 };
 use crate::rendezvous_pairing_properties::command_device::crossing_relay_choices;
-use crate::rendezvous_pairing_properties::meddling_server::{
-    EndingAnswer, REFUSED_ENDING_MESSAGE,
+use crate::rendezvous_pairing_properties::desk_cases::{
+    check_joined_pairings, check_on_desk,
+};
+use crate::rendezvous_pairing_properties::meddling_server::EndingAnswer;
+use crate::rendezvous_pairing_properties::refused_ending_checks::{
+    check_refused_ending_can_be_retried,
+    check_refused_ending_forgets_the_code,
+    check_refused_ending_keeps_the_other,
 };
 use crate::support::test_device::fail;
 
@@ -22,98 +26,54 @@ fn refusable_endings() -> impl Strategy<Value = PairingEnding> {
 
 #[test]
 fn test_end_pairing_property_a_refused_ending_forgets_the_code() {
-    let desk = open_desk_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(DESK_CASES));
     let refusals = (refusable_endings(), 0..=MOST_READS);
 
-    let outcome = runner.run(&refusals, |(ending, reads_before)| {
-        desk.reset_meddling();
-        let joined = desk.start_and_join().map_err(fail)?;
-        let code = joined.session["code"].clone();
-        for _ in 0..reads_before {
-            read_request(&desk.approver, &code).map_err(fail)?;
-        }
-
-        desk.server.answer_endings(EndingAnswer::Refused);
-        let refused = desk.end(&desk.approver, ending, &code);
-        desk.reset_meddling();
-        let read_after = read_request(&desk.approver, &code);
-        let approved_after = desk.approve(&desk.approver, &code);
-
-        let refusal = refused.err().unwrap_or_default();
-        prop_assert!(refusal.contains(REFUSED_ENDING_MESSAGE), "{}", refusal);
-        prop_assert_eq!(read_after, Err(NOT_STARTED_HERE.to_owned()));
-        prop_assert_eq!(approved_after, Err(NOT_STARTED_HERE.to_owned()));
-        Ok(())
-    });
-
-    desk.reset_meddling();
-    assert!(outcome.is_ok(), "{outcome:?}");
+    check_joined_pairings(
+        DESK_CASES,
+        &refusals,
+        |desk, joined, (ending, reads_before)| {
+            check_refused_ending_forgets_the_code(
+                desk,
+                joined,
+                ending,
+                reads_before,
+            )
+        },
+    );
 }
 
 #[test]
 fn test_end_pairing_property_a_refused_reject_keeps_other_codes() {
-    let desk = open_desk_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(DESK_CASES));
+    check_on_desk(DESK_CASES, &any::<bool>(), |desk, rejects_the_older| {
+        let refused_position = usize::from(!rejects_the_older);
+        let kept = check_refused_ending_keeps_the_other(
+            desk,
+            PairingEnding::Reject,
+            refused_position,
+        )?;
+        let approved_kept = desk.approve(&desk.approver, &kept.code);
 
-    let outcome = runner.run(&any::<bool>(), |rejects_the_older| {
-        desk.reset_meddling();
-        let older = desk.start_and_join().map_err(fail)?;
-        let newer = desk.start_and_join().map_err(fail)?;
-        let (refused, kept) = if rejects_the_older {
-            (older, newer)
-        } else {
-            (newer, older)
-        };
-
-        desk.server.answer_endings(EndingAnswer::Refused);
-        let refused_code = refused.session["code"].clone();
-        let rejected =
-            desk.end(&desk.approver, PairingEnding::Reject, &refused_code);
-        desk.reset_meddling();
-        let kept_code = kept.session["code"].clone();
-        let kept_words =
-            read_approver_words(&desk.approver, &kept_code).map_err(fail)?;
-        let joiner_words = read_joiner_words(&kept.joiner).map_err(fail)?;
-        let approved_kept = desk.approve(&desk.approver, &kept_code);
-
-        prop_assert!(rejected.is_err(), "{:?}", rejected);
-        prop_assert_eq!(kept_words, joiner_words);
         prop_assert_eq!(approved_kept, Ok(Value::Null));
         Ok(())
     });
-
-    desk.reset_meddling();
-    assert!(outcome.is_ok(), "{outcome:?}");
 }
 
 #[test]
 fn test_end_pairing_property_a_refused_reject_can_be_retried() {
-    let desk = open_desk_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(DESK_CASES));
+    let refusal_counts = 1..=MOST_READS;
 
-    let outcome = runner.run(&(1..=MOST_READS), |refusal_count| {
-        desk.reset_meddling();
-        let joined = desk.start_and_join().map_err(fail)?;
-        let code = joined.session["code"].clone();
-
-        desk.server.answer_endings(EndingAnswer::Refused);
-        for _ in 0..refusal_count {
-            let refused =
-                desk.end(&desk.approver, PairingEnding::Reject, &code);
-            prop_assert!(refused.is_err(), "{:?}", refused);
-        }
-        desk.reset_meddling();
-        let retried = desk.end(&desk.approver, PairingEnding::Reject, &code);
-        let join_state = read_join_state(&joined.joiner).map_err(fail)?;
-
-        prop_assert_eq!(retried, Ok(Value::Null));
-        prop_assert_eq!(join_state, json!(REJECTED_STATE));
-        Ok(())
-    });
-
-    desk.reset_meddling();
-    assert!(outcome.is_ok(), "{outcome:?}");
+    check_joined_pairings(
+        DESK_CASES,
+        &refusal_counts,
+        |desk, joined, refusal_count| {
+            check_refused_ending_can_be_retried(
+                desk,
+                joined,
+                PairingEnding::Reject,
+                refusal_count,
+            )
+        },
+    );
 }
 
 proptest! {

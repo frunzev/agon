@@ -1,14 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/presentation/agent_place_text.dart';
 import 'package:agent_orchestration/presentation/runner_text.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import '../support/sample_runners.dart';
@@ -17,9 +15,11 @@ void main() {
   test('test_find_runner_reach_property_offline_wins_relay_needs_server', () {
     final Random random = seededRandom(9407);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Runner runner = randomRunner(random);
-      final AppServerState state = pickOne(random, AppServerState.values);
+    for (final RunnerUnderServer sample in generateRunnersUnderServers(
+      random,
+    )) {
+      final Runner runner = sample.runner;
+      final AppServerState state = sample.serverState;
       final RunnerReach reach = findRunnerReach(runner, state);
 
       if (!runner.online) {
@@ -117,16 +117,15 @@ void main() {
   test('test_describe_runner_summary_property_reach_leads_the_summary', () {
     final Random random = seededRandom(9411);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Runner runner = randomRunner(random);
-      final RunnerReach reach = pickOne(random, RunnerReach.values);
+    for (final RunnerInReach sample in generateRunnersInReach(random)) {
+      final Runner runner = sample.runner;
       final String summary = describeRunnerSummary(
         runner: runner,
-        reach: reach,
+        reach: sample.reach,
         lastSeen: '3 days ago',
       );
 
-      switch (reach) {
+      switch (sample.reach) {
         case RunnerReach.reachable:
           final String state = runner.acceptingNewRuns ? 'Online' : 'Paused';
           final String slotNoun = runner.slotsTotal == 1 ? 'slot' : 'slots';
@@ -194,20 +193,5 @@ void main() {
         'trying every $seconds $unit',
       );
     }
-  });
-
-  test('gallery runner reach pins the server-down runners list', () {
-    final List<RunnerReach> reaches = <RunnerReach>[
-      for (final Runner runner in galleryRunners)
-        findRunnerReach(runner, AppServerState.unreachable),
-    ];
-
-    expect(reaches, <RunnerReach>[
-      RunnerReach.reachable,
-      RunnerReach.reachable,
-      RunnerReach.needsServer,
-      RunnerReach.offline,
-    ]);
-    expect(galleryRunners[2].deviceId, GalleryDeviceIds.gpuBox);
   });
 }

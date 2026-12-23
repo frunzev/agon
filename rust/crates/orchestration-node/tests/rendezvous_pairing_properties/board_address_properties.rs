@@ -45,6 +45,12 @@ fn join_proxied_device(
     Ok(joining_device)
 }
 
+fn open_proxied_desk(
+    proxy: &RefusingProxy,
+) -> Result<ApproverDesk<ProxiedDevice>, String> {
+    ApproverDesk::open_with(ProxiedDevice::start(proxy)?)
+}
+
 fn longest_refused_start() -> Duration {
     let mut retry_pauses = Duration::ZERO;
     for pause in BOARD_RETRY_PAUSES {
@@ -83,8 +89,7 @@ proptest! {
         thread_count in FEWEST_THREADS..=MOST_THREADS,
     ) {
         let proxy = RefusingProxy::start().map_err(fail)?;
-        let device = ProxiedDevice::start(&proxy).map_err(fail)?;
-        let desk = ApproverDesk::open_with(device).map_err(fail)?;
+        let desk = open_proxied_desk(&proxy).map_err(fail)?;
 
         let starting = || start_pairing(&desk.approver);
         let started = run_at_once(thread_count, &starting);
@@ -105,8 +110,7 @@ proptest! {
         start_count in 1..=MOST_STARTS,
     ) {
         let proxy = RefusingProxy::start().map_err(fail)?;
-        let device = ProxiedDevice::start(&proxy).map_err(fail)?;
-        let desk = ApproverDesk::open_with(device).map_err(fail)?;
+        let desk = open_proxied_desk(&proxy).map_err(fail)?;
 
         for _ in 0..start_count {
             let started_at = Instant::now();

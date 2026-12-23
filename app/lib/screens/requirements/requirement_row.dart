@@ -95,7 +95,7 @@ class RequirementRow extends StatelessWidget {
   }
 
   Widget _buildLine() {
-    final bool isApproved = review?.approval != null;
+    final bool isApproved = review?.isApproved ?? false;
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.space4,
@@ -112,27 +112,43 @@ class RequirementRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.space3),
-          Text(scenario.keyword, style: AppTextStyles.smallMuted),
-          const SizedBox(width: AppSpacing.space2),
           Expanded(
-            child: Text(
-              scenario.title,
-              style: AppTextStyles.body,
+            child: Text.rich(
+              TextSpan(
+                text: scenario.keyword,
+                style: AppTextStyles.smallMuted,
+                children: <InlineSpan>[
+                  TextSpan(
+                    text: ' ${scenario.title}',
+                    style: AppTextStyles.body,
+                  ),
+                ],
+              ),
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          Text(describeTests(findings.tests), style: AppTextStyles.smallMuted),
           const SizedBox(width: AppSpacing.space3),
-          Text(
-            describeChecks(findings.checks),
-            style: AppTextStyles.smallMuted,
-          ),
-          const SizedBox(width: AppSpacing.space3),
-          Text(
-            isApproved ? _approvedText : _pendingText,
-            style: isApproved
-                ? AppTextStyles.small.copyWith(color: AppColors.action)
-                : AppTextStyles.smallMuted,
+          Expanded(
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: AppSpacing.space3,
+              children: <Widget>[
+                Text(
+                  describeTests(findings.tests),
+                  style: AppTextStyles.smallMuted,
+                ),
+                Text(
+                  describeChecks(findings.checks),
+                  style: AppTextStyles.smallMuted,
+                ),
+                Text(
+                  isApproved ? _approvedText : _pendingText,
+                  style: isApproved
+                      ? AppTextStyles.small.copyWith(color: AppColors.action)
+                      : AppTextStyles.smallMuted,
+                ),
+              ],
+            ),
           ),
         ],
       ),

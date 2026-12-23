@@ -213,3 +213,8 @@ pub fn is_defined_reply(reply: &Value) -> bool {
     let kind_field_count = usize::from(has_error && has_kind);
     fields.len() == 1 + kind_field_count && (has_success || has_error)
 }
+
+pub fn read_device_id(device: &TestDevice) -> Result<String, String> {
+    let status = device.run(&json!({ "command": "status" }))?;
+    read_text(&status, "/device_id")
+}

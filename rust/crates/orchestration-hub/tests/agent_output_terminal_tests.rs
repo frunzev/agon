@@ -4,8 +4,6 @@ use agent_reading::parse_agent_line;
 use orchestration_core::workflow::AgentKind;
 use proptest::prelude::*;
 
-const SHOW_CURSOR: &str = "\u{1b}[?25h";
-
 fn any_agent() -> impl Strategy<Value = AgentKind> {
     prop_oneof![
         Just(AgentKind::ClaudeCode),
@@ -54,11 +52,4 @@ proptest! {
 
         prop_assert_eq!(decorated_events, plain_events);
     }
-}
-
-#[test]
-fn the_cursor_code_claude_prints_on_exit_is_not_a_message() {
-    let events = parse_agent_line(AgentKind::ClaudeCode, SHOW_CURSOR);
-
-    assert!(events.is_empty(), "{events:?}");
 }

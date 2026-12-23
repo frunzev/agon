@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
@@ -16,15 +14,16 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/changed_workflows.dart';
 import '../support/fake_task_work_links.dart';
 import '../support/random_inputs.dart';
 import '../support/recording_native_windows.dart';
 import '../support/run_window_harness.dart';
 import '../support/workflow_agent_ids.dart';
 
-const int _featurePipelineIndex = 2;
 const String _missingStepError = 'has no agent';
 const int _randomIdRange = 1 << 20;
 
@@ -35,16 +34,6 @@ Workflow _withReleaseAgents(List<WorkflowAgent> agents) {
     agents: agents,
     connections: connectInOrder(agents),
   );
-}
-
-Workflow _releaseChangedByAgent() {
-  final List<WorkflowAgent> changedAgents = <WorkflowAgent>[];
-  for (final WorkflowAgent agent in releaseAgents) {
-    changedAgents.add(
-      replaceAgentId(agent, WorkflowAgentId('changed-${agent.name}')),
-    );
-  }
-  return _withReleaseAgents(changedAgents);
 }
 
 Workflow _randomRelease(Random random) {
@@ -110,9 +99,6 @@ AppDependencies _buildDependencies({
     changes: galleryWorkflowChanges,
     clock: clock,
     currentDeviceId: GalleryDeviceIds.airLaptop,
-    draftTemplate: galleryWorkflows[_featurePipelineIndex],
-    drafterDeviceId: GalleryDeviceIds.officeServer,
-    draftStepDelay: Duration.zero,
     workspaceRepository: buildAcmeWorkspaceRepository(),
   );
   final FakeTaskRepository taskRepository = FakeTaskRepository(
@@ -172,26 +158,6 @@ Future<void> _expectEveryRunScreenBuilds(
 }
 
 void main() {
-  testWidgets('a finished run of a workflow the agent changed still shows', (
-    WidgetTester tester,
-  ) async {
-    final AppDependencies dependencies = _buildDependencies(
-      release: _releaseChangedByAgent(),
-      runs: galleryRuns,
-    );
-
-    await _expectEveryRunScreenBuilds(
-      tester,
-      dependencies: dependencies,
-      run: galleryFailedRun,
-    );
-    await _expectEveryRunScreenBuilds(
-      tester,
-      dependencies: dependencies,
-      run: galleryRunningRun,
-    );
-  });
-
   testWidgets(
     'test_find_run_step_agent_property_run_screens_show_missing_steps',
     (WidgetTester tester) async {

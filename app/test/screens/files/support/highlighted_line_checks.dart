@@ -1,6 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/screens/files/syntax_highlighting.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../syntax_highlighting_inputs.dart';
 import 'highlighted_random_lines.dart';

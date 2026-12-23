@@ -1,15 +1,18 @@
+mod git_branch_check;
+mod worktree_requests;
 mod worktree_support;
 
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::process::Command;
 
+use git_branch_check::ask_git;
 use orchestration_hub::command_specification::CommandSpecification;
 use orchestration_hub::worktree_plan::{RepositoryWorktreePlan, WorktreePlan};
 use proptest::prelude::*;
+use worktree_requests::any_worktree_request;
 use worktree_support::{
-    CACHE_ROOT, WORKTREES_ROOT, any_canonical_address, any_hostile_title,
-    any_lifetime, any_task_id, plan_or_fail, repository_at, request_for,
+    CACHE_ROOT, WORKTREES_ROOT, any_hostile_title, any_lifetime, any_task_id,
+    plan_or_fail, request_for,
 };
 
 fn any_default_branch() -> impl Strategy<Value = String> {
@@ -49,28 +52,14 @@ fn first_repository(
         .ok_or_else(|| TestCaseError::fail("the plan has no repository"))
 }
 
-fn git_accepts_branch(name: &str) -> Result<bool, std::io::Error> {
-    let outside_any_repository = tempfile::tempdir()?;
-    let status = Command::new("git")
-        .args(["check-ref-format", "--branch", name])
-        .current_dir(outside_any_repository.path())
-        .output()?
-        .status;
-    Ok(status.success())
-}
-
 proptest! {
     #[test]
     fn test_plan_worktree_property_git_commands_are_exact(
-        task_id in any_task_id(),
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        address in any_canonical_address(),
+        request in any_worktree_request(),
         default_branch in any_default_branch(),
     ) {
-        let mut repository = repository_at(&address);
-        repository.default_branch = default_branch.clone();
-        let request = request_for(task_id, &title, lifetime, vec![repository]);
+        let mut request = request;
+        request.repositories[0].default_branch.clone_from(&default_branch);
 
         let plan = plan_or_fail(&request)?;
         let planned = first_repository(&plan)?;
@@ -80,6 +69,7 @@ proptest! {
         prop_assert!(planned.worktree.starts_with(WORKTREES_ROOT));
         let worktree = displayed(&planned.worktree);
         let origin_branch = format!("origin/{default_branch}");
+        let address = &request.repositories[0].address;
         let clone_url = format!("https://{address}.git");
         let clone_arguments = [
             "clone",
@@ -134,8 +124,7 @@ proptest! {
         let request = request_for(task_id, &title, lifetime, vec![]);
         let plan = plan_or_fail(&request)?;
 
-        let accepted = git_accepts_branch(&plan.branch)
-            .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
+        let accepted = ask_git(&plan.branch)?;
 
         prop_assert!(accepted);
     }

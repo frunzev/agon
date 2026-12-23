@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/random_account_json.dart';
 import '../../support/random_inputs.dart';
@@ -56,13 +55,9 @@ void main() {
     final Random random = seededRandom(96402);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final WorkspaceRepositoryRig rig = WorkspaceRepositoryRig.open(
+      final WorkspaceRepositoryRig rig = await openRigWithRandomReachability(
         random,
-        hasAccount: true,
       );
-      rig.node.isServerReachable = random.nextBool();
-
-      await rig.repository.load();
 
       final AppServerStatus status = rig.repository.findAppServerStatus();
       final DateTime? expectedConnection = rig.node.isServerReachable

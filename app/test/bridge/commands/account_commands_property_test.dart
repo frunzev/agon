@@ -1,12 +1,11 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/device_values.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/commands/account_commands.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/account_command_shapes.dart';
@@ -223,7 +222,9 @@ void main() {
     'test_forget_this_device_command_decode_reply_property_only_null_passes',
     () {
       final Random random = seededRandom(54010);
-      const ForgetThisDeviceCommand command = ForgetThisDeviceCommand();
+      const ForgetThisDeviceCommand Function() buildCommand =
+          ForgetThisDeviceCommand.new;
+      final ForgetThisDeviceCommand command = buildCommand();
 
       for (int i = 0; i < propertyIterations; i += 1) {
         final Object? replyJson = randomArbitraryJson(random);

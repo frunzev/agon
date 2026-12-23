@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/product_name.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -10,6 +8,7 @@ import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/windows/app_window_list.dart';
 import 'package:agent_orchestration/windows/app_window_page.dart';
 import 'package:agent_orchestration/windows/open_app_window.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import '../support/recording_native_windows.dart';

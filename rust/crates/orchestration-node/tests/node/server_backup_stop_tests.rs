@@ -4,17 +4,15 @@ use std::time::Duration;
 
 use serde_json::Value;
 
-use crate::support::hosting_steps::{
-    hosted_server_files, read_hosted_address, start_hosting_device,
-};
+use crate::support::hosting_steps::hosted_server_files;
+use crate::support::paired_backups::{HostWithBackup, pair_backup_or_panic};
 use crate::support::server_backups::{
-    create_project, pair_client_at, read_hosted_state, start_server_backup,
+    create_project, read_hosted_state, start_server_backup,
     start_steady_backup_device, stop_server_backup,
 };
-use crate::support::test_device::{TestDevice, read_text};
+use crate::support::test_device::TestDevice;
 use crate::support::waiting::wait_for;
 
-const BACKUP_NAME: &str = "studio-mac";
 const STOP_ROUNDS: usize = 40;
 const BUSY_PROJECT_PREFIX: &str = "busy-project";
 const COPY_ARRIVAL_LIMIT: Duration = Duration::from_secs(30);
@@ -80,23 +78,11 @@ fn stop_while_copies_arrive(
 
 #[test]
 fn test_stop_server_backup_property_stops_cleanly_while_copies_arrive() {
-    let Ok(hosting) = start_hosting_device() else {
-        panic!("the device hosts the app server");
-    };
-    let workspace_id =
-        read_text(&hosting.account, "/workspaces/0/id").unwrap_or_default();
-    let address = read_hosted_address(&hosting.device).unwrap_or_default();
-    let Ok(backup) = start_steady_backup_device() else {
-        panic!("the backup device starts");
-    };
-    let paired = pair_client_at(
-        &hosting.device,
-        &backup,
-        &address,
-        &workspace_id,
-        BACKUP_NAME,
-    );
-    assert_eq!(paired, Ok(()));
+    let HostWithBackup {
+        hosting,
+        backup,
+        workspace_id,
+    } = pair_backup_or_panic(start_steady_backup_device);
     let group = BusyGroup {
         hosting: &hosting.device,
         backup: &backup,

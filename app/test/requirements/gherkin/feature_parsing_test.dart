@@ -2,8 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'feature_model.dart';
 import 'feature_parsing.dart';
-import 'parse_problem.dart';
 import 'feature_rendering.dart';
+import 'parse_problem.dart';
 
 const String _sampleFeature = '''
 Feature: Runners

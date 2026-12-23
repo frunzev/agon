@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/bridge/codecs/library_values.dart';
-import 'package:agent_orchestration/bridge/codecs/skill_content_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart';
 import 'package:agent_orchestration/bridge/commands/library_commands.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
@@ -12,6 +10,7 @@ import 'command_shape.dart';
 import 'model_reply_encoders.dart';
 import 'node_json_primitives.dart';
 import 'random_catalog_json.dart';
+import 'random_skill_contents.dart';
 import 'random_typed_values.dart';
 
 const List<CommandShape> libraryEditCommandShapes = <CommandShape>[
@@ -71,14 +70,7 @@ NodeCommand<Object?> _buildUpdateSkill(Random random) {
   return UpdateSkillCommand(
     workspaceId: randomWorkspaceId(random),
     skillId: SkillId(randomUuidText(random)),
-    content: SkillContent(
-      skillName: randomText(random),
-      summary: randomText(random),
-      instructions: randomText(random),
-      scope: decodeScope(randomScopeJson(random)),
-      usage: pickOne(random, SkillUsage.values),
-      improvement: pickOne(random, SkillImprovement.values),
-    ),
+    content: randomSkillContent(random),
   );
 }
 

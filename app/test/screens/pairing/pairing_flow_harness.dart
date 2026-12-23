@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
@@ -20,6 +17,8 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../data/node_backed/support/pairing_repository_harness.dart';
 import '../../support/app_harness.dart';
@@ -89,9 +88,10 @@ AppDependencies _shareClock(AppDependencies base, Clock clock) {
     pairingRepository: base.pairingRepository,
     fileRepository: base.fileRepository,
     requirementReviewRepository: base.requirementReviewRepository,
-    itemDraftRepository: base.itemDraftRepository,
+    agonRepository: base.agonRepository,
+    agonPlacementStore: base.agonPlacementStore,
+    agonStage: base.agonStage,
     qrCodeScanner: base.qrCodeScanner,
-    folderPicker: base.folderPicker,
     runnerPresence: base.runnerPresence,
   );
 }

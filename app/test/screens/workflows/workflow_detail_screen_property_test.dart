@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -11,12 +9,12 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'random_workflow_records.dart';
@@ -36,13 +34,6 @@ String _joinSegments(List<TextSegment> segments) {
 String _readSummary(WidgetTester tester) {
   final PageHeader header = tester.widget<PageHeader>(find.byType(PageHeader));
   return _joinSegments(header.summary);
-}
-
-bool _isEnabled(WidgetTester tester, String label) {
-  final AppButton button = tester.widget<AppButton>(
-    find.widgetWithText(AppButton, label),
-  );
-  return button.onPressed != null;
 }
 
 List<String> _readShownStepNames(WidgetTester tester) {
@@ -111,25 +102,6 @@ void main() {
     }
   });
 
-  testWidgets('test_workflow_detail_screen_constructor_property_edit_opens_'
-      'the_builder_of_that_workflow', (WidgetTester tester) async {
-    final Random random = seededRandom(1220403);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final DetailPage page = await openRandomDetailPage(tester, random);
-
-      await tapDetailButton(tester, 'Edit diagram');
-
-      expect(
-        page.navigation.currentRoute,
-        WorkflowBuilderRoute(
-          page.workflow.id,
-          opening: BuilderOpening.forEditing,
-        ),
-      );
-    }
-  });
-
   testWidgets('test_workflow_detail_screen_build_page_property_never_'
       'overflows', (WidgetTester tester) async {
     final Random random = seededRandom(1220404);
@@ -181,7 +153,6 @@ void main() {
       final DetailPage page = await openRandomDetailPage(tester, random);
       final WorkflowSignature? signature = page.workflow.signature;
 
-      expect(_isEnabled(tester, 'Use in a task'), signature != null);
       if (signature == null) {
         expect(find.text(_unsignedSourceNote), findsOneWidget);
         expect(find.byType(CodeBlock), findsNothing);

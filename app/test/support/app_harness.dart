@@ -1,12 +1,8 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/app.dart';
 import 'package:agent_orchestration/background/runner_presence.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/folder_picker.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
@@ -15,11 +11,11 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/qr_code_scanner.dart';
 import 'package:agent_orchestration/data/repository/agent_login_repository.dart';
+import 'package:agent_orchestration/data/repository/agon_repository.dart';
 import 'package:agent_orchestration/data/repository/approval_repository.dart';
 import 'package:agent_orchestration/data/repository/chat_repository.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/file_repository.dart';
-import 'package:agent_orchestration/data/repository/item_draft_repository.dart';
 import 'package:agent_orchestration/data/repository/job_repository.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/data/repository/person_step_repository.dart';
@@ -33,6 +29,8 @@ import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'widget_harness.dart';
 
@@ -86,9 +84,8 @@ AppDependencies replaceRepositories(
   DeviceRepository? deviceRepository,
   RunnerRepository? runnerRepository,
   AgentLoginRepository? agentLoginRepository,
-  ItemDraftRepository? itemDraftRepository,
+  AgonRepository? agonRepository,
   QrCodeScanner? qrCodeScanner,
-  FolderPicker? folderPicker,
   RunnerPresence? runnerPresence,
 }) {
   return AppDependencies(
@@ -113,9 +110,10 @@ AppDependencies replaceRepositories(
     pairingRepository: pairingRepository ?? base.pairingRepository,
     fileRepository: fileRepository ?? base.fileRepository,
     requirementReviewRepository: base.requirementReviewRepository,
-    itemDraftRepository: itemDraftRepository ?? base.itemDraftRepository,
+    agonRepository: agonRepository ?? base.agonRepository,
+    agonPlacementStore: base.agonPlacementStore,
+    agonStage: base.agonStage,
     qrCodeScanner: qrCodeScanner ?? base.qrCodeScanner,
-    folderPicker: folderPicker ?? base.folderPicker,
     runnerPresence: runnerPresence ?? base.runnerPresence,
   );
 }

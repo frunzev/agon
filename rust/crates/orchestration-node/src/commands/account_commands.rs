@@ -5,14 +5,13 @@ use orchestration_core::device::{Device, DeviceRole};
 use orchestration_core::identifiers::{DeviceId, WorkspaceId, generate_uuid};
 use orchestration_core::naming::validate_name;
 use orchestration_core::workspace::Workspace;
-use orchestration_security::sealing::WorkspaceKey;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::device_forgetting::forget_this_device;
 use super::device_registration::register_this_device;
 use crate::command_reply::encode_reply;
-use crate::content_sealing::seal_workspace_key;
+use crate::content_sealing::seal_new_workspace_key;
 use crate::device_files::{DeviceFiles, PendingJoin, PendingJoinView};
 use crate::hosting_problem::HostingProblemKind;
 use crate::node::Node;
@@ -238,16 +237,11 @@ pub(super) async fn create_account(
     let server = node.connect_to_server(&server_address)?;
 
     let identity = node.find_or_create_identity()?;
-    let own_sealing_key = identity.public_identity().sealing_public_key;
-    let workspace_key = WorkspaceKey::generate()?;
     let request = CreateAccountRequest {
         device: register_this_device(&identity, setup.device_name, setup.role),
         workspace_id: WorkspaceId(generate_uuid()),
         workspace_name: setup.workspace_name,
-        sealed_workspace_key: seal_workspace_key(
-            &own_sealing_key,
-            &workspace_key,
-        )?,
+        sealed_workspace_key: seal_new_workspace_key(&identity)?,
         setup_code: setup.setup_code,
     };
 

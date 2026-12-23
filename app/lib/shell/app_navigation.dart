@@ -33,10 +33,23 @@ final class AppNavigation extends ChangeNotifier {
 
   final RouteAdmission canOpen;
   List<AppRoute> _routes;
+  bool _isAgonOpen = false;
 
   List<AppRoute> get routes => _routes;
 
+  bool get isAgonOpen => _isAgonOpen;
+
   AppRoute get currentRoute => _routes.last;
+
+  void openAgon() {
+    _isAgonOpen = true;
+    notifyListeners();
+  }
+
+  void closeAgon() {
+    _isAgonOpen = false;
+    notifyListeners();
+  }
 
   void openRoute(AppRoute route) {
     _requireOpenable(route);
@@ -60,60 +73,6 @@ final class AppNavigation extends ChangeNotifier {
 
     _routes = List<AppRoute>.unmodifiable(<AppRoute>[...below, route]);
     notifyListeners();
-  }
-
-  void restoreRoutes(List<AppRoute> routes) {
-    if (routes.isEmpty) {
-      throw StateError('A window always shows a page');
-    }
-    routes.forEach(_requireOpenable);
-
-    _routes = List<AppRoute>.unmodifiable(routes);
-    notifyListeners();
-  }
-
-  void closeForm() {
-    final List<AppRoute> routesBelowForm = _listRoutesBelowForm();
-    if (routesBelowForm.isEmpty) {
-      throw StateError(_firstPageClosingProblem);
-    }
-
-    _routes = List<AppRoute>.unmodifiable(routesBelowForm);
-    notifyListeners();
-  }
-
-  void closeSavedForm({required AppRoute savedForm}) {
-    if (_hasMovedOnFrom(savedForm)) {
-      return;
-    }
-    closeForm();
-  }
-
-  void replaceSavedForm({
-    required AppRoute savedForm,
-    required AppRoute destination,
-  }) {
-    _requireOpenable(destination);
-    if (_hasMovedOnFrom(savedForm)) {
-      return;
-    }
-
-    _routes = List<AppRoute>.unmodifiable(<AppRoute>[
-      ..._listRoutesBelowForm(),
-      destination,
-    ]);
-    notifyListeners();
-  }
-
-  void openSectionAfterSavedForm({
-    required AppRoute savedForm,
-    required AppRoute sectionRoute,
-  }) {
-    _requireOpenable(sectionRoute);
-    if (_hasMovedOnFrom(savedForm)) {
-      return;
-    }
-    openSection(sectionRoute);
   }
 
   void closeMissingRecordPage(AppRoute missingRecordPage) {
@@ -146,20 +105,6 @@ final class AppNavigation extends ChangeNotifier {
     if (!canOpen(route)) {
       throw StateError('This window cannot open ${route.runtimeType}');
     }
-  }
-
-  bool _hasMovedOnFrom(AppRoute savedForm) {
-    return currentRoute != savedForm;
-  }
-
-  List<AppRoute> _listRoutesBelowForm() {
-    final List<AppRoute> below = _routes.sublist(0, _routes.length - 1);
-    final bool isOfferedByNewPage =
-        below.length > 1 && below.last is NewPageRoute;
-    if (isOfferedByNewPage) {
-      return below.sublist(0, below.length - 1);
-    }
-    return below;
   }
 
   void returnTo(AppRoute route) {

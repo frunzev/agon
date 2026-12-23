@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
@@ -21,9 +20,7 @@ List<DiagramNode> _describeNodes(Workflow workflow) {
     for (final WorkflowAgent agent in workflow.agents)
       describeAgentNode(
         agent: agent,
-        workflow: workflow,
         deviceNames: DeviceNames(galleryDevices),
-        look: NodeLook.normal,
       ),
   ];
 }
@@ -90,7 +87,6 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(diagram.nodes, hasLength(workflow.agents.length));
       expect(diagram.edges, hasLength(workflow.connections.length));
-      expect(diagram.drawnEdge, isNull);
     }
   });
 

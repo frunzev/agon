@@ -1,7 +1,4 @@
-import 'dart:io';
 import 'dart:math';
-
-import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agent_orchestration/bridge/codecs/account_values.dart';
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart';
@@ -10,26 +7,25 @@ import 'package:agent_orchestration/bridge/codecs/device_values.dart';
 import 'package:agent_orchestration/bridge/commands/account_commands.dart';
 import 'package:agent_orchestration/bridge/commands/device_commands.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
-import 'package:agent_orchestration/bridge/native/native_library_source.dart';
-import 'package:agent_orchestration/bridge/native/native_node_transport.dart';
 import 'package:agent_orchestration/bridge/node/node_change_feed.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/bridge/node/node_lifecycle.dart';
-import 'package:agent_orchestration/bridge/node/node_start_configuration.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
+import 'package:flutter_test/flutter_test.dart';
 
+import '../data/node_backed/support/host_account_harness.dart'
+    show findHostLibrarySkipReason;
 import '../support/random_inputs.dart';
-import 'node/support/peer_relay_choices.dart';
+import 'native/support/bundled_node_library.dart';
 import 'support/all_command_shapes.dart';
 import 'support/command_shape.dart';
-import 'support/host_node_files.dart';
+import 'support/host_node_rig.dart';
 import 'support/local_orchestration_server.dart';
 import 'support/node_catalog_flow.dart';
 import 'support/test_side_node_commands.dart';
 
 const int _contractIterations = 4;
-const String _notStartedMessage = 'the node has not started';
 const List<String> _parsingFailurePrefixes = <String>[
   'invalid arguments for',
   'unknown command',
@@ -42,54 +38,38 @@ void _ignoreRecovery() {}
 
 void _ignorePoll() {}
 
-void main() {
-  final String libraryPath = hostLibraryPath();
-  final bool isLibraryMissing = !File(libraryPath).existsSync();
-  final String? skipReason = isLibraryMissing
-      ? 'the host node library $libraryPath is missing; '
-            'run scripts/build-rust-host.sh first'
-      : null;
-  final NativeNodeTransport transport = NativeNodeTransport(
-    source: LibraryFile(path: libraryPath),
+Future<void> _expectNodeNotStarted(NodeCommandChannel channel) async {
+  await expectLater(
+    channel.execute(const StatusCommand()),
+    throwsA(
+      isA<NodeCommandFailure>().having(
+        (NodeCommandFailure failure) => failure.message,
+        'message',
+        startsWith(notStartedMessagePrefix),
+      ),
+    ),
   );
-  final NodeCommandChannel channel = NodeCommandChannel(transport: transport);
+}
 
-  late Directory workingDirectory;
+void main() {
+  final String? skipReason = findHostLibrarySkipReason();
+  final HostNodeRig node = HostNodeRig(folderPrefix: 'node_bridge_');
 
-  setUp(() {
-    workingDirectory = Directory.systemTemp.createTempSync('node_bridge_');
-  });
+  final NodeCommandChannel channel = node.channel;
 
-  tearDown(() {
-    workingDirectory.deleteSync(recursive: true);
-  });
+  setUp(node.createWorkingDirectory);
+
+  tearDown(node.deleteWorkingDirectory);
 
   test('test_execute_property_refuses_commands_before_start', () async {
-    await expectLater(
-      channel.execute(const StatusCommand()),
-      throwsA(
-        isA<NodeCommandFailure>().having(
-          (NodeCommandFailure failure) => failure.message,
-          'message',
-          startsWith(_notStartedMessage),
-        ),
-      ),
-    );
+    await _expectNodeNotStarted(channel);
   }, skip: skipReason);
 
   test(
     'test_encode_node_command_property_node_parses_every_command',
     () async {
       final Random random = seededRandom(5301);
-      await startNode(
-        transport: transport,
-        configuration: NodeStartConfiguration(
-          dataDirectory: '${workingDirectory.path}/node',
-          identityStore: const FileIdentityStore(),
-          peerRelay: const DisabledPeerRelay(),
-          runner: const NoRunner(),
-        ),
-      );
+      await node.startWithRunner(const NoRunner());
 
       for (final CommandShape shape in allCommandShapes) {
         for (int i = 0; i < _contractIterations; i += 1) {
@@ -116,24 +96,8 @@ void main() {
   test(
     'test_create_account_property_new_workspace_is_listed',
     () async {
-      final Directory serverDirectory = Directory(
-        '${workingDirectory.path}/server',
-      )..createSync();
-      final LocalOrchestrationServer server =
-          await LocalOrchestrationServer.start(
-            programPath: serverProgramPath(),
-            dataDirectory: serverDirectory,
-          );
-      addTearDown(server.stop);
-      await startNode(
-        transport: transport,
-        configuration: NodeStartConfiguration(
-          dataDirectory: '${workingDirectory.path}/node',
-          identityStore: const FileIdentityStore(),
-          peerRelay: const DisabledPeerRelay(),
-          runner: const NoRunner(),
-        ),
-      );
+      final LocalOrchestrationServer server = await node.startServer();
+      await node.startWithRunner(const NoRunner());
 
       final StatusView statusBefore = await channel.execute(
         const StatusCommand(),
@@ -182,36 +146,21 @@ void main() {
   );
 
   test('test_stop_node_property_later_commands_are_refused', () async {
-    await startNode(
-      transport: transport,
-      configuration: NodeStartConfiguration(
-        dataDirectory: '${workingDirectory.path}/node',
-        identityStore: const FileIdentityStore(),
-        peerRelay: const DisabledPeerRelay(),
-        runner: RunnerSettings(
-          labels: const <String>['mac'],
-          slotCapacity: 1,
-          sandbox: const LocalProcessSandbox(),
-          cloneUrlTemplate: null,
-          passedEnvironment: const <String>[],
-        ),
+    await node.startWithRunner(
+      RunnerSettings(
+        labels: const <String>['mac'],
+        slotCapacity: 1,
+        sandbox: const LocalProcessSandbox(),
+        cloneUrlTemplate: null,
+        passedEnvironment: const <String>[],
       ),
     );
     final StatusView status = await channel.execute(const StatusCommand());
 
-    await stopNode(transport);
+    await stopNode(node.transport);
 
     expect(status.account, isNull);
-    await expectLater(
-      channel.execute(const StatusCommand()),
-      throwsA(
-        isA<NodeCommandFailure>().having(
-          (NodeCommandFailure failure) => failure.message,
-          'message',
-          startsWith(_notStartedMessage),
-        ),
-      ),
-    );
+    await _expectNodeNotStarted(channel);
   }, skip: skipReason);
 }
 

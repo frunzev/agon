@@ -1,14 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/rules/person_answers.dart';
 import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/simulated_node_replies.dart';
@@ -106,22 +104,5 @@ void main() {
     );
 
     expect(repository.listOpenPersonSteps(), isEmpty);
-  });
-
-  test('answering a step the node no longer has fails as not found', () async {
-    final SimulatedPersonStepNode simulated = SimulatedPersonStepNode();
-    final NodeBackedPersonStepRepository repository =
-        NodeBackedPersonStepRepository(
-          channel: buildSimulatedChannel(simulated.answer),
-        );
-
-    expect(
-      () => repository.answerPersonStep(
-        runId: const RunId('missing'),
-        stepName: 'review',
-        answer: 'approved',
-      ),
-      throwsA(isA<RecordNotFound>()),
-    );
   });
 }

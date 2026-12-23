@@ -50,14 +50,15 @@ pub fn verify_decision(
         return Err(SecurityError::SignerMismatch);
     }
 
-    let message = encode_decision_message(
+    let encoded_message = encode_decision_message(
         request,
         signed_decision.decision,
         &signed_decision.decided_by,
         &signed_decision.decided_at,
-    )?;
-
-    verify_signature(signer_key, &message, &signed_decision.signature)
+    );
+    encoded_message.and_then(|message| {
+        verify_signature(signer_key, &message, &signed_decision.signature)
+    })
 }
 
 fn encode_decision_message(
@@ -76,8 +77,7 @@ fn encode_decision_message(
         decided_by,
         decided_at,
     };
-    let statement_json = serde_json::to_vec(&statement)
-        .map_err(|_| SecurityError::SerializationFailed)?;
+    let statement_json = serde_json::to_vec(&statement)?;
 
     Ok(encode_canonical_message(
         DECISION_DOMAIN,

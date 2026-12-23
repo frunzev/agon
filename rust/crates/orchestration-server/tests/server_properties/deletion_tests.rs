@@ -4,6 +4,7 @@ use orchestration_core::approval::{ApprovalAction, ApprovalRequest};
 use orchestration_core::device::{DeviceRole, RunnerTarget};
 use orchestration_core::identifiers::{ProjectId, TaskId, WorkflowId};
 use orchestration_core::run::Run;
+use orchestration_core::task::{Schedule, Task};
 use orchestration_core::workspace::Project;
 use proptest::prelude::*;
 use uuid::Uuid;
@@ -14,8 +15,8 @@ use crate::deletion_fixtures::{
     task_path,
 };
 use crate::fixtures::{
-    create_account, create_project, identity_from_seed, one_agent_task,
-    pair_device, save_task,
+    Account, create_account, create_project, identity_from_seed,
+    one_agent_task, pair_device, save_task,
 };
 use crate::test_client::{TestServer, block_on};
 use crate::workflow_fixtures::{
@@ -29,6 +30,15 @@ fn workflow_path(workflow_id: WorkflowId) -> String {
     format!("/workflows/{}", workflow_id.0)
 }
 
+async fn build_task_in_new_project(
+    test: &TestServer,
+    account: &Account,
+    schedule: Option<Schedule>,
+) -> Task {
+    let project = create_project(test, account).await;
+    one_agent_task(project.id, RunnerTarget::AnyFreeRunner, schedule)
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(DELETION_CASES))]
 
@@ -40,13 +50,9 @@ proptest! {
         let test = TestServer::start();
         let (listed, runs, event) = block_on(async {
             let account = create_account(&test).await;
-            let project = create_project(&test, &account).await;
             let schedule = is_job.then(nightly_schedule);
-            let task = one_agent_task(
-                project.id,
-                RunnerTarget::AnyFreeRunner,
-                schedule,
-            );
+            let task =
+                build_task_in_new_project(&test, &account, schedule).await;
             for _ in 0..finished_run_count {
                 let run = start_task(&test, &account, task.clone()).await;
                 cancel_run(&test, &account, &run).await;
@@ -82,13 +88,9 @@ proptest! {
         let test = TestServer::start();
         let (status, listed, task_id) = block_on(async {
             let account = create_account(&test).await;
-            let project = create_project(&test, &account).await;
             let schedule = is_job.then(nightly_schedule);
-            let task = one_agent_task(
-                project.id,
-                RunnerTarget::AnyFreeRunner,
-                schedule,
-            );
+            let task =
+                build_task_in_new_project(&test, &account, schedule).await;
             start_task(&test, &account, task.clone()).await;
             let response =
                 test.delete(&account.owner, &task_path(task.id)).await;

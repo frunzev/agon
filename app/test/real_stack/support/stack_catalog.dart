@@ -1,10 +1,9 @@
-import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/bridge/codecs/catalog_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/commands/project_commands.dart'
     as node;
+import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'real_stack.dart';
 import 'stack_waiting.dart';
@@ -33,13 +32,9 @@ Future<node.Project> createProjectOnNode(
   return askNode(tester, () => stack.channel.execute(command));
 }
 
-Future<List<node.ProjectView>> listHomeProjects(
-  WidgetTester tester, {
-  required RealStack stack,
-}) {
-  final node.ListProjectsCommand command = node.ListProjectsCommand(
-    workspaceId: stack.homeWorkspaceId,
-  );
-
-  return askNode(tester, () => stack.channel.execute(command));
+ProjectId findOnlyProjectId(RealStack stack) {
+  return stack.dependencies.projectRepository
+      .listProjects(stack.homeWorkspaceId)
+      .single
+      .id;
 }

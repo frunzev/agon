@@ -1,6 +1,7 @@
 mod branch_skipping_properties;
 mod chunk_and_mount_properties;
 mod glob_hook_properties;
+mod locked_folder;
 mod missing_object_properties;
 mod repository_git_round_properties;
 mod screen_control_properties;
@@ -22,6 +23,7 @@ mod worktree_listing_properties;
 mod worktree_naming_properties;
 mod worktree_obstacle_properties;
 mod worktree_plan_properties;
+mod worktree_refusal_properties;
 mod worktree_removal_properties;
 mod worktree_repository_properties;
 mod worktree_reuse_properties;

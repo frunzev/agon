@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -11,17 +8,19 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/route_pages.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 
 List<AppRoute> sampleRoutes(Random random) {
   return <AppRoute>[
     SectionRoute(pickOne(random, AppSection.values)),
-    const NewTaskRoute(),
-    EditTaskRoute(TaskId('task-${random.nextInt(3)}')),
+    const WorkspaceSwitcherRoute(),
+    TaskDetailRoute(TaskId('task-${random.nextInt(3)}')),
     const TaskRunRoute(GalleryRunIds.release42),
     TaskRunRoute(RunId('run-${random.nextInt(3)}')),
-    const NewJobRoute(),
+    const PairingCodeRoute(),
     const WorkspaceSwitcherRoute(),
   ];
 }
@@ -92,7 +91,7 @@ void main() {
       final AppNavigation navigation = AppNavigation(
         initialRoute: const SectionRoute(AppSection.tasks),
       );
-      navigation.openRoute(const NewTaskRoute());
+      navigation.openRoute(const WorkspaceSwitcherRoute());
       final AppRoute replacement = pickOne(random, sampleRoutes(random));
       navigation.replaceRoute(replacement);
 
@@ -165,7 +164,10 @@ void main() {
       expect(first[index], second[index]);
       expect(first[index].hashCode, second[index].hashCode);
     }
-    expect(const NewTaskRoute() == const NewJobRoute(), isFalse);
+    expect(
+      const WorkspaceSwitcherRoute() == const PairingCodeRoute(),
+      isFalse,
+    );
   });
 
   test('test_build_route_pages_property_one_unique_page_per_route', () {

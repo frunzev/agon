@@ -1,23 +1,21 @@
 use proptest::prelude::*;
-use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
 use crate::support::command_builders::{
     PreparedWorkspace, create_skill_command, create_workflow_command,
-    prepare_workspace,
 };
 use crate::support::entity_strategies::secret_text_strategy;
+use crate::support::prepared_workspace_checks::check_on_prepared_workspace;
 use crate::support::test_device::fail;
 
 const CLEANUP_CASES: u32 = 3;
 const WORKFLOW_TASK: &str = "plan the release";
 const CHANGED_TASK: &str = "plan the release, then tell me";
 
-fn prepared_or_panic() -> PreparedWorkspace {
-    match prepare_workspace() {
-        Ok(prepared) => prepared,
-        Err(message) => panic!("the workspace is prepared: {message}"),
-    }
+#[derive(Debug)]
+struct UsedSkill {
+    skill_id: Value,
+    signed: Value,
 }
 
 fn create_skill(
@@ -81,59 +79,66 @@ fn find_listed_workflow(
         .ok_or_else(|| "the workflow is not listed".to_string())
 }
 
+fn create_used_skill(
+    prepared: &PreparedWorkspace,
+    instructions: &str,
+) -> Result<UsedSkill, String> {
+    let skill_id = create_skill(prepared, instructions)?;
+    let signed = create_signed_workflow_using(prepared, &skill_id)?;
+    Ok(UsedSkill { skill_id, signed })
+}
+
+fn read_workflow_after_deleting(
+    prepared: &PreparedWorkspace,
+    used_skill: &UsedSkill,
+) -> Result<Value, String> {
+    delete_skill(prepared, &used_skill.skill_id)?;
+    find_listed_workflow(prepared, &used_skill.signed["workflow"]["id"])
+}
+
 #[test]
 fn test_delete_skill_property_signed_workflows_drop_it_and_stay_signed() {
-    let prepared = prepared_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(CLEANUP_CASES));
+    let instruction_texts = secret_text_strategy();
 
-    let outcome = runner.run(&secret_text_strategy(), |instructions| {
-        let skill_id = create_skill(&prepared, &instructions).map_err(fail)?;
-        let signed = create_signed_workflow_using(&prepared, &skill_id)
-            .map_err(fail)?;
-        let workflow_id = signed["workflow"]["id"].clone();
+    check_on_prepared_workspace(
+        CLEANUP_CASES,
+        &instruction_texts,
+        |prepared, instructions| {
+            let used_skill =
+                create_used_skill(prepared, &instructions).map_err(fail)?;
 
-        delete_skill(&prepared, &skill_id).map_err(fail)?;
-        let listed =
-            find_listed_workflow(&prepared, &workflow_id).map_err(fail)?;
+            let listed = read_workflow_after_deleting(prepared, &used_skill)
+                .map_err(fail)?;
 
-        prop_assert_eq!(
-            &listed["workflow"]["agents"][0]["skills"],
-            &json!([])
-        );
-        prop_assert_eq!(&listed["signature_state"], "signed");
-        Ok(())
-    });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
+            let skills_left = &listed["workflow"]["agents"][0]["skills"];
+            prop_assert_eq!(skills_left, &json!([]));
+            prop_assert_eq!(&listed["signature_state"], "signed");
+            Ok(())
+        },
+    );
 }
 
 #[test]
 fn test_delete_skill_property_unsigned_changes_are_never_signed_for_you() {
-    let prepared = prepared_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(CLEANUP_CASES));
+    let instruction_texts = secret_text_strategy();
 
-    let outcome = runner.run(&secret_text_strategy(), |instructions| {
-        let skill_id = create_skill(&prepared, &instructions).map_err(fail)?;
-        let signed = create_signed_workflow_using(&prepared, &skill_id)
-            .map_err(fail)?;
-        let workflow_id = signed["workflow"]["id"].clone();
-        save_unsigned_change(&prepared, &signed).map_err(fail)?;
+    check_on_prepared_workspace(
+        CLEANUP_CASES,
+        &instruction_texts,
+        |prepared, instructions| {
+            let used_skill =
+                create_used_skill(prepared, &instructions).map_err(fail)?;
+            save_unsigned_change(prepared, &used_skill.signed)
+                .map_err(fail)?;
 
-        delete_skill(&prepared, &skill_id).map_err(fail)?;
-        let listed =
-            find_listed_workflow(&prepared, &workflow_id).map_err(fail)?;
+            let listed = read_workflow_after_deleting(prepared, &used_skill)
+                .map_err(fail)?;
 
-        prop_assert_eq!(
-            &listed["workflow"]["agents"][0]["skills"],
-            &json!([])
-        );
-        prop_assert_eq!(
-            &listed["workflow"]["agents"][0]["task"],
-            CHANGED_TASK
-        );
-        prop_assert_eq!(&listed["signature_state"], "changed_not_signed");
-        Ok(())
-    });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
+            let agent = &listed["workflow"]["agents"][0];
+            prop_assert_eq!(&agent["skills"], &json!([]));
+            prop_assert_eq!(&agent["task"], CHANGED_TASK);
+            prop_assert_eq!(&listed["signature_state"], "changed_not_signed");
+            Ok(())
+        },
+    );
 }

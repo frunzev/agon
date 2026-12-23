@@ -12,9 +12,14 @@ import 'package:agent_orchestration/widgets/forms/message_field.dart';
 typedef MessageSending = Future<ActionOutcome> Function(String text);
 
 class ChatComposer extends StatefulWidget {
-  const ChatComposer({required this.onSend, super.key});
+  const ChatComposer({
+    required this.onSend,
+    this.agentName = 'the agent',
+    super.key,
+  });
 
   final MessageSending onSend;
+  final String agentName;
 
   @override
   State<ChatComposer> createState() => _ChatComposerState();
@@ -48,8 +53,8 @@ class _ChatComposerState extends State<ChatComposer> {
       messageField: MessageField(
         controller: _messageController,
         focusNode: _messageFocusNode,
-        hintText: 'Message the agent',
-        fieldLabel: 'Message to the agent',
+        hintText: 'Message ${widget.agentName}',
+        fieldLabel: 'Message to ${widget.agentName}',
         onSend: sendTypedMessage,
       ),
       sendButton: AppButton.primary(

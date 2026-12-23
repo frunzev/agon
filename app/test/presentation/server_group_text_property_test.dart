@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/presentation/server_group_text.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../bridge/support/node_json_primitives.dart';
 import '../support/random_inputs.dart';

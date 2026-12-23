@@ -15,14 +15,12 @@ import '../support/simple_command_properties.dart';
 import 'support/command_reply_properties.dart';
 import 'support/list_reply_properties.dart';
 import 'support/modelled_command_properties.dart';
+import 'support/single_field_commands.dart';
 
-typedef _SkillFields = ({
-  String skillName,
-  String summary,
-  String instructions,
-  JsonObject scopeJson,
-  String usageName,
-  String improvementName,
+typedef _ModelledSkillContent = ({
+  SkillContent content,
+  List<Object?> givenFields,
+  JsonObject expectedArguments,
 });
 
 const int _firstMemberSeed = 8610000;
@@ -110,77 +108,86 @@ void main() {
   );
 }
 
-_SkillFields _randomSkillFields(Random random) {
-  return (
-    skillName: randomArgumentText(random),
-    summary: randomHostileText(random),
-    instructions: randomArgumentText(random),
-    scopeJson: randomScopeJson(random),
-    usageName: pickOne(random, nodeSkillUsages),
-    improvementName: pickOne(random, nodeSkillImprovements),
+_ModelledSkillContent _randomModelledSkillContent(Random random) {
+  final String skillName = randomArgumentText(random);
+  final String summary = randomHostileText(random);
+  final String instructions = randomArgumentText(random);
+  final JsonObject scopeJson = randomScopeJson(random);
+  final String usageName = pickOne(random, nodeSkillUsages);
+  final String improvementName = pickOne(random, nodeSkillImprovements);
+  final Scope scope = decodeScope(scopeJson);
+  final SkillUsage usage = SkillUsage.decode(usageName);
+  final SkillImprovement improvement = SkillImprovement.decode(
+    improvementName,
   );
+  return (
+    content: SkillContent(
+      skillName: skillName,
+      summary: summary,
+      instructions: instructions,
+      scope: scope,
+      usage: usage,
+      improvement: improvement,
+    ),
+    givenFields: <Object?>[
+      skillName,
+      summary,
+      instructions,
+      scope,
+      usage,
+      improvement,
+    ],
+    expectedArguments: <String, Object?>{
+      'name': skillName,
+      'summary': summary,
+      'instructions': instructions,
+      'scope': scopeJson,
+      'usage': usageName,
+      'improvement': improvementName,
+    },
+  );
+}
+
+List<Object?> _listContentFields(SkillContent content) {
+  return <Object?>[
+    content.skillName,
+    content.summary,
+    content.instructions,
+    content.scope,
+    content.usage,
+    content.improvement,
+  ];
 }
 
 ModelledCommand _buildListSkills(Random random) {
   final WorkspaceId workspaceId = WorkspaceId(randomHostileText(random));
-  final ListSkillsCommand command = ListSkillsCommand(
-    workspaceId: workspaceId,
-  );
-  return (
-    command: command,
-    givenFields: <Object?>[workspaceId],
-    keptFields: <Object?>[command.workspaceId],
-    expectedArguments: <String, Object?>{'workspace_id': workspaceId.value},
+  return modelSingleFieldCommand<ListSkillsCommand, WorkspaceId>(
+    wireField: 'workspace_id',
+    wireText: workspaceId.value,
+    givenField: workspaceId,
+    construct: (WorkspaceId workspaceId) =>
+        ListSkillsCommand(workspaceId: workspaceId),
+    readField: (ListSkillsCommand command) => command.workspaceId,
   );
 }
 
 ModelledCommand _buildCreateSkill(Random random) {
   final WorkspaceId workspaceId = WorkspaceId(randomHostileText(random));
-  final _SkillFields fields = _randomSkillFields(random);
-  final Scope scope = decodeScope(fields.scopeJson);
-  final SkillUsage usage = SkillUsage.decode(fields.usageName);
-  final SkillImprovement improvement = SkillImprovement.decode(
-    fields.improvementName,
-  );
+  final _ModelledSkillContent skill = _randomModelledSkillContent(random);
   final CreateSkillCommand command = CreateSkillCommand(
     workspaceId: workspaceId,
-    content: SkillContent(
-      skillName: fields.skillName,
-      summary: fields.summary,
-      instructions: fields.instructions,
-      scope: scope,
-      usage: usage,
-      improvement: improvement,
-    ),
+    content: skill.content,
   );
   return (
     command: command,
-    givenFields: <Object?>[
-      workspaceId,
-      fields.skillName,
-      fields.summary,
-      fields.instructions,
-      scope,
-      usage,
-      improvement,
-    ],
+    givenFields: <Object?>[workspaceId, ...skill.givenFields],
     keptFields: <Object?>[
       command.workspaceId,
-      command.content.skillName,
-      command.content.summary,
-      command.content.instructions,
-      command.content.scope,
-      command.content.usage,
-      command.content.improvement,
+      ..._listContentFields(command.content),
     ],
     expectedArguments: <String, Object?>{
       'workspace_id': workspaceId.value,
-      'name': fields.skillName,
-      'summary': fields.summary,
-      'instructions': fields.instructions,
-      'scope': fields.scopeJson,
-      'usage': fields.usageName,
-      'improvement': fields.improvementName,
+      ...skill.expectedArguments,
     },
   );
 }
@@ -188,79 +195,46 @@ ModelledCommand _buildCreateSkill(Random random) {
 ModelledCommand _buildUpdateSkill(Random random) {
   final WorkspaceId workspaceId = WorkspaceId(randomHostileText(random));
   final SkillId skillId = SkillId(randomHostileText(random));
-  final _SkillFields fields = _randomSkillFields(random);
-  final Scope scope = decodeScope(fields.scopeJson);
-  final SkillUsage usage = SkillUsage.decode(fields.usageName);
-  final SkillImprovement improvement = SkillImprovement.decode(
-    fields.improvementName,
-  );
+  final _ModelledSkillContent skill = _randomModelledSkillContent(random);
   final UpdateSkillCommand command = UpdateSkillCommand(
     workspaceId: workspaceId,
     skillId: skillId,
-    content: SkillContent(
-      skillName: fields.skillName,
-      summary: fields.summary,
-      instructions: fields.instructions,
-      scope: scope,
-      usage: usage,
-      improvement: improvement,
-    ),
+    content: skill.content,
   );
   return (
     command: command,
-    givenFields: <Object?>[
-      workspaceId,
-      skillId,
-      fields.skillName,
-      fields.summary,
-      fields.instructions,
-      scope,
-      usage,
-      improvement,
-    ],
+    givenFields: <Object?>[workspaceId, skillId, ...skill.givenFields],
     keptFields: <Object?>[
       command.workspaceId,
       command.skillId,
-      command.content.skillName,
-      command.content.summary,
-      command.content.instructions,
-      command.content.scope,
-      command.content.usage,
-      command.content.improvement,
+      ..._listContentFields(command.content),
     ],
     expectedArguments: <String, Object?>{
       'workspace_id': workspaceId.value,
       'skill_id': skillId.value,
-      'name': fields.skillName,
-      'summary': fields.summary,
-      'instructions': fields.instructions,
-      'scope': fields.scopeJson,
-      'usage': fields.usageName,
-      'improvement': fields.improvementName,
+      ...skill.expectedArguments,
     },
   );
 }
 
 ModelledCommand _buildDeleteSkill(Random random) {
   final SkillId skillId = SkillId(randomHostileText(random));
-  final DeleteSkillCommand command = DeleteSkillCommand(skillId: skillId);
-  return (
-    command: command,
-    givenFields: <Object?>[skillId],
-    keptFields: <Object?>[command.skillId],
-    expectedArguments: <String, Object?>{'skill_id': skillId.value},
+  return modelSingleFieldCommand<DeleteSkillCommand, SkillId>(
+    wireField: 'skill_id',
+    wireText: skillId.value,
+    givenField: skillId,
+    construct: (SkillId skillId) => DeleteSkillCommand(skillId: skillId),
+    readField: (DeleteSkillCommand command) => command.skillId,
   );
 }
 
 ModelledCommand _buildUndoSkillChange(Random random) {
   final SkillId skillId = SkillId(randomHostileText(random));
-  final UndoSkillChangeCommand command = UndoSkillChangeCommand(
-    skillId: skillId,
-  );
-  return (
-    command: command,
-    givenFields: <Object?>[skillId],
-    keptFields: <Object?>[command.skillId],
-    expectedArguments: <String, Object?>{'skill_id': skillId.value},
+  return modelSingleFieldCommand<UndoSkillChangeCommand, SkillId>(
+    wireField: 'skill_id',
+    wireText: skillId.value,
+    givenField: skillId,
+    construct: (SkillId skillId) => UndoSkillChangeCommand(skillId: skillId),
+    readField: (UndoSkillChangeCommand command) => command.skillId,
   );
 }

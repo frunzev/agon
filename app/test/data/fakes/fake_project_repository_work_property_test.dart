@@ -1,11 +1,10 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/task.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_task_work_links.dart';
 import '../../support/random_inputs.dart';
@@ -22,6 +21,8 @@ typedef _ProjectRig = ({
   FakeProjectRepository projects,
   NotificationCounter notifications,
 });
+
+typedef _DoomedProject = ({_ProjectRig rig, ProjectId id, bool isRunning});
 
 _ProjectRig _buildRig(Random random) {
   final ProjectWorkSeed seed = randomProjectWork(random);
@@ -49,6 +50,13 @@ _ProjectRig _buildRig(Random random) {
   );
 }
 
+_DoomedProject _pickDoomedProject(Random random) {
+  final _ProjectRig rig = _buildRig(random);
+  final ProjectId id = pickOne(random, workProjectIds);
+  final bool isRunning = isRunningLikeServer(rig.seed, <ProjectId>{id});
+  return (rig: rig, id: id, isRunning: isRunning);
+}
+
 List<ProjectId> _listProjectIds(FakeProjectRepository repository) {
   return <ProjectId>[
     for (final Project project in repository.listProjects(_workWorkspaceId))
@@ -62,30 +70,26 @@ void main() {
     final Random random = seededRandom(72201);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _ProjectRig rig = _buildRig(random);
-      final ProjectId doomedId = pickOne(random, workProjectIds);
-      final bool isRunning = isRunningLikeServer(rig.seed, <ProjectId>{
-        doomedId,
-      });
-      if (!isRunning) {
+      final _DoomedProject doomed = _pickDoomedProject(random);
+      if (!doomed.isRunning) {
         continue;
       }
-      final List<TaskId> workBefore = listWorkIds(rig.tasks);
+      final List<TaskId> workBefore = listWorkIds(doomed.rig.tasks);
 
       await expectLater(
-        rig.projects.deleteProject(doomedId),
+        doomed.rig.projects.deleteProject(doomed.id),
         throwsA(
           isA<StateError>().having(
             (StateError error) => error.message,
             'message',
-            contains('name-${doomedId.value}'),
+            contains('name-${doomed.id.value}'),
           ),
         ),
       );
 
-      expect(_listProjectIds(rig.projects), workProjectIds);
-      expect(listWorkIds(rig.tasks), workBefore);
-      expect(rig.notifications.count, 0);
+      expect(_listProjectIds(doomed.rig.projects), workProjectIds);
+      expect(listWorkIds(doomed.rig.tasks), workBefore);
+      expect(doomed.rig.notifications.count, 0);
     }
   });
 
@@ -94,24 +98,23 @@ void main() {
     final Random random = seededRandom(72202);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _ProjectRig rig = _buildRig(random);
-      final ProjectId doomedId = pickOne(random, workProjectIds);
-      if (isRunningLikeServer(rig.seed, <ProjectId>{doomedId})) {
+      final _DoomedProject doomed = _pickDoomedProject(random);
+      if (doomed.isRunning) {
         continue;
       }
 
-      await rig.projects.deleteProject(doomedId);
+      await doomed.rig.projects.deleteProject(doomed.id);
 
-      expect(_listProjectIds(rig.projects), <ProjectId>[
+      expect(_listProjectIds(doomed.rig.projects), <ProjectId>[
         for (final ProjectId projectId in workProjectIds)
-          if (projectId != doomedId) projectId,
+          if (projectId != doomed.id) projectId,
       ]);
       final List<TaskId> expectedWork = <TaskId>[
-        for (final Task task in rig.seed.tasks)
-          if (task.projectId != doomedId) task.id,
+        for (final Task task in doomed.rig.seed.tasks)
+          if (task.projectId != doomed.id) task.id,
       ];
-      expect(listWorkIds(rig.tasks), expectedWork);
-      expect(rig.notifications.count, 1);
+      expect(listWorkIds(doomed.rig.tasks), expectedWork);
+      expect(doomed.rig.notifications.count, 1);
     }
   });
 
@@ -120,22 +123,18 @@ void main() {
     final Random random = seededRandom(72203);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final _ProjectRig rig = _buildRig(random);
-      final ProjectId doomedId = pickOne(random, workProjectIds);
-      final bool isRunning = isRunningLikeServer(rig.seed, <ProjectId>{
-        doomedId,
-      });
+      final _DoomedProject doomed = _pickDoomedProject(random);
 
       final bool isRefusedDeletion = await isRefused(
-        () => rig.projects.deleteProject(doomedId),
+        () => doomed.rig.projects.deleteProject(doomed.id),
         isRefusal: refusesWithStateError,
       );
 
-      final bool keepsDoomedWork = rig.tasks.listTasksAndJobs().any(
-        (Task task) => task.projectId == doomedId,
+      final bool keepsDoomedWork = doomed.rig.tasks.listTasksAndJobs().any(
+        (Task task) => task.projectId == doomed.id,
       );
-      expect(isRefusedDeletion, isRunning);
-      expect(keepsDoomedWork, isRunning);
+      expect(isRefusedDeletion, doomed.isRunning);
+      expect(keepsDoomedWork, doomed.isRunning);
     }
   });
 }

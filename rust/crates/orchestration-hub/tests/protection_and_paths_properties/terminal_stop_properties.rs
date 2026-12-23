@@ -8,7 +8,7 @@ use orchestration_hub::process_supervisor::ProcessExit;
 use proptest::prelude::*;
 
 use crate::hub_files_and_terminal_properties::terminal_support::{
-    TERMINAL_CASES, read_to_end, read_until, start_script,
+    TERMINAL_CASES, finish_program, read_until, start_script,
 };
 use crate::protection_and_paths_properties::hook_running::to_case_error;
 
@@ -23,8 +23,7 @@ fn stop_and_finish(
 ) -> Result<(ProcessExit, String, Duration), TestCaseError> {
     let started = Instant::now();
     terminal.stopper.stop().map_err(to_case_error)?;
-    let output = read_to_end(terminal);
-    let exit = terminal.process.wait_for_exit().map_err(to_case_error)?;
+    let (output, exit) = finish_program(terminal)?;
     Ok((exit, output, started.elapsed()))
 }
 
@@ -108,8 +107,7 @@ proptest! {
         stop_count in 1_usize..4,
     ) {
         let mut terminal = start_script("exit \"$1\"", &[code.to_string()])?;
-        let _output = read_to_end(&mut terminal);
-        let exit = terminal.process.wait_for_exit().map_err(to_case_error)?;
+        let (_output, exit) = finish_program(&mut terminal)?;
 
         let started = Instant::now();
         for _ in 0..stop_count {
@@ -159,9 +157,7 @@ proptest! {
         read_until(&mut terminal, READY_MARK)?;
         if has_exited_first {
             terminal.keyboard.send_keys("\r").map_err(to_case_error)?;
-            let _output = read_to_end(&mut terminal);
-            let _exit =
-                terminal.process.wait_for_exit().map_err(to_case_error)?;
+            finish_program(&mut terminal)?;
         }
 
         let (_exit, _output, _elapsed) = stop_and_finish(&mut terminal)?;

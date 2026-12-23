@@ -1,3 +1,4 @@
+use std::future::pending;
 use std::path::Path;
 use std::sync::Arc;
 use std::thread::JoinHandle;
@@ -48,7 +49,7 @@ impl FleetServer {
         let served_server = Arc::clone(&server);
         let serving = spawn_serving_thread(
             bound.listener,
-            |listener| serve_app_server(listener, served_server),
+            |listener| serve_app_server(listener, served_server, pending()),
             SERVER_NAME,
         );
         Ok(Self {

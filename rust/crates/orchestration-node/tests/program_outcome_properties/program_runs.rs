@@ -1,5 +1,4 @@
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
@@ -9,7 +8,6 @@ use proptest::test_runner::TestCaseError;
 use crate::foreign_reaper::start_foreign_reaper;
 
 pub const SHELL_PROGRAM: &str = "/bin/sh";
-const OUTCOME_FOLDER_PREFIX: &str = "agon-program-";
 const SCRIPT_OPTION: &str = "-c";
 const SCRIPT_NAME: &str = "probe";
 
@@ -35,19 +33,6 @@ pub fn run_script(
     ];
     arguments.extend_from_slice(script_arguments);
     run_program(SHELL_PROGRAM, &arguments, &[], working_folder)
-}
-
-pub fn list_outcome_folders() -> Result<Vec<PathBuf>, TestCaseError> {
-    let mut folders = Vec::new();
-    for entry in fs::read_dir(std::env::temp_dir()).map_err(fail)? {
-        let path = entry.map_err(fail)?.path();
-        let name = path.file_name().and_then(|name| name.to_str());
-        if name.is_some_and(|name| name.starts_with(OUTCOME_FOLDER_PREFIX)) {
-            folders.push(path);
-        }
-    }
-    folders.sort();
-    Ok(folders)
 }
 
 pub fn run_beside_a_foreign_reaper(

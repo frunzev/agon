@@ -1,3 +1,4 @@
+mod worktree_requests;
 mod worktree_support;
 
 use std::path::{Component, Path};
@@ -6,6 +7,7 @@ use orchestration_hub::branch_names::is_valid_branch_name;
 use orchestration_hub::slugs::slugify;
 use orchestration_hub::worktree_plan::{WorktreeLifetime, WorktreeRequest};
 use proptest::prelude::*;
+use worktree_requests::any_worktree_request;
 use worktree_support::{
     CACHE_ROOT, WORKTREES_ROOT, any_canonical_address, any_hostile_title,
     any_lifetime, any_task_id, plan_or_fail, repository_at, request_for,
@@ -52,14 +54,8 @@ fn expected_folder_name(title: &str, request: &WorktreeRequest) -> String {
 proptest! {
     #[test]
     fn test_plan_worktree_property_paths_stay_inside_the_roots(
-        task_id in any_task_id(),
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        address in any_canonical_address(),
+        request in any_worktree_request(),
     ) {
-        let repositories = vec![repository_at(&address)];
-        let request = request_for(task_id, &title, lifetime, repositories);
-
         let plan = plan_or_fail(&request)?;
 
         let task_folder = plan.task_folder.as_path();
@@ -131,14 +127,8 @@ proptest! {
 
     #[test]
     fn test_plan_worktree_property_retry_gives_the_same_plan(
-        task_id in any_task_id(),
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        address in any_canonical_address(),
+        request in any_worktree_request(),
     ) {
-        let repositories = vec![repository_at(&address)];
-        let request = request_for(task_id, &title, lifetime, repositories);
-
         prop_assert_eq!(plan_or_fail(&request)?, plan_or_fail(&request)?);
     }
 

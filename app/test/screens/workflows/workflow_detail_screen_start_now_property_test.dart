@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/task.dart';
@@ -11,9 +8,12 @@ import 'package:agent_orchestration/screens/workflows/workflow_quick_start.dart'
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../data/fakes/support/signature_state_task_repositories.dart';
 import '../../support/app_harness.dart';
+import '../../support/changed_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_signature_workflows.dart';
 import '../../support/widget_harness.dart';
@@ -64,9 +64,8 @@ Future<AppNavigation> _openWorkflowPage(
 
 Finder _findStartNow() => find.widgetWithText(AppButton, startNowLabel);
 
-bool _isStartNowEnabled(WidgetTester tester) {
-  final AppButton button = tester.widget<AppButton>(_findStartNow());
-  return button.onPressed != null;
+bool _isStartNowOffered() {
+  return _findStartNow().evaluate().isNotEmpty;
 }
 
 void main() {
@@ -84,10 +83,12 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expect(_isStartNowEnabled(tester), app.choice.isSigned);
-      await tester.ensureVisible(_findStartNow());
-      await tester.tap(_findStartNow(), warnIfMissed: false);
-      await pumpFrames(tester);
+      expect(_isStartNowOffered(), app.choice.isSigned);
+      if (app.choice.isSigned) {
+        await tester.ensureVisible(_findStartNow());
+        await tester.tap(_findStartNow());
+        await pumpFrames(tester);
+      }
 
       final List<Task> tasks = app.dependencies.taskRepository.listTasks();
       expect(tasks.length, app.choice.isSigned ? 1 : 0);
@@ -96,7 +97,7 @@ void main() {
   });
 
   testWidgets('test_workflow_detail_screen_build_property_signing_the_'
-      'change_enables_start_now', (WidgetTester tester) async {
+      'change_offers_start_now', (WidgetTester tester) async {
     final Random random = seededRandom(68702);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -110,17 +111,17 @@ void main() {
         dependencies: app.dependencies,
         workflow: app.choice.workflow,
       );
-      expect(_isStartNowEnabled(tester), isFalse);
+      expect(_isStartNowOffered(), isFalse);
 
       await app.flows.signWorkflow(app.choice.workflow.id);
       await pumpFrames(tester);
 
-      expect(_isStartNowEnabled(tester), isTrue);
+      expect(_isStartNowOffered(), isTrue);
     }
   });
 
   testWidgets('test_workflow_detail_screen_build_property_an_unsigned_'
-      'edit_disables_start_now', (WidgetTester tester) async {
+      'edit_withdraws_start_now', (WidgetTester tester) async {
     final Random random = seededRandom(68703);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -134,7 +135,7 @@ void main() {
         dependencies: app.dependencies,
         workflow: app.choice.workflow,
       );
-      expect(_isStartNowEnabled(tester), isTrue);
+      expect(_isStartNowOffered(), isTrue);
       final Workflow stored = app.flows.findWorkflow(app.choice.workflow.id);
 
       await app.flows.saveWorkflow(
@@ -146,7 +147,7 @@ void main() {
       await pumpFrames(tester);
 
       expect(app.flows.findPendingChange(stored.id), isNotNull);
-      expect(_isStartNowEnabled(tester), isFalse);
+      expect(_isStartNowOffered(), isFalse);
     }
   });
 }

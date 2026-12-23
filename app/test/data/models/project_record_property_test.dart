@@ -7,33 +7,16 @@ import 'package:agent_orchestration/data/models/project.dart';
 import '../../bridge/support/hostile_texts.dart';
 import '../../bridge/support/list_copy_properties.dart';
 import '../../bridge/support/random_typed_values.dart';
-import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
 import 'support/domain_model_properties.dart';
-
-Repository _randomRepository(Random random) {
-  return Repository(
-    address: randomHostileText(random),
-    defaultBranch: randomHostileText(random),
-    agentAccess: pickOne(random, AgentAccess.values),
-  );
-}
-
-List<Repository> _randomRepositories(Random random) {
-  final List<Repository> repositories = <Repository>[];
-  final int count = random.nextInt(5);
-  for (int i = 0; i < count; i += 1) {
-    repositories.add(_randomRepository(random));
-  }
-  return repositories;
-}
+import 'support/random_repositories.dart';
 
 ModelFieldValues _randomProjectFields(Random random) {
   return <Object?>[
     randomProjectId(random),
     randomWorkspaceId(random),
     randomHostileText(random),
-    _randomRepositories(random),
+    randomRepositories(random),
     randomInheritableApprovalPolicy(random),
   ];
 }
@@ -82,7 +65,7 @@ void main() {
     ListCopy<Project, Repository>(
       testNamePrefix: 'test_project_constructor_property_repositories',
       seed: 691411,
-      buildElement: _randomRepository,
+      buildElement: randomRepository,
       construct: (Random random, List<Repository> repositories) => Project(
         id: randomProjectId(random),
         workspaceId: randomWorkspaceId(random),
@@ -99,7 +82,7 @@ void main() {
       testNamePrefix: 'test_with_repositories_property',
       seed: 691421,
       randomModel: _randomProject,
-      randomChange: _randomRepositories,
+      randomChange: randomRepositories,
       applyChange: (Project project, List<Repository> repositories) =>
           project.withRepositories(repositories),
       readChangedField: (Project project) => project.repositories,
@@ -111,7 +94,7 @@ void main() {
     ListCopy<Project, Repository>(
       testNamePrefix: 'test_with_repositories_property_repositories',
       seed: 691431,
-      buildElement: _randomRepository,
+      buildElement: randomRepository,
       construct: (Random random, List<Repository> repositories) =>
           _randomProject(random).withRepositories(repositories),
       readList: (Project project) => project.repositories,

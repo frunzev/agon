@@ -7,11 +7,10 @@ use orchestration_hub::worktrees::{
 };
 use proptest::prelude::*;
 
-use crate::git_support::commit_file;
 use crate::hub_files_and_terminal_properties::held_folders::to_case_error;
 use crate::text_and_worktree_properties::worktree_folders::{
-    GIT_CASES, REPOSITORY_NAMES, create, create_origins, git, plan_task,
-    prepare_folders,
+    GIT_CASES, any_task_shape, create, create_new_task, create_shaped_task,
+    create_task_with_work, git, plan_new_task,
 };
 use crate::worktree_support::{any_hostile_title, any_lifetime};
 
@@ -24,20 +23,15 @@ proptest! {
 
     #[test]
     fn test_is_git_checkout_property_checkouts_are_reused_without_origin(
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        repository_count in 1..=REPOSITORY_NAMES.len(),
+        shape in any_task_shape(),
     ) {
-        let folders = prepare_folders()?;
-        let origins = create_origins(&folders, repository_count)?;
-        let plan =
-            plan_task(&folders, FIRST_TASK, &title, lifetime, &origins)?;
-        create(&plan)?;
-        for origin in &origins {
+        let task = create_shaped_task(FIRST_TASK, &shape)?;
+        let plan = &task.plan;
+        for origin in &task.origins {
             fs::remove_dir_all(origin).map_err(to_case_error)?;
         }
 
-        let again = create(&plan)?;
+        let again = create(plan)?;
 
         for worktree in &again.worktrees {
             prop_assert_eq!(worktree.origin, WorktreeOrigin::Reused);
@@ -49,17 +43,12 @@ proptest! {
         title in any_hostile_title(),
         lifetime in any_lifetime(),
     ) {
-        let folders = prepare_folders()?;
-        let origins = create_origins(&folders, 1)?;
-        let first =
-            plan_task(&folders, FIRST_TASK, &title, lifetime, &origins)?;
-        create(&first)?;
-        let cached_clone = &first.repositories[0].cached_clone;
+        let task = create_new_task(FIRST_TASK, &title, lifetime, 1)?;
+        let cached_clone = &task.plan.repositories[0].cached_clone;
         let marker = cached_clone.join(GIT_DIRECTORY_NAME).join(CLONE_MARKER);
         fs::write(&marker, "marker").map_err(to_case_error)?;
 
-        let second =
-            plan_task(&folders, SECOND_TASK, &title, lifetime, &origins)?;
+        let second = task.plan_sibling(SECOND_TASK, &title, lifetime)?;
         let prepared = create(&second)?;
 
         prop_assert_eq!(prepared.worktrees[0].origin, WorktreeOrigin::Created);
@@ -72,17 +61,14 @@ proptest! {
         lifetime in any_lifetime(),
         note in "[a-z]{1,20}",
     ) {
-        let folders = prepare_folders()?;
-        let origins = create_origins(&folders, 1)?;
-        let plan =
-            plan_task(&folders, FIRST_TASK, &title, lifetime, &origins)?;
-        create(&plan)?;
-        let worktree = &plan.repositories[0].worktree;
-        commit_file(worktree, "work.txt", &note).map_err(to_case_error)?;
+        let task =
+            create_task_with_work(FIRST_TASK, &title, lifetime, &note)?;
+        let plan = &task.plan;
+        let worktree = task.first_worktree();
         let work_commit = git(worktree, &["rev-parse", "HEAD"])?;
         fs::remove_dir_all(worktree).map_err(to_case_error)?;
 
-        let again = create_worktrees(&plan, &CloneLocks::default());
+        let again = create_worktrees(plan, &CloneLocks::default());
 
         let cached_clone = &plan.repositories[0].cached_clone;
         let branch_commit = git(cached_clone, &["rev-parse", &plan.branch])?;
@@ -98,18 +84,14 @@ proptest! {
         lifetime in any_lifetime(),
         (gone_branch, new_branch) in ("gone-[a-z]{1,6}", "new-[a-z]{1,6}"),
     ) {
-        let folders = prepare_folders()?;
-        let origins = create_origins(&folders, 1)?;
-        let origin = &origins[0];
+        let task = plan_new_task(FIRST_TASK, &title, lifetime, 1)?;
+        let origin = &task.origins[0];
         git(origin, &["branch", &gone_branch])?;
-        let first =
-            plan_task(&folders, FIRST_TASK, &title, lifetime, &origins)?;
-        create(&first)?;
+        create(&task.plan)?;
         git(origin, &["branch", "-D", &gone_branch])?;
         git(origin, &["branch", &new_branch])?;
 
-        let second =
-            plan_task(&folders, SECOND_TASK, &title, lifetime, &origins)?;
+        let second = task.plan_sibling(SECOND_TASK, &title, lifetime)?;
         create(&second)?;
 
         let cached_clone = &second.repositories[0].cached_clone;

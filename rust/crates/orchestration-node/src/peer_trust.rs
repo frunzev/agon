@@ -49,8 +49,7 @@ pub async fn open_checked_link(
 ) -> Result<PeerLink, NodeError> {
     let address = trusted_peer_address(callee)?;
     let link = endpoint.connect(address).await?;
-    if link.sender.remote_public_key() != address.endpoint_public_key {
-        return Err(NodeError::UntrustedPeer);
-    }
-    Ok(link)
+    let remote_key = link.sender.remote_public_key();
+    let is_callee = remote_key == address.endpoint_public_key;
+    is_callee.then_some(link).ok_or(NodeError::UntrustedPeer)
 }

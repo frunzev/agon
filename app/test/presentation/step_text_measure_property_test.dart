@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
@@ -9,8 +7,11 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/step_text.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
+import 'package:flutter_test/flutter_test.dart';
 
+import '../support/joined_text_segments.dart';
 import '../support/random_inputs.dart';
+import '../support/run_copies.dart';
 import '../support/sample_records.dart';
 
 const int _longestStepSeconds = 6 * 60 * 60;
@@ -26,26 +27,6 @@ final RegExp _durationPattern = RegExp(r'(?:(\d+) min)? ?(?:(\d+) s)?$');
 final RegExp _negativeNumber = RegExp(r'-\d');
 final RegExp _elapsedPattern = RegExp(r'(\d+) min so far$');
 
-RunStep _rebuildStep({
-  required RunStep template,
-  required StepStatus status,
-  required DateTime? startedAt,
-  required DateTime? finishedAt,
-}) {
-  return RunStep(
-    name: template.name,
-    agentId: template.agentId,
-    runner: template.runner,
-    status: status,
-    startedAt: startedAt,
-    finishedAt: finishedAt,
-    result: template.result,
-    outcome: template.outcome,
-    loopSource: template.loopSource,
-    earlierRounds: template.earlierRounds,
-  );
-}
-
 String _describeAgentStep(Random random, RunStep step, DateTime now) {
   final List<TextSegment> segments = describeStepSubtitle(
     step: step,
@@ -53,11 +34,7 @@ String _describeAgentStep(Random random, RunStep step, DateTime now) {
     deviceNames: _deviceNames,
     now: now,
   );
-  final StringBuffer text = StringBuffer();
-  for (final TextSegment segment in segments) {
-    text.write(segment.text);
-  }
-  return text.toString();
+  return joinSegmentTexts(segments);
 }
 
 int _readShownSeconds(String text) {
@@ -79,7 +56,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final Duration length = _randomLength(random);
       final DateTime finishedAt = galleryNow.subtract(_randomLength(random));
-      final RunStep step = _rebuildStep(
+      final RunStep step = rescheduleStep(
         template: pickOne(random, _templates),
         status: pickOne(random, <StepStatus>[
           StepStatus.done,
@@ -104,7 +81,7 @@ void main() {
       final DateTime finishedAt = startedAt.subtract(
         Duration(seconds: 1 + random.nextInt(_longestStepSeconds)),
       );
-      final RunStep step = _rebuildStep(
+      final RunStep step = rescheduleStep(
         template: pickOne(random, _templates),
         status: pickOne(random, <StepStatus>[
           StepStatus.done,
@@ -137,7 +114,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final DateTime startedAt = galleryNow.subtract(_randomLength(random));
-      final RunStep step = _rebuildStep(
+      final RunStep step = rescheduleStep(
         template: pickOne(random, _templates),
         status: StepStatus.running,
         startedAt: startedAt,

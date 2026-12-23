@@ -1,15 +1,16 @@
+import 'package:agent_orchestration/agon/agon_stage.dart';
 import 'package:agent_orchestration/background/runner_presence.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
+import 'package:agent_orchestration/data/agon_placement_store.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/folder_picker.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/qr_code_scanner.dart';
+import 'package:agent_orchestration/data/repository/chat_repository.dart';
 import 'package:agent_orchestration/data/workspace_choice_store.dart';
 
 const Duration _serverRetryInterval = Duration(seconds: 30);
 const Duration _pairingPollInterval = Duration(seconds: 2);
-const Duration _draftPollInterval = Duration(seconds: 1);
 const Duration _livePollInterval = Duration(seconds: 1);
 const Duration _loginTerminalPollInterval = Duration(milliseconds: 300);
 const List<String> _labelsOfAClientOnlyNode = <String>[];
@@ -25,8 +26,8 @@ NodeDependencies buildNodeDependencies({
   required NodeCommandChannel channel,
   required Clock clock,
   required QrCodeScanner qrCodeScanner,
-  required FolderPicker folderPicker,
   required WorkspaceChoiceStore workspaceChoiceStore,
+  required AgonPlacementStore agonPlacementStore,
   required RunnerPresence? runnerPresence,
 }) {
   final NodeBackedWorkspaceRepository workspaceRepository =
@@ -45,7 +46,6 @@ NodeDependencies buildNodeDependencies({
       NodeBackedWorkflowRepository(
         channel: channel,
         workspaceRepository: workspaceRepository,
-        draftPollInterval: _draftPollInterval,
       );
   final NodeBackedSkillRepository skillRepository = NodeBackedSkillRepository(
     channel: channel,
@@ -79,15 +79,36 @@ NodeDependencies buildNodeDependencies({
   final NodeBackedPersonStepRepository personStepRepository =
       NodeBackedPersonStepRepository(channel: channel);
 
+  final ChatRepository chatRepository = NodeBackedChatRepository(
+    channel: channel,
+    runSource: taskRepository,
+    workspaceRepository: workspaceRepository,
+  );
+  final List<NodeSynchronized> accountRepositories = <NodeSynchronized>[
+    workspaceRepository,
+    deviceRepository,
+    projectRepository,
+    workflowRepository,
+    skillRepository,
+    ruleRepository,
+    taskRepository,
+    jobRepository,
+    runnerRepository,
+    approvalRepository,
+    personStepRepository,
+  ];
+  final NodeBackedAgonRepository agonRepository = NodeBackedAgonRepository(
+    channel: channel,
+    taskRepository: taskRepository,
+    chatRepository: chatRepository,
+    workspaceRepository: workspaceRepository,
+  );
+
   final AppDependencies app = AppDependencies(
     clock: clock,
     taskRepository: taskRepository,
     jobRepository: jobRepository,
-    chatRepository: NodeBackedChatRepository(
-      channel: channel,
-      runSource: taskRepository,
-      workspaceRepository: workspaceRepository,
-    ),
+    chatRepository: chatRepository,
     approvalRepository: approvalRepository,
     personStepRepository: personStepRepository,
     projectRepository: projectRepository,
@@ -111,29 +132,17 @@ NodeDependencies buildNodeDependencies({
     requirementReviewRepository: NodeBackedRequirementReviewRepository(
       channel: channel,
     ),
-    itemDraftRepository: NodeBackedItemDraftRepository(
-      channel: channel,
-      workspaceRepository: workspaceRepository,
-      pollInterval: _draftPollInterval,
-    ),
+    agonRepository: agonRepository,
+    agonPlacementStore: agonPlacementStore,
+    agonStage: AgonStage(),
     qrCodeScanner: qrCodeScanner,
-    folderPicker: folderPicker,
     runnerPresence: runnerPresence,
   );
   final NodeSynchronization synchronization = NodeSynchronization(
     channel: channel,
     repositoriesInLoadOrder: <NodeSynchronized>[
-      workspaceRepository,
-      deviceRepository,
-      projectRepository,
-      workflowRepository,
-      skillRepository,
-      ruleRepository,
-      taskRepository,
-      jobRepository,
-      runnerRepository,
-      approvalRepository,
-      personStepRepository,
+      ...accountRepositories,
+      agonRepository,
     ],
     retryDelay: _serverRetryInterval,
     recheckAppServer: workspaceRepository.retryAppServer,

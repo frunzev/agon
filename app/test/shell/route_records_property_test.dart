@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -12,6 +10,7 @@ import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/route_records.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/fake_task_work_links.dart';
@@ -89,12 +88,10 @@ void main() {
           _isMissing(SkillDetailRoute(skill.id), dependencies),
           isDeleted,
         );
-        expect(_isMissing(EditSkillRoute(skill.id), dependencies), isDeleted);
       }
       for (final Rule rule in rules) {
         final bool isDeleted = rule.id == deletedRule.id;
         expect(_isMissing(RuleDetailRoute(rule.id), dependencies), isDeleted);
-        expect(_isMissing(EditRuleRoute(rule.id), dependencies), isDeleted);
       }
     }
   });
@@ -144,10 +141,8 @@ void main() {
           ? WorkflowId(unknown)
           : pickOne(random, workflows).id;
       final List<AppRoute> presetPages = <AppRoute>[
-        NewRuleRoute(presetProjectId: projectId),
-        ItemDraftingRoute(NewRuleRoute(presetProjectId: projectId)),
-        NewWorkflowTaskRoute(workflowId),
-        ItemDraftingRoute(NewWorkflowTaskRoute(workflowId)),
+        ProjectRequirementsRoute(projectId: projectId),
+        WorkflowChangeRoute(workflowId),
       ];
 
       final AppRoute route = pickOne(random, presetPages);

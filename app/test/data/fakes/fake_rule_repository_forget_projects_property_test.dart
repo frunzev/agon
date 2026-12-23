@@ -1,25 +1,17 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
 import '../../support/sample_scopes.dart';
+import 'support/forgotten_project_checks.dart';
 import 'support/rule_inputs.dart';
 
 const String _typePrefix = 'test_fake_rule_repository';
-
-List<ProjectId>? _listedProjects(Rule rule) {
-  final ProjectScope projects = rule.scope.projects;
-  if (projects is OnlyProjects) {
-    return projects.projects;
-  }
-  return null;
-}
 
 Set<ProjectId> _randomForgotten(Random random) {
   return <ProjectId>{
@@ -40,20 +32,13 @@ void main() {
 
       counted.repository.forgetProjects(forgotten);
 
-      final List<Rule> listed = counted.repository.listRules();
-      expect(listed, hasLength(seeded.length));
-      for (int index = 0; index < seeded.length; index += 1) {
-        final List<ProjectId>? before = _listedProjects(seeded[index]);
-        final List<ProjectId>? after = _listedProjects(listed[index]);
-        if (before == null) {
-          expect(after, isNull);
-          continue;
-        }
-        expect(after, <ProjectId>[
-          for (final ProjectId projectId in before)
-            if (!forgotten.contains(projectId)) projectId,
-        ]);
-      }
+      expectProjectsLeftScopes(
+        before: <Scope>[for (final Rule rule in seeded) rule.scope],
+        after: <Scope>[
+          for (final Rule rule in counted.repository.listRules()) rule.scope,
+        ],
+        forgotten: forgotten,
+      );
     }
   });
 

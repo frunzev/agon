@@ -40,8 +40,8 @@ Feature: Jobs
       Then "Nightly check" shows "Every night at 02:00"
       And it shows when it runs next in local time
 
-    @ui
-    Scenario: The user can change a job's schedule
+    @server @runner
+    Scenario: The user can change a job's schedule through Agon
       Given the job "Nightly check" repeats every day at 02:00
-      When the user changes it to every Monday at 09:00
+      When the user tells Agon "run it every Monday at 09:00"
       Then the next run of "Nightly check" is 09:00 on the next Monday

@@ -1,16 +1,13 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/skill_change.dart';
 import 'package:agent_orchestration/data/repository/skill_repository.dart';
-import 'package:agent_orchestration/presentation/skill_text.dart';
-import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/form_finders.dart';
@@ -21,9 +18,6 @@ import 'skill_detail_page.dart';
 import 'skill_form_screen_page.dart';
 
 const String _undoLabel = 'Undo';
-const String _deleteExplanation =
-    'Agents stop using it. Tasks, jobs and workflows that chose it keep '
-    'running without it.';
 
 SkillChange _randomAgentChange(Random random, int index) {
   final RunId runId = RunId('run-agent-$index');
@@ -70,100 +64,6 @@ Future<SkillDetailPage> _openAgentChangedSkill(
 Skill _readStored(SkillDetailPage page) {
   final SkillRepository skills = page.dependencies.skillRepository;
   return skills.findSkill(page.skill.id);
-}
-
-Future<void> _tapDelete(WidgetTester tester) async {
-  await tapVisible(tester, find.text('Delete'));
-  await pumpFrames(tester);
-}
-
-typedef _ShownSkillDetail = ({List<Skill> skills, SkillDetailPage page});
-
-typedef _ShownSkillDetailCheck = Future<void> Function(
-  WidgetTester tester,
-  _ShownSkillDetail shown,
-);
-
-Future<void> _checkEachShownSkillDetail(
-  WidgetTester tester,
-  Random random,
-  _ShownSkillDetailCheck check,
-) async {
-  for (int i = 0; i < widgetPropertyIterations; i += 1) {
-    final List<Skill> skills = randomShownSkills(random);
-    final SkillDetailPage page = await openSkillDetail(
-      tester,
-      random,
-      skills: skills,
-      skill: pickOne(random, skills),
-    );
-
-    await check(tester, (skills: skills, page: page));
-  }
-}
-
-Future<void> _expectDeletionPromptLikeDesign(
-  WidgetTester tester,
-  _ShownSkillDetail shown,
-) async {
-  final SkillDetailPage page = shown.page;
-
-  await _tapDelete(tester);
-
-  final String users = describeSkillUsers(
-    skillId: page.skill.id,
-    workflows: page.dependencies.workflowRepository.listWorkflows(),
-    jobs: page.dependencies.jobRepository.listJobs(),
-    tasks: page.dependencies.taskRepository.listTasks(),
-  );
-  expect(find.text('Delete ${page.skill.name}?'), findsOneWidget);
-  expect(find.text(_deleteExplanation), findsOneWidget);
-  expect(find.text(users), findsWidgets);
-  expect(find.text("This can't be undone."), findsOneWidget);
-  expect(find.text('Keep skill'), findsOneWidget);
-  expect(find.text('Delete skill'), findsOneWidget);
-  expect(tester.takeException(), isNull);
-}
-
-Future<void> _expectKeepingChangesNothing(
-  WidgetTester tester,
-  _ShownSkillDetail shown,
-) async {
-  final List<Skill> skills = shown.skills;
-  final SkillDetailPage page = shown.page;
-  final List<AppRoute> routes = page.navigation.routes;
-  await _tapDelete(tester);
-
-  await tapVisible(tester, find.text('Keep skill'));
-  await pumpFrames(tester);
-
-  expect(page.navigation.routes, routes);
-  expect(
-    page.dependencies.skillRepository.listSkills(),
-    hasLength(skills.length),
-  );
-  expect(find.text('Delete ${page.skill.name}?'), findsNothing);
-}
-
-Future<void> _expectDeletingLeavesForSkills(
-  WidgetTester tester,
-  _ShownSkillDetail shown,
-) async {
-  final List<Skill> skills = shown.skills;
-  final SkillDetailPage page = shown.page;
-  await _tapDelete(tester);
-
-  await tapVisible(tester, find.text('Delete skill'));
-  await pumpFrames(tester);
-
-  final List<SkillId> listed = <SkillId>[
-    for (final Skill skill in page.dependencies.skillRepository.listSkills())
-      skill.id,
-  ];
-  expect(listed, isNot(contains(page.skill.id)));
-  expect(listed, hasLength(skills.length - 1));
-  expect(page.navigation.routes, const <AppRoute>[skillsSectionRoute]);
-  expect(tester.takeException(), isNull);
 }
 
 void main() {
@@ -266,32 +166,5 @@ void main() {
       expect(undoCount, 1);
       expect(tester.takeException(), isNull);
     }
-  });
-
-  testWidgets('test_skill_detail_screen_review_deletion_property_the_prompt_'
-      'reads_like_the_design', (WidgetTester tester) async {
-    await _checkEachShownSkillDetail(
-      tester,
-      seededRandom(1121504),
-      _expectDeletionPromptLikeDesign,
-    );
-  });
-
-  testWidgets('test_skill_detail_screen_review_deletion_property_keeping_'
-      'changes_nothing', (WidgetTester tester) async {
-    await _checkEachShownSkillDetail(
-      tester,
-      seededRandom(1121505),
-      _expectKeepingChangesNothing,
-    );
-  });
-
-  testWidgets('test_skill_detail_screen_review_deletion_property_deleting_'
-      'leaves_for_skills_without_it', (WidgetTester tester) async {
-    await _checkEachShownSkillDetail(
-      tester,
-      seededRandom(1121506),
-      _expectDeletingLeavesForSkills,
-    );
   });
 }

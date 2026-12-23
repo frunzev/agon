@@ -8,6 +8,7 @@ import '../support/random_live_json.dart';
 import '../support/simple_command_properties.dart';
 import 'support/command_reply_properties.dart';
 import 'support/modelled_command_properties.dart';
+import 'support/single_field_commands.dart';
 
 const int _firstMemberSeed = 8630000;
 const int _firstReplySeed = 8631000;
@@ -47,22 +48,22 @@ void main() {
 
 ModelledCommand _buildWatchRun(Random random) {
   final RunId runId = RunId(randomHostileText(random));
-  final WatchRunCommand command = WatchRunCommand(runId: runId);
-  return (
-    command: command,
-    givenFields: <Object?>[runId],
-    keptFields: <Object?>[command.runId],
-    expectedArguments: <String, Object?>{'run_id': runId.value},
+  return modelSingleFieldCommand<WatchRunCommand, RunId>(
+    wireField: 'run_id',
+    wireText: runId.value,
+    givenField: runId,
+    construct: (RunId runId) => WatchRunCommand(runId: runId),
+    readField: (WatchRunCommand command) => command.runId,
   );
 }
 
 ModelledCommand _buildStopWatchingRun(Random random) {
   final RunId runId = RunId(randomHostileText(random));
-  final StopWatchingRunCommand command = StopWatchingRunCommand(runId: runId);
-  return (
-    command: command,
-    givenFields: <Object?>[runId],
-    keptFields: <Object?>[command.runId],
-    expectedArguments: <String, Object?>{'run_id': runId.value},
+  return modelSingleFieldCommand<StopWatchingRunCommand, RunId>(
+    wireField: 'run_id',
+    wireText: runId.value,
+    givenField: runId,
+    construct: (RunId runId) => StopWatchingRunCommand(runId: runId),
+    readField: (StopWatchingRunCommand command) => command.runId,
   );
 }

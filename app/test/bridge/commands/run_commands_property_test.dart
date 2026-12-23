@@ -9,6 +9,7 @@ import '../support/simple_command_properties.dart';
 import 'support/command_reply_properties.dart';
 import 'support/list_reply_properties.dart';
 import 'support/modelled_command_properties.dart';
+import 'support/single_field_commands.dart';
 
 const int _firstMemberSeed = 6066000;
 const int _firstObjectReplySeed = 6067000;
@@ -100,45 +101,45 @@ void main() {
 
 ModelledCommand _buildListRuns(Random random) {
   final TaskId taskId = TaskId(randomHostileText(random));
-  final ListRunsCommand command = ListRunsCommand(taskId: taskId);
-  return (
-    command: command,
-    givenFields: <Object?>[taskId],
-    keptFields: <Object?>[command.taskId],
-    expectedArguments: <String, Object?>{'task_id': taskId.value},
+  return modelSingleFieldCommand<ListRunsCommand, TaskId>(
+    wireField: 'task_id',
+    wireText: taskId.value,
+    givenField: taskId,
+    construct: (TaskId taskId) => ListRunsCommand(taskId: taskId),
+    readField: (ListRunsCommand command) => command.taskId,
   );
 }
 
 ModelledCommand _buildShowRun(Random random) {
   final RunId runId = RunId(randomHostileText(random));
-  final ShowRunCommand command = ShowRunCommand(runId: runId);
-  return (
-    command: command,
-    givenFields: <Object?>[runId],
-    keptFields: <Object?>[command.runId],
-    expectedArguments: <String, Object?>{'run_id': runId.value},
+  return modelSingleFieldCommand<ShowRunCommand, RunId>(
+    wireField: 'run_id',
+    wireText: runId.value,
+    givenField: runId,
+    construct: (RunId runId) => ShowRunCommand(runId: runId),
+    readField: (ShowRunCommand command) => command.runId,
   );
 }
 
 ModelledCommand _buildCancelRun(Random random) {
   final RunId runId = RunId(randomHostileText(random));
-  final CancelRunCommand command = CancelRunCommand(runId: runId);
-  return (
-    command: command,
-    givenFields: <Object?>[runId],
-    keptFields: <Object?>[command.runId],
-    expectedArguments: <String, Object?>{'run_id': runId.value},
+  return modelSingleFieldCommand<CancelRunCommand, RunId>(
+    wireField: 'run_id',
+    wireText: runId.value,
+    givenField: runId,
+    construct: (RunId runId) => CancelRunCommand(runId: runId),
+    readField: (CancelRunCommand command) => command.runId,
   );
 }
 
 ModelledCommand _buildRetryRun(Random random) {
   final RunId runId = RunId(randomHostileText(random));
-  final RetryRunCommand command = RetryRunCommand(runId: runId);
-  return (
-    command: command,
-    givenFields: <Object?>[runId],
-    keptFields: <Object?>[command.runId],
-    expectedArguments: <String, Object?>{'run_id': runId.value},
+  return modelSingleFieldCommand<RetryRunCommand, RunId>(
+    wireField: 'run_id',
+    wireText: runId.value,
+    givenField: runId,
+    construct: (RunId runId) => RetryRunCommand(runId: runId),
+    readField: (RetryRunCommand command) => command.runId,
   );
 }
 

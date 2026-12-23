@@ -1,9 +1,8 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/screens/requirements/requirement_scenarios.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 
@@ -109,7 +108,6 @@ void main() {
         expect(parsed[k].keyword, '${planned[k].keyword}:');
         expect(parsed[k].title, planned[k].title);
         expect(parsed[k].rule, planned[k].rule);
-        expect(parsed[k].tags, planned[k].tags);
         expect(parsed[k].steps, planned[k].steps.join('\n'));
       }
     }

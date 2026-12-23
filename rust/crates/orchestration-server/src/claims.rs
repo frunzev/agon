@@ -71,8 +71,9 @@ fn give_next_step(
                 assignment: Some(assignment),
             };
             let topic = ChangeTopic::Run { run_id };
-            let change = Change::recorded(response, topic, event_text);
-            return Ok(change.with_detail(detail));
+            return Ok(Change::recorded_with_detail(
+                response, topic, event_text, detail,
+            ));
         }
     }
     Ok(Change::unchanged(ClaimResponse { assignment: None }))

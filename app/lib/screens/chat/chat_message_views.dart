@@ -3,8 +3,10 @@ import 'dart:math';
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/rules/agon_messages.dart';
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/product_name.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
@@ -15,6 +17,10 @@ import 'package:agent_orchestration/widgets/status_label.dart';
 const double _userMessageWidthShare = 0.85;
 const String _editedPrefix = 'Edited ';
 const String _ranPrefix = 'Ran ';
+
+final TextStyle _speakerStyle = AppTextStyles.smallMuted.copyWith(
+  fontWeight: FontWeight.w700,
+);
 
 AppIconKind chooseLogLineIcon(LogLine line) {
   if (line.isError) {
@@ -92,11 +98,13 @@ class AgentMessageView extends StatelessWidget {
   const AgentMessageView({
     required this.text,
     required this.cursor,
+    this.speaker = 'Agent',
     super.key,
   });
 
   final String text;
   final CursorVisibility cursor;
+  final String speaker;
 
   @override
   Widget build(BuildContext context) {
@@ -107,12 +115,7 @@ class AgentMessageView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(
-              'Agent',
-              style: AppTextStyles.smallMuted.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            Text(speaker, style: _speakerStyle),
             const SizedBox(height: AppSpacing.space1),
             Text.rich(
               TextSpan(
@@ -149,6 +152,8 @@ class UserMessageView extends StatelessWidget {
       availableWidth * _userMessageWidthShare,
     );
 
+    final String? agonMessage = readAgonMessage(message.text);
+
     return Align(
       alignment: Alignment.centerRight,
       child: Container(
@@ -164,7 +169,8 @@ class UserMessageView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(message.text),
+            if (agonMessage != null) Text(productName, style: _speakerStyle),
+            Text(agonMessage ?? message.text),
             if (message.waitingToSend)
               const SizedBox(height: AppSpacing.space1),
             if (message.waitingToSend)

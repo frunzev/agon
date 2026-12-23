@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use orchestration_node::code_rendezvous::RECORD_BOARD_WAIT_LIMIT;
 use proptest::prelude::*;
-use proptest::test_runner::{Config, TestRunner};
+use proptest::test_runner::{Config, TestCaseResult, TestRunner};
 use serde_json::{Value, json};
 
 use crate::node_leftover_properties::slow_board::{
@@ -59,6 +59,20 @@ fn join_without_address(
     })))
 }
 
+fn check_silent_joins<Check>(check: Check)
+where
+    Check: Fn(&SilentJoiner, &str, &str) -> TestCaseResult,
+{
+    let silent = start_silent_joiner_or_panic();
+    let mut runner = TestRunner::new(Config::with_cases(JOIN_CASES));
+
+    let outcome = runner.run(&join_strategy(), |(device_name, role)| {
+        check(&silent, device_name, role)
+    });
+
+    assert!(outcome.is_ok(), "{outcome:?}");
+}
+
 fn describe_expected_silence() -> String {
     let wait_seconds = RECORD_BOARD_WAIT_LIMIT.as_secs();
     format!("{SILENT_BOARD_START}{wait_seconds}{SECONDS_END}")
@@ -66,10 +80,7 @@ fn describe_expected_silence() -> String {
 
 #[test]
 fn test_find_server_by_code_property_a_silent_board_ends_the_join_in_time() {
-    let silent = start_silent_joiner_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(JOIN_CASES));
-
-    let outcome = runner.run(&join_strategy(), |(device_name, role)| {
+    check_silent_joins(|silent, device_name, role| {
         let tunnels_before =
             silent.proxy.count_board_tunnels().map_err(fail)?;
         let started_at = Instant::now();
@@ -84,31 +95,21 @@ fn test_find_server_by_code_property_a_silent_board_ends_the_join_in_time() {
         prop_assert!(tunnels_after > tunnels_before, "{}", tunnels_after);
         Ok(())
     });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
 }
 
 #[test]
 fn test_find_server_by_code_property_a_silent_board_names_its_silence() {
-    let silent = start_silent_joiner_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(JOIN_CASES));
-
-    let outcome = runner.run(&join_strategy(), |(device_name, role)| {
+    check_silent_joins(|silent, device_name, role| {
         let joined = join_without_address(&silent.joiner, device_name, role)?;
 
         prop_assert_eq!(joined, Err(describe_expected_silence()));
         Ok(())
     });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
 }
 
 #[test]
 fn test_find_server_by_code_property_a_silent_lookup_leaves_nothing_behind() {
-    let silent = start_silent_joiner_or_panic();
-    let mut runner = TestRunner::new(Config::with_cases(JOIN_CASES));
-
-    let outcome = runner.run(&join_strategy(), |(device_name, role)| {
+    check_silent_joins(|silent, device_name, role| {
         let joined = join_without_address(&silent.joiner, device_name, role)?;
         let join_status =
             silent.joiner.run(&json!({ "command": "join_status" }));
@@ -124,6 +125,4 @@ fn test_find_server_by_code_property_a_silent_lookup_leaves_nothing_behind() {
         prop_assert_eq!(&status["server_address"], &Value::Null);
         Ok(())
     });
-
-    assert!(outcome.is_ok(), "{outcome:?}");
 }

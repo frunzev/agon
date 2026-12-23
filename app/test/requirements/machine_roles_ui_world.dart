@@ -1,6 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/device.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 typedef PairedMachine = ({String name, DeviceRole role});
 

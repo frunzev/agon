@@ -4,6 +4,7 @@ use axum::http::{Method, StatusCode};
 use proptest::prelude::*;
 
 use crate::fixtures::create_account;
+use crate::parallel_runtime::block_on_worker_threads;
 use crate::test_client::{TestServer, block_on, sign_headers};
 
 const IDENTICAL_REQUEST_COUNT: usize = 32;
@@ -85,12 +86,7 @@ proptest! {
 #[test]
 fn identical_requests_signed_in_the_same_instant_all_succeed() {
     let test = Arc::new(TestServer::start());
-    let runtime = tokio::runtime::Builder::new_multi_thread()
-        .worker_threads(4)
-        .enable_all()
-        .build()
-        .expect("the runtime starts");
-    let statuses = runtime.block_on(async {
+    let statuses = block_on_worker_threads(async {
         let account = create_account(&test).await;
         let owner = Arc::new(account.owner);
         let signed_at = test.now();

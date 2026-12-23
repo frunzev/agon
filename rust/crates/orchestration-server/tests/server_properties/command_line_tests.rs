@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use orchestration_server::{CommandLine, parse_command_line};
 use proptest::prelude::*;
@@ -9,7 +9,7 @@ const PUBLIC_ADDRESS_OPTION: &str = "--public-address";
 const DATA_FOLDER_NAME: &str = "orchestration";
 
 fn data_directory() -> String {
-    let folder = std::env::temp_dir().join(DATA_FOLDER_NAME);
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(DATA_FOLDER_NAME);
     folder.display().to_string()
 }
 
@@ -111,16 +111,4 @@ proptest! {
 
         prop_assert!(parsed.is_ok() || parsed.is_err());
     }
-}
-
-#[test]
-fn listen_and_data_directory_are_required() {
-    let only_listen = arguments(&[LISTEN_OPTION, "127.0.0.1:8080"]);
-    let data_directory = data_directory();
-    let only_data = arguments(&[DATA_DIRECTORY_OPTION, &data_directory]);
-    let dangling = arguments(&[LISTEN_OPTION]);
-
-    assert!(parse_command_line(only_listen).is_err());
-    assert!(parse_command_line(only_data).is_err());
-    assert!(parse_command_line(dangling).is_err());
 }

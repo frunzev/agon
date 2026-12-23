@@ -1,9 +1,8 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_shell.dart';
 import 'package:agent_orchestration/windows/run_window_opener.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void expectShellGetsTheAppInputs(
   WidgetTester tester, {

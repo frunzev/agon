@@ -1,3 +1,5 @@
+use uuid::Uuid;
+
 use crate::node_error::NodeError;
 
 const PLACEHOLDER_START: char = '{';
@@ -14,15 +16,27 @@ pub fn fill_route(
         if !is_path_segment(value) {
             return Err(NodeError::InvalidRouteValue((*value).to_owned()));
         }
-        let marker =
-            format!("{PLACEHOLDER_START}{placeholder}{PLACEHOLDER_END}");
-        filled_route = filled_route.replace(&marker, value);
+        filled_route =
+            filled_route.replace(&mark_placeholder(placeholder), value);
     }
 
     if filled_route.contains(PLACEHOLDER_START) {
         return Err(NodeError::MissingRouteValue(template.to_owned()));
     }
     Ok(filled_route)
+}
+
+#[must_use]
+pub fn fill_identifier_route(
+    template: &str,
+    placeholder: &str,
+    identifier: Uuid,
+) -> String {
+    template.replace(&mark_placeholder(placeholder), &identifier.to_string())
+}
+
+fn mark_placeholder(placeholder: &str) -> String {
+    format!("{PLACEHOLDER_START}{placeholder}{PLACEHOLDER_END}")
 }
 
 fn is_path_segment(value: &str) -> bool {

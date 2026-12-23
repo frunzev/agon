@@ -9,10 +9,10 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../bridge/support/list_copy_properties.dart';
-import '../../bridge/support/random_typed_values.dart';
 import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
 import 'support/domain_model_properties.dart';
+import 'support/task_draft_fields.dart';
 import 'support/value_equality_properties.dart';
 
 const List<String> _closeWorkflowIdTexts = <String>[
@@ -27,20 +27,6 @@ const List<String> _closeWorkflowIdTexts = <String>[
 
 WorkflowId _randomCloseWorkflowId(Random random) {
   return WorkflowId(pickOne(random, _closeWorkflowIdTexts));
-}
-
-ModelFieldValues _randomTaskDraftFields(Random random) {
-  return <Object?>[
-    randomHostileText(random),
-    randomHostileText(random),
-    randomProjectId(random),
-    randomTaskDoer(random),
-    randomRunnerTarget(random),
-    pickOne(random, AgentPlace.values),
-    randomSkillIds(random),
-    random.nextBool(),
-    randomInheritableApprovalPolicy(random),
-  ];
 }
 
 TaskDraft _buildTaskDraft(ModelFieldValues fieldValues) {
@@ -58,24 +44,10 @@ TaskDraft _buildTaskDraft(ModelFieldValues fieldValues) {
 }
 
 TaskDraft _buildTaskDraftWithSkills(Random random, List<SkillId> skills) {
-  final ModelFieldValues fieldValues = _randomTaskDraftFields(random);
+  final ModelFieldValues fieldValues = randomTaskDraftFields(random);
   fieldValues[6] = skills;
 
   return _buildTaskDraft(fieldValues);
-}
-
-ModelFieldValues _readTaskDraftFields(TaskDraft draft) {
-  return <Object?>[
-    draft.title,
-    draft.details,
-    draft.projectId,
-    draft.doer,
-    draft.runsOn,
-    draft.agentPlace,
-    draft.skills,
-    draft.usesAutomaticSkills,
-    draft.approvalPolicy,
-  ];
 }
 
 void main() {
@@ -145,9 +117,9 @@ void main() {
     const ModelConstructor<TaskDraft>(
       testNamePrefix: 'test_task_draft_constructor_property',
       seed: 703341,
-      randomFieldValues: _randomTaskDraftFields,
+      randomFieldValues: randomTaskDraftFields,
       construct: _buildTaskDraft,
-      readFieldValues: _readTaskDraftFields,
+      readFieldValues: readTaskDraftFields,
     ),
   );
 

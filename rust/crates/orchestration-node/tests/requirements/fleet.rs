@@ -8,9 +8,9 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use crate::fleet_machines::FleetRunner;
-use crate::fleet_origin::{LOCAL_REPOSITORY_ADDRESS, create_local_origin};
 use crate::fleet_server::FleetServer;
 use crate::fleet_text::{describe, read_success, read_text};
+use crate::git_origin::{LOCAL_REPOSITORY_ADDRESS, create_local_origin};
 use crate::runner_process::{RunnerFolders, RunnerProcess};
 
 pub const CLIENT_DEVICE_NAME: &str = "air-laptop";

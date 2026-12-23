@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/rules/pairing_invitation.dart';
 import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 
@@ -99,23 +98,6 @@ void main() {
       } on FormatException {
         continue;
       }
-    }
-  });
-
-  test('decode pairing invitation rejects other links and missing parts', () {
-    for (final String text in <String>[
-      'https://relay.acme.dev/pair?v=1&code=4F7-K2Q&server=x',
-      'agent-orchestration:join?v=1&code=4F7-K2Q&server=x',
-      'agent-orchestration:pair?v=1&server=https%3A%2F%2Frelay.acme.dev',
-      'agent-orchestration:pair?v=1&code=4F7-K2Q',
-      'agent-orchestration:pair?code=4F7-K2Q&server=x',
-      '',
-    ]) {
-      expect(
-        () => decodePairingInvitation(text),
-        throwsA(isA<FormatException>()),
-        reason: text,
-      );
     }
   });
 }

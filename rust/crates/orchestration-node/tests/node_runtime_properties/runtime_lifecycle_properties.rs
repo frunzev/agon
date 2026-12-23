@@ -13,10 +13,8 @@ use tempfile::TempDir;
 
 use crate::node_leftover_properties::hosting_problem_steps::read_status_on;
 use crate::node_runtime_properties::configuration_samples::INVALID_CONFIGURATION_START;
-use crate::server_hosting_backup_properties::runtime_steps::{
-    host_on, start_runtime,
-};
-use crate::support::hosting_steps::pick_free_port;
+use crate::server_hosting_backup_properties::hosting_folder::HostingFolder;
+use crate::server_hosting_backup_properties::runtime_steps::host_on;
 use crate::support::test_device::fail;
 
 const LIFECYCLE_CASES: u32 = 3;
@@ -84,22 +82,16 @@ proptest! {
     fn test_start_property_restarts_keep_the_device_and_free_the_port(
         restart_count in 1..=MOST_RESTARTS,
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let port = pick_free_port().map_err(fail)?;
-        let first = start_runtime(data_directory.path(), port).map_err(fail)?;
-        host_on(&first).map_err(fail)?;
-        let first_status = read_status_on(&first).map_err(fail)?;
-        drop(first);
+        let folder = HostingFolder::create()?;
+        let first_status = folder.host_and_stop()?;
+        let port = folder.port;
 
         for _ in 0..restart_count {
             prop_assert!(is_port_free(port), "port {} is still taken", port);
-            let restarted =
-                start_runtime(data_directory.path(), port).map_err(fail)?;
-            let status = read_status_on(&restarted).map_err(fail)?;
+            let status = folder.restart_and_read_status()?;
             prop_assert_eq!(&status["device_id"], &first_status["device_id"]);
             prop_assert_eq!(&status["hosting_problem"], &Value::Null);
             prop_assert!(status["hosted_server_address"].is_string());
-            drop(restarted);
         }
         prop_assert!(is_port_free(port), "port {} is still taken", port);
     }
@@ -108,19 +100,19 @@ proptest! {
     fn test_start_configured_property_agrees_with_starting_from_json(
         is_configured_first in any::<bool>(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let port = pick_free_port().map_err(fail)?;
-        let configuration = configure_folder(&data_directory, port);
+        let folder = HostingFolder::create()?;
+        let configuration =
+            configure_folder(&folder.data_directory, folder.port);
 
         let first = if is_configured_first {
             NodeRuntime::start_configured(&configuration).map_err(fail)?
         } else {
-            start_runtime(data_directory.path(), port).map_err(fail)?
+            folder.start()?
         };
         let first_status = read_status_on(&first).map_err(fail)?;
         drop(first);
         let second = if is_configured_first {
-            start_runtime(data_directory.path(), port).map_err(fail)?
+            folder.start()?
         } else {
             NodeRuntime::start_configured(&configuration).map_err(fail)?
         };
@@ -154,9 +146,9 @@ proptest! {
     fn test_start_configured_property_starts_again_after_each_stop(
         restart_count in 1..=MOST_RESTARTS,
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let port = pick_free_port().map_err(fail)?;
-        let configuration = configure_folder(&data_directory, port);
+        let folder = HostingFolder::create()?;
+        let configuration =
+            configure_folder(&folder.data_directory, folder.port);
 
         let mut device_ids = Vec::new();
         for _ in 0..restart_count {
@@ -169,7 +161,7 @@ proptest! {
         for device_id in &device_ids {
             prop_assert_eq!(device_id, &Value::Null);
         }
-        let names = list_folder_names(&data_directory).map_err(fail)?;
+        let names = list_folder_names(&folder.data_directory).map_err(fail)?;
         prop_assert!(!names.is_empty());
     }
 
@@ -177,10 +169,9 @@ proptest! {
     fn test_node_runtime_drop_property_frees_the_hosted_port(
         is_hosting in any::<bool>(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let port = pick_free_port().map_err(fail)?;
-        let runtime =
-            start_runtime(data_directory.path(), port).map_err(fail)?;
+        let folder = HostingFolder::create()?;
+        let port = folder.port;
+        let runtime = folder.start()?;
         if is_hosting {
             host_on(&runtime).map_err(fail)?;
             prop_assert!(!is_port_free(port));
@@ -195,10 +186,8 @@ proptest! {
     fn test_node_runtime_drop_property_finishes_within_the_close_limit(
         is_hosting in any::<bool>(),
     ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let port = pick_free_port().map_err(fail)?;
-        let runtime =
-            start_runtime(data_directory.path(), port).map_err(fail)?;
+        let folder = HostingFolder::create()?;
+        let runtime = folder.start()?;
         if is_hosting {
             host_on(&runtime).map_err(fail)?;
         }

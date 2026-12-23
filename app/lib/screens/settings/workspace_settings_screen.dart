@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/background/runner_presence.dart';
@@ -10,19 +8,10 @@ import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/device_roles.dart';
 import 'package:agent_orchestration/screens/settings.dart';
-import 'package:agent_orchestration/screens/shared/deletion_prompts.dart';
-import 'package:agent_orchestration/screens/shared/deletion_review.dart';
-import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/widgets/tab_strip.dart';
-
-const String _deleteWorkspaceLabel = 'Delete workspace';
-const SectionRoute _projectsRoute = SectionRoute(AppSection.projects);
 
 enum SettingsTab {
   server('Server'),
@@ -38,14 +27,12 @@ class WorkspaceSettingsScreen extends StatefulWidget {
   const WorkspaceSettingsScreen({
     required this.workspaceRepository,
     required this.deviceRepository,
-    required this.navigation,
     required this.runnerPresence,
     super.key,
   });
 
   final WorkspaceRepository workspaceRepository;
   final DeviceRepository deviceRepository;
-  final AppNavigation navigation;
   final RunnerPresence? runnerPresence;
 
   @override
@@ -81,10 +68,6 @@ class _WorkspaceSettingsScreenState extends State<WorkspaceSettingsScreen> {
           summary: <TextSegment>[
             TextSegment('For the $workspaceName workspace.'),
           ],
-          actions: <Widget>[
-            if (_selectedTab == SettingsTab.server)
-              _buildDeleteButton(context, workspace),
-          ],
         ),
         if (peerAddressProblem != null)
           PeerAddressBanner(problem: peerAddressProblem),
@@ -108,43 +91,6 @@ class _WorkspaceSettingsScreenState extends State<WorkspaceSettingsScreen> {
       return null;
     }
     return widget.runnerPresence;
-  }
-
-  Widget _buildDeleteButton(BuildContext context, Workspace workspace) {
-    final Workspace? nextWorkspace = _findNextWorkspace(workspace);
-    if (nextWorkspace == null) {
-      return const AppButton.secondary(
-        label: _deleteWorkspaceLabel,
-        onPressed: null,
-      );
-    }
-
-    return AppButton.secondary(
-      label: _deleteWorkspaceLabel,
-      onPressed: () => unawaited(
-        reviewDeletion(
-          context: context,
-          prompt: describeWorkspaceDeletion(
-            doomed: workspace,
-            next: nextWorkspace,
-          ),
-          navigation: widget.navigation,
-          leavePage: () => widget.navigation.openSection(_projectsRoute),
-          deleteRecord: () =>
-              widget.workspaceRepository.deleteWorkspace(workspace.id),
-        ),
-      ),
-    );
-  }
-
-  Workspace? _findNextWorkspace(Workspace current) {
-    for (final Workspace workspace
-        in widget.workspaceRepository.listWorkspaces()) {
-      if (workspace.id != current.id) {
-        return workspace;
-      }
-    }
-    return null;
   }
 
   void _selectTab(int index) {

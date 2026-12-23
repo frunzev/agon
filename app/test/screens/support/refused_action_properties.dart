@@ -1,10 +1,9 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/widgets/app_button.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
@@ -23,13 +22,10 @@ typedef PerformPersonAction = Future<void> Function(WidgetTester tester);
 
 typedef ExpectActionSucceeded = void Function(WidgetTester tester);
 
-enum RefusalPlace { dialogOverPage, bannerOnPage }
-
 final class RefusedActionCase {
   const RefusedActionCase({
     required this.functionName,
     required this.actionLabel,
-    required this.place,
     required this.openPage,
     required this.performAction,
     required this.expectSucceeded,
@@ -37,7 +33,6 @@ final class RefusedActionCase {
 
   final String functionName;
   final String actionLabel;
-  final RefusalPlace place;
   final OpenRefusingPage openPage;
   final PerformPersonAction performAction;
   final ExpectActionSucceeded expectSucceeded;
@@ -59,19 +54,6 @@ Future<void> tapButtonLabelled(WidgetTester tester, String label) async {
   await tester.ensureVisible(button);
   await tester.tap(button);
   await pumpFrames(tester);
-}
-
-Future<void> _closeShownRefusal(
-  WidgetTester tester,
-  RefusedActionCase actionCase,
-  PlannedRefusal refusal,
-) async {
-  if (actionCase.place == RefusalPlace.dialogOverPage) {
-    await tapButtonLabelled(tester, refusalCloseLabel);
-    return;
-  }
-  refusal.problem = null;
-  await actionCase.performAction(tester);
 }
 
 Future<Object?> _performReportingFailure(
@@ -113,7 +95,7 @@ void registerRefusedActionProperties(
       expect(refusal.attempts, 1);
       expect(find.text(refusalTitle), findsOneWidget);
       expect(find.text(planned.explanation), findsOneWidget);
-      await _closeShownRefusal(tester, actionCase, refusal);
+      await tapButtonLabelled(tester, refusalCloseLabel);
       refusal.problem = null;
       expect(tester.takeException(), isNull, reason: 'size $size');
       expect(find.text(refusalTitle), findsNothing);

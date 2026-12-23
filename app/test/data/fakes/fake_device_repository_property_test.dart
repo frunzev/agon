@@ -1,16 +1,25 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/device_inputs.dart';
 
 const int _longestSequence = 8;
+
+Future<CountedDevices> _buildChangedDevices(Random random) async {
+  final CountedDevices counted = buildCountedDeviceRepository(random);
+  await changeRandomDevicesValidly(
+    random,
+    counted.repository,
+    longestSequence: _longestSequence,
+  );
+  return counted;
+}
 
 void main() {
   test('test_fake_device_repository_new_property_keeps_every_seeded_device_in_'
@@ -87,11 +96,7 @@ void main() {
       final Random random = seededRandom(64105);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final CountedDevices counted = buildCountedDeviceRepository(random);
-        final int stepCount = random.nextInt(_longestSequence);
-        for (int step = 0; step < stepCount; step += 1) {
-          await changeRandomDeviceValidly(random, counted.repository);
-        }
+        final CountedDevices counted = await _buildChangedDevices(random);
 
         for (final Device listed in counted.repository.listDevices()) {
           expect(counted.repository.findDevice(listed.id), same(listed));
@@ -106,11 +111,7 @@ void main() {
       final Random random = seededRandom(64106);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final CountedDevices counted = buildCountedDeviceRepository(random);
-        final int stepCount = random.nextInt(_longestSequence);
-        for (int step = 0; step < stepCount; step += 1) {
-          await changeRandomDeviceValidly(random, counted.repository);
-        }
+        final CountedDevices counted = await _buildChangedDevices(random);
 
         expect(
           describeDeviceIds(counted.repository.listDevices()),
@@ -201,11 +202,7 @@ void main() {
       final Random random = seededRandom(64111);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final CountedDevices counted = buildCountedDeviceRepository(random);
-        final int stepCount = random.nextInt(_longestSequence);
-        for (int step = 0; step < stepCount; step += 1) {
-          await changeRandomDeviceValidly(random, counted.repository);
-        }
+        final CountedDevices counted = await _buildChangedDevices(random);
 
         expect(
           counted.repository.currentDevice(),
@@ -219,11 +216,7 @@ void main() {
     final Random random = seededRandom(64112);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final CountedDevices counted = buildCountedDeviceRepository(random);
-      final int stepCount = random.nextInt(_longestSequence);
-      for (int step = 0; step < stepCount; step += 1) {
-        await changeRandomDeviceValidly(random, counted.repository);
-      }
+      final CountedDevices counted = await _buildChangedDevices(random);
 
       await expectLater(
         counted.repository.revokeDevice(deviceTestThisDevice),

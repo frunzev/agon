@@ -1,21 +1,18 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:agent_orchestration/presentation/agent_place_text.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import 'support/plain_shown_text.dart';
 
 const String _offersDesignPage = 'runner-detail-both-offers';
-const String _taskFormDesignPage = 'task-new';
 const String _runnerDesignPage = 'runner-detail';
 const String _devicesDesignPage = 'devices';
 const String _missingPlaceDesignPage = 'task-run-no-place';
 const String _dockerWord = 'Docker';
-const String _computerWord = 'computer';
 const String _claudeCodeName = 'Claude Code';
 const int _largestOfferCount = 6;
 
@@ -109,31 +106,6 @@ void main() {
     }
   });
 
-  test('test_describe_task_place_property_is_a_plain_label_unique_per_'
-      'place', () {
-    _expectPlainLabelPerPlace(91303, describeTaskPlace);
-  });
-
-  test('test_describe_task_place_property_matches_the_task_form_design', () {
-    final String designText = readDesignPageText(_taskFormDesignPage);
-
-    for (final AgentPlace place in AgentPlace.values) {
-      expect(designText, contains(describeTaskPlace(place)));
-    }
-  });
-
-  test('test_describe_task_place_property_names_docker_or_the_computer', () {
-    for (final AgentPlace place in AgentPlace.values) {
-      final String taskPlace = describeTaskPlace(place);
-
-      expect(taskPlace.contains(_dockerWord), place == AgentPlace.container);
-      expect(
-        taskPlace.contains(_computerWord),
-        place == AgentPlace.localProcess,
-      );
-    }
-  });
-
   test('test_describe_runner_offers_property_ignores_order_and_repeats', () {
     final Random random = seededRandom(91304);
 
@@ -191,7 +163,6 @@ void main() {
       final String title = describeMissingPlaceTitle(place);
 
       expect(title.contains(_dockerWord), place == AgentPlace.container);
-      expect(title, isNot(describeTaskPlace(place)));
     }
   });
 
@@ -224,17 +195,6 @@ void main() {
       final String detail = describeMissingPlaceDetail(place);
 
       expect(detail, contains('tick $checkbox on'));
-    }
-  });
-
-  test('test_describe_missing_place_detail_property_restates_where_the_'
-      'task_runs', () {
-    for (final AgentPlace place in AgentPlace.values) {
-      final String taskPlace = lowerFirstLetter(describeTaskPlace(place));
-
-      final String detail = describeMissingPlaceDetail(place);
-
-      expect(detail, contains('run $taskPlace'));
     }
   });
 

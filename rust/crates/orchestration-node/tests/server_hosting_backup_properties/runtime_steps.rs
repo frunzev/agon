@@ -6,9 +6,8 @@ use serde_json::{Value, json};
 use crate::support::hosting_steps::{
     HOSTED_WORKSPACE_NAME, HOSTING_DEVICE_NAME,
 };
-use crate::support::test_device::{
-    RELAY_DISABLED, describe, read_success, read_text,
-};
+use crate::support::runtime_commands::run_on_runtime;
+use crate::support::test_device::{RELAY_DISABLED, describe, read_text};
 
 const RUNNER_OFF: &str = "off";
 const HOSTING_ROLE: &str = "client";
@@ -29,17 +28,8 @@ pub fn start_runtime(
     NodeRuntime::start(&configuration.to_string()).map_err(describe)
 }
 
-pub fn run_on(
-    runtime: &NodeRuntime,
-    command: &Value,
-) -> Result<Value, String> {
-    let reply_text = runtime.handle_command(&command.to_string());
-    let reply: Value = serde_json::from_str(&reply_text).map_err(describe)?;
-    read_success(&reply)
-}
-
 pub fn host_on(runtime: &NodeRuntime) -> Result<Value, String> {
-    run_on(
+    run_on_runtime(
         runtime,
         &json!({
             "command": "create_hosted_account",
@@ -53,7 +43,7 @@ pub fn host_on(runtime: &NodeRuntime) -> Result<Value, String> {
 pub fn read_hosted_address_on(
     runtime: &NodeRuntime,
 ) -> Result<String, String> {
-    let status = run_on(runtime, &json!({ "command": "status" }))?;
+    let status = run_on_runtime(runtime, &json!({ "command": "status" }))?;
     read_text(&status, "/hosted_server_address")
 }
 

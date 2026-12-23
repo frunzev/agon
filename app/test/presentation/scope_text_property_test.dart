@@ -1,17 +1,16 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/presentation/scope_text.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import '../support/random_scope_catalogs.dart';
-import 'support/random_catalog_scopes.dart';
 import '../support/sample_scopes.dart';
+import 'support/random_catalog_scopes.dart';
 
 const String _everywhereLabel = 'Everywhere';
 const String _nowhereLabel = 'Nowhere';
@@ -122,7 +121,10 @@ void main() {
         random,
         catalog,
       );
-      final List<Project> projects = catalog.listProjectsIn(workspaceIds);
+      final List<Project> projects = <Project>[
+        for (final Project project in catalog.projects)
+          if (workspaceIds.contains(project.workspaceId)) project,
+      ];
       if (projects.isEmpty) {
         continue;
       }

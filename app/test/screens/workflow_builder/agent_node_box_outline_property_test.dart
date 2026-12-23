@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/random_page_windows.dart';
@@ -24,24 +23,14 @@ Future<void> _checkEachFilledNodeBox(
 ) async {
   for (int i = 0; i < widgetPropertyIterations; i += 1) {
     final NodeParts parts = await pumpRandomNodeBox(tester, random);
-    if (parts.look == NodeLook.pending) {
-      continue;
-    }
-
     await check(tester, parts);
   }
 }
 
-Future<void> _expectSelectedOutlineThicker(
-  WidgetTester tester,
-  NodeParts parts,
-) async {
+Future<void> _expectThinOutline(WidgetTester tester, NodeParts parts) async {
   final Border border = readNodeOutline(tester).border! as Border;
 
-  final double expected = parts.look == NodeLook.selected
-      ? AppBorders.selected
-      : AppBorders.thin;
-  expect(border.top.width, expected);
+  expect(border.top.width, AppBorders.thin);
   expect(border.isUniform, isTrue);
 }
 
@@ -97,9 +86,6 @@ void main() {
     final Random random = seededRandom(1161907);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final NodeParts parts = await pumpRandomNodeBox(tester, random);
-      if (parts.look != NodeLook.normal) {
-        continue;
-      }
       final BoxDecoration outline = readNodeOutline(tester);
       final bool isPerson = parts.stepKind == StepKind.person;
 
@@ -131,7 +117,6 @@ void main() {
               name: parts.name,
               targetText: parts.targetText,
               stepKind: stepKind,
-              look: NodeLook.normal,
             )),
           ),
         );
@@ -159,13 +144,13 @@ void main() {
     }
   });
 
-  testWidgets('test_build_filled_outline_property_selected_is_thicker', (
+  testWidgets('test_build_filled_outline_property_outline_is_thin', (
     WidgetTester tester,
   ) async {
     await _checkEachFilledNodeBox(
       tester,
       seededRandom(1161910),
-      _expectSelectedOutlineThicker,
+      _expectThinOutline,
     );
   });
 
@@ -189,17 +174,14 @@ void main() {
     );
   });
 
-  testWidgets('test_build_port_property_two_ports_unless_pending', (
+  testWidgets('test_build_port_property_always_has_two_ports', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(1161913);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NodeParts parts = await pumpRandomNodeBox(tester, random);
+      await pumpRandomNodeBox(tester, random);
 
-      expect(
-        findNodePorts(),
-        findsNWidgets(parts.look == NodeLook.pending ? 0 : 2),
-      );
+      expect(findNodePorts(), findsNWidgets(2));
     }
   });
 
@@ -213,22 +195,19 @@ void main() {
     );
   });
 
-  testWidgets('test_build_port_property_selected_ports_use_action_edge', (
+  testWidgets('test_build_port_property_ports_use_the_line_edge', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(1161915);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NodeParts parts = await pumpRandomNodeBox(tester, random);
+      await pumpRandomNodeBox(tester, random);
 
       for (final Container port in tester.widgetList<Container>(
         findNodePorts(),
       )) {
         final BoxDecoration decoration = port.decoration! as BoxDecoration;
         final Border border = decoration.border! as Border;
-        final Color expected = parts.look == NodeLook.selected
-            ? AppColors.action
-            : AppColors.lineStrong;
-        expect(border.top.color, expected);
+        expect(border.top.color, AppColors.lineStrong);
         expect(border.top.width, AppBorders.selected);
         expect(decoration.color, AppColors.raised);
       }

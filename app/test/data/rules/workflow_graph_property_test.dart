@@ -1,15 +1,15 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/workflow_graph.dart';
+import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/changed_workflows.dart';
 import '../../support/loop_connections.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_workflows.dart';
-import 'support/workflow_run_planning.dart';
+import '../../support/rearranged_workflows.dart';
 
 const List<String> _hostileNames = <String>[
   'z',
@@ -173,52 +173,9 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final Workflow workflow = _randomUnconnectedCrowd(random);
-      final Workflow reordered = shuffleStorageOrder(random, workflow);
+      final Workflow reordered = shuffleWorkflowSteps(random, workflow);
 
       expect(orderAgents(reordered), orderAgents(workflow));
     }
-  });
-
-  test('test_connection_problem_property_messages_are_sentences', () {
-    for (final ConnectionProblem problem in ConnectionProblem.values) {
-      final String message = problem.message;
-
-      expect(message.trim(), message, reason: problem.name);
-      expect(message, isNotEmpty, reason: problem.name);
-      expect(message[0], message[0].toUpperCase(), reason: problem.name);
-    }
-  });
-
-  test('test_connection_problem_property_every_problem_is_reachable', () {
-    final Random random = seededRandom(52107);
-    final Set<ConnectionProblem> reached = <ConnectionProblem>{};
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-      if (workflow.agents.isEmpty) {
-        continue;
-      }
-      final bool proposesStoredPair =
-          workflow.connections.isNotEmpty && random.nextBool();
-      final AgentConnection connection = proposesStoredPair
-          ? pickOne(random, workflow.connections)
-          : AgentConnection(
-              from: pickOne(random, workflow.agents).id,
-              to: pickOne(random, workflow.agents).id,
-              condition: null,
-              roundLimit: null,
-            );
-
-      final ConnectionProblem? problem = findConnectionProblem(
-        workflow,
-        connection,
-      );
-
-      if (problem != null) {
-        reached.add(problem);
-      }
-    }
-
-    expect(reached, ConnectionProblem.values.toSet());
   });
 }

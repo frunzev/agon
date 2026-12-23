@@ -43,6 +43,16 @@ fn review_choice() -> impl Strategy<Value = RequirementReviewChoice> {
         })
 }
 
+fn approved_choice() -> RequirementReviewChoice {
+    RequirementReviewChoice {
+        repository_address: "local:/work/shop".to_owned(),
+        feature: "shop.feature".to_owned(),
+        scenario: "Scenario: pay".to_owned(),
+        importance: None,
+        approved: true,
+    }
+}
+
 fn reviews_path(project_id: ProjectId) -> String {
     format!("/projects/{}/requirement-reviews", project_id.0)
 }
@@ -83,13 +93,7 @@ fn test_set_requirement_review_refuses_outsiders() {
     let (status, listed) = block_on(async {
         let account = create_account(&test).await;
         let project = create_project(&test, &account).await;
-        let choice = RequirementReviewChoice {
-            repository_address: "local:/work/shop".to_owned(),
-            feature: "shop.feature".to_owned(),
-            scenario: "Scenario: pay".to_owned(),
-            importance: None,
-            approved: true,
-        };
+        let choice = approved_choice();
         let (status, _) =
             put_review(&test, &stranger, project.id, choice).await;
         (status, list_reviews(&test, &account, project.id).await)
@@ -107,11 +111,10 @@ fn test_set_requirement_review_refuses_a_file_that_is_not_a_feature() {
         let account = create_account(&test).await;
         let project = create_project(&test, &account).await;
         let choice = RequirementReviewChoice {
-            repository_address: "local:/work/shop".to_owned(),
             feature: "shop.txt".to_owned(),
-            scenario: "Scenario: pay".to_owned(),
             importance: Some(RequirementImportance::High),
             approved: false,
+            ..approved_choice()
         };
         put_review(&test, &account.owner, project.id, choice)
             .await
@@ -129,11 +132,8 @@ fn test_delete_project_removes_its_requirement_reviews() {
         let account = create_account(&test).await;
         let project = create_project(&test, &account).await;
         let choice = RequirementReviewChoice {
-            repository_address: "local:/work/shop".to_owned(),
-            feature: "shop.feature".to_owned(),
-            scenario: "Scenario: pay".to_owned(),
             importance: Some(RequirementImportance::Low),
-            approved: true,
+            ..approved_choice()
         };
         put_review(&test, &account.owner, project.id, choice).await;
         let response =

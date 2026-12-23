@@ -13,17 +13,3 @@ final class DeleteRefusingRuleRepository extends ForwardingRuleRepository {
     return Future<void>.error(PeopleFacingRefusal(refusal));
   }
 }
-
-final class DeleteRefusingSkillRepository extends ForwardingSkillRepository {
-  DeleteRefusingSkillRepository({
-    required super.stored,
-    required this.refusal,
-  });
-
-  final String refusal;
-
-  @override
-  Future<void> deleteSkill(SkillId skillId) {
-    return Future<void>.error(PeopleFacingRefusal(refusal));
-  }
-}

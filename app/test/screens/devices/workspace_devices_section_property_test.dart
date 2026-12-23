@@ -1,13 +1,12 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/rules/device_runners.dart';
 import 'package:agent_orchestration/screens/devices/workspace_devices_section.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_device_records.dart';
 import '../../support/random_inputs.dart';

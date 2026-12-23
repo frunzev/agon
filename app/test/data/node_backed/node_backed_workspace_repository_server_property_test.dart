@@ -1,9 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/simulated_catalog_node.dart';
@@ -26,13 +25,9 @@ void main() {
     final Random random = seededRandom(96508);
 
     for (int i = 0; i < _iterations; i += 1) {
-      final WorkspaceRepositoryRig rig = WorkspaceRepositoryRig.open(
+      final WorkspaceRepositoryRig rig = await openRigWithRandomReachability(
         random,
-        hasAccount: true,
       );
-      rig.node.isServerReachable = random.nextBool();
-
-      await rig.repository.load();
 
       final AppServerStatus status = rig.repository.findAppServerStatus();
       final AppServerState expectedState = rig.node.isServerReachable

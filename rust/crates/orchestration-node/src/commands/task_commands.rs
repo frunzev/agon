@@ -214,7 +214,7 @@ pub(super) async fn queue_task(
         start,
     };
     let saved = client.save_task(&request).await?;
-    open_task(&session.keyring, &saved.task)
+    Ok(open_task(&session.keyring, &saved.task)?)
 }
 
 async fn replace_task(
@@ -227,7 +227,7 @@ async fn replace_task(
         task: prepare_task_upload(session, client, workspace_id, task).await?,
     };
     let stored = client.update_task(task.id, &request).await?;
-    open_task(&session.keyring, &stored)
+    Ok(open_task(&session.keyring, &stored)?)
 }
 
 async fn prepare_task_upload(

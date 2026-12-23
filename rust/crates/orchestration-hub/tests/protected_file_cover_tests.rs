@@ -237,6 +237,19 @@ fn any_tree_file() -> impl Strategy<Value = String> {
     })
 }
 
+fn cover_tree_files(
+    files: &BTreeSet<String>,
+    protected: &ProtectedFiles,
+) -> Result<(WorkspaceMounts, WorkspaceMounts), TestCaseError> {
+    let file_names: Vec<&str> = files.iter().map(String::as_str).collect();
+    let tree = make_task_tree(&file_names, &[])
+        .map_err(|problem| to_case_error(&*problem))?;
+    let mounts = mounts_for(&tree.task_folder);
+    let covered = cover_protected_files(&mounts, protected)
+        .map_err(|problem| to_case_error(&problem))?;
+    Ok((mounts, covered))
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(COVER_CASES))]
 
@@ -244,16 +257,11 @@ proptest! {
     fn test_cover_protected_files_property_covers_exactly_what_matches(
         files in btree_set(any_tree_file(), 1..10),
     ) {
-        let file_names: Vec<&str> = files.iter().map(String::as_str).collect();
         let protected = ProtectedFiles {
             patterns: vec![".env".to_owned(), "*.pem".to_owned()],
         };
-        let tree = make_task_tree(&file_names, &[])
-            .map_err(|problem| to_case_error(&*problem))?;
-        let mounts = mounts_for(&tree.task_folder);
 
-        let covered = cover_protected_files(&mounts, &protected)
-            .map_err(|problem| to_case_error(&problem))?;
+        let (_mounts, covered) = cover_tree_files(&files, &protected)?;
 
         let home_directory = container_home_directory();
         let mut expected = BTreeSet::new();
@@ -275,19 +283,14 @@ proptest! {
     fn test_container_home_directory_property_home_patterns_skip_workspace(
         files in btree_set(any_tree_file(), 1..10),
     ) {
-        let file_names: Vec<&str> = files.iter().map(String::as_str).collect();
         let mut patterns = Vec::new();
         for file in &files {
             patterns.push(format!("~/{file}"));
             patterns.push(format!("~{CONTAINER_WORKSPACE_DIRECTORY}/{file}"));
         }
         let protected = ProtectedFiles { patterns };
-        let tree = make_task_tree(&file_names, &[])
-            .map_err(|problem| to_case_error(&*problem))?;
-        let mounts = mounts_for(&tree.task_folder);
 
-        let covered = cover_protected_files(&mounts, &protected)
-            .map_err(|problem| to_case_error(&problem))?;
+        let (mounts, covered) = cover_tree_files(&files, &protected)?;
 
         prop_assert_eq!(covered, mounts);
     }

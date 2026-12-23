@@ -3,16 +3,17 @@ use serde_json::{Value, json};
 
 use crate::command_handler_properties::command_shapes::FILE_SHAPES;
 use crate::command_handler_properties::file_questions::{
-    ADDRESS_PATTERN, FILE_LISTING_NAMES, file_command_strategy, file_question,
-    list_branches, read_project_address,
+    ADDRESS_PATTERN, FILE_LISTING_NAMES, OwnRunner, file_command_strategy,
+    file_question, list_branches, read_project_address,
 };
 use crate::command_handler_properties::handler_desk::{
-    HANDLER_CASES, INVALID_ARGUMENTS_START, NO_ACCOUNT_KIND,
-    NO_ACCOUNT_PROBLEM, read_error_kind, read_own_device_id, read_problem,
-    read_reply_problem, shared_fresh_device, shared_workspace,
-    uuid_text_strategy,
+    HANDLER_CASES, INVALID_ARGUMENTS_START, NO_ACCOUNT_PROBLEM,
+    read_error_kind, read_problem, read_reply_problem, shared_fresh_device,
+    shared_workspace, uuid_text_strategy,
 };
-use crate::command_handler_properties::shape_checks::shape_strategy;
+use crate::command_handler_properties::shape_checks::{
+    check_no_account_is_named, shape_strategy,
+};
 use crate::support::test_device::fail;
 
 const HOSTILE_FOLDER_PATTERN: &str = concat!(
@@ -23,6 +24,27 @@ const HOSTILE_FOLDER_PATTERN: &str = concat!(
 const EMPTY_FILE_PATHS: [&str; 4] = ["", ".", "./", "a/.."];
 const RUNNER_TEXT_PATTERN: &str = "\\PC{1,16}";
 
+fn check_hostile_place_is_refused(
+    command: &str,
+    project_id: &str,
+    place_field: &str,
+    hostile_place: &str,
+) -> Result<(), TestCaseError> {
+    let device = shared_fresh_device()?;
+    let mut question = file_question(command, project_id, "a", "runner");
+    question[place_field] = json!(hostile_place);
+
+    let reply = device.send(&question);
+
+    let problem = read_reply_problem(&reply);
+    prop_assert!(!problem.is_empty());
+    let is_argument_refusal = problem.starts_with(INVALID_ARGUMENTS_START);
+    prop_assert!(!is_argument_refusal, "{}", problem);
+    prop_assert_ne!(problem, NO_ACCOUNT_PROBLEM);
+    prop_assert_eq!(read_error_kind(&reply), None);
+    Ok(())
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(HANDLER_CASES))]
 
@@ -30,12 +52,7 @@ proptest! {
     fn test_handle_file_command_property_no_account_names_its_kind(
         shape in shape_strategy(&FILE_SHAPES),
     ) {
-        let device = shared_fresh_device()?;
-
-        let reply = device.send(&shape.build_command());
-
-        prop_assert_eq!(read_reply_problem(&reply), NO_ACCOUNT_PROBLEM);
-        prop_assert_eq!(read_error_kind(&reply), Some(NO_ACCOUNT_KIND));
+        check_no_account_is_named(shape)?;
     }
 
     #[test]
@@ -43,19 +60,12 @@ proptest! {
         folder in HOSTILE_FOLDER_PATTERN,
         project_id in uuid_text_strategy(),
     ) {
-        let device = shared_fresh_device()?;
-        let mut question =
-            file_question(FILE_LISTING_NAMES[0], &project_id, "a", "runner");
-        question["folder"] = json!(folder);
-
-        let reply = device.send(&question);
-
-        let problem = read_reply_problem(&reply);
-        prop_assert!(!problem.is_empty());
-        let is_argument_refusal = problem.starts_with(INVALID_ARGUMENTS_START);
-        prop_assert!(!is_argument_refusal, "{}", problem);
-        prop_assert_ne!(problem, NO_ACCOUNT_PROBLEM);
-        prop_assert_eq!(read_error_kind(&reply), None);
+        check_hostile_place_is_refused(
+            FILE_LISTING_NAMES[0],
+            &project_id,
+            "folder",
+            &folder,
+        )?;
     }
 
     #[test]
@@ -68,19 +78,12 @@ proptest! {
         ],
         project_id in uuid_text_strategy(),
     ) {
-        let device = shared_fresh_device()?;
-        let mut question =
-            file_question(FILE_LISTING_NAMES[1], &project_id, "a", "runner");
-        question["path"] = json!(path);
-
-        let reply = device.send(&question);
-
-        let problem = read_reply_problem(&reply);
-        prop_assert!(!problem.is_empty());
-        let is_argument_refusal = problem.starts_with(INVALID_ARGUMENTS_START);
-        prop_assert!(!is_argument_refusal, "{}", problem);
-        prop_assert_ne!(problem, NO_ACCOUNT_PROBLEM);
-        prop_assert_eq!(read_error_kind(&reply), None);
+        check_hostile_place_is_refused(
+            FILE_LISTING_NAMES[1],
+            &project_id,
+            "path",
+            &path,
+        )?;
     }
 
     #[test]
@@ -142,18 +145,10 @@ proptest! {
         command in file_command_strategy(),
         runner_id in RUNNER_TEXT_PATTERN,
     ) {
-        let prepared = shared_workspace()?;
-        let project_address = read_project_address(prepared)?;
-        let own_device_id =
-            read_own_device_id(&prepared.device).map_err(fail)?;
-        prop_assume!(runner_id != own_device_id);
+        let own = OwnRunner::find()?;
+        prop_assume!(runner_id != own.device_id);
 
-        let problem = read_problem(prepared.device.run(&file_question(
-            command,
-            &prepared.project_id,
-            &project_address,
-            &runner_id,
-        )));
+        let problem = own.ask_about_project(command, &runner_id);
 
         prop_assert_eq!(problem, format!("runner {runner_id} was not found"));
     }
@@ -164,23 +159,15 @@ proptest! {
         extra in "[a-z0-9]{1,6}",
         cut in 1_usize..8,
     ) {
-        let prepared = shared_workspace()?;
-        let project_address = read_project_address(prepared)?;
-        let own_device_id =
-            read_own_device_id(&prepared.device).map_err(fail)?;
-        let kept_length = own_device_id.len().saturating_sub(cut);
+        let own = OwnRunner::find()?;
+        let kept_length = own.device_id.len().saturating_sub(cut);
         let near_ids = [
-            format!("{own_device_id}{extra}"),
-            own_device_id[..kept_length].to_owned(),
+            format!("{}{extra}", own.device_id),
+            own.device_id[..kept_length].to_owned(),
         ];
 
         for near_id in &near_ids {
-            let problem = read_problem(prepared.device.run(&file_question(
-                command,
-                &prepared.project_id,
-                &project_address,
-                near_id,
-            )));
+            let problem = own.ask_about_project(command, near_id);
             let expected = format!("runner {near_id} was not found");
             prop_assert_eq!(problem, expected);
         }
@@ -190,19 +177,11 @@ proptest! {
     fn test_ask_runner_property_this_device_is_a_known_runner(
         command in file_command_strategy(),
     ) {
-        let prepared = shared_workspace()?;
-        let project_address = read_project_address(prepared)?;
-        let own_device_id =
-            read_own_device_id(&prepared.device).map_err(fail)?;
+        let own = OwnRunner::find()?;
 
-        let problem = read_problem(prepared.device.run(&file_question(
-            command,
-            &prepared.project_id,
-            &project_address,
-            &own_device_id,
-        )));
+        let problem = own.ask_about_project(command, &own.device_id);
 
-        let not_found = format!("runner {own_device_id} was not found");
+        let not_found = format!("runner {} was not found", own.device_id);
         prop_assert!(!problem.is_empty());
         prop_assert_ne!(problem, not_found);
     }

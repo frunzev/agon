@@ -1,13 +1,13 @@
 import 'dart:math';
 
-import 'package:flutter/services.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/windows/app_window_list.dart';
 import 'package:agent_orchestration/windows/app_window_page.dart';
 import 'package:agent_orchestration/windows/open_app_window.dart';
 import 'package:agent_orchestration/windows/several_windows_support.dart';
+import 'package:agent_orchestration/windows/window_channel.dart';
 import 'package:agent_orchestration/windows/window_menu.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import '../support/recording_native_windows.dart';
@@ -46,6 +46,35 @@ void main() {
       }
     }
   });
+
+  test(
+    'test_listen_to_window_menu_property_native_presses_open_windows',
+    () async {
+      final TestWidgetsFlutterBinding binding =
+          TestWidgetsFlutterBinding.ensureInitialized();
+      final Random random = seededRandom(8203);
+      for (int i = 0; i < propertyIterations; i += 1) {
+        final AppWindowList windowList = AppWindowList(
+          nativeWindows: RecordingNativeWindows(),
+        );
+        final int presses = random.nextInt(4);
+
+        listenToWindowMenu(windowList);
+        for (int press = 0; press < presses; press += 1) {
+          await binding.defaultBinaryMessenger.handlePlatformMessage(
+            windowChannel.name,
+            windowChannel.codec.encodeMethodCall(
+              const MethodCall(openNewWindowMethod),
+            ),
+            null,
+          );
+        }
+
+        expect(windowList.windows, hasLength(presses));
+      }
+      windowChannel.setMethodCallHandler(null);
+    },
+  );
 
   test('test_answer_window_menu_property_reopen_brings_a_window_back', () {
     final AppWindowList windowList = AppWindowList(

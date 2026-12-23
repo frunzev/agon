@@ -1,0 +1,34 @@
+use std::fs;
+
+use orchestration_server::ServerError;
+use proptest::prelude::*;
+
+use crate::storage_desk::{fail, open_storage_desk};
+
+const SETUP_CODE_FILE_NAME: &str = "setup-code";
+const SETUP_CODE_CASES: u32 = 24;
+const MALFORMED_CODE_PATTERN: &str =
+    "[0-9A-Z]{0,11}|[0-9A-Z]{13,30}|[!-,]{12}";
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(SETUP_CODE_CASES))]
+
+    #[test]
+    fn test_load_setup_code_property_a_malformed_code_is_named_and_kept(
+        malformed_code in MALFORMED_CODE_PATTERN,
+    ) {
+        let desk = open_storage_desk()?;
+        desk.write_file(SETUP_CODE_FILE_NAME, malformed_code.as_bytes())?;
+
+        let refusal = desk.storage.load_setup_code().err();
+        let code_after =
+            fs::read_to_string(desk.path_of(SETUP_CODE_FILE_NAME))
+                .map_err(fail)?;
+
+        let expected = ServerError::Storage(
+            "the saved setup code is malformed".to_owned(),
+        );
+        prop_assert_eq!(refusal, Some(expected));
+        prop_assert_eq!(code_after, malformed_code);
+    }
+}

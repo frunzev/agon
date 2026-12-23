@@ -1,15 +1,16 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes/workflow_signed_content.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/changed_workflows.dart';
 import '../../support/random_inputs.dart';
 import 'support/workflow_inputs.dart';
 import 'support/workflow_signing_inputs.dart';
+import 'support/workspace_workflow_inputs.dart';
 
 const int _largestOtherChangeCount = 4;
 const int _largestShift = 500;
@@ -37,17 +38,6 @@ Workflow _shiftDiagram(Random random, Workflow workflow) {
   return workflow.withGraph(
     agents: shifted,
     connections: workflow.connections,
-  );
-}
-
-Workflow _withAvailability(Workflow workflow, WorkspaceScope availability) {
-  return Workflow(
-    id: workflow.id,
-    name: workflow.name,
-    availability: availability,
-    agents: workflow.agents,
-    connections: workflow.connections,
-    signature: workflow.signature,
   );
 }
 
@@ -150,7 +140,7 @@ void main() {
     final Random random = seededRandom(95190);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow stored = _withAvailability(
+      final Workflow stored = withAvailability(
         randomSignedWorkflow(random, i),
         const AllWorkspaces(),
       );
@@ -162,7 +152,7 @@ void main() {
       final List<WorkflowChange> recorded = recordUnsignedEdit(
         changes: changes,
         stored: stored,
-        edited: _withAvailability(stored, narrowed),
+        edited: withAvailability(stored, narrowed),
         changedBy: DeviceId(randomText(random)),
         changedAt: randomUtcMoment(random),
       );

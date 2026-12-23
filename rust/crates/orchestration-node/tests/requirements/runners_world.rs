@@ -123,6 +123,18 @@ impl RunnersWorld {
         self.finish_planned_steps(title, &planned)
     }
 
+    pub fn start_task_on(
+        &mut self,
+        runner_name: &str,
+        title: &str,
+    ) -> Result<PlannedStep, String> {
+        self.pair_runner(runner_name)?;
+        self.start_task(title)?;
+        let step = self.first_unfinished_step(title)?;
+        self.make_runner_take(runner_name, title, &step.name)?;
+        Ok(step)
+    }
+
     fn finish_planned_steps(
         &mut self,
         title: &str,

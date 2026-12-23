@@ -1,15 +1,19 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/runner_repository.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/runner_contract_rigs.dart';
 
 const String _typePrefix = 'test_runner_repository';
 const int _longestSequence = 5;
+
+typedef _OfferChoiceCheck = Future<void> Function(
+  RunnerContractWorld world,
+  List<AgentPlace> chosen,
+);
 
 List<AgentPlace> _randomNonEmptyPlaces(Random random) {
   final List<AgentPlace> places = randomChosenPlaces(random);
@@ -24,6 +28,24 @@ List<AgentPlace> _listOfferedPlaces(RunnerRepository repository) {
     for (final PlaceOffer offer in repository.findThisDeviceOffers()!)
       offer.place,
   ];
+}
+
+Future<void> _checkOfferChoices({
+  required int seed,
+  required _OfferChoiceCheck check,
+}) async {
+  final Random random = seededRandom(seed);
+  for (int i = 0; i < runnerSequenceIterations; i += 1) {
+    final RunnerContractWorld world = await buildRunnerWorldAfterRandomSteps(
+      random,
+    );
+    if (world.rig.repository.findThisDeviceOffers() == null) {
+      closeRunnerContractWorld(world);
+      continue;
+    }
+    await check(world, _randomNonEmptyPlaces(random));
+    closeRunnerContractWorld(world);
+  }
 }
 
 void main() {
@@ -68,29 +90,21 @@ void main() {
 
   test('${_typePrefix}_find_this_device_offers_property_choosing_offers_'
       'exactly_the_chosen_places', () async {
-    final Random random = seededRandom(85823);
-    for (int i = 0; i < runnerSequenceIterations; i += 1) {
-      final RunnerContractWorld world = await buildRunnerWorldAfterRandomSteps(
-        random,
-      );
-      if (world.rig.repository.findThisDeviceOffers() == null) {
-        closeRunnerContractWorld(world);
-        continue;
-      }
-      final List<AgentPlace> chosen = _randomNonEmptyPlaces(random);
-
-      for (final NamedRunnerRepository implementation
-          in world.implementations) {
-        await implementation.repository.chooseAgentOffers(chosen);
-        expect(
-          _listOfferedPlaces(implementation.repository).toSet(),
-          chosen.toSet(),
-          reason: implementation.name,
-        );
-      }
-      expectRunnersAgree(world);
-      closeRunnerContractWorld(world);
-    }
+    await _checkOfferChoices(
+      seed: 85823,
+      check: (RunnerContractWorld world, List<AgentPlace> chosen) async {
+        for (final NamedRunnerRepository implementation
+            in world.implementations) {
+          await implementation.repository.chooseAgentOffers(chosen);
+          expect(
+            _listOfferedPlaces(implementation.repository).toSet(),
+            chosen.toSet(),
+            reason: implementation.name,
+          );
+        }
+        expectRunnersAgree(world);
+      },
+    );
   });
 
   test('${_typePrefix}_find_this_runner_problem_property_every_'
@@ -149,36 +163,29 @@ void main() {
 
   test('${_typePrefix}_find_this_runner_problem_property_choosing_keeps_'
       'each_place_problem', () async {
-    final Random random = seededRandom(85826);
-    for (int i = 0; i < runnerSequenceIterations; i += 1) {
-      final RunnerContractWorld world = await buildRunnerWorldAfterRandomSteps(
-        random,
-      );
-      if (world.rig.repository.findThisDeviceOffers() == null) {
-        closeRunnerContractWorld(world);
-        continue;
-      }
-      final List<AgentPlace> chosen = _randomNonEmptyPlaces(random);
-
-      for (final NamedRunnerRepository implementation
-          in world.implementations) {
-        final Map<AgentPlace, String?> problemsBefore = <AgentPlace, String?>{
+    await _checkOfferChoices(
+      seed: 85826,
+      check: (RunnerContractWorld world, List<AgentPlace> chosen) async {
+        for (final NamedRunnerRepository implementation
+            in world.implementations) {
+          final Map<AgentPlace, String?> problemsBefore =
+              <AgentPlace, String?>{
+                for (final PlaceOffer offer
+                    in implementation.repository.findThisDeviceOffers()!)
+                  offer.place: offer.problem,
+              };
+          await implementation.repository.chooseAgentOffers(chosen);
           for (final PlaceOffer offer
-              in implementation.repository.findThisDeviceOffers()!)
-            offer.place: offer.problem,
-        };
-        await implementation.repository.chooseAgentOffers(chosen);
-        for (final PlaceOffer offer
-            in implementation.repository.findThisDeviceOffers()!) {
-          expect(
-            offer.problem,
-            problemsBefore[offer.place],
-            reason: implementation.name,
-          );
+              in implementation.repository.findThisDeviceOffers()!) {
+            expect(
+              offer.problem,
+              problemsBefore[offer.place],
+              reason: implementation.name,
+            );
+          }
         }
-      }
-      closeRunnerContractWorld(world);
-    }
+      },
+    );
   });
 
   test('${_typePrefix}_choose_agent_offers_property_refuses_an_empty_'
@@ -228,26 +235,18 @@ void main() {
 
   test('${_typePrefix}_choose_agent_offers_property_choosing_twice_'
       'changes_nothing_more', () async {
-    final Random random = seededRandom(85829);
-    for (int i = 0; i < runnerSequenceIterations; i += 1) {
-      final RunnerContractWorld world = await buildRunnerWorldAfterRandomSteps(
-        random,
-      );
-      if (world.rig.repository.findThisDeviceOffers() == null) {
-        closeRunnerContractWorld(world);
-        continue;
-      }
-      final List<AgentPlace> chosen = _randomNonEmptyPlaces(random);
-
-      for (final NamedRunnerRepository implementation
-          in world.implementations) {
-        await implementation.repository.chooseAgentOffers(chosen);
-        final String once = describeThisDevice(implementation.repository);
-        await implementation.repository.chooseAgentOffers(chosen);
-        expect(describeThisDevice(implementation.repository), once);
-      }
-      expectRunnersAgree(world);
-      closeRunnerContractWorld(world);
-    }
+    await _checkOfferChoices(
+      seed: 85829,
+      check: (RunnerContractWorld world, List<AgentPlace> chosen) async {
+        for (final NamedRunnerRepository implementation
+            in world.implementations) {
+          await implementation.repository.chooseAgentOffers(chosen);
+          final String once = describeThisDevice(implementation.repository);
+          await implementation.repository.chooseAgentOffers(chosen);
+          expect(describeThisDevice(implementation.repository), once);
+        }
+        expectRunnersAgree(world);
+      },
+    );
   });
 }

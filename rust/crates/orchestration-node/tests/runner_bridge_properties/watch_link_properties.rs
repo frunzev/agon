@@ -21,6 +21,26 @@ fn lose_the_link(desk: &ScriptedDesk) -> Result<Value, String> {
     desk.wait_until_lost()
 }
 
+fn check_each_end_is_dialed_again(
+    end_count: usize,
+    end_the_link: fn(&ScriptedDesk) -> Result<Value, String>,
+) -> Result<(), TestCaseError> {
+    let desk = open_scripted_desk(Opening::Accept).map_err(fail)?;
+    desk.watch().map_err(fail)?;
+
+    let mut views = Vec::new();
+    for _ in 0..end_count {
+        end_the_link(&desk).map_err(fail)?;
+        views.push(desk.watch().map_err(fail)?);
+    }
+
+    for view in &views {
+        prop_assert!(is_linked_view(view), "{}", view);
+    }
+    prop_assert_eq!(desk.runner.count_watches(), end_count + 1);
+    Ok(())
+}
+
 fn has_chat(messages: &[ClientMessage]) -> bool {
     messages
         .iter()
@@ -47,38 +67,17 @@ proptest! {
     fn test_is_linked_property_a_lost_link_is_dialed_again(
         loss_count in 1_usize..3,
     ) {
-        let desk = open_scripted_desk(Opening::Accept).map_err(fail)?;
-        desk.watch().map_err(fail)?;
-
-        let mut views = Vec::new();
-        for _ in 0..loss_count {
-            lose_the_link(&desk).map_err(fail)?;
-            views.push(desk.watch().map_err(fail)?);
-        }
-
-        for view in &views {
-            prop_assert!(is_linked_view(view), "{}", view);
-        }
-        prop_assert_eq!(desk.runner.count_watches(), loss_count + 1);
+        check_each_end_is_dialed_again(loss_count, lose_the_link)?;
     }
 
     #[test]
     fn test_is_linked_property_a_stopped_watch_is_dialed_again(
         stop_count in 1_usize..3,
     ) {
-        let desk = open_scripted_desk(Opening::Accept).map_err(fail)?;
-        desk.watch().map_err(fail)?;
-
-        let mut views = Vec::new();
-        for _ in 0..stop_count {
-            desk.stop_watching().map_err(fail)?;
-            views.push(desk.watch().map_err(fail)?);
-        }
-
-        for view in &views {
-            prop_assert!(is_linked_view(view), "{}", view);
-        }
-        prop_assert_eq!(desk.runner.count_watches(), stop_count + 1);
+        check_each_end_is_dialed_again(
+            stop_count,
+            ScriptedDesk::stop_watching,
+        )?;
     }
 
     #[test]

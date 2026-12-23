@@ -19,7 +19,8 @@ use crate::device_registration::name_device;
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
 use crate::memberships::{
-    grant_workspace, is_workspace_member, require_workspace_member,
+    forget_workspace_key, grant_workspace, is_workspace_member,
+    join_workspace, require_workspace_member, store_workspace_key,
     withdraw_workspace,
 };
 use crate::server::SharedServer;
@@ -99,13 +100,14 @@ fn open_workspace(
         approval_policy: ApprovalPolicy::default(),
         protected_files: ProtectedFiles::default(),
     };
+    let creator = state
+        .devices
+        .get_mut(creator_id)
+        .ok_or(ServerError::NotFound("the device"))?;
+    join_workspace(creator, workspace.id);
     state.workspaces.insert(workspace.id, workspace.clone());
-    grant_workspace(
-        state,
-        creator_id,
-        workspace.id,
-        request.sealed_workspace_key.clone(),
-    )?;
+    let sealed_key = request.sealed_workspace_key.clone();
+    store_workspace_key(state, creator_id, workspace.id, sealed_key);
     let event_text = format!("Created workspace {}", workspace.name);
     Ok(Change::recorded(
         workspace,
@@ -164,10 +166,13 @@ fn remove_member(
     member_id: &DeviceId,
 ) -> Result<Change<()>, ServerError> {
     require_workspace_member(state, caller_id, workspace_id)?;
-    if !is_workspace_member(state, member_id, workspace_id) {
-        return Err(ServerError::NotFound("the workspace member"));
-    }
-    withdraw_workspace(state, member_id, workspace_id);
+    let member = state
+        .devices
+        .get_mut(member_id)
+        .filter(|device| device.workspaces.contains(&workspace_id))
+        .ok_or(ServerError::NotFound("the workspace member"))?;
+    withdraw_workspace(member, workspace_id);
+    forget_workspace_key(state, member_id, workspace_id);
     let event_text = format!(
         "Removed {} from workspace {}",
         name_device(state, member_id),

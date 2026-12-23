@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/notification_counter.dart';
@@ -15,6 +14,12 @@ import 'support/workflow_usage_inputs.dart';
 import 'support/workspace_workflow_inputs.dart';
 
 const int _seedSpan = 1 << 30;
+
+typedef _UnseenForgetting = ({
+  WorkflowUsage usage,
+  Set<WorkspaceId> remaining,
+  Set<WorkflowId> removed,
+});
 
 bool _isSeenInNoRemainingWorkspace(
   WorkspaceScope availability,
@@ -60,6 +65,16 @@ Set<WorkflowId> _listServerRemovedIds(
     }
   }
   return removed;
+}
+
+_UnseenForgetting _planUnseenForgetting(Random random) {
+  final WorkflowUsage usage = seedLinkedWorkflowUsage(random);
+  final Set<WorkspaceId> remaining = randomWorkspaceSubset(random);
+  return (
+    usage: usage,
+    remaining: remaining,
+    removed: _listServerRemovedIds(usage, remaining),
+  );
 }
 
 Set<WorkflowId> _listListedIds(WorkflowUsage usage) {
@@ -181,16 +196,14 @@ void main() {
     final Random random = seededRandom(95126);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final WorkflowUsage usage = seedLinkedWorkflowUsage(random);
-      final Set<WorkspaceId> remaining = randomWorkspaceSubset(random);
-      final Set<WorkflowId> removed = _listServerRemovedIds(usage, remaining);
+      final _UnseenForgetting plan = _planUnseenForgetting(random);
       final NotificationCounter notifications = NotificationCounter();
-      usage.workflowRepository.addListener(notifications.record);
+      plan.usage.workflowRepository.addListener(notifications.record);
 
-      usage.workflowRepository.forgetUnseenWorkflows(remaining);
+      plan.usage.workflowRepository.forgetUnseenWorkflows(plan.remaining);
 
       expect(notifications.count, lessThanOrEqualTo(1));
-      if (removed.isNotEmpty) {
+      if (plan.removed.isNotEmpty) {
         expect(notifications.count, 1);
       }
     }
@@ -200,19 +213,17 @@ void main() {
     final Random random = seededRandom(95127);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final WorkflowUsage usage = seedLinkedWorkflowUsage(random);
-      final Set<WorkspaceId> remaining = randomWorkspaceSubset(random);
-      final Set<WorkflowId> removed = _listServerRemovedIds(usage, remaining);
+      final _UnseenForgetting plan = _planUnseenForgetting(random);
 
-      usage.workflowRepository.forgetUnseenWorkflows(remaining);
+      plan.usage.workflowRepository.forgetUnseenWorkflows(plan.remaining);
 
-      for (final WorkflowId workflowId in removed) {
+      for (final WorkflowId workflowId in plan.removed) {
         expect(
-          () => usage.workflowRepository.findWorkflow(workflowId),
+          () => plan.usage.workflowRepository.findWorkflow(workflowId),
           throwsA(isA<RecordNotFound>()),
         );
         await expectLater(
-          usage.workflowRepository.deleteWorkflow(workflowId),
+          plan.usage.workflowRepository.deleteWorkflow(workflowId),
           throwsA(isA<RecordNotFound>()),
         );
       }

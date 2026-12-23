@@ -4,15 +4,11 @@ use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
 use serde_json::{Value, json};
 
-use crate::support::login_runner::{
-    ClaudePresence, LoginRunner, local_sandbox,
-};
+use crate::support::login_runner::LoginRunner;
 use crate::support::test_device::fail;
 
 pub const LOGIN_RUNNER_CASES: u32 = 3;
 pub const STOPPED_PROBLEM: &str = "the login was stopped";
-pub const CONTAINER_PLACE: &str = "container";
-pub const LOCAL_PLACE: &str = "local_process";
 pub const FAILED_STATE: &str = "failed";
 pub const CLAUDE_LOGIN_FIELD: &str = "claude_login";
 pub const CREDENTIAL_KIND_FIELD: &str = "container_credential";
@@ -25,21 +21,8 @@ const STATUS_ANSWER_FILE_NAME: &str = "status-answer";
 const CRASH_SIGNALS: [&str; 8] =
     ["KILL", "SEGV", "ABRT", "TERM", "HUP", "BUS", "QUIT", "USR1"];
 
-pub fn any_place() -> impl Strategy<Value = &'static str> {
-    prop_oneof![Just(CONTAINER_PLACE), Just(LOCAL_PLACE)]
-}
-
 pub fn any_crash_signal() -> impl Strategy<Value = &'static str> {
     proptest::sample::select(CRASH_SIGNALS.to_vec())
-}
-
-pub fn any_login_code() -> impl Strategy<Value = String> {
-    "[A-Za-z0-9_-]{1,40}"
-}
-
-pub fn start_nodes() -> Result<LoginRunner, TestCaseError> {
-    LoginRunner::start(&local_sandbox(), ClaudePresence::Installed)
-        .map_err(fail)
 }
 
 pub fn ask_for_a_crash(

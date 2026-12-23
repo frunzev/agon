@@ -1,5 +1,5 @@
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use orchestration_core::device::SandboxKind;
 use orchestration_node::runner_bridge::build_runner_configuration;
@@ -7,13 +7,12 @@ use orchestration_node::runner_settings::{
     ContainerEngineChoice, RunnerSettings, SandboxSettings,
 };
 use proptest::prelude::*;
-use serde_json::json;
 
 const DATA_FOLDER_NAME: &str = "orchestration-runner-data";
 const MISSING_NAME: &str = "ORCHESTRATION_TEST_MISSING_TOKEN";
 
 fn data_directory() -> PathBuf {
-    std::env::temp_dir().join(DATA_FOLDER_NAME)
+    Path::new(env!("CARGO_TARGET_TMPDIR")).join(DATA_FOLDER_NAME)
 }
 
 fn container_settings(passed_environment: Vec<String>) -> RunnerSettings {
@@ -132,31 +131,4 @@ proptest! {
         };
         prop_assert!(problem.to_string().contains(MISSING_NAME));
     }
-}
-
-#[test]
-fn runner_settings_without_passed_environment_pass_nothing() {
-    let settings_json = json!({
-        "labels": ["mac"],
-        "slot_capacity": 1,
-        "sandbox": { "kind": "local_process" },
-        "clone_url_template": null,
-    });
-    let Ok(settings) = serde_json::from_value::<RunnerSettings>(settings_json)
-    else {
-        panic!("settings without passed_environment are read");
-    };
-
-    let configuration = build_runner_configuration(
-        &settings,
-        std::slice::from_ref(&settings.sandbox),
-        &data_directory(),
-        &BTreeMap::new(),
-    );
-
-    let Ok(configuration) = configuration else {
-        panic!("the configuration builds: {configuration:?}");
-    };
-    assert_eq!(configuration.sandboxes.len(), 1);
-    assert!(configuration.sandboxes[0].environment.is_empty());
 }

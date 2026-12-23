@@ -24,19 +24,6 @@ final markdown.ExtensionSet gitHubMarkdownSyntax = markdown.ExtensionSet(
   markdown.ExtensionSet.gitHubFlavored.inlineSyntaxes,
 );
 
-final class ParagraphFallbackTableSyntax extends markdown.TableSyntax {
-  const ParagraphFallbackTableSyntax();
-
-  @override
-  markdown.Node? parse(markdown.BlockParser parser) {
-    final markdown.Node? table = super.parse(parser);
-    if (table != null) {
-      return table;
-    }
-    return const markdown.ParagraphSyntax().parse(parser);
-  }
-}
-
 Widget buildMarkdownTable(markdown.Element table) {
   final List<TableRow> rows = <TableRow>[
     for (final markdown.Node section in table.children!)
@@ -68,4 +55,17 @@ Widget _buildTableCell(markdown.Element cell) {
       style,
     ),
   );
+}
+
+final class ParagraphFallbackTableSyntax extends markdown.TableSyntax {
+  const ParagraphFallbackTableSyntax();
+
+  @override
+  markdown.Node? parse(markdown.BlockParser parser) {
+    final markdown.Node? table = super.parse(parser);
+    if (table != null) {
+      return table;
+    }
+    return const markdown.ParagraphSyntax().parse(parser);
+  }
 }

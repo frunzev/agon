@@ -63,6 +63,16 @@ fn run_after_rounds(
     }
 }
 
+fn advance_after_rounds(
+    workflow: &Workflow,
+    rounds: u32,
+    earlier_notes: &[RunNote],
+    at: DateTime<Utc>,
+) -> Run {
+    let run = run_after_rounds(workflow, rounds, earlier_notes);
+    advance_after_step(&run, workflow, LOOP_SOURCE, at)
+}
+
 fn run_note() -> impl Strategy<Value = RunNote> {
     (ordinary_timestamp(), any::<String>())
         .prop_map(|(at, text)| RunNote { at, text })
@@ -95,9 +105,9 @@ proptest! {
         at in ordinary_timestamp(),
     ) {
         let workflow = loop_workflow(round_limit, true);
-        let run = run_after_rounds(&workflow, round_limit, &earlier_notes);
 
-        let advanced = advance_after_step(&run, &workflow, LOOP_SOURCE, at);
+        let advanced =
+            advance_after_rounds(&workflow, round_limit, &earlier_notes, at);
 
         let mut expected_notes = earlier_notes.clone();
         expected_notes.push(limit_note(round_limit, at));
@@ -111,9 +121,9 @@ proptest! {
         at in ordinary_timestamp(),
     ) {
         let workflow = loop_workflow(round_limit, false);
-        let run = run_after_rounds(&workflow, round_limit, &earlier_notes);
 
-        let advanced = advance_after_step(&run, &workflow, LOOP_SOURCE, at);
+        let advanced =
+            advance_after_rounds(&workflow, round_limit, &earlier_notes, at);
 
         let mut expected_notes = earlier_notes.clone();
         expected_notes.push(limit_note(round_limit, at));
@@ -131,9 +141,9 @@ proptest! {
         at in ordinary_timestamp(),
     ) {
         let workflow = loop_workflow(round_limit, has_side_step);
-        let run = run_after_rounds(&workflow, rounds, &earlier_notes);
 
-        let advanced = advance_after_step(&run, &workflow, LOOP_SOURCE, at);
+        let advanced =
+            advance_after_rounds(&workflow, rounds, &earlier_notes, at);
 
         prop_assert_eq!(advanced.notes, earlier_notes);
     }

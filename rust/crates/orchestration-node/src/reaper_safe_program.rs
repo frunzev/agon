@@ -5,7 +5,7 @@ use std::process::Command;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use uuid::Uuid;
+use tempfile::TempDir;
 
 const SHELL_PROGRAM: &str = "/bin/sh";
 const WRAPPER_SCRIPT: &str = "\"$0\" \"$@\" >\"$AGON_OUTPUT_FILE\" \
@@ -18,7 +18,6 @@ const OUTCOME_FOLDER_PREFIX: &str = "agon-program-";
 const OUTPUT_FILE_NAME: &str = "output";
 const ERRORS_FILE_NAME: &str = "errors";
 const STATUS_FILE_NAME: &str = "status";
-const CHILD_ALREADY_REAPED_CODE: i32 = 10;
 const STATUS_CHECK_INTERVAL: Duration = Duration::from_millis(10);
 const STATUS_WAIT_LIMIT: Duration = Duration::from_secs(120);
 
@@ -37,7 +36,7 @@ impl ProgramOutcome {
 }
 
 struct OutcomeFiles {
-    folder: PathBuf,
+    folder: TempDir,
     output: PathBuf,
     errors: PathBuf,
     status: PathBuf,
@@ -57,7 +56,7 @@ pub fn run_program(
         working_folder,
         &files,
     );
-    fs::remove_dir_all(&files.folder)?;
+    files.folder.close()?;
     outcome
 }
 
@@ -79,11 +78,7 @@ fn run_with_outcome_files(
         .env(STATUS_FILE_VARIABLE, &files.status)
         .current_dir(working_folder)
         .spawn()?;
-    match child.wait() {
-        Ok(_) => {}
-        Err(problem) if is_child_already_reaped(&problem) => {}
-        Err(problem) => return Err(problem),
-    }
+    let _ended_or_reaped_elsewhere = child.wait();
 
     let exit_code = wait_for_exit_code(&files.status)?;
     Ok(ProgramOutcome {
@@ -99,19 +94,15 @@ fn read_text_lossily(path: &Path) -> io::Result<String> {
 }
 
 fn create_outcome_files() -> io::Result<OutcomeFiles> {
-    let folder_name = format!("{OUTCOME_FOLDER_PREFIX}{}", Uuid::new_v4());
-    let folder = std::env::temp_dir().join(folder_name);
-    fs::create_dir(&folder)?;
+    let folder = tempfile::Builder::new()
+        .prefix(OUTCOME_FOLDER_PREFIX)
+        .tempdir()?;
     Ok(OutcomeFiles {
-        output: folder.join(OUTPUT_FILE_NAME),
-        errors: folder.join(ERRORS_FILE_NAME),
-        status: folder.join(STATUS_FILE_NAME),
+        output: folder.path().join(OUTPUT_FILE_NAME),
+        errors: folder.path().join(ERRORS_FILE_NAME),
+        status: folder.path().join(STATUS_FILE_NAME),
         folder,
     })
-}
-
-fn is_child_already_reaped(problem: &io::Error) -> bool {
-    problem.raw_os_error() == Some(CHILD_ALREADY_REAPED_CODE)
 }
 
 fn wait_for_exit_code(status_file: &Path) -> io::Result<i32> {

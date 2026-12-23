@@ -10,29 +10,20 @@ const double _dashLength = AppSpacing.space2;
 const double _dashGap = AppSpacing.space1;
 
 class DiagramEdgesPainter extends CustomPainter {
-  const DiagramEdgesPainter({required this.edges, required this.drawnEdge});
+  const DiagramEdgesPainter({required this.edges});
 
   final List<DiagramEdge> edges;
-  final EdgeCurve? drawnEdge;
 
   @override
   void paint(Canvas canvas, Size size) {
     for (final DiagramEdge edge in edges) {
-      final Color color = edge.look == EdgeLook.selected
-          ? AppColors.action
-          : AppColors.lineStrong;
-      _paintEdge(canvas, edge.route, color, edge.line);
-    }
-
-    final EdgeCurve? drawn = drawnEdge;
-    if (drawn != null) {
-      _paintEdge(canvas, drawn, AppColors.action, EdgeLine.solid);
+      _paintEdge(canvas, edge.route, edge.line);
     }
   }
 
-  void _paintEdge(Canvas canvas, EdgeRoute route, Color color, EdgeLine line) {
+  void _paintEdge(Canvas canvas, EdgeRoute route, EdgeLine line) {
     final Paint stroke = Paint();
-    stroke.color = color;
+    stroke.color = AppColors.lineStrong;
     stroke.style = PaintingStyle.stroke;
     stroke.strokeWidth = AppBorders.selected;
 
@@ -45,7 +36,7 @@ class DiagramEdgesPainter extends CustomPainter {
     }
 
     final Paint fill = Paint();
-    fill.color = color;
+    fill.color = AppColors.lineStrong;
     canvas.drawPath(buildArrowhead(route), fill);
   }
 
@@ -62,6 +53,6 @@ class DiagramEdgesPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(DiagramEdgesPainter oldDelegate) {
-    return oldDelegate.edges != edges || oldDelegate.drawnEdge != drawnEdge;
+    return oldDelegate.edges != edges;
   }
 }

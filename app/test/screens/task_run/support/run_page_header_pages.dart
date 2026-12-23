@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/app.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
@@ -18,10 +15,13 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/windows/run_window_opener.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/app_harness.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/recording_native_windows.dart';
+import '../../../support/route_stacks.dart';
 import '../../../support/run_window_harness.dart';
 import '../../../support/widget_harness.dart';
 import '../../support/random_running_steps.dart';
@@ -96,7 +96,7 @@ Future<AppNavigation> openRunPageInMainWindow(
     TaskRunRoute(page.run.id),
   ];
   final AppNavigation navigation = AppNavigation(initialRoute: routes.first);
-  navigation.restoreRoutes(routes);
+  openRouteStack(navigation, routes);
   await tester.pumpWidget(const SizedBox.shrink());
   useViewSize(tester, randomRunWindowSize(random));
   await tester.pumpWidget(

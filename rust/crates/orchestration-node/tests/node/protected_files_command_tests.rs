@@ -4,17 +4,11 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
-use crate::support::command_builders::{PreparedWorkspace, prepare_workspace};
+use crate::support::folder_checks::prepared_or_panic;
+use crate::support::listed_workspace::read_listed_workspace;
 use crate::support::test_device::{TestDevice, fail};
 
 const PROTECTED_FILES_CASES: u32 = 4;
-
-fn prepared_or_panic() -> PreparedWorkspace {
-    match prepare_workspace() {
-        Ok(prepared) => prepared,
-        Err(message) => panic!("the workspace is prepared: {message}"),
-    }
-}
 
 fn default_patterns() -> Value {
     json!(DEFAULT_PROTECTED_PATTERNS.to_vec())
@@ -24,14 +18,8 @@ fn listed_patterns(
     device: &TestDevice,
     workspace_id: &str,
 ) -> Result<Value, String> {
-    let views = device.run(&json!({ "command": "list_workspaces" }))?;
-    for view in views.as_array().cloned().unwrap_or_default() {
-        if view["workspace"]["id"] == json!(workspace_id) {
-            let workspace = &view["workspace"];
-            return Ok(workspace["protected_files"]["patterns"].clone());
-        }
-    }
-    Err(format!("workspace {workspace_id} is not listed"))
+    let workspace = read_listed_workspace(device, workspace_id)?;
+    Ok(workspace["protected_files"]["patterns"].clone())
 }
 
 fn set_patterns(

@@ -1,11 +1,10 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
@@ -17,8 +16,6 @@ List<EdgeRoute> _randomRoutes(Random random) {
   final List<DiagramEdge> edges = describeDiagramEdges(
     agents: workflow.agents,
     connections: workflow.connections,
-    selected: null,
-    drawnLoop: null,
   );
 
   return <EdgeRoute>[for (final DiagramEdge edge in edges) edge.route];

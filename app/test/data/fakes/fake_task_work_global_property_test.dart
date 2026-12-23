@@ -1,16 +1,15 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes/fake_task_work.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/job_inputs.dart';
-import 'support/notification_counter.dart';
 import 'support/startable_drafts.dart';
+import 'support/watched_work_rigs.dart';
 import 'support/workspace_work_picks.dart';
 import 'support/workspace_work_rig.dart';
 
@@ -41,71 +40,61 @@ void main() {
   test('${_typePrefix}_new_property_changes_nothing', () async {
     final Random random = seededRandom(78101);
     for (int i = 0; i < _iterations; i += 1) {
-      final WorkspaceWorkRig rig = await buildWorkspaceWorkRig(random);
-      final List<Task> before = rig.fakeTasks.listTasksAndJobs();
-      final NotificationCounter counter = NotificationCounter();
-      rig.fakeTasks.addListener(counter.record);
+      final WatchedWorkRig watched = await buildWatchedWorkRig(random);
 
-      _buildWork(rig);
+      _buildWork(watched.rig);
 
-      expect(identical(rig.fakeTasks.listTasksAndJobs(), before), isTrue);
-      expect(counter.count, 0);
-      await closeWorkspaceWorkRig(rig);
+      expectWatchedWorkUnchanged(watched);
+      await closeWorkspaceWorkRig(watched.rig);
     }
   });
 
   test(
     '${_typePrefix}_new_property_two_views_of_one_repository_agree',
     () async {
-      final Random random = seededRandom(78102);
-      for (int i = 0; i < _iterations; i += 1) {
-        final HiddenWorkRig? built = await buildHiddenWorkRig(random);
-        if (built == null) {
-          continue;
-        }
-        await built.rig.fakeTasks.startTask(built.hidden.id);
-        final Set<ProjectId> projects = <ProjectId>{built.hidden.projectId};
+      await checkEachHiddenWorkRig(
+        seed: 78102,
+        iterations: _iterations,
+        check: (HiddenWorkRig built) async {
+          await built.rig.fakeTasks.startTask(built.hidden.id);
+          final Set<ProjectId> projects = <ProjectId>{built.hidden.projectId};
 
-        expect(
-          _buildWork(built.rig).hasActiveRunInProjects(projects),
-          _buildWork(built.rig).hasActiveRunInProjects(projects),
-        );
-        await closeWorkspaceWorkRig(built.rig);
-      }
+          expect(
+            _buildWork(built.rig).hasActiveRunInProjects(projects),
+            _buildWork(built.rig).hasActiveRunInProjects(projects),
+          );
+        },
+      );
     },
   );
 
   test('${_typePrefix}_new_property_sees_work_stored_after_it', () async {
-    final Random random = seededRandom(78103);
-    for (int i = 0; i < _iterations; i += 1) {
-      final HiddenWorkRig? built = await buildHiddenWorkRig(random);
-      if (built == null) {
-        continue;
-      }
-      final FakeTaskWork work = _buildWork(built.rig);
-      expect(work.isWorkflowInUse(_usedWorkflowId), isFalse);
+    await checkEachHiddenWorkRig(
+      seed: 78103,
+      iterations: _iterations,
+      check: (HiddenWorkRig built) async {
+        final FakeTaskWork work = _buildWork(built.rig);
+        expect(work.isWorkflowInUse(_usedWorkflowId), isFalse);
 
-      _storeWorkflowTaskLike(built);
+        _storeWorkflowTaskLike(built);
 
-      expect(work.isWorkflowInUse(_usedWorkflowId), isTrue);
-      await closeWorkspaceWorkRig(built.rig);
-    }
+        expect(work.isWorkflowInUse(_usedWorkflowId), isTrue);
+      },
+    );
   });
 
   test('${_typePrefix}_is_workflow_in_use_property_counts_work_of_every_'
       'workspace', () async {
-    final Random random = seededRandom(78104);
-    for (int i = 0; i < _iterations; i += 1) {
-      final HiddenWorkRig? built = await buildHiddenWorkRig(random);
-      if (built == null) {
-        continue;
-      }
-      final Task stored = _storeWorkflowTaskLike(built);
+    await checkEachHiddenWorkRig(
+      seed: 78104,
+      iterations: _iterations,
+      check: (HiddenWorkRig built) async {
+        final Task stored = _storeWorkflowTaskLike(built);
 
-      expect(listHiddenWork(built.rig), contains(stored));
-      expect(_buildWork(built.rig).isWorkflowInUse(_usedWorkflowId), isTrue);
-      await closeWorkspaceWorkRig(built.rig);
-    }
+        expect(listHiddenWork(built.rig), contains(stored));
+        expect(_buildWork(built.rig).isWorkflowInUse(_usedWorkflowId), isTrue);
+      },
+    );
   });
 
   test('${_typePrefix}_is_workflow_in_use_property_one_agent_work_never_'
@@ -121,140 +110,131 @@ void main() {
 
   test('${_typePrefix}_is_workflow_in_use_property_frees_after_the_user_'
       'is_deleted', () async {
-    final Random random = seededRandom(78106);
-    for (int i = 0; i < _iterations; i += 1) {
-      final HiddenWorkRig? built = await buildHiddenWorkRig(random);
-      if (built == null) {
-        continue;
-      }
-      final Task stored = _storeWorkflowTaskLike(built);
+    await checkEachHiddenWorkRig(
+      seed: 78106,
+      iterations: _iterations,
+      check: (HiddenWorkRig built) async {
+        final Task stored = _storeWorkflowTaskLike(built);
 
-      await built.rig.fakeTasks.deleteTask(stored.id);
+        await built.rig.fakeTasks.deleteTask(stored.id);
 
-      expect(_buildWork(built.rig).isWorkflowInUse(_usedWorkflowId), isFalse);
-      await closeWorkspaceWorkRig(built.rig);
-    }
+        expect(
+          _buildWork(built.rig).isWorkflowInUse(_usedWorkflowId),
+          isFalse,
+        );
+      },
+    );
   });
 
   test('${_typePrefix}_has_active_run_in_projects_property_sees_hidden_'
       'runs', () async {
-    final Random random = seededRandom(78107);
-    for (int i = 0; i < _iterations; i += 1) {
-      final HiddenWorkRig? built = await buildHiddenWorkRig(random);
-      if (built == null) {
-        continue;
-      }
-      await built.rig.fakeTasks.startTask(built.hidden.id);
+    await checkEachHiddenWorkRig(
+      seed: 78107,
+      iterations: _iterations,
+      check: (HiddenWorkRig built) async {
+        await built.rig.fakeTasks.startTask(built.hidden.id);
 
-      expect(
-        _buildWork(built.rig)
-            .hasActiveRunInProjects(<ProjectId>{built.hidden.projectId}),
-        isTrue,
-      );
-      await closeWorkspaceWorkRig(built.rig);
-    }
+        expect(
+          _buildWork(built.rig)
+              .hasActiveRunInProjects(<ProjectId>{built.hidden.projectId}),
+          isTrue,
+        );
+      },
+    );
   });
 
   test('${_typePrefix}_has_active_run_in_projects_property_no_projects_'
       'no_runs', () async {
-    final Random random = seededRandom(78108);
-    for (int i = 0; i < _iterations; i += 1) {
-      final HiddenWorkRig? built = await buildHiddenWorkRig(random);
-      if (built == null) {
-        continue;
-      }
-      await built.rig.fakeTasks.startTask(built.hidden.id);
+    await checkEachHiddenWorkRig(
+      seed: 78108,
+      iterations: _iterations,
+      check: (HiddenWorkRig built) async {
+        await built.rig.fakeTasks.startTask(built.hidden.id);
 
-      expect(
-        _buildWork(built.rig).hasActiveRunInProjects(const <ProjectId>{}),
-        isFalse,
-      );
-      await closeWorkspaceWorkRig(built.rig);
-    }
+        expect(
+          _buildWork(built.rig).hasActiveRunInProjects(const <ProjectId>{}),
+          isFalse,
+        );
+      },
+    );
   });
 
   test('${_typePrefix}_has_active_run_in_projects_property_finished_runs_'
       'do_not_count', () async {
-    final Random random = seededRandom(78109);
-    for (int i = 0; i < _iterations; i += 1) {
-      final HiddenWorkRig? built = await buildHiddenWorkRig(random);
-      if (built == null) {
-        continue;
-      }
-      final Run run = await built.rig.fakeTasks.startTask(built.hidden.id);
-      await built.rig.fakeTasks.cancelRun(run.id);
+    await checkEachHiddenWorkRig(
+      seed: 78109,
+      iterations: _iterations,
+      check: (HiddenWorkRig built) async {
+        final Run run = await built.rig.fakeTasks.startTask(built.hidden.id);
+        await built.rig.fakeTasks.cancelRun(run.id);
 
-      expect(
-        _buildWork(built.rig)
-            .hasActiveRunInProjects(<ProjectId>{built.hidden.projectId}),
-        isFalse,
-      );
-      await closeWorkspaceWorkRig(built.rig);
-    }
+        expect(
+          _buildWork(built.rig)
+              .hasActiveRunInProjects(<ProjectId>{built.hidden.projectId}),
+          isFalse,
+        );
+      },
+    );
   });
 
   test('${_typePrefix}_remove_work_in_projects_property_removes_hidden_'
       'tasks_and_jobs', () async {
-    final Random random = seededRandom(78110);
-    for (int i = 0; i < _iterations; i += 1) {
-      final HiddenWorkRig? built = await buildHiddenWorkRig(random);
-      if (built == null) {
-        continue;
-      }
-      final ProjectId projectId = built.hidden.projectId;
+    await checkEachHiddenWorkRig(
+      seed: 78110,
+      iterations: _iterations,
+      check: (HiddenWorkRig built) async {
+        final ProjectId projectId = built.hidden.projectId;
 
-      await _buildWork(built.rig).removeWorkInProjects(<ProjectId>{projectId});
+        await _buildWork(built.rig)
+            .removeWorkInProjects(<ProjectId>{projectId});
 
-      for (final Task task in built.rig.fakeTasks.listTasksAndJobs()) {
-        expect(task.projectId, isNot(projectId));
-      }
-      await closeWorkspaceWorkRig(built.rig);
-    }
+        for (final Task task in built.rig.fakeTasks.listTasksAndJobs()) {
+          expect(task.projectId, isNot(projectId));
+        }
+      },
+    );
   });
 
   test('${_typePrefix}_remove_work_in_projects_property_keeps_other_'
       'projects', () async {
-    final Random random = seededRandom(78111);
-    for (int i = 0; i < _iterations; i += 1) {
-      final HiddenWorkRig? built = await buildHiddenWorkRig(random);
-      if (built == null) {
-        continue;
-      }
-      final ProjectId projectId = built.hidden.projectId;
-      final List<String> kept = describeTaskIds(<Task>[
-        for (final Task task in built.rig.fakeTasks.listTasksAndJobs())
-          if (task.projectId != projectId) task,
-      ]);
+    await checkEachHiddenWorkRig(
+      seed: 78111,
+      iterations: _iterations,
+      check: (HiddenWorkRig built) async {
+        final ProjectId projectId = built.hidden.projectId;
+        final List<String> kept = describeTaskIds(<Task>[
+          for (final Task task in built.rig.fakeTasks.listTasksAndJobs())
+            if (task.projectId != projectId) task,
+        ]);
 
-      await _buildWork(built.rig).removeWorkInProjects(<ProjectId>{projectId});
+        await _buildWork(built.rig)
+            .removeWorkInProjects(<ProjectId>{projectId});
 
-      expect(describeTaskIds(built.rig.fakeTasks.listTasksAndJobs()), kept);
-      await closeWorkspaceWorkRig(built.rig);
-    }
+        expect(describeTaskIds(built.rig.fakeTasks.listTasksAndJobs()), kept);
+      },
+    );
   });
 
   test(
     '${_typePrefix}_remove_work_in_projects_property_is_idempotent',
     () async {
-      final Random random = seededRandom(78112);
-      for (int i = 0; i < _iterations; i += 1) {
-        final HiddenWorkRig? built = await buildHiddenWorkRig(random);
-        if (built == null) {
-          continue;
-        }
-        final Set<ProjectId> projects = <ProjectId>{built.hidden.projectId};
-        final FakeTaskWork work = _buildWork(built.rig);
-        await work.removeWorkInProjects(projects);
-        final List<Task> after = built.rig.fakeTasks.listTasksAndJobs();
+      await checkEachHiddenWorkRig(
+        seed: 78112,
+        iterations: _iterations,
+        check: (HiddenWorkRig built) async {
+          final Set<ProjectId> projects = <ProjectId>{built.hidden.projectId};
+          final FakeTaskWork work = _buildWork(built.rig);
+          await work.removeWorkInProjects(projects);
+          final List<Task> after = built.rig.fakeTasks.listTasksAndJobs();
 
-        await work.removeWorkInProjects(projects);
+          await work.removeWorkInProjects(projects);
 
-        expect(
-          identical(built.rig.fakeTasks.listTasksAndJobs(), after),
-          isTrue,
-        );
-        await closeWorkspaceWorkRig(built.rig);
-      }
+          expect(
+            identical(built.rig.fakeTasks.listTasksAndJobs(), after),
+            isTrue,
+          );
+        },
+      );
     },
   );
 }

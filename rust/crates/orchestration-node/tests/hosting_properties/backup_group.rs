@@ -182,6 +182,14 @@ pub fn take_over_and_return() -> Result<ReturnedGroup, String> {
     start_and_take_over()?.return_the_old_active()
 }
 
+pub fn read_groups_after_a_return()
+-> Result<(ServerGroupView, ServerGroupView), String> {
+    let group = take_over_and_return()?;
+    let returned_view = read_own_group(&group.returned, group.returned_port)?;
+    let active_view = read_own_group(&group.active, group.active_port)?;
+    Ok((returned_view, active_view))
+}
+
 pub fn revoke_device(
     hosting: &TestDevice,
     device_id: &str,

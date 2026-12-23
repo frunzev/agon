@@ -67,7 +67,6 @@ NodeBackedWorkflowRepository buildWorkflowRepositoryOver({
   return NodeBackedWorkflowRepository(
     channel: NodeCommandChannel(transport: transport),
     workspaceRepository: workspaces.repository,
-    draftPollInterval: Duration.zero,
   );
 }
 

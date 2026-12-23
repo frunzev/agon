@@ -11,17 +11,6 @@ use crate::support::test_device::fail;
 const PEER_SECRET_FILE_NAME: &str = "peer-secret.key";
 const PEER_SECRET_LENGTH: usize = 32;
 
-#[test]
-fn a_new_store_has_no_peer_secret() {
-    let Ok((_directory, store)) = temporary_store() else {
-        panic!("the store opens");
-    };
-
-    let loaded = store.load_peer_secret();
-
-    assert!(matches!(loaded, Ok(None)), "{loaded:?}");
-}
-
 proptest! {
     #[test]
     fn test_save_peer_secret_property_load_returns_the_same_secret(

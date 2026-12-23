@@ -11,7 +11,7 @@ use std::io::ErrorKind;
 
 pub(crate) use group_keeping::keep_server_group;
 pub(crate) use hosted_app_server::HostedAppServer;
-pub use hosting_logging::describe_write_stopping_problem;
+pub use hosting_logging::describe_failure;
 pub(crate) use server_backup::{start_server_backup, stop_server_backup};
 
 use crate::device_files::HostedServerRecord;

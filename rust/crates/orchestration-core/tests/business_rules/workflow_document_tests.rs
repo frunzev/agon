@@ -1,6 +1,6 @@
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::RunnerTarget;
-use orchestration_core::identifiers::{DeviceId, SkillId};
+use orchestration_core::identifiers::DeviceId;
 use orchestration_core::workflow::{
     AgentConnection, AgentKind, CanvasPosition, StepKind, Workflow,
     WorkflowAgent,
@@ -8,7 +8,6 @@ use orchestration_core::workflow::{
 use orchestration_core::workflow_document::render_workflow_document;
 use orchestration_core::workflow_graph::agents_in_order;
 use proptest::prelude::*;
-use uuid::Uuid;
 
 use crate::entity_strategies::runner_target;
 use crate::workflow_strategies::{
@@ -63,63 +62,6 @@ fn is_hidden_character(character: char) -> bool {
             | '\u{2060}'..='\u{2069}' | '\u{FEFF}'
     );
     (character.is_control() && !is_line_break) || is_invisible
-}
-
-#[test]
-fn test_render_workflow_document_matches_the_release_layout() {
-    let plan = WorkflowAgent {
-        task: "Write the plan.\nKeep it \"short\".\u{2028}".to_owned(),
-        skills: vec![SkillId(Uuid::from_u128(1))],
-        uses_automatic_skills: true,
-        approval_policy: Some(ApprovalPolicy::AskBeforeRiskyActions),
-        ..design_agent(
-            1,
-            "plan",
-            RunnerTarget::SpecificRunner {
-                device_id: DeviceId("office-server".to_owned()),
-            },
-            0.0,
-        )
-    };
-    let train = WorkflowAgent {
-        kind: None,
-        ..design_agent(
-            2,
-            "train",
-            RunnerTarget::RunnerWithLabels {
-                labels: vec!["gpu".to_owned()],
-            },
-            1.0,
-        )
-    };
-    let connection = AgentConnection::plain(plan.id, train.id);
-    let workflow = Workflow {
-        name: "release".to_owned(),
-        ..workflow_from_parts(vec![train, plan], vec![connection])
-    };
-
-    let document = render_workflow_document(&workflow);
-
-    let expected = "name: release\n\
-        available_in: all_workspaces\n\
-        steps:\n  \
-        - name: plan\n    \
-        runs_on: office-server\n    \
-        agent: claude-code\n    \
-        after: []\n    \
-        task: \"Write the plan.\\nKeep it \\\"short\\\".\\u2028\"\n    \
-        skills: [\"00000000-0000-0000-0000-000000000001\"]\n    \
-        automatic_skills: true\n    \
-        asks_for_approval: true\n  \
-        - name: train\n    \
-        requires: [gpu]\n    \
-        agent: not-set-up\n    \
-        after: [plan]\n    \
-        task: \"\"\n    \
-        skills: []\n    \
-        automatic_skills: false\n    \
-        asks_for_approval: false\n";
-    assert_eq!(document, expected);
 }
 
 fn approval_line(workflow: &Workflow) -> Option<String> {

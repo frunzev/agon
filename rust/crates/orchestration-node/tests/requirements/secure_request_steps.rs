@@ -113,13 +113,22 @@ fn send_signed(
     Ok(())
 }
 
+fn send_signed_by_named(
+    world: &mut CommunicationWorld,
+    captures: &StepCaptures,
+    method: &'static str,
+    path: &'static str,
+) -> Result<(), String> {
+    let identity = world.identity_of(&captured(captures, 0)?)?;
+    send_signed(world, &identity, method, path)
+}
+
 fn ask_for_task_list(
     world: &mut CommunicationWorld,
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let identity = world.identity_of(&captured(captures, 0)?)?;
-    send_signed(world, &identity, READING_METHOD, TASK_LIST_PATH)
+    send_signed_by_named(world, captures, READING_METHOD, TASK_LIST_PATH)
 }
 
 fn ask_for_next_run(
@@ -127,8 +136,7 @@ fn ask_for_next_run(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let identity = world.identity_of(&captured(captures, 0)?)?;
-    send_signed(world, &identity, CLAIMING_METHOD, NEXT_RUN_PATH)
+    send_signed_by_named(world, captures, CLAIMING_METHOD, NEXT_RUN_PATH)
 }
 
 fn check_refused_with(

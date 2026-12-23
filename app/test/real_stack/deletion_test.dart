@@ -1,112 +1,55 @@
+import 'package:agent_orchestration/bridge/codecs/catalog_views.dart' as node;
+import 'package:agent_orchestration/bridge/commands/deletion_commands.dart'
+    as node;
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:agent_orchestration/bridge/codecs/catalog_views.dart' as node;
-import 'package:agent_orchestration/widgets/app_button.dart';
-
 import 'support/real_stack.dart';
-import 'support/stack_catalog.dart';
 import 'support/stack_later_tasks.dart';
 import 'support/stack_navigation.dart';
+import 'support/stack_node_commands.dart';
 import 'support/stack_second_workspaces.dart';
 import 'support/stack_site_projects.dart';
 import 'support/stack_waiting.dart';
 import 'support/stack_workspace_listings.dart';
 import 'support/stack_workspaces.dart';
-import 'support/task_steps.dart';
 
 const String _taskTitle = 'Tidy the readme';
+const String _taskDetails = 'Fix the broken links.';
+const String _noTasksTitle = 'No tasks yet';
 const String _secondWorkspaceName = 'lab';
-
-Future<RealStack> _openStackWithLaterTask(WidgetTester tester) async {
-  final StackWithProject opened = await openStackWithSiteProject(tester);
-  await createTaskForLater(
-    tester,
-    stack: opened.stack,
-    projectId: opened.project.id,
-    title: _taskTitle,
-  );
-  return opened.stack;
-}
-
-Future<void> _confirmDeletion(
-  WidgetTester tester, {
-  required String pageButton,
-  required String dialogTitle,
-  required String dialogButton,
-}) async {
-  await tapAndWait(
-    tester,
-    find.widgetWithText(AppButton, pageButton).first,
-    expected: find.text(dialogTitle),
-  );
-  await tapWhenShown(
-    tester,
-    find.widgetWithText(AppButton, dialogButton).last,
-  );
-  await waitUntilGone(tester, find.text(dialogTitle));
-}
 
 void main() {
   final bool isStackMissing = findRealStackSkipReason() != null;
 
   testWidgets(
-    'test_delete_project_property_dialog_removes_it_and_its_tasks',
+    'test_deleted_project_property_its_page_and_tasks_vanish',
     (WidgetTester tester) async {
-      final RealStack stack = await _openStackWithLaterTask(tester);
-      await openRailSection(tester, label: 'Projects', pageTitle: 'Projects');
-      await tapAndWait(
+      final StackWithTask opened = await openStackWithLaterTask(
         tester,
-        find.text(siteProjectName),
-        expected: findPageTitle(siteProjectName),
+        title: _taskTitle,
+        details: _taskDetails,
+      );
+      final RealStack stack = opened.stack;
+      await openSectionItem(
+        tester,
+        sectionTitle: 'Projects',
+        itemTitle: siteProjectName,
+        pageTitle: siteProjectName,
       );
 
-      await _confirmDeletion(
-        tester,
-        pageButton: 'Delete',
-        dialogTitle: 'Delete $siteProjectName?',
-        dialogButton: 'Delete project',
-      );
-
-      await waitUntilShown(tester, findPageTitle('Projects'));
-      await waitUntilGone(tester, find.text(siteProjectName));
-      final List<node.ProjectView> projects = await listHomeProjects(
+      await executeOnNode(
         tester,
         stack: stack,
+        command: node.DeleteProjectCommand(projectId: opened.task.projectId),
       );
-      expect(projects, isEmpty);
-      expect(
-        await askNode(tester, () => findNodeTask(stack, _taskTitle)),
-        null,
-      );
-      await stack.close(tester);
-    },
-    skip: isStackMissing,
-    timeout: realStackTimeout,
-  );
 
-  testWidgets(
-    'test_delete_task_property_edit_page_removes_it_on_the_node',
-    (WidgetTester tester) async {
-      final RealStack stack = await _openStackWithLaterTask(tester);
+      await waitUntilShown(tester, find.text('No projects yet'));
+      await waitUntilGone(tester, findPageTitle(siteProjectName));
+      expect(findPageTitle('Projects'), findsOneWidget);
       await openRailSection(tester, label: 'Tasks', pageTitle: 'Tasks');
-      await tapAndWait(
-        tester,
-        find.text(_taskTitle),
-        expected: findPageTitle('Edit task'),
-      );
-
-      await _confirmDeletion(
-        tester,
-        pageButton: 'Delete',
-        dialogTitle: 'Delete "$_taskTitle"?',
-        dialogButton: 'Delete task',
-      );
-
-      await waitUntilShown(tester, find.text('No tasks yet'));
-      expect(
-        await askNode(tester, () => findNodeTask(stack, _taskTitle)),
-        null,
-      );
+      await waitUntilShown(tester, find.text(_noTasksTitle));
+      expect(find.text(_taskTitle), findsNothing);
       await stack.close(tester);
     },
     skip: isStackMissing,
@@ -114,27 +57,61 @@ void main() {
   );
 
   testWidgets(
-    'test_delete_workspace_property_switches_back_and_keeps_the_last',
+    'test_deleted_task_property_its_page_returns_to_the_list',
+    (WidgetTester tester) async {
+      final StackWithTask opened = await openStackWithLaterTask(
+        tester,
+        title: _taskTitle,
+        details: _taskDetails,
+      );
+      final RealStack stack = opened.stack;
+      await openSectionItem(
+        tester,
+        sectionTitle: 'Tasks',
+        itemTitle: _taskTitle,
+        pageTitle: _taskTitle,
+      );
+
+      await executeOnNode(
+        tester,
+        stack: stack,
+        command: node.DeleteTaskCommand(taskId: opened.task.id),
+      );
+
+      await waitUntilShown(tester, find.text(_noTasksTitle));
+      await waitUntilGone(tester, findPageTitle(_taskTitle));
+      expect(findPageTitle('Tasks'), findsOneWidget);
+      await stack.close(tester);
+    },
+    skip: isStackMissing,
+    timeout: realStackTimeout,
+  );
+
+  testWidgets(
+    'test_deleted_workspace_property_the_app_returns_to_the_last_one',
     (WidgetTester tester) async {
       final RealStack stack = await openStackWithSecondWorkspace(
         tester,
         workspaceName: _secondWorkspaceName,
       );
-      await openRailSection(tester, label: 'Settings', pageTitle: 'Settings');
+      final WorkspaceId secondWorkspaceId = stack
+          .dependencies
+          .workspaceRepository
+          .currentWorkspace()
+          .id;
 
-      await _confirmDeletion(
+      await executeOnNode(
         tester,
-        pageButton: 'Delete workspace',
-        dialogTitle: 'Delete $_secondWorkspaceName?',
-        dialogButton: 'Delete workspace',
+        stack: stack,
+        command: node.DeleteWorkspaceCommand(workspaceId: secondWorkspaceId),
       );
 
-      await waitUntilShown(tester, findPageTitle('Projects'));
       await waitUntilShown(tester, findRailWorkspaceName(homeWorkspaceName));
       final List<node.WorkspaceView> workspaces = await listNodeWorkspaces(
         tester,
         stack: stack,
       );
+      expect(findRailWorkspaceName(_secondWorkspaceName), findsNothing);
       expect(workspaces.single.workspace.id, stack.homeWorkspaceId);
       expect(
         stack.dependencies.workspaceRepository.currentWorkspace().id,

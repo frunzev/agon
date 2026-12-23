@@ -35,6 +35,10 @@ fn outcome_strategy() -> impl Strategy<Value = ProgramOutcome> {
     )
 }
 
+fn run_exit_script(exit_code: i32) -> std::io::Result<ProgramOutcome> {
+    run_script(EXIT_SCRIPT, &[exit_code.to_string()], Path::new("/"))
+}
+
 fn report(output: &str, errors: &str, exit_code: i32) -> Vec<String> {
     vec![output.to_owned(), errors.to_owned(), exit_code.to_string()]
 }
@@ -72,12 +76,7 @@ proptest! {
     ) {
         let _held = hold_program_runs();
 
-        let outcome = run_script(
-            EXIT_SCRIPT,
-            &[exit_code.to_string()],
-            Path::new("/"),
-        )
-        .map_err(fail)?;
+        let outcome = run_exit_script(exit_code).map_err(fail)?;
 
         prop_assert_eq!(outcome.has_succeeded(), exit_code == 0);
     }
@@ -88,12 +87,7 @@ proptest! {
     ) {
         let _held = hold_program_runs();
 
-        let outcome = run_script(
-            EXIT_SCRIPT,
-            &[exit_code.to_string()],
-            Path::new("/"),
-        )
-        .map_err(fail)?;
+        let outcome = run_exit_script(exit_code).map_err(fail)?;
 
         prop_assert_eq!(outcome.exit_code, exit_code);
     }
@@ -122,11 +116,7 @@ proptest! {
         let _held = hold_program_runs();
         let started = Instant::now();
 
-        let outcome = run_script(
-            EXIT_SCRIPT,
-            &[exit_code.to_string()],
-            Path::new("/"),
-        );
+        let outcome = run_exit_script(exit_code);
 
         prop_assert!(outcome.is_ok(), "{:?}", outcome);
         prop_assert!(started.elapsed() < QUICK_END_LIMIT);

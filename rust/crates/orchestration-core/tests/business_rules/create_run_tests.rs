@@ -1,62 +1,26 @@
-use chrono::{DateTime, Utc};
 use orchestration_core::identifiers::WorkflowId;
-use orchestration_core::run::{Run, RunStatus, StepStatus};
-use orchestration_core::run_lifecycle::{RunProblem, create_run};
-use orchestration_core::task::{Task, TaskDoer};
-use orchestration_core::workflow::{AgentKind, Workflow};
+use orchestration_core::run::{RunStatus, StepStatus};
+use orchestration_core::run_lifecycle::RunProblem;
+use orchestration_core::task::Task;
+use orchestration_core::workflow::Workflow;
 use orchestration_core::workflow_graph::{WorkflowProblem, agents_in_order};
 use proptest::option;
 use proptest::prelude::*;
-use uuid::Uuid;
 
 use crate::entity_strategies::{
-    example_task, one_agent_doer, ordinary_timestamp, task_with_doer,
-    workflow_doer,
+    one_agent_doer, ordinary_timestamp, task_with_doer, workflow_doer,
 };
-use crate::run_fixtures::{RUN_NUMBER, run_identifier, starter};
+use crate::repository_and_run_properties::run_creation_support::{
+    create_test_run, workflow_id_from,
+};
+use crate::run_fixtures::{RUN_NUMBER, starter};
 use crate::workflow_strategies::{
     acyclic_workflow, arbitrary_workflow, workflow_identifier,
     workflow_with_cycle,
 };
 
-fn create_test_run(
-    task: &Task,
-    workflow: Option<&Workflow>,
-    started_at: DateTime<Utc>,
-) -> Result<Run, RunProblem> {
-    create_run(
-        task,
-        workflow,
-        RUN_NUMBER,
-        run_identifier(),
-        starter(),
-        started_at,
-    )
-}
-
 fn workflow_task(workflow_id: WorkflowId) -> impl Strategy<Value = Task> {
     task_with_doer(workflow_doer(workflow_id))
-}
-
-#[test]
-fn test_create_run_names_the_single_step_after_the_agent() {
-    let expected_names = [
-        (AgentKind::ClaudeCode, "claude-code"),
-        (AgentKind::Codex, "codex"),
-        (AgentKind::GeminiCli, "gemini-cli"),
-    ];
-
-    for (agent, expected_name) in expected_names {
-        let task = Task {
-            doer: TaskDoer::OneAgent { agent },
-            ..example_task()
-        };
-        let run = create_test_run(&task, None, DateTime::UNIX_EPOCH);
-        let step_names: Option<Vec<String>> = run
-            .ok()
-            .map(|run| run.steps.into_iter().map(|step| step.name).collect());
-        assert_eq!(step_names, Some(vec![expected_name.to_owned()]));
-    }
 }
 
 proptest! {
@@ -113,7 +77,7 @@ proptest! {
         one_agent_task in task_with_doer(one_agent_doer()),
         started_at in ordinary_timestamp(),
     ) {
-        let other_id = WorkflowId(Uuid::from_u128(other_number));
+        let other_id = workflow_id_from(other_number);
         let other_workflow = Workflow { id: other_id, ..workflow.clone() };
 
         let missing = create_test_run(&task, None, started_at);

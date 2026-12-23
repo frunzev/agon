@@ -8,7 +8,6 @@ const String _secureShellHostSeparator = ':';
 const String _gitSuffix = '.git';
 const String _pathSeparator = '/';
 const String _hostLabelSeparator = '.';
-const String _credentialSeparator = '@';
 const int _canonicalPartCount = 3;
 const int _minimumHostLabels = 2;
 const List<String> _reservedPathParts = <String>['.', '..'];
@@ -106,17 +105,4 @@ String? parseRepositoryAddress(String text) {
   }
   final String lowercaseHost = parts[0].toLowerCase();
   return <String>[lowercaseHost, parts[1], parts[2]].join(_pathSeparator);
-}
-
-bool holdsRepositoryCredentials(String text) {
-  final String trimmed = trimUnicodeWhiteSpace(text);
-  if (trimmed.startsWith(localAddressPrefix)) {
-    return false;
-  }
-
-  final List<String>? parts = _splitHostedAddress(trimmed);
-  if (parts == null) {
-    return false;
-  }
-  return parts.first.contains(_credentialSeparator);
 }

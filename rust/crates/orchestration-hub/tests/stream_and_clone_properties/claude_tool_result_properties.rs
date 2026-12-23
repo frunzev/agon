@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use crate::agent_streams::stream_support::answered_tool;
 use crate::claude_lines::parse_claude;
 use crate::claude_tool_results::{
-    ToolOutcome, ToolResultContent, render_tool_result_content,
+    ToolOutcome, ToolResultContent, any_is_error, render_tool_result_content,
     tool_result_line, user_line,
 };
 
@@ -28,16 +28,6 @@ fn any_printed_content() -> impl Strategy<Value = ToolResultContent> {
     prop_oneof![
         any_printed_text().prop_map(ToolResultContent::Plain),
         vec(any_printed_text(), 0..3).prop_map(ToolResultContent::TextBlocks),
-    ]
-}
-
-fn any_is_error() -> impl Strategy<Value = Value> {
-    prop_oneof![
-        Just(json!(true)),
-        Just(json!(false)),
-        Just(Value::Null),
-        Just(json!("true")),
-        Just(json!(1)),
     ]
 }
 

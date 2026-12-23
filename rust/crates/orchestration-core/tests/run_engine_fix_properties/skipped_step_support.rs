@@ -7,12 +7,9 @@ use proptest::option;
 use proptest::prelude::*;
 
 use crate::entity_strategies::{device_identifier, ordinary_timestamp};
-use crate::repository_and_run_properties::step_status_support::{
-    self, OPEN_STEP_STATUSES,
-};
+use crate::repository_and_run_properties::step_status_support;
 use crate::run_fixtures::run_with_steps;
 use crate::workflow_strategies::step_status;
-pub use step_status_support::chosen_step_name as choose_step_name;
 
 const MAXIMUM_STEPS: usize = 7;
 
@@ -79,5 +76,5 @@ pub fn unfinished_scattered_run() -> impl Strategy<Value = Run> {
 }
 
 pub fn is_step_open(status: StepStatus) -> bool {
-    OPEN_STEP_STATUSES.contains(&status)
+    step_status_support::OPEN_STEP_STATUSES.contains(&status)
 }

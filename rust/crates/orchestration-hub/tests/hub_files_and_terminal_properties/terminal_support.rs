@@ -6,6 +6,7 @@ use orchestration_hub::command_specification::CommandSpecification;
 use orchestration_hub::interactive_terminal::{
     InteractiveTerminal, start_interactive_terminal,
 };
+use orchestration_hub::process_supervisor::ProcessExit;
 use orchestration_hub::terminal_screen::TerminalSize;
 use proptest::prelude::*;
 
@@ -42,6 +43,17 @@ pub fn read_to_end(terminal: &mut InteractiveTerminal) -> String {
         output.push_str(&text);
     }
     output
+}
+
+pub fn finish_program(
+    terminal: &mut InteractiveTerminal,
+) -> Result<(String, ProcessExit), TestCaseError> {
+    let output = read_to_end(terminal);
+    let exit = terminal
+        .process
+        .wait_for_exit()
+        .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
+    Ok((output, exit))
 }
 
 pub fn read_until(

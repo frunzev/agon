@@ -6,6 +6,13 @@ use proptest::prelude::*;
 
 const BLANK_PATTERN: &str = "[ \t\n]{0,4}";
 
+#[derive(Debug)]
+struct AnsweredChat {
+    answered_count: usize,
+    new_texts: Vec<Option<u8>>,
+    messages: Vec<ChatMessage>,
+}
+
 fn user_message(text: &str) -> ChatMessage {
     ChatMessage {
         at: DateTime::UNIX_EPOCH,
@@ -40,20 +47,33 @@ fn build_chat(
     chat
 }
 
+fn any_answered_chat() -> impl Strategy<Value = AnsweredChat> {
+    (0usize..4, vec(any_new_text(), 0..5), BLANK_PATTERN).prop_map(
+        |(answered_count, new_texts, blank)| {
+            let messages = build_chat(answered_count, &new_texts, &blank);
+            AnsweredChat {
+                answered_count,
+                new_texts,
+                messages,
+            }
+        },
+    )
+}
+
 proptest! {
     #[test]
     fn test_collect_new_user_messages_property_keeps_new_texts_in_order(
-        answered_count in 0usize..4,
-        new_texts in vec(any_new_text(), 0..5),
-        blank in BLANK_PATTERN,
+        chat in any_answered_chat(),
     ) {
-        let chat = build_chat(answered_count, &new_texts, &blank);
+        let collected =
+            collect_new_user_messages(&chat.messages, chat.answered_count);
 
-        let collected = collect_new_user_messages(&chat, answered_count);
-
-        let spoken: Vec<String> =
-            new_texts.iter().flatten().map(|number| name_new_text(*number))
-                .collect();
+        let spoken: Vec<String> = chat
+            .new_texts
+            .iter()
+            .flatten()
+            .map(|number| name_new_text(*number))
+            .collect();
         let Some(new_messages) = collected else {
             prop_assert!(spoken.is_empty());
             return Ok(());
@@ -69,20 +89,19 @@ proptest! {
 
     #[test]
     fn test_collect_new_user_messages_property_never_hands_over_twice(
-        answered_count in 0usize..4,
-        new_texts in vec(any_new_text(), 0..5),
-        blank in BLANK_PATTERN,
+        chat in any_answered_chat(),
     ) {
-        let chat = build_chat(answered_count, &new_texts, &blank);
+        let messages = &chat.messages;
 
-        let collected = collect_new_user_messages(&chat, answered_count);
+        let collected =
+            collect_new_user_messages(messages, chat.answered_count);
 
         let Some(new_messages) = collected else {
             return Ok(());
         };
-        prop_assert_eq!(new_messages.answered_messages, chat.len());
-        let again =
-            collect_new_user_messages(&chat, new_messages.answered_messages);
+        prop_assert_eq!(new_messages.answered_messages, messages.len());
+        let answered_count = new_messages.answered_messages;
+        let again = collect_new_user_messages(messages, answered_count);
         prop_assert_eq!(again, None);
     }
 

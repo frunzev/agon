@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
@@ -12,16 +9,17 @@ import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/startup/first_setup_route.dart';
 import 'package:agent_orchestration/startup/hosting_problem.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../bridge/support/hostile_texts.dart';
 import '../bridge/support/random_account_json.dart';
 import '../bridge/support/random_catalog_json.dart';
 import '../bridge/support/scripted_node_transport.dart';
 import '../bridge/support/wire_json_edits.dart';
-import '../support/fixed_folder_picker.dart';
+import '../data/node_backed/support/node_dependencies_building.dart';
 import '../support/fixed_qr_code_scanner.dart';
 import '../support/memory_device_role_store.dart';
-import '../support/memory_workspace_choice_store.dart';
 import '../support/random_inputs.dart';
 import '../support/recording_runner_presence.dart';
 
@@ -48,16 +46,11 @@ final class _ScriptedStart {
     final NodeCommandChannel channel = NodeCommandChannel(
       transport: transport,
     );
-    final NodeDependencies nodeDependencies = buildNodeDependencies(
-      channel: channel,
+    final NodeDependencies nodeDependencies = buildDependenciesWith(channel, (
       clock: const SystemClock(),
       qrCodeScanner: FixedQrCodeScanner(null),
-      folderPicker: FixedFolderPicker(null),
-      workspaceChoiceStore: MemoryWorkspaceChoiceStore(
-        chosenWorkspaceId: null,
-      ),
       runnerPresence: runnerPresence.presence,
-    );
+    ));
     return startAppOnNode(
       channel: channel,
       nodeDependencies: nodeDependencies,

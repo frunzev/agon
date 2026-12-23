@@ -1,15 +1,15 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/notification_counter.dart';
+import 'support/server_backup_changes.dart';
 import 'support/workspace_inputs.dart';
 
 void main() {
@@ -173,43 +173,25 @@ void main() {
   });
 
   test('test_start_server_backup_property_adds_this_device_once', () async {
-    final Random random = seededRandom(68111);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final AppServerGroup group = randomAppServerGroup(random);
-      if (predictStartBackupProblem(group) != null) {
-        continue;
-      }
-      final FakeWorkspaceRepository repository = buildGroupWorkspaceRepository(
-        group,
-      );
-
-      final AppServerGroup started = await repository.startServerBackup();
-
-      expect(describeServerMembers(started), <String>[
-        ...describeServerMembers(group),
+    for (final ServerBackupStart start in await startRandomServerBackups(
+      68111,
+    )) {
+      expect(describeServerMembers(start.after), <String>[
+        ...describeServerMembers(start.before),
         '${thisWorkspaceDeviceId.value} ${ServerStanding.backup.name}',
       ]);
       await expectLater(
-        repository.startServerBackup(),
+        start.repository.startServerBackup(),
         throwsRefusalWith(alreadyKeepingServerProblem),
       );
     }
   });
 
   test('test_start_server_backup_property_keeps_client_choice', () async {
-    final Random random = seededRandom(68112);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final AppServerGroup group = randomAppServerGroup(random);
-      if (predictStartBackupProblem(group) != null) {
-        continue;
-      }
-
-      final AppServerGroup started = await buildGroupWorkspaceRepository(group)
-          .startServerBackup();
-
-      expect(started.canKeepBackup, group.canKeepBackup);
+    for (final ServerBackupStart start in await startRandomServerBackups(
+      68112,
+    )) {
+      expect(start.after.canKeepBackup, start.before.canKeepBackup);
     }
   });
 }

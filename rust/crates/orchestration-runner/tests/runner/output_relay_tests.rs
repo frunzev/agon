@@ -13,7 +13,6 @@ use orchestration_runner::user_message_watch::NewUserMessages;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::json;
-use tokio::runtime::Runtime;
 use tokio::sync::mpsc::unbounded_channel;
 use uuid::Uuid;
 
@@ -22,6 +21,9 @@ use crate::fake_agent_lines::{
     FakeAgentLine, any_fake_agent_line, reads_as_json, render_line,
 };
 use crate::fake_server::FakeServer;
+use crate::speech_relay_properties::speech_relay_support::{
+    RelayedRun, relay_until_output_ends,
+};
 use crate::support::{TestResult, to_case_error};
 
 type PostedEvent = (&'static str, String);
@@ -130,33 +132,8 @@ fn gemini_speech_line(part: &str) -> String {
     .to_string()
 }
 
-fn relay_lines(lines: &[String]) -> TestResult<(RelayEnding, Vec<RunEvent>)> {
-    relay_agent_lines(AgentKind::ClaudeCode, lines)
-}
-
-fn relay_agent_lines(
-    agent: AgentKind,
-    lines: &[String],
-) -> TestResult<(RelayEnding, Vec<RunEvent>)> {
-    let runtime = Runtime::new()?;
-    let server = FakeServer::with_queue(Vec::new());
-    let run_id = RunId(Uuid::from_u128(RUN_NUMBER));
-    let (sender, mut receiver) = unbounded_channel();
-    for line in lines {
-        sender.send(line.clone())?;
-    }
-    drop(sender);
-
-    let ending = runtime.block_on(relay_agent_output(
-        &server,
-        run_id,
-        STEP_NAME,
-        RelayedOutput::new(read_in_container(agent), 0),
-        &mut receiver,
-        pending(),
-        pending::<NewUserMessages>(),
-    ))?;
-    Ok((ending, server.events_of(run_id)))
+fn relay_lines(lines: &[String]) -> TestResult<RelayedRun> {
+    relay_until_output_ends(AgentKind::ClaudeCode, lines)
 }
 
 #[tokio::test]
@@ -226,8 +203,9 @@ proptest! {
             parts.iter().map(|part| gemini_speech_line(part)).collect();
         lines.push(json!({"type": "result", "status": "success"}).to_string());
 
-        let (ending, events) = relay_agent_lines(AgentKind::GeminiCli, &lines)
-            .map_err(to_case_error)?;
+        let (ending, events) =
+            relay_until_output_ends(AgentKind::GeminiCli, &lines)
+                .map_err(to_case_error)?;
 
         let speech = parts.concat();
         let RelayEnding::OutputEnded(transcript) = ending else {

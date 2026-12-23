@@ -2,10 +2,9 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/models/workflow_draft.dart';
-import 'package:agent_orchestration/data/rules/workflow_edits.dart';
 
 import '../../../support/random_inputs.dart';
+import '../../../support/workflow_design_edits.dart';
 import 'simulated_workflow_views.dart';
 import 'workflow_reply_race.dart';
 
@@ -78,38 +77,6 @@ void deleteRaceWorkflow(Random random, WorkflowReplyRace race) {
     return;
   }
   race.pendingWork.start(race.workflows.deleteWorkflow(listed.id));
-}
-
-void draftRaceWorkflow(Random random, WorkflowReplyRace race) {
-  final WorkflowDraft draft = WorkflowDraft(
-    description: 'Draft ${random.nextInt(1000)} steps',
-  );
-  race.pendingWork.start(race.workflows.draftWorkflow(draft).last);
-}
-
-void changeRaceWorkflow(Random random, WorkflowReplyRace race) {
-  final Workflow? listed = _pickListedWorkflow(random, race);
-  if (listed == null) {
-    return;
-  }
-  race.pendingWork.start(
-    race.workflows.changeWorkflow(
-      listed.id,
-      'Add a step ${random.nextInt(1000)}',
-      pickOne(random, AgentKind.values),
-    ),
-  );
-}
-
-void fillRaceAgentSettings(Random random, WorkflowReplyRace race) {
-  final Workflow? listed = _pickListedWorkflow(random, race);
-  if (listed == null || listed.agents.isEmpty) {
-    return;
-  }
-  final WorkflowAgent agent = pickOne(random, listed.agents);
-  race.pendingWork.start(
-    race.workflows.fillAgentSettings(listed.id, agent.id),
-  );
 }
 
 void addWorkflowElsewhere(Random random, WorkflowReplyRace race) {

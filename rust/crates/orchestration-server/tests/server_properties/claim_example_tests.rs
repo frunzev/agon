@@ -5,28 +5,21 @@ use axum::http::StatusCode;
 use orchestration_api::catalog::{SaveRuleRequest, SaveSkillRequest};
 use orchestration_api::work::{SetAcceptingRunsRequest, TaskStart};
 use orchestration_core::device::RunnerTarget;
-use orchestration_core::identifiers::{ProjectId, RuleId, SkillId};
-use orchestration_core::library::{
-    Rule, Skill, SkillImprovement, SkillSource, SkillUsage,
-};
+use orchestration_core::identifiers::ProjectId;
+use orchestration_core::library::{Rule, Skill};
 use orchestration_core::scope::{ProjectScope, Scope, WorkspaceScope};
 use uuid::Uuid;
 
 use crate::claim_fixtures::{claim, pair_runners, queue_runs};
-use crate::fixtures::{
-    SEALED_DETAILS, create_account, create_project, save_task,
-};
+use crate::fixtures::{create_account, create_project, save_task};
+use crate::library_fixtures::{sample_rule, sample_skill};
+use crate::parallel_runtime::block_on_worker_threads;
 use crate::test_client::{TestServer, block_on};
 
 #[test]
 fn concurrent_claims_never_share_a_run() {
     let test = Arc::new(TestServer::start());
-    let runtime = tokio::runtime::Builder::new_multi_thread()
-        .worker_threads(4)
-        .enable_all()
-        .build()
-        .expect("the runtime starts");
-    let claimed_runs = runtime.block_on(async {
+    let claimed_runs = block_on_worker_threads(async {
         let account = create_account(&test).await;
         let project = create_project(&test, &account).await;
         let runners = pair_runners(&test, &account, 3, 1).await;
@@ -129,26 +122,16 @@ fn assignments_carry_the_skills_and_rules_that_apply() {
             ("docs-sync", elsewhere),
         ] {
             let skill = Skill {
-                id: SkillId(Uuid::new_v4()),
-                name: name.to_owned(),
                 summary: name.to_owned(),
-                instructions: SEALED_DETAILS.to_owned(),
                 scope,
-                usage: SkillUsage::Automatic,
-                source: SkillSource::Created,
-                improvement: SkillImprovement::Never,
-                history: Vec::new(),
+                ..sample_skill(name)
             };
             let request = SaveSkillRequest { skill };
             test.post(&account.owner, "/skills", &request).await;
         }
         let rule = Rule {
-            id: RuleId(Uuid::new_v4()),
-            title: "Never push to main".to_owned(),
-            details: SEALED_DETAILS.to_owned(),
-            scope: Scope::everywhere(),
-            enabled: true,
             added_at: test.now(),
+            ..sample_rule("Never push to main", true)
         };
         test.post(&account.owner, "/rules", &SaveRuleRequest { rule })
             .await;

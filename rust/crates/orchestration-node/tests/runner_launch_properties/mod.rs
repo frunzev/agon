@@ -1,10 +1,11 @@
 mod approval_properties;
 mod claim_lookup_properties;
 mod claim_properties;
+mod claimed_desk;
 mod engine_desk;
 mod engine_launch_properties;
 mod image_check_properties;
-mod launch_desk;
+pub(crate) mod launch_desk;
 mod launch_properties;
 mod live_feed_properties;
 mod live_first_message_properties;

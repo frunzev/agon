@@ -62,10 +62,7 @@ Widget buildSectionScreen({
         navigation: navigation,
       );
     case AppSection.settings:
-      return buildSettingsScreen(
-        dependencies: dependencies,
-        navigation: navigation,
-      );
+      return buildSettingsScreen(dependencies);
     case AppSection.devices:
       return buildDevicesScreen(
         dependencies: dependencies,

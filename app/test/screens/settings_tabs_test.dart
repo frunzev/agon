@@ -1,13 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/screens/settings.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/tab_strip.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/form_finders.dart';
@@ -24,14 +22,6 @@ const Map<String, List<String>> _partsOfTab = <String, List<String>>{
   'Commands and pushes': <String>['Ask me'],
   'Protected files': <String>['Reset to defaults', 'Add pattern'],
 };
-
-const List<String> _textsThatLeftSettings = <String>[
-  'General',
-  'Runners',
-  'Devices in acme',
-  'Add one of your devices',
-  'Your devices',
-];
 
 Finder _findInSettings(String text) {
   return find.descendant(
@@ -58,48 +48,6 @@ void _expectOnlyPartsOf(String shownTab) {
 }
 
 void main() {
-  for (final Size size in <Size>[phoneSize, desktopSize]) {
-    testWidgets('settings has its four tabs at ${size.width}', (
-      WidgetTester tester,
-    ) async {
-      await pumpApp(
-        tester,
-        size: size,
-        route: const SectionRoute(AppSection.settings),
-        dependencies: buildGalleryDependencies(),
-      );
-
-      final TabStrip tabs = tester.widget<TabStrip>(find.byType(TabStrip));
-      expect(tabs.labels, _tabLabels);
-      expect(tabs.selectedIndex, 0);
-      for (final String text in _textsThatLeftSettings) {
-        expect(_findInSettings(text), findsNothing, reason: text);
-      }
-    });
-
-    testWidgets('the server tab opens first at ${size.width}', (
-      WidgetTester tester,
-    ) async {
-      await pumpApp(
-        tester,
-        size: size,
-        route: const SectionRoute(AppSection.settings),
-        dependencies: buildGalleryDependencies(),
-      );
-
-      for (final String text in <String>[
-        'For the acme workspace.',
-        'Delete workspace',
-        'App server',
-        'main-mac',
-        'Online',
-      ]) {
-        expect(_findInSettings(text), findsWidgets, reason: text);
-      }
-      _expectOnlyPartsOf('Server');
-    });
-  }
-
   testWidgets('test_settings_tabs_property_each_tab_shows_only_its_part', (
     WidgetTester tester,
   ) async {
@@ -116,8 +64,6 @@ void main() {
       await openSettingsTab(tester, tab);
 
       _expectOnlyPartsOf(tab);
-      final Matcher deleteShown = tab == 'Server' ? findsOne : findsNothing;
-      expect(_findInSettings('Delete workspace'), deleteShown, reason: tab);
     }
   });
 }

@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
+import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/rail_link.dart';
 import 'package:agent_orchestration/shell/rail_workspace_header.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
+import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 import 'package:agent_orchestration/widgets/selection.dart';
 
@@ -17,6 +20,7 @@ class SideRail extends StatelessWidget {
     required this.pendingApprovalCount,
     required this.onSectionSelected,
     required this.onWorkspacePressed,
+    required this.onAgonPressed,
     super.key,
   });
 
@@ -26,6 +30,7 @@ class SideRail extends StatelessWidget {
   final int pendingApprovalCount;
   final ValueChanged<AppSection> onSectionSelected;
   final VoidCallback onWorkspacePressed;
+  final VoidCallback onAgonPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +59,12 @@ class SideRail extends StatelessWidget {
                 workspaceName: workspaceName,
                 deviceSummary: deviceSummary,
                 onPressed: onWorkspacePressed,
+              ),
+              const SizedBox(height: AppSpacing.space3),
+              AppButton.primary(
+                label: askAgonLabel,
+                icon: AppIconKind.send,
+                onPressed: onAgonPressed,
               ),
               const SizedBox(height: AppSpacing.space3),
               ...spaceVertically(<Widget>[

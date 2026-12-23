@@ -64,6 +64,13 @@ fn check_left_in_time(
     Ok(())
 }
 
+fn check_no_server_accepts(code: &str) -> Result<(), TestCaseError> {
+    let joining = TestDevice::start().map_err(fail)?;
+    let joined = join_on_local_network(&joining, code);
+    prop_assert_eq!(joined, Err(NO_SERVER_ACCEPTED_CODE.to_owned()));
+    Ok(())
+}
+
 proptest! {
     #![proptest_config(ProptestConfig {
         cases: JOIN_CASES,
@@ -76,11 +83,8 @@ proptest! {
         code in CODE_PATTERN,
     ) {
         let silent = SilentServer::start().map_err(fail)?;
-        let joining = TestDevice::start().map_err(fail)?;
 
-        let joined = join_on_local_network(&joining, &code);
-
-        prop_assert_eq!(joined, Err(NO_SERVER_ACCEPTED_CODE.to_owned()));
+        check_no_server_accepts(&code)?;
         check_left_in_time(&silent, &code)?;
     }
 
@@ -90,11 +94,8 @@ proptest! {
         silent_count in 2..=MOST_SILENT_SERVERS,
     ) {
         let silent_servers = start_silent_servers(silent_count).map_err(fail)?;
-        let joining = TestDevice::start().map_err(fail)?;
 
-        let joined = join_on_local_network(&joining, &code);
-
-        prop_assert_eq!(joined, Err(NO_SERVER_ACCEPTED_CODE.to_owned()));
+        check_no_server_accepts(&code)?;
         for silent in &silent_servers {
             check_left_in_time(silent, &code)?;
         }

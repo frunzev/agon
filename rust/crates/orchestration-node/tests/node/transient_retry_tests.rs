@@ -5,8 +5,7 @@ use std::time::Duration;
 use orchestration_core::approval::ApprovalDecision;
 use orchestration_node::node_error::NodeError;
 use orchestration_node::runner_bridge::{
-    FIRST_RETRY_DELAY, LONGEST_RETRY_DELAY, is_transient_failure,
-    next_retry_delay, retry_transient,
+    FIRST_RETRY_DELAY, LONGEST_RETRY_DELAY, next_retry_delay, retry_transient,
 };
 use proptest::prelude::*;
 use proptest::strategy::LazyJust;
@@ -92,25 +91,6 @@ fn expected_wait(failure_count: usize) -> Duration {
         delay = next_retry_delay(delay);
     }
     total
-}
-
-#[test]
-fn connection_failures_and_server_errors_are_transient() {
-    let unreachable = NodeError::ServerUnreachable("refused".to_owned());
-    let broken = NodeError::ServerRejected {
-        status: 503,
-        message: "busy".to_owned(),
-    };
-    let refused = NodeError::ServerRejected {
-        status: 404,
-        message: "gone".to_owned(),
-    };
-    let untrusted = NodeError::UntrustedDecision("forged".to_owned());
-
-    assert!(is_transient_failure(&unreachable));
-    assert!(is_transient_failure(&broken));
-    assert!(!is_transient_failure(&refused));
-    assert!(!is_transient_failure(&untrusted));
 }
 
 proptest! {

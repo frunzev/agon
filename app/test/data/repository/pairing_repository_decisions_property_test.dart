@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../fakes/support/pairing_inputs.dart';
@@ -182,12 +181,7 @@ void main() {
 
   test('${_typePrefix}_cancel_pairing_property_cancels_only_once', () async {
     for (int i = 0; i < _iterations; i += 1) {
-      final PairingContractWorld world = buildIdlePairingWorld();
-      await startPairingEverywhere(world);
-      for (final NamedPairingRepository implementation
-          in world.implementations) {
-        await implementation.repository.cancelPairing();
-      }
+      final PairingContractWorld world = await buildCancelledPairingWorld();
 
       await _expectRefusedWith(world, _cancel, message: noShowingPairingCode);
       closePairingWorld(world);

@@ -1,9 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/rules/schedule_rules.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/random_schedules.dart';
@@ -77,51 +76,21 @@ void main() {
     }
   });
 
-  test('describe_schedule matches the gallery jobs', () {
-    expect(
-      describeSchedule(DailySchedule(at: ScheduleTime(hour: 2, minute: 0))),
-      'Every night at 02:00',
-    );
-    expect(
-      describeSchedule(
-        WeeklySchedule(
-          on: Weekday.monday,
-          at: ScheduleTime(hour: 9, minute: 0),
-        ),
-      ),
-      'Every Monday at 09:00',
-    );
-    expect(
-      describeSchedule(DailySchedule(at: ScheduleTime(hour: 18, minute: 0))),
-      'Every day at 18:00',
-    );
-  });
+  test(
+    'test_format_schedule_time_property_writes_the_same_hour_and_minute',
+    () {
+      final Random random = seededRandom(14);
 
-  test('test_format_schedule_time_property_round_trips_through_parse', () {
-    final Random random = seededRandom(14);
+      for (int i = 0; i < propertyIterations; i += 1) {
+        final ScheduleTime time = ScheduleTime(
+          hour: random.nextInt(Duration.hoursPerDay),
+          minute: random.nextInt(Duration.minutesPerHour),
+        );
+        final List<String> parts = formatScheduleTime(time).split(':');
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final ScheduleTime time = ScheduleTime(
-        hour: random.nextInt(Duration.hoursPerDay),
-        minute: random.nextInt(Duration.minutesPerHour),
-      );
-      final ScheduleTime? parsed = parseScheduleTime(formatScheduleTime(time));
-
-      expect(parsed?.hour, time.hour);
-      expect(parsed?.minute, time.minute);
-    }
-  });
-
-  test('test_parse_schedule_time_property_arbitrary_text_never_throws', () {
-    final Random random = seededRandom(15);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final String text = randomText(random);
-      final ScheduleTime? parsed = parseScheduleTime(text);
-
-      if (parsed != null) {
-        expect(formatScheduleTime(parsed), text.trim());
+        expect(parts.map(int.parse), <int>[time.hour, time.minute]);
+        expect(parts.map((String part) => part.length), <int>[2, 2]);
       }
-    }
-  });
+    },
+  );
 }

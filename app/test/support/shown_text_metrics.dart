@@ -1,7 +1,6 @@
-import 'package:flutter/painting.dart';
-
 import 'package:agent_orchestration/theme/dense_font_size.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
+import 'package:flutter/painting.dart';
 
 import 'widget_harness.dart';
 

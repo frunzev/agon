@@ -1,15 +1,16 @@
 use axum::http::StatusCode;
 use orchestration_api::catalog::SetProtectedFilesRequest;
-use orchestration_api::work::TaskStart;
 use orchestration_core::identifiers::WorkspaceId;
 use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::workspace::Workspace;
 use proptest::collection::btree_set;
 use proptest::prelude::*;
 
-use crate::claim_fixtures::{claim, pair_runners};
+use crate::claim_fixtures::{
+    claim_workspace_task, create_account_with_runner,
+};
 use crate::fixtures::{
-    Account, create_account, identity_from_seed, save_task, workspace_task,
+    Account, create_account, identity_from_seed, read_workspace,
 };
 use crate::test_client::{TestServer, block_on};
 
@@ -27,16 +28,6 @@ fn protected_files() -> impl Strategy<Value = ProtectedFiles> {
 
 fn protected_files_path(workspace_id: WorkspaceId) -> String {
     format!("/workspaces/{}/protected-files", workspace_id.0)
-}
-
-async fn read_workspace(test: &TestServer, account: &Account) -> Workspace {
-    let response = test.get(&account.owner, "/workspaces").await;
-    assert_eq!(response.status, StatusCode::OK, "{response:?}");
-    let workspaces: Vec<Workspace> = response.json();
-    workspaces
-        .into_iter()
-        .find(|workspace| workspace.id == account.workspace_id)
-        .expect("the account's workspace is listed")
 }
 
 async fn set_protected_files(
@@ -129,17 +120,13 @@ proptest! {
     ) {
         let test = TestServer::start();
 
-        let claimed = block_on(async {
-            let account = create_account(&test).await;
-            let runners = pair_runners(&test, &account, 1, RUNNER_SLOTS).await;
+        let assignment = block_on(async {
+            let (account, runner) =
+                create_account_with_runner(&test, RUNNER_SLOTS).await;
             set_protected_files(&test, &account, protected.clone()).await;
-            let task = workspace_task(account.workspace_id);
-            save_task(&test, &account, task, TaskStart::Now).await;
-            claim(&test, &runners[0]).await.assignment
+            claim_workspace_task(&test, &account, &runner).await
         });
 
-        let assignment = claimed
-            .ok_or_else(|| TestCaseError::fail("the runner got no run"))?;
         prop_assert_eq!(assignment.protected_files, protected);
     }
 }

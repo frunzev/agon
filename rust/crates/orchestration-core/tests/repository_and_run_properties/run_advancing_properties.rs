@@ -55,12 +55,20 @@ fn advance_routed(
     advance_newly_done_steps(&routed.run, after, &routed.workflow, at)
 }
 
-fn routed_run_with_steps(
+fn routed_run_at_step(
     has_choices: bool,
-) -> impl Strategy<Value = RoutedRun> {
-    fresh_routed_run().prop_filter("a fitting step", move |routed| {
-        !positions_where(routed, has_choices).is_empty()
-    })
+) -> impl Strategy<Value = (RoutedRun, usize)> {
+    let fitting_run = fresh_routed_run()
+        .prop_filter("a fitting step", move |routed| {
+            !positions_where(routed, has_choices).is_empty()
+        });
+    (fitting_run, any::<prop::sample::Index>()).prop_map(
+        move |(routed, choice)| {
+            let positions = positions_where(&routed, has_choices);
+            let index = positions[choice.index(positions.len())];
+            (routed, index)
+        },
+    )
 }
 
 fn positions_where(routed: &RoutedRun, has_choices: bool) -> Vec<usize> {
@@ -137,16 +145,13 @@ proptest! {
 
     #[test]
     fn test_require_known_outcome_property_names_the_step_and_choices(
-        routed in routed_run_with_steps(true),
-        choice in any::<prop::sample::Index>(),
+        (routed, index) in routed_run_at_step(true),
         outcome in prop_oneof![
             Just(None),
             Just(Some(UNKNOWN_OUTCOME.to_owned())),
         ],
         at in ordinary_timestamp(),
     ) {
-        let positions = positions_where(&routed, true);
-        let index = positions[choice.index(positions.len())];
         let step = &routed.run.steps[index];
         let after = finish_in(&routed.run, index, outcome);
 
@@ -161,13 +166,10 @@ proptest! {
 
     #[test]
     fn test_require_known_outcome_property_known_outcomes_pass(
-        routed in routed_run_with_steps(true),
-        choice in any::<prop::sample::Index>(),
+        (routed, index) in routed_run_at_step(true),
         pick in any::<prop::sample::Index>(),
         at in ordinary_timestamp(),
     ) {
-        let positions = positions_where(&routed, true);
-        let index = positions[choice.index(positions.len())];
         let step = &routed.run.steps[index];
         let outcome = known_outcome(&routed.workflow, step, pick);
         let after = finish_in(&routed.run, index, outcome);
@@ -179,14 +181,11 @@ proptest! {
 
     #[test]
     fn test_require_known_outcome_property_steps_without_choices_pass(
-        routed in routed_run_with_steps(false),
-        choice in any::<prop::sample::Index>(),
+        (routed, index) in routed_run_at_step(false),
         outcome in option::of(any::<String>()),
         is_outside in any::<bool>(),
         at in ordinary_timestamp(),
     ) {
-        let positions = positions_where(&routed, false);
-        let index = positions[choice.index(positions.len())];
         let mut after = finish_in(&routed.run, index, outcome);
         if is_outside {
             after.steps[index].agent_id = None;

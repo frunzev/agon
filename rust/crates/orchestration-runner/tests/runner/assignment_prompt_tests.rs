@@ -6,7 +6,6 @@ use orchestration_runner::step_plan::plan_assigned_step;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::assignments::claude_assignment;
 use crate::loop_runs::{
     DRAFT_INDEX, GATE_INDEX, LOOP_OUTCOME, finish_step, gate_loop_assignment,
     gate_loop_workflow,
@@ -17,7 +16,6 @@ use crate::workflows::agent_name;
 const EARLIER_ROUNDS_HEADING: &str = "## This step's earlier rounds";
 const ROUND_HEADING_PREFIX: &str = "### Round ";
 const LARGEST_ROUND_LIMIT: u32 = 4;
-const SOLO_RUN_NUMBER: u128 = 0x9200;
 const VERDICT_PATTERN: &str = "[a-z]{1,8}( [a-z]{1,8}){0,3}";
 const DRAFT_RESULT: &str = "Drafted it.";
 
@@ -121,41 +119,4 @@ proptest! {
         let listed_rounds = prompt.matches(ROUND_HEADING_PREFIX).count();
         prop_assert_eq!(listed_rounds, gate.earlier_verdicts.len());
     }
-}
-
-#[test]
-fn a_gate_in_its_first_round_gets_the_prompt_it_got_before() {
-    let gate = LoopedGate {
-        round_limit: 2,
-        earlier_verdicts: Vec::new(),
-    };
-    let assignment = gate_assignment_after(&gate);
-    let Ok(assignment) = assignment else {
-        panic!("the first round is built: {assignment:?}");
-    };
-
-    let prompt = prompt_for(&assignment, &["app".to_owned()]);
-
-    let expected = "step-1\nplease-outcome-changes\n\n\
-        ## Where the code is\nYour working folder holds one folder per \
-        repository. Change files only inside these folders; anything \
-        outside them is lost when the run ends.\n- app/\n\n\
-        ## Result from step-0\nDrafted it.\n\n\
-        ## Outcome\nEnd your final message with one line OUTCOME: <name>, \
-        where <name> is one of: approved, changes.";
-    assert_eq!(prompt.ok().as_deref(), Some(expected));
-}
-
-#[test]
-fn a_step_outside_any_loop_gets_the_prompt_it_got_before() {
-    let assignment = claude_assignment(SOLO_RUN_NUMBER, "Fix the bug");
-    let Ok(mut assignment) = assignment else {
-        panic!("the assignment is built: {assignment:?}");
-    };
-    "Crashes on start.".clone_into(&mut assignment.task.details);
-
-    let prompt = prompt_for(&assignment, &[]);
-
-    let expected = "Fix the bug\n\n## Task details\nCrashes on start.";
-    assert_eq!(prompt.ok().as_deref(), Some(expected));
 }

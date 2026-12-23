@@ -1,0 +1,98 @@
+import 'dart:convert';
+
+import 'package:agent_orchestration/agon/agon_item.dart';
+import 'package:agent_orchestration/agon/agon_item_lookup.dart';
+import 'package:agent_orchestration/agon/agon_note.dart';
+import 'package:agent_orchestration/bridge/codecs/json_values.dart';
+import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/models/task.dart';
+import 'package:agent_orchestration/shell/app_route.dart';
+
+const String _shownPageOpening = '\n\n[Agon app] The user has this open: ';
+
+String addShownPage({
+  required String message,
+  required AppRoute route,
+  required AppDependencies dependencies,
+}) {
+  final JsonObject shownPage = _describeShownPage(route, dependencies);
+  return '$message$_shownPageOpening${jsonEncode(shownPage)}';
+}
+
+String readUserWords(String message) {
+  final int pageStart = message.lastIndexOf(_shownPageOpening);
+  if (pageStart < 0) {
+    return message;
+  }
+  return message.substring(0, pageStart);
+}
+
+JsonObject _describeShownPage(AppRoute route, AppDependencies dependencies) {
+  final AgonItem? item = _findShownItem(route, dependencies);
+  return <String, Object?>{
+    'section': route.section.label,
+    if (item != null) 'item': encodeAgonItem(item),
+    if (route is AgonWorkRoute) 'page': 'your draft',
+    if (route is TaskRunRoute) 'run_id': route.runId.value,
+    if (route is RunnerDetailRoute) 'device_id': route.deviceId.value,
+    if (route is ProjectFilesRoute) 'repository': route.repositoryAddress,
+    if (route is RepositoryFileRoute) ...<String, Object?>{
+      'repository': route.filesRoute.repositoryAddress,
+      'branch': route.branch,
+      'file': route.path,
+    },
+    if (route is ProjectRequirementsRoute) 'page': 'requirements',
+  };
+}
+
+AgonItem? _findShownItem(AppRoute route, AppDependencies dependencies) {
+  switch (route) {
+    case TaskRunRoute(:final RunId runId):
+      final Run run = dependencies.taskRepository.findRun(runId);
+      return _findShownTask(run.taskId, dependencies);
+    case TaskDetailRoute(:final TaskId taskId) ||
+        JobDetailRoute(jobId: final TaskId taskId):
+      return _findShownTask(taskId, dependencies);
+    case ProjectRoute(:final ProjectId projectId) ||
+        ProjectFilesRoute(:final ProjectId projectId) ||
+        ProjectRequirementsRoute(:final ProjectId projectId) ||
+        RepositoryFileRoute(
+          filesRoute: ProjectFilesRoute(:final ProjectId projectId),
+        ):
+      return _findItem(AgonItemKind.project, projectId.value, dependencies);
+    case WorkflowDetailRoute(:final WorkflowId workflowId) ||
+        WorkflowChangeRoute(:final WorkflowId workflowId):
+      return _findItem(AgonItemKind.workflow, workflowId.value, dependencies);
+    case SkillDetailRoute(:final SkillId skillId):
+      return _findItem(AgonItemKind.skill, skillId.value, dependencies);
+    case RuleDetailRoute(:final RuleId ruleId):
+      return _findItem(AgonItemKind.rule, ruleId.value, dependencies);
+    case SectionRoute() ||
+        AgonWorkRoute() ||
+        WorkspaceSwitcherRoute() ||
+        RunnerDetailRoute() ||
+        PairingCodeRoute() ||
+        PairingApprovalRoute() ||
+        SetupRoute():
+      return null;
+  }
+}
+
+AgonItem _findShownTask(TaskId taskId, AppDependencies dependencies) {
+  final Task task = dependencies.taskRepository.findTask(taskId);
+  return AgonItem(
+    kind: task.schedule == null ? AgonItemKind.task : AgonItemKind.job,
+    id: task.id.value,
+    title: task.title,
+  );
+}
+
+AgonItem _findItem(
+  AgonItemKind kind,
+  String id,
+  AppDependencies dependencies,
+) {
+  return findAgonItem(kind: kind, id: id, dependencies: dependencies);
+}

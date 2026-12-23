@@ -1,10 +1,8 @@
 import 'dart:async';
 
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 
-import 'forwarding_library_repositories.dart';
 import 'forwarding_task_repository.dart';
 
 typedef HeldSave<Result> = Future<Result> Function();
@@ -20,38 +18,6 @@ final class SaveHold {
       await currentHold.future;
     }
     return await save();
-  }
-}
-
-final class HeldRuleRepository extends ForwardingRuleRepository {
-  HeldRuleRepository({required super.stored, required this.saveHold});
-
-  final SaveHold saveHold;
-
-  @override
-  Future<Rule> createRule(RuleDraft draft) {
-    return saveHold.waitThenSave(() => stored.createRule(draft));
-  }
-
-  @override
-  Future<Rule> updateRule(RuleId ruleId, RuleDraft draft) {
-    return saveHold.waitThenSave(() => stored.updateRule(ruleId, draft));
-  }
-}
-
-final class HeldJobRepository extends ForwardingJobRepository {
-  HeldJobRepository({required super.stored, required this.saveHold});
-
-  final SaveHold saveHold;
-
-  @override
-  Future<Task> createJob(JobDraft draft) {
-    return saveHold.waitThenSave(() => stored.createJob(draft));
-  }
-
-  @override
-  Future<Task> updateJob(TaskId jobId, JobDraft draft) {
-    return saveHold.waitThenSave(() => stored.updateJob(jobId, draft));
   }
 }
 

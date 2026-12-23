@@ -8,7 +8,6 @@ use orchestration_core::identifiers::RunId;
 use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
 use orchestration_core::run::{ChatAuthor, ChatMessage};
 use orchestration_p2p::peer_endpoint::PeerEndpoint;
-use orchestration_p2p::peer_error::PeerError;
 use orchestration_p2p::peer_link::{
     PeerLink, PeerLinkReceiver, PeerLinkSender,
 };
@@ -38,25 +37,18 @@ pub(crate) fn start_live_host(
     cache_root: PathBuf,
 ) -> JoinHandle<()> {
     let watchers = Arc::new(RunWatchers::default());
-    runtime.spawn(async move {
-        loop {
-            match endpoint.accept().await {
-                Ok(link) => {
-                    let peer_server = Arc::clone(&server);
-                    let peer_watchers = Arc::clone(&watchers);
-                    let peer_cache_root = cache_root.clone();
-                    tokio::spawn(serve_peer(
-                        peer_server,
-                        peer_watchers,
-                        peer_cache_root,
-                        link,
-                    ));
-                }
-                Err(PeerError::EndpointClosed) => return,
-                Err(_failed_handshake) => {}
-            }
-        }
-    })
+    let serving = endpoint.serve_links(move |link| {
+        let peer_server = Arc::clone(&server);
+        let peer_watchers = Arc::clone(&watchers);
+        let peer_cache_root = cache_root.clone();
+        tokio::spawn(serve_peer(
+            peer_server,
+            peer_watchers,
+            peer_cache_root,
+            link,
+        ));
+    });
+    runtime.spawn(serving)
 }
 
 async fn serve_peer(
@@ -169,9 +161,8 @@ async fn refuse(sender: PeerLinkSender, problem: &NodeError) {
 }
 
 async fn finish_with(mut sender: PeerLinkSender, message: &RunnerMessage) {
-    if send_message(&mut sender, message).await.is_ok() {
-        let _link_closed = sender.close().await;
-    }
+    let _message_sent = send_message(&mut sender, message).await;
+    let _link_closed = sender.close().await;
 }
 
 async fn forward_live_updates(

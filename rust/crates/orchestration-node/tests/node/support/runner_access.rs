@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
-use orchestration_api::work::{HeartbeatRequest, RunAssignment};
+use orchestration_api::work::{
+    HeartbeatRequest, RunAssignment, RunEvent, RunEventsRequest,
+};
 use orchestration_core::agent_place::AgentPlace;
 use orchestration_core::device::RunnerLink;
 use orchestration_node::runner_bridge::NodeRunnerServer;
@@ -76,6 +78,16 @@ pub fn claim_next_assignment(
     response
         .assignment
         .ok_or_else(|| "no run was given to the runner".to_owned())
+}
+
+pub fn post_events(
+    claimed: &ClaimedRun,
+    events: Vec<RunEvent>,
+) -> Result<(), String> {
+    let request = RunEventsRequest { events };
+    let run_id = claimed.assignment.run.id;
+    let posting = claimed.runner.post_run_events(run_id, &request);
+    claimed.runtime.block_on(posting).map_err(describe)
 }
 
 pub fn claim_started_task(

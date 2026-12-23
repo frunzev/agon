@@ -1,31 +1,18 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
-
-import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
-import 'package:agent_orchestration/data/gallery/gallery_library.dart';
-import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
-import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/screens/shared/status_labels.dart';
-import 'package:agent_orchestration/screens/task_form/task_form_options.dart';
-import 'package:agent_orchestration/screens/task_form/task_form_values.dart';
 import 'package:agent_orchestration/screens/task_run/run_facts_section.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
-import '../support/sample_records.dart';
 import '../support/widget_harness.dart';
-import '../support/workflow_repositories.dart';
 
 void main() {
   test('test_build_task_status_label_property_only_failures_danger', () {
@@ -61,48 +48,6 @@ void main() {
       describeRunSandbox(AgentPlace.container),
       'New container for this run. Sees only its workspace.',
     );
-  });
-
-  test('test_find_skill_id_property_every_skill_name_resolves', () {
-    final Random random = seededRandom(7301);
-    final TaskFormOptions options = buildTaskFormOptions(
-      projects: galleryProjects,
-      workflows: galleryWorkflows,
-      findPendingChange: buildGalleryWorkflowRepository().findPendingChange,
-      runners: galleryRunners,
-      deviceNames: DeviceNames(galleryDevices),
-      skills: gallerySkills,
-      chosenTarget: const AnyFreeRunner(),
-    );
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Skill skill = pickOne(random, gallerySkills);
-      expect(options.findSkillId(skill.name), skill.id);
-      expect(
-        () => options.findSkillId('${skill.name}${randomText(random)}x'),
-        throwsArgumentError,
-      );
-    }
-  });
-
-  test('test_to_task_draft_property_trims_text_and_keeps_choices', () {
-    final Random random = seededRandom(7302);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final String title = randomText(random);
-      final TaskDoer doer = randomTaskDoer(random);
-      final TaskFormValues values = TaskFormValues.blank(
-        projectId: pickOne(random, sampleProjectIds),
-        doer: defaultTaskDoer,
-        repeat: pickOne(random, RepeatChoice.values),
-      ).copyWith(title: '  $title ', doer: doer);
-      final TaskDraft draft = values.toTaskDraft();
-
-      expect(draft.title, title.trim());
-      expect(draft.doer, doer);
-      expect(draft.projectId, values.projectId);
-    }
-    expect(AgentKind.values.length, 3);
   });
 
   test('test_space_horizontally_property_gaps_only_between_children', () {

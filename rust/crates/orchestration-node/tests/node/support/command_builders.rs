@@ -43,6 +43,21 @@ pub fn create_task_command(
     })
 }
 
+pub fn nightly_job_command(prepared: &PreparedWorkspace) -> Value {
+    let mut job = create_task_command(
+        &prepared.workspace_id,
+        &prepared.project_id,
+        "nightly",
+    );
+    job["command"] = json!("create_job");
+    job["schedule"] =
+        json!({ "every": "day", "at": { "hour": 2, "minute": 0 } });
+    if let Some(fields) = job.as_object_mut() {
+        fields.remove("start");
+    }
+    job
+}
+
 pub fn create_skill_command(workspace_id: &str, instructions: &str) -> Value {
     json!({
         "command": "create_skill",

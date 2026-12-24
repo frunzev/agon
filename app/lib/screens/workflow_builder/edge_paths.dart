@@ -6,7 +6,6 @@ import 'package:agent_orchestration/theme/app_spacing.dart';
 
 const double _arrowHalfWidth = CanvasMetrics.arrowLength / 2;
 const double _loopCornerRadius = AppSpacing.space2;
-const Offset _downward = Offset(0, 1);
 
 Path _buildCurvePath(EdgeCurve curve) {
   final Path path = Path();
@@ -62,7 +61,10 @@ Path buildEdgePath(EdgeRoute route) {
   }
 }
 
-Path _buildArrowheadAt({required Offset tip, required Offset heading}) {
+Path buildArrowhead(LoopRoute loop) {
+  final Offset tip = loop.corners.last;
+  final Offset lastStep = tip - loop.corners[loop.corners.length - 2];
+  final Offset heading = lastStep / lastStep.distance;
   final Offset base = tip - heading * CanvasMetrics.arrowLength;
   final Offset across = Offset(-heading.dy, heading.dx) * _arrowHalfWidth;
   final Offset baseOneSide = base + across;
@@ -74,36 +76,4 @@ Path _buildArrowheadAt({required Offset tip, required Offset heading}) {
   arrowhead.lineTo(baseOtherSide.dx, baseOtherSide.dy);
   arrowhead.close();
   return arrowhead;
-}
-
-Offset _findCurveHeading(EdgeCurve curve) {
-  final List<Offset> pointsBeforeEnd = <Offset>[
-    curve.controlEnd,
-    curve.controlStart,
-    curve.start,
-  ];
-  for (final Offset earlierPoint in pointsBeforeEnd) {
-    final Offset finalStep = curve.end - earlierPoint;
-    if (finalStep.distance > 0) {
-      return finalStep / finalStep.distance;
-    }
-  }
-  return _downward;
-}
-
-Path buildArrowhead(EdgeRoute route) {
-  switch (route) {
-    case EdgeCurve():
-      return _buildArrowheadAt(
-        tip: route.end,
-        heading: _findCurveHeading(route),
-      );
-    case LoopRoute():
-      final List<Offset> corners = route.corners;
-      final Offset lastStep = corners.last - corners[corners.length - 2];
-      return _buildArrowheadAt(
-        tip: corners.last,
-        heading: lastStep / lastStep.distance,
-      );
-  }
 }

@@ -150,6 +150,16 @@
     "problem": "the pattern \"~/./\" names no file or folder"
   },
   {
+    "description": "a slash after any folders is refused",
+    "patterns": ["secrets/**/"],
+    "problem": "the pattern \"secrets/**/\" ends with a slash after **: remove the last slash"
+  },
+  {
+    "description": "any folders without a slash are accepted",
+    "patterns": ["secrets/**"],
+    "problem": null
+  },
+  {
     "description": "a repeated pattern is refused",
     "patterns": [".npmrc", ".npmrc"],
     "problem": "the pattern \".npmrc\" is listed twice: it protects the same files as \".npmrc\""

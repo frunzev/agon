@@ -156,6 +156,7 @@ void main() {
       }
       expect(find.byType(ApiKeyForm), findsNothing);
       for (final AgentLoginAction action in chooseAgentLoginActions(
+        agent: AgentKind.claudeCode,
         place: AgentPlace.container,
         status: status,
       )) {

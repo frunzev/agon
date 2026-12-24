@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/agon/agon_stage.dart';
 import 'package:agent_orchestration/agon/agon_work.dart';
+import 'package:agent_orchestration/data/repository/agent_catalog_repository.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/work_fields.dart';
@@ -24,12 +25,14 @@ class AgonWorkScreen extends StatelessWidget {
   const AgonWorkScreen({
     required this.stage,
     required this.deviceRepository,
+    required this.agentCatalogRepository,
     required this.navigation,
     super.key,
   });
 
   final AgonStage stage;
   final DeviceRepository deviceRepository;
+  final AgentCatalogRepository agentCatalogRepository;
   final AppNavigation navigation;
 
   @override
@@ -52,6 +55,7 @@ class AgonWorkScreen extends StatelessWidget {
             steps: work.steps,
             connections: work.drawnConnections,
             deviceNames: DeviceNames(deviceRepository.listDevices()),
+            catalog: agentCatalogRepository.catalog,
           ),
           AgonItemKind.project ||
           AgonItemKind.skill ||

@@ -1,8 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/theme/app_typography.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
-import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
+import 'package:agent_orchestration/widgets/app_icon_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -76,29 +75,6 @@ void main() {
   );
 
   testWidgets(
-    'test_protected_files_section_build_property_list_only_when_patterns',
-    (WidgetTester tester) async {
-      final Random random = seededRandom(310907);
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final List<String> patterns = randomStoredPatterns(random);
-        await pumpSectionWithPatterns(
-          tester,
-          random: random,
-          patterns: patterns,
-        );
-
-        final Matcher expectedList = patterns.isEmpty
-            ? findsNothing
-            : findsOneWidget;
-        expect(
-          findInProtectedFiles(find.byType(ResponsiveList)),
-          expectedList,
-        );
-      }
-    },
-  );
-
-  testWidgets(
     'test_build_pattern_row_property_each_pattern_once_in_monospace',
     (WidgetTester tester) async {
       final Random random = seededRandom(310908);
@@ -132,11 +108,12 @@ void main() {
           patterns: patterns,
         );
 
-        final Iterable<AppButton> removeButtons = tester.widgetList<AppButton>(
-          findPatternButton(removePatternLabel),
-        );
+        final Iterable<AppIconButton> removeButtons = tester
+            .widgetList<AppIconButton>(
+              findInProtectedFiles(find.byType(AppIconButton)),
+            );
         expect(removeButtons.length, patterns.length);
-        for (final AppButton button in removeButtons) {
+        for (final AppIconButton button in removeButtons) {
           expect(button.onPressed, isNotNull);
         }
       }
@@ -155,9 +132,7 @@ void main() {
           patterns: patterns,
         );
 
-        final List<Rect> removeRects = readShownRects(
-          findPatternButton(removePatternLabel),
-        );
+        final List<Rect> removeRects = readShownRects(findRemoveButtons());
         final List<Rect> patternRects = <Rect>[
           for (final String pattern in patterns)
             tester.getRect(find.text(pattern)),

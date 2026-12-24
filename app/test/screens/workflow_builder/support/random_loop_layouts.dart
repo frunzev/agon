@@ -3,7 +3,7 @@ import 'dart:ui';
 
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 
-const double _columnPitch = 208;
+const double _columnPitch = 416;
 const double loopRowPitch = 152;
 const double fullLoopStub = 16;
 const double loopLabelClearance = 16;

@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
-import '../../support/rule_saving_white_space_checks.dart';
 import '../../support/rule_title_white_space_table.dart';
 
 void _expectVerdict(String title, {required bool isBlank}) {
@@ -52,54 +51,11 @@ void main() {
     }
   });
 
-  test('test_render_agents_markdown_property_agrees_with_shared_table', () {
+  test('test_trim_unicode_white_space_property_agrees_with_shared_table', () {
     for (final RuleTitleWhiteSpaceCase sharedCase in table.cases) {
-      final String markdown = renderRuleAlone(
-        title: sharedCase.title,
-        details: sharedCase.details,
-      );
+      final String trimmed = trimUnicodeWhiteSpace(sharedCase.title);
 
-      expect(
-        markdown,
-        sharedCase.markdown,
-        reason: sharedCase.title.runes.toString(),
-      );
+      expect(trimmed.isEmpty, sharedCase.isBlank);
     }
   });
-
-  test(
-    'test_render_agents_markdown_property_shared_titles_ignore_padding',
-    () {
-      final Random random = seededRandom(60833);
-
-      for (int i = 0; i < propertyIterations; i += 1) {
-        final RuleTitleWhiteSpaceCase sharedCase = pickOne(
-          random,
-          table.cases,
-        );
-        final String leading = table.randomWhiteSpaceRun(random);
-        final String trailing = table.randomWhiteSpaceRun(random);
-
-        final String markdown = renderRuleAlone(
-          title: '$leading${sharedCase.title}$trailing',
-          details: sharedCase.details,
-        );
-
-        expect(markdown, sharedCase.markdown);
-      }
-    },
-  );
-
-  test(
-    'test_collapse_unicode_white_space_property_agrees_with_shared_table',
-    () {
-      for (final RuleTitleWhiteSpaceCase sharedCase in table.cases) {
-        final String collapsed = collapseUnicodeWhiteSpace(sharedCase.title);
-        final String trimmed = trimUnicodeWhiteSpace(sharedCase.title);
-
-        expect(collapsed, sharedCase.collapsed);
-        expect(trimmed.isEmpty, sharedCase.isBlank);
-      }
-    },
-  );
 }

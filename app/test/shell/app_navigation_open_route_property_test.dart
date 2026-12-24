@@ -67,6 +67,29 @@ void main() {
     }
   });
 
+  test('test_ask_agon_about_property_keeps_what_the_user_typed', () {
+    final Random random = seededRandom(52609);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final AppNavigation navigation = _openRandomStack(random);
+      final String typed = random.nextBool()
+          ? ''
+          : 'typed ${randomText(random)}';
+      final String request = 'look at ${randomText(random)}';
+      navigation.agonMessage.text = typed;
+
+      navigation.askAgonAbout(request);
+
+      final TextEditingValue message = navigation.agonMessage.value;
+      expect(message.text, startsWith(typed.trimRight()));
+      expect(message.text, endsWith(request));
+      expect(message.text == request, typed.isEmpty);
+      expect(message.selection.baseOffset, message.text.length);
+      expect(navigation.isAgonOpen, isTrue);
+      navigation.dispose();
+    }
+  });
+
   test('test_open_route_property_a_second_push_of_the_top_is_ignored', () {
     final Random random = seededRandom(52601);
 

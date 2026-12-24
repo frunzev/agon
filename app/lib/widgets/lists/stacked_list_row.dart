@@ -4,7 +4,6 @@ import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/lists/item_actions_menu.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
-import 'package:agent_orchestration/widgets/lists/row_lead.dart';
 
 class StackedListRow extends StatelessWidget {
   const StackedListRow({required this.row, super.key});
@@ -48,7 +47,7 @@ class StackedListRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: content,
     );
-    final RowLead? lead = row.lead;
+    final Widget? lead = row.lead;
     if (lead == null) {
       return column;
     }

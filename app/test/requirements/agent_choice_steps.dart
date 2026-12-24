@@ -15,15 +15,12 @@ import '../support/message_box_menus.dart';
 import 'agent_choice_ui_dependencies.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/step_pattern.dart';
-import 'main_agent_place_steps.dart';
 import 'main_agent_ui_world.dart';
-import 'runners_ui_dependencies.dart';
-import 'runners_ui_world.dart';
 
 const AppRoute _openPage = SectionRoute(AppSection.tasks);
-final Finder _box = find.byType(AgonMessageBox);
+final Finder agonBox = find.byType(AgonMessageBox);
 
-Future<void> _choose(
+Future<void> chooseInAgonBox(
   MainAgentUiWorld world, {
   required String menuLabel,
   required String optionLabel,
@@ -31,7 +28,7 @@ Future<void> _choose(
   await world.openAppIfClosed();
   await chooseInBox(
     world.tester,
-    box: _box,
+    box: agonBox,
     menuLabel: menuLabel,
     optionLabel: optionLabel,
   );
@@ -44,7 +41,11 @@ Future<void> addAgent(
 ) async {
   final AgentKind agent = findOfferNamed(captures.texts.single).agent;
   world.replaceDependencies(
-    buildDependenciesWithLogin(agent, AgentLoginState.loggedIn),
+    reportLoginState(
+      dependencies: world.dependencies,
+      agent: agent,
+      state: AgentLoginState.loggedIn,
+    ),
   );
 }
 
@@ -55,7 +56,11 @@ Future<void> logOutEverywhere(
 ) async {
   final AgentKind agent = findOfferNamed(captures.texts.single).agent;
   world.replaceDependencies(
-    buildDependenciesWithLogin(agent, AgentLoginState.notLoggedIn),
+    reportLoginState(
+      dependencies: world.dependencies,
+      agent: agent,
+      state: AgentLoginState.notLoggedIn,
+    ),
   );
 }
 
@@ -64,7 +69,7 @@ Future<void> chooseAgent(
   StepCaptures captures,
   DataTable table,
 ) async {
-  await _choose(
+  await chooseInAgonBox(
     world,
     menuLabel: agentMenuLabel,
     optionLabel: captures.texts.single,
@@ -77,7 +82,7 @@ Future<void> checkOnlyModelsOf(
   DataTable table,
 ) async {
   final AgentOffer offer = findOfferNamed(captures.texts.single);
-  await openBoxMenu(world.tester, box: _box, menuLabel: modelMenuLabel);
+  await openBoxMenu(world.tester, box: agonBox, menuLabel: modelMenuLabel);
 
   expect(listMenuOptions(world.tester), <String>[
     for (final AgentModel model in offer.models) model.name,
@@ -96,7 +101,7 @@ Future<void> checkOnlyEffortsOf(
     return;
   }
 
-  await openBoxMenu(world.tester, box: _box, menuLabel: effortMenuLabel);
+  await openBoxMenu(world.tester, box: agonBox, menuLabel: effortMenuLabel);
   expect(listMenuOptions(world.tester), <String>[
     for (final EffortLevel level in offer.efforts) level.name,
   ]);
@@ -107,12 +112,12 @@ Future<void> chooseModelAndEffort(
   StepCaptures captures,
   DataTable table,
 ) async {
-  await _choose(
+  await chooseInAgonBox(
     world,
     menuLabel: modelMenuLabel,
     optionLabel: captures.texts[0],
   );
-  await _choose(
+  await chooseInAgonBox(
     world,
     menuLabel: effortMenuLabel,
     optionLabel: captures.texts[1],
@@ -124,12 +129,12 @@ Future<void> chooseAgentAndEffort(
   StepCaptures captures,
   DataTable table,
 ) async {
-  await _choose(
+  await chooseInAgonBox(
     world,
     menuLabel: agentMenuLabel,
     optionLabel: captures.texts[0],
   );
-  await _choose(
+  await chooseInAgonBox(
     world,
     menuLabel: effortMenuLabel,
     optionLabel: captures.texts[1],
@@ -178,77 +183,10 @@ Future<void> checkBoxShows(
 ) async {
   for (final String shown in captures.texts) {
     expect(
-      find.descendant(of: _box, matching: find.text(shown)),
+      find.descendant(of: agonBox, matching: find.text(shown)),
       findsOneWidget,
     );
   }
-}
-
-void _pairRunners(MainAgentUiWorld world, List<String> runnerNames) {
-  world.replaceDependencies(
-    buildRunnersUiDependencies(
-      runners: <PairedRunner>[
-        for (final String name in runnerNames) (name: name, isOnline: true),
-      ],
-      tasks: const <RunningTask>[],
-    ),
-  );
-}
-
-Future<void> pairTwoRunners(
-  MainAgentUiWorld world,
-  StepCaptures captures,
-  DataTable table,
-) async {
-  _pairRunners(world, captures.texts);
-}
-
-Future<void> openRunnerChoice(
-  MainAgentUiWorld world,
-  StepCaptures captures,
-  DataTable table,
-) async {
-  await world.openAppIfClosed();
-  await openBoxMenu(world.tester, box: _box, menuLabel: runnerMenuLabel);
-}
-
-Future<void> checkOfferedRunners(
-  MainAgentUiWorld world,
-  StepCaptures captures,
-  DataTable table,
-) async {
-  expect(listMenuOptions(world.tester), captures.texts);
-}
-
-Future<void> chooseRunner(
-  MainAgentUiWorld world,
-  StepCaptures captures,
-  DataTable table,
-) async {
-  final String runnerName = captures.texts.single;
-  _pairRunners(world, <String>['office-pc', runnerName]);
-  await _choose(world, menuLabel: runnerMenuLabel, optionLabel: runnerName);
-}
-
-Future<void> startChatOnRunner(
-  MainAgentUiWorld world,
-  StepCaptures captures,
-  DataTable table,
-) async {
-  await startNewChat(world, captures, table);
-  await world.writeToAgon('what is running?');
-  await world.letAgonFinish();
-}
-
-Future<void> checkChatRunsOn(
-  MainAgentUiWorld world,
-  StepCaptures captures,
-  DataTable table,
-) async {
-  expect(
-    world.dependencies.agonRepository.chat!.runsOn,
-    SpecificRunner(identifyScenarioRunnerDevice(captures.texts.single)),
-  );
 }
 
 Future<void> openAgentChoice(
@@ -257,7 +195,7 @@ Future<void> openAgentChoice(
   DataTable table,
 ) async {
   await world.openAppIfClosed();
-  await openBoxMenu(world.tester, box: _box, menuLabel: agentMenuLabel);
+  await openBoxMenu(world.tester, box: agonBox, menuLabel: agentMenuLabel);
 }
 
 Future<void> checkShownAsNotAdded(
@@ -287,7 +225,7 @@ Future<void> checkCannotBeChosen(
     findsWidgets,
   );
   expect(
-    find.descendant(of: _box, matching: find.text(agentName)),
+    find.descendant(of: agonBox, matching: find.text(agentName)),
     findsNothing,
   );
   await pumpFrames(world.tester);

@@ -234,7 +234,7 @@ void main() {
         randomRunnerScenario,
       );
 
-      expectStatusNamesTheRunner(tester, opened.scenario);
+      expectSummaryNamesTheRunner(tester, opened.scenario);
       expect(find.byType(FilesProblem), findsNothing);
     }
   });

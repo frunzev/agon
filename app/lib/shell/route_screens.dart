@@ -45,6 +45,7 @@ Widget buildRouteScreen({
       return AgonWorkScreen(
         stage: dependencies.agonStage,
         deviceRepository: dependencies.deviceRepository,
+        agentCatalogRepository: dependencies.agentCatalogRepository,
         navigation: navigation,
       );
     case TaskRunRoute():
@@ -80,6 +81,12 @@ Widget buildRouteScreen({
       );
     case ProjectRequirementsRoute():
       return buildProjectRequirementsScreen(
+        route: route,
+        dependencies: dependencies,
+        navigation: navigation,
+      );
+    case ProjectRulesRoute():
+      return buildProjectRulesScreen(
         route: route,
         dependencies: dependencies,
         navigation: navigation,

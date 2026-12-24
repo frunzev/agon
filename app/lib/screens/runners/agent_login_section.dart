@@ -10,8 +10,8 @@ import 'package:agent_orchestration/data/repository/agent_login_repository.dart'
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
+import 'package:agent_orchestration/screens/runners/agent_login_terminal.dart';
 import 'package:agent_orchestration/screens/runners/api_key_form.dart';
-import 'package:agent_orchestration/screens/runners/login_terminal_panel.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
@@ -26,11 +26,13 @@ const AgentLoginStatus _unknownStatus = AgentLoginStatus(
 
 class AgentLoginSection extends StatefulWidget {
   const AgentLoginSection({
+    required this.agent,
     required this.place,
     required this.repository,
     super.key,
   });
 
+  final AgentKind agent;
   final AgentPlace place;
   final AgentLoginRepository repository;
 
@@ -79,11 +81,11 @@ class _AgentLoginSectionState extends State<AgentLoginSection> {
   }
 
   LoginTerminal? _findOwnTerminal() {
-    final LoginTerminal? terminal = widget.repository.findTerminal();
-    if (terminal == null || terminal.place != widget.place) {
-      return null;
-    }
-    return terminal;
+    return findLoginTerminal(
+      repository: widget.repository,
+      agent: widget.agent,
+      place: widget.place,
+    );
   }
 
   @override
@@ -101,17 +103,19 @@ class _AgentLoginSectionState extends State<AgentLoginSection> {
     }
 
     final AgentLoginDescription description = describeAgentLogin(
+      agent: widget.agent,
       place: widget.place,
       status: status,
     );
     final LoginTerminal? terminal = _findOwnTerminal();
     final List<AgentLoginAction> actions = chooseAgentLoginActions(
+      agent: widget.agent,
       place: widget.place,
       status: status,
     );
 
     return PageSection(
-      title: describeAgentLoginTitle(widget.place),
+      title: describeAgentLoginTitle(agent: widget.agent, place: widget.place),
       actions: <Widget>[
         StatusLabel(
           text: description.statusText,
@@ -122,11 +126,7 @@ class _AgentLoginSectionState extends State<AgentLoginSection> {
       children: <Widget>[
         Text(description.detail, style: context.textStyles.bodyMuted),
         if (terminal != null)
-          LoginTerminalPanel(
-            terminal: terminal,
-            onType: (String keys) => _typeIntoTerminal(context, keys),
-            onClose: () => unawaited(_closeTerminal(context)),
-          )
+          AgentLoginTerminal(terminal: terminal, repository: widget.repository)
         else if (_isAskingForApiKey)
           ApiKeyForm(
             onSave: (String apiKey) => _saveApiKey(context, apiKey),
@@ -150,16 +150,12 @@ class _AgentLoginSectionState extends State<AgentLoginSection> {
     return switch (action) {
       AgentLoginAction.logIn => AppButton.primary(
         label: label,
-        onPressed: () => unawaited(
-          _openTerminal(context, label: label, place: AgentPlace.localProcess),
-        ),
+        onPressed: () => unawaited(_openTerminal(context, label)),
       ),
       AgentLoginAction.connect => AppButton.primary(
         label: label,
         icon: AppIconKind.terminal,
-        onPressed: () => unawaited(
-          _openTerminal(context, label: label, place: AgentPlace.container),
-        ),
+        onPressed: () => unawaited(_openTerminal(context, label)),
       ),
       AgentLoginAction.useApiKey => AppButton.secondary(
         label: label,
@@ -179,22 +175,17 @@ class _AgentLoginSectionState extends State<AgentLoginSection> {
   }) {
     return runShowingRefusal(
       context: context,
-      title: describeAgentLoginTitle(widget.place),
+      title: describeAgentLoginTitle(agent: widget.agent, place: widget.place),
       actionLabel: actionLabel,
       action: action,
     );
   }
 
-  Future<void> _openTerminal(
-    BuildContext context, {
-    required String label,
-    required AgentPlace place,
-  }) {
+  Future<void> _openTerminal(BuildContext context, String label) {
     return _runLoginAction(
       context,
       actionLabel: label,
-      action: () =>
-          widget.repository.openTerminal(AgentKind.claudeCode, place),
+      action: () => widget.repository.openTerminal(widget.agent, widget.place),
     );
   }
 
@@ -203,22 +194,6 @@ class _AgentLoginSectionState extends State<AgentLoginSection> {
       context,
       actionLabel: label,
       action: widget.repository.forgetCredential,
-    );
-  }
-
-  Future<void> _typeIntoTerminal(BuildContext context, String keys) {
-    return _runLoginAction(
-      context,
-      actionLabel: sendLabel,
-      action: () => widget.repository.typeIntoTerminal(keys),
-    );
-  }
-
-  Future<void> _closeTerminal(BuildContext context) {
-    return _runLoginAction(
-      context,
-      actionLabel: closeLabel,
-      action: widget.repository.closeTerminal,
     );
   }
 

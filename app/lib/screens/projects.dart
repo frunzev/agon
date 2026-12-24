@@ -1,5 +1,6 @@
 export 'projects/project_rows.dart';
-export 'projects/project_rules_section.dart';
+export 'projects/project_rules.dart';
+export 'projects/project_rules_screen.dart';
 export 'projects/project_screen.dart';
 export 'projects/project_text.dart';
 export 'projects/projects_screen.dart';

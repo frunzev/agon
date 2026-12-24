@@ -14,6 +14,7 @@ import '../support/app_harness.dart';
 import '../support/form_finders.dart';
 import '../support/random_inputs.dart';
 import '../support/runner_pages.dart';
+import 'settings/support/settings_screen_harness.dart';
 
 String? _randomProblem(Random random) {
   if (random.nextBool()) {
@@ -41,6 +42,7 @@ void main() {
           deviceRepository: buildRunnerDevices(peerAddressProblem: problem),
         ),
       );
+      await selectSettingsTab(tester, SettingsTab.server);
 
       final Matcher shown = problem == null ? findsNothing : findsOneWidget;
       expect(find.text(peerAddressProblemTitle), shown);

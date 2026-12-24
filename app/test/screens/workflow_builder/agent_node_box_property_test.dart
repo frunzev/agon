@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
+import '../support/random_page_windows.dart';
 import 'agent_node_box_scene.dart';
+import 'support/random_node_fields.dart';
 
 void main() {
   testWidgets('test_agent_node_box_build_property_fixed_size_no_overflow', (
@@ -30,11 +32,11 @@ void main() {
     final SemanticsHandle semantics = tester.ensureSemantics();
     final Random random = seededRandom(1161902);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NodeParts parts = await pumpRandomNodeBox(tester, random);
+      final DiagramNode node = await pumpRandomNodeBox(tester, random);
 
       expect(
         tester.getSemantics(find.byType(AgentNodeBox)),
-        isSemantics(label: '${parts.name}, ${parts.kindText}'),
+        isSemantics(label: '${node.name}, ${node.kindText}'),
       );
     }
     semantics.dispose();
@@ -45,18 +47,21 @@ void main() {
   ) async {
     final Random random = seededRandom(1161903);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NodeParts parts = await pumpRandomNodeBox(tester, random);
+      final DiagramNode node = await pumpRandomNodeBox(tester, random);
       final List<String> shown = <String>[
         for (final Text text in tester.widgetList<Text>(find.byType(Text)))
           text.data ?? '',
       ];
 
-      final List<String> expected = <String>[
-        parts.kindText,
-        parts.name,
-        ?parts.targetText,
-      ];
-      expect(shown, expected);
+      expect(shown.length, node.agent == null ? lessThan(4) : lessThan(5));
+      expect(
+        shown,
+        containsAllInOrder(<String>[
+          node.name,
+          node.kindText,
+          ?node.targetText,
+        ]),
+      );
     }
   });
 
@@ -65,7 +70,7 @@ void main() {
   ) async {
     final Random random = seededRandom(1161916);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NodeParts parts = randomNodeParts(random);
+      final DiagramNode node = randomDiagramNode(random);
       useViewSize(
         tester,
         Size(
@@ -75,7 +80,7 @@ void main() {
       );
       await tester.pumpWidget(
         wrapInApp(
-          Center(child: buildNodeBox(parts)),
+          Center(child: buildNodeBox(node)),
           platform: pickOne(random, <TargetPlatform>[
             phonePlatform,
             desktopPlatform,
@@ -84,6 +89,33 @@ void main() {
       );
 
       expect(tester.takeException(), isNull, reason: 'round $i');
+    }
+  });
+
+  testWidgets('test_agent_node_box_build_property_a_press_reaches_its_owner', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(1161917);
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      int pressCount = 0;
+      final int expectedPresses = 1 + random.nextInt(3);
+      await pumpPageInRandomWindow(
+        tester,
+        random: random,
+        page: Center(
+          child: AgentNodeBox(
+            node: randomDiagramNode(random),
+            onPressed: () => pressCount += 1,
+          ),
+        ),
+      );
+
+      for (int press = 0; press < expectedPresses; press += 1) {
+        await tester.tap(find.byType(AgentNodeBox));
+        await tester.pump();
+      }
+
+      expect(pressCount, expectedPresses);
     }
   });
 }

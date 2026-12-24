@@ -12,8 +12,7 @@ import 'support/random_diagram_layouts.dart';
 import 'support/route_box_checks.dart';
 import 'support/routed_diagram_edges.dart';
 
-const double _portReach = CanvasMetrics.portRadius + CanvasMetrics.arrowGap;
-const double _clearRise = 2 * _portReach;
+const double _clearRise = 2 * CanvasMetrics.arrowGap;
 
 Workflow _dropOneTouchedAgent(Random random, Workflow workflow) {
   final AgentConnection touched = pickOne(random, workflow.connections);
@@ -55,18 +54,8 @@ void main() {
       final Rect source = curved.source;
       final Rect target = curved.target;
 
-      expect(
-        (route.start - source.bottomCenter).distance,
-        lessThanOrEqualTo(_portReach),
-      );
-      expect(
-        (route.end - target.topCenter).distance,
-        lessThanOrEqualTo(_portReach),
-      );
-      expect(route.start.dy, greaterThan(source.bottom));
-      expect(route.end.dy, lessThan(target.top));
-      expect(route.start.dx, source.center.dx);
-      expect(route.end.dx, target.center.dx);
+      expect(route.start, source.bottomCenter);
+      expect(route.end, target.topCenter);
     }
   });
 
@@ -102,7 +91,7 @@ void main() {
 
       expect(first.dx, source.right);
       expect(first.dy, inInclusiveRange(source.top, source.bottom));
-      expect(last.dx - target.right, inInclusiveRange(0, _portReach));
+      expect(last.dx - target.right, CanvasMetrics.arrowGap);
       expect(last.dy, inInclusiveRange(target.top, target.bottom));
     }
   });

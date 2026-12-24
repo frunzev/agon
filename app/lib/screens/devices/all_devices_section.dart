@@ -14,6 +14,7 @@ import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_data_text.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
+import 'package:agent_orchestration/presentation/pairing_text.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/screens/devices/device_lead.dart';
 import 'package:agent_orchestration/screens/devices/revoke_device_dialog.dart';
@@ -43,7 +44,6 @@ const List<String> _columnLabels = <String>[
   '',
 ];
 
-const String _pairDeviceLabel = 'Pair a device';
 const String _revokeLabel = 'Revoke';
 
 class AllDevicesSection extends StatelessWidget {
@@ -76,7 +76,7 @@ class AllDevicesSection extends StatelessWidget {
       title: allDevicesTitle,
       actions: <Widget>[
         AppButton.primary(
-          label: _pairDeviceLabel,
+          label: pairDeviceTitle,
           icon: AppIconKind.plus,
           onPressed: () => unawaited(_pairDevice(context)),
         ),
@@ -99,7 +99,7 @@ class AllDevicesSection extends StatelessWidget {
     final ActionOutcome outcome = await runShowingRefusal(
       context: context,
       title: allDevicesTitle,
-      actionLabel: _pairDeviceLabel,
+      actionLabel: pairDeviceTitle,
       action: _showPairingCode,
     );
 

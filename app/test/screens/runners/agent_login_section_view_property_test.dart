@@ -50,6 +50,7 @@ List<String> _readActionLabels(WidgetTester tester, AgentPlace place) {
 List<String> _describeActions(LoginSectionCase sectionCase) {
   return <String>[
     for (final AgentLoginAction action in chooseAgentLoginActions(
+      agent: AgentKind.claudeCode,
       place: sectionCase.place,
       status: sectionCase.status,
     ))
@@ -165,6 +166,7 @@ void main() {
       );
 
       final AgentLoginDescription description = describeAgentLogin(
+        agent: AgentKind.claudeCode,
         place: shown.place,
         status: shown.status,
       );
@@ -189,10 +191,13 @@ void main() {
 
       for (final AgentPlace place in AgentPlace.values) {
         final AgentLoginDescription description = describeAgentLogin(
+          agent: AgentKind.claudeCode,
           place: place,
           status: status,
         );
-        final Finder title = find.text(describeAgentLoginTitle(place));
+        final Finder title = find.text(
+          describeAgentLoginTitle(agent: AgentKind.claudeCode, place: place),
+        );
         final Finder statusText = find.text(description.statusText);
         expect(_findInSection(place, title), findsOneWidget);
         expect(_findInSection(place, statusText), findsOneWidget);
@@ -224,7 +229,12 @@ void main() {
       expect(find.byType(LoginTerminalPanel), findsNothing);
       expect(find.byType(AppButton), findsNothing);
       for (final AgentPlace place in AgentPlace.values) {
-        expect(find.text(describeAgentLoginTitle(place)), findsNothing);
+        expect(
+          find.text(
+            describeAgentLoginTitle(agent: AgentKind.claudeCode, place: place),
+          ),
+          findsNothing,
+        );
       }
     }
   });

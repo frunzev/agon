@@ -242,7 +242,10 @@ void main() {
       final bool isRunning = terminal.state == LoginTerminalState.running;
       final Matcher shownIfRunning = isRunning ? findsOneWidget : findsNothing;
       expect(find.byType(TextField), shownIfRunning);
-      expect(find.text(terminalHint), shownIfRunning);
+      expect(
+        find.text(describeTerminalHint(AgentKind.claudeCode)),
+        shownIfRunning,
+      );
       expect(find.widgetWithText(AppButton, sendLabel), shownIfRunning);
       expect(find.widgetWithText(AppButton, closeLabel), findsOneWidget);
     }

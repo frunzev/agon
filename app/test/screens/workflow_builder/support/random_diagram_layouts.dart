@@ -12,7 +12,7 @@ import '../../../support/random_inputs.dart';
 import 'random_canvas_points.dart';
 import 'random_connection_scenes.dart';
 
-const double layoutColumnPitch = 208;
+const double layoutColumnPitch = 416;
 const double layoutRowPitch = 152;
 const double farCanvasReach = 100000;
 const double _overlapReach = 40;

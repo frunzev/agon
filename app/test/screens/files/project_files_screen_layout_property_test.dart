@@ -4,7 +4,6 @@ import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/screens/files/file_pickers.dart';
-import 'package:agent_orchestration/screens/files/file_source_status.dart';
 import 'package:agent_orchestration/screens/files/file_tree_view.dart';
 import 'package:agent_orchestration/screens/files/no_runner_text.dart';
 import 'package:agent_orchestration/screens/files/no_runner_view.dart';
@@ -15,6 +14,7 @@ import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/widgets/split_layout.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -114,7 +114,6 @@ void main() {
       expect(find.byType(RepositoryPicker), findsOneWidget);
       expect(find.byType(BranchPicker), findsNothing);
       expect(find.byType(NoRunnerView), findsNothing);
-      expect(find.byType(FileSourceStatus), findsNothing);
       files.releaseHeldAnswers();
       await settleFilesScreen(tester);
     }
@@ -199,7 +198,7 @@ void main() {
           randomRunnerScenario,
         );
 
-        expectStatusNamesTheRunner(tester, opened.scenario);
+        expectSummaryNamesTheRunner(tester, opened.scenario);
         expect(find.byType(NoRunnerView), findsNothing);
       }
     },
@@ -233,7 +232,7 @@ void main() {
 
       expect(find.byType(BranchPicker), findsNothing);
       expect(find.byType(FileTreeView), findsNothing);
-      expect(find.byType(FileSourceStatus), findsOneWidget);
+      expectSummaryNamesTheRunner(tester, scenario);
       expect(files.askedOperations, <FileOperation>[FileOperation.open]);
     }
   });

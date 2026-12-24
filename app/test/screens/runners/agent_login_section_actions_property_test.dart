@@ -23,6 +23,7 @@ LoginSectionCase _randomCaseWithActions(Random random) {
     final AgentPlace place = pickOne(random, AgentPlace.values);
     final AgentLoginStatus status = randomLoginStatus(random);
     final List<AgentLoginAction> actions = chooseAgentLoginActions(
+      agent: AgentKind.claudeCode,
       place: place,
       status: status,
     );
@@ -51,6 +52,7 @@ Future<_PumpedAction> _pumpRandomAction(
   final AgentLoginAction action = pickOne(
     random,
     chooseAgentLoginActions(
+      agent: AgentKind.claudeCode,
       place: actionCase.place,
       status: actionCase.status,
     ),
@@ -99,6 +101,7 @@ void main() {
       await pumpLoginSectionCase(tester, random, actionCase);
 
       for (final AgentLoginAction action in chooseAgentLoginActions(
+        agent: AgentKind.claudeCode,
         place: actionCase.place,
         status: actionCase.status,
       )) {
@@ -154,7 +157,10 @@ void main() {
 
       await tapLoginButton(tester, label);
 
-      final String title = describeAgentLoginTitle(pumped.actionCase.place);
+      final String title = describeAgentLoginTitle(
+        agent: AgentKind.claudeCode,
+        place: pumped.actionCase.place,
+      );
       expect(find.text(title), findsWidgets);
       expect(find.text('$label did not work'), findsOneWidget);
       expect(find.text(planned.explanation), findsOneWidget);

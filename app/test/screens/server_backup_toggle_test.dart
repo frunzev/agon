@@ -4,6 +4,7 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
+import 'package:agent_orchestration/screens/settings/workspace_settings_screen.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/forms/switch_field.dart';
@@ -12,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/app_harness.dart';
 import '../support/random_inputs.dart';
 import '../support/server_group_repositories.dart';
+import 'settings/support/settings_screen_harness.dart';
 
 const String _backupHint =
     'This computer keeps a live copy and takes over when the server is off.';
@@ -35,6 +37,7 @@ Future<void> _openSettings(
     route: const SectionRoute(AppSection.settings),
     dependencies: dependencies,
   );
+  await selectSettingsTab(tester, SettingsTab.server);
 }
 
 SwitchToggle _readToggle(WidgetTester tester) {

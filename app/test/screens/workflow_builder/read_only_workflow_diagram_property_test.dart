@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/gallery/gallery_agent_catalog.dart';
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
@@ -21,8 +22,37 @@ List<DiagramNode> _describeNodes(Workflow workflow) {
       describeAgentNode(
         agent: agent,
         deviceNames: DeviceNames(galleryDevices),
+        catalog: galleryAgentCatalog,
+        selectedStepId: null,
       ),
   ];
+}
+
+ReadOnlyWorkflowDiagram _buildDiagram(Workflow workflow, Key? key) {
+  final List<DiagramEdge> edges = describeSavedEdges(workflow);
+  return ReadOnlyWorkflowDiagram(
+    key: key,
+    diagramBounds: findDiagramBounds(
+      positions: <CanvasPosition>[
+        for (final WorkflowAgent agent in workflow.agents) agent.position,
+      ],
+      edges: edges,
+    ),
+    nodes: _describeNodes(workflow),
+    edges: edges,
+    onStepPressed: null,
+  );
+}
+
+Offset _findFittedOrigin(WidgetTester tester) {
+  final ReadOnlyWorkflowDiagram diagram = tester.widget(
+    find.byType(ReadOnlyWorkflowDiagram),
+  );
+  final CanvasView fitted = fitCanvasView(
+    diagramBounds: diagram.diagramBounds,
+    viewport: tester.getSize(find.byType(ReadOnlyWorkflowDiagram)),
+  );
+  return fitted.offset;
 }
 
 Future<Workflow> _pumpReadOnly(
@@ -34,13 +64,7 @@ Future<Workflow> _pumpReadOnly(
   await pumpPageInRandomWindow(
     tester,
     random: random,
-    page: SizedBox.expand(
-      child: ReadOnlyWorkflowDiagram(
-        key: key,
-        nodes: _describeNodes(workflow),
-        edges: describeSavedEdges(workflow),
-      ),
-    ),
+    page: SizedBox.expand(child: _buildDiagram(workflow, key)),
   );
   return workflow;
 }
@@ -53,6 +77,10 @@ Offset _readOrigin(WidgetTester tester) {
     find.byType(ReadOnlyWorkflowDiagram),
   );
   return canvas.localToGlobal(Offset.zero) - corner;
+}
+
+bool _isMovable(WidgetTester tester) {
+  return find.byType(CanvasZoomButtons).evaluate().isNotEmpty;
 }
 
 Offset _randomShift(Random random) {
@@ -108,17 +136,17 @@ void main() {
   });
 
   testWidgets('test_read_only_workflow_diagram_build_property_starts_at_'
-      'the_starting_view', (WidgetTester tester) async {
+      'the_fitted_view', (WidgetTester tester) async {
     final Random random = seededRandom(1192103);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       await _pumpReadOnly(tester, random, key: UniqueKey());
 
-      _expectNear(_readOrigin(tester), startingCanvasView.offset);
+      _expectNear(_readOrigin(tester), _findFittedOrigin(tester));
     }
   });
 
   testWidgets('test_pan_view_property_dragging_moves_the_canvas_with_the_'
-      'pointer', (WidgetTester tester) async {
+      'pointer_unless_all_is_readable', (WidgetTester tester) async {
     final Random random = seededRandom(1192104);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       await _pumpReadOnly(tester, random, key: UniqueKey());
@@ -128,7 +156,10 @@ void main() {
       await tester.dragFrom(_findPanStart(tester), shift);
       await tester.pump();
 
-      _expectNear(_readOrigin(tester), before + shift);
+      _expectNear(
+        _readOrigin(tester),
+        _isMovable(tester) ? before + shift : before,
+      );
     }
   });
 
@@ -149,7 +180,10 @@ void main() {
         await tester.pump(_pauseBetweenDrags);
       }
 
-      _expectNear(_readOrigin(tester), before + total);
+      _expectNear(
+        _readOrigin(tester),
+        _isMovable(tester) ? before + total : before,
+      );
     }
   });
 
@@ -199,7 +233,7 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await _pumpReadOnly(tester, random, key: UniqueKey());
 
-      _expectNear(_readOrigin(tester), startingCanvasView.offset);
+      _expectNear(_readOrigin(tester), _findFittedOrigin(tester));
     }
   });
 
@@ -209,10 +243,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final Workflow workflow = randomDiagramWorkflow(random);
       final Widget page = SizedBox.expand(
-        child: ReadOnlyWorkflowDiagram(
-          nodes: _describeNodes(workflow),
-          edges: describeSavedEdges(workflow),
-        ),
+        child: _buildDiagram(workflow, null),
       );
       useViewSize(tester, const Size(desktopWidth, desktopHeight));
       await tester.pumpWidget(wrapInApp(page, platform: desktopPlatform));

@@ -13,7 +13,7 @@ import '../support/app_harness.dart';
 import '../support/form_finders.dart';
 import '../support/random_inputs.dart';
 
-const String _tabLabel = 'Commands and pushes';
+const String _tabLabel = 'Commands';
 Future<void> _openCommandsTab(WidgetTester tester) async {
   await tapVisible(
     tester,

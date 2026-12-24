@@ -45,7 +45,11 @@ List<AgentLoginAction> _chooseActions(
   AgentPlace place,
   AgentLoginStatus status,
 ) {
-  return chooseAgentLoginActions(place: place, status: status);
+  return chooseAgentLoginActions(
+    agent: AgentKind.claudeCode,
+    place: place,
+    status: status,
+  );
 }
 
 String _showActionLabels(List<AgentLoginAction> actions) {
@@ -85,6 +89,7 @@ void main() {
         )
         in _chooseActionsForRandomStatuses(random)) {
       final bool isReady = describeAgentLogin(
+        agent: AgentKind.claudeCode,
         place: place,
         status: status,
       ).isReady;
@@ -122,6 +127,7 @@ void main() {
         )
         in _chooseActionsForRandomStatuses(random)) {
       final String detail = describeAgentLogin(
+        agent: AgentKind.claudeCode,
         place: place,
         status: status,
       ).detail;
@@ -154,6 +160,7 @@ void main() {
         in designPages.entries) {
       final AgentLoginStatus status = page.key;
       final String detail = describeAgentLogin(
+        agent: AgentKind.claudeCode,
         place: AgentPlace.container,
         status: status,
       ).detail;
@@ -179,7 +186,10 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final AgentPlace place = pickOne(random, AgentPlace.values);
 
-      final String title = describeAgentLoginTitle(place);
+      final String title = describeAgentLoginTitle(
+        agent: AgentKind.claudeCode,
+        place: place,
+      );
 
       expectPlainLabel(title);
       expect(title, startsWith(_claudeCodeName));
@@ -193,14 +203,22 @@ void main() {
     final String designText = readDesignPageText(_bothOffersDesignPage);
 
     for (final AgentPlace place in AgentPlace.values) {
-      expect(designText, contains(describeAgentLoginTitle(place)));
+      expect(
+        designText,
+        contains(
+          describeAgentLoginTitle(agent: AgentKind.claudeCode, place: place),
+        ),
+      );
     }
   });
 
   test('test_describe_agent_login_title_property_names_docker_only_for_'
       'containers', () {
     for (final AgentPlace place in AgentPlace.values) {
-      final String title = describeAgentLoginTitle(place);
+      final String title = describeAgentLoginTitle(
+        agent: AgentKind.claudeCode,
+        place: place,
+      );
 
       expect(title.contains(_dockerWord), place == AgentPlace.container);
     }

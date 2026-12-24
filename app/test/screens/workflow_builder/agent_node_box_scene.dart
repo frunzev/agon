@@ -1,87 +1,40 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/screens/workflow_builder.dart';
+import 'package:agent_orchestration/screens/workflow_builder/agent_node_box.dart';
+import 'package:agent_orchestration/screens/workflow_builder/diagram_nodes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../bridge/support/hostile_texts.dart';
-import '../../support/random_inputs.dart';
 import '../support/random_page_windows.dart';
+import 'support/random_node_fields.dart';
 
-const int _longTextRepeats = 12;
-const double nodePortInset =
-    (CanvasMetrics.nodeWidth - CanvasMetrics.portExtent) / 2;
-
-typedef NodeParts = ({
-  String kindText,
-  String name,
-  String? targetText,
-  StepKind stepKind,
-});
-
-String _randomNodeText(Random random) {
-  final String text = randomText(random);
-  return pickOne(random, <String>[
-    text,
-    randomHostileText(random),
-    List<String>.filled(_longTextRepeats, 'ünïcødé-$text').join(),
-  ]);
+AgentNodeBox buildNodeBox(DiagramNode node) {
+  return AgentNodeBox(node: node, onPressed: null);
 }
 
-NodeParts randomNodeParts(Random random) {
-  return (
-    kindText: _randomNodeText(random),
-    name: _randomNodeText(random),
-    targetText: random.nextBool() ? null : _randomNodeText(random),
-    stepKind: pickOne(random, StepKind.values),
-  );
-}
-
-AgentNodeBox buildNodeBox(NodeParts parts) {
-  return AgentNodeBox(
-    kindText: parts.kindText,
-    name: parts.name,
-    targetText: parts.targetText,
-    stepKind: parts.stepKind,
-  );
-}
-
-Future<NodeParts> pumpRandomNodeBox(WidgetTester tester, Random random) async {
-  final NodeParts parts = randomNodeParts(random);
+Future<DiagramNode> pumpRandomNodeBox(
+  WidgetTester tester,
+  Random random,
+) async {
+  final DiagramNode node = randomDiagramNode(random);
   await pumpPageInRandomWindow(
     tester,
     random: random,
-    page: Center(child: buildNodeBox(parts)),
+    page: Center(child: buildNodeBox(node)),
   );
-  return parts;
+  return node;
 }
 
 Finder findNodeOutlineBox() {
-  return find.descendant(
-    of: find.byType(AgentNodeBox),
-    matching: find.byWidgetPredicate(
-      (Widget widget) =>
-          widget is DecoratedBox &&
-          widget.decoration is BoxDecoration &&
-          (widget.decoration as BoxDecoration).shape == BoxShape.rectangle,
-    ),
-  );
+  return find
+      .descendant(
+        of: find.byType(AgentNodeBox),
+        matching: find.byType(DecoratedBox),
+      )
+      .first;
 }
 
 BoxDecoration readNodeOutline(WidgetTester tester) {
   final DecoratedBox box = tester.widget(findNodeOutlineBox());
   return box.decoration as BoxDecoration;
-}
-
-Finder findNodePorts() {
-  return find.descendant(
-    of: find.byType(AgentNodeBox),
-    matching: find.byWidgetPredicate(
-      (Widget widget) =>
-          widget is Container &&
-          widget.decoration is BoxDecoration &&
-          (widget.decoration! as BoxDecoration).shape == BoxShape.circle,
-    ),
-  );
 }

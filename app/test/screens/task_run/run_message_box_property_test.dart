@@ -9,7 +9,9 @@ import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
+import 'package:agent_orchestration/presentation/message_box_notes.dart';
 import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
+import 'package:agent_orchestration/screens/task_run/message_steps.dart';
 import 'package:agent_orchestration/screens/task_run/run_message_box.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:flutter/widgets.dart';
@@ -72,6 +74,31 @@ void main() {
       final AgentChoice? sentChoice = sent.choice;
       expect(sent.text, 'message $i');
       expect(sentChoice?.model, model?.identifier);
+    }
+  });
+
+  testWidgets('test_notes_property_name_the_reader_when_another_shows', (
+    WidgetTester tester,
+  ) async {
+    final AppDependencies dependencies = await _openRun(tester);
+    final Run run = dependencies.taskRepository.findRun(
+      GalleryRunIds.release42,
+    );
+    final RunStep reader = findMessageStep(
+      run: run,
+      sentAt: dependencies.clock.now(),
+    );
+    final Finder note = find.text(describeMessageReader(reader.name));
+
+    for (final RunStep step in run.steps) {
+      await chooseInBox(
+        tester,
+        box: _box,
+        menuLabel: stepMenuLabel,
+        optionLabel: step.name,
+      );
+
+      expect(note, step.name == reader.name ? findsNothing : findsOneWidget);
     }
   });
 

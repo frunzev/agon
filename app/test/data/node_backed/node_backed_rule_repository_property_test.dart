@@ -89,20 +89,6 @@ void main() {
   );
 
   test(
-    'test_node_backed_rule_repository_create_rule_property_renders_as_draft',
-    () async {
-      final _OpenedRules opened = await _openRules();
-
-      await checkSavedRuleRendersLikeDraft(
-        table: table,
-        saveRule: opened.rules.createRule,
-        seed: 60852,
-      );
-      _close(opened);
-    },
-  );
-
-  test(
     'test_node_backed_rule_repository_update_rule_property_trims_rust_space',
     () async {
       final _OpenedRules opened = await _openRules();
@@ -125,20 +111,6 @@ void main() {
       await checkRefusesSharedBlankTitles(
         table: table,
         saveRule: _updateExisting(opened),
-      );
-      _close(opened);
-    },
-  );
-
-  test(
-    'test_node_backed_rule_repository_update_rule_property_renders_as_draft',
-    () async {
-      final _OpenedRules opened = await _openRules();
-
-      await checkSavedRuleRendersLikeDraft(
-        table: table,
-        saveRule: _updateExisting(opened),
-        seed: 60854,
       );
       _close(opened);
     },

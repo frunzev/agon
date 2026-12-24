@@ -69,7 +69,6 @@ void main() {
         for (final RequirementScenario scenario in scenarios) scenario.name,
       ], scenarioLines);
       for (final RequirementScenario scenario in scenarios) {
-        expect(scenario.name, startsWith(scenario.keyword));
         expect(scenario.name, endsWith(scenario.title));
         expect(scenario.steps, scenario.steps.trimRight());
         expect(scenario.steps.split('\n').any(_isScenarioLine), isFalse);

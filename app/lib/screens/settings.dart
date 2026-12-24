@@ -1,4 +1,7 @@
+export 'settings/add_agent_dialog.dart';
+export 'settings/agents_section.dart';
 export 'settings/app_server_section.dart';
+export 'settings/connections_section.dart';
 export 'settings/peer_address_banner.dart';
 export 'settings/protected_files_section.dart';
 export 'settings/start_at_login_section.dart';

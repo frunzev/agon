@@ -14,7 +14,6 @@ import 'support/requirement_board_steps.dart';
 import 'support/requirements_board_rig.dart';
 
 const int _largestChangeCount = 6;
-const String _askLabel = 'Ask agent';
 const String _approveLabel = 'Approve';
 const String _unapproveLabel = 'Unapprove';
 
@@ -33,13 +32,19 @@ Future<_OpenedRow> _openRowOnBoard(WidgetTester tester, Random random) async {
   return (rig: rig, scenario: scenario);
 }
 
-String _randomReviewLabel(Random random) {
-  return pickOne(random, <String>[
-    _approveLabel,
-    for (final RequirementImportance importance
-        in RequirementImportance.values)
-      labelImportance(importance),
-  ]);
+Future<void> _changeRandomly(
+  WidgetTester tester,
+  Random random,
+  RequirementScenario scenario,
+) {
+  if (random.nextBool()) {
+    return tapRowButton(tester, scenario, _approveLabel);
+  }
+  return chooseImportance(
+    tester,
+    scenario,
+    pickOne(random, RequirementImportance.values),
+  );
 }
 
 void main() {
@@ -68,20 +73,20 @@ void main() {
             random,
             RequirementImportance.values,
           );
-          await tapRowButton(tester, scenario, labelImportance(picked));
+          await chooseImportance(tester, scenario, picked);
           importance = picked;
         }
 
         final RequirementRow row = readRow(tester, scenario);
         expect(row.review?.isApproved ?? false, isApproved);
         expect(row.review?.importance, importance);
-        for (final RequirementImportance choice
-            in RequirementImportance.values) {
-          final AppButton button = tester.widget<AppButton>(
-            findRowButton(scenario, labelImportance(choice)),
-          );
-          expect(button.tone == ButtonTone.primary, choice == importance);
-        }
+        final AppButton button = tester.widget<AppButton>(
+          findRowButton(
+            scenario,
+            isApproved ? _unapproveLabel : _approveLabel,
+          ),
+        );
+        expect(button.tone == ButtonTone.primary, !isApproved);
       }
 
       final List<RequirementReview> saved = await opened.rig.reviews
@@ -104,39 +109,16 @@ void main() {
       final _OpenedRow opened = await _openRowOnBoard(tester, random);
       final PlannedRefusal saveRefusal = opened.rig.reviews.saveRefusal;
       final ExplainedRefusal refusal = randomExplainedRefusal(random);
-      final String label = _randomReviewLabel(random);
       saveRefusal.problem = refusal.problem;
 
-      await tapRowButton(tester, opened.scenario, label);
+      await _changeRandomly(tester, random, opened.scenario);
       expect(find.text(refusal.explanation), findsOneWidget);
       expect(readRow(tester, opened.scenario).review, isNull);
 
       saveRefusal.problem = null;
-      await tapRowButton(tester, opened.scenario, label);
+      await _changeRandomly(tester, random, opened.scenario);
       expect(find.text(refusal.explanation), findsNothing);
       expect(readRow(tester, opened.scenario).review, isNotNull);
-    }
-  });
-
-  testWidgets('test_send_to_agent_property_a_refusal_is_told_until_it_works', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(730803);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _OpenedRow opened = await _openRowOnBoard(tester, random);
-      final PlannedRefusal sendRefusal = opened.rig.sendRefusal;
-      final ExplainedRefusal refusal = randomExplainedRefusal(random);
-      sendRefusal.problem = refusal.problem;
-
-      await tapRowButton(tester, opened.scenario, _askLabel);
-      expect(find.text(refusal.explanation), findsOneWidget);
-      expect(opened.rig.sentMessages, isEmpty);
-
-      sendRefusal.problem = null;
-      await tapRowButton(tester, opened.scenario, _askLabel);
-      expect(find.text(refusal.explanation), findsNothing);
-      expect(opened.rig.sentMessages.length, 1);
     }
   });
 
@@ -153,7 +135,7 @@ void main() {
         opened.rig.reviews.saveRefusal.problem = randomExplainedRefusal(random)
             .problem;
       }
-      await tapRowButton(tester, opened.scenario, _randomReviewLabel(random));
+      await _changeRandomly(tester, random, opened.scenario);
 
       await closeBoard(tester);
       hold.complete();

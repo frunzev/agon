@@ -6,9 +6,13 @@ import 'package:agent_orchestration/agon/agon_note.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:agent_orchestration/presentation/pairing_text.dart';
+import 'package:agent_orchestration/screens/files/repository_file_paths.dart';
+import 'package:agent_orchestration/screens/requirements/requirement_messages.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
 const String _shownPageOpening = '\n\n[Agon app] The user has this open: ';
@@ -34,9 +38,27 @@ String describeShownPlace(AppRoute route, AppDependencies dependencies) {
   if (route is AgonWorkRoute) {
     return dependencies.agonStage.work?.name ?? route.section.label;
   }
+  if (route is PairingApprovalRoute) {
+    final PairingRequest? request = dependencies.pairingRepository
+        .findPendingRequest();
+    return request == null
+        ? route.section.label
+        : describePairingApproval(request.deviceName);
+  }
   try {
-    final AgonItem? item = _findShownItem(route, dependencies);
-    return item?.title ?? route.section.label;
+    final String name =
+        _findShownItem(route, dependencies)?.title ?? route.section.label;
+    return switch (route) {
+      ProjectFilesRoute() => 'Files',
+      RepositoryFileRoute(:final String path) => fileNameOf(path),
+      ProjectRequirementsRoute() => 'the requirements of $name',
+      ProjectRulesRoute() => '$name rules',
+      WorkflowDetailRoute() || WorkflowChangeRoute() => 'the workflow $name',
+      RunnerDetailRoute(:final DeviceId deviceId) =>
+        dependencies.deviceRepository.findDevice(deviceId).name,
+      PairingCodeRoute() => pairDeviceTitle,
+      _ => name,
+    };
   } on RecordNotFound {
     return route.section.label;
   }
@@ -56,7 +78,11 @@ JsonObject _describeShownPage(AppRoute route, AppDependencies dependencies) {
       'branch': route.branch,
       'file': route.path,
     },
-    if (route is ProjectRequirementsRoute) 'page': 'requirements',
+    if (route is ProjectRequirementsRoute) ...<String, Object?>{
+      'page': 'requirements',
+      'guide': requirementsWorkGuide,
+    },
+    if (route is ProjectRulesRoute) 'page': 'rules',
   };
 }
 
@@ -71,6 +97,7 @@ AgonItem? _findShownItem(AppRoute route, AppDependencies dependencies) {
     case ProjectRoute(:final ProjectId projectId) ||
         ProjectFilesRoute(:final ProjectId projectId) ||
         ProjectRequirementsRoute(:final ProjectId projectId) ||
+        ProjectRulesRoute(:final ProjectId projectId) ||
         RepositoryFileRoute(
           filesRoute: ProjectFilesRoute(:final ProjectId projectId),
         ):

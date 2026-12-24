@@ -9,7 +9,6 @@ import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/rules/device_roles.dart';
 import 'package:agent_orchestration/screens/settings.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/forms/choice_list_field.dart';
 import 'package:agent_orchestration/widgets/tab_strip.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,10 +38,15 @@ AppDependencies _buildDependenciesOnDevice(
   );
 }
 
+Iterable<Device> _listDevicesWithSettings() {
+  return galleryDevices.where(
+    (Device device) => !roleShowsOnlyRunnerStatus(device.role),
+  );
+}
+
 Device _findRunnerDevice() {
-  return galleryDevices.firstWhere(
-    (Device device) =>
-        roleRunsTasks(device.role) && !roleShowsOnlyRunnerStatus(device.role),
+  return _listDevicesWithSettings().firstWhere(
+    (Device device) => roleRunsTasks(device.role),
   );
 }
 
@@ -61,10 +65,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(311061);
-    for (final Device device in galleryDevices) {
-      if (roleShowsOnlyRunnerStatus(device.role)) {
-        continue;
-      }
+    for (final Device device in _listDevicesWithSettings()) {
       final RecordedRunnerPresence recorded = RecordedRunnerPresence(
         isStartAtLoginChosen: random.nextBool(),
       );
@@ -76,6 +77,7 @@ void main() {
           presence: recorded.presence,
         ),
       );
+      await selectSettingsTab(tester, SettingsTab.server);
 
       final Matcher expected = roleRunsTasks(device.role)
           ? findsOneWidget
@@ -89,15 +91,13 @@ void main() {
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(311062);
-    for (int i = 0; i < galleryDevices.length; i += 1) {
+    for (final Device device in _listDevicesWithSettings()) {
       await pumpSettingsScreen(
         tester,
         size: randomWindowSize(random),
-        dependencies: _buildDependenciesOnDevice(
-          galleryDevices[i],
-          presence: null,
-        ),
+        dependencies: _buildDependenciesOnDevice(device, presence: null),
       );
+      await selectSettingsTab(tester, SettingsTab.server);
 
       expect(findStartAtLoginToggle(), findsNothing);
       expect(tester.takeException(), isNull);
@@ -212,10 +212,10 @@ void main() {
           random,
         );
 
-        await selectSettingsTab(tester, SettingsTab.protectedFiles);
+        await selectSettingsTab(tester, SettingsTab.hiddenFiles);
 
         expect(
-          find.widgetWithText(AppButton, _removeLabel),
+          find.byTooltip(_removeLabel),
           findsNWidgets(chosen.protectedFiles.length),
         );
       }
@@ -241,7 +241,7 @@ void main() {
         dependencies: dependencies,
       );
 
-      await selectSettingsTab(tester, SettingsTab.commandsAndPushes);
+      await selectSettingsTab(tester, SettingsTab.commands);
       final ChoiceListField<ApprovalPolicy> field = tester
           .widget<ChoiceListField<ApprovalPolicy>>(
             find.byType(ChoiceListField<ApprovalPolicy>),

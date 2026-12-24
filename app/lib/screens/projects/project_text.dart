@@ -2,22 +2,17 @@ import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
-import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/rules/local_folder_address.dart';
-import 'package:agent_orchestration/data/rules/scope_rules.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/count_text.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
-import 'package:agent_orchestration/presentation/scope_catalog.dart';
-import 'package:agent_orchestration/presentation/scope_text.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 
 const String _pathSeparator = '/';
 const String _listSeparator = ', ';
 const String _partSeparator = ' · ';
-const String _thisProjectLabel = 'This project';
 String describeRepositoryPlace(String address, DeviceNames deviceNames) {
   final LocalFolderAddress? folder = parseLocalFolderAddress(address);
   if (folder != null) {
@@ -58,32 +53,23 @@ StatusLabel buildProjectActivityLabel({
       singular: 'task',
       plural: 'tasks',
     );
-    return StatusLabel(
-      text: '$tasks running',
-      tone: StatusTone.normal,
-      icon: AppIconKind.spinner,
-    );
+    return StatusLabel(text: '$tasks running', tone: StatusTone.normal);
   }
   if (lastRunAt == null) {
-    return const StatusLabel(
-      text: 'No runs yet',
-      tone: StatusTone.muted,
-      icon: AppIconKind.clock,
-    );
+    return const StatusLabel(text: 'No runs yet', tone: StatusTone.muted);
   }
   return StatusLabel(
     text: describeRunAge(lastRunAt, now),
     tone: StatusTone.muted,
-    icon: AppIconKind.clock,
   );
 }
 
 String describeAgentAccess(AgentAccess access) {
   switch (access) {
     case AgentAccess.readOnly:
-      return 'Read';
+      return 'Read only';
     case AgentAccess.pushAfterApproval:
-      return 'Write';
+      return 'Read and push';
   }
 }
 
@@ -138,36 +124,4 @@ int countWorkspaceRunners({
     }
   }
   return count;
-}
-
-String describeRuleReach({
-  required Scope scope,
-  required Project project,
-  required ScopeCatalog catalog,
-}) {
-  final Scope knownScope = catalog.keepKnownPlaces(scope);
-  final WorkspaceScope workspaces = knownScope.workspaces;
-  final ProjectScope projects = knownScope.projects;
-  final bool listsOnlyThisProject =
-      projects is OnlyProjects &&
-      projects.projects.length == 1 &&
-      projects.projects.first == project.id;
-  final bool coversThisWorkspace = includesWorkspace(
-    workspaces,
-    project.workspaceId,
-  );
-
-  if (listsOnlyThisProject && coversThisWorkspace) {
-    return _thisProjectLabel;
-  }
-  if (workspaces is OnlyWorkspaces &&
-      workspaces.workspaces.isNotEmpty &&
-      projects is AllProjects) {
-    final List<String> names = <String>[
-      for (final WorkspaceId workspaceId in workspaces.workspaces)
-        catalog.nameOfWorkspace(workspaceId),
-    ];
-    return 'All ${names.join(_listSeparator)} projects';
-  }
-  return describeScopeLine(scope, catalog);
 }

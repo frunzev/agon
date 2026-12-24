@@ -33,7 +33,7 @@ _PointedPlace _randomPlace(
   ShownCanvas canvas,
 ) {
   final Offset corner = tester.getTopLeft(
-    find.byType(ValueListenableBuilder<CanvasView>),
+    find.byType(ValueListenableBuilder<CanvasView?>),
   );
   final Offset inViewport = Offset(
     canvas.viewport.width * (1 + random.nextDouble()) / 3,
@@ -84,9 +84,9 @@ void main() {
         scrolled += scrollDelta;
       }
 
-      expect(canvas.view.value.scale, startingCanvasView.scale);
+      expect(canvas.view.scale, startingCanvasView.scale);
       _expectSamePoint(
-        canvas.view.value.offset,
+        canvas.view.offset,
         startingCanvasView.offset - scrolled,
       );
     }
@@ -107,7 +107,7 @@ void main() {
           random,
           reach: _largestScroll,
         );
-        final CanvasView before = canvas.view.value;
+        final CanvasView before = canvas.view;
         final Offset pointed = before.findCanvasPoint(place.inViewport);
 
         await _scrollWheel(
@@ -116,7 +116,7 @@ void main() {
           scrollDelta: scrollDelta,
         );
 
-        final CanvasView after = canvas.view.value;
+        final CanvasView after = canvas.view;
         expect(
           after.scale,
           inInclusiveRange(CanvasZoom.smallestScale, CanvasZoom.largestScale),
@@ -137,9 +137,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final ShownCanvas canvas = await pumpRandomCanvas(tester, random);
       final _PointedPlace place = _randomPlace(tester, random, canvas);
-      final Offset pointed = canvas.view.value.findCanvasPoint(
-        place.inViewport,
-      );
+      final Offset pointed = canvas.view.findCanvasPoint(place.inViewport);
       double expectedScale = startingCanvasView.scale;
 
       for (int j = 0; j <= random.nextInt(_mostPinches); j += 1) {
@@ -158,7 +156,7 @@ void main() {
       }
       await tester.pump();
 
-      final CanvasView view = canvas.view.value;
+      final CanvasView view = canvas.view;
       expect(view.scale, closeTo(expectedScale, _scaleTolerance));
       _expectSamePoint(view.findViewportPoint(pointed), place.inViewport);
     }
@@ -185,11 +183,8 @@ void main() {
       await fingers.panZoomEnd();
       await tester.pump();
 
-      expect(canvas.view.value.scale, startingCanvasView.scale);
-      _expectSamePoint(
-        canvas.view.value.offset,
-        startingCanvasView.offset + pan,
-      );
+      expect(canvas.view.scale, startingCanvasView.scale);
+      _expectSamePoint(canvas.view.offset, startingCanvasView.offset + pan);
     }
   });
 }

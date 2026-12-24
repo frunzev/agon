@@ -1,11 +1,7 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
-import 'package:agent_orchestration/data/rules/agents_markdown.dart';
 import 'package:agent_orchestration/data/rules/naming.dart';
 import 'package:agent_orchestration/data/rules/scope_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,17 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
 import '../../support/sample_scopes.dart';
-
-Rule randomRule(Random random, int index) {
-  return Rule(
-    id: RuleId('rule-$index'),
-    title: 'Rule $index ${randomWordPhrase(random)}',
-    details: randomText(random),
-    scope: randomScope(random),
-    enabled: random.nextBool(),
-    addedAt: galleryNow,
-  );
-}
 
 void main() {
   test('test_includes_workspace_property_all_or_listed', () {
@@ -79,109 +64,6 @@ void main() {
         ),
         isTrue,
       );
-    }
-  });
-
-  test('test_render_agents_markdown_property_only_enabled_rules_in_order', () {
-    final Random random = seededRandom(9104);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Rule> rules = <Rule>[
-        for (int index = 0; index < random.nextInt(6); index += 1)
-          randomRule(random, index),
-      ];
-      final WorkspaceId workspaceId = pickOne(random, sampleWorkspaceIds);
-      final ProjectId projectId = pickOne(random, sampleProjectIds);
-      final List<Rule> included = rules.where((Rule rule) {
-        return rule.enabled &&
-            doesScopeApply(
-              scope: rule.scope,
-              workspaceId: workspaceId,
-              projectId: projectId,
-            );
-      }).toList();
-
-      final String markdown = renderAgentsMarkdown(
-        rules: rules,
-        workspaceId: workspaceId,
-        projectId: projectId,
-      );
-
-      if (included.isEmpty) {
-        expect(markdown, isEmpty);
-        continue;
-      }
-      expect(markdown.startsWith('# Rules\n\n'), isTrue);
-      expect(markdown.endsWith('\n'), isTrue);
-      final List<String> titleLines = markdown
-          .split('\n')
-          .where((String line) => line.startsWith('- '))
-          .toList();
-      expect(titleLines.length, included.length);
-      for (int index = 0; index < included.length; index += 1) {
-        final String ruleNumber = included[index].id.value.substring(
-          'rule-'.length,
-        );
-        expect(titleLines[index], startsWith('- Rule $ruleNumber'));
-      }
-    }
-  });
-
-  test(
-    'test_render_agents_markdown_property_every_line_is_title_or_detail',
-    () {
-      final Random random = seededRandom(9105);
-
-      for (int i = 0; i < propertyIterations; i += 1) {
-        final List<Rule> rules = <Rule>[
-          for (int index = 0; index < 4; index += 1) randomRule(random, index),
-        ];
-        final String markdown = renderAgentsMarkdown(
-          rules: rules,
-          workspaceId: pickOne(random, sampleWorkspaceIds),
-          projectId: pickOne(random, sampleProjectIds),
-        );
-        if (markdown.isEmpty) {
-          continue;
-        }
-
-        final List<String> body = markdown
-            .substring('# Rules\n\n'.length, markdown.length - 1)
-            .split('\n');
-        for (final String line in body) {
-          final bool isTitle = line.startsWith('- ');
-          final bool isDetail =
-              line.startsWith('  ') && line.trim().isNotEmpty;
-          expect(isTitle || isDetail, isTrue, reason: line);
-        }
-      }
-    },
-  );
-
-  test('test_render_agents_markdown_fuzz_property_never_throws', () {
-    final Random random = seededRandom(9106);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Rule rule = Rule(
-        id: const RuleId('rule-fuzz'),
-        title: randomText(random),
-        details: randomText(random),
-        scope: const Scope.everywhere(),
-        enabled: true,
-        addedAt: galleryNow,
-      );
-
-      final String markdown = renderAgentsMarkdown(
-        rules: <Rule>[rule],
-        workspaceId: GalleryWorkspaceIds.acme,
-        projectId: GalleryProjectIds.acmeApp,
-      );
-
-      if (rule.title.trim().isEmpty) {
-        expect(markdown, isEmpty);
-      } else {
-        expect(markdown, startsWith('# Rules\n\n- '));
-      }
     }
   });
 

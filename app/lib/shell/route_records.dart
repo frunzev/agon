@@ -38,6 +38,7 @@ void _lookUpRouteRecords({
     case ProjectRoute(:final ProjectId projectId) ||
         ProjectFilesRoute(:final ProjectId projectId) ||
         ProjectRequirementsRoute(:final ProjectId projectId) ||
+        ProjectRulesRoute(:final ProjectId projectId) ||
         RepositoryFileRoute(
           filesRoute: ProjectFilesRoute(:final ProjectId projectId),
         ):

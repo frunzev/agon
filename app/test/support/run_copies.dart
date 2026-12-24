@@ -45,6 +45,7 @@ Run copyRunWith(
   required List<RunStep> steps,
   required List<LogLine> log,
   required List<ChatMessage> chat,
+  String? worktreeBranch,
 }) {
   return Run(
     id: id,
@@ -58,7 +59,7 @@ Run copyRunWith(
     link: run.link,
     linkLostAt: run.linkLostAt,
     agentSession: run.agentSession,
-    worktreeBranch: run.worktreeBranch,
+    worktreeBranch: worktreeBranch ?? run.worktreeBranch,
     startedBy: run.startedBy,
     startedAt: run.startedAt,
     finishedAt: run.finishedAt,
@@ -76,5 +77,19 @@ Run copyRunWithLog(Run run, List<LogLine> log) {
     steps: run.steps,
     log: log,
     chat: run.chat,
+  );
+}
+
+Run copyRunOnBranch(Run run, String branch) {
+  return copyRunWith(
+    run,
+    id: run.id,
+    taskId: run.taskId,
+    number: run.number,
+    status: run.status,
+    steps: run.steps,
+    log: run.log,
+    chat: run.chat,
+    worktreeBranch: branch,
   );
 }

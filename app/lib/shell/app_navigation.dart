@@ -34,6 +34,7 @@ final class AppNavigation extends ChangeNotifier {
   final RouteAdmission canOpen;
   List<AppRoute> _routes;
   final FocusNode agonMessageFocus = FocusNode();
+  final TextEditingController agonMessage = TextEditingController();
   bool _isAgonOpen = false;
 
   List<AppRoute> get routes => _routes;
@@ -52,6 +53,18 @@ final class AppNavigation extends ChangeNotifier {
     agonMessageFocus.requestFocus();
   }
 
+  void askAgonAbout(String request) {
+    final String typedMessage = agonMessage.text.trimRight();
+    final String message = typedMessage.isEmpty
+        ? request
+        : '$typedMessage\n$request';
+    agonMessage.value = TextEditingValue(
+      text: message,
+      selection: TextSelection.collapsed(offset: message.length),
+    );
+    askAgon();
+  }
+
   void closeAgon() {
     _isAgonOpen = false;
     notifyListeners();
@@ -60,6 +73,7 @@ final class AppNavigation extends ChangeNotifier {
   @override
   void dispose() {
     agonMessageFocus.dispose();
+    agonMessage.dispose();
     super.dispose();
   }
 

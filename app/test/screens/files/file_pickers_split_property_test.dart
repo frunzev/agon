@@ -80,7 +80,7 @@ void main() {
     }
   });
 
-  testWidgets('test_build_columns_property_branch_keeps_half_the_row', (
+  testWidgets('test_build_columns_property_branch_fits_beside_it', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(1051302);
@@ -95,10 +95,7 @@ void main() {
       final Rect branch = tester.getRect(find.byKey(branchPickerKey));
       final Rect repository = tester.getRect(find.byType(RepositoryPicker));
 
-      expect(
-        branch.width,
-        greaterThanOrEqualTo((width - AppSpacing.space3) / 2 - _tolerance),
-      );
+      expect(branch.right, lessThanOrEqualTo(width + _tolerance));
       expect(repository.right, lessThanOrEqualTo(branch.left + _tolerance));
     }
   });
@@ -110,7 +107,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final double width = _randomRowWidth(random);
       final double repositoryWidth =
-          random.nextDouble() * (width - AppSpacing.space3) / 2;
+          random.nextDouble() * (width - AppSpacing.space1) / 2;
       await pumpSizedFilePickers(
         tester,
         width: width,
@@ -123,7 +120,7 @@ void main() {
       );
       expect(
         tester.getRect(find.byKey(branchPickerKey)).left,
-        closeTo(repositoryWidth + AppSpacing.space3, _tolerance),
+        closeTo(repositoryWidth + AppSpacing.space1, _tolerance),
       );
     }
   });

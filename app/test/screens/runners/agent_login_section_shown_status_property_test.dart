@@ -55,7 +55,9 @@ void main() {
         repository: repository,
       );
       final int titlesWhileChecking = find
-          .text(describeAgentLoginTitle(place))
+          .text(
+            describeAgentLoginTitle(agent: AgentKind.claudeCode, place: place),
+          )
           .evaluate()
           .length;
       pending.complete();
@@ -63,7 +65,12 @@ void main() {
       await tester.pump();
 
       expect(titlesWhileChecking, 0);
-      expect(find.text(describeAgentLoginTitle(place)), findsOneWidget);
+      expect(
+        find.text(
+          describeAgentLoginTitle(agent: AgentKind.claudeCode, place: place),
+        ),
+        findsOneWidget,
+      );
     }
   });
 
@@ -92,13 +99,18 @@ void main() {
       expect(
         unknownText,
         describeAgentLogin(
+          agent: AgentKind.claudeCode,
           place: place,
           status: unknownLoginStatus,
         ).statusText,
       );
       expect(
         readShownStatusText(tester),
-        describeAgentLogin(place: place, status: status).statusText,
+        describeAgentLogin(
+          agent: AgentKind.claudeCode,
+          place: place,
+          status: status,
+        ).statusText,
       );
     }
   });

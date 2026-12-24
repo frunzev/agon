@@ -4,10 +4,8 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 
 abstract final class CanvasMetrics {
-  static const double nodeWidth = 160;
-  static const double nodeHeight = 88;
-  static const double portExtent = AppSpacing.space3;
-  static const double portRadius = portExtent / 2;
+  static const double nodeWidth = 320;
+  static const double nodeHeight = 96;
   static const double arrowGap = AppBorders.thin;
   static const double arrowLength = AppSpacing.space2;
   static const double endMarginHorizontal = AppSpacing.space2;
@@ -89,10 +87,5 @@ EdgeCurve buildEdgeCurve({
   required CanvasPosition from,
   required CanvasPosition to,
 }) {
-  final Offset start = findOutputPort(from)
-      .translate(0, CanvasMetrics.portRadius);
-  final Offset end = findInputPort(to)
-      .translate(0, -(CanvasMetrics.portRadius + CanvasMetrics.arrowGap));
-
-  return connectPoints(start: start, end: end);
+  return connectPoints(start: findOutputPort(from), end: findInputPort(to));
 }

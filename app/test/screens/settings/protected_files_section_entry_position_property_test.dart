@@ -30,7 +30,7 @@ Future<List<String>> _pumpRandomPatterns(
 
 void main() {
   testWidgets(
-    'test_build_entry_row_property_pattern_field_sits_above_every_pattern',
+    'test_build_entry_row_property_pattern_field_sits_below_every_pattern',
     (WidgetTester tester) async {
       final Random random = seededRandom(311001);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -43,14 +43,14 @@ void main() {
           findInProtectedFiles(find.byType(TextField)),
         );
         for (final Rect patternRect in _readPatternRects(tester, patterns)) {
-          expect(fieldRect.bottom, lessThanOrEqualTo(patternRect.top));
+          expect(patternRect.bottom, lessThanOrEqualTo(fieldRect.top));
         }
       }
     },
   );
 
   testWidgets(
-    'test_build_entry_row_property_add_button_sits_above_every_pattern',
+    'test_build_entry_row_property_add_button_sits_below_every_pattern',
     (WidgetTester tester) async {
       final Random random = seededRandom(311002);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -63,7 +63,7 @@ void main() {
           findPatternButton(addPatternLabel),
         );
         for (final Rect patternRect in _readPatternRects(tester, patterns)) {
-          expect(addRect.bottom, lessThanOrEqualTo(patternRect.top));
+          expect(patternRect.bottom, lessThanOrEqualTo(addRect.top));
         }
       }
     },

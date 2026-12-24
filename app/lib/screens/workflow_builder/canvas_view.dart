@@ -22,11 +22,6 @@ final class CanvasView {
   }
 }
 
-const CanvasView startingCanvasView = CanvasView(
-  scale: 1,
-  offset: Offset(AppSpacing.space5, AppSpacing.space5),
-);
-
 CanvasView zoomCanvasView({
   required CanvasView view,
   required Offset focus,

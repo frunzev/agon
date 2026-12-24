@@ -64,7 +64,7 @@ class _SkillHistorySectionState extends State<SkillHistorySection> {
                 _buildRow(
                   change: change,
                   end: identical(change, undoableChange)
-                      ? AppButton.secondary(
+                      ? AppButton.quiet(
                           label: undoAgentChangeLabel,
                           onPressed: _isUndoing
                               ? null

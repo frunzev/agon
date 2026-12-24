@@ -1,18 +1,26 @@
-import 'package:flutter/gestures.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
-import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/screens/workflow_builder.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/screens/workflow_builder/canvas_geometry.dart';
+import 'package:agent_orchestration/screens/workflow_builder/canvas_view.dart';
+import 'package:agent_orchestration/screens/workflow_builder/diagram_edges.dart';
+import 'package:agent_orchestration/screens/workflow_builder/diagram_nodes.dart';
+import 'package:agent_orchestration/screens/workflow_builder/workflow_diagram.dart';
+import 'package:agent_orchestration/screens/workflow_builder/zoomable_canvas.dart';
 
 class ReadOnlyWorkflowDiagram extends StatefulWidget {
   const ReadOnlyWorkflowDiagram({
+    required this.diagramBounds,
     required this.nodes,
     required this.edges,
+    required this.onStepPressed,
     super.key,
   });
 
+  final Rect diagramBounds;
   final List<DiagramNode> nodes;
   final List<DiagramEdge> edges;
+  final ValueChanged<WorkflowAgentId>? onStepPressed;
 
   @override
   State<ReadOnlyWorkflowDiagram> createState() =>
@@ -20,42 +28,35 @@ class ReadOnlyWorkflowDiagram extends StatefulWidget {
 }
 
 class _ReadOnlyWorkflowDiagramState extends State<ReadOnlyWorkflowDiagram> {
-  final ValueNotifier<CanvasView> _view = ValueNotifier<CanvasView>(
-    startingCanvasView,
+  final ValueNotifier<CanvasView?> _movedView = ValueNotifier<CanvasView?>(
+    null,
   );
 
   @override
+  void didUpdateWidget(ReadOnlyWorkflowDiagram oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.diagramBounds != widget.diagramBounds) {
+      _movedView.value = null;
+    }
+  }
+
+  @override
   void dispose() {
-    _view.dispose();
+    _movedView.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final Rect diagramBounds = findDiagramBounds(
-      positions: <CanvasPosition>[
-        for (final DiagramNode node in widget.nodes) node.position,
-      ],
-      edges: widget.edges,
-    );
-
-    return GestureDetector(
-      dragStartBehavior: DragStartBehavior.down,
-      supportedDevices: canvasDragDevices,
-      onPanUpdate: _panView,
-      child: ZoomableCanvas(
-        view: _view,
-        diagramBounds: diagramBounds,
-        child: WorkflowDiagram(
-          size: measureCanvas(diagramBounds),
-          nodes: widget.nodes,
-          edges: widget.edges,
-        ),
+    return ZoomableCanvas(
+      movedView: _movedView,
+      diagramBounds: widget.diagramBounds,
+      child: WorkflowDiagram(
+        size: measureCanvas(widget.diagramBounds),
+        nodes: widget.nodes,
+        edges: widget.edges,
+        onStepPressed: widget.onStepPressed,
       ),
     );
-  }
-
-  void _panView(DragUpdateDetails details) {
-    _view.value = panCanvasView(view: _view.value, delta: details.delta);
   }
 }

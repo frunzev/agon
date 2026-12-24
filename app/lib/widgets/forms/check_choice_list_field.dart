@@ -89,6 +89,9 @@ class _CheckMark extends StatelessWidget {
           isSelected ? context.colors.action : AppColors.transparent,
         ),
         checkColor: context.colors.paper,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(AppSpacing.space1)),
+        ),
         side: BorderSide(
           color: context.colors.lineStrong,
           width: AppBorders.selected,

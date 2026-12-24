@@ -81,7 +81,7 @@ class WorkflowsScreen extends StatelessWidget {
           EmptyState(
             title: 'No workflows yet',
             message:
-                'Tell Agon what a chain of agents should do, and it designs '
+                'Tell Agon what a chain of agents should do and it builds '
                 'the workflow for you.',
             action: AskAgonButton(navigation: navigation),
           ),
@@ -132,6 +132,7 @@ class WorkflowsScreen extends StatelessWidget {
 
     return ListRowData(
       key: ValueKey<WorkflowId>(workflow.id),
+      lead: buildSignatureIcon(state),
       main: ListRowMain.monospace(
         title: workflow.name,
         subtitle: <TextSegment>[TextSegment(describeAgentNames(workflow))],

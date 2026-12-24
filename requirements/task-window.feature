@@ -22,6 +22,13 @@ Feature: Task window
       Then the page shows the chat with "plan"
 
     @ui
+    Scenario: The message box names the agent that reads the message
+      Given the workflow of "Release" has the agents "plan" and "build-ios"
+      And the agent "build-ios" of "Release" is the one at work
+      When the user chooses "plan" in the message box of "Release"
+      Then the message box says that "build-ios" reads the message
+
+    @ui
     Scenario Outline: One click opens what belongs to the task
       Given an agent works on the task "Fix login"
       When the user presses the "<button>" icon on its page

@@ -1,11 +1,11 @@
 import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/data/fakes/fake_runner_repository.dart';
 import 'package:agent_orchestration/data/gallery/gallery_agent_catalog.dart';
-import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
 import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 
-import '../support/list_harness.dart';
+import '../support/app_harness.dart';
 
 AgentOffer findOfferNamed(String agentName) {
   return galleryAgentCatalog.offers.singleWhere(
@@ -28,19 +28,31 @@ Runner _reportAgents(Runner runner, List<RunnerAgent> agents) {
   );
 }
 
-AppDependencies buildDependenciesWithLogin(
-  AgentKind changedAgent,
-  AgentLoginState state,
-) {
-  return buildDependenciesWithRunners(<Runner>[
-    for (final Runner runner in galleryRunners)
-      _reportAgents(runner, <RunnerAgent>[
-        for (final AgentKind agent in AgentKind.values)
-          RunnerAgent(
-            agent: agent,
-            place: AgentPlace.container,
-            state: agent == changedAgent ? state : AgentLoginState.loggedIn,
-          ),
-      ]),
-  ]);
+AppDependencies reportLoginState({
+  required AppDependencies dependencies,
+  required AgentKind agent,
+  required AgentLoginState state,
+}) {
+  return replaceRepositories(
+    dependencies,
+    runnerRepository: FakeRunnerRepository(
+      runners: <Runner>[
+        for (final Runner runner
+            in dependencies.runnerRepository.listRunners())
+          _reportAgents(runner, <RunnerAgent>[
+            for (final RunnerAgent reported in runner.agents)
+              if (reported.agent != agent) reported,
+            RunnerAgent(
+              agent: agent,
+              place: AgentPlace.container,
+              state: state,
+            ),
+          ]),
+      ],
+      deviceRepository: dependencies.deviceRepository,
+      workspaceRepository: dependencies.workspaceRepository,
+      thisDeviceOffers: null,
+      thisRunnerProblem: null,
+    ),
+  );
 }

@@ -7,7 +7,7 @@ const String agentOffersHint =
     'tasks that ask for what it offers.';
 const String containerNetworkTitle = 'Network in Docker';
 const String runnerProblemTitle = "This computer can't run tasks";
-const String runLocallyLabel = 'Also run agents on this computer';
+const String runLocallyLabel = 'Run agents without Docker';
 
 String describeAgentPlaceTitle(AgentPlace place) {
   switch (place) {

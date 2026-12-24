@@ -50,8 +50,10 @@ Size randomActionWindowSize(Random random) {
 }
 
 Future<void> tapButtonLabelled(WidgetTester tester, String label) async {
+  await pumpFrames(tester);
   final Finder button = find.widgetWithText(AppButton, label).last;
   await tester.ensureVisible(button);
+  await tester.pump();
   await tester.tap(button);
   await pumpFrames(tester);
 }

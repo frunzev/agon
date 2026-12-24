@@ -201,7 +201,6 @@ class _RepositoryFileScreenState extends State<RepositoryFileScreen> {
         chosenBranch: route.branch,
         onChosen: _chooseBranch,
       ),
-      runnerName: route.source.runnerName,
       treeView: FileTreeView(
         controller: _tree,
         currentPath: route.path,

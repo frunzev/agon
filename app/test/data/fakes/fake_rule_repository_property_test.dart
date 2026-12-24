@@ -58,19 +58,6 @@ void main() {
   );
 
   test(
-    'test_fake_rule_repository_create_rule_property_renders_like_the_draft',
-    () async {
-      final FakeRuleRepository rules = _openRules();
-
-      await checkSavedRuleRendersLikeDraft(
-        table: table,
-        saveRule: rules.createRule,
-        seed: 60842,
-      );
-    },
-  );
-
-  test(
     'test_fake_rule_repository_update_rule_property_trims_rust_white_space',
     () async {
       final FakeRuleRepository rules = _openRules();
@@ -94,20 +81,6 @@ void main() {
         table: table,
         saveRule: (RuleDraft draft) =>
             rules.updateRule(_existingRuleId, draft),
-      );
-    },
-  );
-
-  test(
-    'test_fake_rule_repository_update_rule_property_renders_like_the_draft',
-    () async {
-      final FakeRuleRepository rules = _openRules();
-
-      await checkSavedRuleRendersLikeDraft(
-        table: table,
-        saveRule: (RuleDraft draft) =>
-            rules.updateRule(_existingRuleId, draft),
-        seed: 60844,
       );
     },
   );

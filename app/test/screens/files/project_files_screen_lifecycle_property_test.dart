@@ -170,7 +170,10 @@ void main() {
 
       expect(tester.takeException(), isNull, reason: '$size');
       expect(find.text(filesPageTitle), findsOneWidget);
-      expect(find.text(_readOnlySummary), findsOneWidget);
+      expect(
+        find.textContaining(_readOnlySummary, findRichText: true),
+        findsOneWidget,
+      );
     }
   });
 

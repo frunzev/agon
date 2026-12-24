@@ -49,7 +49,8 @@ int _countShownLines() => findTerminalLines().evaluate().length;
 Finder _findScreen() {
   return find.byWidgetPredicate(
     (Widget widget) =>
-        widget is Semantics && widget.properties.label == terminalLabel,
+        widget is Semantics &&
+        widget.properties.label == describeTerminalLabel(AgentKind.claudeCode),
   );
 }
 

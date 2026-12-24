@@ -16,7 +16,6 @@ import 'package:agent_orchestration/screens/chat/message_box_room.dart';
 import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
 import 'package:agent_orchestration/widgets/forms/select_entry.dart';
 import 'package:agent_orchestration/widgets/forms/select_field.dart';
-import 'package:agent_orchestration/widgets/mixed_text.dart';
 
 const String _anyRunnerLabel = 'Any runner';
 const String _anyRunnerDetail = 'The first one that is free';
@@ -81,11 +80,10 @@ final class RunnerMenu {
   }
 
   String _describeTarget(RunnerTarget target) {
-    final List<TextSegment> segments = describeRunnerTarget(
+    return describeRunnerTargetText(
       target,
       DeviceNames(dependencies.deviceRepository.listDevices()),
     );
-    return segments.map((TextSegment segment) => segment.text).join();
   }
 
   List<SelectEntry<RunnerTarget>> listEntries(RunnerTarget chosen) {

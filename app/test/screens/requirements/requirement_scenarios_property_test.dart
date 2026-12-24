@@ -105,7 +105,6 @@ void main() {
       for (int k = 0; k < planned.length; k += 1) {
         expect(parsed[k].feature, _feature);
         expect(parsed[k].name, planned[k].name);
-        expect(parsed[k].keyword, '${planned[k].keyword}:');
         expect(parsed[k].title, planned[k].title);
         expect(parsed[k].rule, planned[k].rule);
         expect(parsed[k].steps, planned[k].steps.join('\n'));

@@ -99,22 +99,19 @@ _Construction _constructFilesProblem(Random random, Key key) {
 _Construction _constructFileTreeSection(Random random, Key key) {
   const Widget repositoryPicker = Text('repository');
   final Widget? branchPicker = random.nextBool() ? const Text('branch') : null;
-  final String runnerName = randomHostileText(random);
   final Widget? treeView = random.nextBool() ? const Text('tree') : null;
   final FileTreeSection section = FileTreeSection(
     key: key,
     repositoryPicker: repositoryPicker,
     branchPicker: branchPicker,
-    runnerName: runnerName,
     treeView: treeView,
   );
   return (
     widget: section,
-    given: <Object?>[repositoryPicker, branchPicker, runnerName, treeView],
+    given: <Object?>[repositoryPicker, branchPicker, treeView],
     kept: <Object?>[
       section.repositoryPicker,
       section.branchPicker,
-      section.runnerName,
       section.treeView,
     ],
   );

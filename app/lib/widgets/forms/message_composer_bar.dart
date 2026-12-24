@@ -9,7 +9,7 @@ class MessageComposerBar extends StatefulWidget {
     required this.messageField,
     required this.sendButton,
     this.contextRow,
-    this.note,
+    this.notes = const <Widget>[],
     this.settings = const <Widget>[],
     super.key,
   });
@@ -17,7 +17,7 @@ class MessageComposerBar extends StatefulWidget {
   final Widget messageField;
   final Widget sendButton;
   final Widget? contextRow;
-  final Widget? note;
+  final List<Widget> notes;
   final List<Widget> settings;
 
   @override
@@ -32,7 +32,6 @@ class _MessageComposerBarState extends State<MessageComposerBar> {
   Widget build(BuildContext context) {
     final AppColors colors = context.colors;
     final Widget? contextRow = widget.contextRow;
-    final Widget? note = widget.note;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
@@ -71,7 +70,7 @@ class _MessageComposerBarState extends State<MessageComposerBar> {
                   child: widget.messageField,
                 ),
               ),
-              ?note,
+              ...widget.notes,
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: <Widget>[

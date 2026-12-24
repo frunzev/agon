@@ -5,7 +5,6 @@ import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/screens/files/file_content_view.dart';
 import 'package:agent_orchestration/screens/files/file_pickers.dart';
-import 'package:agent_orchestration/screens/files/file_source_status.dart';
 import 'package:agent_orchestration/screens/files/file_text.dart';
 import 'package:agent_orchestration/screens/files/file_tree_view.dart';
 import 'package:agent_orchestration/screens/files/files_page_parts.dart';
@@ -244,11 +243,7 @@ void main() {
       );
 
       final FileTreeView tree = tester.widget(find.byType(FileTreeView));
-      final FileSourceStatus status = tester.widget(
-        find.byType(FileSourceStatus),
-      );
       expect(tree.currentPath, page.$2.path);
-      expect(status.runnerName, page.$2.source.runnerName);
     }
   });
 }

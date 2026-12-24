@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
+import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -10,21 +11,30 @@ import '../../../support/random_inputs.dart';
 import '../../../support/widget_harness.dart';
 
 const Size _screenSize = Size(widestWidth, widestWidth);
+const CanvasView startingCanvasView = CanvasView(
+  scale: 1,
+  offset: Offset(AppSpacing.space5, AppSpacing.space5),
+);
 const double _smallestViewportSide = 240;
 const double _largestViewportSide = 1200;
 
 final class ShownCanvas {
   const ShownCanvas({
-    required this.view,
+    required this.movedView,
     required this.viewport,
     required this.diagramBounds,
     required this.positions,
   });
 
-  final ValueNotifier<CanvasView> view;
+  final ValueNotifier<CanvasView?> movedView;
   final Size viewport;
   final Rect diagramBounds;
   final List<CanvasPosition> positions;
+
+  CanvasView get view {
+    return movedView.value ??
+        fitCanvasView(diagramBounds: diagramBounds, viewport: viewport);
+  }
 
   Offset get middle => viewport.center(Offset.zero);
 }
@@ -56,10 +66,10 @@ Future<ShownCanvas> pumpRandomCanvas(
       most: _largestViewportSide,
     ),
   );
-  final ValueNotifier<CanvasView> view = ValueNotifier<CanvasView>(
+  final ValueNotifier<CanvasView?> movedView = ValueNotifier<CanvasView?>(
     startingCanvasView,
   );
-  addTearDown(view.dispose);
+  addTearDown(movedView.dispose);
 
   useViewSize(tester, _screenSize);
   await tester.pumpWidget(
@@ -68,7 +78,7 @@ Future<ShownCanvas> pumpRandomCanvas(
         child: SizedBox.fromSize(
           size: viewport,
           child: ZoomableCanvas(
-            view: view,
+            movedView: movedView,
             diagramBounds: diagramBounds,
             child: SizedBox.fromSize(size: measureCanvas(diagramBounds)),
           ),
@@ -78,7 +88,7 @@ Future<ShownCanvas> pumpRandomCanvas(
     ),
   );
   return ShownCanvas(
-    view: view,
+    movedView: movedView,
     viewport: viewport,
     diagramBounds: diagramBounds,
     positions: positions,

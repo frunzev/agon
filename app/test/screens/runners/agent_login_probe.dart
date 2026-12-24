@@ -128,6 +128,7 @@ Future<void> pumpLoginSections(
         for (final AgentPlace place in places)
           AgentLoginSection(
             key: ValueKey<AgentPlace>(place),
+            agent: AgentKind.claudeCode,
             place: place,
             repository: repository,
           ),

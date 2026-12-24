@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
@@ -8,16 +6,12 @@ import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import '../../support/random_inputs.dart';
 
 final DeviceNames _deviceNames = DeviceNames(galleryDevices);
 final Workflow _pipeline = galleryWorkflows[2];
@@ -46,24 +40,6 @@ void main() {
       } else {
         expect(describeLastUse(lastUse, galleryNow), '4 min ago');
       }
-    }
-  });
-
-  test('test_describe_step_runs_on_property_specific_runners_say_runs_on', () {
-    final Random random = seededRandom(9207);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final RunnerTarget target = pickOne(random, <RunnerTarget>[
-        const AnyFreeRunner(),
-        const SpecificRunner(GalleryDeviceIds.officeServer),
-        RunnerWithLabels(const <String>['gpu']),
-      ]);
-      final List<TextSegment> segments = describeStepRunsOn(
-        target,
-        _deviceNames,
-      );
-
-      expect(segments.first.text == 'Runs on ', target is SpecificRunner);
     }
   });
 

@@ -18,15 +18,14 @@ import '../../../support/random_inputs.dart';
 import '../../../support/server_group_repositories.dart';
 import '../../../support/widget_harness.dart';
 
-const String addPatternLabel = 'Add pattern';
+const String addPatternLabel = 'Add';
 const String removePatternLabel = 'Remove';
 const String resetPatternsLabel = 'Reset to defaults';
-const String protectedFilesTitle = 'Protected files';
-const String protectedFilesHint = '~/.config/secrets or *.pem';
+const String protectedFilesTitle = 'Hidden files';
+const String protectedFilesHint = 'Add a file or pattern, like *.pem';
 const String protectedFilesNote =
-    "Agents can't open, edit or search these files. Claude Code refuses "
-    'them; in Docker they are hidden; Codex and Gemini CLI run only in '
-    'Docker while this list has patterns.';
+    "Agents can't open, edit or search these. While this list isn't empty, "
+    'Codex and Gemini CLI run only in Docker.';
 const List<String> blankTypedTexts = <String>['', ' ', '   ', '\t', ' \t '];
 
 Finder findInProtectedFiles(Finder matching) {
@@ -38,6 +37,10 @@ Finder findInProtectedFiles(Finder matching) {
 
 Finder findPatternButton(String label) {
   return find.widgetWithText(AppButton, label);
+}
+
+Finder findRemoveButtons() {
+  return findInProtectedFiles(find.byTooltip(removePatternLabel));
 }
 
 List<Rect> readShownRects(Finder finder) {

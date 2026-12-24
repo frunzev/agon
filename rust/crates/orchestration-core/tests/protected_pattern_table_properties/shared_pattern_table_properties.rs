@@ -69,4 +69,15 @@ proptest! {
 
         prop_assert_eq!(is_valid, case.problem.is_none());
     }
+
+    #[test]
+    fn test_validate_protected_pattern_property_no_slash_after_any_folders(
+        folder in "[a-z]{1,20}",
+    ) {
+        let everything_inside = format!("{folder}/**");
+        let with_slash = format!("{everything_inside}/");
+
+        prop_assert_eq!(describe_problem(&[everything_inside]), None);
+        prop_assert!(describe_problem(&[with_slash]).is_some());
+    }
 }

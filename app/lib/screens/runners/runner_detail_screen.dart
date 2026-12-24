@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/background/runner_presence.dart';
 import 'package:agent_orchestration/data/clock.dart';
+import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
@@ -14,6 +15,7 @@ import 'package:agent_orchestration/data/repository/runner_repository.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
+import 'package:agent_orchestration/data/rules/agent_login_places.dart';
 import 'package:agent_orchestration/data/rules/device_roles.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/agent_place_text.dart';
@@ -25,7 +27,6 @@ import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/screens/runners.dart';
 import 'package:agent_orchestration/screens/settings/start_at_login_section.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
-import 'package:agent_orchestration/screens/shared/runner_link_route.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
@@ -123,12 +124,6 @@ class RunnerDetailScreen extends StatelessWidget {
           ],
           actions: <Widget>[_buildPauseButton(context, runner, device.name)],
         ),
-        if (!isThisDevice)
-          buildRunnerLinkRoute(
-            startName: thisDevice.name,
-            endName: device.name,
-            link: runner.link,
-          ),
         SplitLayout(
           start: PageSection(
             title: 'How runs work here',
@@ -147,11 +142,13 @@ class RunnerDetailScreen extends StatelessWidget {
           ),
         if (thisDeviceOffers != null)
           for (final PlaceOffer offer in thisDeviceOffers)
-            AgentLoginSection(
-              key: ValueKey<AgentPlace>(offer.place),
-              place: offer.place,
-              repository: agentLoginRepository,
-            ),
+            for (final AgentKind agent in listAgentsWithLogin(offer.place))
+              AgentLoginSection(
+                key: ValueKey<(AgentKind, AgentPlace)>((agent, offer.place)),
+                agent: agent,
+                place: offer.place,
+                repository: agentLoginRepository,
+              ),
         if (startAtLoginPresence != null)
           StartAtLoginSection(runnerPresence: startAtLoginPresence),
       ],

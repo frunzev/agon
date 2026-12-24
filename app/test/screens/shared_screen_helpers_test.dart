@@ -8,11 +8,8 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/screens/shared/runner_link_route.dart';
 import 'package:agent_orchestration/screens/shared/status_labels.dart';
 import 'package:agent_orchestration/screens/task_run/step_choices.dart';
-import 'package:agent_orchestration/widgets/route_line.dart';
-import 'package:agent_orchestration/widgets/route_line_painter.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -54,43 +51,6 @@ void main() {
     for (final StepStatus status in StepStatus.values) {
       final StatusLabel step = buildStepStatusLabel(status);
       expect(step.tone == StatusTone.danger, status == StepStatus.failed);
-    }
-  });
-
-  test('test_build_runner_link_route_property_only_unreachable_breaks', () {
-    for (final RunnerLink link in RunnerLink.values) {
-      final RouteLine route = buildRunnerLinkRoute(
-        startName: 'air-laptop',
-        endName: 'mac-studio',
-        link: link,
-      );
-      expect(route.path == RoutePath.broken, link == RunnerLink.unreachable);
-      expect(route.path == RoutePath.relay, link == RunnerLink.relay);
-    }
-  });
-
-  test('test_build_pairing_link_route_property_unknown_link_claims_none', () {
-    final RouteLine unknown = buildPairingLinkRoute(
-      startName: 'mac-mini',
-      endName: 'air-laptop',
-      link: null,
-    );
-    expect(unknown.badgeLabel, unknownLinkBadgeLabel);
-    expect(unknown.path, isNot(RoutePath.broken));
-
-    for (final RunnerLink link in RunnerLink.values) {
-      final RouteLine known = buildPairingLinkRoute(
-        startName: 'mac-mini',
-        endName: 'air-laptop',
-        link: link,
-      );
-      final RouteLine expected = buildRunnerLinkRoute(
-        startName: 'mac-mini',
-        endName: 'air-laptop',
-        link: link,
-      );
-      expect(known.badgeLabel, expected.badgeLabel);
-      expect(known.path, expected.path);
     }
   });
 }

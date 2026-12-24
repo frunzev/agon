@@ -11,7 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/widget_harness.dart';
 import '../../files/files_screen_repositories.dart';
-import '../../support/planned_refusal.dart';
 import 'random_requirements.dart';
 import 'scripted_requirement_review_repository.dart';
 
@@ -27,14 +26,9 @@ final class RequirementsBoardRig {
   final ScreenFileRepository files;
   final ScriptedRequirementReviewRepository reviews =
       ScriptedRequirementReviewRepository();
-  final PlannedRefusal sendRefusal = PlannedRefusal();
-  final List<String> sentMessages = <String>[];
+  final List<String> askedMessages = <String>[];
 
   List<String> get addresses => samplesByAddress.keys.toList();
-
-  Future<void> _send(String text) {
-    return sendRefusal.refuseOr(() async => sentMessages.add(text));
-  }
 
   Future<void> pump(
     WidgetTester tester, {
@@ -48,7 +42,8 @@ final class RequirementsBoardRig {
         project: buildBoardProject(addresses),
         fileRepository: files,
         requirementReviewRepository: reviews,
-        onSendToAgent: _send,
+        onAskAgon: askedMessages.add,
+        onBack: () {},
       ),
     );
     await settleBoard(tester);

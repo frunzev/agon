@@ -20,9 +20,6 @@ const String apiKeyFieldLabel = 'Anthropic API key';
 const String apiKeyHint =
     'Each container gets it as ANTHROPIC_API_KEY. It stays on this computer.';
 const String terminalPlaceholder = 'Type here, then press Enter';
-const String terminalHint =
-    'Finish in your browser. Paste the code here if Claude Code asks for it.';
-const String terminalLabel = 'Claude Code login';
 const String commandPrompt = r'$';
 const String thisComputerLoginHint =
     "Claude Code couldn't log in for this run. Connect it on this "
@@ -47,21 +44,26 @@ final class AgentLoginDescription {
 }
 
 AgentLoginDescription describeAgentLogin({
+  required AgentKind agent,
   required AgentPlace place,
   required AgentLoginStatus status,
 }) {
   return switch (place) {
-    AgentPlace.localProcess => _describeLocalLogin(status.claudeLogin),
+    AgentPlace.localProcess => _describeLocalLogin(
+      agent.label,
+      status.findLocalLogin(agent),
+    ),
     AgentPlace.container => _describeContainerLogin(status),
   };
 }
 
 List<AgentLoginAction> chooseAgentLoginActions({
+  required AgentKind agent,
   required AgentPlace place,
   required AgentLoginStatus status,
 }) {
   if (place == AgentPlace.localProcess) {
-    if (status.claudeLogin == AgentLoginState.notLoggedIn) {
+    if (status.findLocalLogin(agent) == AgentLoginState.notLoggedIn) {
       return const <AgentLoginAction>[AgentLoginAction.logIn];
     }
     return const <AgentLoginAction>[];
@@ -79,11 +81,21 @@ List<AgentLoginAction> chooseAgentLoginActions({
   ];
 }
 
-String describeAgentLoginTitle(AgentPlace place) {
+String describeAgentLoginTitle({
+  required AgentKind agent,
+  required AgentPlace place,
+}) {
   return switch (place) {
-    AgentPlace.container => 'Claude Code in Docker',
-    AgentPlace.localProcess => 'Claude Code on this computer',
+    AgentPlace.container => '${agent.label} in Docker',
+    AgentPlace.localProcess => '${agent.label} on this computer',
   };
+}
+
+String describeTerminalLabel(AgentKind agent) => '${agent.label} login';
+
+String describeTerminalHint(AgentKind agent) {
+  return 'Finish in your browser. Paste the code here if ${agent.label} asks '
+      'for it.';
 }
 
 String describeAgentLoginAction(AgentLoginAction action) {
@@ -109,31 +121,34 @@ String describeOtherRunnerLoginHint(String runnerName) {
       'app on that computer, on its runner page.';
 }
 
-AgentLoginDescription _describeLocalLogin(AgentLoginState login) {
+AgentLoginDescription _describeLocalLogin(
+  String agentName,
+  AgentLoginState login,
+) {
   return switch (login) {
-    AgentLoginState.loggedIn => const AgentLoginDescription(
+    AgentLoginState.loggedIn => AgentLoginDescription(
       statusText: loggedInText,
-      detail: 'Agents here use your Claude Code login.',
+      detail: 'Agents here use your $agentName login.',
       isReady: true,
     ),
-    AgentLoginState.notLoggedIn => const AgentLoginDescription(
+    AgentLoginState.notLoggedIn => AgentLoginDescription(
       statusText: notLoggedInText,
       detail:
-          'Agents here use your Claude Code login. Log in once and every '
+          'Agents here use your $agentName login. Log in once and every '
           'run uses it.',
       isReady: false,
     ),
-    AgentLoginState.notInstalled => const AgentLoginDescription(
+    AgentLoginState.notInstalled => AgentLoginDescription(
       statusText: notInstalledText,
       detail:
-          'Install Claude Code on this computer, then open this page '
+          'Install $agentName on this computer, then open this page '
           'again.',
       isReady: false,
     ),
-    AgentLoginState.unknown => const AgentLoginDescription(
+    AgentLoginState.unknown => AgentLoginDescription(
       statusText: unknownLoginText,
       detail:
-          "Claude Code didn't say whether it is logged in. Open this page "
+          "$agentName didn't say whether it is logged in. Open this page "
           'again to check.',
       isReady: false,
     ),

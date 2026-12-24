@@ -2,13 +2,14 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
+import 'package:agent_orchestration/screens/shared/open_files_button.dart';
 import 'package:agent_orchestration/screens/task_run/run_page_header.dart';
 import 'package:agent_orchestration/screens/task_run/run_retry_button.dart';
+import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/joined_text_segments.dart';
 import '../../support/random_inputs.dart';
 import 'support/random_run_page_openings.dart';
 import 'support/run_page_header_pages.dart';

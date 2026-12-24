@@ -60,6 +60,7 @@ fn is_model_pattern(pattern: &str) -> bool {
         && pattern.chars().count() <= MAXIMUM_PATTERN_LENGTH
         && !has_forbidden_character
         && !leaves_a_folder
+        && !pattern.ends_with("**/")
         && !segments.is_empty()
 }
 

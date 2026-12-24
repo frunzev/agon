@@ -186,11 +186,13 @@ class _ProjectFilesScreenState extends State<ProjectFilesScreen> {
   Widget build(BuildContext context) {
     final Project project = _findProject();
     final String? problem = _problem;
+    final RepositoryFileSource? source = _source;
 
     return AppPage(
       children: <Widget>[
         buildFilesPageHeader(
           projectName: project.name,
+          runnerName: source is FilesFromRunner ? source.runnerName : null,
           onBack: () => widget.navigation.returnTo(ProjectRoute(project.id)),
         ),
         if (problem != null) FilesProblem(text: problem),
@@ -244,7 +246,6 @@ class _ProjectFilesScreenState extends State<ProjectFilesScreen> {
               chosenBranch: branch,
               onChosen: (String chosen) => _chooseBranch(source, chosen),
             ),
-      runnerName: source.runnerName,
       treeView: tree == null
           ? null
           : FileTreeView(

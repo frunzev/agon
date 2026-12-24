@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -100,7 +99,6 @@ void main() {
       final bool needsSigning = state != SignatureState.signed;
 
       expect(label.tone == StatusTone.attention, needsSigning);
-      expect(label.icon == AppIconKind.alert, needsSigning);
     }
   });
 }

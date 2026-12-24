@@ -9,13 +9,11 @@ import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
-import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/rules/local_folder_address.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/count_text.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
-import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,11 +21,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/random_inputs.dart';
 import '../../support/sample_folder_paths.dart';
 import '../support/random_gallery_runners.dart';
-
-final ScopeCatalog _catalog = ScopeCatalog(
-  workspaces: galleryWorkspaces,
-  projects: galleryProjects,
-);
 
 void main() {
   test('test_describe_count_property_singular_only_for_one', () {
@@ -137,7 +130,7 @@ void main() {
       );
 
       if (running > 0) {
-        expect(label.icon, AppIconKind.spinner);
+        expect(label.icon, isNull);
         expect(label.text, endsWith('running'));
       } else if (lastRunAt != null) {
         expect(label.tone, StatusTone.muted);
@@ -164,8 +157,11 @@ void main() {
       expect(label.icon, canPush ? AppIconKind.approval : AppIconKind.lock);
       expect(label.text, describeAgentAccess(access));
     }
-    expect(describeAgentAccess(AgentAccess.pushAfterApproval), 'Write');
-    expect(describeAgentAccess(AgentAccess.readOnly), 'Read');
+    expect(
+      describeAgentAccess(AgentAccess.pushAfterApproval),
+      'Read and push',
+    );
+    expect(describeAgentAccess(AgentAccess.readOnly), 'Read only');
   });
 
   test('test_describe_workspace_contents_property_counts_both', () {
@@ -185,57 +181,6 @@ void main() {
     expect(
       describeWorkspaceContents(projectCount: 3, runnerCount: 4),
       '3 projects · 4 runners',
-    );
-  });
-
-  test('test_describe_rule_reach_property_names_the_reach', () {
-    final Project acmeApp = galleryProjects.first;
-
-    expect(
-      describeRuleReach(
-        scope: const Scope.everywhere(),
-        project: acmeApp,
-        catalog: _catalog,
-      ),
-      'Everywhere',
-    );
-    expect(
-      describeRuleReach(
-        scope: Scope(
-          workspaces: const AllWorkspaces(),
-          projects: OnlyProjects(const <ProjectId>[GalleryProjectIds.acmeApp]),
-        ),
-        project: acmeApp,
-        catalog: _catalog,
-      ),
-      'This project',
-    );
-    expect(
-      describeRuleReach(
-        scope: Scope(
-          workspaces: OnlyWorkspaces(const <WorkspaceId>[
-            GalleryWorkspaceIds.acme,
-          ]),
-          projects: const AllProjects(),
-        ),
-        project: acmeApp,
-        catalog: _catalog,
-      ),
-      'All acme projects',
-    );
-    expect(
-      describeRuleReach(
-        scope: Scope(
-          workspaces: const AllWorkspaces(),
-          projects: OnlyProjects(const <ProjectId>[
-            GalleryProjectIds.acmeApp,
-            GalleryProjectIds.docs,
-          ]),
-        ),
-        project: acmeApp,
-        catalog: _catalog,
-      ),
-      'acme-app, docs',
     );
   });
 

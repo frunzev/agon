@@ -1,60 +1,38 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/models/device.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/gallery/gallery_agent_catalog.dart';
+import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/presentation/agent_choice_text.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
-import 'package:agent_orchestration/screens/workflow_builder.dart';
+import 'package:agent_orchestration/presentation/runner_target_text.dart';
+import 'package:agent_orchestration/screens/workflow_builder/canvas_geometry.dart';
+import 'package:agent_orchestration/screens/workflow_builder/diagram_nodes.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
-import '../../support/random_workflows.dart';
 import '../../support/unknown_device_names.dart';
 import 'support/random_diagram_layouts.dart';
-import 'support/random_node_fields.dart';
 
 const String _designPersonKind = 'You';
 const String _designPersonTarget = 'Waits for your answer';
-const String _designNotSetUp = 'Not set up';
 
-final DeviceNames _noDeviceNames = DeviceNames(const <Device>[]);
-
-DiagramNode _describe(WorkflowAgent agent, DeviceNames deviceNames) {
-  return describeAgentNode(agent: agent, deviceNames: deviceNames);
+DiagramNode _describe({
+  required WorkflowAgent agent,
+  required DeviceNames deviceNames,
+  required WorkflowAgentId? selectedStepId,
+}) {
+  return describeAgentNode(
+    agent: agent,
+    deviceNames: deviceNames,
+    catalog: galleryAgentCatalog,
+    selectedStepId: selectedStepId,
+  );
 }
 
 void main() {
-  test('test_diagram_node_new_property_keeps_every_field', () {
-    final Random random = seededRandom(119201);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final CanvasPosition position = randomCanvasPosition(random);
-      final (
-        :String kindText,
-        :String name,
-        :String? targetText,
-        :StepKind stepKind,
-      ) = randomNodeFields(
-        random,
-      );
-
-      final DiagramNode node = DiagramNode(
-        position: position,
-        kindText: kindText,
-        name: name,
-        targetText: targetText,
-        stepKind: stepKind,
-      );
-
-      expect(node.position, same(position));
-      expect(node.kindText.codeUnits, kindText.codeUnits);
-      expect(node.name.codeUnits, name.codeUnits);
-      expect(node.targetText, targetText);
-      expect(node.stepKind, stepKind);
-    }
-  });
-
-  test('test_describe_node_target_property_people_wait_for_an_answer', () {
+  test('test_describe_agent_node_property_people_wait_for_an_answer', () {
     final Random random = seededRandom(119205);
 
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -63,62 +41,104 @@ void main() {
           .deviceNames;
 
       for (final WorkflowAgent agent in workflow.agents) {
-        if (agent.stepKind != StepKind.person) {
-          continue;
-        }
-        final DiagramNode node = _describe(agent, deviceNames);
+        final DiagramNode node = _describe(
+          agent: agent,
+          deviceNames: deviceNames,
+          selectedStepId: null,
+        );
+        final bool isPerson = agent.stepKind == StepKind.person;
 
-        expect(node.targetText, _designPersonTarget);
+        expect(node.targetText == _designPersonTarget, isPerson);
+        expect(node.kindText == _designPersonKind, isPerson);
+        expect(node.agent, isPerson ? null : agent.kind);
       }
     }
   });
 
-  test('test_describe_node_target_property_agents_name_their_runner', () {
+  test('test_describe_agent_node_property_agents_show_choice_and_runner', () {
     final Random random = seededRandom(119206);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final KnownDeviceNames known = randomKnownDeviceNames(random);
-      final WorkflowAgent agent = randomAgent(
-        random,
-        0,
-      ).copyWith(runsOn: SpecificRunner(known.device.id));
-
-      final DiagramNode node = _describe(agent, known.deviceNames);
-
-      expect(node.targetText, known.device.name);
-    }
-  });
-
-  test('test_describe_node_target_property_is_never_blank', () {
-    final Random random = seededRandom(119207);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
       final Workflow workflow = randomValidWorkflow(random);
-      final UnknownDeviceNames unknown = randomUnknownDeviceNames(random);
+      final DeviceNames deviceNames = randomKnownDeviceNames(random)
+          .deviceNames;
 
       for (final WorkflowAgent agent in workflow.agents) {
-        final DiagramNode node = _describe(agent, unknown.withoutDevice);
+        if (agent.stepKind == StepKind.person) {
+          continue;
+        }
+        final DiagramNode node = _describe(
+          agent: agent,
+          deviceNames: deviceNames,
+          selectedStepId: null,
+        );
 
-        expect(node.targetText, isNotNull);
-        expect(node.targetText!.trim(), isNotEmpty);
+        expect(
+          node.kindText,
+          describeAgentChoice(
+            choice: agent.choice,
+            catalog: galleryAgentCatalog,
+          ),
+        );
+        expect(
+          node.targetText,
+          describeRunnerTargetText(agent.runsOn, deviceNames),
+        );
       }
     }
   });
 
-  test('test_describe_node_kind_property_people_say_you', () {
-    final Random random = seededRandom(119208);
+  test('test_describe_agent_node_property_only_the_chosen_step_is_marked', () {
+    final Random random = seededRandom(119303);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomValidWorkflow(random);
+      final Workflow workflow = randomDiagramWorkflow(random);
+      if (workflow.agents.isEmpty) {
+        continue;
+      }
+      final WorkflowAgentId chosen = pickOne(random, workflow.agents).id;
 
       for (final WorkflowAgent agent in workflow.agents) {
-        final DiagramNode node = _describe(agent, _noDeviceNames);
-        final String expected = switch (agent.stepKind) {
-          StepKind.person => _designPersonKind,
-          StepKind.agent => agent.kind?.label ?? _designNotSetUp,
-        };
+        final DiagramNode node = _describe(
+          agent: agent,
+          deviceNames: DeviceNames(galleryDevices),
+          selectedStepId: chosen,
+        );
 
-        expect(node.kindText, expected);
+        expect(node.isSelected, agent.id == chosen);
+        expect(node.stepId, agent.id);
+        expect(node.position, same(agent.position));
+        expect(node.name, agent.name);
+      }
+    }
+  });
+
+  test('test_spread_wide_steps_property_boxes_in_design_columns_never_'
+      'touch', () {
+    final Random random = seededRandom(119304);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final List<WorkflowAgent> steps = <WorkflowAgent>[
+        for (final WorkflowAgent drawn in randomLaidOutWorkflow(random).agents)
+          drawn.copyWith(
+            position: CanvasPosition(
+              horizontal: drawn.position.horizontal / 2,
+              vertical: drawn.position.vertical,
+            ),
+          ),
+      ];
+      final List<WorkflowAgent> spread = spreadWideSteps(steps);
+
+      for (int j = 0; j < steps.length; j += 1) {
+        expect(spread[j].id, steps[j].id);
+        expect(spread[j].position.vertical, steps[j].position.vertical);
+        for (int k = 0; k < j; k += 1) {
+          expect(
+            findNodeRect(spread[j].position)
+                .overlaps(findNodeRect(spread[k].position)),
+            isFalse,
+          );
+        }
       }
     }
   });

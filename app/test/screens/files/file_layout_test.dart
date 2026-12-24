@@ -28,10 +28,10 @@ void main() {
 
       final Rect repository = tester.getRect(find.byKey(repositoryPickerKey));
       final Rect branch = tester.getRect(find.byKey(branchPickerKey));
-      final double widest = (width - AppSpacing.space3) / 2;
+      final double widest = (width - AppSpacing.space1) / 2;
       expect(repository.width, closeTo(min(repositoryWidth, widest), 0.01));
-      expect(branch.left - repository.right, closeTo(AppSpacing.space3, 0.01));
-      expect(branch.right, closeTo(width, 0.01));
+      expect(branch.left - repository.right, closeTo(AppSpacing.space1, 0.01));
+      expect(branch.right, lessThanOrEqualTo(width + 0.01));
     }
   });
 }

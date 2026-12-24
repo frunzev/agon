@@ -38,10 +38,8 @@ void main() {
       final CanvasPosition to = randomCanvasPosition(random);
       final EdgeCurve curve = buildEdgeCurve(from: from, to: to);
 
-      expect(curve.start.dx, findOutputPort(from).dx);
-      expect(curve.start.dy, greaterThan(findOutputPort(from).dy));
-      expect(curve.end.dx, findInputPort(to).dx);
-      expect(curve.end.dy, lessThan(findInputPort(to).dy));
+      expect(curve.start, findOutputPort(from));
+      expect(curve.end, findInputPort(to));
       expect(curve.controlStart.dx, curve.start.dx);
       expect(curve.controlEnd.dx, curve.end.dx);
     }

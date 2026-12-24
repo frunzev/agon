@@ -89,13 +89,20 @@ void main() {
       );
 
       final AgentLoginDescription description = describeAgentLogin(
+        agent: AgentKind.claudeCode,
         place: place,
         status: status,
       );
-      expect(find.text(describeAgentLoginTitle(place)), findsOneWidget);
+      expect(
+        find.text(
+          describeAgentLoginTitle(agent: AgentKind.claudeCode, place: place),
+        ),
+        findsOneWidget,
+      );
       expect(find.text(description.statusText), findsOneWidget);
       expect(find.text(description.detail), findsOneWidget);
       final List<AgentLoginAction> actions = chooseAgentLoginActions(
+        agent: AgentKind.claudeCode,
         place: place,
         status: status,
       );
@@ -124,7 +131,12 @@ void main() {
       );
 
       final Matcher shown = isThisDevice ? findsOneWidget : findsNothing;
-      expect(find.text(describeAgentLoginTitle(place)), shown);
+      expect(
+        find.text(
+          describeAgentLoginTitle(agent: AgentKind.claudeCode, place: place),
+        ),
+        shown,
+      );
     }
   });
 

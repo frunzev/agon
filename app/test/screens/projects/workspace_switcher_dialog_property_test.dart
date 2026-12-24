@@ -132,6 +132,22 @@ void main() {
     }
   });
 
+  testWidgets('test_ask_for_workspace_property_agon_gets_the_request', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(1062007);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final SwitcherPage page = await openRandomSwitcher(tester, random);
+
+      await tapButtonLabelled(tester, createWorkspaceLabel);
+
+      expect(find.byType(WorkspaceSwitcherDialog), findsNothing);
+      expect(page.navigation.agonMessage.text, createWorkspaceRequest);
+      expect(page.navigation.agonMessageFocus.hasFocus, isTrue);
+    }
+  });
+
   testWidgets('test_workspace_switcher_dialog_create_state_property_one_'
       'state_per_dialog', (WidgetTester tester) async {
     final Random random = seededRandom(1062006);

@@ -29,7 +29,11 @@ final class _LoginModel {
     if (terminal != null || isAskingForKey) {
       return const <AgentLoginAction>[];
     }
-    return chooseAgentLoginActions(place: place, status: status);
+    return chooseAgentLoginActions(
+      agent: AgentKind.claudeCode,
+      place: place,
+      status: status,
+    );
   }
 
   void keepCredential(AgentCredentialKind? credential) {
@@ -134,6 +138,7 @@ Future<void> _takeStep(
 
 void _expectShownModel(WidgetTester tester, _LoginModel model) {
   final AgentLoginDescription description = describeAgentLogin(
+    agent: AgentKind.claudeCode,
     place: model.place,
     status: model.status,
   );

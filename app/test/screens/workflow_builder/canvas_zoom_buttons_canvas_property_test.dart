@@ -33,8 +33,8 @@ Future<void> _zoomOrPanRandomly(
     } else if (choice == 1) {
       await _tapLabel(tester, zoomOutLabel);
     } else {
-      canvas.view.value = panCanvasView(
-        view: canvas.view.value,
+      canvas.movedView.value = panCanvasView(
+        view: canvas.view,
         delta: randomCanvasPoint(random, reach: _largestPan),
       );
       await tester.pump();
@@ -63,7 +63,7 @@ void main() {
 
         for (int tap = 0; tap < tapCount; tap += 1) {
           final bool zoomsIn = random.nextBool();
-          final CanvasView before = canvas.view.value;
+          final CanvasView before = canvas.view;
           final Offset canvasMiddle = before.findCanvasPoint(canvas.middle);
           final double step = zoomsIn
               ? CanvasZoom.buttonStep
@@ -71,7 +71,7 @@ void main() {
 
           await _tapLabel(tester, zoomsIn ? zoomInLabel : zoomOutLabel);
 
-          final CanvasView after = canvas.view.value;
+          final CanvasView after = canvas.view;
           final double expectedScale = clampDouble(
             before.scale + step,
             CanvasZoom.smallestScale,
@@ -100,7 +100,7 @@ void main() {
 
       await _tapLabel(tester, fitLabel);
 
-      final CanvasView fitted = canvas.view.value;
+      final CanvasView fitted = canvas.view;
       _expectSameView(
         fitted,
         fitCanvasView(
@@ -141,13 +141,12 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final ShownCanvas canvas = await pumpRandomCanvas(tester, random);
-      await _tapLabel(tester, fitLabel);
-      final CanvasView fitted = canvas.view.value;
+      final CanvasView before = canvas.view;
 
       await _tapLabel(tester, zoomInLabel);
       await _tapLabel(tester, zoomOutLabel);
 
-      _expectSameView(canvas.view.value, fitted);
+      _expectSameView(canvas.view, before);
     }
   });
 }

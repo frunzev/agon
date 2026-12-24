@@ -37,6 +37,7 @@ void main() {
       final AgentLoginStatus status = _randomUnknownStatus(random);
 
       final AgentLoginDescription description = describeAgentLogin(
+        agent: AgentKind.claudeCode,
         place: AgentPlace.localProcess,
         status: status,
       );
@@ -59,10 +60,12 @@ void main() {
       );
 
       final AgentLoginDescription unknownDescription = describeAgentLogin(
+        agent: AgentKind.claudeCode,
         place: AgentPlace.container,
         status: status,
       );
       final AgentLoginDescription loggedOutDescription = describeAgentLogin(
+        agent: AgentKind.claudeCode,
         place: AgentPlace.container,
         status: loggedOutStatus,
       );

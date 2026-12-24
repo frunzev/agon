@@ -4,7 +4,6 @@ import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/screens/workflows/workflow_text.dart';
@@ -61,50 +60,6 @@ String _describeChange(WorkflowChange change, DeviceNames deviceNames) {
 }
 
 void main() {
-  test('test_describe_agent_target_property_an_unknown_runner_never_'
-      'throws', () {
-    final Random random = seededRandom(5311501);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final UnknownDeviceNames unknown = randomUnknownDeviceNames(random);
-      final RunnerTarget target = SpecificRunner(unknown.deviceId);
-
-      expect(
-        () => describeAgentTarget(target, unknown.withoutDevice),
-        returnsNormally,
-      );
-    }
-  });
-
-  test('test_describe_agent_target_property_an_unknown_runner_reads_as_its_'
-      'short_identifier', () {
-    final Random random = seededRandom(5311502);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final UnknownDeviceNames unknown = randomUnknownDeviceNames(random);
-      final RunnerTarget target = SpecificRunner(unknown.deviceId);
-
-      final String text = describeAgentTarget(target, unknown.withoutDevice);
-
-      expect(text, describeAgentTarget(target, unknown.namingShortly));
-      expect(text, unknown.shortName);
-    }
-  });
-
-  test('test_describe_agent_target_property_a_known_runner_is_named', () {
-    final Random random = seededRandom(5311503);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final KnownDeviceNames known = randomKnownDeviceNames(random);
-      final RunnerTarget target = SpecificRunner(known.device.id);
-
-      expect(
-        describeAgentTarget(target, known.deviceNames),
-        known.device.name,
-      );
-    }
-  });
-
   test('test_describe_signed_summary_property_an_unknown_signer_never_'
       'throws', () {
     final Random random = seededRandom(5311504);

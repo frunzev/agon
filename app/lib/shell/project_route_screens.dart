@@ -71,8 +71,20 @@ Widget buildProjectRequirementsScreen({
     projectRepository: dependencies.projectRepository,
     fileRepository: dependencies.fileRepository,
     requirementReviewRepository: dependencies.requirementReviewRepository,
-    taskRepository: dependencies.taskRepository,
-    chatRepository: dependencies.chatRepository,
+    navigation: navigation,
+  );
+}
+
+Widget buildProjectRulesScreen({
+  required ProjectRulesRoute route,
+  required AppDependencies dependencies,
+  required AppNavigation navigation,
+}) {
+  return ProjectRulesScreen(
+    projectId: route.projectId,
+    ruleRepository: dependencies.ruleRepository,
+    workspaceRepository: dependencies.workspaceRepository,
+    projectRepository: dependencies.projectRepository,
     navigation: navigation,
   );
 }

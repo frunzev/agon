@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/repository/job_repository.dart';
 import 'package:agent_orchestration/data/repository/skill_repository.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
+import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/presentation/skill_text.dart';
 import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
@@ -18,6 +19,7 @@ import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
+import 'package:agent_orchestration/widgets/lists/row_lead.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
@@ -26,7 +28,7 @@ const List<String> _columnLabels = <String>[
   'Skill',
   'Applies to',
   'Used by',
-  'When',
+  'Runs',
 ];
 
 class SkillsScreen extends ScopedLibraryScreen {
@@ -113,6 +115,7 @@ class SkillsScreen extends ScopedLibraryScreen {
 
     return ListRowData(
       key: ValueKey<SkillId>(skill.id),
+      lead: const RowLead(icon: AppIconKind.skills, tone: RowLeadTone.muted),
       main: ListRowMain.monospace(
         title: skill.name,
         subtitle: <TextSegment>[TextSegment(skill.summary)],

@@ -1,5 +1,4 @@
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/presentation/approval_policy_text.dart';
 import 'package:agent_orchestration/screens/settings.dart';
 import 'package:agent_orchestration/widgets/tab_strip.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,11 +7,11 @@ import '../../support/random_inputs.dart';
 import 'support/settings_screen_harness.dart';
 
 const List<String> _designTabLabels = <String>[
+  'Agents',
   'Server',
-  'Commands and pushes',
-  'Protected files',
+  'Commands',
+  'Hidden files',
 ];
-const String _protectedFilesTitle = 'Protected files';
 
 void _registerSettingsTabProperties(SettingsTab tab, int position) {
   final String prefix = 'test_settings_tab_${tab.name}';
@@ -67,9 +66,4 @@ void main() {
   for (int position = 0; position < SettingsTab.values.length; position += 1) {
     _registerSettingsTabProperties(SettingsTab.values[position], position);
   }
-
-  test('test_settings_tab_label_property_tab_labels_match_section_titles', () {
-    expect(SettingsTab.commandsAndPushes.label, approvalPolicyLabel);
-    expect(SettingsTab.protectedFiles.label, _protectedFilesTitle);
-  });
 }

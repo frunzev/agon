@@ -17,11 +17,7 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
 Widget buildSettingsScreen(AppDependencies dependencies) {
-  return WorkspaceSettingsScreen(
-    workspaceRepository: dependencies.workspaceRepository,
-    deviceRepository: dependencies.deviceRepository,
-    runnerPresence: dependencies.runnerPresence,
-  );
+  return WorkspaceSettingsScreen(dependencies: dependencies);
 }
 
 Widget buildRunnerDetailScreen({

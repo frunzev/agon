@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_scenarios.dart';
 import 'package:agent_orchestration/widgets/forms/select_field.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,7 +28,11 @@ List<String> _namesAt(RequirementsBoardRig rig, String address) {
 }
 
 Future<void> _chooseRepository(WidgetTester tester, String address) {
-  return chooseOption<String?>(tester, fieldIndex: 0, label: address);
+  return chooseOption<String?>(
+    tester,
+    fieldIndex: 0,
+    label: describeRepositoryPath(address),
+  );
 }
 
 Future<void> _answer(WidgetTester tester, Completer<void> held) async {

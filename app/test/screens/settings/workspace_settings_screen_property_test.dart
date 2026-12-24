@@ -10,94 +10,22 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
-import '../../support/recording_runner_presence.dart';
 import 'support/settings_screen_harness.dart';
 
 const List<String> _designTabLabels = <String>[
+  'Agents',
   'Server',
-  'Commands and pushes',
-  'Protected files',
+  'Commands',
+  'Hidden files',
 ];
 
 void main() {
-  testWidgets(
-    'test_workspace_settings_screen_constructor_property_keeps_fields',
-    (WidgetTester tester) async {
-      final Random random = seededRandom(311041);
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final AppDependencies dependencies = buildGalleryDependencies();
-        final bool hasPresence = random.nextBool();
-        final RecordedRunnerPresence recorded = RecordedRunnerPresence(
-          isStartAtLoginChosen: random.nextBool(),
-        );
-        final Key key = ValueKey<int>(i);
-
-        final WorkspaceSettingsScreen screen = WorkspaceSettingsScreen(
-          workspaceRepository: dependencies.workspaceRepository,
-          deviceRepository: dependencies.deviceRepository,
-          runnerPresence: hasPresence ? recorded.presence : null,
-          key: key,
-        );
-
-        expect(screen.workspaceRepository, dependencies.workspaceRepository);
-        expect(screen.deviceRepository, dependencies.deviceRepository);
-        expect(screen.runnerPresence == null, !hasPresence);
-        expect(screen.key, key);
-      }
-    },
-  );
-
-  testWidgets(
-    'test_workspace_settings_screen_constructor_property_needs_no_key',
-    (WidgetTester tester) async {
-      final AppDependencies dependencies = buildGalleryDependencies();
-
-      final WorkspaceSettingsScreen screen = WorkspaceSettingsScreen(
-        workspaceRepository: dependencies.workspaceRepository,
-        deviceRepository: dependencies.deviceRepository,
-        runnerPresence: null,
-      );
-
-      expect(screen.key, isNull);
-      expect(screen.runnerPresence, isNull);
-    },
-  );
-
-  testWidgets(
-    'test_workspace_settings_screen_constructor_property_own_repository',
-    (WidgetTester tester) async {
-      final Random random = seededRandom(311050);
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final AppDependencies dependencies = buildGalleryDependencies();
-        final Workspace created = await dependencies.workspaceRepository
-            .createWorkspace(name: 'own-$i');
-        if (random.nextBool()) {
-          await dependencies.workspaceRepository.switchWorkspace(created.id);
-        }
-        final String currentName = dependencies.workspaceRepository
-            .currentWorkspace()
-            .name;
-
-        await pumpSettingsScreen(
-          tester,
-          size: randomWindowSize(random),
-          dependencies: dependencies,
-        );
-
-        final String summary = describeWorkspaceSummary(currentName);
-        expect(findInSettingsScreen(find.text(summary)), findsOneWidget);
-      }
-    },
-  );
-
   testWidgets(
     'test_workspace_settings_screen_create_state_property_new_state',
     (WidgetTester tester) async {
       final AppDependencies dependencies = buildGalleryDependencies();
       final WorkspaceSettingsScreen screen = WorkspaceSettingsScreen(
-        workspaceRepository: dependencies.workspaceRepository,
-        deviceRepository: dependencies.deviceRepository,
-        runnerPresence: null,
+        dependencies: dependencies,
       );
 
       final State<WorkspaceSettingsScreen> first = screen.createState();
@@ -138,7 +66,7 @@ void main() {
   );
 
   testWidgets(
-    'test_workspace_settings_screen_create_state_property_opens_server',
+    'test_workspace_settings_screen_create_state_property_opens_agents',
     (WidgetTester tester) async {
       final Random random = seededRandom(311043);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -149,7 +77,7 @@ void main() {
         );
 
         final TabStrip strip = tester.widget<TabStrip>(find.byType(TabStrip));
-        expect(strip.selectedIndex, SettingsTab.server.index);
+        expect(strip.selectedIndex, SettingsTab.agents.index);
         expect(strip.labels, _designTabLabels);
       }
     },

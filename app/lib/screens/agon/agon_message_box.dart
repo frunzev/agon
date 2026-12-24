@@ -71,6 +71,7 @@ class AgonMessageBox extends StatelessWidget {
           agentName: productName,
           idleHint: _idleHint,
           focusNode: navigation.agonMessageFocus,
+          messageController: navigation.agonMessage,
           contextRow: _buildContextRow(context),
           settings: _buildSettings(),
           onSend: onSend,

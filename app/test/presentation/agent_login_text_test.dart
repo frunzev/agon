@@ -72,6 +72,7 @@ void main() {
       final AgentLoginStatus status = _randomStatus(random);
 
       final AgentLoginDescription description = describeAgentLogin(
+        agent: AgentKind.claudeCode,
         place: place,
         status: status,
       );
@@ -92,6 +93,7 @@ void main() {
       final AgentLoginStatus status = _randomStatus(random);
 
       final List<AgentLoginAction> actions = chooseAgentLoginActions(
+        agent: AgentKind.claudeCode,
         place: place,
         status: status,
       );

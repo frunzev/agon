@@ -45,13 +45,7 @@ WorkflowDetailScreen buildDetailScreen({
 }) {
   return WorkflowDetailScreen(
     workflowId: workflowId,
-    workflowRepository: dependencies.workflowRepository,
-    workspaceRepository: dependencies.workspaceRepository,
-    deviceRepository: dependencies.deviceRepository,
-    runnerRepository: dependencies.runnerRepository,
-    projectRepository: dependencies.projectRepository,
-    taskRepository: dependencies.taskRepository,
-    clock: dependencies.clock,
+    dependencies: dependencies,
     navigation: navigation,
   );
 }

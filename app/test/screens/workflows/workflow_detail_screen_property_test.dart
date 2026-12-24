@@ -3,56 +3,27 @@ import 'dart:math';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/data/rules/workflow_graph.dart';
+import 'package:agent_orchestration/screens/workflow_builder/agent_node_box.dart';
+import 'package:agent_orchestration/screens/workflow_builder/workflow_preview.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
+import 'package:agent_orchestration/screens/workflows/workflow_step_panel.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
-import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
-import 'package:agent_orchestration/widgets/status_label.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'random_workflow_records.dart';
-import 'support/workflow_screen_repositories.dart';
 import 'workflow_detail_scene.dart';
-
-const String _unsignedSourceNote = 'Sign it to see the version runners use.';
-
-String _joinSegments(List<TextSegment> segments) {
-  final StringBuffer joined = StringBuffer();
-  for (final TextSegment segment in segments) {
-    joined.write(segment.text);
-  }
-  return joined.toString();
-}
 
 String _readSummary(WidgetTester tester) {
   final PageHeader header = tester.widget<PageHeader>(find.byType(PageHeader));
-  return _joinSegments(header.summary);
-}
-
-List<String> _readShownStepNames(WidgetTester tester) {
-  return <String>[
-    for (final ListRowMain row in tester.widgetList<ListRowMain>(
-      find.byType(ListRowMain),
-    ))
-      row.title,
-  ];
-}
-
-int _countOnlineMatches(List<Runner> runners, List<String> labels) {
-  int count = 0;
-  for (final Runner runner in runners) {
-    if (runner.online && labels.every(runner.labels.contains)) {
-      count += 1;
-    }
-  }
-  return count;
+  return joinSegmentTexts(header.summary);
 }
 
 void main() {
@@ -73,16 +44,7 @@ void main() {
       );
 
       expect(screen.workflowId, workflow.id);
-      expectScreenSharesWorkflowRepositories(
-        dependencies,
-        workflowRepository: screen.workflowRepository,
-        workspaceRepository: screen.workspaceRepository,
-        deviceRepository: screen.deviceRepository,
-        runnerRepository: screen.runnerRepository,
-      );
-      expect(screen.projectRepository, same(dependencies.projectRepository));
-      expect(screen.taskRepository, same(dependencies.taskRepository));
-      expect(screen.clock, same(dependencies.clock));
+      expect(screen.dependencies, same(dependencies));
       expect(screen.navigation, same(navigation));
     }
   });
@@ -154,7 +116,7 @@ void main() {
       final WorkflowSignature? signature = page.workflow.signature;
 
       if (signature == null) {
-        expect(find.text(_unsignedSourceNote), findsOneWidget);
+        expect(find.text(showSourceLabel), findsNothing);
         expect(find.byType(CodeBlock), findsNothing);
         continue;
       }
@@ -162,92 +124,63 @@ void main() {
       if (expected.last.isEmpty) {
         expected.removeLast();
       }
+      await tester.ensureVisible(find.text(showSourceLabel));
+      await tester.tap(find.text(showSourceLabel));
+      await tester.pump();
       final CodeBlock block = tester.widget<CodeBlock>(find.byType(CodeBlock));
       expect(<String>[
         for (final CodeBlockLine line in block.lines) line.text,
       ], expected);
-      expect(find.text(_unsignedSourceNote), findsNothing);
     }
   });
 
-  testWidgets('test_workflow_detail_screen_build_step_row_property_every_step_'
-      'once_in_running_order', (WidgetTester tester) async {
+  testWidgets('test_workflow_detail_screen_build_steps_property_every_step_'
+      'is_on_the_map_once', (WidgetTester tester) async {
     final Random random = seededRandom(1220407);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final DetailPage page = await openRandomDetailPage(tester, random);
-      final List<String> shown = _readShownStepNames(tester);
-      final Workflow workflow = page.workflow;
+      final List<WorkflowAgentId> shownStepIds = <WorkflowAgentId>[
+        for (final AgentNodeBox box in tester.widgetList<AgentNodeBox>(
+          find.byType(AgentNodeBox),
+        ))
+          box.node.stepId,
+      ];
 
-      expect(shown.toSet().length, shown.length);
-      expect(shown.toSet(), <String>{
-        for (final WorkflowAgent agent in workflow.agents) agent.name,
+      expect(shownStepIds.toSet().length, shownStepIds.length);
+      expect(shownStepIds.toSet(), <WorkflowAgentId>{
+        for (final WorkflowAgent agent in page.workflow.agents) agent.id,
       });
-      for (final AgentConnection connection in workflow.connections) {
-        final String from = workflow.findAgent(connection.from).name;
-        final String to = workflow.findAgent(connection.to).name;
-        expect(shown.indexOf(from), lessThan(shown.indexOf(to)));
-      }
     }
   });
 
-  testWidgets('test_workflow_detail_screen_build_step_row_property_subtitle_'
-      'names_where_it_runs', (WidgetTester tester) async {
+  testWidgets('test_workflow_detail_screen_build_steps_property_the_panel_'
+      'follows_the_chosen_step', (WidgetTester tester) async {
     final Random random = seededRandom(1220408);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final DetailPage page = await openRandomDetailPage(tester, random);
-      final Iterable<ListRowMain> rows = tester.widgetList<ListRowMain>(
-        find.byType(ListRowMain),
+      if (page.workflow.agents.isEmpty) {
+        continue;
+      }
+      expect(
+        tester
+            .widget<WorkflowStepPanel>(find.byType(WorkflowStepPanel))
+            .step
+            .id,
+        orderAgents(page.workflow).first.id,
       );
+      final WorkflowAgent chosen = pickOne(random, page.workflow.agents);
 
-      for (final ListRowMain row in rows) {
-        final WorkflowAgent agent = page.workflow.agents.firstWhere(
-          (WorkflowAgent candidate) => candidate.name == row.title,
-        );
-        final String subtitle = _joinSegments(row.subtitle);
-        final String expected = switch (agent.runsOn) {
-          SpecificRunner(:final DeviceId deviceId) =>
-            'Runs on ${describeExpectedSigner(deviceId)}',
-          RunnerWithLabels(:final List<String> labels)
-              when labels.isNotEmpty =>
-            'Any runner with ${labels.join(', ')}',
-          _ => 'Any runner',
-        };
-        expect(subtitle, expected);
-      }
-    }
-  });
+      tester
+          .widget<WorkflowPreview>(find.byType(WorkflowPreview))
+          .onStepPressed!(chosen.id);
+      await tester.pump();
 
-  testWidgets('test_workflow_detail_screen_build_step_row_property_match_'
-      'label_counts_online_runners', (WidgetTester tester) async {
-    final Random random = seededRandom(1220409);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final DetailPage page = await openRandomDetailPage(tester, random);
-      final List<Runner> runners = page.dependencies.runnerRepository
-          .listRunners();
-      final List<String> labels = <String>[
-        for (final StatusLabel label in tester.widgetList<StatusLabel>(
-          find.byType(StatusLabel),
-        ))
-          label.text,
-      ];
-      final List<WorkflowAgent> agents = page.workflow.agents;
-
-      for (final WorkflowAgent agent in agents) {
-        final RunnerTarget target = agent.runsOn;
-        if (target is RunnerWithLabels) {
-          final int matches = _countOnlineMatches(runners, target.labels);
-          final String expected = switch (matches) {
-            0 => 'No match online',
-            1 => '1 match online',
-            _ => '$matches matches online',
-          };
-          expect(labels, contains(expected));
-        }
-      }
-      expect(labels.length, greaterThanOrEqualTo(agents.length));
+      final WorkflowStepPanel panel = tester.widget(
+        find.byType(WorkflowStepPanel),
+      );
+      expect(panel.step, chosen);
     }
   });
 }

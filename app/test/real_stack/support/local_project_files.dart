@@ -17,7 +17,7 @@ Future<void> openLocalProjectFiles(WidgetTester tester) async {
   );
   await tapAndWait(
     tester,
-    find.text(_browseFilesLabel),
+    find.byTooltip(_browseFilesLabel),
     expected: findPageTitle(_filesPageTitle),
   );
 }

@@ -3,13 +3,11 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/rules/offered_choice.dart';
 import 'package:agent_orchestration/presentation/agent_place_text.dart';
 import 'package:agent_orchestration/presentation/approval_policy_text.dart';
 import 'package:agent_orchestration/presentation/doer_text.dart';
@@ -17,6 +15,7 @@ import 'package:agent_orchestration/screens/chat/agent_field_selects.dart';
 import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
 import 'package:agent_orchestration/screens/chat/runner_select.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
+import 'package:agent_orchestration/screens/shared/approval_policy_field.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
@@ -93,35 +92,15 @@ class TaskSettings extends StatelessWidget {
   }
 
   List<Widget> _buildAgentFields(BuildContext context, OneAgentDoer doer) {
-    final AgentCatalog catalog = dependencies.agentCatalogRepository.catalog;
-    final AgentOffer? offer = catalog.findOffer(doer.agent);
-    final AgentFieldSelects? selects = offer == null
-        ? null
-        : AgentFieldSelects(
-            choice: fitChoiceToOffer(doer.choice, offer),
-            catalog: catalog,
-            runners: dependencies.runnerRepository.listRunners(),
-            onChosen: (AgentChoice choice) => _changeAgent(context, choice),
-          );
-
     return <Widget>[
-      if (selects != null)
-        FormFieldBlock(
-          label: agentMenuLabel,
-          children: <Widget>[selects.buildAgentSelect()],
-        ),
-      if (selects != null)
-        FormFieldBlock(
-          label: modelMenuLabel,
-          children: <Widget>[selects.buildModelSelect(offer!)],
-        ),
-      if (offer != null && offer.efforts.isNotEmpty)
-        FormFieldBlock(
-          label: effortMenuLabel,
-          children: <Widget>[selects!.buildEffortSelect(offer)],
-        ),
+      ...buildAgentFields(
+        choice: doer.choice,
+        catalog: dependencies.agentCatalogRepository.catalog,
+        runners: dependencies.runnerRepository.listRunners(),
+        onChosen: (AgentChoice choice) => _changeAgent(context, choice),
+      ),
       FormFieldBlock(
-        label: 'Runs on',
+        label: runsOnFieldLabel,
         children: <Widget>[_buildRunnerSelect(context, doer)],
       ),
     ];
@@ -156,21 +135,10 @@ class TaskSettings extends StatelessWidget {
   }
 
   Widget _buildApprovalSelect(BuildContext context) {
-    return SelectField<ApprovalPolicy?>(
-      value: task.approvalPolicy,
-      entries: <SelectEntry<ApprovalPolicy?>>[
-        SelectOption<ApprovalPolicy?>(
-          value: null,
-          label: 'Same as project',
-          detail: _describeProjectPolicy(),
-        ),
-        for (final ApprovalPolicy policy in approvalPolicyChoiceOrder)
-          SelectOption<ApprovalPolicy?>(
-            value: policy,
-            label: describeApprovalPolicyTitle(policy),
-            detail: describeApprovalPolicyDetail(policy),
-          ),
-      ],
+    return ApprovalPolicySelect(
+      chosen: task.approvalPolicy,
+      inheritedLabel: 'Same as project',
+      inheritedDetail: _describeProjectPolicy(),
       onChanged: (ApprovalPolicy? policy) =>
           _change(context, task.toDraft().withApprovalPolicy(policy)),
     );

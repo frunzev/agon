@@ -25,7 +25,7 @@ class DiagramEdgesPainter extends CustomPainter {
     final Paint stroke = Paint();
     stroke.color = color;
     stroke.style = PaintingStyle.stroke;
-    stroke.strokeWidth = AppBorders.selected;
+    stroke.strokeWidth = AppBorders.thin;
 
     final Path path = buildEdgePath(route);
     switch (line) {
@@ -35,9 +35,11 @@ class DiagramEdgesPainter extends CustomPainter {
         _paintDashes(canvas, path, stroke);
     }
 
-    final Paint fill = Paint();
-    fill.color = color;
-    canvas.drawPath(buildArrowhead(route), fill);
+    if (route is LoopRoute) {
+      final Paint fill = Paint();
+      fill.color = color;
+      canvas.drawPath(buildArrowhead(route), fill);
+    }
   }
 
   void _paintDashes(Canvas canvas, Path path, Paint stroke) {

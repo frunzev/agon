@@ -10,10 +10,11 @@ import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
+import 'package:agent_orchestration/presentation/pairing_text.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/screens/pairing.dart';
+import 'package:agent_orchestration/screens/pairing/pairing_link_route.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
-import 'package:agent_orchestration/screens/shared/runner_link_route.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -86,7 +87,7 @@ class _PairingApprovalScreenState extends State<PairingApprovalScreen> {
       );
     }
 
-    final String pageTitle = 'Approve ${request.deviceName}?';
+    final String pageTitle = describePairingApproval(request.deviceName);
 
     return AppPage(
       children: <Widget>[

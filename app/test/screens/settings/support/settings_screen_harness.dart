@@ -81,11 +81,13 @@ Future<void> selectSettingsTab(WidgetTester tester, SettingsTab tab) async {
 
 Type sectionTypeOfTab(SettingsTab tab) {
   switch (tab) {
+    case SettingsTab.agents:
+      return AgentsSection;
     case SettingsTab.server:
       return AppServerSection;
-    case SettingsTab.commandsAndPushes:
+    case SettingsTab.commands:
       return WorkspaceApprovalPolicySection;
-    case SettingsTab.protectedFiles:
+    case SettingsTab.hiddenFiles:
       return ProtectedFilesSection;
   }
 }

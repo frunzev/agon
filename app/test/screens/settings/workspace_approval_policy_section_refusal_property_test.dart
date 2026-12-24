@@ -2,7 +2,7 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
-import 'package:agent_orchestration/presentation/approval_policy_text.dart';
+import 'package:agent_orchestration/screens/settings/workspace_settings_screen.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -40,7 +40,7 @@ RefusedActionCase _buildChangeApprovalPolicyCase() {
       );
       final Finder tab = find.descendant(
         of: find.byType(TabStrip),
-        matching: find.text(approvalPolicyLabel),
+        matching: find.text(SettingsTab.commands.label),
       );
       await tester.ensureVisible(tab);
       await tester.tap(tab);

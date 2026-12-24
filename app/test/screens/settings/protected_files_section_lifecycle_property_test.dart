@@ -60,7 +60,7 @@ void main() {
           repository: repository,
         );
 
-        final Finder removeButtons = findPatternButton(removePatternLabel);
+        final Finder removeButtons = findRemoveButtons();
         expect(removeButtons, findsNWidgets(patterns.length));
         for (final String pattern in patterns) {
           expect(findInProtectedFiles(find.text(pattern)), findsOneWidget);

@@ -6,11 +6,11 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/presentation/rule_text.dart';
+import 'package:agent_orchestration/screens/rules/rule_switch.dart';
 import 'package:agent_orchestration/screens/rules/rules_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
-import 'package:agent_orchestration/widgets/status_label.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -23,7 +23,7 @@ const String _emptyTitle = 'No rules yet';
 List<String> _readRuleStatuses(WidgetTester tester) {
   return <String>[
     for (final ListRowData row in _readRuleRows(tester))
-      (row.end! as StatusLabel).text,
+      describeRuleStatus((row.end! as RuleSwitch).rule),
   ];
 }
 

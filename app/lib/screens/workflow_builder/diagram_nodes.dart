@@ -1,53 +1,68 @@
+import 'package:agent_orchestration/data/models/agent_catalog.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/presentation/agent_choice_text.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
-import 'package:agent_orchestration/screens/workflows.dart';
+import 'package:agent_orchestration/presentation/runner_target_text.dart';
 
 const String personKindText = 'You';
 const String personTargetText = 'Waits for your answer';
+const double _wideStepSpread = 2;
 
 final class DiagramNode {
   const DiagramNode({
+    required this.stepId,
     required this.position,
+    required this.agent,
     required this.kindText,
     required this.name,
     required this.targetText,
     required this.stepKind,
+    required this.isSelected,
   });
 
+  final WorkflowAgentId stepId;
   final CanvasPosition position;
+  final AgentKind? agent;
   final String kindText;
   final String name;
   final String? targetText;
   final StepKind stepKind;
+  final bool isSelected;
 }
 
-String _describeNodeTarget(WorkflowAgent agent, DeviceNames deviceNames) {
-  switch (agent.stepKind) {
-    case StepKind.agent:
-      return describeAgentTarget(agent.runsOn, deviceNames);
-    case StepKind.person:
-      return personTargetText;
-  }
-}
-
-String _describeNodeKind(WorkflowAgent agent) {
-  switch (agent.stepKind) {
-    case StepKind.agent:
-      return describeAgentKind(agent.kind);
-    case StepKind.person:
-      return personKindText;
-  }
+List<WorkflowAgent> spreadWideSteps(List<WorkflowAgent> steps) {
+  return <WorkflowAgent>[
+    for (final WorkflowAgent step in steps)
+      step.copyWith(
+        position: CanvasPosition(
+          horizontal: step.position.horizontal * _wideStepSpread,
+          vertical: step.position.vertical,
+        ),
+      ),
+  ];
 }
 
 DiagramNode describeAgentNode({
   required WorkflowAgent agent,
   required DeviceNames deviceNames,
+  required AgentCatalog catalog,
+  required WorkflowAgentId? selectedStepId,
 }) {
+  final bool isPerson = agent.stepKind == StepKind.person;
+
   return DiagramNode(
+    stepId: agent.id,
     position: agent.position,
-    kindText: _describeNodeKind(agent),
+    agent: isPerson ? null : agent.kind,
+    kindText: isPerson
+        ? personKindText
+        : describeAgentChoice(choice: agent.choice, catalog: catalog),
     name: agent.name,
-    targetText: _describeNodeTarget(agent, deviceNames),
+    targetText: isPerson
+        ? personTargetText
+        : describeRunnerTargetText(agent.runsOn, deviceNames),
     stepKind: agent.stepKind,
+    isSelected: agent.id == selectedStepId,
   );
 }

@@ -157,8 +157,8 @@ void main() {
 
       final EdgeCurve curve = buildEdgeCurve(from: from, to: to);
 
-      expect(curve.start.dy, greaterThan(findNodeRect(from).bottom));
-      expect(curve.end.dy, lessThan(findNodeRect(to).top));
+      expect(curve.start.dy, findNodeRect(from).bottom);
+      expect(curve.end.dy, findNodeRect(to).top);
       expect(curve.start.isFinite && curve.end.isFinite, isTrue);
     }
   });

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -47,7 +48,7 @@ void main() {
       final List<String> shownHints = <String>[
         thisComputerLoginHint,
         describeOtherRunnerLoginHint(runnerName),
-        terminalHint,
+        describeTerminalHint(AgentKind.claudeCode),
         apiKeyHint,
         '',
         ' ' * random.nextInt(8),

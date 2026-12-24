@@ -34,3 +34,11 @@ class MixedText extends StatelessWidget {
     return Text.rich(TextSpan(children: spans), style: style);
   }
 }
+
+String joinSegmentTexts(List<TextSegment> segments) {
+  final StringBuffer joined = StringBuffer();
+  for (final TextSegment segment in segments) {
+    joined.write(segment.text);
+  }
+  return joined.toString();
+}

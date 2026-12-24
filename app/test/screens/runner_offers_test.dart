@@ -2,11 +2,11 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
+import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:agent_orchestration/presentation/agent_place_text.dart';
-import 'package:agent_orchestration/widgets/route_line.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
@@ -51,7 +51,6 @@ void main() {
       final Matcher readOnly = isThisDevice ? findsNothing : findsOneWidget;
       expect(find.text(agentOffersTitle), onThisDevice);
       expect(find.text(agentPlaceTitle), readOnly);
-      expect(find.byType(RouteLine), readOnly);
       if (!isThisDevice) {
         final String offersText = describeRunnerOffers(otherRunner.offers);
         expect(find.text(offersText), findsOneWidget);
@@ -64,7 +63,15 @@ void main() {
         final Matcher loginShown = isThisDevice
             ? findsOneWidget
             : findsNothing;
-        expect(find.text(describeAgentLoginTitle(offer.place)), loginShown);
+        expect(
+          find.text(
+            describeAgentLoginTitle(
+              agent: AgentKind.claudeCode,
+              place: offer.place,
+            ),
+          ),
+          loginShown,
+        );
       }
     }
   });

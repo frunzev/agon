@@ -5,7 +5,6 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/models/device.dart';
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/rules/device_roles.dart';
 import 'package:agent_orchestration/screens/settings.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -19,6 +18,7 @@ import '../support/form_finders.dart';
 import '../support/memory_start_at_login_choice_store.dart';
 import '../support/random_inputs.dart';
 import '../support/recording_runner_presence.dart';
+import 'settings/support/settings_screen_harness.dart';
 
 const String _startAtLoginHint =
     'Opens when you log in so this computer can run tasks.';
@@ -46,14 +46,14 @@ Device _findRunnerDevice() {
 
 Future<void> _openSettings(
   WidgetTester tester, {
-  required DeviceId currentDeviceId,
+  required Device currentDevice,
   required RunnerPresence? runnerPresence,
 }) async {
   final AppDependencies dependencies = replaceRepositories(
     buildGalleryDependencies(),
     deviceRepository: FakeDeviceRepository(
       devices: galleryDevices,
-      currentDeviceId: currentDeviceId,
+      currentDeviceId: currentDevice.id,
       peerAddressProblem: null,
       gitlessFolderPaths: const <String>{},
     ),
@@ -67,6 +67,9 @@ Future<void> _openSettings(
     dependencies: dependencies,
   );
   await pumpFrames(tester);
+  if (!roleShowsOnlyRunnerStatus(currentDevice.role)) {
+    await selectSettingsTab(tester, SettingsTab.server);
+  }
 }
 
 void main() {
@@ -79,7 +82,7 @@ void main() {
       );
       await _openSettings(
         tester,
-        currentDeviceId: device.id,
+        currentDevice: device,
         runnerPresence: recorded.presence,
       );
 
@@ -96,7 +99,7 @@ void main() {
   ) async {
     await _openSettings(
       tester,
-      currentDeviceId: _findRunnerDevice().id,
+      currentDevice: _findRunnerDevice(),
       runnerPresence: null,
     );
 
@@ -112,7 +115,7 @@ void main() {
       );
       await _openSettings(
         tester,
-        currentDeviceId: _findRunnerDevice().id,
+        currentDevice: _findRunnerDevice(),
         runnerPresence: recorded.presence,
       );
 
@@ -131,7 +134,7 @@ void main() {
       );
       await _openSettings(
         tester,
-        currentDeviceId: _findRunnerDevice().id,
+        currentDevice: _findRunnerDevice(),
         runnerPresence: recorded.presence,
       );
       final int switchCount = 1 + random.nextInt(_largestSwitchCount);
@@ -159,7 +162,7 @@ void main() {
           );
       await _openSettings(
         tester,
-        currentDeviceId: _findRunnerDevice().id,
+        currentDevice: _findRunnerDevice(),
         runnerPresence: RunnerPresence(
           loginItem: RefusingLoginItem(),
           trayPresence: RecordingTrayPresence(),

@@ -19,13 +19,13 @@ import 'package:agent_orchestration/presentation/project_names.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/shared/agent_login_pointer.dart';
 import 'package:agent_orchestration/screens/shared/live_run_watch.dart';
+import 'package:agent_orchestration/screens/shared/task_files_route.dart';
 import 'package:agent_orchestration/screens/task_run/no_place_state.dart';
 import 'package:agent_orchestration/screens/task_run/not_pushed_banner.dart';
 import 'package:agent_orchestration/screens/task_run/run_chat_layout.dart';
 import 'package:agent_orchestration/screens/task_run/run_conversation_view.dart';
 import 'package:agent_orchestration/screens/task_run/run_decisions.dart';
 import 'package:agent_orchestration/screens/task_run/run_failure_banner.dart';
-import 'package:agent_orchestration/screens/task_run/run_files_route.dart';
 import 'package:agent_orchestration/screens/task_run/run_message_box.dart';
 import 'package:agent_orchestration/screens/task_run/run_page_header.dart';
 import 'package:agent_orchestration/screens/task_run/run_retry_button.dart';
@@ -178,7 +178,7 @@ class _TaskRunScreenState extends State<TaskRunScreen> {
         ),
         now: dependencies.clock.now(),
       ),
-      filesRoute: findRunFilesRoute(
+      filesRoute: findTaskFilesRoute(
         run: run,
         task: task,
         projectRepository: dependencies.projectRepository,

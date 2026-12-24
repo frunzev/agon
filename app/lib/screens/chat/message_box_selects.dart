@@ -17,6 +17,7 @@ const String agentMenuLabel = 'Agent';
 const String modelMenuLabel = 'Model';
 const String effortMenuLabel = 'Effort';
 const String runnerMenuLabel = 'Runner';
+const String runsOnFieldLabel = 'Runs on';
 const String notAddedAgentText = 'Not added';
 const String defaultEffortText = 'Default effort';
 

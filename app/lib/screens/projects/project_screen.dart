@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
@@ -10,20 +11,21 @@ import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
+import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/screens/shared/muted_note.dart';
-import 'package:agent_orchestration/screens/shared/scope_catalog_lookup.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:agent_orchestration/widgets/app_icon_button.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
 import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
+import 'package:agent_orchestration/widgets/lists/row_lead.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 
@@ -95,29 +97,29 @@ class ProjectScreen extends StatelessWidget {
             onPressed: () => navigation.returnTo(_projectsRoute),
           ),
           actions: <Widget>[
-            AppButton.secondary(
-              icon: AppIconKind.requirements,
-              label: _requirementsLabel,
-              onPressed: project.repositories.isEmpty
-                  ? null
-                  : () => navigation.openRoute(
-                      ProjectRequirementsRoute(projectId: project.id),
-                    ),
-            ),
-            AppButton.secondary(
-              label: _browseFilesLabel,
-              onPressed: project.repositories.isEmpty
-                  ? null
-                  : () => _openFiles(project, project.repositories.first),
-            ),
+            if (project.repositories.isNotEmpty) ...<Widget>[
+              AppIconButton.secondary(
+                icon: AppIconKind.requirements,
+                label: _requirementsLabel,
+                onPressed: () => navigation.openRoute(
+                  ProjectRequirementsRoute(projectId: project.id),
+                ),
+              ),
+              AppIconButton.secondary(
+                icon: AppIconKind.project,
+                label: _browseFilesLabel,
+                onPressed: () =>
+                    _openFiles(project, project.repositories.first),
+              ),
+            ],
           ],
         ),
         if (project.repositories.isEmpty)
-          const EmptyState(
+          EmptyState(
             title: 'No repos yet',
             message:
-                "Tell Agon which repo this project's tasks should work on.",
-            action: null,
+                'Tell Agon which repo to add, so tasks have code to work on.',
+            action: AskAgonButton(navigation: navigation),
           )
         else ...<Widget>[
           ResponsiveList(
@@ -136,17 +138,25 @@ class ProjectScreen extends StatelessWidget {
             'Each run gets its own short-lived token for these repos. The '
             'token stops working when the run ends.',
           ),
+          ResponsiveList.plain(rows: <ListRowData>[_buildRulesRow(project)]),
         ],
-        ProjectRulesSection(
-          project: project,
-          rules: ruleRepository.listRules(),
-          catalog: collectScopeCatalog(
-            workspaceRepository: workspaceRepository,
-            projectRepository: projectRepository,
-          ),
-          navigation: navigation,
-        ),
       ],
+    );
+  }
+
+  ListRowData _buildRulesRow(Project project) {
+    final List<Rule> rules = findProjectRules(
+      ruleRepository.listRules(),
+      project,
+    );
+    return ListRowData(
+      lead: const RowLead(icon: AppIconKind.rules, tone: RowLeadTone.muted),
+      main: ListRowMain(
+        title: 'Rules',
+        subtitle: <TextSegment>[TextSegment(describeRuleCounts(rules))],
+      ),
+      end: const RowAction(),
+      onTap: () => navigation.openRoute(ProjectRulesRoute(project.id)),
     );
   }
 
@@ -167,6 +177,7 @@ class ProjectScreen extends StatelessWidget {
   }) {
     return ListRowData(
       key: ValueKey<String>(repository.address),
+      lead: const RowLead(icon: AppIconKind.project, tone: RowLeadTone.muted),
       main: ListRowMain.monospace(
         title: describeRepositoryPath(repository.address),
         subtitle: <TextSegment>[

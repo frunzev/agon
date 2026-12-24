@@ -1,6 +1,7 @@
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/presentation/count_text.dart';
+import 'package:agent_orchestration/presentation/joined_names.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 
 const String _serverDownLead = 'Runners on this network still work.';
@@ -82,21 +83,12 @@ String describeRunnerSummary({
   }
 }
 
-String _joinNames(List<String> names) {
-  if (names.length == 1) {
-    return names.single;
-  }
-
-  final String leading = names.sublist(0, names.length - 1).join(', ');
-  return '$leading and ${names.last}';
-}
-
 String describeServerDownNotice(List<String> waitingRunnerNames) {
   if (waitingRunnerNames.isEmpty) {
     return _serverDownLead;
   }
 
-  final String names = _joinNames(waitingRunnerNames);
+  final String names = joinNames(waitingRunnerNames);
   return '$_serverDownLead Runs for $names wait until the server is back.';
 }
 

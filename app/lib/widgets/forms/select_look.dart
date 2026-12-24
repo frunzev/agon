@@ -10,6 +10,11 @@ enum SelectLook {
     gap: AppSpacing.space2,
     rowSize: MainAxisSize.max,
   ),
+  soft(
+    horizontalPadding: AppSpacing.space3,
+    gap: AppSpacing.space2,
+    rowSize: MainAxisSize.min,
+  ),
   filter(
     horizontalPadding: AppSpacing.space2,
     gap: AppSpacing.space1,
@@ -33,7 +38,7 @@ enum SelectLook {
 
   Color fillIn(AppColors colors) {
     return switch (this) {
-      SelectLook.field => colors.softFill,
+      SelectLook.field || SelectLook.soft => colors.softFill,
       SelectLook.filter => colors.filterFill,
       SelectLook.quiet => AppColors.transparent,
     };
@@ -41,21 +46,23 @@ enum SelectLook {
 
   Color activeFillIn(AppColors colors) {
     return switch (this) {
-      SelectLook.field || SelectLook.filter => colors.softFillHovered,
+      SelectLook.field ||
+      SelectLook.soft ||
+      SelectLook.filter => colors.softFillHovered,
       SelectLook.quiet => colors.sunken,
     };
   }
 
   Color textIn(AppColors colors) {
     return switch (this) {
-      SelectLook.field => colors.ink,
+      SelectLook.field || SelectLook.soft => colors.ink,
       SelectLook.filter || SelectLook.quiet => colors.inkMuted,
     };
   }
 
   TextStyle textStyleIn(AppTextStyles textStyles) {
     return switch (this) {
-      SelectLook.field => textStyles.body,
+      SelectLook.field || SelectLook.soft => textStyles.body,
       SelectLook.filter || SelectLook.quiet => textStyles.small,
     };
   }

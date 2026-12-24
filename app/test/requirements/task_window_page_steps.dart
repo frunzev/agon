@@ -3,6 +3,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/agent_kind_label.dart';
+import 'package:agent_orchestration/presentation/message_box_notes.dart';
 import 'package:agent_orchestration/screens/chat/chat_composer.dart';
 import 'package:agent_orchestration/screens/chat/conversation_view.dart';
 import 'package:agent_orchestration/screens/task_run/run_message_box.dart';
@@ -134,6 +135,33 @@ Future<void> _checkChatWith(
   expect(chat.step.name, captures.texts.single);
 }
 
+Future<void> _checkWorkingAgent(
+  TaskWindowUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final [String agentName, String title] = captures.texts;
+  await world.openTask(title);
+  final RunStep working = world.openedRun.steps.singleWhere(
+    (RunStep step) => step.status == StepStatus.running,
+  );
+  expect(working.name, agentName);
+}
+
+Future<void> _checkMessageReader(
+  TaskWindowUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  expect(
+    find.descendant(
+      of: find.byType(ChatComposer),
+      matching: find.text(describeMessageReader(captures.texts.single)),
+    ),
+    findsOneWidget,
+  );
+}
+
 Future<void> _pressIcon(
   TaskWindowUiWorld world,
   StepCaptures captures,
@@ -205,6 +233,14 @@ const List<TaskWindowUiStep> taskWindowPageSteps = <TaskWindowUiStep>[
   TaskWindowUiStep(
     pattern: 'the page shows the chat with {string}',
     handler: _checkChatWith,
+  ),
+  TaskWindowUiStep(
+    pattern: 'the agent {string} of {string} is the one at work',
+    handler: _checkWorkingAgent,
+  ),
+  TaskWindowUiStep(
+    pattern: 'the message box says that {string} reads the message',
+    handler: _checkMessageReader,
   ),
   TaskWindowUiStep(
     pattern: 'the user presses the {string} icon on its page',

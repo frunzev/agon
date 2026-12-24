@@ -11,6 +11,8 @@ import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/project_names.dart';
 import 'package:agent_orchestration/screens/files/markdown_view.dart';
 import 'package:agent_orchestration/screens/jobs/job_detail_screen.dart';
+import 'package:agent_orchestration/screens/shared/open_files_button.dart';
+import 'package:agent_orchestration/screens/shared/task_files_route.dart';
 import 'package:agent_orchestration/screens/tasks/task_settings.dart';
 import 'package:agent_orchestration/screens/tasks/task_start.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -90,7 +92,14 @@ class TaskReadyScreen extends StatelessWidget {
   List<Widget> _buildActions(BuildContext context, Task task) {
     final TaskRepository taskRepository = dependencies.taskRepository;
     final Run? lastRun = taskRepository.listRuns(task.id).firstOrNull;
+    final ProjectFilesRoute? filesRoute = findTaskFilesRoute(
+      task: task,
+      run: lastRun,
+      projectRepository: dependencies.projectRepository,
+    );
     return <Widget>[
+      if (filesRoute != null)
+        OpenFilesButton(filesRoute: filesRoute, navigation: navigation),
       if (lastRun != null)
         AppButton.secondary(
           label: openLastRunLabel,

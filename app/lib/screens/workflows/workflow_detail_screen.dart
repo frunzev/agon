@@ -2,65 +2,44 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
-import 'package:agent_orchestration/data/clock.dart';
+import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/repository/device_repository.dart';
-import 'package:agent_orchestration/data/repository/project_repository.dart';
-import 'package:agent_orchestration/data/repository/runner_repository.dart';
-import 'package:agent_orchestration/data/repository/task_repository.dart';
-import 'package:agent_orchestration/data/repository/workflow_repository.dart';
-import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/workflow_graph.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
+import 'package:agent_orchestration/screens/chat/work_fold.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
-import 'package:agent_orchestration/screens/shared/muted_note.dart';
 import 'package:agent_orchestration/screens/workflow_builder/workflow_preview.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:agent_orchestration/screens/workflows/workflow_quick_start.dart';
+import 'package:agent_orchestration/screens/workflows/workflow_step_panel.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
-import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
-import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
-import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
-import 'package:agent_orchestration/widgets/page_section.dart';
 import 'package:agent_orchestration/widgets/split_layout.dart';
 
 const String signWorkflowLabel = 'Sign';
 const String reviewChangeLabel = 'Review the change';
+const String showSourceLabel = 'Show the source';
 const SectionRoute _workflowsRoute = SectionRoute(AppSection.workflows);
 
 class WorkflowDetailScreen extends StatefulWidget {
   const WorkflowDetailScreen({
     required this.workflowId,
-    required this.workflowRepository,
-    required this.workspaceRepository,
-    required this.deviceRepository,
-    required this.runnerRepository,
-    required this.projectRepository,
-    required this.taskRepository,
-    required this.clock,
+    required this.dependencies,
     required this.navigation,
     super.key,
   });
 
   final WorkflowId workflowId;
-  final WorkflowRepository workflowRepository;
-  final WorkspaceRepository workspaceRepository;
-  final DeviceRepository deviceRepository;
-  final RunnerRepository runnerRepository;
-  final ProjectRepository projectRepository;
-  final TaskRepository taskRepository;
-  final Clock clock;
+  final AppDependencies dependencies;
   final AppNavigation navigation;
 
   @override
@@ -69,14 +48,19 @@ class WorkflowDetailScreen extends StatefulWidget {
 
 class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
   bool _isBusy = false;
+  WorkflowAgentId? _selectedStepId;
+
+  AppDependencies get _dependencies => widget.dependencies;
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: Listenable.merge(<Listenable>[
-        widget.workflowRepository,
-        widget.runnerRepository,
-        widget.deviceRepository,
+        _dependencies.workflowRepository,
+        _dependencies.runnerRepository,
+        _dependencies.deviceRepository,
+        _dependencies.agentCatalogRepository,
+        _dependencies.skillRepository,
       ]),
       builder: _buildPage,
     );
@@ -85,16 +69,16 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
   Widget _buildPage(BuildContext context, Widget? _) {
     final WorkflowId workflowId = widget.workflowId;
     final AppNavigation navigation = widget.navigation;
-    final Workflow workflow = widget.workflowRepository.findWorkflow(
+    final Workflow workflow = _dependencies.workflowRepository.findWorkflow(
       workflowId,
     );
     final DeviceNames deviceNames = DeviceNames(
-      widget.deviceRepository.listDevices(),
+      _dependencies.deviceRepository.listDevices(),
     );
     final WorkflowSignature? signature = workflow.signature;
     final SignatureState signatureState = findSignatureState(
       workflow,
-      widget.workflowRepository.findPendingChange(workflowId),
+      _dependencies.workflowRepository.findPendingChange(workflowId),
     );
 
     return AppPage(
@@ -105,9 +89,9 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
             TextSegment(
               describeSignedSummary(
                 workflow: workflow,
-                workspaces: widget.workspaceRepository.listWorkspaces(),
+                workspaces: _dependencies.workspaceRepository.listWorkspaces(),
                 deviceNames: deviceNames,
-                now: widget.clock.now(),
+                now: _dependencies.clock.now(),
               ),
             ),
           ],
@@ -117,34 +101,55 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
           ),
           actions: <Widget>[_buildMainAction(workflow, signatureState)],
         ),
-        WorkflowPreview(
-          steps: workflow.agents,
-          connections: workflow.connections,
-          deviceNames: deviceNames,
-        ),
-        SplitLayout(
-          start: PageSection(
-            title: 'Steps',
-            children: <Widget>[
-              ResponsiveList.plain(
-                rows: <ListRowData>[
-                  for (final WorkflowAgent agent in orderAgents(workflow))
-                    _buildStepRow(agent, deviceNames),
-                ],
-              ),
+        if (workflow.agents.isNotEmpty) _buildSteps(workflow, deviceNames),
+        if (signature != null)
+          WorkFold.closed(
+            title: showSourceLabel,
+            lines: <Widget>[
+              CodeBlock(lines: splitDocumentLines(signature.signedDocument)),
             ],
           ),
-          end: PageSection(
-            title: 'Source',
-            children: <Widget>[
-              if (signature == null)
-                const MutedNote('Sign it to see the version runners use.')
-              else
-                CodeBlock(lines: splitDocumentLines(signature.signedDocument)),
-            ],
-          ),
-        ),
       ],
+    );
+  }
+
+  Widget _buildSteps(Workflow workflow, DeviceNames deviceNames) {
+    final WorkflowAgentId? selectedStepId = _selectedStepId;
+    final WorkflowAgent? selectedStep = selectedStepId == null
+        ? null
+        : workflow.findAgentIfPresent(selectedStepId);
+    final WorkflowAgent shownStep =
+        selectedStep ?? orderAgents(workflow).first;
+
+    return SplitLayout(
+      proportion: SplitProportion.widestStart,
+      start: WorkflowPreview(
+        steps: workflow.agents,
+        connections: workflow.connections,
+        deviceNames: deviceNames,
+        catalog: _dependencies.agentCatalogRepository.catalog,
+        selectedStepId: shownStep.id,
+        onStepPressed: (WorkflowAgentId stepId) =>
+            setState(() => _selectedStepId = stepId),
+      ),
+      end: WorkflowStepPanel(
+        key: ValueKey<WorkflowAgentId>(shownStep.id),
+        step: shownStep,
+        dependencies: _dependencies,
+        onChanged: (WorkflowAgent changedStep) =>
+            unawaited(_changeStep(workflow, changedStep)),
+      ),
+    );
+  }
+
+  Future<void> _changeStep(Workflow workflow, WorkflowAgent changedStep) {
+    return runShowingRefusal(
+      context: context,
+      title: workflow.name,
+      actionLabel: changeSettingLabel,
+      action: () => _dependencies.workflowRepository.saveWorkflow(
+        workflow.withAgent(changedStep),
+      ),
     );
   }
 
@@ -176,21 +181,8 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
       context: context,
       title: workflow.name,
       actionLabel: signWorkflowLabel,
-      action: () => widget.workflowRepository.signWorkflow(workflow.id),
+      action: () => _dependencies.workflowRepository.signWorkflow(workflow.id),
     ).whenComplete(_stopBeingBusy);
-  }
-
-  ListRowData _buildStepRow(WorkflowAgent agent, DeviceNames deviceNames) {
-    final List<Runner> runners = widget.runnerRepository.listRunners();
-
-    return ListRowData(
-      key: ValueKey<WorkflowAgentId>(agent.id),
-      main: ListRowMain.monospace(
-        title: agent.name,
-        subtitle: describeStepRunsOn(agent.runsOn, deviceNames),
-      ),
-      end: buildRunnerMatchLabel(agent.runsOn, runners),
-    );
   }
 
   Future<void> _startNow(Workflow workflow) async {
@@ -199,12 +191,11 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
     }
 
     final AppNavigation navigation = widget.navigation;
-    final WorkspaceId workspaceId = widget.workspaceRepository
+    final WorkspaceId workspaceId = _dependencies.workspaceRepository
         .currentWorkspace()
         .id;
-    final List<Project> projects = widget.projectRepository.listProjects(
-      workspaceId,
-    );
+    final List<Project> projects = _dependencies.projectRepository
+        .listProjects(workspaceId);
     if (projects.isEmpty) {
       navigation.askAgon();
       return;
@@ -213,7 +204,7 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
     final AppRoute detailPage = navigation.currentRoute;
     setState(() => _isBusy = true);
     final Future<RunId> startedRun = startWorkflowNow(
-      taskRepository: widget.taskRepository,
+      taskRepository: _dependencies.taskRepository,
       workflow: workflow,
       projectId: projects.first.id,
     );

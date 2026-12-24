@@ -1,0 +1,153 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+
+import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/node_backed/background_node_work.dart';
+import 'package:agent_orchestration/data/repository/agent_login_repository.dart';
+import 'package:agent_orchestration/presentation/login_computers.dart';
+import 'package:agent_orchestration/screens/runners/agent_login_terminal.dart';
+import 'package:agent_orchestration/screens/shared/action_refusal.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
+import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:agent_orchestration/widgets/app_dialog.dart';
+import 'package:agent_orchestration/widgets/forms/choice_list_field.dart';
+
+const String cancelAddingLabel = 'Cancel';
+const String logInAndAddLabel = 'Log in and add';
+const String chooseComputerText = 'Choose where it runs, then log in once.';
+const String noLoginComputerText =
+    'No computer can run agents now. Set one up in Devices.';
+
+String describeAddAgentTitle(AgentKind agent) => 'Add ${agent.label}';
+
+class AddAgentDialog extends StatefulWidget {
+  const AddAgentDialog({
+    required this.agent,
+    required this.computers,
+    required this.repository,
+    super.key,
+  });
+
+  final AgentKind agent;
+  final List<LoginComputer> computers;
+  final AgentLoginRepository repository;
+
+  @override
+  State<AddAgentDialog> createState() => _AddAgentDialogState();
+}
+
+class _AddAgentDialogState extends State<AddAgentDialog> {
+  late LoginComputer? _chosen = widget.computers.firstOrNull;
+  LoginTerminal? _terminal;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.repository.addListener(_followLogin);
+  }
+
+  @override
+  void dispose() {
+    widget.repository.removeListener(_followLogin);
+    if (_terminal != null) {
+      startBackgroundNodeWork(widget.repository.closeTerminal);
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final LoginTerminal? terminal = _terminal;
+    final AgentPlace? loginPlace = _chosen?.loginPlace;
+
+    return AppDialog(
+      title: describeAddAgentTitle(widget.agent),
+      content: terminal == null
+          ? _buildComputerChoice(context)
+          : <Widget>[
+              AgentLoginTerminal(
+                terminal: terminal,
+                repository: widget.repository,
+              ),
+            ],
+      actions: <Widget>[
+        if (terminal == null)
+          AppButton.secondary(
+            label: cancelAddingLabel,
+            onPressed: Navigator.of(context).pop,
+          ),
+        if (terminal == null)
+          AppButton.primary(
+            label: logInAndAddLabel,
+            onPressed: loginPlace == null
+                ? null
+                : () => unawaited(_openTerminal(context, loginPlace)),
+          ),
+      ],
+    );
+  }
+
+  List<Widget> _buildComputerChoice(BuildContext context) {
+    final LoginComputer? chosen = _chosen;
+    if (chosen == null) {
+      return const <Widget>[Text(noLoginComputerText)];
+    }
+
+    final String? elsewhereHint = chosen.elsewhereHint;
+    return <Widget>[
+      const Text(chooseComputerText),
+      ChoiceListField<DeviceId>(
+        options: <ChoiceOption<DeviceId>>[
+          for (final LoginComputer computer in widget.computers)
+            ChoiceOption<DeviceId>(
+              value: computer.deviceId,
+              title: computer.name,
+              detail: computer.standing,
+            ),
+        ],
+        selected: chosen.deviceId,
+        onChanged: _chooseComputer,
+      ),
+      if (elsewhereHint != null)
+        Text(elsewhereHint, style: context.textStyles.bodyMuted),
+    ];
+  }
+
+  void _chooseComputer(DeviceId deviceId) {
+    setState(() {
+      _chosen = widget.computers.firstWhere(
+        (LoginComputer computer) => computer.deviceId == deviceId,
+      );
+    });
+  }
+
+  Future<void> _openTerminal(BuildContext context, AgentPlace place) async {
+    await runShowingRefusal(
+      context: context,
+      title: describeAddAgentTitle(widget.agent),
+      actionLabel: logInAndAddLabel,
+      action: () => widget.repository.openTerminal(widget.agent, place),
+    );
+  }
+
+  void _followLogin() {
+    final AgentPlace? loginPlace = _chosen?.loginPlace;
+    if (loginPlace == null) {
+      return;
+    }
+
+    final LoginTerminal? terminal = findLoginTerminal(
+      repository: widget.repository,
+      agent: widget.agent,
+      place: loginPlace,
+    );
+    final bool hasLoginEnded = _terminal != null && terminal == null;
+    setState(() => _terminal = terminal);
+    if (hasLoginEnded) {
+      Navigator.of(context).pop();
+    }
+  }
+}

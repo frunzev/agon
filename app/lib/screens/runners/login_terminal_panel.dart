@@ -51,7 +51,10 @@ class _LoginTerminalPanelState extends State<LoginTerminalPanel> {
         _buildScreen(isRunning),
         if (isRunning) _buildKeysRow(),
         if (isRunning)
-          Text(terminalHint, style: context.textStyles.smallMuted),
+          Text(
+            describeTerminalHint(widget.terminal.agent),
+            style: context.textStyles.smallMuted,
+          ),
         Wrap(
           children: <Widget>[
             AppButton.secondary(label: closeLabel, onPressed: widget.onClose),
@@ -88,7 +91,7 @@ class _LoginTerminalPanelState extends State<LoginTerminalPanel> {
     ];
 
     return Semantics(
-      label: terminalLabel,
+      label: describeTerminalLabel(widget.terminal.agent),
       liveRegion: true,
       child: ConstrainedBox(
         constraints: const BoxConstraints(
@@ -116,9 +119,11 @@ class _LoginTerminalPanelState extends State<LoginTerminalPanel> {
             enableSuggestions: false,
             style: context.textStyles.body.merge(AppTextStyles.monospace),
             onSubmitted: (String _) => unawaited(_sendKeys()),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: terminalPlaceholder,
-              semanticCounterText: terminalLabel,
+              semanticCounterText: describeTerminalLabel(
+                widget.terminal.agent,
+              ),
             ),
           ),
         ),

@@ -10,6 +10,7 @@ pub const MAXIMUM_PATTERN_COUNT: usize = 200;
 pub const FORBIDDEN_PATTERN_CHARACTERS: [char; 5] =
     ['"', '\'', '\\', '(', ')'];
 const PATTERN_SEPARATOR: char = '/';
+const ANY_FOLDERS_WITH_SLASH: &str = "**/";
 
 pub const DEFAULT_PROTECTED_PATTERNS: [&str; 50] = [
     ".env",
@@ -102,6 +103,11 @@ pub enum ProtectedPatternProblem {
     #[error("the pattern {pattern:?} names no file or folder")]
     NamesNothing { pattern: String },
     #[error(
+        "the pattern {pattern:?} ends with a slash after **: remove the \
+         last slash"
+    )]
+    SlashAfterAnyFolders { pattern: String },
+    #[error(
         "the pattern {pattern:?} is listed twice: it protects the same \
          files as {earlier_pattern:?}"
     )]
@@ -183,6 +189,10 @@ pub fn validate_protected_pattern(
     if read_protected_pattern(pattern).segments.is_empty() {
         let pattern = owned_pattern();
         return Err(ProtectedPatternProblem::NamesNothing { pattern });
+    }
+    if pattern.ends_with(ANY_FOLDERS_WITH_SLASH) {
+        let pattern = owned_pattern();
+        return Err(ProtectedPatternProblem::SlashAfterAnyFolders { pattern });
     }
     Ok(())
 }

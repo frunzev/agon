@@ -9,7 +9,7 @@ import '../../support/random_inputs.dart';
 import 'support/random_canvas_points.dart';
 
 const double _hugeMagnitude = hugeCanvasReach * 4;
-const Size _documentedStepSize = Size(160, 88);
+const Size _documentedStepSize = Size(320, 96);
 
 CanvasPosition _shiftPosition(CanvasPosition position, Offset delta) {
   return CanvasPosition(

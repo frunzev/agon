@@ -5,10 +5,12 @@ import 'package:agent_orchestration/data/models/agent_place.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/rules/kept_branches.dart';
+import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
+import 'package:agent_orchestration/presentation/message_box_notes.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
-import 'package:agent_orchestration/screens/task_run/lost_link_note.dart';
+import 'package:agent_orchestration/screens/task_run/message_box_note.dart';
 import 'package:agent_orchestration/screens/task_run/no_place_state.dart';
 import 'package:agent_orchestration/screens/task_run/not_pushed_banner.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
@@ -207,7 +209,14 @@ void main() {
     final Random random = seededRandom(1140909);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final DateTime lostAt = randomPreciseMoment(random);
-      await _pumpInPage(tester, random, LostLinkNote(linkLostAt: lostAt));
+      await _pumpInPage(
+        tester,
+        random,
+        MessageBoxNote(
+          icon: AppIconKind.retry,
+          text: describeLostLink(lostAt),
+        ),
+      );
 
       final String moment = 'link at ${formatClockTime(lostAt)}.';
       expect(find.textContaining(moment), findsOneWidget);

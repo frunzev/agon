@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/screens/files/file_tree_controller.dart';
 import 'package:agent_orchestration/screens/files/file_tree_view.dart';
-import 'package:agent_orchestration/widgets/lists/list_panel.dart';
+import 'package:agent_orchestration/widgets/lists/row_divider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -144,7 +144,7 @@ void main() {
     }
   });
 
-  testWidgets('test_build_tree_property_tree_sits_in_one_list_panel', (
+  testWidgets('test_build_tree_property_a_line_sits_above_each_row', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(100486);
@@ -153,13 +153,9 @@ void main() {
       final PumpedFileTree pumped = await pumpRandomFileTree(tester, random);
 
       expect(
-        find.descendant(
-          of: find.byType(ListPanel),
-          matching: find.byType(FileTreeRow),
-        ),
-        findsNWidgets(find.byType(FileTreeRow).evaluate().length),
+        find.byType(RowDivider),
+        findsAtLeastNWidgets(find.byType(FileTreeRow).evaluate().length),
       );
-      expect(find.byType(ListPanel), findsOneWidget);
       pumped.controller.dispose();
     }
   });

@@ -22,7 +22,7 @@ class CanvasFrame extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadii.panel),
         ),
         child: CustomPaint(
-          painter: DotGridPainter(dotColor: context.colors.lineStrong),
+          painter: DotGridPainter(dotColor: context.colors.line),
           child: child,
         ),
       ),

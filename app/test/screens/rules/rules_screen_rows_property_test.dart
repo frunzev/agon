@@ -32,9 +32,6 @@ List<String> _modelScopeChips(Scope scope) {
       chips.add(galleryCatalog.nameOfProject(projectId));
     }
   }
-  if (chips.isEmpty) {
-    return const <String>['Everywhere'];
-  }
   return chips;
 }
 
@@ -72,7 +69,10 @@ void main() {
         expect(find.text(rule.details), findsWidgets);
       }
       expect(_readRowChips(tester), <List<String>>[
-        for (final Rule rule in rules) _modelScopeChips(rule.scope),
+        for (final Rule rule in rules)
+          if (_modelScopeChips(rule.scope) case final List<String> chips
+              when chips.isNotEmpty)
+            chips,
       ]);
     }
   });

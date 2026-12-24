@@ -7,10 +7,6 @@ import '../../support/random_inputs.dart';
 import 'support/canvas_viewport_points.dart';
 import 'support/random_canvas_points.dart';
 
-const double _documentedStartingScale = 1;
-const Offset _documentedStartingMargin = Offset(24, 24);
-const double _ordinaryMagnitude = ordinaryCanvasReach * 8;
-
 void main() {
   test('test_canvas_view_constructor_property_keeps_scale_and_offset', () {
     final Random random = seededRandom(117201);
@@ -89,42 +85,6 @@ void main() {
         viewportPoint,
         magnitude: measureViewMagnitude(view, viewportPoint),
       );
-    }
-  });
-
-  test('test_starting_canvas_view_property_matches_documented_start', () {
-    expect(startingCanvasView.scale, _documentedStartingScale);
-    expect(
-      startingCanvasView.findViewportPoint(Offset.zero),
-      _documentedStartingMargin,
-    );
-  });
-
-  test('test_starting_canvas_view_property_scale_within_zoom_limits', () {
-    expect(
-      startingCanvasView.scale,
-      inInclusiveRange(CanvasZoom.smallestScale, CanvasZoom.largestScale),
-    );
-    expect(
-      startingCanvasView.scale,
-      lessThanOrEqualTo(CanvasZoom.largestFitScale),
-    );
-  });
-
-  test('test_starting_canvas_view_property_round_trips_points', () {
-    final Random random = seededRandom(117208);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Offset point = randomCanvasPoint(
-        random,
-        reach: ordinaryCanvasReach,
-      );
-
-      final Offset back = startingCanvasView.findCanvasPoint(
-        startingCanvasView.findViewportPoint(point),
-      );
-
-      expectNearlySamePoint(back, point, magnitude: _ordinaryMagnitude);
     }
   });
 }

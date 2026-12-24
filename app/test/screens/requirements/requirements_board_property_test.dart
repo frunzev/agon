@@ -1,9 +1,10 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/screens/requirements/requirement_filters.dart';
+import 'package:agent_orchestration/screens/requirements/requirement_messages.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_row.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_scenarios.dart';
-import 'package:agent_orchestration/screens/requirements/requirements_chat.dart';
+import 'package:agent_orchestration/widgets/code_block.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -150,18 +151,18 @@ void main() {
       await openRandomBoard(tester, random, repositoryCount: 1);
 
       final RequirementScenario scenario = await openRandomRow(tester, random);
-      expect(find.byType(SelectableText), findsOneWidget);
+      expect(find.byType(WrappedCodeBlock), findsOneWidget);
       expect(
-        tester.widget<SelectableText>(find.byType(SelectableText)).data,
+        tester.widget<WrappedCodeBlock>(find.byType(WrappedCodeBlock)).text,
         scenario.steps,
       );
 
       await toggleRow(tester, scenario);
-      expect(find.byType(SelectableText), findsNothing);
+      expect(find.byType(WrappedCodeBlock), findsNothing);
     }
   });
 
-  testWidgets('test_send_to_agent_property_names_the_scenario', (
+  testWidgets('test_ask_agon_property_names_the_scenario', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(730605);
@@ -174,11 +175,11 @@ void main() {
       );
       final RequirementScenario scenario = await openRandomRow(tester, random);
 
-      await tapRowButton(tester, scenario, 'Ask agent');
+      await tapRowButton(tester, scenario, 'Ask Agon');
       await tapRowButton(tester, scenario, 'Delete');
 
-      expect(rig.sentMessages, <String>[
-        buildAskAgentMessage(scenario),
+      expect(rig.askedMessages, <String>[
+        buildAskAgonMessage(scenario),
         buildDeleteRequestMessage(scenario),
       ]);
       expect(rig.reviews.saveHold.saveCount, 0);

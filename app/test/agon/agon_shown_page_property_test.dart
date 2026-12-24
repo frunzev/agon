@@ -5,14 +5,20 @@ import 'package:agent_orchestration/agon/agon_shown_page.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
+import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
+import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/presentation/pairing_text.dart';
+import 'package:agent_orchestration/screens/requirements/requirement_messages.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
+import '../support/sample_records.dart';
 
 JsonObject _readShownPage(AppRoute route) {
   final AppDependencies dependencies = buildGalleryDependencies();
@@ -79,6 +85,75 @@ void main() {
         );
       }
     }
+  });
+
+  test('test_describe_shown_place_property_names_each_page_of_a_project', () {
+    final AppDependencies dependencies = buildGalleryDependencies();
+
+    for (final ProjectId projectId in sampleProjectIds) {
+      final Project project = dependencies.projectRepository.findProject(
+        projectId,
+      );
+      final ProjectFilesRoute filesRoute = ProjectFilesRoute(
+        projectId: projectId,
+        repositoryAddress: 'github.com/acme/app',
+      );
+      final Map<AppRoute, String> placeByRoute = <AppRoute, String>{
+        filesRoute: 'Files',
+        ProjectRulesRoute(projectId): '${project.name} rules',
+        ProjectRequirementsRoute(projectId: projectId):
+            'the requirements of ${project.name}',
+      };
+
+      for (final MapEntry<AppRoute, String> entry in placeByRoute.entries) {
+        expect(describeShownPlace(entry.key, dependencies), entry.value);
+      }
+      expect(
+        _readShownPage(ProjectRequirementsRoute(projectId: projectId)),
+        containsPair('guide', requirementsWorkGuide),
+      );
+    }
+  });
+
+  test('test_describe_shown_place_property_names_workflows_and_devices', () {
+    final AppDependencies dependencies = buildGalleryDependencies();
+
+    for (final Workflow workflow
+        in dependencies.workflowRepository.listWorkflows()) {
+      expect(
+        describeShownPlace(WorkflowDetailRoute(workflow.id), dependencies),
+        'the workflow ${workflow.name}',
+      );
+    }
+    for (final Device device in dependencies.deviceRepository.listDevices()) {
+      expect(
+        describeShownPlace(RunnerDetailRoute(device.id), dependencies),
+        device.name,
+      );
+    }
+  });
+
+  test('test_describe_shown_place_property_names_each_pairing_page', () async {
+    final AppDependencies dependencies = buildGalleryDependencies();
+    const PairingApprovalRoute approvalRoute = PairingApprovalRoute();
+    final String deviceName = dependencies.pairingRepository
+        .findPendingRequest()!
+        .deviceName;
+
+    expect(
+      describeShownPlace(const PairingCodeRoute(), dependencies),
+      pairDeviceTitle,
+    );
+    expect(
+      describeShownPlace(approvalRoute, dependencies),
+      describePairingApproval(deviceName),
+    );
+
+    await dependencies.pairingRepository.rejectPairing();
+    expect(
+      describeShownPlace(approvalRoute, dependencies),
+      approvalRoute.section.label,
+    );
   });
 
   test(

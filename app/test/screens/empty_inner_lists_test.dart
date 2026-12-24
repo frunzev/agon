@@ -2,16 +2,13 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/gallery/gallery_chat.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_library.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
-import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/presentation/runner_text.dart';
-import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:flutter/widgets.dart';
@@ -23,11 +20,10 @@ import '../support/list_harness.dart';
 import '../support/random_inputs.dart';
 
 const String _repositoriesMessage =
-    "Tell Agon which repo this project's tasks should work on.";
+    'Tell Agon which repo to add, so tasks have code to work on.';
 const String _tokenNote =
     'Each run gets its own short-lived token for these repos. The token '
     'stops working when the run ends.';
-const String _projectRulesNote = 'No rules apply to this project yet.';
 const String _chatMessage = 'This agent wrote nothing in this run.';
 const List<Size> _sizes = <Size>[phoneSize, desktopSize];
 const ProjectRoute _acmeAppRoute = ProjectRoute(GalleryProjectIds.acmeApp);
@@ -101,29 +97,6 @@ void main() {
         isEmpty ? findsOneWidget : findsNothing,
       );
       expect(find.text(_tokenNote), isEmpty ? findsNothing : findsOneWidget);
-    }
-  });
-
-  testWidgets('test_project_rules_section_property_note_only_without_rules', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(7204);
-    final Project acmeApp = _findAcmeApp();
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Rule> rules = pickRandomRecords(random, galleryRules);
-      final List<Rule> projectRules = findProjectRules(rules, acmeApp);
-      await pumpApp(
-        tester,
-        size: pickOne(random, _sizes),
-        route: _acmeAppRoute,
-        dependencies: buildDependenciesWithRules(rules),
-      );
-
-      expect(
-        find.text(_projectRulesNote),
-        projectRules.isEmpty ? findsOneWidget : findsNothing,
-      );
     }
   });
 

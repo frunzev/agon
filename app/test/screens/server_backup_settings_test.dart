@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
+import 'package:agent_orchestration/screens/settings/workspace_settings_screen.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
@@ -15,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/app_harness.dart';
 import '../support/random_inputs.dart';
 import '../support/server_group_repositories.dart';
+import 'settings/support/settings_screen_harness.dart';
 
 const DeviceId _unknownServerId = DeviceId('0123456789abcdef0123456789abcdef');
 
@@ -29,6 +31,7 @@ Future<void> _openSettings(
     route: const SectionRoute(AppSection.settings),
     dependencies: dependencies,
   );
+  await selectSettingsTab(tester, SettingsTab.server);
 }
 
 String _describeShownName(DeviceId deviceId) {

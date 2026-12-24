@@ -3,6 +3,7 @@ import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
 const int maximumProtectedPatternLength = 200;
 const int maximumProtectedPatternCount = 200;
 const String _pathSeparator = '/';
+const String _anyFoldersWithSlash = '**/';
 const String _homeMarker = '~';
 const String _homePrefix = '$_homeMarker$_pathSeparator';
 const String _parentFolderSegment = '..';
@@ -145,6 +146,10 @@ String? _describePatternProblem(String pattern) {
   }
   if (_readPattern(pattern).segments.isEmpty) {
     return 'the pattern $quoted names no file or folder';
+  }
+  if (pattern.endsWith(_anyFoldersWithSlash)) {
+    return 'the pattern $quoted ends with a slash after **: remove the '
+        'last slash';
   }
   return null;
 }

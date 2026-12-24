@@ -23,15 +23,26 @@ class SelectField<T> extends StatefulWidget {
        menuLabel = null,
        parts = SelectParts.whole;
 
+  const SelectField.soft({
+    required this.value,
+    required this.entries,
+    required this.onChanged,
+    required String this.menuLabel,
+    required Widget this.leading,
+    super.key,
+  }) : look = SelectLook.soft,
+       placeholder = '',
+       parts = SelectParts.whole;
+
   const SelectField.filter({
     required this.value,
     required this.entries,
     required this.onChanged,
+    this.placeholder = '',
     super.key,
   }) : look = SelectLook.filter,
        menuLabel = null,
        leading = null,
-       placeholder = '',
        parts = SelectParts.whole;
 
   const SelectField.quiet({

@@ -10,12 +10,14 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/offered_choice.dart';
 import 'package:agent_orchestration/data/rules/turn_choice.dart';
+import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
+import 'package:agent_orchestration/presentation/message_box_notes.dart';
 import 'package:agent_orchestration/screens/chat/chat_composer.dart';
 import 'package:agent_orchestration/screens/chat/message_box_room.dart';
 import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
-import 'package:agent_orchestration/screens/task_run/lost_link_note.dart';
+import 'package:agent_orchestration/screens/task_run/message_box_note.dart';
 import 'package:agent_orchestration/screens/task_run/message_steps.dart';
 import 'package:agent_orchestration/screens/task_run/step_choices.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
@@ -64,7 +66,18 @@ class _RunMessageBoxState extends State<RunMessageBox> {
     return ChatComposer(
       agentName: recipient.name,
       idleHint: _describeHint(recipient),
-      note: linkLostAt == null ? null : LostLinkNote(linkLostAt: linkLostAt),
+      notes: <Widget>[
+        if (widget.shownStep.name != recipient.name)
+          MessageBoxNote(
+            icon: AppIconKind.send,
+            text: describeMessageReader(recipient.name),
+          ),
+        if (linkLostAt != null)
+          MessageBoxNote(
+            icon: AppIconKind.retry,
+            text: describeLostLink(linkLostAt),
+          ),
+      ],
       settings: _buildSettings(context, recipient),
       onSend: widget.onAnswer ?? _sendMessage,
       onStop: isWorking ? () => unawaited(_stop()) : null,

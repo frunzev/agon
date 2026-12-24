@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/agent_place.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:agent_orchestration/presentation/agent_place_text.dart';
@@ -64,7 +65,10 @@ void main() {
     for (final AgentPlace place in AgentPlace.values) {
       final String placeTitle = describeAgentPlaceTitle(place);
 
-      final String loginTitle = describeAgentLoginTitle(place);
+      final String loginTitle = describeAgentLoginTitle(
+        agent: AgentKind.claudeCode,
+        place: place,
+      );
 
       expect(loginTitle, '$_claudeCodeName ${lowerFirstLetter(placeTitle)}');
     }

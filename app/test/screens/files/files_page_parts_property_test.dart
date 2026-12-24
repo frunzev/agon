@@ -32,7 +32,6 @@ FileTreeSection _randomSection(Random random) {
     branchPicker: random.nextBool()
         ? const SizedBox(key: _branchKey, height: 40, child: Text('main'))
         : null,
-    runnerName: _randomLongText(random),
     treeView: random.nextBool()
         ? const SizedBox(key: _treeKey, height: 120, child: Text('tree'))
         : null,
@@ -47,6 +46,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final PageHeader header = buildFilesPageHeader(
         projectName: randomHostileText(random),
+        runnerName: null,
         onBack: () {},
       );
 
@@ -56,6 +56,22 @@ void main() {
       expect(header.summary.single.face, TextFace.body);
       expect(header.breadcrumb, isNull);
       expect(header.actions, isEmpty);
+    }
+  });
+
+  test('test_build_files_page_header_property_names_the_computer', () {
+    final Random random = seededRandom(100447);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final String runnerName = randomHostileText(random);
+      final PageHeader header = buildFilesPageHeader(
+        projectName: randomHostileText(random),
+        runnerName: runnerName,
+        onBack: () {},
+      );
+
+      expect(joinSegmentTexts(header.summary), 'Read only, from $runnerName');
+      expect(header.summary.last.face, TextFace.monospace);
     }
   });
 
@@ -69,6 +85,7 @@ void main() {
 
       final PageHeader header = buildFilesPageHeader(
         projectName: projectName,
+        runnerName: null,
         onBack: () => backs += 1,
       );
       header.backLink!.onPressed();
@@ -91,6 +108,7 @@ void main() {
         random,
         buildFilesPageHeader(
           projectName: projectName,
+          runnerName: null,
           onBack: () => backs += 1,
         ),
       );
@@ -153,20 +171,6 @@ void main() {
     }
   });
 
-  testWidgets('test_file_tree_section_build_property_names_the_runner_it_'
-      'reads_from', (WidgetTester tester) async {
-    final Random random = seededRandom(100447);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FileTreeSection section = _randomSection(random);
-
-      await pumpAtRandomWidth(tester, random, section);
-
-      final String status = 'From ${section.runnerName} · encrypted';
-      expect(find.text(status, findRichText: true), findsOneWidget);
-    }
-  });
-
   testWidgets('test_file_tree_section_build_property_shows_the_given_'
       'parts_only', (WidgetTester tester) async {
     final Random random = seededRandom(100448);
@@ -184,8 +188,8 @@ void main() {
     }
   });
 
-  testWidgets('test_file_tree_section_build_property_pickers_then_status_'
-      'then_tree', (WidgetTester tester) async {
+  testWidgets('test_file_tree_section_build_property_pickers_then_'
+      'tree', (WidgetTester tester) async {
     final Random random = seededRandom(100449);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -194,13 +198,9 @@ void main() {
       await pumpAtRandomWidth(tester, random, section);
 
       final Rect picker = tester.getRect(find.byKey(_repositoryKey));
-      final Rect status = tester.getRect(
-        find.textContaining('encrypted', findRichText: true),
-      );
-      expect(picker.bottom, lessThanOrEqualTo(status.top));
       if (section.treeView != null) {
         final Rect tree = tester.getRect(find.byKey(_treeKey));
-        expect(status.bottom, lessThanOrEqualTo(tree.top));
+        expect(picker.bottom, lessThanOrEqualTo(tree.top));
       }
     }
   });

@@ -26,8 +26,6 @@ final class RequirementScenario {
   final String rule;
   final String steps;
 
-  String get keyword => name.substring(0, name.indexOf(':') + 1);
-
   String get title => name.substring(name.indexOf(':') + 1).trim();
 }
 

@@ -31,7 +31,7 @@ void main() {
         expect(text.style?.fontFamily, AppFontFamilies.monospace);
       }
       expect(
-        findInSection(find.text(removePatternLabel)),
+        findInSection(find.byTooltip(removePatternLabel)),
         findsNWidgets(patterns.length),
       );
     }

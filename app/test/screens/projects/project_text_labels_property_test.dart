@@ -17,8 +17,8 @@ import '../../support/random_inputs.dart';
 import '../support/random_gallery_runners.dart';
 
 const Map<AgentAccess, String> _designedAccessWords = <AgentAccess, String>{
-  AgentAccess.readOnly: 'Read',
-  AgentAccess.pushAfterApproval: 'Write',
+  AgentAccess.readOnly: 'Read only',
+  AgentAccess.pushAfterApproval: 'Read and push',
 };
 
 int _countRunnersByModel(
@@ -75,7 +75,7 @@ void main() {
       );
 
       expect(label.text, describeRunAge(lastRunAt, now));
-      expect(label.icon, AppIconKind.clock);
+      expect(label.icon, isNull);
       expect(label.tone, StatusTone.muted);
     }
   });

@@ -9,6 +9,9 @@ const String appearanceFeatureFile = 'appearance.feature';
 const String tasksFeatureFile = 'tasks.feature';
 const String notificationsFeatureFile = 'notifications.feature';
 const String taskWindowFeatureFile = 'task-window.feature';
+const String projectsFeatureFile = 'projects.feature';
+const String projectFilesFeatureFile = 'project-files.feature';
+const String hiddenFilesFeatureFile = 'hidden-files.feature';
 const String uiTag = '@ui';
 
 const List<(String, String)> boundFeatureTags = <(String, String)>[
@@ -23,14 +26,12 @@ const List<(String, String)> boundFeatureTags = <(String, String)>[
   (tasksFeatureFile, uiTag),
   (notificationsFeatureFile, uiTag),
   (taskWindowFeatureFile, uiTag),
+  (projectsFeatureFile, uiTag),
+  (projectFilesFeatureFile, uiTag),
+  (hiddenFilesFeatureFile, uiTag),
 ];
 
 const List<(String, String)> notYetBuiltScenarios = <(String, String)>[
-  (
-    agentChoiceFeatureFile,
-    'Settings lists added agents apart from the others',
-  ),
-  (agentChoiceFeatureFile, 'The user adds an agent by logging in once'),
   (
     notificationsFeatureFile,
     'A client is notified when the app server is out',
@@ -65,15 +66,21 @@ const List<(String, String)> notYetBuiltScenarios = <(String, String)>[
     taskWindowFeatureFile,
     "Typing a slash lists the commands of the chat's agent",
   ),
+  (
+    projectFilesFeatureFile,
+    'A folder on this computer opens before any task has run',
+  ),
+  (
+    projectFilesFeatureFile,
+    'A folder whose computer is off names that computer',
+  ),
+  (projectFilesFeatureFile, 'A file the agent opens shows in a side panel'),
 ];
 
 const List<String> notYetBoundFeatures = <String>[
   'approvals.feature',
   'backups.feature',
-  'hidden-files.feature',
   'jobs.feature',
-  'project-files.feature',
-  'projects.feature',
   'skills.feature',
   'terminal.feature',
 ];

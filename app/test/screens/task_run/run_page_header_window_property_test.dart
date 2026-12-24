@@ -1,11 +1,11 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
+import 'package:agent_orchestration/screens/shared/open_files_button.dart';
 import 'package:agent_orchestration/screens/task_run/run_page_header.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_icon_button.dart';
-import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
@@ -57,16 +57,14 @@ void main() {
         opener: RecordingRunWindowOpener(),
       );
 
-      final PageHeader header = tester.widget(
+      final Iterable<AppIconButton> buttons = tester.widgetList<AppIconButton>(
         find.descendant(
           of: find.byType(RunPageHeader),
-          matching: find.byType(PageHeader),
+          matching: find.byType(AppIconButton),
         ),
       );
       final List<String> labels = <String>[
-        for (final AppIconButton action
-            in header.actions.whereType<AppIconButton>())
-          action.label,
+        for (final AppIconButton button in buttons) button.label,
       ];
       expect(labels, <String>[openFilesLabel, openInNewWindowLabel]);
     }

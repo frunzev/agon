@@ -48,12 +48,16 @@ List<RecordedPath> _listFills(RecordingCanvas canvas) {
 
 Rect _findArrowedRouteBounds(EdgeRoute route) {
   final Rect lineBounds = buildEdgePath(route).getBounds();
+  if (route is! LoopRoute) {
+    return lineBounds.inflate(_boundsTolerance);
+  }
+
   final Rect arrowBounds = buildArrowhead(route).getBounds();
   return lineBounds.expandToInclude(arrowBounds).inflate(_boundsTolerance);
 }
 
 void main() {
-  test('test_diagram_edges_painter_paint_property_one_arrow_per_edge', () {
+  test('test_diagram_edges_painter_paint_property_one_arrow_per_loop', () {
     final Random random = seededRandom(118701);
 
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -61,7 +65,10 @@ void main() {
 
       final RecordingCanvas canvas = _paint(scene.edges);
 
-      expect(_listFills(canvas).length, scene.edges.length);
+      final int loopCount = scene.edges
+          .where((DiagramEdge edge) => edge.route is LoopRoute)
+          .length;
+      expect(_listFills(canvas).length, loopCount);
       expect(canvas.circles, isEmpty);
       for (final RecordedPath path in canvas.paths) {
         expect(path.bounds.isFinite, isTrue);
@@ -162,7 +169,7 @@ void main() {
     }
   });
 
-  test('test_paint_edge_property_lines_stroke_at_the_selected_width', () {
+  test('test_paint_edge_property_lines_stroke_thinly', () {
     final Random random = seededRandom(118709);
 
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -171,7 +178,7 @@ void main() {
 
       for (final RecordedPath path in canvas.paths) {
         if (path.paint.style == PaintingStyle.stroke) {
-          expect(path.paint.strokeWidth, AppBorders.selected);
+          expect(path.paint.strokeWidth, AppBorders.thin);
         }
       }
     }
@@ -188,7 +195,7 @@ void main() {
         final List<RecordedPath> paths = _paint(<DiagramEdge>[edge]).paths;
         final Rect line = buildEdgePath(edge.route).getBounds();
 
-        expect(paths.length, 2);
+        expect(paths.length, 1);
         expect(paths.first.bounds, line);
       }
     }
@@ -199,13 +206,13 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       for (final DiagramEdge edge in _randomScene(random).edges) {
+        final EdgeRoute route = edge.route;
+        if (route is! LoopRoute) {
+          continue;
+        }
         final RecordedPath arrowhead = _listFills(_paint(<DiagramEdge>[edge]))
             .single;
-        final EdgeRoute route = edge.route;
-        final Offset end = switch (route) {
-          EdgeCurve() => route.end,
-          LoopRoute() => route.corners.last,
-        };
+        final Offset end = route.corners.last;
 
         expect(
           arrowhead.bounds.inflate(_boundsTolerance).contains(end),

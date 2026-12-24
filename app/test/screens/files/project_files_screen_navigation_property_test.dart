@@ -2,11 +2,12 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
-import 'package:agent_orchestration/screens/files/file_source_status.dart';
 import 'package:agent_orchestration/screens/files/file_tree_view.dart';
 import 'package:agent_orchestration/screens/files/no_runner_view.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:agent_orchestration/widgets/page_header.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -72,10 +73,8 @@ void main() {
       tester.widget<NoRunnerView>(find.byType(NoRunnerView)).onTryAgain();
       await settleFilesScreen(tester);
 
-      final FileSourceStatus status = tester.widget(
-        find.byType(FileSourceStatus),
-      );
-      expect(status.runnerName, runner.runnerName);
+      final PageHeader header = tester.widget(find.byType(PageHeader));
+      expect(header.summary.last.text, runner.runnerName);
       expect(find.byType(NoRunnerView), findsNothing);
       expect(find.byType(FileTreeView), findsOneWidget);
     }

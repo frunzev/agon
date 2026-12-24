@@ -4,24 +4,24 @@ import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
+import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/screens/settings/change_progress.dart';
-import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
-import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:agent_orchestration/widgets/app_icon_button.dart';
+import 'package:agent_orchestration/widgets/forms/message_field.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
 
-const String _sectionTitle = 'Protected files';
+const String _sectionTitle = 'Hidden files';
 const String _sectionNote =
-    "Agents can't open, edit or search these files. Claude Code refuses "
-    'them; in Docker they are hidden; Codex and Gemini CLI run only in '
-    'Docker while this list has patterns.';
-const String _patternHint = '~/.config/secrets or *.pem';
-const String _addLabel = 'Add pattern';
+    "Agents can't open, edit or search these. While this list isn't empty, "
+    'Codex and Gemini CLI run only in Docker.';
+const String _patternHint = 'Add a file or pattern, like *.pem';
+const String _addLabel = 'Add';
 const String _removeLabel = 'Remove';
 const String _resetLabel = 'Reset to defaults';
 const String _patternFieldLabel = 'File pattern';
@@ -52,20 +52,19 @@ class _ProtectedFilesSectionState extends State<ProtectedFilesSection> {
     return PageSection(
       title: _sectionTitle,
       actions: <Widget>[
-        AppButton.secondary(
+        AppButton.quiet(
           label: _resetLabel,
           onPressed: _whenIdle(_resetPatterns),
         ),
       ],
       children: <Widget>[
         Text(_sectionNote, style: context.textStyles.bodyMuted),
-        _buildEntryRow(context),
-        if (patterns.isNotEmpty)
-          ResponsiveList.plain(
-            rows: <ListRowData>[
-              for (final String pattern in patterns) _buildPatternRow(pattern),
-            ],
-          ),
+        ResponsiveList.plain(
+          rows: <ListRowData>[
+            for (final String pattern in patterns) _buildPatternRow(pattern),
+            _buildEntryRow(context),
+          ],
+        ),
       ],
     );
   }
@@ -74,47 +73,39 @@ class _ProtectedFilesSectionState extends State<ProtectedFilesSection> {
     return ListRowData(
       key: ValueKey<String>(pattern),
       main: ListRowMain.monospace(title: pattern),
-      end: AppButton.secondary(
+      end: AppIconButton.quiet(
         label: _removeLabel,
+        icon: AppIconKind.close,
         onPressed: _whenIdle(() => _removePattern(pattern)),
       ),
     );
   }
 
-  Widget _buildEntryRow(BuildContext context) {
-    final LayoutDensity layoutDensity = LayoutDensity.of(context);
-    final double controlHeight = AppSizes.controlHeightFor(layoutDensity);
+  ListRowData _buildEntryRow(BuildContext context) {
     final String? problem = _progress.problem;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Expanded(
-          child: Semantics(
-            label: _patternFieldLabel,
-            child: TextField(
-              controller: _patternController,
-              autocorrect: false,
-              enableSuggestions: false,
-              style: context.textStyles.body.merge(AppTextStyles.monospace),
-              onChanged: _clearProblem,
-              onSubmitted: _progress.isChanging ? null : _submitTypedPattern,
-              decoration: InputDecoration(
-                hintText: _patternHint,
-                error: problem == null ? null : Text(problem),
-              ),
-            ),
+    return ListRowData(
+      key: ValueKey<TextEditingController>(_patternController),
+      main: Semantics(
+        label: _patternFieldLabel,
+        child: TextField(
+          controller: _patternController,
+          autocorrect: false,
+          enableSuggestions: false,
+          style: context.textStyles.body.merge(AppTextStyles.monospace),
+          onChanged: _clearProblem,
+          onSubmitted: _progress.isChanging ? null : _submitTypedPattern,
+          decoration: bareFieldDecoration.copyWith(
+            hintText: _patternHint,
+            hintStyle: context.textStyles.bodyMuted,
+            error: problem == null ? null : Text(problem),
           ),
         ),
-        const SizedBox(width: AppSpacing.space2),
-        SizedBox(
-          height: controlHeight,
-          child: AppButton.secondary(
-            label: _addLabel,
-            onPressed: _whenIdle(_addTypedPattern),
-          ),
-        ),
-      ],
+      ),
+      end: AppButton.secondary(
+        label: _addLabel,
+        onPressed: _whenIdle(_addTypedPattern),
+      ),
     );
   }
 

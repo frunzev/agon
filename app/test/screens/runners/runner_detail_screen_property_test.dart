@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
+import 'package:agent_orchestration/data/rules/agent_login_places.dart';
 import 'package:agent_orchestration/presentation/agent_place_text.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
 import 'package:agent_orchestration/presentation/runner_text.dart';
@@ -13,7 +14,6 @@ import 'package:agent_orchestration/screens/runners.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/widgets/route_line.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
@@ -197,11 +197,10 @@ void main() {
         find.text(agentOffersTitle),
         isThisDevice ? findsWidgets : findsNothing,
       );
-      expect(find.byType(RouteLine), findsNWidgets(isThisDevice ? 0 : 1));
     }
   });
 
-  testWidgets('test_build_page_property_one_login_section_per_offer', (
+  testWidgets('test_build_page_property_one_login_section_per_agent_login', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(108806);
@@ -210,7 +209,12 @@ void main() {
       final RunnerDetailPage page = await openAnyRunnerPage(tester, random);
 
       final List<PlaceOffer>? offers = page.runners.findThisDeviceOffers();
-      final int expected = page.isThisDevice() ? offers!.length : 0;
+      int expected = 0;
+      if (page.isThisDevice()) {
+        for (final PlaceOffer offer in offers!) {
+          expected += listAgentsWithLogin(offer.place).length;
+        }
+      }
       expect(find.byType(AgentLoginSection), findsNWidgets(expected));
     }
   });

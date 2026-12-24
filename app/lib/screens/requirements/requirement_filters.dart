@@ -24,7 +24,7 @@ enum ImportanceFilter {
 }
 
 enum CheckFilter {
-  any('Checked or not'),
+  any('Any check'),
   checked('Checked by agent'),
   notChecked('Not checked');
 

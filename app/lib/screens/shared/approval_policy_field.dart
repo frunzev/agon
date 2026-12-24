@@ -1,6 +1,10 @@
+import 'package:flutter/material.dart';
+
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/presentation/approval_policy_text.dart';
 import 'package:agent_orchestration/widgets/forms/choice_list_field.dart';
+import 'package:agent_orchestration/widgets/forms/select_entry.dart';
+import 'package:agent_orchestration/widgets/forms/select_field.dart';
 
 List<ChoiceOption<ApprovalPolicy>> buildApprovalPolicyChoices() {
   return <ChoiceOption<ApprovalPolicy>>[
@@ -11,4 +15,40 @@ List<ChoiceOption<ApprovalPolicy>> buildApprovalPolicyChoices() {
         detail: describeApprovalPolicyDetail(policy),
       ),
   ];
+}
+
+class ApprovalPolicySelect extends StatelessWidget {
+  const ApprovalPolicySelect({
+    required this.chosen,
+    required this.inheritedLabel,
+    required this.inheritedDetail,
+    required this.onChanged,
+    super.key,
+  });
+
+  final ApprovalPolicy? chosen;
+  final String inheritedLabel;
+  final String inheritedDetail;
+  final ValueChanged<ApprovalPolicy?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SelectField<ApprovalPolicy?>(
+      value: chosen,
+      entries: <SelectEntry<ApprovalPolicy?>>[
+        SelectOption<ApprovalPolicy?>(
+          value: null,
+          label: inheritedLabel,
+          detail: inheritedDetail,
+        ),
+        for (final ApprovalPolicy policy in approvalPolicyChoiceOrder)
+          SelectOption<ApprovalPolicy?>(
+            value: policy,
+            label: describeApprovalPolicyTitle(policy),
+            detail: describeApprovalPolicyDetail(policy),
+          ),
+      ],
+      onChanged: onChanged,
+    );
+  }
 }

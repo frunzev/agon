@@ -10,7 +10,7 @@ const List<LogicalKeyboardKey> _sendKeys = <LogicalKeyboardKey>[
   LogicalKeyboardKey.numpadEnter,
 ];
 
-const InputDecoration _bareDecoration = InputDecoration(
+const InputDecoration bareFieldDecoration = InputDecoration(
   isCollapsed: true,
   filled: false,
   contentPadding: EdgeInsets.zero,
@@ -39,7 +39,7 @@ class MessageField extends StatelessWidget {
     required FocusNode this.focusNode,
     super.key,
   }) : border = null,
-       _decoration = _bareDecoration;
+       _decoration = bareFieldDecoration;
 
   final TextEditingController controller;
   final String hintText;

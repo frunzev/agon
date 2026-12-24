@@ -25,10 +25,7 @@ void main() {
         patterns: patterns,
       );
 
-      await tapPatternButton(
-        tester,
-        findPatternButton(removePatternLabel).at(removedIndex),
-      );
+      await tapPatternButton(tester, findRemoveButtons().at(removedIndex));
 
       final List<String> expected = <String>[...patterns]
         ..removeAt(removedIndex);
@@ -51,15 +48,12 @@ void main() {
 
       for (int left = patterns.length; left > 0; left -= 1) {
         final int index = random.nextInt(left);
-        await tapPatternButton(
-          tester,
-          findPatternButton(removePatternLabel).at(index),
-        );
+        await tapPatternButton(tester, findRemoveButtons().at(index));
         expect(readSavedPatterns(repository).length, left - 1);
       }
 
       expect(readSavedPatterns(repository), isEmpty);
-      expect(findPatternButton(removePatternLabel), findsNothing);
+      expect(findRemoveButtons(), findsNothing);
     }
   });
 
@@ -79,8 +73,7 @@ void main() {
 
       await tapPatternButton(
         tester,
-        findPatternButton(removePatternLabel)
-            .at(random.nextInt(patterns.length)),
+        findRemoveButtons().at(random.nextInt(patterns.length)),
       );
 
       expect(readPatternEntry(tester), typed);
@@ -103,10 +96,7 @@ void main() {
       final List<String> saved = readSavedPatterns(repository);
       expect(saved, defaultProtectedPatterns);
       expect(saved.length, _rustDefaultPatternCount);
-      expect(
-        findPatternButton(removePatternLabel),
-        findsNWidgets(_rustDefaultPatternCount),
-      );
+      expect(findRemoveButtons(), findsNWidgets(_rustDefaultPatternCount));
     }
   });
 

@@ -1,133 +1,101 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
-import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/screens/workflow_builder.dart';
+import 'package:agent_orchestration/data/models/agent_kind.dart';
+import 'package:agent_orchestration/data/models/step_kind.dart';
+import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
+import 'package:agent_orchestration/screens/workflow_builder/canvas_geometry.dart';
+import 'package:agent_orchestration/screens/workflow_builder/diagram_nodes.dart';
+import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
+import 'package:agent_orchestration/widgets/clickable.dart';
 
-const double _portInset =
-    (CanvasMetrics.nodeWidth - CanvasMetrics.portExtent) / 2;
+const int _lineCount = 1;
 
 class AgentNodeBox extends StatelessWidget {
-  const AgentNodeBox({
-    required this.kindText,
-    required this.name,
-    required this.targetText,
-    required this.stepKind,
-    super.key,
-  });
+  const AgentNodeBox({required this.node, required this.onPressed, super.key});
 
-  final String kindText;
-  final String name;
-  final String? targetText;
-  final StepKind stepKind;
+  final DiagramNode node;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final String? target = targetText;
-    final TextStyle personDetailStyle = context.textStyles.caption.copyWith(
-      color: context.colors.inkMuted,
-    );
-    final TextStyle detailStyle = stepKind == StepKind.person
-        ? personDetailStyle
-        : personDetailStyle.merge(AppTextStyles.monospace);
-    final Widget content = Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.space3,
-        vertical: AppSpacing.space2,
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(kindText, style: detailStyle, maxLines: 1),
-          Text(
-            name,
-            style: context.textStyles.bodyBold,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          if (target != null)
-            Text(
-              target,
-              style: detailStyle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-        ],
+    final VoidCallback? press = onPressed;
+    final Widget box = SizedBox(
+      width: CanvasMetrics.nodeWidth,
+      height: CanvasMetrics.nodeHeight,
+      child: DecoratedBox(
+        decoration: _buildOutline(context.colors),
+        child: _buildContent(context),
       ),
     );
 
     return Semantics(
-      label: '$name, $kindText',
+      label: '${node.name}, ${node.kindText}',
+      button: press != null,
+      selected: node.isSelected,
+      onTap: press,
       excludeSemantics: true,
-      child: SizedBox(
-        width: CanvasMetrics.nodeWidth,
-        height: CanvasMetrics.nodeHeight,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: <Widget>[
-            Positioned.fill(child: _buildOutline(context, content)),
-            _buildPort(context, top: -CanvasMetrics.portRadius),
-            _buildPort(
-              context,
-              top: CanvasMetrics.nodeHeight - CanvasMetrics.portRadius,
-            ),
-          ],
-        ),
+      child: press == null ? box : Clickable(onTap: press, child: box),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
+    final String? target = node.targetText;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space4),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.space1,
+        children: <Widget>[
+          _buildName(context),
+          _buildDetail(context, node.kindText),
+          if (target != null) _buildDetail(context, target),
+        ],
       ),
     );
   }
 
-  Widget _buildOutline(BuildContext context, Widget content) {
-    switch (stepKind) {
-      case StepKind.agent:
-        return _buildFilledOutline(
-          content,
-          fill: context.colors.raised,
-          edge: context.colors.lineStrong,
-        );
-      case StepKind.person:
-        return _buildFilledOutline(
-          content,
-          fill: context.colors.attentionTint,
-          edge: context.colors.attention,
-        );
-    }
-  }
+  Widget _buildName(BuildContext context) {
+    final AgentKind? agent = node.agent;
 
-  Widget _buildFilledOutline(
-    Widget content, {
-    required Color fill,
-    required Color edge,
-  }) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: fill,
-        border: Border.all(color: edge),
-        borderRadius: BorderRadius.circular(AppRadii.panel),
-      ),
-      child: content,
-    );
-  }
-
-  Widget _buildPort(BuildContext context, {required double top}) {
-    return Positioned(
-      top: top,
-      left: _portInset,
-      child: Container(
-        width: CanvasMetrics.portExtent,
-        height: CanvasMetrics.portExtent,
-        decoration: BoxDecoration(
-          color: context.colors.raised,
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: context.colors.lineStrong,
-            width: AppBorders.selected,
+    return Row(
+      spacing: AppSpacing.space2,
+      children: <Widget>[
+        if (agent != null) buildAgentMonogram(agent),
+        Expanded(
+          child: Text(
+            node.name,
+            style: context.textStyles.bodyBold,
+            maxLines: _lineCount,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
-      ),
+      ],
+    );
+  }
+
+  Widget _buildDetail(BuildContext context, String detail) {
+    return Text(
+      detail,
+      style: context.textStyles.smallMuted,
+      maxLines: _lineCount,
+      overflow: TextOverflow.ellipsis,
+    );
+  }
+
+  BoxDecoration _buildOutline(AppColors colors) {
+    final bool isPerson = node.stepKind == StepKind.person;
+    final Color edge = isPerson ? colors.attention : colors.lineStrong;
+
+    return BoxDecoration(
+      color: isPerson ? colors.attentionTint : colors.raised,
+      border: node.isSelected
+          ? Border.all(color: colors.action, width: AppBorders.selected)
+          : Border.all(color: edge),
+      borderRadius: BorderRadius.circular(AppRadii.panel),
     );
   }
 }

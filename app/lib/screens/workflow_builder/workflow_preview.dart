@@ -1,33 +1,69 @@
-import 'package:flutter/widgets.dart';
+import 'dart:math';
 
+import 'package:flutter/material.dart';
+
+import 'package:agent_orchestration/data/models/agent_catalog.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
-import 'package:agent_orchestration/screens/workflow_builder.dart';
+import 'package:agent_orchestration/screens/workflow_builder/canvas_view.dart';
+import 'package:agent_orchestration/screens/workflow_builder/diagram_bounds.dart';
+import 'package:agent_orchestration/screens/workflow_builder/diagram_edges.dart';
+import 'package:agent_orchestration/screens/workflow_builder/diagram_nodes.dart';
+import 'package:agent_orchestration/screens/workflow_builder/read_only_workflow_diagram.dart';
 
-const double _previewHeight = 440;
+const double _tallestPreview = 720;
 
 class WorkflowPreview extends StatelessWidget {
   const WorkflowPreview({
     required this.steps,
     required this.connections,
     required this.deviceNames,
+    required this.catalog,
+    this.selectedStepId,
+    this.onStepPressed,
     super.key,
   });
 
   final List<WorkflowAgent> steps;
   final List<AgentConnection> connections;
   final DeviceNames deviceNames;
+  final AgentCatalog catalog;
+  final WorkflowAgentId? selectedStepId;
+  final ValueChanged<WorkflowAgentId>? onStepPressed;
 
   @override
   Widget build(BuildContext context) {
+    final List<WorkflowAgent> drawnSteps = spreadWideSteps(steps);
+    final List<DiagramEdge> edges = describeDiagramEdges(
+      agents: drawnSteps,
+      connections: connections,
+    );
+    final Rect bounds = findDiagramBounds(
+      positions: <CanvasPosition>[
+        for (final WorkflowAgent step in drawnSteps) step.position,
+      ],
+      edges: edges,
+    );
+
     return SizedBox(
-      height: _previewHeight,
+      height: min(
+        bounds.inflate(CanvasZoom.fitMargin).height,
+        _tallestPreview,
+      ),
       child: ReadOnlyWorkflowDiagram(
+        diagramBounds: bounds,
         nodes: <DiagramNode>[
-          for (final WorkflowAgent step in steps)
-            describeAgentNode(agent: step, deviceNames: deviceNames),
+          for (final WorkflowAgent step in drawnSteps)
+            describeAgentNode(
+              agent: step,
+              deviceNames: deviceNames,
+              catalog: catalog,
+              selectedStepId: selectedStepId,
+            ),
         ],
-        edges: describeDiagramEdges(agents: steps, connections: connections),
+        edges: edges,
+        onStepPressed: onStepPressed,
       ),
     );
   }

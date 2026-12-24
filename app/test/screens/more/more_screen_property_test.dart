@@ -41,7 +41,7 @@ const List<_DesignRow> _designRows = <_DesignRow>[
   ),
   (
     title: 'Settings',
-    subtitle: 'App server, commands, protected files',
+    subtitle: 'Agents, server, commands, hidden files',
     route: SectionRoute(AppSection.settings),
   ),
   (title: 'Switch workspace', subtitle: '', route: WorkspaceSwitcherRoute()),

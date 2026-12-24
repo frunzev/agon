@@ -65,10 +65,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(
-        findPatternButton(removePatternLabel),
-        findsNWidgets(changed.length),
-      );
+      expect(findRemoveButtons(), findsNWidgets(changed.length));
       expect(readShownPatterns(changed), changed);
     }
   });
@@ -95,10 +92,7 @@ void main() {
       await tester.pump();
 
       expect(readShownPatterns(personalPatterns), personalPatterns);
-      expect(
-        findPatternButton(removePatternLabel),
-        findsNWidgets(personalPatterns.length),
-      );
+      expect(findRemoveButtons(), findsNWidgets(personalPatterns.length));
     }
   });
 

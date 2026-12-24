@@ -115,39 +115,6 @@ void main() {
     );
   });
 
-  testWidgets('test_file_pickers_build_property_branch_takes_the_rest', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(100205);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final double width = _randomPickersWidth(random);
-      final List<Repository> repositories = _randomRepositories(random);
-      await pumpScrollableAtWidth(
-        tester,
-        width: width,
-        child: FilePickers(
-          repository: RepositoryPicker(
-            repositories: repositories,
-            chosenAddress: repositories.first.address,
-            onChosen: (String address) {},
-          ),
-          branch: KeyedSubtree(
-            key: branchPickerKey,
-            child: _randomBranchPicker(random),
-          ),
-        ),
-      );
-
-      final Rect branch = tester.getRect(find.byKey(branchPickerKey));
-      final Rect repository = tester.getRect(find.byType(RepositoryPicker));
-
-      expect(branch.right, closeTo(width, 0.01));
-      expect(branch.left - repository.right, closeTo(AppSpacing.space3, 0.01));
-      expect(tester.takeException(), isNull);
-    }
-  });
-
   testWidgets('test_build_columns_property_repository_then_branch', (
     WidgetTester tester,
   ) async {
@@ -165,39 +132,7 @@ void main() {
 
       expect(repository.left, closeTo(0, 0.01));
       expect(repository.top, closeTo(branch.top, 0.01));
-      expect(branch.left - repository.right, closeTo(AppSpacing.space3, 0.01));
-    }
-  });
-
-  testWidgets('test_build_columns_property_no_branch_leaves_room_empty', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(100207);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final double width = _randomPickersWidth(random);
-      final double repositoryWidth = random.nextDouble() * width / 2;
-      await pumpScrollableAtWidth(
-        tester,
-        width: width,
-        child: FilePickers(
-          repository: SizedBox(
-            key: repositoryPickerKey,
-            width: repositoryWidth,
-            height: sizedPickerHeight,
-          ),
-          branch: null,
-        ),
-      );
-
-      expect(
-        tester.getSize(find.byKey(repositoryPickerKey)).width,
-        closeTo(repositoryWidth, 0.01),
-      );
-      expect(
-        tester.getSize(find.byType(FilePickers)).width,
-        closeTo(width, 0.01),
-      );
+      expect(branch.left - repository.right, closeTo(AppSpacing.space1, 0.01));
     }
   });
 
@@ -215,10 +150,10 @@ void main() {
       );
       final Rect branch = tester.getRect(find.byKey(branchPickerKey));
 
-      expect(branch.right, closeTo(width, 0.01));
+      expect(branch.right, lessThanOrEqualTo(width + 0.01));
       expect(
         tester.getRect(find.byKey(repositoryPickerKey)).right,
-        lessThanOrEqualTo(width - AppSpacing.space3 + 0.01),
+        lessThanOrEqualTo(branch.left - AppSpacing.space1 + 0.01),
       );
     }
   });

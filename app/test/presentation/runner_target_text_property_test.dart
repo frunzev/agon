@@ -9,7 +9,6 @@ import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../bridge/support/hostile_texts.dart';
-import '../support/joined_text_segments.dart';
 import '../support/random_inputs.dart';
 
 const String _anyRunner = 'Any runner';
@@ -102,5 +101,18 @@ void main() {
       ),
       _anyRunner,
     );
+  });
+
+  test('test_describe_runner_target_text_property_reads_like_its_'
+      'segments', () {
+    final Random random = seededRandom(930805);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final RunnerTarget target = _randomTarget(random);
+
+      expect(
+        describeRunnerTargetText(target, deviceNames),
+        joinSegmentTexts(describeRunnerTarget(target, deviceNames)),
+      );
+    }
   });
 }

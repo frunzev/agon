@@ -14,11 +14,9 @@ import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/rules/device_roles.dart';
 import 'package:agent_orchestration/presentation/runner_text.dart';
 import 'package:agent_orchestration/screens/devices/workspace_devices_section.dart';
-import 'package:agent_orchestration/screens/rules.dart';
 import 'package:agent_orchestration/screens/runners.dart';
 import 'package:agent_orchestration/screens/settings.dart';
 import 'package:agent_orchestration/screens/setup.dart';
-import 'package:agent_orchestration/widgets/code_block.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,27 +25,6 @@ import '../support/sample_runners.dart';
 import '../support/sample_scopes.dart';
 
 void main() {
-  test('test_split_markdown_lines_property_one_code_line_per_text_line', () {
-    final Random random = seededRandom(9803);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<String> textLines = <String>[
-        for (int index = 0; index < 1 + random.nextInt(6); index += 1)
-          if (random.nextBool()) '' else randomWordPhrase(random),
-      ];
-      final String markdown = '${textLines.join('\n')}\n';
-      final List<CodeBlockLine> lines = splitMarkdownLines(markdown);
-
-      expect(lines.length, textLines.length);
-      for (int index = 0; index < lines.length; index += 1) {
-        final String expected = textLines[index].isEmpty
-            ? ' '
-            : textLines[index];
-        expect(lines[index].text, expected);
-      }
-    }
-  });
-
   test('test_list_workspace_members_property_live_members_only', () {
     final Random random = seededRandom(9804);
 

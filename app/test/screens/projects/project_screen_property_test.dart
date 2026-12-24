@@ -8,6 +8,7 @@ import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -100,44 +101,6 @@ void main() {
         find.text('No repos yet'),
         page.project.repositories.isEmpty ? findsOneWidget : findsNothing,
       );
-    }
-  });
-
-  testWidgets('test_build_page_property_browse_files_needs_a_repo', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(1051006);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ShownProjectPage page = await pumpRandomProjectPage(
-        tester,
-        random,
-      );
-      final AppButton browse = tester.widget<AppButton>(
-        find.widgetWithText(AppButton, 'Browse files'),
-      );
-
-      expect(browse.onPressed == null, page.project.repositories.isEmpty);
-    }
-  });
-
-  testWidgets('test_build_page_property_rules_section_gets_every_rule', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(1051007);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ShownProjectPage page = await pumpRandomProjectPage(
-        tester,
-        random,
-      );
-      final ProjectRulesSection section = tester.widget(
-        find.byType(ProjectRulesSection),
-      );
-
-      expect(section.rules, page.dependencies.ruleRepository.listRules());
-      expect(section.project.id, page.project.id);
-      expect(section.navigation, same(page.navigation));
     }
   });
 

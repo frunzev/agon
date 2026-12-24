@@ -1,8 +1,11 @@
 import 'agent_choice_steps.dart';
+import 'agent_runner_choice_steps.dart';
+import 'agent_settings_steps.dart';
 import 'main_agent_ui_world.dart';
 
 List<MainAgentUiStep> listAgentChoiceSteps() {
   return <MainAgentUiStep>[
+    ...agentSettingsSteps,
     const MainAgentUiStep(
       pattern: '{string} is added to this workspace',
       handler: addAgent,

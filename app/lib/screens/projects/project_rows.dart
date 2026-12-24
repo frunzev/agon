@@ -4,10 +4,12 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
+import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/count_text.dart';
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
+import 'package:agent_orchestration/widgets/lists/row_lead.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 
 final class ProjectWork {
@@ -93,6 +95,9 @@ ListRowData buildProjectRow({
 }) {
   return ListRowData(
     key: ValueKey<ProjectId>(project.id),
+    lead: work.runningTaskCount > 0
+        ? const RowLead(icon: AppIconKind.spinner, tone: RowLeadTone.active)
+        : const RowLead(icon: AppIconKind.clock, tone: RowLeadTone.muted),
     main: ListRowMain.monospace(
       title: project.name,
       subtitle: <TextSegment>[

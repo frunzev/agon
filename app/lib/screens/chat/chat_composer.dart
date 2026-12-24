@@ -17,9 +17,10 @@ class ChatComposer extends StatefulWidget {
     this.agentName = 'the agent',
     this.idleHint,
     this.contextRow,
-    this.note,
+    this.notes = const <Widget>[],
     this.settings = const <Widget>[],
     this.focusNode,
+    this.messageController,
     super.key,
   });
 
@@ -28,20 +29,24 @@ class ChatComposer extends StatefulWidget {
   final String agentName;
   final String? idleHint;
   final Widget? contextRow;
-  final Widget? note;
+  final List<Widget> notes;
   final List<Widget> settings;
   final FocusNode? focusNode;
+  final TextEditingController? messageController;
 
   @override
   State<ChatComposer> createState() => _ChatComposerState();
 }
 
 class _ChatComposerState extends State<ChatComposer> {
-  final TextEditingController _messageController = TextEditingController();
+  final TextEditingController _ownMessageController = TextEditingController();
   final FocusNode _ownFocusNode = FocusNode();
   bool _isSending = false;
 
   FocusNode get _messageFocusNode => widget.focusNode ?? _ownFocusNode;
+
+  TextEditingController get _messageController =>
+      widget.messageController ?? _ownMessageController;
 
   @override
   void initState() {
@@ -53,7 +58,7 @@ class _ChatComposerState extends State<ChatComposer> {
 
   @override
   void dispose() {
-    _messageController.dispose();
+    _ownMessageController.dispose();
     _ownFocusNode.dispose();
     super.dispose();
   }
@@ -62,7 +67,7 @@ class _ChatComposerState extends State<ChatComposer> {
   Widget build(BuildContext context) {
     return MessageComposerBar(
       contextRow: widget.contextRow,
-      note: widget.note,
+      notes: widget.notes,
       messageField: MessageField.bare(
         controller: _messageController,
         focusNode: _messageFocusNode,

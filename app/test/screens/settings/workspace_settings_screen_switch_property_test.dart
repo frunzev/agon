@@ -12,7 +12,7 @@ import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import 'support/settings_screen_harness.dart';
 
-const String _addPatternLabel = 'Add pattern';
+const String _addPatternLabel = 'Add';
 
 TextField _readPatternField(WidgetTester tester) {
   return tester.widget<TextField>(
@@ -60,7 +60,7 @@ void main() {
         size: randomWindowSize(random),
         dependencies: dependencies,
       );
-      await selectSettingsTab(tester, SettingsTab.protectedFiles);
+      await selectSettingsTab(tester, SettingsTab.hiddenFiles);
       await _addRepeatedPattern(
         tester,
         pickOne(random, current.protectedFiles),

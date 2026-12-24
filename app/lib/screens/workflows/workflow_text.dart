@@ -1,25 +1,20 @@
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
-import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
 import 'package:agent_orchestration/data/rules/workflow_graph.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/presentation/count_text.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/run_text.dart';
-import 'package:agent_orchestration/presentation/runner_target_text.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
-import 'package:agent_orchestration/widgets/mixed_text.dart';
+import 'package:agent_orchestration/widgets/lists/row_lead.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 
 const String _allWorkspacesLabel = 'All workspaces';
 const String _noWorkspaceLabel = 'No workspace';
 const String _listSeparator = ', ';
-const String _notSetUpLabel = 'Not set up';
 
 String describeAvailability(
   WorkspaceScope availability,
@@ -71,38 +66,16 @@ StatusLabel buildSignatureLabel(SignatureState state) {
   return StatusLabel(
     text: describeSignatureState(state),
     tone: isSigned ? StatusTone.muted : StatusTone.attention,
-    icon: isSigned ? AppIconKind.check : AppIconKind.alert,
   );
 }
 
-String describeAgentKind(AgentKind? kind) {
-  return kind?.label ?? _notSetUpLabel;
-}
+RowLead buildSignatureIcon(SignatureState state) {
+  final bool isSigned = state == SignatureState.signed;
 
-String describeAgentTarget(RunnerTarget target, DeviceNames deviceNames) {
-  switch (target) {
-    case AnyFreeRunner():
-      return 'any free runner';
-    case SpecificRunner():
-      return deviceNames.describeDevice(target.deviceId);
-    case RunnerWithLabels():
-      return _describeLabelledRunner(target.labels);
-  }
-}
-
-String _describeLabelledRunner(List<String> labels) {
-  final List<String> shownLabels = <String>[];
-  for (final String label in labels) {
-    final String trimmedLabel = trimUnicodeWhiteSpace(label);
-    if (trimmedLabel.isNotEmpty) {
-      shownLabels.add(trimmedLabel);
-    }
-  }
-
-  if (shownLabels.isEmpty) {
-    return 'any runner';
-  }
-  return 'any ${shownLabels.join(' ')} runner';
+  return RowLead(
+    icon: isSigned ? AppIconKind.check : AppIconKind.alert,
+    tone: isSigned ? RowLeadTone.muted : RowLeadTone.attention,
+  );
 }
 
 String describeAgentNames(Workflow workflow) {
@@ -147,68 +120,6 @@ String describeSignedSummary({
   return 'In $availability · signed on $signer $since';
 }
 
-int _countOnline(List<Runner> runners, bool Function(Runner) isMatch) {
-  int count = 0;
-  for (final Runner runner in runners) {
-    if (runner.online && isMatch(runner)) {
-      count += 1;
-    }
-  }
-  return count;
-}
-
-StatusLabel _buildOnlineLabel(String text) {
-  return StatusLabel(
-    text: text,
-    tone: StatusTone.normal,
-    icon: AppIconKind.online,
-  );
-}
-
-StatusLabel _buildOfflineLabel(String text) {
-  return StatusLabel(
-    text: text,
-    tone: StatusTone.attention,
-    icon: AppIconKind.offline,
-  );
-}
-
-StatusLabel buildRunnerMatchLabel(RunnerTarget target, List<Runner> runners) {
-  switch (target) {
-    case SpecificRunner():
-      final int online = _countOnline(
-        runners,
-        (Runner runner) => runner.deviceId == target.deviceId,
-      );
-      return online > 0
-          ? _buildOnlineLabel('Online')
-          : _buildOfflineLabel('Offline');
-    case RunnerWithLabels():
-      final int matches = _countOnline(
-        runners,
-        (Runner runner) => target.labels.every(runner.labels.contains),
-      );
-      if (matches == 0) {
-        return _buildOfflineLabel('No match online');
-      }
-      final String matchCount = describeCount(
-        matches,
-        singular: 'match',
-        plural: 'matches',
-      );
-      return _buildOnlineLabel('$matchCount online');
-    case AnyFreeRunner():
-      final int online = _countOnline(runners, (Runner _) => true);
-      if (online == 0) {
-        return _buildOfflineLabel('No runner online');
-      }
-      return _buildOnlineLabel(
-        '${describeCount(online, singular: 'runner', plural: 'runners')} '
-        'online',
-      );
-  }
-}
-
 DateTime? findLastWorkflowUse({
   required WorkflowId workflowId,
   required List<Task> tasks,
@@ -228,18 +139,6 @@ DateTime? findLastWorkflowUse({
     }
   }
   return latest;
-}
-
-List<TextSegment> describeStepRunsOn(
-  RunnerTarget target,
-  DeviceNames deviceNames,
-) {
-  final List<TextSegment> segments = describeRunnerTarget(target, deviceNames);
-
-  if (target is SpecificRunner) {
-    return <TextSegment>[const TextSegment('Runs on '), ...segments];
-  }
-  return segments;
 }
 
 String describeChangeSummary({

@@ -22,7 +22,7 @@ Future<void> _performRandomChange(
   final int patternCount = readSavedPatterns(repository).length;
   final bool removes = patternCount > 0 && random.nextBool();
   if (removes) {
-    final Finder remove = findPatternButton(removePatternLabel);
+    final Finder remove = findRemoveButtons();
     await tapPatternButton(tester, remove.at(random.nextInt(patternCount)));
     return;
   }
@@ -37,7 +37,7 @@ void _expectSavedPatternsPassRules(List<String> saved) {
 
 void _expectRowsEqualSavedPatterns(List<String> saved) {
   expect(readShownPatterns(saved), saved);
-  expect(findPatternButton(removePatternLabel), findsNWidgets(saved.length));
+  expect(findRemoveButtons(), findsNWidgets(saved.length));
 }
 
 Future<void> _checkSavedPatternsAfterRandomChanges(

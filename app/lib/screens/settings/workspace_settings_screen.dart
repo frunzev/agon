@@ -1,11 +1,10 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/background/runner_presence.dart';
+import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
-import 'package:agent_orchestration/data/repository/device_repository.dart';
-import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/device_roles.dart';
 import 'package:agent_orchestration/screens/settings.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
@@ -14,9 +13,10 @@ import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/widgets/tab_strip.dart';
 
 enum SettingsTab {
+  agents('Agents'),
   server('Server'),
-  commandsAndPushes('Commands and pushes'),
-  protectedFiles('Protected files');
+  commands('Commands'),
+  hiddenFiles('Hidden files');
 
   SettingsTab(this.label);
 
@@ -24,16 +24,9 @@ enum SettingsTab {
 }
 
 class WorkspaceSettingsScreen extends StatefulWidget {
-  const WorkspaceSettingsScreen({
-    required this.workspaceRepository,
-    required this.deviceRepository,
-    required this.runnerPresence,
-    super.key,
-  });
+  const WorkspaceSettingsScreen({required this.dependencies, super.key});
 
-  final WorkspaceRepository workspaceRepository;
-  final DeviceRepository deviceRepository;
-  final RunnerPresence? runnerPresence;
+  final AppDependencies dependencies;
 
   @override
   State<WorkspaceSettingsScreen> createState() =>
@@ -41,23 +34,25 @@ class WorkspaceSettingsScreen extends StatefulWidget {
 }
 
 class _WorkspaceSettingsScreenState extends State<WorkspaceSettingsScreen> {
-  SettingsTab _selectedTab = SettingsTab.server;
+  SettingsTab _selectedTab = SettingsTab.agents;
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: Listenable.merge(<Listenable>[
-        widget.workspaceRepository,
-        widget.deviceRepository,
+        widget.dependencies.workspaceRepository,
+        widget.dependencies.deviceRepository,
+        widget.dependencies.runnerRepository,
       ]),
       builder: _buildPage,
     );
   }
 
   Widget _buildPage(BuildContext context, Widget? _) {
-    final Workspace workspace = widget.workspaceRepository.currentWorkspace();
+    final Workspace workspace = widget.dependencies.workspaceRepository
+        .currentWorkspace();
     final String workspaceName = workspace.name;
-    final String? peerAddressProblem = widget.deviceRepository
+    final String? peerAddressProblem = widget.dependencies.deviceRepository
         .findPeerAddressProblem();
     final RunnerPresence? startAtLoginPresence = _findStartAtLoginPresence();
 
@@ -79,6 +74,10 @@ class _WorkspaceSettingsScreenState extends State<WorkspaceSettingsScreen> {
           onSelected: _selectTab,
         ),
         _buildTab(workspace),
+        if (_selectedTab == SettingsTab.server)
+          ConnectionsSection(
+            runners: widget.dependencies.runnerRepository.listRunners(),
+          ),
         if (_selectedTab == SettingsTab.server && startAtLoginPresence != null)
           StartAtLoginSection(runnerPresence: startAtLoginPresence),
       ],
@@ -86,11 +85,13 @@ class _WorkspaceSettingsScreenState extends State<WorkspaceSettingsScreen> {
   }
 
   RunnerPresence? _findStartAtLoginPresence() {
-    final DeviceRole role = widget.deviceRepository.currentDevice().role;
+    final DeviceRole role = widget.dependencies.deviceRepository
+        .currentDevice()
+        .role;
     if (!roleRunsTasks(role)) {
       return null;
     }
-    return widget.runnerPresence;
+    return widget.dependencies.runnerPresence;
   }
 
   void _selectTab(int index) {
@@ -99,19 +100,21 @@ class _WorkspaceSettingsScreenState extends State<WorkspaceSettingsScreen> {
 
   Widget _buildTab(Workspace workspace) {
     switch (_selectedTab) {
+      case SettingsTab.agents:
+        return AgentsSection(dependencies: widget.dependencies);
       case SettingsTab.server:
         return AppServerSection(
-          workspaceRepository: widget.workspaceRepository,
-          deviceRepository: widget.deviceRepository,
+          workspaceRepository: widget.dependencies.workspaceRepository,
+          deviceRepository: widget.dependencies.deviceRepository,
         );
-      case SettingsTab.commandsAndPushes:
+      case SettingsTab.commands:
         return WorkspaceApprovalPolicySection(
-          workspaceRepository: widget.workspaceRepository,
+          workspaceRepository: widget.dependencies.workspaceRepository,
         );
-      case SettingsTab.protectedFiles:
+      case SettingsTab.hiddenFiles:
         return ProtectedFilesSection(
           key: ValueKey<WorkspaceId>(workspace.id),
-          workspaceRepository: widget.workspaceRepository,
+          workspaceRepository: widget.dependencies.workspaceRepository,
         );
     }
   }

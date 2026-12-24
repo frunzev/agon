@@ -67,7 +67,7 @@ final class ScriptedAgentLoginRepository extends ChangeNotifier
       _keepContainerCredential(AgentCredentialKind.longLivedToken);
       return;
     }
-    _markClaudeLoggedIn();
+    _markLoggedIn(runningTerminal.agent);
   }
 
   Future<void> failLogin(String problem) async {
@@ -75,7 +75,7 @@ final class ScriptedAgentLoginRepository extends ChangeNotifier
     await _terminalRepository.closeTerminal();
 
     _failedTerminal = LoginTerminal(
-      agent: AgentKind.claudeCode,
+      agent: runningTerminal.agent,
       place: runningTerminal.place,
       command: runningTerminal.command,
       lines: runningTerminal.lines,
@@ -98,17 +98,43 @@ final class ScriptedAgentLoginRepository extends ChangeNotifier
     if (knownStatus != null) {
       _status = AgentLoginStatus(
         claudeLogin: knownStatus.claudeLogin,
+        codexLogin: knownStatus.codexLogin,
+        geminiLogin: knownStatus.geminiLogin,
         containerCredential: credential,
       );
     }
     notifyListeners();
   }
 
-  void _markClaudeLoggedIn() {
+  AgentLoginState _findStateAfterLogin(
+    AgentLoginStatus known,
+    AgentKind agent,
+    AgentKind loggedIn,
+  ) {
+    return agent == loggedIn
+        ? AgentLoginState.loggedIn
+        : known.findLocalLogin(agent);
+  }
+
+  void _markLoggedIn(AgentKind loggedIn) {
     final AgentLoginStatus? knownStatus = _status;
     if (knownStatus != null) {
       _status = AgentLoginStatus(
-        claudeLogin: AgentLoginState.loggedIn,
+        claudeLogin: _findStateAfterLogin(
+          knownStatus,
+          AgentKind.claudeCode,
+          loggedIn,
+        ),
+        codexLogin: _findStateAfterLogin(
+          knownStatus,
+          AgentKind.codex,
+          loggedIn,
+        ),
+        geminiLogin: _findStateAfterLogin(
+          knownStatus,
+          AgentKind.geminiCli,
+          loggedIn,
+        ),
         containerCredential: knownStatus.containerCredential,
       );
     }

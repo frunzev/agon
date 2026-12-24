@@ -27,3 +27,7 @@ List<TextSegment> describeRunnerTarget(
       ];
   }
 }
+
+String describeRunnerTargetText(RunnerTarget target, DeviceNames deviceNames) {
+  return joinSegmentTexts(describeRunnerTarget(target, deviceNames));
+}

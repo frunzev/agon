@@ -8,7 +8,6 @@ import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/screens/files/branch_choice.dart';
 import 'package:agent_orchestration/screens/files/file_pickers.dart';
-import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 import 'package:agent_orchestration/widgets/forms/select_entry.dart';
 import 'package:agent_orchestration/widgets/forms/select_field.dart';
 import 'package:flutter/material.dart';
@@ -125,11 +124,9 @@ void main() {
       final SelectField<String> field = tester.widget<SelectField<String>>(
         find.byType(SelectField<String>),
       );
-      final FormFieldBlock block = tester.widget<FormFieldBlock>(
-        find.byType(FormFieldBlock),
-      );
 
-      expect(block.label, repositoryPickerLabel);
+      expect(field.menuLabel, repositoryPickerLabel);
+      expect((field.leading! as AppIcon).kind, AppIconKind.project);
       expect(field.value, chosen.address);
       expect(
         <String>[
@@ -216,7 +213,7 @@ void main() {
 
       expect(field.entries, same(entries));
       expect(field.value, chosen);
-      expect(find.text(branchPickerLabel), findsOneWidget);
+      expect(field.menuLabel, branchPickerLabel);
       expect((field.leading! as AppIcon).kind, AppIconKind.branch);
     }
   });

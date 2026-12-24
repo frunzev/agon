@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/random_inputs.dart';
 import 'support/random_canvas_points.dart';
 
-const Size _documentedStepSize = Size(160, 88);
+const Size _documentedStepSize = Size(320, 96);
 
 CanvasPosition _shiftPosition(CanvasPosition position, Offset delta) {
   return CanvasPosition(

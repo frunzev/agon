@@ -3,8 +3,8 @@ import 'dart:math';
 import 'package:agent_orchestration/data/models/requirement_review.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_row.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_scenarios.dart';
+import 'package:agent_orchestration/screens/requirements/requirement_text.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
-import 'package:agent_orchestration/widgets/clickable.dart';
 import 'package:agent_orchestration/widgets/forms/select_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,12 +45,17 @@ Finder findRowButton(RequirementScenario scenario, String label) {
   );
 }
 
-String labelImportance(RequirementImportance importance) {
-  return switch (importance) {
-    RequirementImportance.high => 'High',
-    RequirementImportance.medium => 'Medium',
-    RequirementImportance.low => 'Low',
-  };
+Future<void> chooseImportance(
+  WidgetTester tester,
+  RequirementScenario scenario,
+  RequirementImportance importance,
+) async {
+  final Finder field = find.descendant(
+    of: findRow(scenario),
+    matching: find.byType(SelectField<RequirementImportance?>),
+  );
+  await _tapAndSettle(tester, field);
+  await _tapAndSettle(tester, find.text(labelImportance(importance)).last);
 }
 
 Future<void> _tapAndSettle(WidgetTester tester, Finder target) async {
@@ -61,7 +66,9 @@ Future<void> _tapAndSettle(WidgetTester tester, Finder target) async {
 Future<void> toggleRow(WidgetTester tester, RequirementScenario scenario) {
   return _tapAndSettle(
     tester,
-    find.descendant(of: findRow(scenario), matching: find.byType(Clickable)),
+    find
+        .descendant(of: findRow(scenario), matching: find.text(scenario.title))
+        .first,
   );
 }
 

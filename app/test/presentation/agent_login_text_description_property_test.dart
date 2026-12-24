@@ -51,12 +51,19 @@ String _randomShownText(Random random) {
 }
 
 AgentLoginDescription _describe(AgentPlace place, AgentLoginStatus status) {
-  return describeAgentLogin(place: place, status: status);
+  return describeAgentLogin(
+    agent: AgentKind.claudeCode,
+    place: place,
+    status: status,
+  );
 }
 
 String _showLoginSection(AgentPlace place, AgentLoginStatus status) {
   final AgentLoginDescription description = _describe(place, status);
-  final String title = describeAgentLoginTitle(place);
+  final String title = describeAgentLoginTitle(
+    agent: AgentKind.claudeCode,
+    place: place,
+  );
   return '$title ${description.statusText} ${description.detail}';
 }
 

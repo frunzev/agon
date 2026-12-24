@@ -9,6 +9,7 @@ import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
+import 'package:agent_orchestration/presentation/pairing_text.dart';
 import 'package:agent_orchestration/screens/pairing.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -27,7 +28,6 @@ import 'package:agent_orchestration/widgets/page_section.dart';
 import 'package:agent_orchestration/widgets/split_layout.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 
-const String _pageTitle = 'Pair a device';
 const String _cancelLabel = 'Cancel';
 const String _showNewCodeLabel = 'Show a new code';
 
@@ -77,7 +77,7 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> {
     return AppPage(
       children: <Widget>[
         PageHeader(
-          title: _pageTitle,
+          title: pairDeviceTitle,
           backLink: BackLink(
             label: 'Devices',
             onPressed: widget.navigation.closeRoute,
@@ -116,7 +116,7 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> {
     setState(() => _isCancelling = true);
     final ActionOutcome outcome = await runShowingRefusal(
       context: context,
-      title: _pageTitle,
+      title: pairDeviceTitle,
       actionLabel: _cancelLabel,
       action: _cancelShownCode,
     ).whenComplete(_stopCancelling);
@@ -203,7 +203,7 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> {
   Future<void> _showNewCode() {
     return runShowingRefusal(
       context: context,
-      title: _pageTitle,
+      title: pairDeviceTitle,
       actionLabel: _showNewCodeLabel,
       action: widget.pairingRepository.startPairing,
     );

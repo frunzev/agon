@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 
-const double _columnPitch = 208;
+const double _columnPitch = 416;
 const double _rowPitch = 152;
 const int _largestRowCount = 7;
 const int _columnCount = 5;

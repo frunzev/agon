@@ -8,9 +8,9 @@ import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/step_text.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
+import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/joined_text_segments.dart';
 import '../support/random_inputs.dart';
 import '../support/run_copies.dart';
 import '../support/sample_records.dart';

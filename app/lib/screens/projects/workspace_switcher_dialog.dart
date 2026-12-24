@@ -23,6 +23,8 @@ import 'package:agent_orchestration/widgets/status_label.dart';
 
 const SectionRoute _projectsRoute = SectionRoute(AppSection.projects);
 const String _openWorkspaceLabel = 'Open';
+const String createWorkspaceLabel = 'Create workspace';
+const String createWorkspaceRequest = 'Create a workspace named ';
 
 class WorkspaceSwitcherDialog extends StatefulWidget {
   const WorkspaceSwitcherDialog({
@@ -72,6 +74,11 @@ class _WorkspaceSwitcherDialogState extends State<WorkspaceSwitcherDialog> {
             const SectionRoute(AppSection.devices),
           ),
         ),
+        AppButton.secondary(
+          label: createWorkspaceLabel,
+          icon: AppIconKind.plus,
+          onPressed: _askForWorkspace,
+        ),
       ],
     );
   }
@@ -108,6 +115,13 @@ class _WorkspaceSwitcherDialogState extends State<WorkspaceSwitcherDialog> {
 
   void _close() {
     widget.navigation.returnTo(_projectsRoute);
+  }
+
+  void _askForWorkspace() {
+    _close();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => widget.navigation.askAgonAbout(createWorkspaceRequest),
+    );
   }
 
   Future<void> _openWorkspace(Workspace workspace) async {

@@ -71,9 +71,7 @@ class ProjectsScreen extends StatelessWidget {
           ),
           EmptyState(
             title: 'No projects yet',
-            message:
-                'Tell Agon which folder or repo to work on, and it makes the '
-                'project.',
+            message: 'Tell Agon which repos a project should hold.',
             action: AskAgonButton(navigation: navigation),
           ),
         ],

@@ -1,20 +1,16 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
-import 'package:agent_orchestration/data/models/workspace.dart';
-import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
 import '../support/back_link_steps.dart';
-import '../support/refused_action_properties.dart';
 import 'project_screen_inputs.dart';
 
 Future<ShownProjectPage?> _browseFilesOfRandomProject(
@@ -26,24 +22,10 @@ Future<ShownProjectPage?> _browseFilesOfRandomProject(
     return null;
   }
 
-  await tapButtonLabelled(tester, 'Browse files');
+  await tapVisible(tester, find.byTooltip('Browse files'));
+  await pumpFrames(tester);
   return page;
 }
-
-ScopeCatalogParts _readCatalog(WidgetTester tester) {
-  final ProjectRulesSection section = tester.widget(
-    find.byType(ProjectRulesSection),
-  );
-  return (
-    workspaces: section.catalog.workspaces,
-    projects: section.catalog.projects,
-  );
-}
-
-typedef ScopeCatalogParts = ({
-  List<Workspace> workspaces,
-  List<Project> projects,
-});
 
 void main() {
   testWidgets('test_open_files_property_row_tap_opens_that_repository', (
@@ -122,70 +104,6 @@ void main() {
     }
   });
 
-  testWidgets('test_build_catalog_property_lists_every_workspace', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(1051107);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ShownProjectPage page = await pumpRandomProjectPage(
-        tester,
-        random,
-      );
-
-      expect(
-        _readCatalog(tester).workspaces,
-        page.dependencies.workspaceRepository.listWorkspaces(),
-      );
-    }
-  });
-
-  testWidgets('test_build_catalog_property_lists_every_workspace_project', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(1051108);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ShownProjectPage page = await pumpRandomProjectPage(
-        tester,
-        random,
-      );
-      final List<ProjectId> expected = <ProjectId>[
-        for (final Workspace workspace
-            in page.dependencies.workspaceRepository.listWorkspaces())
-          for (final Project project
-              in page.dependencies.projectRepository.listProjects(
-                workspace.id,
-              ))
-            project.id,
-      ];
-
-      expect(
-        _readCatalog(tester).projects.map((Project project) => project.id),
-        expected,
-      );
-    }
-  });
-
-  testWidgets('test_build_catalog_property_shown_project_is_listed_once', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(1051109);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ShownProjectPage page = await pumpRandomProjectPage(
-        tester,
-        random,
-      );
-      final List<Project> projects = _readCatalog(tester).projects;
-
-      expect(
-        projects.where((Project project) => project.id == page.project.id),
-        hasLength(1),
-      );
-    }
-  });
-
   testWidgets('test_project_screen_property_back_link_returns_to_projects', (
     WidgetTester tester,
   ) async {
@@ -205,7 +123,7 @@ void main() {
     }
   });
 
-  testWidgets('test_project_screen_property_requirements_need_a_repository', (
+  testWidgets('test_project_screen_property_icon_buttons_need_a_repository', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(1051111);
@@ -215,19 +133,51 @@ void main() {
         tester,
         random,
       );
-      final ProjectId projectId = page.project.id;
+      final Finder requirements = find.byTooltip('Requirements');
+      if (page.project.repositories.isEmpty) {
+        expect(requirements, findsNothing);
+        expect(find.byTooltip('Browse files'), findsNothing);
+        continue;
+      }
 
-      final AppButton requirementsButton = tester.widget<AppButton>(
-        find.widgetWithText(AppButton, 'Requirements'),
-      );
-      expect(requirementsButton.icon, AppIconKind.requirements);
-
-      await tapButtonLabelled(tester, 'Requirements');
+      expect(find.bySemanticsLabel('Requirements'), findsOneWidget);
+      expect(find.bySemanticsLabel('Browse files'), findsOneWidget);
+      await tapVisible(tester, requirements);
+      await pumpFrames(tester);
 
       expect(page.navigation.routes, <AppRoute>[
-        ProjectRoute(projectId),
-        if (page.project.repositories.isNotEmpty)
-          ProjectRequirementsRoute(projectId: projectId),
+        ProjectRoute(page.project.id),
+        ProjectRequirementsRoute(projectId: page.project.id),
+      ]);
+    }
+  });
+
+  testWidgets('test_build_rules_row_property_counts_and_opens_the_rules', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(1051112);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final ShownProjectPage page = await pumpRandomProjectPage(
+        tester,
+        random,
+      );
+      if (page.project.repositories.isEmpty) {
+        continue;
+      }
+      final String counts = describeRuleCounts(
+        findProjectRules(
+          page.dependencies.ruleRepository.listRules(),
+          page.project,
+        ),
+      );
+
+      await tapVisible(tester, find.text(counts));
+      await pumpFrames(tester);
+
+      expect(page.navigation.routes, <AppRoute>[
+        ProjectRoute(page.project.id),
+        ProjectRulesRoute(page.project.id),
       ]);
     }
   });

@@ -5,7 +5,6 @@ import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 import 'package:agent_orchestration/widgets/forms/select_entry.dart';
 import 'package:agent_orchestration/widgets/forms/select_field.dart';
 
@@ -24,24 +23,12 @@ class FilePickers extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: _buildColumns);
-  }
-
-  Widget _buildColumns(BuildContext context, BoxConstraints constraints) {
-    final double roomBesideGap = constraints.maxWidth - AppSpacing.space3;
-    final double widestRepository = branch == null
-        ? roomBesideGap
-        : roomBesideGap / 2;
-
+    final Widget? branchPicker = branch;
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.space1,
       children: <Widget>[
-        ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: widestRepository),
-          child: IntrinsicWidth(child: repository),
-        ),
-        const SizedBox(width: AppSpacing.space3),
-        Expanded(child: branch ?? const SizedBox()),
+        Flexible(child: repository),
+        if (branchPicker != null) Flexible(child: branchPicker),
       ],
     );
   }
@@ -61,21 +48,18 @@ class RepositoryPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FormFieldBlock(
-      label: repositoryPickerLabel,
-      children: <Widget>[
-        SelectField<String>(
-          value: chosenAddress,
-          entries: <SelectEntry<String>>[
-            for (final Repository repository in repositories)
-              SelectOption<String>(
-                value: repository.address,
-                label: describeRepositoryPath(repository.address),
-              ),
-          ],
-          onChanged: onChosen,
-        ),
+    return SelectField<String>.soft(
+      menuLabel: repositoryPickerLabel,
+      leading: const AppIcon(AppIconKind.project, size: AppIconSize.small),
+      value: chosenAddress,
+      entries: <SelectEntry<String>>[
+        for (final Repository repository in repositories)
+          SelectOption<String>(
+            value: repository.address,
+            label: describeRepositoryPath(repository.address),
+          ),
       ],
+      onChanged: onChosen,
     );
   }
 }
@@ -94,16 +78,12 @@ class BranchPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FormFieldBlock(
-      label: branchPickerLabel,
-      children: <Widget>[
-        SelectField<String>(
-          leading: const AppIcon(AppIconKind.branch, size: AppIconSize.small),
-          value: chosenBranch,
-          entries: entries,
-          onChanged: onChosen,
-        ),
-      ],
+    return SelectField<String>.soft(
+      menuLabel: branchPickerLabel,
+      leading: const AppIcon(AppIconKind.branch, size: AppIconSize.small),
+      value: chosenBranch,
+      entries: entries,
+      onChanged: onChosen,
     );
   }
 }

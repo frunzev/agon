@@ -5,6 +5,7 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/screens/shared/open_files_button.dart';
 import 'package:agent_orchestration/screens/task_run/run_retry_button.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -18,7 +19,6 @@ import 'package:agent_orchestration/widgets/status_label.dart';
 import 'package:agent_orchestration/windows/run_window_opener.dart';
 
 const SectionRoute _tasksRoute = SectionRoute(AppSection.tasks);
-const String openFilesLabel = 'Open files';
 const String openInNewWindowLabel = 'New window';
 
 class RunPageHeader extends StatelessWidget {
@@ -45,13 +45,15 @@ class RunPageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ProjectFilesRoute? route = filesRoute;
     return PageHeader(
       title: task.title,
       status: state,
       summary: <TextSegment>[TextSegment(summary)],
       backLink: BackLink(label: 'Tasks', onPressed: _returnToTasks),
       actions: <Widget>[
-        ?_buildFilesAction(),
+        if (route != null)
+          OpenFilesButton(filesRoute: route, navigation: navigation),
         ?_buildNewWindowAction(),
         ?buildRetryButton(
           context: context,
@@ -60,18 +62,6 @@ class RunPageHeader extends StatelessWidget {
           taskRepository: taskRepository,
         ),
       ],
-    );
-  }
-
-  Widget? _buildFilesAction() {
-    final ProjectFilesRoute? route = filesRoute;
-    if (route == null) {
-      return null;
-    }
-    return AppIconButton.secondary(
-      label: openFilesLabel,
-      icon: AppIconKind.project,
-      onPressed: () => navigation.openRoute(route),
     );
   }
 

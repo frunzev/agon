@@ -85,26 +85,6 @@ void main() {
     }
   });
 
-  test('test_build_arrowhead_property_points_at_the_route_end', () {
-    final Random random = seededRandom(9913);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      for (final EdgeRoute route in _randomRoutes(random)) {
-        final Rect arrowhead = buildArrowhead(route).getBounds();
-        final Offset end = _findRouteEnd(route);
-
-        expect(arrowhead.inflate(_pixelTolerance).contains(end), isTrue);
-        expect(
-          max(arrowhead.width, arrowhead.height),
-          closeTo(CanvasMetrics.arrowLength, _pixelTolerance),
-        );
-        if (route is LoopRoute) {
-          expect(arrowhead.left, closeTo(end.dx, _pixelTolerance));
-        }
-      }
-    }
-  });
-
   test('test_measure_edge_label_property_longer_text_is_never_narrower', () {
     final Random random = seededRandom(9914);
 

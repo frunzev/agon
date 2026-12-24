@@ -33,7 +33,7 @@ const List<String> _columnTitles = <String>[
   'Skill',
   'Applies to',
   'Used by',
-  'When',
+  'Runs',
 ];
 
 List<String> _listNames(List<Skill> skills) {

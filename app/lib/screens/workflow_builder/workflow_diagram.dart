@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
 
@@ -10,15 +11,18 @@ class WorkflowDiagram extends StatelessWidget {
     required this.size,
     required this.nodes,
     required this.edges,
+    required this.onStepPressed,
     super.key,
   });
 
   final Size size;
   final List<DiagramNode> nodes;
   final List<DiagramEdge> edges;
+  final ValueChanged<WorkflowAgentId>? onStepPressed;
 
   @override
   Widget build(BuildContext context) {
+    final ValueChanged<WorkflowAgentId>? press = onStepPressed;
     return SizedBox.fromSize(
       size: size,
       child: Stack(
@@ -37,10 +41,8 @@ class WorkflowDiagram extends StatelessWidget {
               left: node.position.horizontal,
               top: node.position.vertical,
               child: AgentNodeBox(
-                kindText: node.kindText,
-                name: node.name,
-                targetText: node.targetText,
-                stepKind: node.stepKind,
+                node: node,
+                onPressed: press == null ? null : () => press(node.stepId),
               ),
             ),
           for (final DiagramEdge edge in edges) ..._buildLabel(edge),

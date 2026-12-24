@@ -11,7 +11,6 @@ import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/doer_text.dart';
 import 'package:agent_orchestration/presentation/project_names.dart';
 import 'package:agent_orchestration/presentation/runner_target_text.dart';
-import 'package:agent_orchestration/widgets/mixed_text.dart';
 
 final class ItemField {
   const ItemField({required this.label, required this.text});
@@ -64,11 +63,9 @@ final class WorkFieldWriter {
   }
 
   String _describeRunner(RunnerTarget runsOn) {
-    final List<TextSegment> segments = describeRunnerTarget(
+    return describeRunnerTargetText(
       runsOn,
       DeviceNames(deviceRepository.listDevices()),
     );
-    return <String>[for (final TextSegment segment in segments) segment.text]
-        .join();
   }
 }

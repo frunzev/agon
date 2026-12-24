@@ -1,5 +1,5 @@
 use orchestration_core::protected_files::ProtectedFiles;
-use orchestration_core::protected_paths::PatternPlace;
+use orchestration_core::protected_paths::{ANY_FOLDERS_SEGMENT, PatternPlace};
 use proptest::collection::vec;
 use proptest::prelude::*;
 
@@ -109,7 +109,8 @@ pub fn spell_pattern(shape: &PatternShape, spelling: &Spelling) -> String {
         pattern.push_str(&respelled_segment);
     }
 
-    if spelling.has_trailing_slash {
+    let ends_with_any_folders = pattern.ends_with(ANY_FOLDERS_SEGMENT);
+    if spelling.has_trailing_slash && !ends_with_any_folders {
         pattern.push_str(SEPARATOR);
     }
     pattern

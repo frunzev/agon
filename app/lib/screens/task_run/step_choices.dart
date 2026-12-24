@@ -45,7 +45,7 @@ String describeStepChoice({
           now: now,
         );
   return <String>[
-    work.map((TextSegment segment) => segment.text).join(),
+    joinSegmentTexts(work),
     ?describeStepRound(step: step, workflow: workflow),
     ?describeStepOutcome(step.outcome),
   ].join(_separator);

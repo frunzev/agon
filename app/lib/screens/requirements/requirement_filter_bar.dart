@@ -11,12 +11,14 @@ const String _allFeaturesLabel = 'All features';
 
 class RequirementFilterBar extends StatelessWidget {
   const RequirementFilterBar({
+    required this.repositoryChoice,
     required this.features,
     required this.filters,
     required this.onChanged,
     super.key,
   });
 
+  final Widget? repositoryChoice;
   final List<String> features;
   final RequirementFilters filters;
   final ValueChanged<RequirementFilters> onChanged;
@@ -39,6 +41,7 @@ class RequirementFilterBar extends StatelessWidget {
                 onChanged(filters.copyWith(search: search)),
           ),
         ),
+        ?repositoryChoice,
         _buildFeatureFilter(),
         _buildApprovalFilter(),
         _buildImportanceFilter(),

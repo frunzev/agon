@@ -14,7 +14,7 @@ Future<void> startRandomPatternChange(
   WidgetTester tester,
   Random random,
 ) async {
-  final Finder remove = findPatternButton(removePatternLabel);
+  final Finder remove = findRemoveButtons();
   final int choice = random.nextInt(3);
   if (choice == 0) {
     await typeAndAddPattern(tester, 'held-${randomPatternName(random)}');

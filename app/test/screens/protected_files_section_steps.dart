@@ -16,9 +16,9 @@ import '../support/form_finders.dart';
 import '../support/random_inputs.dart';
 import '../support/server_group_repositories.dart';
 
-const String _addLabel = 'Add pattern';
+const String _addLabel = 'Add';
 const String removePatternLabel = 'Remove';
-const String _tabLabel = 'Protected files';
+const String _tabLabel = 'Hidden files';
 const List<String> _protectedPatternStems = <String>[
   '~/.config/secrets-',
   '*.pem.',
@@ -93,7 +93,7 @@ Future<void> addProtectedPattern(WidgetTester tester, String typedText) async {
 Future<void> removeProtectedPattern(WidgetTester tester, int index) async {
   await tapVisible(
     tester,
-    findInSection(find.text(removePatternLabel)).at(index),
+    findInSection(find.byTooltip(removePatternLabel)).at(index),
   );
   await pumpFrames(tester);
 }

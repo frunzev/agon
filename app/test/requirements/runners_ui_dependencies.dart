@@ -17,6 +17,8 @@ const String _taskPrefix = 'scenario-task-';
 const String _runSuffix = '-run';
 const String _workStepName = 'Work';
 const int _slotsPerRunner = 2;
+const Duration _stepRunningTime = Duration(minutes: 5);
+const Duration _stepRestTime = Duration(minutes: 1);
 const ProjectId _taskProjectId = GalleryProjectIds.acmeApp;
 
 DeviceId identifyScenarioRunnerDevice(String runnerName) {
@@ -106,8 +108,10 @@ RunStep buildScenarioStep({
     agentId: agentId,
     runner: runnerId,
     status: status,
-    startedAt: galleryNow,
-    finishedAt: null,
+    startedAt: galleryNow.subtract(_stepRunningTime),
+    finishedAt: status == StepStatus.running
+        ? null
+        : galleryNow.subtract(_stepRestTime),
     result: null,
     outcome: null,
     loopSource: null,

@@ -12,15 +12,17 @@ import '../support/form_finders.dart';
 import '../support/random_inputs.dart';
 
 const List<String> _tabLabels = <String>[
+  'Agents',
   'Server',
-  'Commands and pushes',
-  'Protected files',
+  'Commands',
+  'Hidden files',
 ];
 
 const Map<String, List<String>> _partsOfTab = <String, List<String>>{
+  'Agents': <String>['Claude Code', 'Added'],
   'Server': <String>['App server', 'Keep a backup of the server'],
-  'Commands and pushes': <String>['Ask me'],
-  'Protected files': <String>['Reset to defaults', 'Add pattern'],
+  'Commands': <String>['Ask me'],
+  'Hidden files': <String>['Reset to defaults'],
 };
 
 Finder _findInSettings(String text) {

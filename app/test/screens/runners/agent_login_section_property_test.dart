@@ -47,6 +47,7 @@ void main() {
       );
 
       final AgentLoginSection section = AgentLoginSection(
+        agent: AgentKind.claudeCode,
         place: place,
         repository: repository,
       );
@@ -69,10 +70,23 @@ void main() {
         status: randomLoginStatus(random),
       );
 
-      expect(find.text(describeAgentLoginTitle(place)), findsOneWidget);
+      expect(
+        find.text(
+          describeAgentLoginTitle(agent: AgentKind.claudeCode, place: place),
+        ),
+        findsOneWidget,
+      );
       for (final AgentPlace other in AgentPlace.values) {
         if (other != place) {
-          expect(find.text(describeAgentLoginTitle(other)), findsNothing);
+          expect(
+            find.text(
+              describeAgentLoginTitle(
+                agent: AgentKind.claudeCode,
+                place: other,
+              ),
+            ),
+            findsNothing,
+          );
         }
       }
     }
@@ -88,6 +102,7 @@ void main() {
       await _pumpOne(tester, random, place: place, status: status);
 
       final AgentLoginDescription description = describeAgentLogin(
+        agent: AgentKind.claudeCode,
         place: place,
         status: status,
       );
@@ -108,6 +123,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final AgentLoginSection section = AgentLoginSection(
+        agent: AgentKind.claudeCode,
         place: pickOne(random, AgentPlace.values),
         repository: buildLoginRepository(randomLoginStatus(random)),
       );
@@ -227,12 +243,22 @@ void main() {
         places: <AgentPlace>[place],
         repository: repository,
       );
-      expect(find.text(describeAgentLoginTitle(place)), findsNothing);
+      expect(
+        find.text(
+          describeAgentLoginTitle(agent: AgentKind.claudeCode, place: place),
+        ),
+        findsNothing,
+      );
 
       repository.revealStatus();
       await tester.pump();
 
-      expect(find.text(describeAgentLoginTitle(place)), findsOneWidget);
+      expect(
+        find.text(
+          describeAgentLoginTitle(agent: AgentKind.claudeCode, place: place),
+        ),
+        findsOneWidget,
+      );
     }
   });
 }

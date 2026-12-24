@@ -35,10 +35,9 @@ const String _skillsMessage =
 const String _rulesMessage =
     'Tell Agon what every agent must follow, like never pushing to main, and '
     "each run's AGENTS.md gets it.";
-const String _projectsMessage =
-    'Tell Agon which folder or repo to work on, and it makes the project.';
+const String _projectsMessage = 'Tell Agon which repos a project should hold.';
 const String _workflowsMessage =
-    'Tell Agon what a chain of agents should do, and it designs the workflow '
+    'Tell Agon what a chain of agents should do and it builds the workflow '
     'for you.';
 const List<Size> _sizes = <Size>[phoneSize, desktopSize];
 
@@ -186,7 +185,7 @@ void main() {
         rules.isEmpty ? findsOneWidget : findsNothing,
       );
       expect(
-        find.textContaining('AGENTS.md for'),
+        find.text("Each run's AGENTS.md gets the rules for its project."),
         rules.isNotEmpty ? findsOneWidget : findsNothing,
       );
     }

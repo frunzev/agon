@@ -76,6 +76,34 @@ final class WorkflowAgent {
     return AgentChoice(agent: agent, model: model, effort: effort);
   }
 
+  WorkflowAgent withChoice(AgentChoice choice) {
+    return _copyWithSettings(choice: choice, approvalPolicy: approvalPolicy);
+  }
+
+  WorkflowAgent withApprovalPolicy(ApprovalPolicy? approvalPolicy) {
+    return _copyWithSettings(choice: choice, approvalPolicy: approvalPolicy);
+  }
+
+  WorkflowAgent _copyWithSettings({
+    required AgentChoice? choice,
+    required ApprovalPolicy? approvalPolicy,
+  }) {
+    return WorkflowAgent(
+      id: id,
+      name: name,
+      stepKind: stepKind,
+      kind: choice?.agent,
+      task: task,
+      runsOn: runsOn,
+      skills: skills,
+      usesAutomaticSkills: usesAutomaticSkills,
+      approvalPolicy: approvalPolicy,
+      position: position,
+      model: choice?.model,
+      effort: choice?.effort,
+    );
+  }
+
   WorkflowAgent copyWith({
     String? name,
     AgentKind? kind,
@@ -215,6 +243,20 @@ final class Workflow {
       }
     }
     return null;
+  }
+
+  Workflow withAgent(WorkflowAgent changedAgent) {
+    return Workflow(
+      id: id,
+      name: name,
+      availability: availability,
+      agents: <WorkflowAgent>[
+        for (final WorkflowAgent agent in agents)
+          if (agent.id == changedAgent.id) changedAgent else agent,
+      ],
+      connections: connections,
+      signature: signature,
+    );
   }
 
   Workflow withSignature(WorkflowSignature? newSignature) {

@@ -46,6 +46,14 @@ final class AgentLoginStatus {
   final AgentLoginState codexLogin;
   final AgentLoginState geminiLogin;
   final AgentCredentialKind? containerCredential;
+
+  AgentLoginState findLocalLogin(AgentKind agent) {
+    return switch (agent) {
+      AgentKind.claudeCode => claudeLogin,
+      AgentKind.codex => codexLogin,
+      AgentKind.geminiCli => geminiLogin,
+    };
+  }
 }
 
 final class LoginTerminal {

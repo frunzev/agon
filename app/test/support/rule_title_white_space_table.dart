@@ -33,14 +33,12 @@ final class RuleTitleWhiteSpaceCase {
     required this.details,
     required this.isBlank,
     required this.collapsed,
-    required this.markdown,
   });
 
   final String title;
   final String details;
   final bool isBlank;
   final String collapsed;
-  final String markdown;
 }
 
 final class RuleTitleWhiteSpaceTable {
@@ -132,7 +130,6 @@ RuleTitleWhiteSpaceCase _readCase(Object? entry) {
     details: _readText(entry, 'details'),
     isBlank: isBlank,
     collapsed: _readText(entry, 'collapsed'),
-    markdown: _readText(entry, 'markdown'),
   );
 }
 

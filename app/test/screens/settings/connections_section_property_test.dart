@@ -1,0 +1,45 @@
+import 'dart:math';
+
+import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/screens/settings.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/random_inputs.dart';
+import '../../support/sample_runners.dart';
+import '../../support/widget_harness.dart';
+import 'support/protected_files_section_harness.dart';
+
+const int _mostRunners = 4;
+
+void main() {
+  testWidgets('test_connections_section_property_names_every_site_once', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(1810141);
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final List<Runner> runners = <Runner>[
+        for (int j = 0; j < random.nextInt(_mostRunners); j += 1)
+          randomRunner(random),
+      ];
+      final Set<String> hosts = <String>{
+        for (final Runner runner in runners) ...runner.allowedHosts,
+      };
+
+      await pumpScrollableAtWidth(
+        tester,
+        width: randomSectionWidth(random),
+        child: ConnectionsSection(runners: runners),
+      );
+
+      expect(find.text(alwaysEncryptedText), findsOneWidget);
+      expect(
+        find.text(reachableSitesTitle),
+        hosts.isEmpty ? findsNothing : findsOneWidget,
+      );
+      for (final String host in hosts) {
+        expect(find.textContaining(host, findRichText: true), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    }
+  });
+}

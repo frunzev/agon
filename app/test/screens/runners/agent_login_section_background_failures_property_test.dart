@@ -68,10 +68,16 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expect(find.text(describeAgentLoginTitle(place)), findsOneWidget);
+      expect(
+        find.text(
+          describeAgentLoginTitle(agent: AgentKind.claudeCode, place: place),
+        ),
+        findsOneWidget,
+      );
       expect(
         readShownStatusText(tester),
         describeAgentLogin(
+          agent: AgentKind.claudeCode,
           place: place,
           status: unknownLoginStatus,
         ).statusText,
@@ -97,7 +103,11 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(
         readShownStatusText(tester),
-        describeAgentLogin(place: place, status: status).statusText,
+        describeAgentLogin(
+          agent: AgentKind.claudeCode,
+          place: place,
+          status: status,
+        ).statusText,
       );
     }
   });
@@ -196,7 +206,11 @@ void main() {
       expect(repository.statusRefusal.attempts, 2);
       expect(
         readShownStatusText(tester),
-        describeAgentLogin(place: place, status: status).statusText,
+        describeAgentLogin(
+          agent: AgentKind.claudeCode,
+          place: place,
+          status: status,
+        ).statusText,
       );
     }
   });

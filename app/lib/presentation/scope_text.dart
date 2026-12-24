@@ -33,21 +33,24 @@ List<String> _nameProjects(ProjectScope projects, ScopeCatalog catalog) {
   }
 }
 
-List<String> describeScopeChips(Scope scope, ScopeCatalog catalog) {
+List<String> listLimitingPlaces(Scope scope, ScopeCatalog catalog) {
   final Scope knownScope = catalog.keepKnownPlaces(scope);
   if (listsNoPlace(knownScope)) {
     return const <String>[_nowhereLabel];
   }
 
-  final List<String> chips = <String>[
+  return <String>[
     ..._nameWorkspaces(knownScope.workspaces, catalog),
     ..._nameProjects(knownScope.projects, catalog),
   ];
+}
 
-  if (chips.isEmpty) {
+List<String> describeScopeChips(Scope scope, ScopeCatalog catalog) {
+  final List<String> places = listLimitingPlaces(scope, catalog);
+  if (places.isEmpty) {
     return const <String>[_everywhereLabel];
   }
-  return chips;
+  return places;
 }
 
 String describeScopeLine(Scope scope, ScopeCatalog catalog) {

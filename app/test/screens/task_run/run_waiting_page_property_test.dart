@@ -11,7 +11,6 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/rules/place_offers.dart';
-import 'package:agent_orchestration/screens/task_run/lost_link_note.dart';
 import 'package:agent_orchestration/screens/task_run/no_place_state.dart';
 import 'package:agent_orchestration/screens/task_run/run_message_box.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -138,7 +137,7 @@ void main() {
 
       final Finder note = find.descendant(
         of: find.byType(RunMessageBox),
-        matching: find.byType(LostLinkNote),
+        matching: find.textContaining('Lost the direct link'),
       );
       expect(note, scene.linkLostAt == null ? findsNothing : findsOneWidget);
     }

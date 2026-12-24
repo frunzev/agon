@@ -13,8 +13,8 @@ import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
-import 'package:agent_orchestration/widgets/lists/list_panel.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
+import 'package:agent_orchestration/widgets/lists/row_divider.dart';
 
 const String _rootFolder = '';
 const double _expandedTurns = 0.25;
@@ -65,14 +65,15 @@ class FileTreeView extends StatelessWidget {
     _collectLines(_rootFolder, 0, lines);
     final String? problem = controller.problem;
 
-    return ListPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          if (problem != null) FilesProblem(text: problem),
-          for (final _TreeLine line in lines) _buildLine(line),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (problem != null) FilesProblem(text: problem),
+        for (final _TreeLine line in lines) ...<Widget>[
+          const RowDivider(),
+          _buildLine(line),
         ],
-      ),
+      ],
     );
   }
 

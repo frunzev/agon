@@ -21,9 +21,7 @@ const PATH_TIDYING_FUNCTION: &str = concat!(
     r#"return path } "#,
 );
 const HOME_NAMING_FUNCTION: &str = concat!(
-    r#"function name_home(field) { "#,
-    r#"sub(/^"[a-z_]*"[ \t]*:[ \t]*/, "", field); "#,
-    r#"rest = tidy(field); line = ""; "#,
+    r#"function name_home(rest) { line = ""; "#,
     r#"while (home_folder != "" && "#,
     r#"(at = index(tolower(rest), lower_home_folder)) > 0) { "#,
     r#"line = line substr(rest, 1, at - 1); "#,
@@ -36,15 +34,20 @@ const HOME_NAMING_FUNCTION: &str = concat!(
     r#"rest = substr(rest, at + length(home_folder)) } "#,
     r#"return line rest } "#,
 );
+const PATH_PRINTING_FUNCTION: &str = concat!(
+    r#"function print_path(field) { "#,
+    r#"sub(/^"[a-z_]*"[ \t]*:[ \t]*/, "", field); "#,
+    r#"path = tidy(field); print path; print name_home(path) } "#,
+);
 const HOME_NAMING_PROGRAM: &str = concat!(
     r#"BEGIN { home_folder = tidy(home); sub(/\/$/, "", home_folder); "#,
     r#"lower_home_folder = tolower(home_folder); "#,
     r#"name_character = "[" name_characters "]" } "#,
     r#"/^"tool_name"/ { tool = $0; next } "#,
     r#"/^"pattern"/ { patterns[++pattern_count] = $0; next } "#,
-    r#"{ print name_home($0) } "#,
+    r#"{ print_path($0) } "#,
     r#"END { if (tool ~ /"Glob"$/) for (i = 1; i <= pattern_count; i++) "#,
-    r#"print name_home(patterns[i]) }"#,
+    r#"print_path(patterns[i]) }"#,
 );
 const HOME_VARIABLE_NAMING_SCRIPT: &str =
     r"sed 's#\$[{]\{0,1\}HOME[}]\{0,1\}/#~/#g'";
@@ -61,10 +64,11 @@ pub fn write_protected_files_hook(protected: &ProtectedFiles) -> String {
     let fields_reading =
         format!("grep -oE {}", shell_words::quote(NAMED_FIELDS_EXPRESSION));
     let path_naming = format!(
-        "awk -v home=\"$HOME\" -v name_characters={} '{}{}{}'",
+        "awk -v home=\"$HOME\" -v name_characters={} '{}{}{}{}'",
         shell_words::quote(NAME_CHARACTERS),
         PATH_TIDYING_FUNCTION,
         HOME_NAMING_FUNCTION,
+        PATH_PRINTING_FUNCTION,
         HOME_NAMING_PROGRAM,
     );
     let protected_matching =

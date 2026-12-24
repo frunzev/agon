@@ -117,6 +117,26 @@ proptest! {
     }
 
     #[test]
+    fn test_write_protected_files_hook_property_hidden_folder_hides_itself(
+        home in any_home(),
+        inner_path in proptest::option::of(any_plain_path()),
+        name in "[a-z0-9]{1,6}",
+    ) {
+        let folder = format!("{home}{}", inner_path.unwrap_or_default());
+        let hook = hook_for(&[format!("{folder}/**")]);
+        let file_path = format!("{folder}/{name}");
+
+        let is_folder_refused = decide_read(&hook, &home, &folder)?;
+        let is_file_refused = decide_read(&hook, &home, &file_path)?;
+        let is_command_refused =
+            decide_command(&hook, &home, &format!("ls {folder}"))?;
+
+        prop_assert!(is_folder_refused, "{}", folder);
+        prop_assert!(is_file_refused, "{}", file_path);
+        prop_assert!(is_command_refused, "{}", folder);
+    }
+
+    #[test]
     fn test_describe_protected_expression_property_field_names_are_not_paths(
         pattern in prop_oneof![
             Just("*th"), Just("*and"), Just("*ob"), Just("path"),

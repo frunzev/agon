@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 import 'package:agent_orchestration/widgets/label_chip.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
@@ -90,14 +90,14 @@ class _FactView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(fact.term, style: AppTextStyles.smallMuted),
+        Text(fact.term, style: context.textStyles.smallMuted),
         const SizedBox(height: AppSpacing.space1),
-        _buildDescription(),
+        _buildDescription(context),
       ],
     );
   }
 
-  Widget _buildDescription() {
+  Widget _buildDescription(BuildContext context) {
     final Widget? content = fact.content;
     if (content != null) {
       return content;
@@ -105,6 +105,6 @@ class _FactView extends StatelessWidget {
     if (fact.chips.isNotEmpty) {
       return ChipList(fact.chips);
     }
-    return MixedText(fact.description, style: AppTextStyles.body);
+    return MixedText(fact.description, style: context.textStyles.body);
   }
 }

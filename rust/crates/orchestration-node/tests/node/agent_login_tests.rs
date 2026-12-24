@@ -34,18 +34,20 @@ fn recorded_bodies_contain(nodes: &LoginRunner, needle: &str) -> bool {
         .any(|request| String::from_utf8_lossy(&request.body).contains(needle))
 }
 
+fn read_claude_and_container(status: Result<Value, String>) -> [String; 2] {
+    let Ok(status) = status else {
+        panic!("the login status is read: {status:?}");
+    };
+    ["claude_login", "container_credential"]
+        .map(|field| status[field].as_str().unwrap_or_default().to_owned())
+}
+
 #[test]
 fn a_connected_token_reaches_the_container_and_nothing_else() {
     let mut nodes =
         start_or_panic(&container_sandbox(), ClaudePresence::Installed);
     let before = nodes.read_login_status();
-    assert_eq!(
-        before,
-        Ok(json!({
-            "claude_login": "not_logged_in",
-            "container_credential": null,
-        }))
-    );
+    assert_eq!(read_claude_and_container(before), ["not_logged_in", ""]);
 
     let ending = nodes.log_in_through_the_terminal("container", SETUP_CODE);
     let Ok(ending) = ending else {
@@ -103,13 +105,7 @@ fn logging_in_on_this_computer_runs_claude_auth_login() {
     };
     assert_eq!(ending["state"], "finished", "{ending}");
     assert_eq!(ending["command"], "claude auth login");
-    assert_eq!(
-        status,
-        Ok(json!({
-            "claude_login": "logged_in",
-            "container_credential": null,
-        }))
-    );
+    assert_eq!(read_claude_and_container(status), ["logged_in", ""]);
     let typed = fs::read_to_string(nodes.records.path().join("login-code"));
     let typed = typed.ok().map(|code| code.trim().to_owned());
     assert_eq!(typed.as_deref(), Some("abc"));
@@ -122,6 +118,7 @@ fn a_computer_without_claude_says_it_is_not_installed() {
     let status = nodes.read_login_status();
     let started = nodes.run(&json!({
         "command": "start_agent_login",
+        "agent": "claude_code",
         "place": "local_process",
     }));
 
@@ -167,8 +164,11 @@ fn an_api_key_is_kept_until_it_is_forgotten() {
 fn only_one_login_is_open_at_a_time() {
     let nodes =
         start_or_panic(&container_sandbox(), ClaudePresence::Installed);
-    let start =
-        json!({ "command": "start_agent_login", "place": "container" });
+    let start = json!({
+        "command": "start_agent_login",
+        "agent": "claude_code",
+        "place": "container"
+    });
 
     let first = nodes.run(&start);
     let second = nodes.run(&start);
@@ -190,7 +190,11 @@ fn a_device_that_runs_no_tasks_refuses_the_login_commands() {
     };
     let commands = [
         json!({ "command": "agent_login_status" }),
-        json!({ "command": "start_agent_login", "place": "container" }),
+        json!({
+            "command": "start_agent_login",
+            "agent": "claude_code",
+            "place": "container"
+        }),
         json!({ "command": "read_agent_login" }),
         json!({ "command": "type_agent_login", "keys": "x" }),
         json!({ "command": "stop_agent_login" }),

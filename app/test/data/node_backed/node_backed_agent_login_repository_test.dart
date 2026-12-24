@@ -14,10 +14,10 @@ const Duration _pollInterval = Duration(milliseconds: 1);
 const Duration _waitStep = Duration(milliseconds: 1);
 const Duration _waitLimit = Duration(seconds: 5);
 const int _terminalIterations = 25;
-const Map<String, ClaudeLogin> _claudeLogins = <String, ClaudeLogin>{
-  'logged_in': ClaudeLogin.loggedIn,
-  'not_logged_in': ClaudeLogin.notLoggedIn,
-  'not_installed': ClaudeLogin.notInstalled,
+const Map<String, AgentLoginState> _claudeLogins = <String, AgentLoginState>{
+  'logged_in': AgentLoginState.loggedIn,
+  'not_logged_in': AgentLoginState.notLoggedIn,
+  'not_installed': AgentLoginState.notInstalled,
 };
 const Map<String, AgentCredentialKind> _credentialKinds =
     <String, AgentCredentialKind>{
@@ -38,6 +38,12 @@ _Fixture _buildFixture() {
         pollInterval: _pollInterval,
       );
   return (node: simulated, repository: repository);
+}
+
+Future<_Fixture> _openTerminalAt(AgentPlace place) async {
+  final _Fixture fixture = _buildFixture();
+  await fixture.repository.openTerminal(AgentKind.claudeCode, place);
+  return fixture;
 }
 
 Future<void> _waitUntil(bool Function() isReached) async {
@@ -80,10 +86,9 @@ void main() {
   test('test_open_terminal_property_shows_the_login_of_the_place', () async {
     final Random random = seededRandom(9302);
     for (int i = 0; i < _terminalIterations; i += 1) {
-      final _Fixture fixture = _buildFixture();
       final AgentPlace place = pickOne(random, AgentPlace.values);
 
-      await fixture.repository.openTerminal(place);
+      final _Fixture fixture = await _openTerminalAt(place);
 
       final LoginTerminal? terminal = fixture.repository.findTerminal();
       expect(terminal?.place, place);
@@ -97,9 +102,8 @@ void main() {
   test('test_type_into_terminal_property_sends_the_keys', () async {
     final Random random = seededRandom(9303);
     for (int i = 0; i < _terminalIterations; i += 1) {
-      final _Fixture fixture = _buildFixture();
       final String keys = randomText(random);
-      await fixture.repository.openTerminal(
+      final _Fixture fixture = await _openTerminalAt(
         pickOne(random, AgentPlace.values),
       );
 
@@ -113,9 +117,8 @@ void main() {
   test('test_open_terminal_property_a_finished_login_closes', () async {
     final Random random = seededRandom(9304);
     for (int i = 0; i < _terminalIterations; i += 1) {
-      final _Fixture fixture = _buildFixture();
       final AgentPlace place = pickOne(random, AgentPlace.values);
-      await fixture.repository.openTerminal(place);
+      final _Fixture fixture = await _openTerminalAt(place);
 
       fixture.node.finishLogin(problem: null);
       await _waitUntil(() => fixture.repository.findTerminal() == null);
@@ -128,7 +131,7 @@ void main() {
           AgentCredentialKind.longLivedToken,
         );
       } else {
-        expect(status?.claudeLogin, ClaudeLogin.loggedIn);
+        expect(status?.claudeLogin, AgentLoginState.loggedIn);
       }
       expect(fixture.node.login, isNull);
     }
@@ -137,9 +140,8 @@ void main() {
   test('test_open_terminal_property_a_failed_login_stays_shown', () async {
     final Random random = seededRandom(9305);
     for (int i = 0; i < _terminalIterations; i += 1) {
-      final _Fixture fixture = _buildFixture();
       final String problem = 'stopped ${randomText(random)}';
-      await fixture.repository.openTerminal(
+      final _Fixture fixture = await _openTerminalAt(
         pickOne(random, AgentPlace.values),
       );
 
@@ -189,11 +191,13 @@ void main() {
   });
 
   test('test_open_terminal_property_a_second_login_is_refused', () async {
-    final _Fixture fixture = _buildFixture();
-    await fixture.repository.openTerminal(AgentPlace.container);
+    final _Fixture fixture = await _openTerminalAt(AgentPlace.container);
 
     await expectLater(
-      fixture.repository.openTerminal(AgentPlace.container),
+      fixture.repository.openTerminal(
+        AgentKind.claudeCode,
+        AgentPlace.container,
+      ),
       throwsA(isA<StateError>()),
     );
     await fixture.repository.closeTerminal();

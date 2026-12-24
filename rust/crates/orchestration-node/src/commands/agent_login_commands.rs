@@ -1,4 +1,5 @@
 use orchestration_core::agent_place::AgentPlace;
+use orchestration_core::workflow::AgentKind;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -12,7 +13,7 @@ use crate::node_error::NodeError;
 #[serde(tag = "command", rename_all = "snake_case", deny_unknown_fields)]
 pub(super) enum AgentLoginCommand {
     AgentLoginStatus {},
-    StartAgentLogin { place: AgentPlace },
+    StartAgentLogin { agent: AgentKind, place: AgentPlace },
     ReadAgentLogin {},
     TypeAgentLogin { keys: String },
     StopAgentLogin {},
@@ -32,8 +33,8 @@ pub(super) async fn handle_agent_login_command(
         AgentLoginCommand::AgentLoginStatus {} => {
             encode_reply(&read_agent_login_status(node).await)
         }
-        AgentLoginCommand::StartAgentLogin { place } => {
-            desk.open(place, node.shared_agent_credentials())?;
+        AgentLoginCommand::StartAgentLogin { agent, place } => {
+            desk.open(agent, place, node.shared_agent_credentials())?;
             Ok(Value::Null)
         }
         AgentLoginCommand::ReadAgentLogin {} => encode_reply(&desk.read()),

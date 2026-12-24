@@ -1,11 +1,14 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/bridge/codecs/device_values.dart';
 import 'package:agent_orchestration/bridge/commands/agon_commands.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
 
 import '../../support/random_inputs.dart';
 import 'command_shape.dart';
 import 'node_json_primitives.dart';
+import 'random_agent_choice_json.dart';
+import 'random_catalog_json.dart';
 import 'random_typed_values.dart';
 
 const List<CommandShape> agonCommandShapes = <CommandShape>[
@@ -18,7 +21,7 @@ const List<CommandShape> agonCommandShapes = <CommandShape>[
   ),
   CommandShape(
     commandName: 'start_agon_chat',
-    argumentFields: <String>{'workspace_id', 'message'},
+    argumentFields: <String>{'workspace_id', 'message', 'choice', 'runs_on'},
     buildCommand: _buildStartAgonChat,
     buildReplyJson: _randomFoundChatJson,
     encodeReply: _encodeFoundChat,
@@ -33,6 +36,8 @@ NodeCommand<Object?> _buildStartAgonChat(Random random) {
   return StartAgonChatCommand(
     workspaceId: randomWorkspaceId(random),
     message: randomText(random),
+    choice: randomAgentChoice(random),
+    runsOn: decodeRunnerTarget(randomRunnerTargetJson(random)),
   );
 }
 
@@ -43,6 +48,8 @@ Object? _randomFoundChatJson(Random random) {
   return <String, Object?>{
     'run_id': randomUuidText(random),
     'first_message': randomText(random),
+    'choice': randomAgentChoiceJson(random),
+    'runs_on': randomRunnerTargetJson(random),
   };
 }
 

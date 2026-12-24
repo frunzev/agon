@@ -1,5 +1,6 @@
 import 'package:agent_orchestration/bridge/codecs/identifier_codecs.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
+import 'package:agent_orchestration/bridge/codecs/runner_agent_values.dart';
 import 'package:agent_orchestration/data/models/device.dart'
     show Device, DeviceKind, DeviceRole, HardwareKeyKind;
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -67,6 +68,7 @@ Runner decodeRunner(Object? json) {
     acceptingNewRuns: readField(fields, 'accepting_new_runs', decodeFlag),
     offers: readListField(fields, 'offers', AgentPlace.decode),
     allowedHosts: readListField(fields, 'allowed_hosts', decodeText),
+    agents: readListFieldWhenPresent(fields, 'agents', decodeRunnerAgent),
   );
 }
 
@@ -83,6 +85,7 @@ JsonObject encodeRunner(Runner runner) {
       for (final AgentPlace offer in runner.offers) offer.wireName,
     ],
     'allowed_hosts': runner.allowedHosts,
+    'agents': encodeEach(runner.agents, encodeRunnerAgent),
   };
 }
 

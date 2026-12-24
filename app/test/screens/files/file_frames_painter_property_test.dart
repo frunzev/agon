@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/screens/files/file_frames.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -75,19 +75,6 @@ List<_PaintedArea> _paintRandomAreas(Random random, CustomPainter painter) {
 }
 
 void main() {
-  testWidgets('test_checkerboard_painter_new_property_one_shared_painter', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(100101);
-    final Set<CustomPainter> painters = <CustomPainter>{};
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      painters.add(await _pumpCheckerboard(tester, random));
-    }
-
-    expect(painters, hasLength(1));
-  });
-
   testWidgets('test_checkerboard_painter_new_property_paints_behind_child', (
     WidgetTester tester,
   ) async {
@@ -133,9 +120,9 @@ void main() {
       painter,
     )) {
       expect(painted.first.rect, Offset.zero & size);
-      expect(painted.first.color, AppColors.paper.toARGB32());
+      expect(painted.first.color, lightAppColors.paper.toARGB32());
       for (final _PaintedRect square in painted.skip(1)) {
-        expect(square.color, AppColors.raised.toARGB32());
+        expect(square.color, lightAppColors.raised.toARGB32());
         expect(square.rect.size, const Size.square(_square));
       }
     }

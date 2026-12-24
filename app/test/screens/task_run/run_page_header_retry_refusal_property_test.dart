@@ -4,6 +4,8 @@ import 'dart:math';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
+import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
+import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
@@ -21,7 +23,9 @@ import 'support/retry_refusing_task_repository.dart';
 import 'support/run_page_retry_harness.dart';
 
 const RunId _shownRunId = GalleryRunIds.release41;
-const String _shownRunLabel = 'release #41';
+final String _shownTaskTitle = galleryTasks
+    .singleWhere((Task task) => task.id == galleryFailedRun.taskId)
+    .title;
 const String _recordKind = 'run';
 const int _largestRetryRounds = 3;
 const SectionRoute _tasksRoute = SectionRoute(AppSection.tasks);
@@ -58,7 +62,7 @@ _PromptlyRefusingRetries _buildPromptlyRefusingRetries(Random random) {
 }
 
 void _expectRefusalShown(String explanation) {
-  expect(find.text(_shownRunLabel), findsWidgets);
+  expect(find.text(_shownTaskTitle), findsWidgets);
   expect(find.text(retryRefusalTitle), findsOneWidget);
   expect(find.text(explanation), findsOneWidget);
   expect(findAppButton(closeButtonLabel), findsOneWidget);

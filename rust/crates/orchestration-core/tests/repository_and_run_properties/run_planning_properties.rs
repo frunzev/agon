@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::device::RunnerLink;
 use orchestration_core::run::{Run, RunStatus, StepStatus};
 use orchestration_core::run_lifecycle::{RunProblem, derive_run_status};
@@ -103,7 +104,10 @@ proptest! {
         agent in agent_kind(),
         task in task_with_doer(one_agent_doer()),
     ) {
-        let agent_task = Task { doer: TaskDoer::OneAgent { agent }, ..task };
+        let agent_task = Task {
+            doer: TaskDoer::OneAgent(AgentChoice::plain(agent)),
+            ..task
+        };
         let wire_name = serde_json::to_value(agent).ok();
 
         let run = create_test_run(&agent_task, None, agent_task.created_at);

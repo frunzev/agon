@@ -16,6 +16,7 @@ const double _denseControlHeight = 32;
 const double _touchIconExtent = 20;
 const double _denseIconExtent = 16;
 const double _smallIconExtent = 16;
+const double _chevronExtent = 12;
 
 LayoutDensity _randomDensity(Random random) {
   return pickOne(random, LayoutDensity.values);
@@ -63,6 +64,7 @@ void main() {
         AppSizes.iconFor(density),
       );
       expect(AppIconSize.small.extentFor(density), _smallIconExtent);
+      expect(AppIconSize.chevron.extentFor(density), _chevronExtent);
     }
   });
 
@@ -81,7 +83,7 @@ void main() {
       expect(padding.top, padding.bottom, reason: '$density');
       expect(
         padding.vertical + bodyLineHeight,
-        AppSizes.controlHeightFor(density),
+        AppSizes.controlHeightFor(density) + AppSpacing.space1,
         reason: '$density',
       );
       expect(padding.left, AppSpacing.space3, reason: '$density');

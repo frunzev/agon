@@ -75,6 +75,7 @@ final class _EmptyAccountNode {
         'this_device_settings': null,
         'this_device_offers': null,
       },
+      'agent_catalog' => const <String, Object?>{'agents': <Object?>[]},
       _ => name.startsWith(_listCommandPrefix) ? const <Object?>[] : null,
     });
   }

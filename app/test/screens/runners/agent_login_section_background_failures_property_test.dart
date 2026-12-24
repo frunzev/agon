@@ -47,7 +47,7 @@ Future<FailingAgentLoginRepository> _pumpSectionWithOpenTerminal(
     place: place,
     repository: repository,
   );
-  await repository.stored.openTerminal(place);
+  await repository.stored.openTerminal(AgentKind.claudeCode, place);
   await tester.pump();
   return repository;
 }
@@ -180,7 +180,7 @@ void main() {
         place: place,
         repository: repository,
       );
-      await repository.stored.openTerminal(place);
+      await repository.stored.openTerminal(AgentKind.claudeCode, place);
       await tester.pump();
       repository.closeRefusal.problem = randomPeopleFacingRefusal(random);
 

@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::identifiers::RunId;
 use orchestration_core::run::ChatMessage;
 
@@ -13,6 +14,7 @@ const MESSAGE_SEPARATOR: &str = "\n\n";
 pub struct NewUserMessages {
     pub prompt: String,
     pub answered_messages: usize,
+    pub choice: Option<AgentChoice>,
 }
 
 #[must_use]
@@ -23,10 +25,12 @@ pub fn collect_new_user_messages(
     let unanswered =
         user_messages.get(answered_messages..).unwrap_or_default();
     let mut spoken_texts = Vec::new();
+    let mut latest_choice = None;
     for user_message in unanswered {
         if !user_message.text.trim().is_empty() {
             spoken_texts.push(user_message.text.as_str());
         }
+        latest_choice = user_message.choice.as_ref().or(latest_choice);
     }
     if spoken_texts.is_empty() {
         return None;
@@ -35,6 +39,7 @@ pub fn collect_new_user_messages(
     Some(NewUserMessages {
         prompt: spoken_texts.join(MESSAGE_SEPARATOR),
         answered_messages: user_messages.len(),
+        choice: latest_choice.cloned(),
     })
 }
 

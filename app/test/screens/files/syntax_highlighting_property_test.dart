@@ -10,6 +10,7 @@ import 'single_line_highlighting.dart';
 import 'syntax_highlighting_inputs.dart';
 
 const int _hugeLineLength = 200000;
+final RegExp _leadingDigit = RegExp(r'^\d');
 const int _hugeLineIterations = 3;
 const String _plainOnlyCharacters = '0123456789 \t+-*/=<>!?.,;:{}[]()@%^&|~';
 const int _largestPlainLength = 60;
@@ -65,7 +66,13 @@ void main() {
       for (final SyntaxKind kind in SyntaxKind.values) kind.name,
     };
 
-    expect(names, <String>{'plain', 'keyword', 'string', 'function'});
+    expect(names, <String>{
+      'plain',
+      'keyword',
+      'string',
+      'function',
+      'number',
+    });
     for (final SyntaxKind kind in SyntaxKind.values) {
       expect(SyntaxToken(kind.name, kind).kind.name, kind.name);
     }
@@ -166,7 +173,7 @@ void main() {
     }
   });
 
-  test('test_add_plain_text_property_wordless_line_is_one_plain_token', () {
+  test('test_add_plain_text_property_wordless_line_marks_only_numbers', () {
     final Random random = seededRandom(732008);
 
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -176,12 +183,14 @@ void main() {
         randomSyntaxLanguage(random),
       );
 
-      if (line.isEmpty) {
-        expect(tokens, isEmpty);
-      } else {
-        expect(tokens.length, 1, reason: line);
-        expect(tokens.single.text, line);
-        expect(tokens.single.kind, SyntaxKind.plain);
+      expect(joinTokenTexts(tokens), line);
+      for (final SyntaxToken token in tokens) {
+        final bool startsWithDigit = _leadingDigit.hasMatch(token.text);
+        expect(
+          token.kind,
+          startsWithDigit ? SyntaxKind.number : SyntaxKind.plain,
+          reason: line,
+        );
       }
     }
   });

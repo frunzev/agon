@@ -1,98 +1,102 @@
 import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
-import 'package:agent_orchestration/theme/field_padding.dart';
-import 'package:agent_orchestration/theme/layout_density.dart';
+import 'package:agent_orchestration/theme/field_theme.dart';
 
-ThemeData buildAppTheme() {
-  const ColorScheme colorScheme = ColorScheme.dark(
-    primary: AppColors.action,
-    onPrimary: AppColors.paper,
-    secondary: AppColors.action,
-    error: AppColors.danger,
-    surface: AppColors.paper,
-    onSurface: AppColors.ink,
-    outline: AppColors.lineStrong,
-    outlineVariant: AppColors.line,
-  );
+ThemeData buildLightAppTheme() {
+  return _buildAppTheme(colors: lightAppColors, brightness: Brightness.light);
+}
 
-  const BorderRadius controlRadius = BorderRadius.all(
-    Radius.circular(AppRadii.control),
-  );
-  const RoundedRectangleBorder raisedPanelShape = RoundedRectangleBorder(
-    borderRadius: controlRadius,
-    side: BorderSide(color: AppColors.lineStrong),
-  );
+ThemeData buildDarkAppTheme() {
+  return _buildAppTheme(colors: darkAppColors, brightness: Brightness.dark);
+}
 
-  final InputDecorationThemeData inputDecorationTheme =
-      InputDecorationThemeData(
-        filled: true,
-        fillColor: AppColors.raised,
-        isDense: true,
-        contentPadding: singleLineFieldPaddingFor(LayoutDensity.touch),
-        hintStyle: const TextStyle(color: AppColors.inkMuted),
-        border: const OutlineInputBorder(
-          borderRadius: controlRadius,
-          borderSide: BorderSide(color: AppColors.lineStrong),
-        ),
-        enabledBorder: const OutlineInputBorder(
-          borderRadius: controlRadius,
-          borderSide: BorderSide(color: AppColors.lineStrong),
-        ),
-        focusedBorder: const OutlineInputBorder(
-          borderRadius: controlRadius,
-          borderSide: BorderSide(
-            color: AppColors.action,
-            width: AppBorders.selected,
-          ),
-        ),
-        errorBorder: const OutlineInputBorder(
-          borderRadius: controlRadius,
-          borderSide: BorderSide(color: AppColors.danger),
-        ),
-      );
+ThemeData _buildAppTheme({
+  required AppColors colors,
+  required Brightness brightness,
+}) {
+  final AppTextStyles textStyles = AppTextStyles(colors: colors);
 
   return ThemeData(
-    brightness: Brightness.dark,
+    brightness: brightness,
+    extensions: <ThemeExtension<AppColors>>[colors],
     visualDensity: VisualDensity.standard,
-    colorScheme: colorScheme,
-    scaffoldBackgroundColor: AppColors.paper,
-    canvasColor: AppColors.paper,
+    colorScheme: _buildColorScheme(colors: colors, brightness: brightness),
+    scaffoldBackgroundColor: colors.paper,
+    canvasColor: colors.paper,
     splashFactory: NoSplash.splashFactory,
     highlightColor: AppColors.transparent,
-    hoverColor: AppColors.sunken,
-    focusColor: AppColors.actionTint,
-    dividerColor: AppColors.line,
-    textTheme: const TextTheme(
-      bodyLarge: AppTextStyles.body,
-      bodyMedium: AppTextStyles.body,
-      bodySmall: AppTextStyles.small,
-      titleMedium: AppTextStyles.body,
+    hoverColor: colors.sunken,
+    focusColor: colors.actionTint,
+    dividerColor: colors.line,
+    textTheme: TextTheme(
+      bodyLarge: textStyles.body,
+      bodyMedium: textStyles.body,
+      bodySmall: textStyles.small,
+      titleMedium: textStyles.body,
     ),
-    inputDecorationTheme: inputDecorationTheme,
-    textSelectionTheme: const TextSelectionThemeData(
-      cursorColor: AppColors.action,
+    inputDecorationTheme: buildFieldTheme(colors),
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: colors.action,
+      selectionColor: colors.actionTint,
     ),
-    popupMenuTheme: const PopupMenuThemeData(
-      color: AppColors.raised,
+    popupMenuTheme: PopupMenuThemeData(
+      color: colors.raised,
       surfaceTintColor: AppColors.transparent,
       elevation: 0,
-      shape: raisedPanelShape,
-      menuPadding: EdgeInsets.all(AppSpacing.space1),
-      labelTextStyle: WidgetStatePropertyAll<TextStyle>(AppTextStyles.small),
+      shape: _buildRaisedShape(colors: colors, radius: AppRadii.panel),
+      menuPadding: const EdgeInsets.all(AppSpacing.space2),
+      labelTextStyle: WidgetStatePropertyAll<TextStyle>(textStyles.body),
     ),
-    tooltipTheme: const TooltipThemeData(
-      decoration: ShapeDecoration(
-        color: AppColors.raised,
-        shape: raisedPanelShape,
-      ),
-      textStyle: AppTextStyles.small,
-      padding: EdgeInsets.symmetric(
-        horizontal: AppSpacing.space2,
-        vertical: AppSpacing.space1,
-      ),
+    tooltipTheme: _buildTooltipTheme(colors: colors, textStyles: textStyles),
+  );
+}
+
+ColorScheme _buildColorScheme({
+  required AppColors colors,
+  required Brightness brightness,
+}) {
+  return ColorScheme(
+    brightness: brightness,
+    primary: colors.action,
+    onPrimary: colors.onFill,
+    secondary: colors.action,
+    onSecondary: colors.onFill,
+    error: colors.danger,
+    onError: colors.onFill,
+    surface: colors.paper,
+    onSurface: colors.ink,
+    outline: colors.lineStrong,
+    outlineVariant: colors.line,
+  );
+}
+
+RoundedRectangleBorder _buildRaisedShape({
+  required AppColors colors,
+  required double radius,
+}) {
+  return RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(radius),
+    side: BorderSide(color: colors.lineStrong),
+  );
+}
+
+TooltipThemeData _buildTooltipTheme({
+  required AppColors colors,
+  required AppTextStyles textStyles,
+}) {
+  return TooltipThemeData(
+    decoration: ShapeDecoration(
+      color: colors.raised,
+      shape: _buildRaisedShape(colors: colors, radius: AppRadii.control),
+    ),
+    textStyle: textStyles.small,
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.space2,
+      vertical: AppSpacing.space1,
     ),
   );
 }

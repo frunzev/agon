@@ -4,6 +4,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
@@ -37,6 +38,35 @@ AppNavigation _openRandomStack(Random random) {
 }
 
 void main() {
+  testWidgets('test_ask_agon_property_opens_agon_and_focuses_its_box', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(52600);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final AppNavigation navigation = _openRandomStack(random);
+      final List<AppRoute> routes = navigation.routes;
+      await tester.pumpWidget(
+        Focus(
+          focusNode: navigation.agonMessageFocus,
+          child: const SizedBox.shrink(),
+        ),
+      );
+      if (random.nextBool()) {
+        navigation.openAgon();
+      }
+
+      navigation.askAgon();
+      await tester.pump();
+
+      expect(navigation.isAgonOpen, isTrue);
+      expect(navigation.agonMessageFocus.hasFocus, isTrue);
+      expect(navigation.routes, routes);
+      await tester.pumpWidget(const SizedBox.shrink());
+      navigation.dispose();
+    }
+  });
+
   test('test_open_route_property_a_second_push_of_the_top_is_ignored', () {
     final Random random = seededRandom(52601);
 

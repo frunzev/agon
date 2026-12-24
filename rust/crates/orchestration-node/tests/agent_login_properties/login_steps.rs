@@ -43,7 +43,11 @@ pub fn start_nodes_without_claude() -> Result<LoginRunner, TestCaseError> {
 }
 
 pub fn start_login(nodes: &LoginRunner, place: &str) -> Result<Value, String> {
-    nodes.run(&json!({ "command": "start_agent_login", "place": place }))
+    nodes.run(&json!({
+        "command": "start_agent_login",
+        "agent": "claude_code",
+        "place": place
+    }))
 }
 
 pub fn read_login(nodes: &LoginRunner) -> Result<Value, String> {

@@ -212,7 +212,8 @@ void main() {
     expect(readComposerInput(tester).focusNode.hasFocus, isTrue);
 
     await tester.enterText(findComposerField(), '  Rebuild it please \n');
-    await tester.tap(find.text('Send'));
+    await tester.pump();
+    await tester.tap(findSendButton());
     await pumpFrames(tester);
 
     expect(readComposerInput(tester).focusNode.hasFocus, isTrue);

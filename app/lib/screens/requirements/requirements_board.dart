@@ -16,7 +16,7 @@ import 'package:agent_orchestration/screens/requirements/requirements_chat.dart'
 import 'package:agent_orchestration/screens/requirements/requirements_source.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
 import 'package:agent_orchestration/widgets/forms/select_entry.dart';
@@ -195,7 +195,7 @@ class _RequirementsBoardState extends State<RequirementsBoard> {
         if (problem != null)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.space3),
-            child: Text(problem, style: AppTextStyles.bodyMuted),
+            child: Text(problem, style: context.textStyles.bodyMuted),
           ),
         _buildRequirements(),
       ],
@@ -232,7 +232,7 @@ class _RequirementsBoardState extends State<RequirementsBoard> {
       case null when _problem != null:
         return const SizedBox.shrink();
       case null:
-        return const Text(_loadingText, style: AppTextStyles.bodyMuted);
+        return Text(_loadingText, style: context.textStyles.bodyMuted);
       case RequirementsWithoutRunner():
         return const EmptyState(
           title: _noRunnerTitle,

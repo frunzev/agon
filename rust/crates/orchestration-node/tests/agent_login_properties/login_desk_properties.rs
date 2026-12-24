@@ -13,8 +13,8 @@ use crate::agent_login_properties::login_steps::{
 };
 use crate::support::test_device::fail;
 
-const NO_LOGIN_PROBLEM: &str = "no Claude Code login is open";
-const OPEN_LOGIN_PROBLEM: &str = "a Claude Code login is already open";
+const NO_LOGIN_PROBLEM: &str = "no login is open";
+const OPEN_LOGIN_PROBLEM: &str = "a login is already open";
 const LONG_LIVED_TOKEN_NAME: &str = "long_lived_token";
 const NOT_LOGGED_IN_NAME: &str = "not_logged_in";
 const MODEL_CASES: u32 = 3;

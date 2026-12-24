@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
@@ -13,17 +14,23 @@ sealed class TaskDoer {
 }
 
 final class OneAgentDoer extends TaskDoer {
-  const OneAgentDoer(this.agent);
+  const OneAgentDoer(this.agent, {this.model, this.effort});
 
   final AgentKind agent;
+  final String? model;
+  final AgentEffort? effort;
 
-  @override
-  bool operator ==(Object other) {
-    return other is OneAgentDoer && other.agent == agent;
+  AgentChoice get choice {
+    return AgentChoice(agent: agent, model: model, effort: effort);
   }
 
   @override
-  int get hashCode => agent.hashCode;
+  bool operator ==(Object other) {
+    return other is OneAgentDoer && other.choice == choice;
+  }
+
+  @override
+  int get hashCode => choice.hashCode;
 }
 
 final class WorkflowDoer extends TaskDoer {
@@ -77,6 +84,62 @@ final class TaskDraft {
   final List<SkillId> skills;
   final bool usesAutomaticSkills;
   final ApprovalPolicy? approvalPolicy;
+
+  TaskDraft withDoer(TaskDoer nextDoer) {
+    return TaskDraft(
+      title: title,
+      details: details,
+      projectId: projectId,
+      doer: nextDoer,
+      runsOn: runsOn,
+      agentPlace: agentPlace,
+      skills: skills,
+      usesAutomaticSkills: usesAutomaticSkills,
+      approvalPolicy: approvalPolicy,
+    );
+  }
+
+  TaskDraft withRunner(RunnerTarget nextRunsOn) {
+    return TaskDraft(
+      title: title,
+      details: details,
+      projectId: projectId,
+      doer: doer,
+      runsOn: nextRunsOn,
+      agentPlace: agentPlace,
+      skills: skills,
+      usesAutomaticSkills: usesAutomaticSkills,
+      approvalPolicy: approvalPolicy,
+    );
+  }
+
+  TaskDraft withPlace(AgentPlace nextAgentPlace) {
+    return TaskDraft(
+      title: title,
+      details: details,
+      projectId: projectId,
+      doer: doer,
+      runsOn: runsOn,
+      agentPlace: nextAgentPlace,
+      skills: skills,
+      usesAutomaticSkills: usesAutomaticSkills,
+      approvalPolicy: approvalPolicy,
+    );
+  }
+
+  TaskDraft withApprovalPolicy(ApprovalPolicy? nextApprovalPolicy) {
+    return TaskDraft(
+      title: title,
+      details: details,
+      projectId: projectId,
+      doer: doer,
+      runsOn: runsOn,
+      agentPlace: agentPlace,
+      skills: skills,
+      usesAutomaticSkills: usesAutomaticSkills,
+      approvalPolicy: nextApprovalPolicy,
+    );
+  }
 }
 
 final class JobDraft {

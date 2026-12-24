@@ -1,3 +1,4 @@
+import 'package:agent_orchestration/bridge/codecs/agent_choice_values.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/tool_activity_values.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -34,6 +35,7 @@ ChatMessage decodeChatMessage(Object? json) {
     text: readField(fields, 'text', decodeText),
     isError: readField(fields, 'is_error', decodeFlag),
     waitingToSend: readField(fields, 'waiting_to_send', decodeFlag),
+    choice: readChoiceField(fields),
   );
 }
 
@@ -44,5 +46,6 @@ JsonObject encodeChatMessage(ChatMessage message) {
     'text': message.text,
     'is_error': message.isError,
     'waiting_to_send': message.waitingToSend,
+    ...writeChoiceField(message.choice),
   };
 }

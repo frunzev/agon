@@ -3,15 +3,21 @@ import 'package:agent_orchestration/agon/agon_command.dart';
 import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/agon/agon_item_removing.dart';
 import 'package:agent_orchestration/agon/agon_item_writing.dart';
+import 'package:agent_orchestration/agon/agon_task_view.dart';
 
 const String draftWorkflowCommand = 'draft_workflow';
 const String saveWorkflowCommand = 'save_workflow';
+
+const String searchTasksCommand = 'search_tasks';
+const String groupTasksByProjectCommand = 'group_tasks_by_project';
 
 const LookUpCommand _lookUp = LookUpCommand();
 
 const Map<String, AgonCommand> agonCommands = <String, AgonCommand>{
   'open': OpenItemCommand(),
   draftWorkflowCommand: DraftWorkflowCommand(),
+  searchTasksCommand: ShowTasksCommand(readFoundTasks),
+  groupTasksByProjectCommand: ShowTasksCommand(readTasksByProject),
   'list_workspaces': _lookUp,
   'list_projects': _lookUp,
   'list_tasks': _lookUp,
@@ -23,6 +29,7 @@ const Map<String, AgonCommand> agonCommands = <String, AgonCommand>{
   'list_rules': _lookUp,
   'list_runners': _lookUp,
   'list_devices': _lookUp,
+  'agent_catalog': _lookUp,
   'check_local_folder': ChangeCommand(checkLocalFolder),
   'create_local_folder': ChangeCommand(createLocalFolder),
   'create_workspace': ChangeCommand(createWorkspace),

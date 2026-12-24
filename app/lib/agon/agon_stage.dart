@@ -1,20 +1,35 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:agent_orchestration/agon/agon_task_view.dart';
 import 'package:agent_orchestration/agon/agon_typing.dart';
 import 'package:agent_orchestration/agon/agon_work.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/work_fields.dart';
 
+const String _detailsLabel = 'Details';
 const Duration _addingAStep = Duration(milliseconds: 500);
+
+String describeFieldWriting(String fieldLabel) {
+  if (fieldLabel == _detailsLabel) {
+    return 'Writing what to do';
+  }
+  return 'Writing "$fieldLabel"';
+}
 
 final class AgonStage extends ChangeNotifier {
   AgonWork? _work;
   String? _taskMessage;
+  String? _activity;
+  AgonTaskView? _taskView;
 
   AgonWork? get work => _work;
 
   String? get taskMessage => _taskMessage;
+
+  String? get activity => _activity;
+
+  AgonTaskView? get taskView => _taskView;
 
   void open(AgonWork work) {
     _showWork(work);
@@ -32,16 +47,19 @@ final class AgonStage extends ChangeNotifier {
 
     for (final ItemField field in work.fields) {
       if (shownFields.add(_identifyField(field))) {
+        _activity = describeFieldWriting(field.label);
         _showPart(work, shownFields, shownSteps);
         await Future<void>.delayed(measureTyping(field.text));
       }
     }
-    for (final WorkflowAgentId stepId in work.stepIds) {
-      if (shownSteps.add(stepId)) {
+    for (final WorkflowAgent step in work.steps) {
+      if (shownSteps.add(step.id)) {
+        _activity = 'Adding the step ${step.name}';
         _showPart(work, shownFields, shownSteps);
         await Future<void>.delayed(_addingAStep);
       }
     }
+    _activity = null;
     _showWork(work);
   }
 
@@ -56,8 +74,24 @@ final class AgonStage extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> showTasks(AgonTaskView view) async {
+    _taskView = view;
+    _activity = view.activity;
+    notifyListeners();
+    await Future<void>.delayed(measureTyping(view.words));
+
+    _activity = null;
+    notifyListeners();
+  }
+
+  void showAllTasks() {
+    _taskView = null;
+    notifyListeners();
+  }
+
   void clear() {
     _work = null;
+    _activity = null;
     notifyListeners();
   }
 

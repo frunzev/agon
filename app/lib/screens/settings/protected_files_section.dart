@@ -8,6 +8,7 @@ import 'package:agent_orchestration/screens/settings/change_progress.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
@@ -57,7 +58,7 @@ class _ProtectedFilesSectionState extends State<ProtectedFilesSection> {
         ),
       ],
       children: <Widget>[
-        const Text(_sectionNote, style: AppTextStyles.bodyMuted),
+        Text(_sectionNote, style: context.textStyles.bodyMuted),
         _buildEntryRow(context),
         if (patterns.isNotEmpty)
           ResponsiveList.plain(
@@ -95,7 +96,7 @@ class _ProtectedFilesSectionState extends State<ProtectedFilesSection> {
               controller: _patternController,
               autocorrect: false,
               enableSuggestions: false,
-              style: AppTextStyles.body.merge(AppTextStyles.monospace),
+              style: context.textStyles.body.merge(AppTextStyles.monospace),
               onChanged: _clearProblem,
               onSubmitted: _progress.isChanging ? null : _submitTypedPattern,
               decoration: InputDecoration(

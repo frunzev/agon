@@ -24,15 +24,22 @@ final class AnsweringTaskRepository extends WatchTrackingTaskRepository {
 
   void endRun(RunId runId, RunStatus status, List<ChatMessage> chat) {
     final Run run = findRun(runId);
-    _answeredRuns[runId] = copyRunWith(
-      run,
-      id: run.id,
-      taskId: run.taskId,
-      number: run.number,
-      status: status,
-      steps: run.steps,
-      chat: chat,
+    showRun(
+      copyRunWith(
+        run,
+        id: run.id,
+        taskId: run.taskId,
+        number: run.number,
+        status: status,
+        steps: run.steps,
+        log: run.log,
+        chat: chat,
+      ),
     );
+  }
+
+  void showRun(Run run) {
+    _answeredRuns[run.id] = run;
     _fake.storeTask(_fake.findTask(run.taskId));
   }
 }

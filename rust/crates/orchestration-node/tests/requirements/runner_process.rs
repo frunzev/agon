@@ -4,13 +4,10 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
 use serde_json::{Value, json};
 
+use crate::agent_programs::build_search_path;
 use crate::fleet_text::{describe, read_success};
 
 const HOST_PROGRAM: &str = env!("CARGO_BIN_EXE_orchestration_node_host");
-const FAKE_AGENT_FOLDER: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/tests/fixtures/requirements_bin"
-);
 const RECORDS_VARIABLE: &str = "AGENT_RECORDS";
 const SEARCH_PATH_VARIABLE: &str = "PATH";
 const HOME_VARIABLE: &str = "HOME";
@@ -38,7 +35,7 @@ impl RunnerProcess {
     ) -> Result<Self, String> {
         let inherited_path =
             std::env::var(SEARCH_PATH_VARIABLE).map_err(describe)?;
-        let search_path = format!("{FAKE_AGENT_FOLDER}:{inherited_path}");
+        let search_path = build_search_path(folders.home, &inherited_path);
         let mut host = Command::new(HOST_PROGRAM);
         host.stdin(Stdio::piped())
             .stdout(Stdio::piped())

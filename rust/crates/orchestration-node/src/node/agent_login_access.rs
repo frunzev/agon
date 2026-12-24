@@ -4,7 +4,13 @@ use std::sync::Arc;
 use super::Node;
 use crate::agent_credentials::AgentCredentials;
 #[cfg(feature = "runner")]
-use crate::agent_login::AgentLoginDesk;
+use crate::agent_login::{AgentLoginDesk, KnownLogins};
+#[cfg(feature = "runner")]
+use crate::runner_bridge::list_runner_agents;
+#[cfg(feature = "runner")]
+use orchestration_core::agent_place::AgentPlace;
+#[cfg(feature = "runner")]
+use orchestration_core::runner_agents::RunnerAgent;
 
 impl Node {
     #[must_use]
@@ -20,5 +26,27 @@ impl Node {
     #[cfg(feature = "runner")]
     pub(crate) fn agent_login_desk(&self) -> &AgentLoginDesk {
         &self.agent_login_desk
+    }
+
+    #[cfg(feature = "runner")]
+    pub(crate) fn known_logins(&self) -> &KnownLogins {
+        &self.known_logins
+    }
+
+    #[cfg(feature = "runner")]
+    pub(crate) fn list_agents(
+        &self,
+        offers: &[AgentPlace],
+    ) -> Vec<RunnerAgent> {
+        let settings = self.runner_state.settings_in_effect();
+        let mut container_variables = settings
+            .map(|settings| settings.passed_environment)
+            .unwrap_or_default();
+        if let Some(credential) = self.agent_credentials.current() {
+            container_variables
+                .push(credential.environment_variable().to_owned());
+        }
+        let local_logins = self.known_logins.read_latest();
+        list_runner_agents(offers, local_logins, &container_variables)
     }
 }

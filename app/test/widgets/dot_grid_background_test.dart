@@ -1,8 +1,9 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/theme/app_theme.dart';
 import 'package:agent_orchestration/widgets/dot_grid_background.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
@@ -19,9 +20,9 @@ void main() {
       final String label = 'child $i ${randomText(random)}';
 
       await tester.pumpWidget(
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: DotGridBackground(child: Text(label)),
+        MaterialApp(
+          theme: buildLightAppTheme(),
+          home: DotGridBackground(child: Text(label)),
         ),
       );
 

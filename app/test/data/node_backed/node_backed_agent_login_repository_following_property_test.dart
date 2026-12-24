@@ -19,11 +19,15 @@ const int _longestTyping = 4;
 const int _largestLineCount = 5;
 const Duration _settleTime = Duration(milliseconds: 25);
 
-Future<AgentLoginRig> _openQuickTerminal(Random random) async {
-  final AgentLoginRig rig = buildAgentLoginRig(
-    pollInterval: quickLoginPolling,
+Future<AgentLoginRig> _openTerminal(
+  Random random, {
+  required Duration pollInterval,
+}) async {
+  final AgentLoginRig rig = buildAgentLoginRig(pollInterval: pollInterval);
+  await rig.repository.openTerminal(
+    AgentKind.claudeCode,
+    pickOne(random, AgentPlace.values),
   );
-  await rig.repository.openTerminal(pickOne(random, AgentPlace.values));
   return rig;
 }
 
@@ -47,7 +51,10 @@ void main() {
   test('${_prefix}_follow_terminal_property_finished_login_closes', () async {
     final Random random = seededRandom(75601);
     for (int i = 0; i < _followIterations; i += 1) {
-      final AgentLoginRig rig = await _openQuickTerminal(random);
+      final AgentLoginRig rig = await _openTerminal(
+        random,
+        pollInterval: quickLoginPolling,
+      );
       final AgentPlace place = rig.repository.findTerminal()!.place;
       final int typingCount = random.nextInt(_longestTyping);
       for (int typing = 0; typing < typingCount; typing += 1) {
@@ -75,7 +82,7 @@ void main() {
           AgentCredentialKind.longLivedToken,
         );
       } else {
-        expect(status?.claudeLogin, ClaudeLogin.loggedIn);
+        expect(status?.claudeLogin, AgentLoginState.loggedIn);
       }
     }
   });
@@ -83,7 +90,10 @@ void main() {
   test('${_prefix}_follow_terminal_property_failed_login_stays', () async {
     final Random random = seededRandom(75602);
     for (int i = 0; i < _followIterations; i += 1) {
-      final AgentLoginRig rig = await _openQuickTerminal(random);
+      final AgentLoginRig rig = await _openTerminal(
+        random,
+        pollInterval: quickLoginPolling,
+      );
       final String problem = 'failed ${randomText(random)}';
 
       rig.node.finishLogin(problem: problem);
@@ -107,7 +117,10 @@ void main() {
   test('${_prefix}_follow_terminal_property_closing_stops_it', () async {
     final Random random = seededRandom(75603);
     for (int i = 0; i < _followIterations; i += 1) {
-      final AgentLoginRig rig = await _openQuickTerminal(random);
+      final AgentLoginRig rig = await _openTerminal(
+        random,
+        pollInterval: quickLoginPolling,
+      );
       await waitForLogin(
         () =>
             countReceivedCommands(rig.node.receivedCommands, _readCommand) >=
@@ -130,7 +143,10 @@ void main() {
   test('${_prefix}_is_following_property_polls_while_running', () async {
     final Random random = seededRandom(75604);
     for (int i = 0; i < _followIterations; i += 1) {
-      final AgentLoginRig rig = await _openQuickTerminal(random);
+      final AgentLoginRig rig = await _openTerminal(
+        random,
+        pollInterval: quickLoginPolling,
+      );
       final int wantedReads = 2 + random.nextInt(4);
 
       await waitForLogin(
@@ -151,7 +167,10 @@ void main() {
   test('${_prefix}_is_following_property_vanished_login_stops', () async {
     final Random random = seededRandom(75605);
     for (int i = 0; i < _followIterations; i += 1) {
-      final AgentLoginRig rig = await _openQuickTerminal(random);
+      final AgentLoginRig rig = await _openTerminal(
+        random,
+        pollInterval: quickLoginPolling,
+      );
 
       rig.node.login = null;
       await waitForLogin(() => rig.repository.findTerminal() == null);
@@ -172,9 +191,15 @@ void main() {
   test('${_prefix}_is_following_property_only_the_newest_terminal', () async {
     final Random random = seededRandom(75606);
     for (int i = 0; i < _followIterations; i += 1) {
-      final AgentLoginRig rig = await _openQuickTerminal(random);
+      final AgentLoginRig rig = await _openTerminal(
+        random,
+        pollInterval: quickLoginPolling,
+      );
       await rig.repository.closeTerminal();
-      await rig.repository.openTerminal(pickOne(random, AgentPlace.values));
+      await rig.repository.openTerminal(
+        AgentKind.claudeCode,
+        pickOne(random, AgentPlace.values),
+      );
 
       rig.node.finishLogin(problem: null);
       await waitForLogin(() => rig.repository.findStatus() != null);
@@ -195,7 +220,10 @@ void main() {
   test('${_prefix}_read_terminal_property_shows_node_lines_exactly', () async {
     final Random random = seededRandom(75607);
     for (int i = 0; i < _followIterations; i += 1) {
-      final AgentLoginRig rig = await _openQuickTerminal(random);
+      final AgentLoginRig rig = await _openTerminal(
+        random,
+        pollInterval: quickLoginPolling,
+      );
       final int lineCount = random.nextInt(_largestLineCount);
       final List<String> lines = <String>[
         for (int line = 0; line < lineCount; line += 1) randomText(random),
@@ -214,10 +242,10 @@ void main() {
   test('${_prefix}_read_terminal_property_each_read_notifies', () async {
     final Random random = seededRandom(75608);
     for (int i = 0; i < _followIterations; i += 1) {
-      final AgentLoginRig rig = buildAgentLoginRig(
+      final AgentLoginRig rig = await _openTerminal(
+        random,
         pollInterval: slowLoginPolling,
       );
-      await rig.repository.openTerminal(pickOne(random, AgentPlace.values));
       final int typingCount = random.nextInt(_longestTyping);
       for (int typing = 0; typing < typingCount; typing += 1) {
         await rig.repository.typeIntoTerminal(randomText(random));
@@ -236,10 +264,10 @@ void main() {
   test('${_prefix}_read_terminal_property_late_older_read_loses', () async {
     final Random random = seededRandom(75609);
     for (int i = 0; i < _followIterations; i += 1) {
-      final AgentLoginRig rig = buildAgentLoginRig(
+      final AgentLoginRig rig = await _openTerminal(
+        random,
         pollInterval: slowLoginPolling,
       );
-      await rig.repository.openTerminal(pickOne(random, AgentPlace.values));
       final List<String> newerLines = <String>[
         loginPrompt,
         'newer ${randomText(random)}',

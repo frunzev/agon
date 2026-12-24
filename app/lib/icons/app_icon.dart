@@ -3,19 +3,21 @@ import 'package:flutter/widgets.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/icons/app_icon_painter.dart';
 import 'package:agent_orchestration/icons/spinning_box.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 enum AppIconSize {
   regular,
-  small;
+  small,
+  chevron;
 
   double extentFor(LayoutDensity layoutDensity) {
-    if (this == AppIconSize.small) {
-      return AppSizes.iconSmall;
-    }
-    return AppSizes.iconFor(layoutDensity);
+    return switch (this) {
+      AppIconSize.regular => AppSizes.iconFor(layoutDensity),
+      AppIconSize.small => AppSizes.iconSmall,
+      AppIconSize.chevron => AppSizes.iconChevron,
+    };
   }
 }
 
@@ -34,7 +36,7 @@ class AppIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color inheritedColor =
-        DefaultTextStyle.of(context).style.color ?? AppColors.ink;
+        DefaultTextStyle.of(context).style.color ?? context.colors.ink;
     final double extent = size.extentFor(LayoutDensity.of(context));
     final Widget paintedIcon = CustomPaint(
       size: Size.square(extent),

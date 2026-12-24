@@ -17,15 +17,16 @@ const MOST_STEPS: usize = 5;
 const RUNNERLESS_CASES: u32 = 8;
 const API_KEY_PATTERN: &str = "[A-Za-z0-9_-]{8,40}";
 const BREAKING_CHARACTERS: [&str; 4] = [" ", "\n", "\t", "\r"];
-const NO_LOGIN_PROBLEM: &str = "no Claude Code login is open";
+const NO_LOGIN_PROBLEM: &str = "no login is open";
 const BAD_SECRET_PROBLEM: &str =
     "the token or API key cannot have spaces or line breaks";
 const CREDENTIAL_FILE_NAME: &str = "agent-credential.key";
 const CREDENTIAL_FIELD: &str = "container_credential";
 const CLAUDE_LOGIN_FIELD: &str = "claude_login";
 const API_KEY_KIND: &str = "api_key";
-const DART_STATUS_FIELDS: [&str; 2] = [CLAUDE_LOGIN_FIELD, CREDENTIAL_FIELD];
-const DART_CLAUDE_LOGIN_NAMES: [&str; 4] =
+const LOGIN_FIELDS: [&str; 3] =
+    [CLAUDE_LOGIN_FIELD, "codex_login", "gemini_login"];
+const DART_LOGIN_NAMES: [&str; 4] =
     ["logged_in", "not_logged_in", "not_installed", "unknown"];
 const DART_CREDENTIAL_NAMES: [&str; 2] = ["long_lived_token", API_KEY_KIND];
 
@@ -145,7 +146,7 @@ proptest! {
 
         prop_assert_eq!(
             list_object_keys(&status),
-            sorted_texts(&DART_STATUS_FIELDS)
+            sorted_texts(&[&LOGIN_FIELDS[..], &[CREDENTIAL_FIELD]].concat())
         );
     }
 
@@ -155,8 +156,10 @@ proptest! {
     ) {
         let status = read_status_after_saving(api_key.as_deref())?;
 
-        let claude_login = status[CLAUDE_LOGIN_FIELD].as_str().unwrap_or("");
-        prop_assert!(DART_CLAUDE_LOGIN_NAMES.contains(&claude_login));
+        for field in LOGIN_FIELDS {
+            let login = status[field].as_str().unwrap_or("");
+            prop_assert!(DART_LOGIN_NAMES.contains(&login));
+        }
         let credential = &status[CREDENTIAL_FIELD];
         let credential_name = credential.as_str().unwrap_or("");
         let is_dart_name = DART_CREDENTIAL_NAMES.contains(&credential_name);

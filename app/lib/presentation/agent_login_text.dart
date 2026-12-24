@@ -61,7 +61,7 @@ List<AgentLoginAction> chooseAgentLoginActions({
   required AgentLoginStatus status,
 }) {
   if (place == AgentPlace.localProcess) {
-    if (status.claudeLogin == ClaudeLogin.notLoggedIn) {
+    if (status.claudeLogin == AgentLoginState.notLoggedIn) {
       return const <AgentLoginAction>[AgentLoginAction.logIn];
     }
     return const <AgentLoginAction>[];
@@ -70,7 +70,7 @@ List<AgentLoginAction> chooseAgentLoginActions({
   if (status.containerCredential != null) {
     return const <AgentLoginAction>[AgentLoginAction.disconnect];
   }
-  if (status.claudeLogin == ClaudeLogin.notInstalled) {
+  if (status.claudeLogin == AgentLoginState.notInstalled) {
     return const <AgentLoginAction>[AgentLoginAction.useApiKey];
   }
   return const <AgentLoginAction>[
@@ -109,28 +109,28 @@ String describeOtherRunnerLoginHint(String runnerName) {
       'app on that computer, on its runner page.';
 }
 
-AgentLoginDescription _describeLocalLogin(ClaudeLogin login) {
+AgentLoginDescription _describeLocalLogin(AgentLoginState login) {
   return switch (login) {
-    ClaudeLogin.loggedIn => const AgentLoginDescription(
+    AgentLoginState.loggedIn => const AgentLoginDescription(
       statusText: loggedInText,
       detail: 'Agents here use your Claude Code login.',
       isReady: true,
     ),
-    ClaudeLogin.notLoggedIn => const AgentLoginDescription(
+    AgentLoginState.notLoggedIn => const AgentLoginDescription(
       statusText: notLoggedInText,
       detail:
           'Agents here use your Claude Code login. Log in once and every '
           'run uses it.',
       isReady: false,
     ),
-    ClaudeLogin.notInstalled => const AgentLoginDescription(
+    AgentLoginState.notInstalled => const AgentLoginDescription(
       statusText: notInstalledText,
       detail:
           'Install Claude Code on this computer, then open this page '
           'again.',
       isReady: false,
     ),
-    ClaudeLogin.unknown => const AgentLoginDescription(
+    AgentLoginState.unknown => const AgentLoginDescription(
       statusText: unknownLoginText,
       detail:
           "Claude Code didn't say whether it is logged in. Open this page "
@@ -158,7 +158,7 @@ AgentLoginDescription _describeContainerLogin(AgentLoginStatus status) {
       isReady: true,
     );
   }
-  if (status.claudeLogin == ClaudeLogin.notInstalled) {
+  if (status.claudeLogin == AgentLoginState.notInstalled) {
     return const AgentLoginDescription(
       statusText: notConnectedText,
       detail:

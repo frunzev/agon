@@ -58,6 +58,8 @@ mod step_outcome_tests;
 mod step_plan_tests;
 mod step_prompt_tests;
 mod support;
+mod turn_choice_execution_tests;
+mod turn_choice_properties;
 mod uncommitted_changes_tests;
 mod unfinished_work_execution_tests;
 mod unfinished_work_tests;

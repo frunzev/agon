@@ -1,6 +1,7 @@
 import 'package:agent_orchestration/agon/agon_stage.dart';
 import 'package:agent_orchestration/background/runner_presence.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
+import 'package:agent_orchestration/data/agent_choice_store.dart';
 import 'package:agent_orchestration/data/agon_placement_store.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/clock.dart';
@@ -28,6 +29,7 @@ NodeDependencies buildNodeDependencies({
   required QrCodeScanner qrCodeScanner,
   required WorkspaceChoiceStore workspaceChoiceStore,
   required AgonPlacementStore agonPlacementStore,
+  required AgentChoiceStore agentChoiceStore,
   required RunnerPresence? runnerPresence,
 }) {
   final NodeBackedWorkspaceRepository workspaceRepository =
@@ -79,6 +81,9 @@ NodeDependencies buildNodeDependencies({
   final NodeBackedPersonStepRepository personStepRepository =
       NodeBackedPersonStepRepository(channel: channel);
 
+  final NodeBackedAgentCatalogRepository agentCatalogRepository =
+      NodeBackedAgentCatalogRepository(channel: channel);
+
   final ChatRepository chatRepository = NodeBackedChatRepository(
     channel: channel,
     runSource: taskRepository,
@@ -117,6 +122,7 @@ NodeDependencies buildNodeDependencies({
     skillRepository: skillRepository,
     ruleRepository: ruleRepository,
     runnerRepository: runnerRepository,
+    agentCatalogRepository: agentCatalogRepository,
     agentLoginRepository: NodeBackedAgentLoginRepository(
       channel: channel,
       pollInterval: _loginTerminalPollInterval,
@@ -134,6 +140,7 @@ NodeDependencies buildNodeDependencies({
     ),
     agonRepository: agonRepository,
     agonPlacementStore: agonPlacementStore,
+    agentChoiceStore: agentChoiceStore,
     agonStage: AgonStage(),
     qrCodeScanner: qrCodeScanner,
     runnerPresence: runnerPresence,
@@ -143,6 +150,7 @@ NodeDependencies buildNodeDependencies({
     repositoriesInLoadOrder: <NodeSynchronized>[
       ...accountRepositories,
       agonRepository,
+      agentCatalogRepository,
     ],
     retryDelay: _serverRetryInterval,
     recheckAppServer: workspaceRepository.retryAppServer,

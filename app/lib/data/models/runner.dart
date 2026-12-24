@@ -1,7 +1,13 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:agent_orchestration/data/models/agent_kind.dart';
+import 'package:agent_orchestration/data/models/agent_place.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/runner_agent.dart';
 import 'package:agent_orchestration/data/models/wire_named.dart';
+
+export 'package:agent_orchestration/data/models/agent_place.dart';
+export 'package:agent_orchestration/data/models/runner_agent.dart';
 
 enum RunnerLink implements WireNamed {
   direct('direct'),
@@ -16,20 +22,6 @@ enum RunnerLink implements WireNamed {
 
   static RunnerLink decode(Object? json) => decodeWireName(values, json);
 }
-
-enum AgentPlace implements WireNamed {
-  container('container'),
-  localProcess('local_process');
-
-  AgentPlace(this.wireName);
-
-  @override
-  final String wireName;
-
-  static AgentPlace decode(Object? json) => decodeWireName(values, json);
-}
-
-const AgentPlace defaultAgentPlace = AgentPlace.localProcess;
 
 @immutable
 final class PlaceOffer {
@@ -60,9 +52,11 @@ final class Runner {
     required this.acceptingNewRuns,
     required List<AgentPlace> offers,
     required List<String> allowedHosts,
+    List<RunnerAgent> agents = const <RunnerAgent>[],
   }) : labels = List<String>.unmodifiable(labels),
        offers = List<AgentPlace>.unmodifiable(offers),
-       allowedHosts = List<String>.unmodifiable(allowedHosts);
+       allowedHosts = List<String>.unmodifiable(allowedHosts),
+       agents = List<RunnerAgent>.unmodifiable(agents);
 
   final DeviceId deviceId;
   final List<String> labels;
@@ -73,6 +67,15 @@ final class Runner {
   final bool acceptingNewRuns;
   final List<AgentPlace> offers;
   final List<String> allowedHosts;
+  final List<RunnerAgent> agents;
+
+  bool canRun(AgentKind agent) {
+    return agents.any(
+      (RunnerAgent reported) =>
+          reported.agent == agent &&
+          reported.state == AgentLoginState.loggedIn,
+    );
+  }
 
   Runner asPaused() {
     return Runner(
@@ -85,6 +88,7 @@ final class Runner {
       acceptingNewRuns: false,
       offers: offers,
       allowedHosts: allowedHosts,
+      agents: agents,
     );
   }
 
@@ -99,6 +103,7 @@ final class Runner {
       acceptingNewRuns: true,
       offers: offers,
       allowedHosts: allowedHosts,
+      agents: agents,
     );
   }
 }

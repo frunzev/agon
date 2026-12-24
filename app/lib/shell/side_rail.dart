@@ -1,89 +1,94 @@
 import 'package:flutter/material.dart';
 
-import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/rail_link.dart';
 import 'package:agent_orchestration/shell/rail_workspace_header.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/layout_size.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
-import 'package:agent_orchestration/widgets/gaps.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/selection.dart';
 
 class SideRail extends StatelessWidget {
   const SideRail({
     required this.workspaceName,
-    required this.deviceSummary,
+    required this.deviceName,
     required this.currentSection,
     required this.pendingApprovalCount,
     required this.onSectionSelected,
     required this.onWorkspacePressed,
-    required this.onAgonPressed,
     super.key,
   });
 
   final String workspaceName;
-  final String deviceSummary;
+  final String deviceName;
   final AppSection currentSection;
   final int pendingApprovalCount;
   final ValueChanged<AppSection> onSectionSelected;
   final VoidCallback onWorkspacePressed;
-  final VoidCallback onAgonPressed;
 
   @override
   Widget build(BuildContext context) {
-    final double width = LayoutSize.of(context).isLarge
-        ? AppSizes.railWidthLarge
-        : AppSizes.railWidth;
-
     return Semantics(
       label: 'Main',
       container: true,
       child: Container(
-        width: width,
+        width: AppSizes.railWidth,
         padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.space3,
-          vertical: AppSpacing.space4,
+          horizontal: AppSpacing.space2,
+          vertical: AppSpacing.space3,
         ),
-        decoration: const BoxDecoration(
-          color: AppColors.raised,
-          border: Border(right: BorderSide(color: AppColors.line)),
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              RailWorkspaceHeader(
-                workspaceName: workspaceName,
-                deviceSummary: deviceSummary,
-                onPressed: onWorkspacePressed,
-              ),
-              const SizedBox(height: AppSpacing.space3),
-              AppButton.primary(
-                label: askAgonLabel,
-                icon: AppIconKind.send,
-                onPressed: onAgonPressed,
-              ),
-              const SizedBox(height: AppSpacing.space3),
-              ...spaceVertically(<Widget>[
-                for (final AppSection section in railSections)
-                  RailLink(
-                    section: section,
-                    selection: section == currentSection
-                        ? Selection.selected
-                        : Selection.unselected,
-                    pendingCount: section == AppSection.approvals
-                        ? pendingApprovalCount
-                        : 0,
-                    onSelected: onSectionSelected,
-                  ),
-              ], AppSpacing.space1),
-            ],
+        color: context.colors.ground,
+        child: Material(
+          type: MaterialType.transparency,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                RailWorkspaceHeader(
+                  workspaceName: workspaceName,
+                  deviceName: deviceName,
+                  onPressed: onWorkspacePressed,
+                ),
+                const SizedBox(height: AppSpacing.space2),
+                for (final RailGroup group in railGroups)
+                  ..._buildGroup(context, group),
+              ],
+            ),
           ),
         ),
       ),
     );
+  }
+
+  List<Widget> _buildGroup(BuildContext context, RailGroup group) {
+    final String? label = group.label;
+
+    return <Widget>[
+      if (label != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.space3,
+            AppSpacing.space4,
+            AppSpacing.space3,
+            AppSpacing.space1,
+          ),
+          child: Text(
+            label,
+            style: context.textStyles.caption.copyWith(
+              color: context.colors.inkMuted,
+            ),
+          ),
+        ),
+      for (final AppSection section in group.sections)
+        RailLink(
+          section: section,
+          selection: section == currentSection
+              ? Selection.selected
+              : Selection.unselected,
+          pendingCount: section == AppSection.approvals
+              ? pendingApprovalCount
+              : 0,
+          onSelected: onSectionSelected,
+        ),
+    ];
   }
 }

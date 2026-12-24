@@ -77,6 +77,15 @@ String lowercaseFirstLetter(String text) {
   return '${firstCharacter.toLowerCase()}$rest';
 }
 
+String capitalizeFirstLetter(String text) {
+  if (text.isEmpty) {
+    return text;
+  }
+  final String firstCharacter = String.fromCharCode(text.runes.first);
+  final String rest = text.substring(firstCharacter.length);
+  return '${firstCharacter.toUpperCase()}$rest';
+}
+
 String _describeStart(DateTime startedAt, DateTime now) {
   final int daysAgo = countCalendarDaysBetween(startedAt, now);
   if (daysAgo == 1) {

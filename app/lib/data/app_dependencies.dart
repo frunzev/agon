@@ -1,8 +1,10 @@
 import 'package:agent_orchestration/agon/agon_stage.dart';
 import 'package:agent_orchestration/background/runner_presence.dart';
+import 'package:agent_orchestration/data/agent_choice_store.dart';
 import 'package:agent_orchestration/data/agon_placement_store.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/qr_code_scanner.dart';
+import 'package:agent_orchestration/data/repository/agent_catalog_repository.dart';
 import 'package:agent_orchestration/data/repository/agent_login_repository.dart';
 import 'package:agent_orchestration/data/repository/agon_repository.dart';
 import 'package:agent_orchestration/data/repository/approval_repository.dart';
@@ -35,6 +37,7 @@ final class AppDependencies {
     required this.skillRepository,
     required this.ruleRepository,
     required this.runnerRepository,
+    required this.agentCatalogRepository,
     required this.agentLoginRepository,
     required this.deviceRepository,
     required this.pairingRepository,
@@ -42,6 +45,7 @@ final class AppDependencies {
     required this.requirementReviewRepository,
     required this.agonRepository,
     required this.agonPlacementStore,
+    required this.agentChoiceStore,
     required this.agonStage,
     required this.qrCodeScanner,
     required this.runnerPresence,
@@ -59,6 +63,7 @@ final class AppDependencies {
   final SkillRepository skillRepository;
   final RuleRepository ruleRepository;
   final RunnerRepository runnerRepository;
+  final AgentCatalogRepository agentCatalogRepository;
   final AgentLoginRepository agentLoginRepository;
   final DeviceRepository deviceRepository;
   final PairingRepository pairingRepository;
@@ -66,6 +71,7 @@ final class AppDependencies {
   final RequirementReviewRepository requirementReviewRepository;
   final AgonRepository agonRepository;
   final AgonPlacementStore agonPlacementStore;
+  final AgentChoiceStore agentChoiceStore;
   final AgonStage agonStage;
   final QrCodeScanner qrCodeScanner;
   final RunnerPresence? runnerPresence;

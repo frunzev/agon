@@ -3,6 +3,7 @@ import 'dart:math';
 import '../../support/random_inputs.dart';
 import 'node_json_primitives.dart';
 import 'node_wire_names.dart';
+import 'random_agent_choice_json.dart';
 import 'random_catalog_json.dart';
 
 const int _hoursPerDay = 24;
@@ -27,6 +28,7 @@ Map<String, Object?> randomWorkflowAgentJson(Random random) {
     'uses_automatic_skills': random.nextBool(),
     'approval_policy': randomOptionalApprovalPolicyJson(random),
     'position': randomCanvasPositionJson(random),
+    ...randomModelAndEffortJson(random),
   };
 }
 
@@ -91,10 +93,7 @@ Map<String, Object?> randomDraftStatusJson(Random random) {
 
 Map<String, Object?> randomTaskDoerJson(Random random) {
   final List<Map<String, Object?>> doers = <Map<String, Object?>>[
-    <String, Object?>{
-      'kind': 'one_agent',
-      'agent': pickOne(random, nodeAgentKinds),
-    },
+    <String, Object?>{'kind': 'one_agent', ...randomAgentChoiceJson(random)},
     <String, Object?>{
       'kind': 'workflow',
       'workflow_id': randomUuidText(random),

@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
+import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
 const String _shownPageOpening = '\n\n[Agon app] The user has this open: ';
@@ -27,6 +28,18 @@ String readUserWords(String message) {
     return message;
   }
   return message.substring(0, pageStart);
+}
+
+String describeShownPlace(AppRoute route, AppDependencies dependencies) {
+  if (route is AgonWorkRoute) {
+    return dependencies.agonStage.work?.name ?? route.section.label;
+  }
+  try {
+    final AgonItem? item = _findShownItem(route, dependencies);
+    return item?.title ?? route.section.label;
+  } on RecordNotFound {
+    return route.section.label;
+  }
 }
 
 JsonObject _describeShownPage(AppRoute route, AppDependencies dependencies) {

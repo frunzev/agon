@@ -8,16 +8,14 @@ import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
+import 'package:agent_orchestration/data/node_backed/mapping/live_run_mapping.dart';
 import 'package:agent_orchestration/screens/shared/status_labels.dart';
+import 'package:agent_orchestration/screens/task_run/run_message_box.dart';
 import 'package:agent_orchestration/screens/task_run/task_run_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
-import 'package:agent_orchestration/widgets/status_label.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../data/node_backed/mapping/support/live_run_event_sequences.dart';
@@ -27,7 +25,6 @@ import '../../support/random_inputs.dart';
 import '../../support/watch_tracking_task_repository.dart';
 import '../support/forwarding_task_repository.dart';
 import 'support/run_page_retry_harness.dart';
-import 'support/run_steps_section_scenes.dart';
 import 'support/task_run_screen_scenes.dart';
 
 const int _mostLiveViews = 6;
@@ -137,10 +134,8 @@ node.WatchView _randomServerView(Random random, Run run, int position) {
 }
 
 List<String> _readShownStatuses(WidgetTester tester) {
-  return <String>[
-    for (final ListRowData row in readStepRows(tester))
-      (row.end! as StatusLabel).text,
-  ];
+  final RunMessageBox messageBox = tester.widget(find.byType(RunMessageBox));
+  return _describeStatuses(messageBox.run);
 }
 
 List<String> _describeStatuses(Run run) {

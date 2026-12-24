@@ -1,6 +1,7 @@
 use std::fs;
 
-use orchestration_node::agent_login::{ClaudeLogin, interpret_login_answer};
+use orchestration_core::runner_agents::AgentLoginState;
+use orchestration_node::agent_login::interpret_login_answer;
 use proptest::prelude::*;
 use serde_json::{Map, Value, json};
 
@@ -38,11 +39,11 @@ fn any_non_boolean() -> impl Strategy<Value = Value> {
     ]
 }
 
-fn expected_login(is_logged_in: bool) -> ClaudeLogin {
+fn expected_login(is_logged_in: bool) -> AgentLoginState {
     if is_logged_in {
-        return ClaudeLogin::LoggedIn;
+        return AgentLoginState::LoggedIn;
     }
-    ClaudeLogin::NotLoggedIn
+    AgentLoginState::NotLoggedIn
 }
 
 fn build_answer(

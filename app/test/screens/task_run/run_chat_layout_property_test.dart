@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:agent_orchestration/screens/task_run/run_chat_layout.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,14 +10,15 @@ import '../../support/widget_harness.dart';
 import '../chat/support/random_chat_conversations.dart';
 
 const Key _topItemKey = ValueKey<String>('top item');
-const Key _stepsKey = ValueKey<String>('steps panel');
+const Key _decisionKey = ValueKey<String>('decision');
+const Key _messageBoxKey = ValueKey<String>('message box');
 const Key _conversationKey = ValueKey<String>('conversation');
-const Key _requirementsKey = ValueKey<String>('requirements');
+const double _messageBoxHeight = 60;
 const double _tolerance = 0.5;
 const double _shortestWindow = 300;
 const double _tallestWindow = 1300;
 const double _tallestPart = 1600;
-const double _topAreaShare = 0.4;
+const double _topAreaShare = 0.5;
 
 Size _randomWindow(Random random) {
   final double width = randomWidth(
@@ -32,17 +32,20 @@ Size _randomWindow(Random random) {
   return Size(width, height);
 }
 
-RunChatLayout _randomLayout(Random random, {Widget? requirements}) {
+RunChatLayout _randomLayout(Random random) {
   return RunChatLayout(
     topItems: <Widget>[
       SizedBox(key: _topItemKey, height: random.nextDouble() * _tallestPart),
     ],
-    stepsPanel: SizedBox(
-      key: _stepsKey,
-      height: random.nextDouble() * _tallestPart,
-    ),
     conversation: const SizedBox.expand(key: _conversationKey),
-    requirements: requirements,
+    decisions: <Widget>[
+      if (random.nextBool())
+        SizedBox(
+          key: _decisionKey,
+          height: random.nextDouble() * _tallestPart,
+        ),
+    ],
+    messageBox: const SizedBox(key: _messageBoxKey, height: _messageBoxHeight),
   );
 }
 
@@ -65,34 +68,6 @@ Rect _findTopArea(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('test_build_body_property_requirements_leave_chat_when_large', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(82005);
-
-    for (int i = 0; i < widgetPropertyIterations * 3; i += 1) {
-      final Size size = _randomWindow(random);
-      await pumpChatWidget(
-        tester,
-        size: size,
-        child: _randomLayout(
-          random,
-          requirements: const SizedBox(key: _requirementsKey, height: 40),
-        ),
-      );
-
-      expect(tester.takeException(), isNull, reason: 'size $size');
-      expect(find.byKey(_requirementsKey), findsOneWidget);
-      expect(
-        find.byKey(_conversationKey),
-        LayoutSize.forWidth(size.width).isLarge
-            ? findsOneWidget
-            : findsNothing,
-        reason: 'size $size',
-      );
-    }
-  });
-
   testWidgets('test_build_fitted_page_property_conversation_stays_on_screen', (
     WidgetTester tester,
   ) async {
@@ -106,27 +81,6 @@ void main() {
       expect(conversation.top, greaterThanOrEqualTo(-_tolerance));
       expect(conversation.bottom, lessThanOrEqualTo(size.height + _tolerance));
       expect(conversation.height, greaterThan(0), reason: 'size $size');
-    }
-  });
-
-  testWidgets('test_build_fitted_page_property_steps_sit_beside_when_roomy', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(82002);
-
-    for (int i = 0; i < widgetPropertyIterations * 3; i += 1) {
-      final Size size = await _pumpRandomLayout(tester, random);
-
-      final Rect conversation = _findConversation(tester);
-      final Rect steps = tester.getRect(find.byKey(_stepsKey));
-      final Rect topArea = _findTopArea(tester);
-      if (LayoutSize.forWidth(size.width).isCompact) {
-        expect(steps.top, greaterThanOrEqualTo(topArea.top - _tolerance));
-        expect(conversation.top, greaterThanOrEqualTo(topArea.bottom));
-      } else {
-        expect(steps.left, greaterThanOrEqualTo(conversation.right));
-        expect(steps.top, closeTo(conversation.top, _tolerance));
-      }
     }
   });
 
@@ -147,26 +101,23 @@ void main() {
     }
   });
 
-  testWidgets('test_build_fitted_page_property_steps_panel_has_a_width_cap', (
+  testWidgets('test_run_chat_layout_property_parts_share_one_centred_column', (
     WidgetTester tester,
   ) async {
-    final Random random = seededRandom(82004);
-
+    final Random random = seededRandom(82006);
     for (int i = 0; i < widgetPropertyIterations * 3; i += 1) {
-      final Size size = _randomWindow(random);
-      if (LayoutSize.forWidth(size.width).isCompact) {
-        continue;
-      }
-
-      await pumpChatWidget(tester, size: size, child: _randomLayout(random));
-
+      final Size size = await _pumpRandomLayout(tester, random);
       final Rect conversation = _findConversation(tester);
-      final Rect steps = tester.getRect(find.byKey(_stepsKey));
+      final Rect messageBox = tester.getRect(find.byKey(_messageBoxKey));
+
+      expect(messageBox.left, closeTo(conversation.left, _tolerance));
+      expect(messageBox.right, closeTo(conversation.right, _tolerance));
+      expect(messageBox.top, greaterThanOrEqualTo(conversation.bottom));
       expect(
-        steps.width,
-        lessThanOrEqualTo(AppSizes.runStepsPanelWidth + _tolerance),
+        messageBox.width,
+        lessThanOrEqualTo(AppSizes.chatWidth + _tolerance),
       );
-      expect(conversation.width, greaterThan(steps.width));
+      expect(messageBox.center.dx, closeTo(size.width / 2, _tolerance));
     }
   });
 }

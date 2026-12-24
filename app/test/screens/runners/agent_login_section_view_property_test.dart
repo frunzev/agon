@@ -74,7 +74,7 @@ void main() {
         repository: repository,
       );
 
-      await repository.stored.openTerminal(place);
+      await repository.stored.openTerminal(AgentKind.claudeCode, place);
       await tester.pump();
 
       expect(find.byType(LoginTerminalPanel), findsOneWidget);
@@ -95,7 +95,10 @@ void main() {
       final RecordingAgentLoginRepository repository =
           await pumpLoginSectionCase(tester, random, sectionCase);
 
-      await repository.stored.openTerminal(_otherPlace(sectionCase.place));
+      await repository.stored.openTerminal(
+        AgentKind.claudeCode,
+        _otherPlace(sectionCase.place),
+      );
       await tester.pump();
 
       expect(find.byType(LoginTerminalPanel), findsNothing);
@@ -122,7 +125,7 @@ void main() {
       );
       final AgentPlace opened = pickOne(random, AgentPlace.values);
 
-      await repository.stored.openTerminal(opened);
+      await repository.stored.openTerminal(AgentKind.claudeCode, opened);
       await tester.pump();
 
       final Finder panel = find.byType(LoginTerminalPanel);
@@ -206,7 +209,10 @@ void main() {
         randomLoginStatus(random),
       );
       repository.isStatusHidden = true;
-      await repository.stored.openTerminal(pickOne(random, AgentPlace.values));
+      await repository.stored.openTerminal(
+        AgentKind.claudeCode,
+        pickOne(random, AgentPlace.values),
+      );
 
       await pumpLoginSections(
         tester,
@@ -230,7 +236,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final RecordingAgentLoginRepository repository = buildLoginRepository(
         const AgentLoginStatus(
-          claudeLogin: ClaudeLogin.loggedIn,
+          claudeLogin: AgentLoginState.loggedIn,
           containerCredential: null,
         ),
       );
@@ -242,7 +248,10 @@ void main() {
       );
       await tapLoginButton(tester, useApiKeyLabel);
 
-      await repository.stored.openTerminal(AgentPlace.container);
+      await repository.stored.openTerminal(
+        AgentKind.claudeCode,
+        AgentPlace.container,
+      );
       await tester.pump();
 
       expect(find.byType(LoginTerminalPanel), findsOneWidget);

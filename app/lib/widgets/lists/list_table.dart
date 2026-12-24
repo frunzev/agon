@@ -1,33 +1,22 @@
 import 'package:flutter/material.dart';
 
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
-import 'package:agent_orchestration/theme/layout_density.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/lists/item_actions_menu.dart';
 import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
+import 'package:agent_orchestration/widgets/lists/row_lead.dart';
 import 'package:agent_orchestration/widgets/lists/word_safe_box.dart';
 
-const double _rowStartInset = AppSpacing.space3 + AppBorders.selected;
-const double _rowEndInset = AppSpacing.space3;
+const double _rowEndInset = AppSpacing.space4;
+const double _rowStartInset = _rowEndInset + AppBorders.selected;
 const double _columnGap = AppSpacing.space4;
 const EdgeInsets _headingPadding = EdgeInsets.symmetric(
   vertical: AppSpacing.space2,
 );
-const EdgeInsets _denseRowPadding = EdgeInsets.symmetric(
-  vertical: AppSpacing.space2,
-);
-const EdgeInsets _touchRowPadding = EdgeInsets.symmetric(
+const EdgeInsets _rowPadding = EdgeInsets.symmetric(
   vertical: AppSpacing.space3,
 );
-
-EdgeInsets _rowPaddingFor(LayoutDensity layoutDensity) {
-  if (layoutDensity.isTouch) {
-    return _touchRowPadding;
-  }
-  return _denseRowPadding;
-}
 
 enum ListHeading { shown, hidden }
 
@@ -45,21 +34,30 @@ class ListTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final EdgeInsets rowPadding = _rowPaddingFor(LayoutDensity.of(context));
-
     return Table(
+      border: TableBorder(
+        horizontalInside: BorderSide(color: context.colors.line),
+      ),
       columnWidths: _buildColumnWidths(),
       defaultVerticalAlignment: TableCellVerticalAlignment.intrinsicHeight,
       children: <TableRow>[
-        if (heading == ListHeading.shown) _buildHeadingRow(),
-        for (final ListRowData row in rows) _buildRow(row, rowPadding),
+        if (heading == ListHeading.shown) _buildHeadingRow(context),
+        for (final ListRowData row in rows) _buildRow(context, row),
       ],
     );
   }
 
+  bool get _hasLeads => rows.any(_hasLead);
+
+  bool _hasLead(ListRowData row) => row.lead != null;
+
   Map<int, TableColumnWidth> _buildColumnWidths() {
     final List<TableColumnWidth> widths = <TableColumnWidth>[
       const FixedColumnWidth(_rowStartInset),
+      if (_hasLeads) ...const <TableColumnWidth>[
+        FixedColumnWidth(RowLead.width),
+        FixedColumnWidth(_columnGap),
+      ],
     ];
 
     for (int index = 0; index < columns.length; index += 1) {
@@ -73,30 +71,36 @@ class ListTable extends StatelessWidget {
     return widths.asMap();
   }
 
-  TableRow _buildHeadingRow() {
+  TableRow _buildHeadingRow(BuildContext context) {
     final List<Widget> cells = <Widget>[
+      if (_hasLeads) const SizedBox.shrink(),
       for (final ListColumn column in columns)
         Padding(
           padding: _headingPadding,
           child: ExcludeSemantics(
-            child: Text(column.label, style: AppTextStyles.smallMuted),
+            child: Align(
+              alignment: column.cellAlignment,
+              heightFactor: 1,
+              child: Text(column.label, style: context.textStyles.smallMuted),
+            ),
           ),
         ),
     ];
 
     return TableRow(
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.line)),
-      ),
+      decoration: BoxDecoration(color: context.colors.sunken),
       children: _surroundWithSpacers(cells, const SizedBox.shrink()),
     );
   }
 
-  TableRow _buildRow(ListRowData row, EdgeInsets rowPadding) {
+  TableRow _buildRow(BuildContext context, ListRowData row) {
     final List<Widget> cells = <Widget>[
       row.main,
       for (final Widget meta in row.meta)
-        DefaultTextStyle.merge(style: AppTextStyles.smallMuted, child: meta),
+        DefaultTextStyle.merge(
+          style: context.textStyles.smallMuted,
+          child: meta,
+        ),
       row.end ?? const SizedBox.shrink(),
     ];
     if (cells.length != columns.length) {
@@ -104,13 +108,14 @@ class ListTable extends StatelessWidget {
     }
 
     final List<Widget> placedCells = <Widget>[
+      if (_hasLeads) _buildCell(row, row.lead ?? const SizedBox.shrink()),
       for (int index = 0; index < cells.length; index += 1)
         _buildCell(
           row,
           Align(
             alignment: columns[index].cellAlignment,
             child: Padding(
-              padding: rowPadding,
+              padding: _rowPadding,
               child: WordSafeBox(child: cells[index]),
             ),
           ),
@@ -120,7 +125,7 @@ class ListTable extends StatelessWidget {
 
     return TableRow(
       key: row.key,
-      decoration: buildRowDecoration(row.emphasis),
+      decoration: buildRowDecoration(row.emphasis, context.colors),
       children: _surroundWithSpacers(placedCells, spacer),
     );
   }

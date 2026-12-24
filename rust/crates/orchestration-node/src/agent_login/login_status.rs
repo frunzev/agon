@@ -1,8 +1,8 @@
 use std::io::ErrorKind;
 use std::process::{Command, Stdio};
 
+use orchestration_core::runner_agents::AgentLoginState;
 use orchestration_hub::agent_command::CLAUDE_PROGRAM;
-use serde::Serialize;
 use serde_json::{Map, Value};
 
 use crate::node_error::NodeError;
@@ -12,16 +12,7 @@ const LOGGED_IN_FIELD: &str = "loggedIn";
 const MISSING_LOGGED_IN_PROBLEM: &str =
     "the answer has no true or false loggedIn field";
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ClaudeLogin {
-    LoggedIn,
-    NotLoggedIn,
-    NotInstalled,
-    Unknown,
-}
-
-pub fn read_claude_login() -> Result<ClaudeLogin, NodeError> {
+pub fn read_claude_login() -> Result<AgentLoginState, NodeError> {
     let answer = Command::new(CLAUDE_PROGRAM)
         .args(STATUS_ARGUMENTS)
         .stdin(Stdio::null())
@@ -32,7 +23,7 @@ pub fn read_claude_login() -> Result<ClaudeLogin, NodeError> {
             interpret_login_answer(&String::from_utf8_lossy(&output.stdout))
         }
         Err(problem) if problem.kind() == ErrorKind::NotFound => {
-            Ok(ClaudeLogin::NotInstalled)
+            Ok(AgentLoginState::NotInstalled)
         }
         Err(problem) => {
             Err(NodeError::ClaudeStatusUnreadable(problem.to_string()))
@@ -40,7 +31,9 @@ pub fn read_claude_login() -> Result<ClaudeLogin, NodeError> {
     }
 }
 
-pub fn interpret_login_answer(answer: &str) -> Result<ClaudeLogin, NodeError> {
+pub fn interpret_login_answer(
+    answer: &str,
+) -> Result<AgentLoginState, NodeError> {
     let fields: Map<String, Value> = serde_json::from_str(answer.trim())
         .map_err(|problem| {
             NodeError::ClaudeStatusUnreadable(problem.to_string())
@@ -53,7 +46,7 @@ pub fn interpret_login_answer(answer: &str) -> Result<ClaudeLogin, NodeError> {
             NodeError::ClaudeStatusUnreadable(problem)
         })?;
     if is_logged_in {
-        return Ok(ClaudeLogin::LoggedIn);
+        return Ok(AgentLoginState::LoggedIn);
     }
-    Ok(ClaudeLogin::NotLoggedIn)
+    Ok(AgentLoginState::NotLoggedIn)
 }

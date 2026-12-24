@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use crate::agent_place::AgentPlace;
 use crate::identifiers::{DeviceId, WorkspaceId};
 use crate::peer_address::SignedPeerAddress;
+use crate::runner_agents::RunnerAgent;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -70,6 +71,8 @@ pub struct Runner {
     pub accepting_new_runs: bool,
     #[serde(default)]
     pub offers: Vec<AgentPlace>,
+    #[serde(default)]
+    pub agents: Vec<RunnerAgent>,
     pub allowed_hosts: Vec<String>,
     #[serde(default)]
     pub cached_repositories: Vec<String>,

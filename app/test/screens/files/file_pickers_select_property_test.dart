@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
+import 'package:agent_orchestration/icons/app_icon.dart';
+import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/screens/files/branch_choice.dart';
 import 'package:agent_orchestration/screens/files/file_pickers.dart';
@@ -77,7 +79,7 @@ String _describeOption(Repository repository) {
 }
 
 Future<void> _chooseOption(WidgetTester tester, String label) async {
-  await tester.tap(find.byType(DropdownButton<String>));
+  await tester.tap(find.byType(SelectField<String>));
   await tester.pumpAndSettle();
   await tester.tap(find.text(label).last);
   await tester.pumpAndSettle();
@@ -215,6 +217,7 @@ void main() {
       expect(field.entries, same(entries));
       expect(field.value, chosen);
       expect(find.text(branchPickerLabel), findsOneWidget);
+      expect((field.leading! as AppIcon).kind, AppIconKind.branch);
     }
   });
 

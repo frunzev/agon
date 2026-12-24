@@ -2,7 +2,9 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/task.dart';
+import 'package:agent_orchestration/screens/tasks/task_row.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
@@ -17,6 +19,12 @@ Future<AppDependencies> _pumpTasks(WidgetTester tester, Random random) async {
     section: AppSection.tasks,
   );
   return dependencies;
+}
+
+Finder _findRowsOf(String projectName) {
+  return find.byWidgetPredicate(
+    (Widget widget) => widget is TaskRow && widget.projectName == projectName,
+  );
 }
 
 void main() {
@@ -41,7 +49,7 @@ void main() {
       for (final Task task in dependencies.taskRepository.listTasks()) {
         final String? shortName = findGoneProjectShortName(dependencies, task);
         if (shortName != null) {
-          expect(find.textContaining('$shortName · '), findsWidgets);
+          expect(_findRowsOf(shortName), findsWidgets);
         }
       }
     }
@@ -57,7 +65,7 @@ void main() {
       for (final Task task in dependencies.taskRepository.listTasks()) {
         final String? projectName = findKeptProjectName(dependencies, task);
         if (projectName != null) {
-          expect(find.textContaining('$projectName · '), findsWidgets);
+          expect(_findRowsOf(projectName), findsWidgets);
         }
       }
     }

@@ -15,7 +15,7 @@ const List<String> _loginFailures = <String>[
 
 AgentLoginStatus _randomStatus(Random random) {
   return AgentLoginStatus(
-    claudeLogin: pickOne(random, ClaudeLogin.values),
+    claudeLogin: pickOne(random, AgentLoginState.values),
     containerCredential: random.nextBool()
         ? null
         : pickOne(random, AgentCredentialKind.values),
@@ -27,7 +27,7 @@ List<AgentLoginAction> _expectedActions(
   AgentLoginStatus status,
 ) {
   if (place == AgentPlace.localProcess) {
-    if (status.claudeLogin == ClaudeLogin.notLoggedIn) {
+    if (status.claudeLogin == AgentLoginState.notLoggedIn) {
       return <AgentLoginAction>[AgentLoginAction.logIn];
     }
     return <AgentLoginAction>[];
@@ -35,7 +35,7 @@ List<AgentLoginAction> _expectedActions(
   if (status.containerCredential != null) {
     return <AgentLoginAction>[AgentLoginAction.disconnect];
   }
-  if (status.claudeLogin == ClaudeLogin.notInstalled) {
+  if (status.claudeLogin == AgentLoginState.notInstalled) {
     return <AgentLoginAction>[AgentLoginAction.useApiKey];
   }
   return <AgentLoginAction>[
@@ -79,7 +79,7 @@ void main() {
       expect(description.statusText.trim(), isNotEmpty);
       expect(description.detail.trim(), isNotEmpty);
       final bool isReady = place == AgentPlace.localProcess
-          ? status.claudeLogin == ClaudeLogin.loggedIn
+          ? status.claudeLogin == AgentLoginState.loggedIn
           : status.containerCredential != null;
       expect(description.isReady, isReady);
     }

@@ -1,3 +1,4 @@
+import 'package:agent_orchestration/bridge/codecs/agent_choice_values.dart';
 import 'package:agent_orchestration/bridge/codecs/approval_values.dart';
 import 'package:agent_orchestration/bridge/codecs/device_values.dart';
 import 'package:agent_orchestration/bridge/codecs/identifier_codecs.dart';
@@ -34,6 +35,8 @@ TaskDoer decodeTaskDoer(Object? json) {
   return switch (kind) {
     _oneAgentKind => OneAgentDoer(
       readField(fields, 'agent', AgentKind.decode),
+      model: readAgentModel(fields),
+      effort: readAgentEffort(fields),
     ),
     _workflowKind => WorkflowDoer(
       readField(fields, 'workflow_id', decodeWorkflowId),
@@ -44,9 +47,9 @@ TaskDoer decodeTaskDoer(Object? json) {
 
 JsonObject encodeTaskDoer(TaskDoer doer) {
   return switch (doer) {
-    OneAgentDoer(:final AgentKind agent) => <String, Object?>{
+    OneAgentDoer(:final AgentChoice choice) => <String, Object?>{
       'kind': _oneAgentKind,
-      'agent': agent.wireName,
+      ...encodeAgentChoice(choice),
     },
     WorkflowDoer(:final WorkflowId workflowId) => <String, Object?>{
       'kind': _workflowKind,

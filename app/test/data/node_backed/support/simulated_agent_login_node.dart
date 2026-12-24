@@ -4,10 +4,16 @@ import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 
 import '../../../bridge/support/scripted_node_transport.dart';
 
-const String openLoginProblem = 'a Claude Code login is already open';
+const String openLoginProblem = 'a login is already open';
 const String loginPrompt = 'Paste code here if prompted >';
 const String _containerPlace = 'container';
 const String _runningState = 'running';
+const Map<String, String> _loginCommands = <String, String>{
+  'claude_code container': 'claude setup-token',
+  'claude_code local_process': 'claude auth login',
+  'codex local_process': 'codex login',
+  'gemini_cli local_process': 'gemini',
+};
 const String _blankKeyProblem =
     'the Claude Code token or API key cannot be empty';
 const String _brokenKeyProblem =
@@ -23,6 +29,8 @@ final RegExp _breakingCharacters = RegExp(
 
 final class SimulatedAgentLoginNode {
   String claudeLogin = 'not_logged_in';
+  String codexLogin = 'not_logged_in';
+  String geminiLogin = 'not_logged_in';
   String? containerCredential;
   JsonObject? login;
   final List<String> receivedCommands = <String>[];
@@ -35,9 +43,14 @@ final class SimulatedAgentLoginNode {
     return switch (name) {
       'agent_login_status' => encodeSuccessReply(<String, Object?>{
         'claude_login': claudeLogin,
+        'codex_login': codexLogin,
+        'gemini_login': geminiLogin,
         'container_credential': containerCredential,
       }),
-      'start_agent_login' => _startLogin(decodeText(command['place'])),
+      'start_agent_login' => _startLogin(
+        decodeText(command['agent']),
+        decodeText(command['place']),
+      ),
       'read_agent_login' => encodeSuccessReply(login),
       'type_agent_login' => _typeKeys(decodeText(command['keys'])),
       'stop_agent_login' => _stopLogin(),
@@ -63,20 +76,30 @@ final class SimulatedAgentLoginNode {
     }
     if (running['place'] == _containerPlace) {
       containerCredential = 'long_lived_token';
-    } else {
-      claudeLogin = 'logged_in';
+      return;
+    }
+    switch (running['agent']) {
+      case 'codex':
+        codexLogin = 'logged_in';
+      case 'gemini_cli':
+        geminiLogin = 'logged_in';
+      default:
+        claudeLogin = 'logged_in';
     }
   }
 
-  String _startLogin(String place) {
+  String _startLogin(String agent, String place) {
     if (login?['state'] == _runningState) {
       return encodeErrorReply(openLoginProblem);
     }
+    final String? loginCommand = _loginCommands['$agent $place'];
+    if (loginCommand == null) {
+      return encodeErrorReply('$agent can log in only on this computer');
+    }
     login = <String, Object?>{
+      'agent': agent,
       'place': place,
-      'command': place == _containerPlace
-          ? 'claude setup-token'
-          : 'claude auth login',
+      'command': loginCommand,
       'lines': <Object?>[loginPrompt],
       'state': _runningState,
       'problem': null,
@@ -86,7 +109,7 @@ final class SimulatedAgentLoginNode {
 
   String _typeKeys(String keys) {
     if (login?['state'] != _runningState) {
-      return encodeErrorReply('no Claude Code login is open');
+      return encodeErrorReply('no login is open');
     }
     typedKeys.add(keys);
     return encodeSuccessReply(null);

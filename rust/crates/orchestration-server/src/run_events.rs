@@ -96,7 +96,7 @@ fn apply_run_event(
     let mut run = record.run.clone();
     let changed_run = match event {
         RunEvent::ChatAppended { message } => {
-            return Ok(append_chat_message(state, &record, message));
+            return append_chat_message(state, &record, message);
         }
         RunEvent::UnfinishedWorkSaved { step_name, changes } => {
             require_held_step(&record.run, step_name, runner_id)?;

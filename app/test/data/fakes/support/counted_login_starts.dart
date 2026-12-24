@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 
 import '../../../support/random_inputs.dart';
@@ -22,7 +23,10 @@ Future<CountedRepository> buildCountedRepositoryWithTypedLines(
   final CountedRepository counted = buildCountedRepository(
     randomAgentLoginStatus(random),
   );
-  await counted.repository.openTerminal(pickOne(random, AgentPlace.values));
+  await counted.repository.openTerminal(
+    AgentKind.claudeCode,
+    pickOne(random, AgentPlace.values),
+  );
   await typeRandomLoginLines(random, counted.repository);
   return counted;
 }

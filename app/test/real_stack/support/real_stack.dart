@@ -43,7 +43,7 @@ const Duration _drainStep = Duration(seconds: 5);
 const Duration _exchangeEndLimit = Duration(seconds: 90);
 const Duration _exchangeEndStep = Duration(milliseconds: 50);
 const AgentLoginStatus _loggedInClaudeCode = AgentLoginStatus(
-  claudeLogin: ClaudeLogin.loggedIn,
+  claudeLogin: AgentLoginState.loggedIn,
   containerCredential: AgentCredentialKind.longLivedToken,
 );
 

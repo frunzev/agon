@@ -46,7 +46,7 @@ final class _LoginModel {
       return;
     }
     status = AgentLoginStatus(
-      claudeLogin: ClaudeLogin.loggedIn,
+      claudeLogin: AgentLoginState.loggedIn,
       containerCredential: status.containerCredential,
     );
   }

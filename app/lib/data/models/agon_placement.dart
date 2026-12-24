@@ -1,19 +1,23 @@
 import 'package:agent_orchestration/data/models/wire_named.dart';
 
-enum AgonPlacement implements WireNamed {
-  popup('popup', 'Popup'),
-  panel('panel', 'Panel'),
-  both('both', 'Both');
+const String _formerPopupAndPanelName = 'both';
 
-  AgonPlacement(this.wireName, this.label);
+enum AgonPlacement implements WireNamed {
+  bottom('bottom', 'Bottom', 'Message box under the page'),
+  popup('popup', 'Popup', 'Chat over the page'),
+  panel('panel', 'Right', 'Chat to the right of the page');
+
+  AgonPlacement(this.wireName, this.label, this.detail);
 
   @override
   final String wireName;
   final String label;
+  final String detail;
 
-  bool get showsPopup => this != panel;
-
-  bool get showsPanel => this != popup;
-
-  static AgonPlacement decode(Object? json) => decodeWireName(values, json);
+  static AgonPlacement decode(Object? json) {
+    if (json == _formerPopupAndPanelName) {
+      return AgonPlacement.popup;
+    }
+    return decodeWireName(values, json);
+  }
 }

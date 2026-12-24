@@ -1,6 +1,7 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use orchestration_core::agent_place::AgentPlace;
+use orchestration_core::workflow::AgentKind;
 
 use super::login_session::{AgentLoginView, LoginSession};
 use crate::agent_credentials::AgentCredentials;
@@ -16,6 +17,7 @@ pub(crate) struct AgentLoginDesk {
 impl AgentLoginDesk {
     pub(crate) fn open(
         &self,
+        agent: AgentKind,
         place: AgentPlace,
         credentials: Arc<AgentCredentials>,
     ) -> Result<(), NodeError> {
@@ -26,7 +28,7 @@ impl AgentLoginDesk {
         if is_running {
             return Err(NodeError::AgentLoginOpen);
         }
-        *session = Some(LoginSession::start(place, credentials)?);
+        *session = Some(LoginSession::start(agent, place, credentials)?);
         Ok(())
     }
 

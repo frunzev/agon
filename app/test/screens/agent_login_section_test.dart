@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/models/agent_login.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
+import 'package:agent_orchestration/screens/runners/runner_detail_screen.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,7 +24,7 @@ const DeviceId _thisDeviceId = GalleryDeviceIds.airLaptop;
 
 AgentLoginStatus _randomStatus(Random random) {
   return AgentLoginStatus(
-    claudeLogin: pickOne(random, ClaudeLogin.values),
+    claudeLogin: pickOne(random, AgentLoginState.values),
     containerCredential: random.nextBool()
         ? null
         : pickOne(random, AgentCredentialKind.values),
@@ -138,14 +139,18 @@ void main() {
         runnerId: _thisDeviceId,
         place: AgentPlace.localProcess,
         status: const AgentLoginStatus(
-          claudeLogin: ClaudeLogin.notLoggedIn,
+          claudeLogin: AgentLoginState.notLoggedIn,
           containerCredential: null,
         ),
       );
 
       await _tapLabel(tester, logInLabel);
       expect(find.textContaining('claude auth login'), findsOneWidget);
-      await tester.enterText(find.byType(TextField), code);
+      final Finder codeField = find.descendant(
+        of: find.byType(RunnerDetailScreen),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(codeField, code);
       await _tapLabel(tester, sendLabel);
 
       expect(find.textContaining(code), findsOneWidget);
@@ -165,9 +170,9 @@ void main() {
         runnerId: _thisDeviceId,
         place: AgentPlace.container,
         status: AgentLoginStatus(
-          claudeLogin: pickOne(random, <ClaudeLogin>[
-            ClaudeLogin.loggedIn,
-            ClaudeLogin.notLoggedIn,
+          claudeLogin: pickOne(random, <AgentLoginState>[
+            AgentLoginState.loggedIn,
+            AgentLoginState.notLoggedIn,
           ]),
           containerCredential: null,
         ),
@@ -195,7 +200,7 @@ void main() {
         runnerId: _thisDeviceId,
         place: AgentPlace.container,
         status: const AgentLoginStatus(
-          claudeLogin: ClaudeLogin.loggedIn,
+          claudeLogin: AgentLoginState.loggedIn,
           containerCredential: null,
         ),
       );
@@ -222,7 +227,7 @@ void main() {
         runnerId: _thisDeviceId,
         place: AgentPlace.container,
         status: AgentLoginStatus(
-          claudeLogin: pickOne(random, ClaudeLogin.values),
+          claudeLogin: pickOne(random, AgentLoginState.values),
           containerCredential: null,
         ),
       );
@@ -246,7 +251,7 @@ void main() {
       runnerId: _thisDeviceId,
       place: AgentPlace.container,
       status: const AgentLoginStatus(
-        claudeLogin: ClaudeLogin.notInstalled,
+        claudeLogin: AgentLoginState.notInstalled,
         containerCredential: null,
       ),
     );
@@ -268,7 +273,7 @@ void main() {
         runnerId: _thisDeviceId,
         place: AgentPlace.container,
         status: AgentLoginStatus(
-          claudeLogin: ClaudeLogin.loggedIn,
+          claudeLogin: AgentLoginState.loggedIn,
           containerCredential: pickOne(random, AgentCredentialKind.values),
         ),
       );

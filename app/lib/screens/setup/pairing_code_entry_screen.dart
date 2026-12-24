@@ -15,6 +15,7 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/code_tracking.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/forms/labelled_text_field.dart';
 import 'package:agent_orchestration/widgets/setup_panel.dart';
@@ -91,10 +92,10 @@ class _PairingCodeEntryScreenState extends State<PairingCodeEntryScreen> {
       step: 'Step 2 of 2',
       title: 'Enter the pairing code',
       children: <Widget>[
-        const Text(
+        Text(
           'On a device you already use, open Devices, then Pair a device. '
           'It shows a code that works for 5 minutes.',
-          style: AppTextStyles.bodyMuted,
+          style: context.textStyles.bodyMuted,
         ),
         LabelledTextField(
           label: 'Pairing code',
@@ -106,7 +107,7 @@ class _PairingCodeEntryScreenState extends State<PairingCodeEntryScreen> {
           textAlign: TextAlign.center,
         ),
         if (waitingJoin != null) ...<Widget>[
-          const Text(_compareWordsText, style: AppTextStyles.smallMuted),
+          Text(_compareWordsText, style: context.textStyles.smallMuted),
           FingerprintWords(words: waitingJoin.fingerprintWords),
         ],
         SetupActions(
@@ -130,9 +131,9 @@ class _PairingCodeEntryScreenState extends State<PairingCodeEntryScreen> {
           ],
         ),
         if (hostAppServer != null)
-          const Text(noOtherDevicesText, style: AppTextStyles.smallMuted),
+          Text(noOtherDevicesText, style: context.textStyles.smallMuted),
         if (hostingProblem != null)
-          Text(hostingProblem, style: AppTextStyles.smallMuted),
+          Text(hostingProblem, style: context.textStyles.smallMuted),
       ],
     );
   }

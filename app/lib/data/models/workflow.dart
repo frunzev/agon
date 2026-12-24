@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -50,6 +51,8 @@ final class WorkflowAgent {
     required this.usesAutomaticSkills,
     required this.approvalPolicy,
     required this.position,
+    this.model,
+    this.effort,
   }) : skills = List<SkillId>.unmodifiable(skills);
 
   final WorkflowAgentId id;
@@ -62,6 +65,16 @@ final class WorkflowAgent {
   final bool usesAutomaticSkills;
   final ApprovalPolicy? approvalPolicy;
   final CanvasPosition position;
+  final String? model;
+  final AgentEffort? effort;
+
+  AgentChoice? get choice {
+    final AgentKind? agent = kind;
+    if (agent == null) {
+      return null;
+    }
+    return AgentChoice(agent: agent, model: model, effort: effort);
+  }
 
   WorkflowAgent copyWith({
     String? name,
@@ -72,6 +85,7 @@ final class WorkflowAgent {
     bool? usesAutomaticSkills,
     CanvasPosition? position,
   }) {
+    final bool keepsAgent = kind == null || kind == this.kind;
     return WorkflowAgent(
       id: id,
       name: name ?? this.name,
@@ -83,6 +97,8 @@ final class WorkflowAgent {
       usesAutomaticSkills: usesAutomaticSkills ?? this.usesAutomaticSkills,
       approvalPolicy: approvalPolicy,
       position: position ?? this.position,
+      model: keepsAgent ? model : null,
+      effort: keepsAgent ? effort : null,
     );
   }
 
@@ -98,7 +114,9 @@ final class WorkflowAgent {
         listEquals(other.skills, skills) &&
         other.usesAutomaticSkills == usesAutomaticSkills &&
         other.approvalPolicy == approvalPolicy &&
-        other.position == position;
+        other.position == position &&
+        other.model == model &&
+        other.effort == effort;
   }
 
   @override
@@ -113,6 +131,8 @@ final class WorkflowAgent {
     usesAutomaticSkills,
     approvalPolicy,
     position,
+    model,
+    effort,
   );
 }
 

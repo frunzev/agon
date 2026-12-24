@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/models/project.dart';
+import 'package:agent_orchestration/icons/app_icon.dart';
+import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
@@ -96,6 +98,7 @@ class BranchPicker extends StatelessWidget {
       label: branchPickerLabel,
       children: <Widget>[
         SelectField<String>(
+          leading: const AppIcon(AppIconKind.branch, size: AppIconSize.small),
           value: chosenBranch,
           entries: entries,
           onChanged: onChosen,

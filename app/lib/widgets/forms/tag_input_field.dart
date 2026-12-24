@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/forms/removable_tag.dart';
 import 'package:agent_orchestration/widgets/forms/tag_suggestions.dart';
 
@@ -54,11 +53,19 @@ class _TagInputFieldState extends State<TagInputField> {
           vertical: AppSpacing.space1,
         ),
         decoration: BoxDecoration(
-          color: AppColors.raised,
+          color: context.colors.fieldFill,
           border: Border.all(
-            color: _isFocused ? AppColors.action : AppColors.lineStrong,
-            width: _isFocused ? AppBorders.selected : AppBorders.thin,
+            color: _isFocused
+                ? context.colors.action
+                : context.colors.fieldLine,
           ),
+          boxShadow: <BoxShadow>[
+            if (_isFocused)
+              BoxShadow(
+                color: context.colors.actionTint,
+                spreadRadius: AppBorders.fieldRing,
+              ),
+          ],
           borderRadius: BorderRadius.circular(AppRadii.control),
         ),
         child: Wrap(
@@ -127,7 +134,7 @@ class _TagInputFieldState extends State<TagInputField> {
       controller: controller,
       focusNode: focusNode,
       onSubmitted: _submitTypedText,
-      style: AppTextStyles.body,
+      style: context.textStyles.body,
       decoration: InputDecoration(
         hintText: widget.placeholder,
         filled: false,

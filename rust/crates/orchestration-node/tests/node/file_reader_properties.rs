@@ -33,6 +33,7 @@ fn build_runner(device_id: &DeviceId, online: bool, cached: bool) -> Runner {
         online,
         accepting_new_runs: true,
         offers: vec![AgentPlace::LocalProcess],
+        agents: Vec::new(),
         allowed_hosts: Vec::new(),
         cached_repositories,
     }

@@ -2,129 +2,27 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/models/project.dart';
+import 'package:agent_orchestration/data/listed_tasks.dart';
+import 'package:agent_orchestration/data/models/approval.dart';
+import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/screens/tasks/tasks_screen.dart';
-import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/theme/layout_size.dart';
-import 'package:flutter/widgets.dart';
+import 'package:agent_orchestration/data/rules/task_groups.dart';
+import 'package:agent_orchestration/screens/tasks/task_agent.dart';
+import 'package:agent_orchestration/screens/tasks/task_group_section.dart';
+import 'package:agent_orchestration/screens/tasks/task_row.dart';
+import 'package:agent_orchestration/screens/tasks/task_row_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
-import '../shared/support/watch_counting_task_repository.dart';
-import '../support/work_screen_dependency_checks.dart';
+import 'opened_random_tasks_pages.dart';
 import 'random_listed_tasks.dart';
 import 'tasks_screen_scene.dart';
 
 const String _emptyTitle = 'No tasks yet';
-const String _emptyMessage =
-    'Tell Agon what you want done, and it makes the task and starts it.';
-const List<String> _columnLabels = <String>[
-  'Task',
-  'Runs on',
-  'Started',
-  'Status',
-];
-const List<(TaskStatus, String)> _summaryPhrases = <(TaskStatus, String)>[
-  (TaskStatus.running, 'running'),
-  (TaskStatus.waitingForApproval, 'waiting for approval'),
-  (TaskStatus.failed, 'failed'),
-  (TaskStatus.toDo, 'to do'),
-];
-
-String _modelSummary(List<Task> tasks) {
-  final List<String> parts = <String>[];
-  for (final (TaskStatus status, String phrase) in _summaryPhrases) {
-    int count = 0;
-    for (final Task task in tasks) {
-      if (task.status == status) {
-        count += 1;
-      }
-    }
-    if (count > 0) {
-      parts.add('$count $phrase');
-    }
-  }
-  if (parts.isEmpty) {
-    return 'All done';
-  }
-  return parts.join(' · ');
-}
-
-TaskDraft _draftInThisWorkspace(Task task) {
-  return TaskDraft(
-    title: task.title,
-    details: task.details,
-    projectId: GalleryProjectIds.acmeApp,
-    doer: task.doer,
-    runsOn: task.runsOn,
-    agentPlace: task.agentPlace,
-    skills: task.skills,
-    usesAutomaticSkills: task.usesAutomaticSkills,
-    approvalPolicy: task.approvalPolicy,
-  );
-}
-
-TasksScreen _buildScreen(AppDependencies dependencies, {required Key? key}) {
-  return TasksScreen(
-    key: key,
-    taskRepository: dependencies.taskRepository,
-    workflowRepository: dependencies.workflowRepository,
-    projectRepository: dependencies.projectRepository,
-    deviceRepository: dependencies.deviceRepository,
-    approvalRepository: dependencies.approvalRepository,
-    clock: dependencies.clock,
-    navigation: AppNavigation(initialRoute: tasksRoute),
-  );
-}
-
-bool _isCompact(WidgetTester tester) {
-  final double width = tester.view.physicalSize.width;
-  return LayoutSize.forWidth(width).isCompact;
-}
 
 void main() {
-  test('test_tasks_screen_property_keeps_every_field', () {
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = buildGalleryDependencies();
-      final TasksScreen screen = _buildScreen(dependencies, key: null);
-
-      expectKeepsWorkDependencies(
-        dependencies,
-        taskRepository: screen.taskRepository,
-        workflowRepository: screen.workflowRepository,
-        projectRepository: screen.projectRepository,
-        deviceRepository: screen.deviceRepository,
-        approvalRepository: screen.approvalRepository,
-        clock: screen.clock,
-      );
-    }
-  });
-
-  test('test_tasks_screen_property_keeps_the_given_key', () {
-    final Random random = seededRandom(116201);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Key key = ValueKey<String>(randomText(random));
-
-      expect(_buildScreen(buildGalleryDependencies(), key: key).key, key);
-    }
-  });
-
-  test('test_tasks_screen_property_constructing_reads_no_tasks', () {
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = replaceRepositories(
-        buildGalleryDependencies(),
-        taskRepository: WatchCountingTaskRepository(),
-      );
-
-      expect(() => _buildScreen(dependencies, key: null), returnsNormally);
-    }
-  });
-
-  testWidgets('test_tasks_screen_build_property_rows_in_server_order', (
+  testWidgets('test_tasks_screen_property_lists_each_task_once', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(116202);
@@ -137,137 +35,106 @@ void main() {
         dependencies: scene.dependencies,
       );
 
-      final List<String> listed = <String>[
-        for (final Task task in scene.tasks.listTasks()) task.title,
-      ];
-      expect(readTaskRowTitles(tester), listed);
+      final List<Task> listed = scene.tasks.listTasks();
+      expect(
+        readTaskRowTitles(tester),
+        unorderedEquals(<String>[for (final Task task in listed) task.title]),
+      );
+      expect(find.text(_emptyTitle), findsNWidgets(listed.isEmpty ? 1 : 0));
       expect(tester.takeException(), isNull);
     }
   });
 
-  testWidgets('test_tasks_screen_build_property_lists_this_workspace_only', (
+  testWidgets('test_tasks_screen_property_shows_no_empty_group', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(116203);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TasksScene scene = buildTasksScene(random, leastTaskCount: 1);
-      await openTasksPage(
-        tester,
-        random: random,
-        dependencies: scene.dependencies,
-      );
+      await openRandomTasksPage(tester, random);
 
-      final Set<String> projectsHere = <String>{
-        for (final Project project
-            in scene.dependencies.projectRepository.listProjects(
-              scene.dependencies.workspaceRepository.currentWorkspace().id,
+      final List<String> labels = <String>[
+        for (final TaskGroupSection group
+            in tester.widgetList<TaskGroupSection>(
+              find.byType(TaskGroupSection),
             ))
-          project.id.value,
+          group.label,
+      ];
+      final Set<TaskGroup> filledGroups = <TaskGroup>{
+        for (final TaskRow row in readTaskRows(tester)) row.listed.group,
       };
-      for (final Task task in scene.allTasks) {
-        final bool isHere = projectsHere.contains(task.projectId.value);
-        expect(readTaskRowTitles(tester).contains(task.title), isHere);
-      }
+      expect(labels, <String>[
+        for (final TaskGroup group in TaskGroup.values)
+          if (filledGroups.contains(group)) group.label,
+      ]);
     }
   });
 
-  testWidgets('test_tasks_screen_build_property_follows_repository_changes', (
+  testWidgets('test_tasks_screen_property_tells_agent_and_line_of_each_task', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(116204);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TasksScene scene = buildTasksScene(random, leastTaskCount: 0);
-      await openTasksPage(
-        tester,
-        random: random,
-        dependencies: scene.dependencies,
-      );
+      await openRandomTasksPage(tester, random);
 
-      final Task created = await scene.tasks.createTask(
-        _draftInThisWorkspace(randomListedTask(random, 1000 + i)),
-      );
-      await tester.pump();
-
-      final List<String> listed = <String>[
-        for (final Task task in scene.tasks.listTasks()) task.title,
-      ];
-      expect(readTaskRowTitles(tester), listed);
-      expect(readTaskRowTitles(tester).first, created.title);
+      for (final TaskRow row in readTaskRows(tester)) {
+        final TaskDoer doer = row.listed.task.doer;
+        expect(row.line.trim(), isNotEmpty);
+        if (doer is OneAgentDoer) {
+          final TaskAgentLabel label = row.agent! as TaskAgentLabel;
+          expect(label.choice, doer.choice);
+        }
+      }
     }
   });
 
-  testWidgets(
-    'test_tasks_screen_build_page_property_empty_list_invites_a_first_task',
-    (WidgetTester tester) async {
-      final Random random = seededRandom(116205);
+  testWidgets('test_tasks_screen_property_try_again_runs_the_task_again', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(116205);
 
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final TasksScene scene = buildTasksScene(random, leastTaskCount: 0);
-        await openTasksPage(
-          tester,
-          random: random,
-          dependencies: scene.dependencies,
-        );
-
-        final bool isEmpty = scene.tasks.listTasks().isEmpty;
-        expect(find.text(_emptyTitle), findsNWidgets(isEmpty ? 1 : 0));
-        expect(find.text(_emptyMessage), findsNWidgets(isEmpty ? 1 : 0));
-        expect(readTaskRows(tester).isEmpty, isEmpty);
-      }
-    },
-  );
-
-  testWidgets(
-    'test_tasks_screen_build_page_property_summary_counts_open_work',
-    (WidgetTester tester) async {
-      final Random random = seededRandom(116206);
-
-      for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
-        final TasksScene scene = buildTasksScene(random, leastTaskCount: 1);
-        await openTasksPage(
-          tester,
-          random: random,
-          dependencies: scene.dependencies,
-        );
-
-        final List<Task> listed = scene.tasks.listTasks();
-        if (listed.isEmpty) {
-          continue;
-        }
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      await openRandomTasksPage(tester, random);
+      for (final TaskRow row in readTaskRows(tester)) {
+        final Task task = row.listed.task;
+        final Run? run = row.listed.latestRun;
+        final bool canRetry =
+            run != null &&
+            task.status == TaskStatus.failed &&
+            row.listed.question == null &&
+            row.listed.approval == null;
         expect(
-          find.text(_modelSummary(listed), findRichText: true),
-          findsOneWidget,
+          find.descendant(
+            of: findTaskRow(task),
+            matching: find.text(tryTaskAgainLabel),
+          ),
+          findsNWidgets(canRetry ? 1 : 0),
         );
-        expect(find.text(_emptyTitle), findsNothing);
       }
-    },
-  );
+    }
+  });
 
-  testWidgets(
-    'test_tasks_screen_build_page_property_column_labels_on_wide_windows',
-    (WidgetTester tester) async {
-      final Random random = seededRandom(116207);
+  testWidgets('test_tasks_screen_property_approve_decides_the_push', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(116206);
 
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final TasksScene scene = buildTasksScene(random, leastTaskCount: 1);
-        await openTasksPage(
-          tester,
-          random: random,
-          dependencies: scene.dependencies,
-        );
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final AppDependencies dependencies = buildGalleryDependencies();
+      final ApprovalRequest waiting = readListedTasks(dependencies)
+          .map((ListedTask listed) => listed.approval)
+          .nonNulls
+          .first;
+      await openTasksPage(tester, random: random, dependencies: dependencies);
 
-        final bool showsList = scene.tasks.listTasks().isNotEmpty;
-        final bool showsHeadings = showsList && !_isCompact(tester);
-        for (final String label in _columnLabels.skip(1)) {
-          final Finder heading = find.descendant(
-            of: find.byType(TasksScreen),
-            matching: find.text(label),
-          );
-          expect(heading.evaluate().isNotEmpty, showsHeadings, reason: label);
-        }
-      }
-    },
-  );
+      await tester.tap(find.text(approveTaskLabel).first);
+      await pumpFrames(tester);
+
+      final ApprovalRequest decided = dependencies.approvalRepository
+          .listApprovals()
+          .singleWhere((ApprovalRequest asked) => asked.id == waiting.id);
+      expect(decided.decision!.decision, ApprovalDecision.approved);
+    }
+  });
 }

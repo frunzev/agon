@@ -13,6 +13,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/screens/chat/conversation_view.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -117,11 +118,14 @@ AppDependencies _buildDependencies({
   );
 }
 
-void _expectStepsShownByName(Run run) {
+void _expectStepShownByName(WidgetTester tester, Run run) {
   expect(find.textContaining(_missingStepError), findsNothing);
-  for (final RunStep step in run.steps) {
-    expect(find.text(step.name), findsWidgets);
-  }
+  final ConversationView conversation = tester.widget(
+    find.byType(ConversationView),
+  );
+  final String shownStepName = conversation.step.name;
+  expect(run.steps.map((RunStep step) => step.name), contains(shownStepName));
+  expect(find.text(shownStepName), findsWidgets);
 }
 
 Future<void> _expectEveryRunScreenBuilds(
@@ -136,7 +140,7 @@ Future<void> _expectEveryRunScreenBuilds(
     dependencies: dependencies,
   );
   expect(tester.takeException(), isNull);
-  _expectStepsShownByName(run);
+  _expectStepShownByName(tester, run);
 
   await pumpApp(
     tester,
@@ -154,7 +158,7 @@ Future<void> _expectEveryRunScreenBuilds(
     onTopSwitch: RecordingOnTopSwitch(),
   );
   expect(tester.takeException(), isNull);
-  _expectStepsShownByName(run);
+  _expectStepShownByName(tester, run);
 }
 
 void main() {

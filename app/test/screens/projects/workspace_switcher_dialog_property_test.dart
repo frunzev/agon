@@ -122,7 +122,13 @@ void main() {
 
       expect(state.widget, same(tester.widget(dialog)));
       expect(find.text(switchWorkspaceTitle), findsOneWidget);
-      expect(find.byType(TextField), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(WorkspaceSwitcherDialog),
+          matching: find.byType(TextField),
+        ),
+        findsNothing,
+      );
     }
   });
 

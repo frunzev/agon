@@ -18,7 +18,8 @@ pub(crate) async fn leave_worktree_with_changes(
     workspace: &RunWorkspace,
     step: &StepPlan,
 ) -> Result<Departure, RunError> {
-    let step_subject = compose_change_commit_subject(&step.name, step.agent);
+    let step_subject =
+        compose_change_commit_subject(&step.name, step.choice.agent);
     let mut steps_in_folder = workspace.working_steps.lock().await;
     let departure = steps_in_folder.leave_with_changes(step_subject);
     if departure == Departure::OthersStillWorking {

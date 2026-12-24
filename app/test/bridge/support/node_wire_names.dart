@@ -142,3 +142,16 @@ const List<String> nodeRepositoryEntryKinds = <String>[
   'file',
   'link',
 ];
+const List<String> nodeAgentEfforts = <String>[
+  'low',
+  'medium',
+  'high',
+  'xhigh',
+  'max',
+];
+const List<String> nodeAgentLoginStates = <String>[
+  'logged_in',
+  'not_logged_in',
+  'not_installed',
+  'unknown',
+];

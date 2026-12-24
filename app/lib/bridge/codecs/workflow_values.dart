@@ -1,3 +1,4 @@
+import 'package:agent_orchestration/bridge/codecs/agent_choice_values.dart';
 import 'package:agent_orchestration/bridge/codecs/device_values.dart';
 import 'package:agent_orchestration/bridge/codecs/identifier_codecs.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
@@ -57,6 +58,8 @@ WorkflowAgent decodeWorkflowAgent(Object? json) {
       ApprovalPolicy.decode,
     ),
     position: readField(fields, 'position', decodeCanvasPosition),
+    model: readAgentModel(fields),
+    effort: readAgentEffort(fields),
   );
 }
 
@@ -72,6 +75,7 @@ JsonObject encodeWorkflowAgent(WorkflowAgent agent) {
     'uses_automatic_skills': agent.usesAutomaticSkills,
     'approval_policy': agent.approvalPolicy?.wireName,
     'position': encodeCanvasPosition(agent.position),
+    ...writeModelAndEffort(agent.model, agent.effort),
   };
 }
 

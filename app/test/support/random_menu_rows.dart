@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/theme/app_theme.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_column.dart';
@@ -9,6 +10,7 @@ import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'hovered_cursor.dart';
 import 'random_inputs.dart';
 import 'widget_harness.dart';
 
@@ -97,9 +99,15 @@ Future<void> pumpMenuRows(
   await pumpScrollableAtWidth(
     tester,
     width: width,
-    child: ResponsiveList(
-      columns: buildStandardColumns(const <String>['A', 'B', 'C', 'D']),
-      rows: <ListRowData>[for (final RandomMenuRow row in rows) row.data],
+    child: Theme(
+      data: buildLightAppTheme().copyWith(
+        platform: platformMeantByWidth(width),
+        hoverColor: hoverProbeColor,
+      ),
+      child: ResponsiveList(
+        columns: buildStandardColumns(const <String>['A', 'B', 'C', 'D']),
+        rows: <ListRowData>[for (final RandomMenuRow row in rows) row.data],
+      ),
     ),
   );
 }

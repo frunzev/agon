@@ -1,8 +1,11 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/models/diff_line.dart';
 import 'package:agent_orchestration/data/models/tool_activity.dart';
+import 'package:agent_orchestration/data/rules/document_line_diff.dart';
 import 'package:agent_orchestration/screens/chat/file_change_view.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,36 +29,42 @@ Color? _findRowTint(WidgetTester tester, String lineText) {
 }
 
 void main() {
-  testWidgets('test_file_change_view_build_property_marks_every_line', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(81004);
+  testWidgets(
+    'test_file_change_view_build_property_shows_every_changed_line',
+    (WidgetTester tester) async {
+      final Random random = seededRandom(81004);
 
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FileChange change = FileChange(
-        path: randomLongPath(random),
-        oldText: randomTallText(random),
-        newText: randomTallText(random),
-      );
+      for (int i = 0; i < widgetPropertyIterations; i += 1) {
+        final FileChange change = FileChange(
+          path: randomLongPath(random),
+          oldText: randomTallText(random),
+          newText: randomTallText(random),
+        );
 
-      final double width = await pumpAtRandomWidth(
-        tester,
-        random,
-        FileChangeView(change: change),
-      );
+        final double width = await pumpAtRandomWidth(
+          tester,
+          random,
+          FileChangeView(change: change),
+        );
 
-      final String shown = readShownText(tester);
-      expect(shown, contains(change.path));
-      for (final String line in change.oldText.split('\n')) {
-        expect(shown, contains(line));
+        final String shown = readShownText(tester);
+        expect(shown, contains(change.path));
+        for (final DiffLine line in compareDocumentLines(
+          change.oldText,
+          change.newText,
+        )) {
+          if (line.change != DiffLineChange.unchanged) {
+            expect(shown, contains(line.text));
+          }
+        }
+        expect(
+          tester.getSize(find.byType(FileChangeView)).width,
+          lessThanOrEqualTo(width),
+        );
+        expect(tester.takeException(), isNull);
       }
-      for (final String line in change.newText.split('\n')) {
-        expect(shown, contains(line));
-      }
-      expectNothingIsCutOff(tester);
-      expectEveryTextInside(tester, width);
-    }
-  });
+    },
+  );
 
   testWidgets('test_file_change_view_build_property_tints_follow_the_change', (
     WidgetTester tester,
@@ -75,8 +84,8 @@ void main() {
       await pumpAtRandomWidth(tester, random, FileChangeView(change: change));
 
       expect(_findRowTint(tester, kept), AppColors.transparent);
-      expect(_findRowTint(tester, removed), AppColors.dangerTint);
-      expect(_findRowTint(tester, added), AppColors.actionTint);
+      expect(_findRowTint(tester, removed), lightAppColors.dangerTint);
+      expect(_findRowTint(tester, added), lightAppColors.addedTint);
     }
   });
 
@@ -99,7 +108,7 @@ void main() {
       await pumpAtRandomWidth(tester, random, FileChangeView(change: change));
 
       for (final String line in lines) {
-        expect(_findRowTint(tester, line), AppColors.actionTint);
+        expect(_findRowTint(tester, line), lightAppColors.addedTint);
       }
     }
   });

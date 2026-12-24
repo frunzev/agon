@@ -9,10 +9,12 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/bottom_tabs.dart';
+import 'package:agent_orchestration/shell/notice_overlay.dart';
 import 'package:agent_orchestration/shell/route_pages.dart';
 import 'package:agent_orchestration/shell/runner_status_routes.dart';
 import 'package:agent_orchestration/shell/side_rail.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/windows/run_window_opener.dart';
 
 const String accountLoadingText = 'Loading your account…';
@@ -111,12 +113,12 @@ class _AppShellState extends State<AppShell> {
           currentSection: currentSection,
           pendingApprovalCount: pendingCount,
           onSectionSelected: _openSection,
-          onAgonPressed: widget.navigation.openAgon,
         ),
       );
     }
 
     return Scaffold(
+      backgroundColor: context.colors.ground,
       body: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -124,11 +126,10 @@ class _AppShellState extends State<AppShell> {
             workspaceName: dependencies.workspaceRepository
                 .currentWorkspace()
                 .name,
-            deviceSummary: '${device.name} · ${device.role.label}',
+            deviceName: device.name,
             currentSection: currentSection,
             pendingApprovalCount: pendingCount,
             onSectionSelected: _openSection,
-            onAgonPressed: widget.navigation.openAgon,
             onWorkspacePressed: _openWorkspaceSwitcher,
           ),
           Expanded(child: SafeArea(left: false, child: _hostAgon(content))),
@@ -146,10 +147,15 @@ class _AppShellState extends State<AppShell> {
 
   Widget _hostAgon(Widget content) {
     return AgonHost(
+      key: ObjectKey(_agonSession),
       dependencies: widget.dependencies,
       navigation: widget.navigation,
       session: _agonSession,
-      child: content,
+      child: NoticeOverlay(
+        dependencies: widget.dependencies,
+        navigation: widget.navigation,
+        child: content,
+      ),
     );
   }
 

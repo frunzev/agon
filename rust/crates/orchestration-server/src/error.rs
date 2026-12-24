@@ -2,6 +2,7 @@ use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use orchestration_api::updates::ApiErrorBody;
+use orchestration_core::agent_catalog::AgentChoiceProblem;
 use orchestration_core::local_folders::LocalFolderProblem;
 use orchestration_core::naming::NameProblem;
 use orchestration_core::protected_files::ProtectedPatternProblem;
@@ -99,6 +100,12 @@ impl From<AddressProblem> for ServerError {
 
 impl From<LocalFolderProblem> for ServerError {
     fn from(problem: LocalFolderProblem) -> Self {
+        Self::Invalid(problem.to_string())
+    }
+}
+
+impl From<AgentChoiceProblem> for ServerError {
+    fn from(problem: AgentChoiceProblem) -> Self {
         Self::Invalid(problem.to_string())
     }
 }

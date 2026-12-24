@@ -14,12 +14,13 @@ const Duration quickLoginPolling = Duration(milliseconds: 1);
 const Duration slowLoginPolling = Duration(hours: 1);
 const Duration _waitStep = Duration(milliseconds: 1);
 const Duration _waitLimit = Duration(seconds: 5);
-const Map<ClaudeLogin, String> nodeClaudeLogins = <ClaudeLogin, String>{
-  ClaudeLogin.loggedIn: 'logged_in',
-  ClaudeLogin.notLoggedIn: 'not_logged_in',
-  ClaudeLogin.notInstalled: 'not_installed',
-  ClaudeLogin.unknown: 'unknown',
-};
+const Map<AgentLoginState, String> nodeClaudeLogins =
+    <AgentLoginState, String>{
+      AgentLoginState.loggedIn: 'logged_in',
+      AgentLoginState.notLoggedIn: 'not_logged_in',
+      AgentLoginState.notInstalled: 'not_installed',
+      AgentLoginState.unknown: 'unknown',
+    };
 const Map<AgentCredentialKind, String> nodeCredentials =
     <AgentCredentialKind, String>{
       AgentCredentialKind.longLivedToken: 'long_lived_token',

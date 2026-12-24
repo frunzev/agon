@@ -18,7 +18,7 @@ const List<WireCodec> _agentLoginCodecs = <WireCodec>[
     seed: 49200,
     buildJson: _buildAgentLoginStatusJson,
     decode: AgentLoginStatusView.fromJson,
-    requiredFields: <String>{'claude_login'},
+    requiredFields: <String>{'claude_login', 'codex_login', 'gemini_login'},
     optionalFields: <String>{'container_credential'},
   ),
   WireCodec(
@@ -26,7 +26,7 @@ const List<WireCodec> _agentLoginCodecs = <WireCodec>[
     seed: 49210,
     buildJson: _buildAgentLoginJson,
     decode: AgentLoginView.fromJson,
-    requiredFields: <String>{'place', 'command', 'lines', 'state'},
+    requiredFields: <String>{'agent', 'place', 'command', 'lines', 'state'},
     optionalFields: <String>{'problem'},
   ),
 ];
@@ -34,9 +34,9 @@ const List<WireCodec> _agentLoginCodecs = <WireCodec>[
 void main() {
   testWireNameDecodeProperties(
     const WireNameFamily(
-      typeName: 'claude_login',
-      choices: ClaudeLogin.values,
-      decode: ClaudeLogin.decode,
+      typeName: 'agent_login_state',
+      choices: AgentLoginState.values,
+      decode: AgentLoginState.decode,
       nodeNames: <String>[
         'logged_in',
         'not_logged_in',
@@ -131,6 +131,7 @@ JsonObject _buildAgentLoginJson(Random random) {
 
 AgentLoginView _buildAgentLoginView(Random random, List<String> lines) {
   return AgentLoginView(
+    agent: AgentKind.claudeCode,
     place: pickOne(random, AgentPlace.values),
     command: randomText(random),
     lines: lines,

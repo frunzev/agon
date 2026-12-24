@@ -2,13 +2,11 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 
 import '../bridge/support/node_json_primitives.dart';
 import 'random_device_records.dart';
-import 'run_copies.dart';
 
 const String _unknownDevicePrefix = 'unknown-';
 
@@ -62,15 +60,4 @@ KnownDeviceNames randomKnownDeviceNames(Random random) {
       if (other.id != device.id) other,
   ];
   return (device: device, deviceNames: DeviceNames(uniqueDevices));
-}
-
-Run moveEveryStepTo(Run run, DeviceId runner) {
-  final List<RunStep> movedSteps = <RunStep>[
-    for (final RunStep step in run.steps) placeStepOnRunner(step, runner),
-  ];
-  return run.withProgress(
-    nextStatus: run.status,
-    nextSteps: movedSteps,
-    nextFinishedAt: run.finishedAt,
-  );
 }

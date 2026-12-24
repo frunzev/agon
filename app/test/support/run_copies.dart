@@ -43,6 +43,7 @@ Run copyRunWith(
   required int number,
   required RunStatus status,
   required List<RunStep> steps,
+  required List<LogLine> log,
   required List<ChatMessage> chat,
 }) {
   return Run(
@@ -51,7 +52,7 @@ Run copyRunWith(
     number: number,
     status: status,
     steps: steps,
-    log: run.log,
+    log: log,
     chat: chat,
     failure: run.failure,
     link: run.link,
@@ -62,5 +63,18 @@ Run copyRunWith(
     startedAt: run.startedAt,
     finishedAt: run.finishedAt,
     notes: run.notes,
+  );
+}
+
+Run copyRunWithLog(Run run, List<LogLine> log) {
+  return copyRunWith(
+    run,
+    id: run.id,
+    taskId: run.taskId,
+    number: run.number,
+    status: run.status,
+    steps: run.steps,
+    log: log,
+    chat: run.chat,
   );
 }

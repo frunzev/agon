@@ -2,20 +2,19 @@ import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 class RailWorkspaceHeader extends StatelessWidget {
   const RailWorkspaceHeader({
     required this.workspaceName,
-    required this.deviceSummary,
+    required this.deviceName,
     required this.onPressed,
     super.key,
   });
 
   final String workspaceName;
-  final String deviceSummary;
+  final String deviceName;
   final VoidCallback onPressed;
 
   @override
@@ -35,18 +34,21 @@ class RailWorkspaceHeader extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(workspaceName, style: AppTextStyles.displayHeading),
                   Text(
-                    deviceSummary,
-                    style: AppTextStyles.caption
-                        .merge(AppTextStyles.monospace)
-                        .copyWith(color: AppColors.inkMuted),
+                    workspaceName,
+                    style: context.textStyles.displayHeading,
+                  ),
+                  Text(
+                    deviceName,
+                    style: context.textStyles.caption.copyWith(
+                      color: context.colors.inkMuted,
+                    ),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: AppSpacing.space2),
-            const AppIcon(AppIconKind.chevronDown),
+            AppIcon(AppIconKind.chevronDown, color: context.colors.inkMuted),
           ],
         ),
       ),

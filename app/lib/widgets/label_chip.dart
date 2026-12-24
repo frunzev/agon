@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 const double _chipLineHeight = AppSpacing.space5 / AppFontSizes.caption;
 
@@ -16,13 +16,13 @@ class LabelChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space2),
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: context.colors.line),
         borderRadius: BorderRadius.circular(AppRadii.control),
       ),
       child: Text(
         label,
         style: AppTextStyles.monospace.copyWith(
-          color: AppColors.ink,
+          color: context.colors.ink,
           fontSize: AppFontSizes.caption,
           height: _chipLineHeight,
         ),

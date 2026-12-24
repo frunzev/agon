@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 const double _badgeExtent = AppSpacing.space4 + AppSpacing.space1;
 
@@ -24,7 +24,7 @@ class CountBadge extends StatelessWidget {
       ),
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space1),
       decoration: BoxDecoration(
-        color: AppColors.attention,
+        color: context.colors.attention,
         borderRadius: BorderRadius.circular(AppRadii.pill),
       ),
       child: Center(
@@ -32,12 +32,12 @@ class CountBadge extends StatelessWidget {
         heightFactor: 1,
         child: Text(
           '$count',
-          style: const TextStyle(
-            color: AppColors.paper,
+          style: TextStyle(
+            color: context.colors.paper,
             fontSize: AppFontSizes.caption,
-            fontWeight: FontWeight.w700,
+            fontWeight: AppFontWeights.bold,
             height: 1,
-            fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
+            fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
           ),
         ),
       ),

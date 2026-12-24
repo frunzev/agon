@@ -6,8 +6,8 @@ import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/screens/task_run/run_page_header.dart';
-import 'package:agent_orchestration/screens/task_run/task_run_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -64,33 +64,20 @@ void main() {
       );
 
       expect(
-        find.text(openInNewWindowLabel),
-        hasOpener ? findsOneWidget : findsNothing,
+        find.byTooltip(openInNewWindowLabel),
+        hasOpener && isRunActive(run) ? findsOneWidget : findsNothing,
         reason: run.id.value,
       );
     }
-  });
-
-  testWidgets('test_task_run_screen_property_phones_hide_new_window', (
-    WidgetTester tester,
-  ) async {
-    await _pumpRunPage(
-      tester,
-      size: phoneSize,
-      runId: galleryRuns.first.id,
-      runWindowOpener: null,
-    );
-
-    expect(find.text(openInNewWindowLabel), findsNothing);
-    expect(find.byType(TaskRunScreen), findsOneWidget);
   });
 
   testWidgets('test_task_run_screen_property_new_window_moves_the_run', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(7102);
+    final List<Run> activeRuns = galleryRuns.where(isRunActive).toList();
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Run run = galleryRuns[random.nextInt(galleryRuns.length)];
+      final Run run = pickOne(random, activeRuns);
       final RecordingRunWindowOpener opener = RecordingRunWindowOpener();
       final AppNavigation navigation = await _pumpRunPage(
         tester,
@@ -99,7 +86,7 @@ void main() {
         runWindowOpener: opener,
       );
 
-      await tester.tap(find.text(openInNewWindowLabel));
+      await tester.tap(find.byTooltip(openInNewWindowLabel));
       await pumpFrames(tester);
 
       expect(opener.openedRuns.single.$1, run.id);

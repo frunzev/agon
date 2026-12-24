@@ -149,6 +149,20 @@ List<StepConversationEntry> _mergeInTimeOrder(
   return merged;
 }
 
+List<StepConversationEntry> _listEarlierRounds(RunStep step) {
+  final List<StepConversationEntry> entries = <StepConversationEntry>[];
+  for (int index = 0; index < step.earlierRounds.length; index += 1) {
+    final EarlierRound round = step.earlierRounds[index];
+    final DateTime? endedAt = round.finishedAt ?? round.startedAt;
+    if (endedAt != null) {
+      entries.add(
+        EarlierRoundEntry(round: round, number: index + 1, at: endedAt),
+      );
+    }
+  }
+  return entries;
+}
+
 List<StepConversationEntry> buildStepConversation({
   required Run run,
   required RunStep step,
@@ -158,14 +172,16 @@ List<StepConversationEntry> buildStepConversation({
     for (final LogLine line in run.log)
       if (line.stepName == step.name) line,
   ];
-  final List<StepConversationEntry> logEntries = _describeStepLines(stepLines);
-  final List<StepConversationEntry> messageEntries = _listChatEntries(
-    run: run,
-    step: step,
-    messages: messages,
-  );
-
+  final List<List<StepConversationEntry>> sources =
+      <List<StepConversationEntry>>[
+        _describeStepLines(stepLines),
+        _listChatEntries(run: run, step: step, messages: messages),
+        _listEarlierRounds(step),
+        <StepConversationEntry>[
+          for (final RunNote note in run.notes) RunNoteEntry(note: note),
+        ],
+      ];
   return List<StepConversationEntry>.unmodifiable(
-    _mergeInTimeOrder(logEntries, messageEntries),
+    sources.reduce(_mergeInTimeOrder),
   );
 }

@@ -5,6 +5,7 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/screens/task_run/run_page_header.dart';
+import 'package:agent_orchestration/screens/task_run/run_retry_button.dart';
 import 'package:agent_orchestration/screens/task_run/task_run_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -13,12 +14,13 @@ import 'package:agent_orchestration/shell/app_shell.dart';
 import 'package:agent_orchestration/shell/problem_messenger.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
 import 'package:agent_orchestration/startup/node_startup.dart';
+import 'package:agent_orchestration/widgets/forms/composer_button.dart';
 import 'package:agent_orchestration/windows/app_window_list.dart';
 import 'package:agent_orchestration/windows/app_window_page.dart';
 import 'package:agent_orchestration/windows/app_windows_host.dart';
 import 'package:agent_orchestration/windows/open_app_window.dart';
 import 'package:agent_orchestration/windows/run_window_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
@@ -137,14 +139,14 @@ void main() {
       navigation.openRoute(const TaskRunRoute(GalleryRunIds.release42));
     }
     await pumpFrames(tester);
-    expect(find.text('Cancel run'), findsNWidgets(2));
+    expect(find.byTooltip(stopAgentLabel), findsNWidgets(2));
 
     unawaited(
       hosted.dependencies.taskRepository.cancelRun(GalleryRunIds.release42),
     );
     await pumpFrames(tester);
 
-    expect(find.text('Cancel run'), findsNothing);
+    expect(find.byTooltip(stopAgentLabel), findsNothing);
     expect(find.text(retryRunLabel), findsNWidgets(2));
   });
 
@@ -180,10 +182,10 @@ void main() {
   ) async {
     final _HostedWindows hosted = await _pumpHost(tester);
     _listNavigations(tester).single
-        .openRoute(const TaskRunRoute(GalleryRunIds.release41));
+        .openRoute(const TaskRunRoute(GalleryRunIds.release42));
     await pumpFrames(tester);
 
-    await tester.tap(find.text(openInNewWindowLabel));
+    await tester.tap(find.byTooltip(openInNewWindowLabel));
     await pumpFrames(tester);
 
     expect(hosted.windowList.windows.last.page, isA<RunWindowPage>());

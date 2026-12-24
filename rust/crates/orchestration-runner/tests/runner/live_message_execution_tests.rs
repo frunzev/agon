@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use orchestration_api::work::RunAssignment;
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::task::TaskDoer;
 use orchestration_core::workflow::AgentKind;
 use orchestration_runner::run_executor::RunOutcome;
@@ -31,9 +32,7 @@ struct Conversation {
 }
 
 fn codex_assignment(title: &str) -> TestResult<RunAssignment> {
-    let doer = TaskDoer::OneAgent {
-        agent: AgentKind::Codex,
-    };
+    let doer = TaskDoer::OneAgent(AgentChoice::plain(AgentKind::Codex));
     let task = task_for(RUN_NUMBER, title, doer);
     assignment_for(task, None, Vec::new(), RUN_NUMBER)
 }

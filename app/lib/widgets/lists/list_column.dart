@@ -17,7 +17,7 @@ final class ListColumn {
         FixedColumnWidth(minimumWidth),
         const IntrinsicColumnWidth(),
       ),
-      cellAlignment = Alignment.centerLeft;
+      cellAlignment = Alignment.centerRight;
 
   const ListColumn.trailing({required this.label})
     : tableWidth = const IntrinsicColumnWidth(),

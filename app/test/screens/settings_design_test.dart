@@ -5,7 +5,7 @@ import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/screens/settings.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/notice_banner.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
@@ -121,7 +121,7 @@ void _expectBodyMuted(WidgetTester tester, Finder text) {
   final RenderParagraph paragraph = tester.renderObject<RenderParagraph>(text);
   final TextStyle shownStyle = paragraph.text.style!;
   expect(shownStyle.fontSize, AppFontSizes.body, reason: '$text');
-  expect(shownStyle.color, AppColors.inkMuted, reason: '$text');
+  expect(shownStyle.color, lightAppColors.inkMuted, reason: '$text');
 }
 
 void main() {

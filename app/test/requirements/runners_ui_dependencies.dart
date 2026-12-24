@@ -126,7 +126,16 @@ Run buildScenarioRun({
     number: 1,
     status: RunStatus.running,
     steps: steps,
-    log: const <LogLine>[],
+    log: <LogLine>[
+      for (final RunStep step in steps)
+        LogLine(
+          at: galleryNow,
+          stepName: step.name,
+          text: 'Started the agent',
+          isError: false,
+          toolActivity: null,
+        ),
+    ],
     chat: const <ChatMessage>[],
     failure: null,
     link: RunnerLink.direct,

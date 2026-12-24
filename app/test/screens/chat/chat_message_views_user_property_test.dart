@@ -44,10 +44,13 @@ Future<double> _pumpUserMessage(
   await pumpScrollableAtWidth(
     tester,
     width: width,
-    child: UserMessageView(
-      message: message,
-      runnerName: runnerName,
-      availableWidth: width,
+    child: SizedBox(
+      width: width,
+      child: UserMessageView(
+        message: message,
+        runnerName: runnerName,
+        availableWidth: width,
+      ),
     ),
   );
   return width;
@@ -160,8 +163,8 @@ void main() {
     }
   });
 
-  testWidgets('test_user_message_view_build_property_waiting_label_stays_'
-      'inside_the_bubble', (WidgetTester tester) async {
+  testWidgets('test_user_message_view_build_property_waiting_label_sits_'
+      'under_the_bubble', (WidgetTester tester) async {
     final Random random = seededRandom(97512);
 
     for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
@@ -186,9 +189,9 @@ void main() {
         find.text(_describeWaiting(runnerName)),
       );
       expect(tester.takeException(), isNull, reason: 'width $width');
-      expect(bubble.contains(label.topLeft), isTrue);
+      expect(label.top, greaterThanOrEqualTo(bubble.bottom));
       expect(label.right, lessThanOrEqualTo(bubble.right + _tolerance));
-      expect(label.bottom, lessThanOrEqualTo(bubble.bottom + _tolerance));
+      expect(label.left, greaterThanOrEqualTo(-_tolerance));
     }
   });
 }

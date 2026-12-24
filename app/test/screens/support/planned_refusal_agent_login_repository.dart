@@ -29,8 +29,8 @@ abstract class PlannedRefusalAgentLoginRepository
   Future<void> checkStatus() => stored.checkStatus();
 
   @override
-  Future<void> openTerminal(AgentPlace place) {
-    return refusal.refuseOr(() => stored.openTerminal(place));
+  Future<void> openTerminal(AgentKind agent, AgentPlace place) {
+    return refusal.refuseOr(() => stored.openTerminal(agent, place));
   }
 
   @override

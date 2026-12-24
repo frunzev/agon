@@ -1,6 +1,11 @@
 #!/bin/sh
 agent_program=codex
 
+if [ "$1 $2" = "login status" ]; then
+  [ -f "$HOME/codex-logged-in" ]
+  exit $?
+fi
+
 announce_session() {
   printf '{"type":"thread.started","thread_id":"thread-%s"}\n' "$$"
 }

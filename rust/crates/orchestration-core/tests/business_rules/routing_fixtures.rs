@@ -1,6 +1,4 @@
 use chrono::DateTime;
-use orchestration_core::approval::ApprovalPolicy;
-use orchestration_core::device::RunnerTarget;
 use orchestration_core::run::{Run, RunStep, StepStatus};
 use orchestration_core::run_routing::advance_after_step;
 use orchestration_core::workflow::{
@@ -8,23 +6,19 @@ use orchestration_core::workflow::{
 };
 
 use crate::run_fixtures::run_with_steps;
-use crate::workflow_strategies::{agent_identifier, workflow_from_parts};
+use crate::workflow_strategies::{
+    agent_identifier, workflow_agent, workflow_from_parts,
+};
 
 pub fn routing_agent(number: u128, step_kind: StepKind) -> WorkflowAgent {
+    let position = CanvasPosition {
+        horizontal: 0.0,
+        vertical: 0.0,
+    };
+    let name = format!("step-{number}");
     WorkflowAgent {
-        id: agent_identifier(number),
-        name: format!("step-{number}"),
         step_kind,
-        kind: None,
-        task: String::new(),
-        runs_on: RunnerTarget::AnyFreeRunner,
-        skills: Vec::new(),
-        uses_automatic_skills: false,
-        approval_policy: Some(ApprovalPolicy::NeverAsk),
-        position: CanvasPosition {
-            horizontal: 0.0,
-            vertical: 0.0,
-        },
+        ..workflow_agent(agent_identifier(number), name, position)
     }
 }
 

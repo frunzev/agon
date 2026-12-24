@@ -1,6 +1,6 @@
 import 'package:agent_orchestration/screens/files/syntax_languages.dart';
 
-enum SyntaxKind { plain, keyword, string, function }
+enum SyntaxKind { plain, keyword, string, function, number }
 
 final class SyntaxToken {
   const SyntaxToken(this.text, this.kind);
@@ -36,6 +36,10 @@ const _OpenSpan _blockComment = _OpenSpan(
 );
 final RegExp _identifierStart = RegExp(r'[\p{L}_$]', unicode: true);
 final RegExp _identifierPart = RegExp(r'[\p{L}\p{M}\p{N}_$]', unicode: true);
+final RegExp _number = RegExp(
+  r'\d[\p{L}\p{M}\p{N}_$]*(\.\d[\p{L}\p{M}\p{N}_$]*)?',
+  unicode: true,
+);
 final RegExp _whiteSpace = RegExp(r'\s');
 
 List<List<SyntaxToken>> highlightLines(
@@ -70,6 +74,7 @@ _HighlightedLine _highlightOneLine(
 
   while (index < line.length) {
     final String character = line[index];
+    final Match? number = _number.matchAsPrefix(line, index);
     final _OpenSpan? span = openSpan ?? _findOpenedSpan(line, index, language);
 
     if (span != null) {
@@ -99,6 +104,9 @@ _HighlightedLine _highlightOneLine(
       final SyntaxKind kind = _classifyWord(word, line, end, language);
       _addText(word, kind, plainText, tokens);
       index = end;
+    } else if (number != null) {
+      _addText(number[0]!, SyntaxKind.number, plainText, tokens);
+      index = number.end;
     } else {
       plainText.write(character);
       index += 1;

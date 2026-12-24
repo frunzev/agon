@@ -6,10 +6,13 @@ import 'package:agent_orchestration/agon/agon_shown_page.dart';
 import 'package:agent_orchestration/agon/agon_worker.dart';
 import 'package:agent_orchestration/agon/listenable_waiting.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/data/models/agent_choice.dart';
+import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/agon_action.dart';
 import 'package:agent_orchestration/data/models/agon_chat.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/agon_repository.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
@@ -45,22 +48,50 @@ final class AgonSession {
   WorkspaceId get _workspaceId =>
       _dependencies.workspaceRepository.currentWorkspace().id;
 
-  Future<void> sendUserMessage(String text) {
+  Future<void> sendUserMessage(
+    String text, {
+    AgentChoice? choice,
+    RunnerTarget? runnerOfNewChat,
+  }) async {
+    if (_namesAnotherAgent(choice)) {
+      _agon.leaveChat();
+      await _following;
+    }
+
     final String message = addShownPage(
       message: text,
       route: _navigation.currentRoute,
       dependencies: _dependencies,
     );
-    return _send(message, AgonPermission.everything);
+    await _send(
+      message,
+      AgonPermission.everything,
+      choice: choice,
+      runnerOfNewChat: runnerOfNewChat,
+    );
+  }
+
+  bool _namesAnotherAgent(AgentChoice? choice) {
+    final AgentKind? openAgent = _agon.chat?.choice?.agent;
+    return choice != null && openAgent != null && choice.agent != openAgent;
   }
 
   void dispose() {
     _isDisposed = true;
   }
 
-  Future<void> _send(String text, AgonPermission permission) async {
+  Future<void> _send(
+    String text,
+    AgonPermission permission, {
+    AgentChoice? choice,
+    RunnerTarget? runnerOfNewChat,
+  }) async {
     final int earlierAnswerCount = _agon.chat?.answers.length ?? 0;
-    await _agon.sendMessage(text);
+    await _agon.sendMessage(
+      text,
+      choice: choice,
+      runnerOfNewChat: runnerOfNewChat,
+    );
     _permission = permission;
     _following ??= _follow(
       workspaceId: _workspaceId,
@@ -91,7 +122,8 @@ final class AgonSession {
 
       handledAnswerCount = chat.answers.length;
       final List<AgonResult> results = await _carryOut(chat.answers.last);
-      if (results.isEmpty || _hasLeft(workspaceId)) {
+      final bool isChatClosed = _agon.chat == null;
+      if (results.isEmpty || isChatClosed || _hasLeft(workspaceId)) {
         return;
       }
       await _agon.sendMessage(writeAgonNote(AgonResultsNote(results)));

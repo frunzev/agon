@@ -37,7 +37,9 @@ void useViewSize(WidgetTester tester, Size size) {
 }
 
 Widget wrapInApp(Widget child, {required TargetPlatform platform}) {
-  final ThemeData platformTheme = buildAppTheme().copyWith(platform: platform);
+  final ThemeData platformTheme = buildLightAppTheme().copyWith(
+    platform: platform,
+  );
 
   return MaterialApp(
     theme: platformTheme,

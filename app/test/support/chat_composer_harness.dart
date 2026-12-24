@@ -1,8 +1,10 @@
 import 'package:agent_orchestration/screens/chat/chat_composer.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
+import 'package:agent_orchestration/widgets/forms/composer_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'app_harness.dart';
 import 'widget_harness.dart';
 
 Finder findComposerField() {
@@ -10,6 +12,14 @@ Finder findComposerField() {
     of: find.byType(ChatComposer),
     matching: find.byType(TextField),
   );
+}
+
+Finder findSendButton() => find.byTooltip(sendMessageLabel);
+
+Future<void> tapSendButton(WidgetTester tester) async {
+  await tester.ensureVisible(findSendButton());
+  await tester.tap(findSendButton());
+  await pumpFrames(tester);
 }
 
 EditableText readComposerInput(WidgetTester tester) {

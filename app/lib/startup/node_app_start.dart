@@ -47,6 +47,7 @@ Future<StartedApp> startNodeApp() async {
     qrCodeScanner: const CameraQrCodeScanner(),
     workspaceChoiceStore: const SharedPreferencesWorkspaceChoiceStore(),
     agonPlacementStore: const SharedPreferencesAgonPlacementStore(),
+    agentChoiceStore: const SharedPreferencesAgentChoiceStore(),
     runnerPresence: buildPlatformRunnerPresence(defaultTargetPlatform),
   );
   return await startAppOnNode(

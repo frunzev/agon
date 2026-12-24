@@ -35,6 +35,7 @@ NodeDependencies buildDependenciesWith(
 ) {
   return buildNodeDependencies(
     agonPlacementStore: FakeAgonPlacementStore(),
+    agentChoiceStore: FakeAgentChoiceStore(),
     channel: channel,
     clock: collaborators.clock,
     qrCodeScanner: collaborators.qrCodeScanner,

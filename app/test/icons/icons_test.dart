@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import '../support/widget_harness.dart';
+import 'support/icon_path_spelling.dart';
 
 String randomPathData(Random random) {
   final StringBuffer buffer = StringBuffer('M${random.nextInt(24)} 4');
@@ -36,7 +37,7 @@ void main() {
   test('test_parse_icon_path_property_every_gallery_icon_parses', () {
     for (final AppIconKind kind in AppIconKind.values) {
       for (final IconShape shape in kind.shapes) {
-        final Rect bounds = buildIconShapePath(shape).getBounds();
+        final Rect bounds = measureDrawnBounds(buildIconShapePath(shape));
         expect(bounds.left >= -1 && bounds.right <= 25, isTrue);
         expect(bounds.top >= -1 && bounds.bottom <= 25, isTrue);
       }

@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 const int _labelLineCount = 1;
 const EdgeInsets _labelPadding = EdgeInsets.symmetric(
@@ -10,9 +10,14 @@ const EdgeInsets _labelPadding = EdgeInsets.symmetric(
   vertical: AppSpacing.space1,
 );
 
-final TextStyle _labelStyle = AppTextStyles.caption
-    .merge(AppTextStyles.monospace)
-    .copyWith(inherit: false);
+const TextStyle _labelStyle = TextStyle(
+  inherit: false,
+  fontFamily: AppFontFamilies.monospace,
+  fontFamilyFallback: AppFontFamilies.monospaceFallback,
+  fontSize: AppFontSizes.caption,
+  fontWeight: AppFontWeights.regular,
+  height: AppLineHeights.body,
+);
 
 Size measureEdgeLabel(String label) {
   final TextPainter labelText = TextPainter(
@@ -36,15 +41,15 @@ class EdgeLabelBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.sunken,
-        border: Border.all(color: AppColors.line),
+        color: context.colors.sunken,
+        border: Border.all(color: context.colors.line),
         borderRadius: BorderRadius.circular(AppRadii.pill),
       ),
       child: Padding(
         padding: _labelPadding,
         child: Text(
           label,
-          style: _labelStyle.copyWith(color: AppColors.inkMuted),
+          style: _labelStyle.copyWith(color: context.colors.inkMuted),
           maxLines: _labelLineCount,
           textScaler: TextScaler.noScaling,
         ),

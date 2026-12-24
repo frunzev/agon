@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 
 const String _dismissLabel = 'Close';
@@ -97,7 +97,7 @@ class AppDialog extends StatelessWidget {
       namesRoute: true,
       label: title,
       child: Material(
-        color: AppColors.raised,
+        color: context.colors.raised,
         borderRadius: isCompact
             ? const BorderRadius.only(topLeft: corner, topRight: corner)
             : const BorderRadius.all(corner),
@@ -109,11 +109,11 @@ class AppDialog extends StatelessWidget {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.space5),
             child: DefaultTextStyle.merge(
-              style: AppTextStyles.body,
+              style: context.textStyles.body,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: spaceVertically(<Widget>[
-                  Text(title, style: AppTextStyles.heading),
+                  Text(title, style: context.textStyles.heading),
                   ...content,
                   _buildActions(layoutSize),
                 ], AppSpacing.space4),
@@ -155,6 +155,6 @@ class DialogNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(text, style: AppTextStyles.smallMuted);
+    return Text(text, style: context.textStyles.smallMuted);
   }
 }

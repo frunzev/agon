@@ -86,19 +86,6 @@ String describeEarlierRound({
   return parts.join(_separator);
 }
 
-String _describeRoundCount(int count) {
-  final String unit = count == 1 ? 'earlier round' : 'earlier rounds';
-  return '$count $unit';
-}
-
-String describeShowEarlierRounds(int count) {
-  return 'Show ${_describeRoundCount(count)}';
-}
-
-String describeHideEarlierRounds(int count) {
-  return 'Hide ${_describeRoundCount(count)}';
-}
-
 List<RunStep> findIncomingResults({
   required Run run,
   required Workflow? workflow,

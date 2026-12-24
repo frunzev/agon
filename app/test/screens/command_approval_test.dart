@@ -4,7 +4,7 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/widgets/app_dialog.dart';
+import 'package:agent_orchestration/screens/chat/decision_card.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -24,7 +24,7 @@ const List<String> _toolNames = <String>[
 ];
 const Map<ApprovalDecision, String> _decisionButtons =
     <ApprovalDecision, String>{
-      ApprovalDecision.approved: 'Approve',
+      ApprovalDecision.approved: 'Approve command',
       ApprovalDecision.denied: 'Deny',
     };
 
@@ -74,7 +74,7 @@ void main() {
       final ApprovalRequest request = dependencies.approvalRepository
           .findApproval(galleryRunCommandApproval.id);
       expect(request.decision?.decision, decision);
-      expect(find.byType(AppDialog), findsNothing);
+      expect(find.byType(DecisionCard), findsNothing);
     }
   });
 }

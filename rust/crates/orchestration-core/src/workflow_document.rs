@@ -76,10 +76,13 @@ fn render_agent_lines(
         .collect();
     let agent_text =
         agent.kind.map_or(AGENT_NOT_SET_UP_TEXT, label_agent_kind);
-    vec![
+    let mut lines = vec![
         format!("{STEP_NAME_LINE_START}{}", render_yaml_scalar(&agent.name)),
         format!("    {}", render_runner_target(&agent.runs_on)),
         format!("    agent: {agent_text}"),
+    ];
+    lines.extend(render_agent_options(agent));
+    lines.extend([
         format!("    after: {}", render_yaml_list(upstream_names)),
         format!("{TASK_LINE_START}{}", render_yaml_scalar(&agent.task)),
         format!("    skills: {}", render_yaml_list(&skill_texts)),
@@ -88,7 +91,19 @@ fn render_agent_lines(
             "    asks_for_approval: {}",
             render_approval_choice(agent.approval_policy)
         ),
-    ]
+    ]);
+    lines
+}
+
+fn render_agent_options(agent: &WorkflowAgent) -> Vec<String> {
+    let mut lines = Vec::new();
+    if let Some(model) = &agent.model {
+        lines.push(format!("    model: {}", render_yaml_scalar(model)));
+    }
+    if let Some(effort) = agent.effort {
+        lines.push(format!("    effort: {}", effort.name_for_programs()));
+    }
+    lines
 }
 
 const fn render_approval_choice(

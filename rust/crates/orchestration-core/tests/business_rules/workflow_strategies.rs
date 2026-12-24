@@ -40,7 +40,7 @@ fn canvas_position() -> impl Strategy<Value = CanvasPosition> {
     })
 }
 
-fn workflow_agent(
+pub fn workflow_agent(
     id: WorkflowAgentId,
     name: String,
     position: CanvasPosition,
@@ -49,6 +49,8 @@ fn workflow_agent(
         id,
         name,
         kind: None,
+        model: None,
+        effort: None,
         task: String::new(),
         runs_on: RunnerTarget::AnyFreeRunner,
         skills: Vec::new(),

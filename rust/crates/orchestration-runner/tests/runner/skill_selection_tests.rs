@@ -1,3 +1,4 @@
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::identifiers::{ProjectId, SkillId, WorkspaceId};
 use orchestration_core::library::{
@@ -71,7 +72,8 @@ fn step_pinning(
 ) -> StepPlan {
     StepPlan {
         name: "build".to_string(),
-        agent: AgentKind::ClaudeCode,
+        choice: AgentChoice::plain(AgentKind::ClaudeCode),
+        messages_of_earlier_steps: 0,
         instruction: "Build it".to_string(),
         pinned_skills,
         uses_automatic_skills: uses_automatic,

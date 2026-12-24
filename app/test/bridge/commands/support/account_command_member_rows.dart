@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/bridge/codecs/device_values.dart';
 import 'package:agent_orchestration/bridge/commands/account_commands.dart';
 import 'package:agent_orchestration/bridge/commands/agent_login_commands.dart';
@@ -192,7 +193,10 @@ CommandConstruction _constructPollEvents(Random random) {
 
 CommandConstruction _constructStartAgentLogin(Random random) {
   final AgentPlace place = pickOne(random, AgentPlace.values);
-  final StartAgentLoginCommand command = StartAgentLoginCommand(place: place);
+  final StartAgentLoginCommand command = StartAgentLoginCommand(
+    agent: AgentKind.claudeCode,
+    place: place,
+  );
   return (
     command: command,
     givenFields: <Object?>[place],

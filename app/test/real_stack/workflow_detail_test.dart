@@ -1,6 +1,7 @@
 import 'package:agent_orchestration/bridge/codecs/task_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/task_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
+import 'package:agent_orchestration/screens/task_run/task_run_screen.dart';
 import 'package:agent_orchestration/screens/workflows/workflow_quick_start.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,7 +95,7 @@ void main() {
       await tapAndWait(
         tester,
         find.text(startNowLabel),
-        expected: findPageTitle(describeFirstRunTitle(_workflowName)),
+        expected: find.byType(TaskRunScreen),
       );
 
       final node.TaskView? started = await askNode(

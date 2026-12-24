@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/notice_banner.dart';
 
 const String rendezvousProblemTitle =
@@ -22,7 +22,7 @@ class RendezvousProblemBanner extends StatelessWidget {
       title: rendezvousProblemTitle,
       body: <Widget>[
         const Text(rendezvousSameNetworkNote),
-        Text(problem, style: const TextStyle(color: AppColors.inkMuted)),
+        Text(problem, style: TextStyle(color: context.colors.inkMuted)),
       ],
     );
   }

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/forms/choice_tile_frame.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 
@@ -97,7 +97,9 @@ class _RadioMark extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: isSelected ? AppColors.action : AppColors.lineStrong,
+          color: isSelected
+              ? context.colors.action
+              : context.colors.lineStrong,
           width: AppBorders.selected,
         ),
       ),
@@ -105,8 +107,8 @@ class _RadioMark extends StatelessWidget {
           ? Container(
               width: dotExtent,
               height: dotExtent,
-              decoration: const BoxDecoration(
-                color: AppColors.action,
+              decoration: BoxDecoration(
+                color: context.colors.action,
                 shape: BoxShape.circle,
               ),
             )

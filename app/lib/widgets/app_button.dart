@@ -2,13 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
+import 'package:agent_orchestration/widgets/app_button_style.dart';
 
-const double _pressedFillDarkening = 0.1;
-const Color _darkeningColor = Color(0xFF000000);
 const EdgeInsets _touchButtonPadding = EdgeInsets.symmetric(
   horizontal: AppSpacing.space4 + AppBorders.thin,
   vertical: AppSpacing.space2 + AppBorders.thin,
@@ -23,25 +20,6 @@ EdgeInsets _buttonPaddingFor(LayoutDensity layoutDensity) {
     return _touchButtonPadding;
   }
   return _denseButtonPadding;
-}
-
-enum ButtonTone {
-  secondary(AppColors.raised, AppColors.lineStrong, AppColors.ink),
-  primary(AppColors.actionFill, AppColors.actionFill, AppColors.onFill),
-  danger(AppColors.dangerFill, AppColors.dangerFill, AppColors.onFill);
-
-  ButtonTone(this.fill, this.border, this.text);
-
-  final Color fill;
-  final Color border;
-  final Color text;
-
-  Color get hoverFill {
-    if (this == ButtonTone.secondary) {
-      return AppColors.sunken;
-    }
-    return Color.lerp(fill, _darkeningColor, _pressedFillDarkening)!;
-  }
 }
 
 class AppButton extends StatelessWidget {
@@ -66,6 +44,13 @@ class AppButton extends StatelessWidget {
     this.icon,
   }) : tone = ButtonTone.danger;
 
+  const AppButton.quiet({
+    required this.label,
+    required this.onPressed,
+    super.key,
+    this.icon,
+  }) : tone = ButtonTone.quiet;
+
   final String label;
   final VoidCallback? onPressed;
   final AppIconKind? icon;
@@ -76,40 +61,15 @@ class AppButton extends StatelessWidget {
     final LayoutDensity layoutDensity = LayoutDensity.of(context);
     final double minimumHeight = AppSizes.controlHeightFor(layoutDensity);
     final AppIconKind? iconKind = icon;
-    final TextStyle labelStyle = DefaultTextStyle.of(context).style
-        .merge(AppTextStyles.bodyBold);
-    final ButtonStyle style = ButtonStyle(
-      minimumSize: WidgetStatePropertyAll<Size>(Size(0, minimumHeight)),
-      padding: WidgetStatePropertyAll<EdgeInsets>(
-        _buttonPaddingFor(layoutDensity),
-      ),
-      backgroundColor: WidgetStateProperty<Color>.fromMap(
-        <WidgetStatesConstraint, Color>{
-          WidgetState.hovered: tone.hoverFill,
-          WidgetState.any: tone.fill,
-        },
-      ),
-      foregroundColor: WidgetStateProperty<Color>.fromMap(
-        <WidgetStatesConstraint, Color>{
-          WidgetState.disabled: AppColors.inkMuted,
-          WidgetState.any: tone.text,
-        },
-      ),
-      overlayColor: const WidgetStatePropertyAll<Color>(AppColors.transparent),
-      side: WidgetStatePropertyAll<BorderSide>(BorderSide(color: tone.border)),
-      shape: const WidgetStatePropertyAll<OutlinedBorder>(
-        RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppRadii.control)),
-        ),
-      ),
-      textStyle: WidgetStatePropertyAll<TextStyle>(labelStyle),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      mouseCursor: WidgetStateMouseCursor.clickable,
-    );
 
     return TextButton(
       onPressed: onPressed,
-      style: style,
+      style: buildAppButtonStyle(
+        context,
+        tone: tone,
+        padding: _buttonPaddingFor(layoutDensity),
+        minimumSize: Size(0, minimumHeight),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[

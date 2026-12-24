@@ -13,10 +13,10 @@ import 'package:agent_orchestration/screens/pairing.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/code_tracking.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
@@ -165,9 +165,9 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> {
               child: Text(
                 session.code,
                 style: AppTextStyles.monospace.copyWith(
-                  color: AppColors.ink,
+                  color: context.colors.ink,
                   fontSize: AppFontSizes.title,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: AppFontWeights.bold,
                   letterSpacing: codeLetterSpacingFor(
                     textScaler: MediaQuery.textScalerOf(context),
                     fontSize: AppFontSizes.title,
@@ -186,14 +186,14 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> {
             MixedText(<TextSegment>[
               const TextSegment('App server '),
               TextSegment.monospace(describeServerHost(serverAddress)),
-            ], style: AppTextStyles.smallMuted),
+            ], style: context.textStyles.smallMuted),
           ];
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.space5),
       decoration: BoxDecoration(
-        color: AppColors.raised,
-        border: Border.all(color: AppColors.line),
+        color: context.colors.raised,
+        border: Border.all(color: context.colors.line),
         borderRadius: BorderRadius.circular(AppRadii.panel),
       ),
       child: Column(children: spaceVertically(cardContent, AppSpacing.space3)),

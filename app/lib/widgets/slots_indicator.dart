@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 class SlotsIndicator extends StatelessWidget {
   SlotsIndicator({required this.total, required this.busy, super.key}) {
@@ -25,8 +25,8 @@ class SlotsIndicator extends StatelessWidget {
             width: AppSpacing.space3,
             height: AppSpacing.space3,
             decoration: BoxDecoration(
-              color: index < busy ? AppColors.ink : null,
-              border: Border.all(color: AppColors.ink),
+              color: index < busy ? context.colors.ink : null,
+              border: Border.all(color: context.colors.ink),
             ),
           ),
         Padding(

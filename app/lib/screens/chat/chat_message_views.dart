@@ -7,128 +7,83 @@ import 'package:agent_orchestration/data/rules/agon_messages.dart';
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/product_name.dart';
+import 'package:agent_orchestration/screens/files/markdown_view.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/blinking_cursor.dart';
 import 'package:agent_orchestration/widgets/log_block.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 
 const double _userMessageWidthShare = 0.85;
-const String _editedPrefix = 'Edited ';
-const String _ranPrefix = 'Ran ';
-
-final TextStyle _speakerStyle = AppTextStyles.smallMuted.copyWith(
-  fontWeight: FontWeight.w700,
+const String agonAuthorText = '$productName wrote';
+const BorderRadius _userMessageCorners = BorderRadius.only(
+  topLeft: Radius.circular(AppRadii.composer),
+  topRight: Radius.circular(AppRadii.composer),
+  bottomLeft: Radius.circular(AppRadii.composer),
+  bottomRight: Radius.circular(AppSpacing.space1),
 );
 
-AppIconKind chooseLogLineIcon(LogLine line) {
-  if (line.isError) {
-    return AppIconKind.alert;
-  }
-  if (line.text.startsWith(_editedPrefix)) {
-    return AppIconKind.edit;
-  }
-  if (line.text.startsWith(_ranPrefix)) {
-    return AppIconKind.terminal;
-  }
-  return AppIconKind.check;
-}
-
-class LogLineView extends StatelessWidget {
-  const LogLineView({required this.line, super.key});
-
-  final LogLine line;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color color = line.isError ? AppColors.danger : AppColors.inkMuted;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        AppIcon(
-          chooseLogLineIcon(line),
-          size: AppIconSize.small,
-          color: color,
-        ),
-        const SizedBox(width: AppSpacing.space2),
-        Expanded(
-          child: Text(
-            line.text,
-            style: AppTextStyles.small
-                .merge(AppTextStyles.monospace)
-                .copyWith(color: color),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class ToolNoteView extends StatelessWidget {
-  const ToolNoteView({required this.note, super.key});
-
-  final ChatMessage note;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color color = note.isError ? AppColors.danger : AppColors.inkMuted;
-    final AppIconKind icon = note.isError
-        ? AppIconKind.alert
-        : AppIconKind.check;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        AppIcon(icon, size: AppIconSize.small, color: color),
-        const SizedBox(width: AppSpacing.space2),
-        Expanded(
-          child: Text(
-            note.text,
-            style: AppTextStyles.small.copyWith(color: color),
-          ),
-        ),
-      ],
-    );
-  }
+TextStyle _messageStyle(BuildContext context) {
+  return context.textStyles.body.copyWith(height: AppLineHeights.message);
 }
 
 class AgentMessageView extends StatelessWidget {
   const AgentMessageView({
+    required this.speaker,
     required this.text,
     required this.cursor,
-    this.speaker = 'Agent',
     super.key,
   });
 
+  final String speaker;
   final String text;
   final CursorVisibility cursor;
-  final String speaker;
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: AppSizes.measure),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(speaker, style: _speakerStyle),
-            const SizedBox(height: AppSpacing.space1),
-            Text.rich(
-              TextSpan(
-                children: <InlineSpan>[
-                  TextSpan(text: text),
-                  if (cursor == CursorVisibility.shown)
-                    const WidgetSpan(child: BlinkingCursor()),
-                ],
-              ),
-            ),
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.space1,
+      children: <Widget>[
+        Text(speaker, style: context.textStyles.smallMuted),
+        if (text.isNotEmpty)
+          DefaultTextStyle.merge(
+            style: _messageStyle(context),
+            child: MarkdownView(text: text, maximumWidth: AppSizes.chatWidth),
+          ),
+        if (cursor == CursorVisibility.shown) const BlinkingCursor(),
+      ],
+    );
+  }
+}
+
+class WorkingAgentView extends StatelessWidget {
+  const WorkingAgentView({
+    required this.speaker,
+    required this.action,
+    super.key,
+  });
+
+  final String speaker;
+  final String action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.space1,
+      children: <Widget>[
+        Text(speaker, style: context.textStyles.smallMuted),
+        Text.rich(
+          TextSpan(
+            text: action,
+            children: const <InlineSpan>[WidgetSpan(child: BlinkingCursor())],
+          ),
+          style: _messageStyle(context),
         ),
-      ),
+      ],
     );
   }
 }
@@ -147,41 +102,70 @@ class UserMessageView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      spacing: AppSpacing.space1,
+      children: <Widget>[
+        _buildBubble(context),
+        if (message.waitingToSend)
+          StatusLabel(
+            text: 'Sends when $runnerName is back',
+            tone: StatusTone.muted,
+            icon: AppIconKind.clock,
+          ),
+      ],
+    );
+  }
+
+  Widget _buildBubble(BuildContext context) {
+    final AppColors colors = context.colors;
+    final String? agonMessage = readAgonMessage(message.text);
+    final bool isFromAgon = agonMessage != null;
     final double maximumWidth = min(
       AppSizes.measure,
       availableWidth * _userMessageWidthShare,
     );
-
-    final String? agonMessage = readAgonMessage(message.text);
-
-    return Align(
-      alignment: Alignment.centerRight,
-      child: Container(
-        constraints: BoxConstraints(maxWidth: maximumWidth),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.space4,
-          vertical: AppSpacing.space3,
-        ),
-        decoration: BoxDecoration(
-          color: AppColors.actionTint,
-          borderRadius: BorderRadius.circular(AppRadii.panel),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            if (agonMessage != null) Text(productName, style: _speakerStyle),
-            Text(agonMessage ?? message.text),
-            if (message.waitingToSend)
-              const SizedBox(height: AppSpacing.space1),
-            if (message.waitingToSend)
-              StatusLabel(
-                text: 'Sends when $runnerName is back',
-                tone: StatusTone.muted,
-                icon: AppIconKind.clock,
-              ),
-          ],
-        ),
+    return Container(
+      constraints: BoxConstraints(maxWidth: maximumWidth),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.space4,
+        vertical: AppSpacing.space2,
       ),
+      decoration: BoxDecoration(
+        color: isFromAgon ? null : colors.actionTint,
+        border: isFromAgon ? Border.all(color: colors.line) : null,
+        borderRadius: _userMessageCorners,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.space1,
+        children: <Widget>[
+          if (isFromAgon) const _AgonAuthor(),
+          Text(agonMessage ?? message.text, style: _messageStyle(context)),
+        ],
+      ),
+    );
+  }
+}
+
+class _AgonAuthor extends StatelessWidget {
+  const _AgonAuthor();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.space2,
+      children: <Widget>[
+        AppIcon(
+          AppIconKind.agon,
+          size: AppIconSize.small,
+          color: context.colors.action,
+        ),
+        Flexible(
+          child: Text(agonAuthorText, style: context.textStyles.smallMuted),
+        ),
+      ],
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:agent_orchestration/screens/runners/login_terminal_panel.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:agent_orchestration/widgets/app_button_style.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
@@ -13,7 +14,7 @@ import '../support/planned_refusal.dart';
 import 'agent_login_probe.dart';
 
 const AgentLoginStatus _notLoggedIn = AgentLoginStatus(
-  claudeLogin: ClaudeLogin.notLoggedIn,
+  claudeLogin: AgentLoginState.notLoggedIn,
   containerCredential: null,
 );
 

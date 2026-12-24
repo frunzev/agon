@@ -1,4 +1,3 @@
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -7,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'app_harness.dart';
 
 const int mouseDevice = 1;
+const Color hoverProbeColor = Color(0xff13579b);
 
 MouseCursor? readMouseCursor() {
   return RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(
@@ -38,7 +38,7 @@ Future<MouseCursor?> readCursorOver(
 }
 
 PaintPattern paintsHoverHighlight() {
-  return paints..rect(color: AppColors.sunken);
+  return paints..rect(color: hoverProbeColor);
 }
 
 RenderObject findInkLayer(WidgetTester tester, Finder target) {

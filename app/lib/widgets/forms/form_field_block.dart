@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 
 class FormFieldBlock extends StatelessWidget {
@@ -22,7 +22,7 @@ class FormFieldBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final String? hintText = hint;
     final Widget? action = labelAction;
-    final Widget labelText = Text(label, style: AppTextStyles.bodyBold);
+    final Widget labelText = Text(label, style: context.textStyles.bodyBold);
 
     return Semantics(
       label: label,
@@ -42,7 +42,7 @@ class FormFieldBlock extends StatelessWidget {
             ),
           ...children,
           if (hintText != null)
-            Text(hintText, style: AppTextStyles.smallMuted),
+            Text(hintText, style: context.textStyles.smallMuted),
         ], AppSpacing.space2),
       ),
     );

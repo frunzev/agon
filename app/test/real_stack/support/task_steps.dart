@@ -127,12 +127,8 @@ Future<void> startNewTaskInPlace(
     tester,
     sectionTitle: 'Tasks',
     itemTitle: title,
-    pageTitle: describeFirstRunTitle(title),
+    pageTitle: title,
   );
-}
-
-String describeFirstRunTitle(String taskTitle) {
-  return '$taskTitle #1';
 }
 
 Future<node.TaskView?> findNodeTask(RealStack stack, String title) async {

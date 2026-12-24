@@ -20,15 +20,18 @@ final class AgentLoginStatusCommand
 }
 
 final class StartAgentLoginCommand implements NodeCommand<void> {
-  const StartAgentLoginCommand({required this.place});
+  const StartAgentLoginCommand({required this.agent, required this.place});
 
+  final AgentKind agent;
   final AgentPlace place;
 
   @override
   String get name => 'start_agent_login';
 
   @override
-  JsonObject get arguments => <String, Object?>{'place': place.wireName};
+  JsonObject get arguments {
+    return <String, Object?>{'agent': agent.wireName, 'place': place.wireName};
+  }
 
   @override
   void decodeReply(Object? okValue) => decodeNothing(okValue);

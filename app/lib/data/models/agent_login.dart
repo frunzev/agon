@@ -1,19 +1,11 @@
-import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/models/agent_kind.dart';
+import 'package:agent_orchestration/data/models/agent_place.dart';
+import 'package:agent_orchestration/data/models/runner_agent.dart';
 import 'package:agent_orchestration/data/models/wire_named.dart';
 
-enum ClaudeLogin implements WireNamed {
-  loggedIn('logged_in'),
-  notLoggedIn('not_logged_in'),
-  notInstalled('not_installed'),
-  unknown('unknown');
-
-  ClaudeLogin(this.wireName);
-
-  @override
-  final String wireName;
-
-  static ClaudeLogin decode(Object? json) => decodeWireName(values, json);
-}
+export 'package:agent_orchestration/data/models/agent_kind.dart';
+export 'package:agent_orchestration/data/models/runner_agent.dart'
+    show AgentLoginState;
 
 enum AgentCredentialKind implements WireNamed {
   longLivedToken('long_lived_token'),
@@ -46,14 +38,19 @@ final class AgentLoginStatus {
   const AgentLoginStatus({
     required this.claudeLogin,
     required this.containerCredential,
+    this.codexLogin = AgentLoginState.unknown,
+    this.geminiLogin = AgentLoginState.unknown,
   });
 
-  final ClaudeLogin claudeLogin;
+  final AgentLoginState claudeLogin;
+  final AgentLoginState codexLogin;
+  final AgentLoginState geminiLogin;
   final AgentCredentialKind? containerCredential;
 }
 
 final class LoginTerminal {
   LoginTerminal({
+    required this.agent,
     required this.place,
     required this.command,
     required List<String> lines,
@@ -61,6 +58,7 @@ final class LoginTerminal {
     required this.problem,
   }) : lines = List<String>.unmodifiable(lines);
 
+  final AgentKind agent;
   final AgentPlace place;
   final String command;
   final List<String> lines;

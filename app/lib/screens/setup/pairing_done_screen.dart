@@ -7,7 +7,7 @@ import 'package:agent_orchestration/presentation/device_text.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/fact_list.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
@@ -62,7 +62,7 @@ class PairingDoneScreen extends StatelessWidget {
       children: <Widget>[
         Text(
           describePairedRoleNote(role: outcome.role, trayName: trayName),
-          style: AppTextStyles.bodyMuted,
+          style: context.textStyles.bodyMuted,
         ),
         FactList(
           facts: <Fact>[

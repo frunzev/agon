@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use chrono::{DateTime, Utc};
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::agent_place::AgentPlace;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::{RunnerLink, RunnerTarget};
@@ -62,9 +63,7 @@ pub fn sample_task(details: &str) -> Task {
         place: TaskPlace::InProject {
             project_id: ProjectId(Uuid::from_u128(2)),
         },
-        doer: TaskDoer::OneAgent {
-            agent: AgentKind::ClaudeCode,
-        },
+        doer: TaskDoer::OneAgent(AgentChoice::plain(AgentKind::ClaudeCode)),
         runs_on: RunnerTarget::AnyFreeRunner,
         agent_place: Some(AgentPlace::LocalProcess),
         skills: Vec::new(),
@@ -84,6 +83,8 @@ pub fn sample_workflow(agent_tasks: &[String]) -> Workflow {
             id: WorkflowAgentId(Uuid::from_u128(agent_number + 1)),
             name: format!("step-{position}"),
             kind: Some(AgentKind::Codex),
+            model: None,
+            effort: None,
             task: agent_task.clone(),
             runs_on: RunnerTarget::AnyFreeRunner,
             skills: Vec::new(),
@@ -138,6 +139,7 @@ pub fn sample_chat_message(text: &str) -> ChatMessage {
         text: text.to_owned(),
         is_error: false,
         waiting_to_send: false,
+        choice: None,
     }
 }
 

@@ -1,11 +1,14 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/bridge/codecs/device_values.dart';
 import 'package:agent_orchestration/bridge/commands/agon_commands.dart';
 import 'package:agent_orchestration/data/models/agon_action.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
+import '../support/random_agent_choice_json.dart';
+import '../support/random_catalog_json.dart';
 
 void main() {
   test('test_agon_chat_commands_property_send_what_the_node_reads', () {
@@ -39,12 +42,16 @@ void main() {
       final AgonChatView view = AgonChatView(
         runId: RunId(randomText(random)),
         firstMessage: randomText(random),
+        choice: randomAgentChoice(random),
+        runsOn: decodeRunnerTarget(randomRunnerTargetJson(random)),
       );
 
       final AgonChatView copy = AgonChatView.fromJson(view.toJson());
 
       expect(copy.runId, view.runId);
       expect(copy.firstMessage, view.firstMessage);
+      expect(copy.choice, view.choice);
+      expect(copy.runsOn, view.runsOn);
     }
   });
 

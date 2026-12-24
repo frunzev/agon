@@ -7,6 +7,7 @@ pub enum FieldValue {
     DeviceIdentifier,
     OptionalDeviceIdentifier,
     Text,
+    Agent,
     Place,
     Places,
     Policy,
@@ -32,7 +33,7 @@ pub const AGENT_LOGIN_SHAPES: [CommandShape; 7] = [
     },
     CommandShape {
         name: "start_agent_login",
-        fields: &[("place", FieldValue::Place)],
+        fields: &[("agent", FieldValue::Agent), ("place", FieldValue::Place)],
     },
     CommandShape {
         name: "read_agent_login",
@@ -193,6 +194,7 @@ impl FieldValue {
                 json!(SAMPLE_DEVICE_IDENTIFIER)
             }
             Self::Text => json!(SAMPLE_TEXT),
+            Self::Agent => json!("claude_code"),
             Self::Place => json!("local_process"),
             Self::Places => json!(["local_process"]),
             Self::Policy => json!("ask_before_risky_actions"),

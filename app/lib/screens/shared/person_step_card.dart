@@ -6,11 +6,15 @@ import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/repository/person_step_repository.dart';
 import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
+import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
+import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/field_theme.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/forms/message_field.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
@@ -22,18 +26,7 @@ const String sendAnswerLabel = 'Send';
 const String emptyAnswerProblem = 'Write an answer first';
 const int _resultMaximumLines = 8;
 
-final TextStyle _problemStyle = AppTextStyles.small.copyWith(
-  color: AppColors.danger,
-);
-
 String describeQuestionTitle(String stepName) => '$stepName asks you';
-
-String describeAnswerProblem(String problem) {
-  if (problem.isEmpty) {
-    return problem;
-  }
-  return '${problem[0].toUpperCase()}${problem.substring(1)}';
-}
 
 class PersonStepCard extends StatefulWidget {
   const PersonStepCard({
@@ -67,38 +60,71 @@ class _PersonStepCardState extends State<PersonStepCard> {
   @override
   Widget build(BuildContext context) {
     final OpenPersonStep openStep = widget.openStep;
-    final String? contextLine = widget.contextLine;
     final String? problem = _problem;
 
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.raised,
-        border: Border(
-          left: BorderSide(
-            color: AppColors.attention,
-            width: AppBorders.route,
+    final AppColors colors = context.colors;
+    final Widget card = Container(
+      clipBehavior: Clip.antiAlias,
+      constraints: const BoxConstraints(maxWidth: AppSizes.measure),
+      decoration: BoxDecoration(
+        color: colors.raised,
+        border: Border.all(color: colors.line),
+        borderRadius: BorderRadius.circular(AppRadii.panel),
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.space5,
+          vertical: AppSpacing.space4,
+        ),
+        decoration: BoxDecoration(
+          border: Border(
+            left: BorderSide(color: colors.attention, width: AppBorders.route),
           ),
         ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: spaceVertically(<Widget>[
-            if (contextLine != null)
-              Text(contextLine, style: AppTextStyles.smallMuted),
-            Text(
-              describeQuestionTitle(openStep.stepName),
-              style: AppTextStyles.bodyBold,
-            ),
-            Text(openStep.question, style: AppTextStyles.body),
+            _buildHeading(context),
+            Text(openStep.question, style: context.textStyles.body),
             ..._buildIncomingResults(),
             if (openStep.choices.isNotEmpty) _buildChoiceButtons(openStep),
             _buildWrittenAnswer(),
-            if (problem != null) Text(problem, style: _problemStyle),
-          ], AppSpacing.space3),
+            if (problem != null)
+              Text(
+                problem,
+                style: context.textStyles.small.copyWith(
+                  color: context.colors.danger,
+                ),
+              ),
+          ], AppSpacing.space4),
         ),
       ),
+    );
+
+    return Align(alignment: Alignment.centerLeft, child: card);
+  }
+
+  Widget _buildHeading(BuildContext context) {
+    final String? contextLine = widget.contextLine;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.space1,
+      children: <Widget>[
+        Row(
+          spacing: AppSpacing.space2,
+          children: <Widget>[
+            AppIcon(AppIconKind.person, color: context.colors.attention),
+            Expanded(
+              child: Text(
+                describeQuestionTitle(widget.openStep.stepName),
+                style: context.textStyles.bodyBold,
+              ),
+            ),
+          ],
+        ),
+        if (contextLine != null)
+          Text(contextLine, style: context.textStyles.smallMuted),
+      ],
     );
   }
 
@@ -108,23 +134,30 @@ class _PersonStepCardState extends State<PersonStepCard> {
     }
 
     return <Widget>[
-      const Text(whatCameInLabel, style: AppTextStyles.smallMuted),
-      for (final RunStep step in widget.incomingResults)
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.space1,
+        children: <Widget>[
+          Text(
+            whatCameInLabel,
+            style: context.textStyles.smallMuted.copyWith(
+              fontWeight: AppFontWeights.bold,
+            ),
+          ),
+          for (final RunStep step in widget.incomingResults) ...<Widget>[
             Text(
               step.name,
-              style: AppTextStyles.small.merge(AppTextStyles.monospace),
+              style: context.textStyles.small.merge(AppTextStyles.monospace),
             ),
             Text(
               step.result ?? '',
-              style: AppTextStyles.bodyMuted,
+              style: context.textStyles.bodyMuted,
               maxLines: _resultMaximumLines,
               overflow: TextOverflow.ellipsis,
             ),
           ],
-        ),
+        ],
+      ),
     ];
   }
 
@@ -135,7 +168,7 @@ class _PersonStepCardState extends State<PersonStepCard> {
       children: <Widget>[
         for (final String choice in openStep.choices)
           AppButton.secondary(
-            label: choice,
+            label: capitalizeFirstLetter(choice),
             onPressed: _isSending
                 ? null
                 : () => unawaited(_sendAnswer(choice)),
@@ -158,6 +191,7 @@ class _PersonStepCardState extends State<PersonStepCard> {
             hintText: writtenAnswerHint,
             fieldLabel: writtenAnswerLabel,
             onSend: sendWrittenAnswer,
+            border: _problem == null ? null : _buildProblemBorder(),
           ),
         ),
         const SizedBox(width: AppSpacing.space2),
@@ -168,6 +202,12 @@ class _PersonStepCardState extends State<PersonStepCard> {
         ),
       ],
     );
+  }
+
+  InputBorder _buildProblemBorder() {
+    return chooseFieldBorder(context.colors, const <WidgetState>{
+      WidgetState.error,
+    });
   }
 
   void _sendWrittenAnswer() {
@@ -202,7 +242,7 @@ class _PersonStepCardState extends State<PersonStepCard> {
       }
       if (mounted) {
         setState(() {
-          _problem = describeAnswerProblem(explanation);
+          _problem = capitalizeFirstLetter(explanation);
           _isSending = false;
         });
       }

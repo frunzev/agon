@@ -3,7 +3,7 @@ import 'package:agent_orchestration/agon/agon_item_lookup.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/screens/agon/agon_frame.dart';
+import 'package:agent_orchestration/screens/agon/agon_message_box.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -87,8 +87,8 @@ final class MainAgentUiWorld {
   }
 
   Future<void> writeToAgon(String message) async {
-    await openAgon();
-    await writeInFrame(find.byType(AgonFrame).first, message);
+    await openAppIfClosed();
+    await writeInFrame(find.byType(AgonMessageBox), message);
   }
 
   Future<void> writeInFrame(Finder frame, String message) async {
@@ -98,7 +98,7 @@ final class MainAgentUiWorld {
     );
     await tester.enterText(field, message);
     await tester.pump();
-    await tester.tap(find.descendant(of: frame, matching: find.text('Send')));
+    await tester.tap(find.descendant(of: frame, matching: findSendButton()));
     await tester.pump();
   }
 

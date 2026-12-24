@@ -15,6 +15,7 @@ import 'package:agent_orchestration/presentation/device_data_text.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
+import 'package:agent_orchestration/screens/devices/device_lead.dart';
 import 'package:agent_orchestration/screens/devices/revoke_device_dialog.dart';
 import 'package:agent_orchestration/screens/devices/workspace_devices_section.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
@@ -138,6 +139,7 @@ class AllDevicesSection extends StatelessWidget {
 
     return ListRowData(
       key: ValueKey<DeviceId>(device.id),
+      lead: buildDeviceLead(device.kind),
       main: ListRowMain.monospace(
         title: device.name,
         subtitle: <TextSegment>[

@@ -5,10 +5,9 @@ import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/doer_text.dart';
-import 'package:agent_orchestration/presentation/run_text.dart';
+import 'package:agent_orchestration/screens/task_run/run_summary.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
@@ -32,25 +31,20 @@ String? _describeExpectedFailureTitle(Run run) {
 
 void main() {
   testWidgets(
-    'test_task_run_screen_build_page_property_label_names_workflow_or_task',
+    'test_task_run_screen_build_page_property_title_names_the_task',
     (WidgetTester tester) async {
       final Random random = seededRandom(115607);
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final RunPageScene scene = await openRandomRunPage(tester, random);
 
-        final Workflow? workflow = findWorkflowForDoer(
-          scene.task.doer,
-          galleryWorkflows,
-        );
-        final String name = workflow?.name ?? scene.task.title;
-        expect(find.text('$name #${scene.run.number}'), findsOneWidget);
+        expect(find.text(scene.task.title), findsOneWidget);
       }
     },
   );
 
   testWidgets(
-    'test_task_run_screen_build_page_property_summary_names_task_project_time',
+    'test_task_run_screen_build_page_property_summary_names_run_project_time',
     (WidgetTester tester) async {
       final Random random = seededRandom(115608);
 
@@ -60,8 +54,12 @@ void main() {
         final String projectName = scene.dependencies.projectRepository
             .findProject(scene.task.projectId)
             .name;
-        final String timing = describeRunTiming(scene.run, galleryNow);
-        final String summary = '${scene.task.title} · $projectName · $timing';
+        final String summary = describeRunSummary(
+          run: scene.run,
+          workflow: findWorkflowForDoer(scene.task.doer, galleryWorkflows),
+          projectName: projectName,
+          now: galleryNow,
+        );
         expect(find.text(summary, findRichText: true), findsOneWidget);
       }
     },
@@ -83,7 +81,10 @@ void main() {
           );
         } else {
           expect(find.text(title), findsOneWidget);
-          expect(find.text(scene.run.failure!.reason), findsOneWidget);
+          expect(
+            find.textContaining(scene.run.failure!.reason),
+            findsOneWidget,
+          );
         }
       }
     },

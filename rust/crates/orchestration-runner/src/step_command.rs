@@ -1,3 +1,4 @@
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::agent_kind_label::describe_agent_kind;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::SandboxKind;
@@ -41,18 +42,19 @@ pub enum StepCommand {
 pub fn build_step_command(
     sandbox: &AgentSandbox,
     mounts: &WorkspaceMounts,
-    agent: AgentKind,
+    choice: &AgentChoice,
     approval_policy: ApprovalPolicy,
     protected_files: &ProtectedFiles,
     prompt: &str,
     session: Option<&str>,
 ) -> Result<StepCommand, StepCommandError> {
+    let agent = choice.agent;
     ensure_files_stay_protected(agent, sandbox.kind, protected_files)?;
 
     match choose_permission_answerer(agent, approval_policy) {
         PermissionAnswerer::AgentFlags => {
             let agent_command =
-                build_agent_command(agent, prompt, session, sandbox.kind)?;
+                build_agent_command(choice, prompt, session, sandbox.kind)?;
             let protected_command =
                 protect_agent_command(agent, &agent_command, protected_files);
             let command =
@@ -60,7 +62,8 @@ pub fn build_step_command(
             Ok(StepCommand::PromptInArguments(command))
         }
         PermissionAnswerer::Person => {
-            let control = build_claude_control_command(prompt, session)?;
+            let control =
+                build_claude_control_command(choice, prompt, session)?;
             let protected_command = add_protected_files_settings(
                 &control.command,
                 protected_files,

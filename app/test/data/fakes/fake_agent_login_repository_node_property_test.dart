@@ -79,7 +79,8 @@ Future<void> _runSharedStep(Random random, _Pair pair) async {
       }
       await _runOnBoth(
         pair,
-        (AgentLoginRepository repository) => repository.openTerminal(place),
+        (AgentLoginRepository repository) =>
+            repository.openTerminal(AgentKind.claudeCode, place),
       );
     case _SharedStep.type:
       final String keys = _randomTypedKeys(random);

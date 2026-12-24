@@ -2,19 +2,12 @@ import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 const double _portInset =
     (CanvasMetrics.nodeWidth - CanvasMetrics.portExtent) / 2;
-
-final TextStyle _agentDetailStyle = AppTextStyles.caption
-    .merge(AppTextStyles.monospace)
-    .copyWith(color: AppColors.inkMuted);
-final TextStyle _personDetailStyle = AppTextStyles.caption.copyWith(
-  color: AppColors.inkMuted,
-);
 
 class AgentNodeBox extends StatelessWidget {
   const AgentNodeBox({
@@ -33,9 +26,12 @@ class AgentNodeBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String? target = targetText;
+    final TextStyle personDetailStyle = context.textStyles.caption.copyWith(
+      color: context.colors.inkMuted,
+    );
     final TextStyle detailStyle = stepKind == StepKind.person
-        ? _personDetailStyle
-        : _agentDetailStyle;
+        ? personDetailStyle
+        : personDetailStyle.merge(AppTextStyles.monospace);
     final Widget content = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.space3,
@@ -48,7 +44,7 @@ class AgentNodeBox extends StatelessWidget {
           Text(kindText, style: detailStyle, maxLines: 1),
           Text(
             name,
-            style: AppTextStyles.bodyBold,
+            style: context.textStyles.bodyBold,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -72,9 +68,10 @@ class AgentNodeBox extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: <Widget>[
-            Positioned.fill(child: _buildOutline(content)),
-            _buildPort(top: -CanvasMetrics.portRadius),
+            Positioned.fill(child: _buildOutline(context, content)),
+            _buildPort(context, top: -CanvasMetrics.portRadius),
             _buildPort(
+              context,
               top: CanvasMetrics.nodeHeight - CanvasMetrics.portRadius,
             ),
           ],
@@ -83,19 +80,19 @@ class AgentNodeBox extends StatelessWidget {
     );
   }
 
-  Widget _buildOutline(Widget content) {
+  Widget _buildOutline(BuildContext context, Widget content) {
     switch (stepKind) {
       case StepKind.agent:
         return _buildFilledOutline(
           content,
-          fill: AppColors.raised,
-          edge: AppColors.lineStrong,
+          fill: context.colors.raised,
+          edge: context.colors.lineStrong,
         );
       case StepKind.person:
         return _buildFilledOutline(
           content,
-          fill: AppColors.attentionTint,
-          edge: AppColors.attention,
+          fill: context.colors.attentionTint,
+          edge: context.colors.attention,
         );
     }
   }
@@ -115,7 +112,7 @@ class AgentNodeBox extends StatelessWidget {
     );
   }
 
-  Widget _buildPort({required double top}) {
+  Widget _buildPort(BuildContext context, {required double top}) {
     return Positioned(
       top: top,
       left: _portInset,
@@ -123,10 +120,10 @@ class AgentNodeBox extends StatelessWidget {
         width: CanvasMetrics.portExtent,
         height: CanvasMetrics.portExtent,
         decoration: BoxDecoration(
-          color: AppColors.raised,
+          color: context.colors.raised,
           shape: BoxShape.circle,
           border: Border.all(
-            color: AppColors.lineStrong,
+            color: context.colors.lineStrong,
             width: AppBorders.selected,
           ),
         ),

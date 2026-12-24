@@ -3,8 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/screens/files/file_frames.dart';
 import 'package:agent_orchestration/screens/files/file_text.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 const String unavailablePreviewTitle = "Can't preview this file";
 
@@ -29,7 +28,9 @@ class UnavailablePreview extends StatelessWidget {
           Text(describeUnavailablePreview(fileName: fileName, reason: reason)),
           Text(
             describeOwnCloneHint(repositoryPath),
-            style: AppTextStyles.body.copyWith(color: AppColors.inkMuted),
+            style: context.textStyles.body.copyWith(
+              color: context.colors.inkMuted,
+            ),
           ),
         ],
       ),

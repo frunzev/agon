@@ -17,9 +17,8 @@ import 'package:agent_orchestration/screens/shared/runner_link_route.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/fact_list.dart';
@@ -211,7 +210,9 @@ class _PairingApprovalScreenState extends State<PairingApprovalScreen> {
         if (showsProblem)
           Text(
             'Choose at least one workspace',
-            style: AppTextStyles.small.copyWith(color: AppColors.danger),
+            style: context.textStyles.small.copyWith(
+              color: context.colors.danger,
+            ),
           ),
       ],
     );

@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/widgets/inline_link.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -10,10 +10,10 @@ import '../support/random_inputs.dart';
 import '../support/widget_harness.dart';
 
 const String _linkLabel = 'Your devices';
-const List<Color> _surroundingColors = <Color>[
-  AppColors.ink,
-  AppColors.inkMuted,
-  AppColors.attention,
+List<Color> _surroundingColors = <Color>[
+  lightAppColors.ink,
+  lightAppColors.inkMuted,
+  lightAppColors.attention,
 ];
 const List<double> _surroundingSizes = <double>[12, 14, 16, 20];
 

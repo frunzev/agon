@@ -1,10 +1,8 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/screens/shared/status_labels.dart';
-import 'package:agent_orchestration/screens/task_run/run_facts_section.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
@@ -36,18 +34,6 @@ void main() {
       expect(label.text == 'Next', status == StepStatus.waiting);
       expect(label.tone == StatusTone.danger, status == StepStatus.failed);
     }
-  });
-
-  test('test_describe_run_sandbox_property_every_place_described', () {
-    final Set<String> descriptions = <String>{
-      for (final AgentPlace place in AgentPlace.values)
-        describeRunSandbox(place),
-    };
-    expect(descriptions.length, AgentPlace.values.length);
-    expect(
-      describeRunSandbox(AgentPlace.container),
-      'New container for this run. Sees only its workspace.',
-    );
   });
 
   test('test_space_horizontally_property_gaps_only_between_children', () {

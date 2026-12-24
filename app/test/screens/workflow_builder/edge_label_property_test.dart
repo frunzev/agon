@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/screens/workflow_builder.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -196,7 +196,7 @@ void main() {
       final BoxDecoration decoration = _readDecoration(tester);
 
       expect(decoration.borderRadius, BorderRadius.circular(AppRadii.pill));
-      expect(decoration.color, AppColors.sunken);
+      expect(decoration.color, lightAppColors.sunken);
     }
   });
 }

@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/light_look.dart';
 import '../support/random_inputs.dart';
 import '../support/shown_text_metrics.dart';
 import '../support/widget_harness.dart';
@@ -26,7 +27,7 @@ const double _tallestWindowHeight = 1400;
 
 double _cssButtonBoxHeight(LayoutDensity density) {
   final double lineHeight = shownLineHeightFor(
-    style: AppTextStyles.bodyBold,
+    style: lightTextStyles.bodyMedium,
     layoutDensity: density,
   );
   final double blockPadding = density.isTouch
@@ -55,7 +56,7 @@ void main() {
   test('test_build_app_theme_property_standard_density_on_every_platform', () {
     for (final TargetPlatform platform in TargetPlatform.values) {
       debugDefaultTargetPlatformOverride = platform;
-      final ThemeData theme = buildAppTheme();
+      final ThemeData theme = buildLightAppTheme();
       debugDefaultTargetPlatformOverride = null;
 
       expect(theme.visualDensity, VisualDensity.standard, reason: '$platform');
@@ -112,7 +113,7 @@ void main() {
         bodyFontFamily,
         reason: '$platform',
       );
-      expect(label.text.style?.fontWeight, FontWeight.w700);
+      expect(label.text.style?.fontWeight, AppFontWeights.medium);
     }
 
     debugDefaultTargetPlatformOverride = null;

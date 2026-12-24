@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -91,11 +91,11 @@ void main() {
 
       expect(
         outline.color,
-        isPerson ? AppColors.attentionTint : AppColors.raised,
+        isPerson ? lightAppColors.attentionTint : lightAppColors.raised,
       );
       expect(
         (outline.border! as Border).top.color,
-        isPerson ? AppColors.attention : AppColors.lineStrong,
+        isPerson ? lightAppColors.attention : lightAppColors.lineStrong,
       );
     }
   });
@@ -135,7 +135,7 @@ void main() {
       final NodeParts parts = await pumpRandomNodeBox(tester, random);
       final Text kind = tester.widget(find.text(parts.kindText).first);
 
-      expect(kind.style!.color, AppColors.inkMuted);
+      expect(kind.style!.color, lightAppColors.inkMuted);
       expect(
         kind.style!.fontFamily == 'monospace' ||
             (kind.style!.fontFamilyFallback ?? <String>[]).isNotEmpty,
@@ -207,9 +207,9 @@ void main() {
       )) {
         final BoxDecoration decoration = port.decoration! as BoxDecoration;
         final Border border = decoration.border! as Border;
-        expect(border.top.color, AppColors.lineStrong);
+        expect(border.top.color, lightAppColors.lineStrong);
         expect(border.top.width, AppBorders.selected);
-        expect(decoration.color, AppColors.raised);
+        expect(decoration.color, lightAppColors.raised);
       }
     }
   });

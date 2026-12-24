@@ -188,7 +188,7 @@ void main() {
       final Runner? runner = _findRunnerByModel(dependencies, device.id);
       final Finder row = findSectionRow(workspaceSectionTitle, device.id);
       final AppRoute routeBefore = navigation.currentRoute;
-      const Offset insideRowCorner = Offset(2, 2);
+      const Offset insideRowCorner = Offset(6, 14);
 
       await tester.ensureVisible(row);
       await pumpFrames(tester);

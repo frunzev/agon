@@ -6,9 +6,9 @@ import 'package:agent_orchestration/screens/files/no_runner_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
+import '../../support/joined_text_segments.dart';
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
-import '../task_run/support/run_steps_section_scenes.dart';
 
 const String _designTitle = 'No runner with acme/api is online';
 const String _designExplanation =
@@ -60,7 +60,7 @@ void main() {
       await pumpScrollableAtWidth(tester, width: width, child: view);
 
       expect(tester.takeException(), isNull, reason: 'width $width');
-      final String explanation = joinSegments(
+      final String explanation = joinSegmentTexts(
         describeNoRunnerExplanation(
           holders: view.holders,
           repositoryPath: view.repositoryPath,

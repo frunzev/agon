@@ -2,15 +2,21 @@ import 'dart:math';
 
 import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/agon/agon_note.dart';
+import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
+import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/agon_action.dart';
 import 'package:agent_orchestration/data/models/agon_chat.dart';
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/agon_repository.dart';
 import 'package:agent_orchestration/screens/agon/agon_chat_view.dart';
+import 'package:agent_orchestration/theme/app_theme.dart';
+import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import '../../support/scripted_agon.dart';
 
@@ -23,13 +29,20 @@ final class _FixedChatAgon extends ChangeNotifier implements AgonRepository {
   final AgonChat? chat;
 
   @override
+  Future<void> stop() => throw UnimplementedError();
+
+  @override
   void leaveChat() => throw UnimplementedError();
 
   @override
   Future<Object?> lookUp(AgonAction action) => throw UnimplementedError();
 
   @override
-  Future<void> sendMessage(String text) => throw UnimplementedError();
+  Future<void> sendMessage(
+    String text, {
+    AgentChoice? choice,
+    RunnerTarget? runnerOfNewChat,
+  }) => throw UnimplementedError();
 }
 
 ChatMessage _write(ChatAuthor author, String text) {
@@ -50,12 +63,17 @@ Future<List<AgonItem>> _pumpChat(
   final List<AgonItem> openedItems = <AgonItem>[];
   await tester.pumpWidget(
     MaterialApp(
+      theme: buildLightAppTheme(),
       home: Material(
         child: AgonChatView(
-          agonRepository: _FixedChatAgon(
-            AgonChat(messages: messages, turn: turn),
+          dependencies: replaceRepositories(
+            buildGalleryDependencies(),
+            agonRepository: _FixedChatAgon(
+              AgonChat(messages: messages, turn: turn),
+            ),
           ),
           onItemOpened: openedItems.add,
+          onIdeaChosen: (String _) {},
         ),
       ),
     ),
@@ -145,6 +163,7 @@ void main() {
       await tester.tap(find.text(item.title));
 
       expect(openedItems.single.id, item.id);
+      expect(find.text('Deleted'), findsOneWidget);
       expect(find.text('problem $number'), findsOneWidget);
       expect(find.text('The agent of task $number answered.'), findsOneWidget);
       expect(find.textContaining('secret'), findsNothing);
@@ -155,15 +174,19 @@ void main() {
     WidgetTester tester,
   ) async {
     final ScriptedAgon agon = ScriptedAgon();
-    final AgonRepository repository = agon
-        .joinTo(buildGalleryDependencies())
-        .agonRepository;
+    final AppDependencies dependencies = agon.joinTo(
+      buildGalleryDependencies(),
+    );
+    final AgonRepository repository = dependencies.agonRepository;
+    final List<String> chosenIdeas = <String>[];
     await tester.pumpWidget(
       MaterialApp(
+        theme: buildLightAppTheme(),
         home: Material(
           child: AgonChatView(
-            agonRepository: repository,
+            dependencies: dependencies,
             onItemOpened: (AgonItem _) {},
+            onIdeaChosen: chosenIdeas.add,
           ),
         ),
       ),
@@ -172,6 +195,11 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       expect(introduction, findsOneWidget);
+      final Finder ideas = find.byType(AppButton);
+      final int ideaIndex = i % ideas.evaluate().length;
+      final AppButton idea = tester.widget(ideas.at(ideaIndex));
+      await tester.tap(ideas.at(ideaIndex));
+      expect(chosenIdeas.last, idea.label);
       await repository.sendMessage('words $i');
       await tester.pump();
       expect(introduction, findsNothing);

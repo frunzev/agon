@@ -34,7 +34,7 @@ const Map<AgentLoginAction, String> _exportedActionLabels =
 
 AgentLoginStatus _randomStatus(Random random) {
   return AgentLoginStatus(
-    claudeLogin: pickOne(random, ClaudeLogin.values),
+    claudeLogin: pickOne(random, AgentLoginState.values),
     containerCredential: random.nextBool()
         ? null
         : pickOne(random, AgentCredentialKind.values),
@@ -141,11 +141,11 @@ void main() {
     final Map<AgentLoginStatus, String> designPages =
         <AgentLoginStatus, String>{
           const AgentLoginStatus(
-            claudeLogin: ClaudeLogin.loggedIn,
+            claudeLogin: AgentLoginState.loggedIn,
             containerCredential: null,
           ): _dockerConnectDesignPage,
           const AgentLoginStatus(
-            claudeLogin: ClaudeLogin.loggedIn,
+            claudeLogin: AgentLoginState.loggedIn,
             containerCredential: AgentCredentialKind.longLivedToken,
           ): _bothOffersDesignPage,
         };

@@ -3,10 +3,11 @@ import 'dart:math';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/chat_composer_harness.dart';
 import '../support/gallery_conversations.dart';
 import '../support/random_inputs.dart';
 
@@ -45,11 +46,10 @@ void main() {
     final int messageCount = _countMessages(dependencies);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await tester.enterText(
-        find.byType(TextField),
-        _randomBlankMessage(random),
-      );
-      await tester.tap(find.text('Send'));
+      await tester.enterText(findComposerField(), _randomBlankMessage(random));
+      await tester.pump();
+      expect(findSendButton(), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await pumpFrames(tester);
 
       expect(_countMessages(dependencies), messageCount);

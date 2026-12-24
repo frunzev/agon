@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:agent_orchestration/widgets/app_icon_button.dart';
 import 'package:agent_orchestration/windows/native_windows.dart';
 
 const String keepOnTopLabel = 'Keep on top';
@@ -22,13 +22,13 @@ class _KeepOnTopButtonState extends State<KeepOnTopButton> {
   @override
   Widget build(BuildContext context) {
     if (_isKeptOnTop) {
-      return AppButton.primary(
+      return AppIconButton.pressed(
         label: stopKeepingOnTopLabel,
         icon: AppIconKind.pin,
         onPressed: _stopKeepingOnTop,
       );
     }
-    return AppButton.secondary(
+    return AppIconButton.secondary(
       label: keepOnTopLabel,
       icon: AppIconKind.pin,
       onPressed: _keepOnTop,

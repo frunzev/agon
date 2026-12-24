@@ -15,23 +15,49 @@ Feature: Agon, the main agent
       Then the app opens the task "Fix login"
 
     @ui
+    Scenario Outline: The user writes to Agon from every section
+      Given the chat with Agon is closed
+      When the user opens the section "<section>"
+      Then a message box to Agon is at the bottom of the section
+      And it says that Agon sees "<section>"
+
+      Examples:
+        | section   |
+        | Approvals |
+        | Tasks     |
+        | Jobs      |
+        | Projects  |
+        | Workflows |
+        | Skills    |
+        | Rules     |
+        | Devices   |
+        | Settings  |
+
+    @ui
     Scenario Outline: The user chooses where the chat with Agon shows
-      Given the user set Agon to show as <choice>
-      When the user opens Agon from any section of the app
-      Then the chat with Agon shows as <shown>
+      Given the user set Agon to show <choice>
+      When the user writes to Agon from any section of the app
+      Then the chat with Agon shows <shown>
       And the section stays open
 
       Examples:
-        | choice  | shown                               |
-        | a popup | a popup over the section            |
-        | a panel | a panel to the right of the section |
-        | both    | a popup and a panel to the right    |
+        | choice        | shown                                 |
+        | at the bottom | above the message box at the bottom   |
+        | as a popup    | in a popup over the section           |
+        | on the right  | in a panel to the right of the section |
 
     @ui
-    Scenario: The popup and the panel show the same chat
-      Given the user set Agon to show as both
-      When the user writes "fix the login bug in api" in the popup
-      Then the panel shows "fix the login bug in api" too
+    Scenario: The app keeps the place of the chat with Agon
+      Given the user set Agon to show on the right
+      When the user closes the app and opens it again
+      Then the chat with Agon shows on the right
+
+    @ui
+    Scenario: The user starts a new chat with Agon
+      Given the user wrote "fix the login bug in api" to Agon
+      When the user starts a new chat with Agon
+      Then the chat is empty
+      And the message box to Agon stays ready
 
     @ui
     Scenario: Closing Agon keeps the chat

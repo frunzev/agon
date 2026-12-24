@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/agent_login.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
@@ -10,6 +9,7 @@ import '../node_backed/support/simulated_agent_login_node.dart';
 import 'support/agent_login_inputs.dart';
 import 'support/agent_login_steps.dart';
 import 'support/counted_login_starts.dart';
+import 'support/maybe_open_terminals.dart';
 
 const String _typePrefix = 'test_fake_agent_login_repository';
 const int _longestSequence = 8;
@@ -38,10 +38,9 @@ void main() {
     final Random random = seededRandom(63308);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeAgentLoginRepository repository = FakeAgentLoginRepository(
-        status: randomAgentLoginStatus(random),
+      final FakeAgentLoginRepository repository = await buildLoginInTerminal(
+        random,
       );
-      await repository.openTerminal(pickOne(random, AgentPlace.values));
       final List<String> typedLines = <String>[];
       final int typingCount = random.nextInt(_longestSequence);
       for (int typing = 0; typing < typingCount; typing += 1) {
@@ -65,10 +64,9 @@ void main() {
       final Random random = seededRandom(63309);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final FakeAgentLoginRepository repository = FakeAgentLoginRepository(
-          status: randomAgentLoginStatus(random),
+        final FakeAgentLoginRepository repository = await buildLoginInTerminal(
+          random,
         );
-        await repository.openTerminal(pickOne(random, AgentPlace.values));
         await runRandomLoginSteps(random, repository);
         final LoginTerminal? terminal = repository.findTerminal();
         if (terminal == null) {

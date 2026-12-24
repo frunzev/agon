@@ -14,20 +14,35 @@ final class AppIconPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final double scale = size.shortestSide / AppSizes.iconViewBox;
-    final Paint strokePaint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = AppSizes.iconStroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
     canvas
       ..save()
       ..scale(scale);
     for (final IconShape shape in kind.shapes) {
-      canvas.drawPath(buildIconShapePath(shape), strokePaint);
+      _paintShape(canvas, shape);
     }
     canvas.restore();
+  }
+
+  void _paintShape(Canvas canvas, IconShape shape) {
+    final Path path = buildIconShapePath(shape);
+    final Paint strokePaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = _chooseStrokeWidth(shape)
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    if (shape is IconCircleShape && shape.fill == IconFill.filled) {
+      canvas.drawPath(path, Paint()..color = color);
+    }
+    canvas.drawPath(path, strokePaint);
+  }
+
+  double _chooseStrokeWidth(IconShape shape) {
+    return switch (shape) {
+      IconPathShape(:final double strokeWidth) => strokeWidth,
+      _ => AppSizes.iconStroke,
+    };
   }
 
   @override

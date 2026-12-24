@@ -1,0 +1,17 @@
+#!/bin/sh
+case "$1 $2" in
+  "login status")
+    [ -f "$AGENT_RECORDS/codex-logged-in" ]
+    exit $?
+    ;;
+  "login ")
+    printf 'Paste code here if prompted > '
+    read -r code
+    [ -n "$code" ] || exit 1
+    : > "$AGENT_RECORDS/codex-logged-in"
+    printf 'Successfully logged in\n'
+    exit 0
+    ;;
+esac
+echo "the fake codex does not know $*"
+exit 9

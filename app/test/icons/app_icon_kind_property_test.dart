@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/random_icon_paths.dart';
 
-const String _designSpritePath = '../docs/design/icons.js';
+const String _designSpritePath = '../docs/design/next/icons.js';
 const String _symbolPrefix = 'icon-';
 const double _boundsTolerance = 1e-3;
 final RegExp _symbolPattern = RegExp(
@@ -17,8 +17,9 @@ final RegExp _symbolPattern = RegExp(
   dotAll: true,
 );
 final RegExp _elementPattern = RegExp('<(path|circle|rect) ([^>]*?)/>');
-final RegExp _attributePattern = RegExp('([a-z]+)="([^"]*)"');
+final RegExp _attributePattern = RegExp('([a-z-]+)="([^"]*)"');
 final RegExp _capitalLetter = RegExp('[A-Z]');
+final RegExp _trailingZeros = RegExp(r'(\.\d*[1-9])0+(?!\d)');
 
 String _kebabCase(String camelCaseName) {
   return camelCaseName.replaceAllMapped(
@@ -29,12 +30,18 @@ String _kebabCase(String camelCaseName) {
 
 String _describeShape(IconShape shape) {
   switch (shape) {
-    case IconPathShape(:final String pathData):
-      return 'path d=$pathData';
+    case IconPathShape(:final String pathData, :final double strokeWidth):
+      final String stroke = strokeWidth == AppSizes.iconStroke
+          ? ''
+          : ' stroke-width=$strokeWidth';
+      return 'path d=$pathData$stroke';
     case IconCircleShape():
+      final String fill = shape.fill == IconFill.filled
+          ? ' fill=currentColor'
+          : '';
       return 'circle cx=${spellPlainNumber(shape.centerHorizontal)} '
           'cy=${spellPlainNumber(shape.centerVertical)} '
-          'r=${spellPlainNumber(shape.radius)}';
+          'r=${spellPlainNumber(shape.radius)}$fill';
     case IconRectangleShape():
       return 'rect x=${spellPlainNumber(shape.left)} '
           'y=${spellPlainNumber(shape.top)} '
@@ -49,7 +56,10 @@ String _describeElement(RegExpMatch element) {
   for (final RegExpMatch attribute in _attributePattern.allMatches(
     element.group(2)!,
   )) {
-    attributes.add('${attribute.group(1)}=${attribute.group(2)}');
+    final String plainValue = attribute
+        .group(2)!
+        .replaceAllMapped(_trailingZeros, (Match match) => match.group(1)!);
+    attributes.add('${attribute.group(1)}=$plainValue');
   }
   return '${element.group(1)} ${attributes.join(' ')}';
 }

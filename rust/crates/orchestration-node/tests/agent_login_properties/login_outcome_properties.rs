@@ -1,4 +1,5 @@
 use orchestration_core::agent_place::AgentPlace;
+use orchestration_core::workflow::AgentKind;
 use orchestration_hub::process_supervisor::ProcessExit;
 use orchestration_node::agent_credentials::{
     AgentCredential, AgentCredentialKind,
@@ -40,7 +41,8 @@ fn describe_tokenless_failure(
     place: AgentPlace,
     exit: &ProcessExit,
 ) -> Result<String, TestCaseError> {
-    let outcome = decide_login_outcome(place, exit, None);
+    let outcome =
+        decide_login_outcome(AgentKind::ClaudeCode, place, exit, None);
     let LoginOutcome::Failed(problem) = outcome else {
         return Err(TestCaseError::fail(format!(
             "not a failure: {outcome:?}"
@@ -69,6 +71,7 @@ proptest! {
         token in proptest::option::of(any_token()),
     ) {
         let outcome = decide_login_outcome(
+            AgentKind::ClaudeCode,
             AgentPlace::LocalProcess,
             &exit,
             token.as_deref(),
@@ -84,8 +87,12 @@ proptest! {
     ) {
         let seen_token = token.as_deref();
 
-        let outcome =
-            decide_login_outcome(AgentPlace::Container, &exit, seen_token);
+        let outcome = decide_login_outcome(
+            AgentKind::ClaudeCode,
+            AgentPlace::Container,
+            &exit,
+            seen_token,
+        );
 
         prop_assert_ne!(outcome, LoginOutcome::LoggedIn);
     }
@@ -99,7 +106,12 @@ proptest! {
     ) {
         let seen = format!("{token}{breaker}{token}");
 
-        let outcome = decide_login_outcome(place, &exit, Some(&seen));
+        let outcome = decide_login_outcome(
+            AgentKind::ClaudeCode,
+            place,
+            &exit,
+            Some(&seen),
+        );
 
         let LoginOutcome::Failed(problem) = outcome else {
             return Err(TestCaseError::fail("a broken token was accepted"));
@@ -113,8 +125,12 @@ proptest! {
         exit in any_exit(),
         seen in any_hostile_text(),
     ) {
-        let outcome =
-            decide_login_outcome(AgentPlace::Container, &exit, Some(&seen));
+        let outcome = decide_login_outcome(
+            AgentKind::ClaudeCode,
+            AgentPlace::Container,
+            &exit,
+            Some(&seen),
+        );
 
         let expected = match expect_secret_rules(&seen) {
             Ok(secret) => {
@@ -130,8 +146,12 @@ proptest! {
         exit in any_exit(),
         token in any_token(),
     ) {
-        let outcome =
-            decide_login_outcome(AgentPlace::Container, &exit, Some(&token));
+        let outcome = decide_login_outcome(
+            AgentKind::ClaudeCode,
+            AgentPlace::Container,
+            &exit,
+            Some(&token),
+        );
 
         let LoginOutcome::Connected(credential) = outcome else {
             return Err(TestCaseError::fail("the token was not connected"));
@@ -149,10 +169,18 @@ proptest! {
     ) {
         let padded = format!("{padding}{token}{padding}");
 
-        let padded_outcome =
-            decide_login_outcome(AgentPlace::Container, &exit, Some(&padded));
-        let plain_outcome =
-            decide_login_outcome(AgentPlace::Container, &exit, Some(&token));
+        let padded_outcome = decide_login_outcome(
+            AgentKind::ClaudeCode,
+            AgentPlace::Container,
+            &exit,
+            Some(&padded),
+        );
+        let plain_outcome = decide_login_outcome(
+            AgentKind::ClaudeCode,
+            AgentPlace::Container,
+            &exit,
+            Some(&token),
+        );
 
         prop_assert_eq!(padded_outcome, plain_outcome);
     }

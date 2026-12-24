@@ -39,6 +39,7 @@ pub struct MainAgentWorld {
     pub open_page: Option<Value>,
     pub expected_change: Option<(String, Value)>,
     pub read_answer: Option<String>,
+    pub app_commands: Vec<Value>,
 }
 
 fn start_user_fleet() -> Result<Fleet, String> {
@@ -70,6 +71,15 @@ impl MainAgentWorld {
     ) -> Result<Vec<Value>, String> {
         let fleet = self.fleet.get_or_start(start_user_fleet)?;
         self.talk.answer_with_commands(fleet, message, commands)
+    }
+
+    pub fn hear_commands(
+        &mut self,
+        message: &str,
+        commands: &[Value],
+    ) -> Result<Vec<Value>, String> {
+        let fleet = self.fleet.get_or_start(start_user_fleet)?;
+        self.talk.hear_commands(fleet, message, commands)
     }
 
     pub fn read_last_words(&mut self) -> Result<String, String> {

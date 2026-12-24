@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,7 +17,10 @@ const int _longestSequence = 8;
 
 Future<AgentLoginRig> _openRigWithTerminal(Random random) async {
   final AgentLoginRig rig = buildAgentLoginRig(pollInterval: slowLoginPolling);
-  await rig.repository.openTerminal(pickOne(random, AgentPlace.values));
+  await rig.repository.openTerminal(
+    AgentKind.claudeCode,
+    pickOne(random, AgentPlace.values),
+  );
   return rig;
 }
 
@@ -50,7 +54,10 @@ void main() {
         status: randomAgentLoginStatus(random),
       );
       if (random.nextBool()) {
-        await rig.repository.openTerminal(pickOne(random, AgentPlace.values));
+        await rig.repository.openTerminal(
+          AgentKind.claudeCode,
+          pickOne(random, AgentPlace.values),
+        );
         await rig.repository.closeTerminal();
       }
       final String keys = randomText(random);
@@ -93,7 +100,10 @@ void main() {
         pollInterval: slowLoginPolling,
       );
       if (random.nextBool()) {
-        await rig.repository.openTerminal(pickOne(random, AgentPlace.values));
+        await rig.repository.openTerminal(
+          AgentKind.claudeCode,
+          pickOne(random, AgentPlace.values),
+        );
       }
       final int closeCount = 1 + random.nextInt(3);
 

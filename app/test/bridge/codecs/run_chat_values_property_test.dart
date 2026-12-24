@@ -192,7 +192,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       expectRequiredFieldsAreNeeded(
-        randomChatMessageJson(random),
+        removeWireField(randomChatMessageJson(random), 'choice'),
         _chatMessageFields,
         decodeWireEncodedChatMessage,
       );

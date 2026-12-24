@@ -3,7 +3,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/screens/chat/chat_composer.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:agent_orchestration/widgets/forms/composer_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,7 +11,6 @@ import '../../../support/chat_composer_harness.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/widget_harness.dart';
 
-const String composerSendLabel = 'Send';
 const List<String> surroundingBlanks = <String>['', ' ', '\n', ' \t '];
 
 final class ScriptedMessageSends {
@@ -66,7 +65,7 @@ Future<void> pumpScriptedComposerAtRandomWidth(
 }
 
 Finder findComposerSendButton() {
-  return find.widgetWithText(AppButton, composerSendLabel);
+  return find.byType(ComposerButton);
 }
 
 Future<void> typeAndSendChatMessage(
@@ -84,7 +83,7 @@ String readComposerText(WidgetTester tester) {
 }
 
 bool isComposerSendOffered(WidgetTester tester) {
-  final AppButton sendButton = tester.widget<AppButton>(
+  final ComposerButton sendButton = tester.widget<ComposerButton>(
     findComposerSendButton(),
   );
   return sendButton.onPressed != null;

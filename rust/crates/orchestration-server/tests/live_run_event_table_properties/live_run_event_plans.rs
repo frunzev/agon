@@ -122,6 +122,7 @@ fn plan_event(
                 text: format!("message {position}"),
                 is_error: dice.flip(),
                 waiting_to_send: dice.flip(),
+                choice: None,
             },
         },
         EventKind::Session => RunEvent::SessionStarted {

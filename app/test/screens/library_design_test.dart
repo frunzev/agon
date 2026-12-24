@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/label_chip.dart';
@@ -43,7 +43,7 @@ void _expectBodySizedMutedText(WidgetTester tester, String text) {
   final TextStyle? style = tester.widget<Text>(find.text(text)).style;
 
   expect(style?.fontSize, AppFontSizes.body, reason: text);
-  expect(style?.color, AppColors.inkMuted, reason: text);
+  expect(style?.color, lightAppColors.inkMuted, reason: text);
 }
 
 void main() {

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 const double _tilePadding = AppSpacing.space4 + AppBorders.thin;
 
@@ -29,11 +29,13 @@ class ChoiceTileFrame extends StatelessWidget {
     final BorderRadius corners = BorderRadius.circular(AppRadii.panel);
 
     return Material(
-      color: isSelected ? AppColors.actionTint : AppColors.transparent,
+      color: isSelected ? context.colors.actionTint : AppColors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: corners,
         side: BorderSide(
-          color: isSelected ? AppColors.action : AppColors.lineStrong,
+          color: isSelected
+              ? context.colors.action
+              : context.colors.lineStrong,
           width: isSelected ? AppBorders.selected : AppBorders.thin,
         ),
       ),
@@ -41,7 +43,7 @@ class ChoiceTileFrame extends StatelessWidget {
         onTap: onPressed,
         mouseCursor: WidgetStateMouseCursor.clickable,
         borderRadius: corners,
-        hoverColor: AppColors.sunken,
+        hoverColor: context.colors.sunken,
         child: Padding(
           padding: const EdgeInsets.all(_tilePadding),
           child: Row(
@@ -53,9 +55,9 @@ class ChoiceTileFrame extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(title, style: AppTextStyles.bodyBold),
+                    Text(title, style: context.textStyles.bodyBold),
                     const SizedBox(height: AppSpacing.space1),
-                    Text(detail, style: AppTextStyles.smallMuted),
+                    Text(detail, style: context.textStyles.smallMuted),
                     ...below,
                   ],
                 ),

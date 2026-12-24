@@ -1,34 +1,36 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/selection.dart';
 
 final class SectionLinkLook {
   const SectionLinkLook._({
     required this.isCurrent,
-    required this.color,
+    required this.textColor,
+    required this.iconColor,
     required this.fontWeight,
   });
 
-  factory SectionLinkLook.forSelection(Selection selection) {
+  factory SectionLinkLook.forSelection(Selection selection, AppColors colors) {
     if (selection.isSelected) {
-      return _current;
+      return SectionLinkLook._(
+        isCurrent: true,
+        textColor: colors.ink,
+        iconColor: colors.action,
+        fontWeight: AppFontWeights.bold,
+      );
     }
-    return _other;
+    return SectionLinkLook._(
+      isCurrent: false,
+      textColor: colors.inkMuted,
+      iconColor: colors.inkMuted,
+      fontWeight: AppFontWeights.regular,
+    );
   }
 
-  static const SectionLinkLook _current = SectionLinkLook._(
-    isCurrent: true,
-    color: AppColors.action,
-    fontWeight: FontWeight.w700,
-  );
-  static const SectionLinkLook _other = SectionLinkLook._(
-    isCurrent: false,
-    color: AppColors.inkMuted,
-    fontWeight: FontWeight.w400,
-  );
-
   final bool isCurrent;
-  final Color color;
+  final Color textColor;
+  final Color iconColor;
   final FontWeight fontWeight;
 }

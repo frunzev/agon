@@ -46,6 +46,7 @@ LoginTerminal randomLoginTerminal(
   }
 
   return LoginTerminal(
+    agent: AgentKind.claudeCode,
     place: pickOne(random, AgentPlace.values),
     command: pickOne(random, _loginCommands),
     lines: lines,

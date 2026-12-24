@@ -1,3 +1,4 @@
+import 'package:agent_orchestration/bridge/codecs/agent_choice_values.dart';
 import 'package:agent_orchestration/bridge/codecs/agent_login_values.dart';
 import 'package:agent_orchestration/bridge/codecs/approval_values.dart';
 import 'package:agent_orchestration/bridge/codecs/change_values.dart';
@@ -17,12 +18,6 @@ import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 
 import '../../support/node_wire_names.dart';
 
-const List<String> _nodeClaudeLogins = <String>[
-  'logged_in',
-  'not_logged_in',
-  'not_installed',
-  'unknown',
-];
 const List<String> _nodeAgentCredentialKinds = <String>[
   'long_lived_token',
   'api_key',
@@ -47,9 +42,14 @@ final class WireNamedRow {
 
 const List<WireNamedRow> codecWireNamedRows = <WireNamedRow>[
   WireNamedRow(
-    typeName: 'claude_login',
-    choices: ClaudeLogin.values,
-    nodeNames: _nodeClaudeLogins,
+    typeName: 'agent_login_state',
+    choices: AgentLoginState.values,
+    nodeNames: nodeAgentLoginStates,
+  ),
+  WireNamedRow(
+    typeName: 'agent_effort',
+    choices: AgentEffort.values,
+    nodeNames: nodeAgentEfforts,
   ),
   WireNamedRow(
     typeName: 'agent_credential_kind',

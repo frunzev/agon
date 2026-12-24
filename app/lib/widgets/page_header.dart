@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/quiet_link_style.dart';
 
@@ -22,6 +21,7 @@ class PageHeader extends StatelessWidget {
     this.summary = const <TextSegment>[],
     this.backLink,
     this.breadcrumb,
+    this.status,
     this.actions = const <Widget>[],
   });
 
@@ -29,6 +29,7 @@ class PageHeader extends StatelessWidget {
   final List<TextSegment> summary;
   final BackLink? backLink;
   final Widget? breadcrumb;
+  final Widget? status;
   final List<Widget> actions;
 
   @override
@@ -42,15 +43,25 @@ class PageHeader extends StatelessWidget {
         if (link != null) const SizedBox(height: AppSpacing.space1),
         ?path,
         if (path != null) const SizedBox(height: AppSpacing.space1),
-        Semantics(
-          header: true,
-          child: Text(title, style: AppTextStyles.pageTitle),
+        Wrap(
+          spacing: AppSpacing.space3,
+          runSpacing: AppSpacing.space2,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: <Widget>[
+            Semantics(
+              header: true,
+              child: Text(title, style: context.textStyles.pageTitle),
+            ),
+            ?status,
+          ],
         ),
         if (summary.isNotEmpty) const SizedBox(height: AppSpacing.space1),
         if (summary.isNotEmpty)
           MixedText(
             summary,
-            style: AppTextStyles.body.copyWith(color: AppColors.inkMuted),
+            style: context.textStyles.body.copyWith(
+              color: context.colors.inkMuted,
+            ),
           ),
       ],
     );

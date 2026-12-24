@@ -4,6 +4,7 @@ import 'package:agent_orchestration/screens/files/markdown_view.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/light_look.dart';
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
@@ -114,4 +115,11 @@ Finder findShownMarkdownText(String plainText) {
       (Widget widget) => widget is Text && readPlainText(widget) == plainText,
     ),
   );
+}
+
+void expectBodyLook(Text text) {
+  final TextStyle expected = lightTextStyles.body;
+  expect(text.style?.color, expected.color);
+  expect(text.style?.fontSize, expected.fontSize);
+  expect(text.style?.fontWeight, expected.fontWeight);
 }

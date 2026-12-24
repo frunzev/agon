@@ -33,6 +33,7 @@ pub struct TerminalKeyboard {
     writer: Box<dyn Write + Send>,
 }
 
+#[derive(Clone)]
 pub struct TerminalStopper {
     child: SharedTerminalChild,
 }

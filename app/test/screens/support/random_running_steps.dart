@@ -57,6 +57,7 @@ Run _moveRunToJob(Run run, Task job) {
     number: run.number,
     status: run.status,
     steps: run.steps,
+    log: run.log,
     chat: run.chat,
   );
 }

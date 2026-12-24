@@ -92,7 +92,11 @@ void main() {
       final String reason = 'width $width';
       expect(tester.takeException(), isNull, reason: reason);
       expect(sendingButton, idleButton, reason: reason);
-      expect(sendingField.top, sendingButton.top, reason: reason);
+      expect(
+        sendingField.bottom,
+        lessThanOrEqualTo(sendingButton.top),
+        reason: reason,
+      );
       expect(sendingButton.right, lessThanOrEqualTo(width), reason: reason);
       sends.pending.single.complete(ActionOutcome.refused);
       await tester.pump();

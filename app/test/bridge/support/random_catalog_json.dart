@@ -4,6 +4,7 @@ import '../../support/random_inputs.dart';
 import 'node_json_primitives.dart';
 import 'node_wire_names.dart';
 import 'random_account_json.dart';
+import 'random_agent_choice_json.dart';
 
 Map<String, Object?> randomDeviceJson(Random random) {
   return <String, Object?>{
@@ -33,6 +34,7 @@ Map<String, Object?> randomRunnerJson(Random random) {
     'accepting_new_runs': random.nextBool(),
     'offers': randomAgentPlaces(random),
     'allowed_hosts': randomTexts(random),
+    'agents': randomListOf(random, randomRunnerAgentJson),
   };
 }
 

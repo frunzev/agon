@@ -2,9 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:markdown/markdown.dart' as markdown;
 
 import 'package:agent_orchestration/screens/files/markdown_spans.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 const String _headerCellTag = 'th';
 const EdgeInsets _tableCellPadding = EdgeInsets.symmetric(
@@ -24,7 +23,7 @@ final markdown.ExtensionSet gitHubMarkdownSyntax = markdown.ExtensionSet(
   markdown.ExtensionSet.gitHubFlavored.inlineSyntaxes,
 );
 
-Widget buildMarkdownTable(markdown.Element table) {
+Widget buildMarkdownTable(BuildContext context, markdown.Element table) {
   final List<TableRow> rows = <TableRow>[
     for (final markdown.Node section in table.children!)
       for (final markdown.Node row in (section as markdown.Element).children!)
@@ -32,25 +31,26 @@ Widget buildMarkdownTable(markdown.Element table) {
           children: <Widget>[
             for (final markdown.Node cell
                 in (row as markdown.Element).children!)
-              _buildTableCell(cell as markdown.Element),
+              _buildTableCell(context, cell as markdown.Element),
           ],
         ),
   ];
 
   return Table(
-    border: TableBorder.all(color: AppColors.line),
+    border: TableBorder.all(color: context.colors.line),
     children: rows,
   );
 }
 
-Widget _buildTableCell(markdown.Element cell) {
+Widget _buildTableCell(BuildContext context, markdown.Element cell) {
   final TextStyle style = cell.tag == _headerCellTag
-      ? AppTextStyles.bodyBold
-      : AppTextStyles.body;
+      ? context.textStyles.bodyBold
+      : context.textStyles.body;
 
   return Padding(
     padding: _tableCellPadding,
     child: buildMarkdownRichText(
+      context,
       cell.children ?? const <markdown.Node>[],
       style,
     ),

@@ -14,7 +14,7 @@ import '../support/widget_harness.dart';
 
 Widget buildDialogLauncher(void Function(String?) onClosed) {
   return MaterialApp(
-    theme: buildAppTheme(),
+    theme: buildLightAppTheme(),
     home: Builder(builder: (BuildContext context) => _Launcher(onClosed)),
   );
 }
@@ -62,7 +62,7 @@ const List<String> _switcherActionLabels = <String>[
 
 Widget buildSwitcherActionsLauncher() {
   return MaterialApp(
-    theme: buildAppTheme(),
+    theme: buildLightAppTheme(),
     home: const Builder(builder: _buildSwitcherActionsPage),
   );
 }

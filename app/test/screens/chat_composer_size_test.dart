@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/screens/chat/chat_composer.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:agent_orchestration/widgets/forms/composer_button.dart';
 import 'package:agent_orchestration/widgets/forms/message_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,43 +36,41 @@ double _readScrollableLength(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('test_chat_composer_property_one_line_matches_send_button', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(6105);
+  testWidgets(
+    'test_chat_composer_property_the_send_button_is_round_under_the_text',
+    (WidgetTester tester) async {
+      final Random random = seededRandom(6105);
 
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final TargetPlatform platform = pickOne(random, everyPlatformList);
-      final double width = randomWidth(
-        random,
-        least: narrowestWidth,
-        most: widestWidth,
-      );
-      await pumpComposer(
-        tester,
-        platform: platform,
-        width: width,
-        sentMessages: <String>[],
-      );
-      await tester.enterText(findComposerField(), '');
-      await tester.pump();
+      for (int i = 0; i < widgetPropertyIterations; i += 1) {
+        final TargetPlatform platform = pickOne(random, everyPlatformList);
+        final double width = randomWidth(
+          random,
+          least: narrowestWidth,
+          most: widestWidth,
+        );
+        await pumpComposer(
+          tester,
+          platform: platform,
+          width: width,
+          sentMessages: <String>[],
+        );
+        await tester.enterText(findComposerField(), '');
+        await tester.pump();
 
-      final Rect field = tester.getRect(findComposerField());
-      final Rect send = tester.getRect(
-        find.descendant(
-          of: find.byType(ChatComposer),
-          matching: find.byType(AppButton),
-        ),
-      );
-      final double controlHeight = AppSizes.controlHeightFor(
-        LayoutDensity.forPlatform(platform),
-      );
-      final String reason = '$platform at width $width';
-      expect(field.height, controlHeight, reason: reason);
-      expect(send.height, controlHeight, reason: reason);
-      expect(field.top, send.top, reason: reason);
-    }
-  });
+        final Rect field = tester.getRect(findComposerField());
+        final Rect send = tester.getRect(find.byType(ComposerButton));
+        final Rect composer = tester.getRect(find.byType(ChatComposer));
+        final double controlHeight = AppSizes.controlHeightFor(
+          LayoutDensity.forPlatform(platform),
+        );
+        final String reason = '$platform at width $width';
+        expect(send.size, Size.square(controlHeight), reason: reason);
+        expect(field.bottom, lessThanOrEqualTo(send.top), reason: reason);
+        expect(send.bottom, lessThan(composer.bottom), reason: reason);
+        expect(send.right, lessThan(composer.right), reason: reason);
+      }
+    },
+  );
 
   testWidgets(
     'test_chat_composer_property_grows_to_eight_lines_then_scrolls',

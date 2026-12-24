@@ -1,10 +1,18 @@
 #!/bin/sh
 session=none
+model=default
+effort=default
 previous=
 reads_input=
 for argument in "$@"; do
   if [ "$previous" = "--resume" ]; then
     session="$argument"
+  fi
+  if [ "$previous" = "--model" ]; then
+    model="$argument"
+  fi
+  if [ "$previous" = "--effort" ]; then
+    effort="$argument"
   fi
   if [ "$previous" = "--input-format" ]; then
     reads_input=yes
@@ -71,6 +79,7 @@ if [ -n "$reads_input" ]; then
 fi
 name=$(name_prompt "$prompt")
 printf '%s %s\n' "$name" "$session" >> "$AGENT_RECORDS/calls.txt"
+printf '%s %s %s\n' "$name" "$model" "$effort" >> "$AGENT_RECORDS/choices.txt"
 pwd -P >> "$AGENT_RECORDS/folders.txt"
 printf '%s' "$prompt" > "$AGENT_RECORDS/prompt-$name.txt"
 fixtures="$(dirname "$0")/.."

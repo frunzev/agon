@@ -18,12 +18,13 @@ import 'package:agent_orchestration/presentation/device_data_text.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
 import 'package:agent_orchestration/presentation/runner_text.dart';
 import 'package:agent_orchestration/screens/devices/add_workspace_device_dialog.dart';
+import 'package:agent_orchestration/screens/devices/device_lead.dart';
 import 'package:agent_orchestration/screens/runners.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/shared/item_actions.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/inline_link.dart';
 import 'package:agent_orchestration/widgets/lists/item_action.dart';
@@ -94,7 +95,7 @@ class WorkspaceDevicesSection extends StatelessWidget {
         ),
       ],
       children: <Widget>[
-        _buildRemovalNote(workspace.name),
+        _buildRemovalNote(context, workspace.name),
         ResponsiveList(
           columns: buildColumnsWithAction(_memberColumnLabels),
           rows: <ListRowData>[
@@ -106,7 +107,7 @@ class WorkspaceDevicesSection extends StatelessWidget {
     );
   }
 
-  Widget _buildRemovalNote(String workspaceName) {
+  Widget _buildRemovalNote(BuildContext context, String workspaceName) {
     final Widget note = Text.rich(
       TextSpan(
         children: <InlineSpan>[
@@ -128,7 +129,10 @@ class WorkspaceDevicesSection extends StatelessWidget {
       ),
     );
 
-    return DefaultTextStyle.merge(style: AppTextStyles.bodyMuted, child: note);
+    return DefaultTextStyle.merge(
+      style: context.textStyles.bodyMuted,
+      child: note,
+    );
   }
 
   ListRowData _buildMemberRow(
@@ -163,6 +167,7 @@ class WorkspaceDevicesSection extends StatelessWidget {
 
     return ListRowData(
       key: ValueKey<DeviceId>(device.id),
+      lead: buildDeviceLead(device.kind),
       main: ListRowMain.monospace(
         title: device.name,
         subtitle: <TextSegment>[TextSegment(deviceLine)],
@@ -175,7 +180,7 @@ class WorkspaceDevicesSection extends StatelessWidget {
       ],
       end: isThisDevice
           ? null
-          : AppButton.secondary(
+          : AppButton.quiet(
               label: removal.label,
               onPressed: removal.onSelected,
             ),

@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+mod agent_choice_tests;
 mod approval_decisions;
 mod approval_tests;
 mod audit_tests;

@@ -5,7 +5,9 @@ import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
 import 'package:agent_orchestration/bridge/commands/task_commands.dart'
     as node;
 import 'package:agent_orchestration/bridge/node/runner_settings.dart' as node;
-import 'package:agent_orchestration/screens/workflows/workflow_quick_start.dart';
+import 'package:agent_orchestration/screens/task_run/task_run_screen.dart';
+import 'package:agent_orchestration/screens/tasks/task_start.dart';
+import 'package:agent_orchestration/widgets/forms/composer_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/real_stack.dart';
@@ -53,7 +55,7 @@ void main() {
       );
       final RealStack stack = opened.stack;
       await waitUntilShown(tester, find.text(_savedTitle));
-      expect(find.text('To do'), findsOneWidget);
+      expect(find.textContaining('To do', findRichText: true), findsOneWidget);
       await openSectionItem(
         tester,
         sectionTitle: 'Tasks',
@@ -81,8 +83,8 @@ void main() {
 
       await tapAndWait(
         tester,
-        find.text(startNowLabel),
-        expected: findPageTitle(describeFirstRunTitle(_editedTitle)),
+        find.text(startTaskLabel),
+        expected: find.byType(TaskRunScreen),
       );
       final node.Run started = await askNode(
         tester,
@@ -118,13 +120,13 @@ void main() {
         title: _startedTitle,
         status: node.RunStatus.done,
       );
-      await waitUntilGone(tester, find.text('Cancel run'));
+      await waitUntilGone(tester, find.byTooltip(stopAgentLabel));
       final node.Run finished = await askNode(
         tester,
         () => readLatestNodeRun(stack, _startedTitle),
       );
 
-      expect(find.text('Cancel run'), findsNothing);
+      expect(find.byTooltip(stopAgentLabel), findsNothing);
       expect(find.text('Done'), findsOneWidget);
       expect(finished.steps.single.name, agentStepName);
       expect(finished.steps.single.result, agentFinishedReply);

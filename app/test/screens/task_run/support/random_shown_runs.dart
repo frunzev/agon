@@ -141,15 +141,6 @@ List<RunStep> randomOneAgentSteps(Random random, DateTime now) {
   ];
 }
 
-Workflow randomWorkflowWithAgents(Random random) {
-  while (true) {
-    final Workflow workflow = randomBranchingWorkflow(random);
-    if (workflow.agents.isNotEmpty) {
-      return workflow;
-    }
-  }
-}
-
 RunFailure? _randomFailure(
   Random random,
   RunStatus status,

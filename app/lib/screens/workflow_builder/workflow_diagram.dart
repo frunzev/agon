@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/screens/workflow_builder.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 const Offset _centeredOnPoint = Offset(-0.5, -0.5);
 
@@ -24,7 +25,12 @@ class WorkflowDiagram extends StatelessWidget {
         clipBehavior: Clip.none,
         children: <Widget>[
           Positioned.fill(
-            child: CustomPaint(painter: DiagramEdgesPainter(edges: edges)),
+            child: CustomPaint(
+              painter: DiagramEdgesPainter(
+                edges: edges,
+                color: context.colors.lineStrong,
+              ),
+            ),
           ),
           for (final DiagramNode node in nodes)
             Positioned(

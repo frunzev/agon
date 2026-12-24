@@ -4,18 +4,29 @@ import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 
 enum BannerTone {
-  neutral(AppColors.inkMuted, AppColors.sunken),
-  attention(AppColors.attention, AppColors.attentionTint),
-  danger(AppColors.danger, AppColors.dangerTint);
+  neutral,
+  attention,
+  danger;
 
-  BannerTone(this.accent, this.tint);
+  Color accentIn(AppColors colors) {
+    return switch (this) {
+      BannerTone.neutral => colors.inkMuted,
+      BannerTone.attention => colors.attention,
+      BannerTone.danger => colors.danger,
+    };
+  }
 
-  final Color accent;
-  final Color tint;
+  Color tintIn(AppColors colors) {
+    return switch (this) {
+      BannerTone.neutral => colors.sunken,
+      BannerTone.attention => colors.attentionTint,
+      BannerTone.danger => colors.dangerTint,
+    };
+  }
 }
 
 class NoticeBanner extends StatelessWidget {
@@ -37,7 +48,7 @@ class NoticeBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final List<Widget> content = <Widget>[
-      Text(title, style: AppTextStyles.bodyBold),
+      Text(title, style: context.textStyles.bodyBold),
       ...body,
     ];
 
@@ -46,14 +57,14 @@ class NoticeBanner extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.space4),
         decoration: BoxDecoration(
-          color: tone.tint,
-          border: Border.all(color: AppColors.line),
+          color: tone.tintIn(context.colors),
+          border: Border.all(color: context.colors.line),
           borderRadius: BorderRadius.circular(AppRadii.panel),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            AppIcon(icon, color: tone.accent),
+            AppIcon(icon, color: tone.accentIn(context.colors)),
             const SizedBox(width: AppSpacing.space3),
             Expanded(
               child: Column(
@@ -62,7 +73,7 @@ class NoticeBanner extends StatelessWidget {
                   ...spaceVertically(content, AppSpacing.space1),
                   if (actions.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.space3),
+                      padding: const EdgeInsets.only(top: AppSpacing.space2),
                       child: Wrap(
                         spacing: AppSpacing.space2,
                         runSpacing: AppSpacing.space2,

@@ -16,7 +16,7 @@ use orchestration_security::peer_addresses::{
 
 use crate::agent_credentials::AgentCredentials;
 #[cfg(feature = "runner")]
-use crate::agent_login::AgentLoginDesk;
+use crate::agent_login::{AgentLoginDesk, KnownLogins};
 #[cfg(feature = "app-server")]
 use crate::app_server_hosting::HostedAppServer;
 use crate::approver_pairings::ApproverPairings;
@@ -58,6 +58,8 @@ pub struct Node {
     agent_credentials: Arc<AgentCredentials>,
     #[cfg(feature = "runner")]
     agent_login_desk: AgentLoginDesk,
+    #[cfg(feature = "runner")]
+    known_logins: KnownLogins,
     device_files: DeviceFiles,
     account_updates: tokio::sync::Mutex<()>,
     cached_identity: Mutex<CachedIdentity>,
@@ -99,6 +101,8 @@ impl Node {
             agent_credentials,
             #[cfg(feature = "runner")]
             agent_login_desk: AgentLoginDesk::default(),
+            #[cfg(feature = "runner")]
+            known_logins: KnownLogins::default(),
             device_files,
             account_updates: tokio::sync::Mutex::new(()),
             cached_identity: Mutex::new(None),

@@ -111,7 +111,10 @@ void main() {
       for (final NamedAgentLoginRepository implementation
           in places.implementations) {
         final Object? failure = await findStepFailure(
-          () => implementation.repository.openTerminal(places.secondPlace),
+          () => implementation.repository.openTerminal(
+            AgentKind.claudeCode,
+            places.secondPlace,
+          ),
         );
 
         expect(failure, isA<StateError>(), reason: implementation.name);
@@ -129,7 +132,10 @@ void main() {
       for (final NamedAgentLoginRepository implementation
           in places.implementations) {
         await implementation.repository.closeTerminal();
-        await implementation.repository.openTerminal(places.secondPlace);
+        await implementation.repository.openTerminal(
+          AgentKind.claudeCode,
+          places.secondPlace,
+        );
 
         expectTerminalOpenFor(implementation, places.secondPlace);
       }

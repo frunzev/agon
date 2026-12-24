@@ -26,10 +26,10 @@ void expectLoginHintPointsToRunner({
   required bool isThisDevice,
   required String otherRunnerName,
 }) {
-  final String hint = isThisDevice
-      ? thisComputerLoginHint
-      : describeOtherRunnerLoginHint(otherRunnerName);
-  expect(find.text(hint), findsOneWidget);
+  expect(
+    find.text(describeOtherRunnerLoginHint(otherRunnerName)),
+    isThisDevice ? findsNothing : findsOneWidget,
+  );
   expect(
     find.text(connectClaudeCodeLabel),
     isThisDevice ? findsOneWidget : findsNothing,

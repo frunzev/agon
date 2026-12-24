@@ -5,9 +5,8 @@ import 'package:agent_orchestration/screens/requirements/requirement_filters.dar
 import 'package:agent_orchestration/screens/requirements/requirement_row.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_scenarios.dart';
 import 'package:agent_orchestration/screens/requirements/requirements_source.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 const String _noMatchText = 'No scenario matches these filters.';
 const String _noRuleText = 'No rule';
@@ -133,7 +132,7 @@ class RequirementList extends StatelessWidget {
       final String rule = scenario.rule.isEmpty ? _noRuleText : scenario.rule;
       final String group = '${scenario.feature}$_groupSeparator$rule';
       if (group != lastGroup) {
-        rows.add(_buildGroupHeading(group));
+        rows.add(_buildGroupHeading(context, group));
         lastGroup = group;
       }
       rows.add(
@@ -152,18 +151,21 @@ class RequirementList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text(_describeTotals(totals), style: AppTextStyles.smallMuted),
+        Text(_describeTotals(totals), style: context.textStyles.smallMuted),
         const SizedBox(height: AppSpacing.space3),
         DecoratedBox(
           decoration: BoxDecoration(
-            color: AppColors.raised,
+            color: context.colors.raised,
             borderRadius: BorderRadius.circular(AppRadii.panel),
-            border: Border.all(color: AppColors.line),
+            border: Border.all(color: context.colors.line),
           ),
           child: rows.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.all(AppSpacing.space5),
-                  child: Text(_noMatchText, style: AppTextStyles.bodyMuted),
+              ? Padding(
+                  padding: const EdgeInsets.all(AppSpacing.space5),
+                  child: Text(
+                    _noMatchText,
+                    style: context.textStyles.bodyMuted,
+                  ),
                 )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -174,7 +176,7 @@ class RequirementList extends StatelessWidget {
     );
   }
 
-  Widget _buildGroupHeading(String group) {
+  Widget _buildGroupHeading(BuildContext context, String group) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.space4,
@@ -182,7 +184,7 @@ class RequirementList extends StatelessWidget {
         AppSpacing.space4,
         AppSpacing.space2,
       ),
-      child: Text(group, style: AppTextStyles.smallMuted),
+      child: Text(group, style: context.textStyles.smallMuted),
     );
   }
 

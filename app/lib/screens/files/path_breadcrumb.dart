@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 const String _crumbSeparator = '/';
 const String _breadcrumbLabel = 'Path';
@@ -19,9 +19,9 @@ class PathBreadcrumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TextStyle crumbStyle = AppTextStyles.small
+    final TextStyle crumbStyle = context.textStyles.small
         .merge(AppTextStyles.monospace)
-        .copyWith(color: AppColors.inkMuted);
+        .copyWith(color: context.colors.inkMuted);
     final List<Widget> crumbs = <Widget>[];
 
     for (final String label in labels) {

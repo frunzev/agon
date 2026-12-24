@@ -1,10 +1,12 @@
 use orchestration_core::agent_place::AgentPlace;
+use orchestration_core::runner_agents::AgentLoginState;
+use orchestration_core::workflow::AgentKind;
 use orchestration_hub::process_supervisor::ProcessExit;
 use orchestration_node::agent_credentials::{
     AgentCredential, AgentCredentialKind,
 };
 use orchestration_node::agent_login::{
-    ClaudeLogin, LoginOutcome, decide_login_outcome, find_long_lived_token,
+    LoginOutcome, decide_login_outcome, find_long_lived_token,
     hide_long_lived_tokens, interpret_login_answer,
 };
 use proptest::prelude::*;
@@ -105,8 +107,12 @@ proptest! {
         exit in any_exit(),
         token in any_token(),
     ) {
-        let outcome =
-            decide_login_outcome(AgentPlace::Container, &exit, Some(&token));
+        let outcome = decide_login_outcome(
+            AgentKind::ClaudeCode,
+            AgentPlace::Container,
+            &exit,
+            Some(&token),
+        );
 
         let expected = AgentCredential::new(
             AgentCredentialKind::LongLivedToken,
@@ -120,7 +126,12 @@ proptest! {
     fn test_decide_login_outcome_property_no_token_is_a_failure(
         exit in any_exit(),
     ) {
-        let outcome = decide_login_outcome(AgentPlace::Container, &exit, None);
+        let outcome = decide_login_outcome(
+            AgentKind::ClaudeCode,
+            AgentPlace::Container,
+            &exit,
+            None,
+        );
 
         prop_assert!(matches!(outcome, LoginOutcome::Failed(_)));
     }
@@ -130,6 +141,7 @@ proptest! {
         token in proptest::option::of(any_token()),
     ) {
         let outcome = decide_login_outcome(
+            AgentKind::ClaudeCode,
             AgentPlace::LocalProcess,
             &ProcessExit::Succeeded,
             token.as_deref(),
@@ -142,8 +154,12 @@ proptest! {
     fn test_decide_login_outcome_property_a_failed_local_exit_says_how(
         exit in any_unsuccessful_exit(),
     ) {
-        let outcome =
-            decide_login_outcome(AgentPlace::LocalProcess, &exit, None);
+        let outcome = decide_login_outcome(
+            AgentKind::ClaudeCode,
+            AgentPlace::LocalProcess,
+            &exit,
+            None,
+        );
 
         let LoginOutcome::Failed(problem) = outcome else {
             return Err(TestCaseError::fail("the failed login logged in"));
@@ -175,9 +191,9 @@ proptest! {
             .map_err(fail)?;
 
         let expected = if logged_in {
-            ClaudeLogin::LoggedIn
+            AgentLoginState::LoggedIn
         } else {
-            ClaudeLogin::NotLoggedIn
+            AgentLoginState::NotLoggedIn
         };
         prop_assert_eq!(login, expected);
     }

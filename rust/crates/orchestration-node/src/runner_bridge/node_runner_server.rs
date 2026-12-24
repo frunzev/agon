@@ -97,8 +97,14 @@ impl NodeRunnerServer {
         heartbeat: &HeartbeatRequest,
     ) -> Result<ForgottenWork, NodeError> {
         let session = self.node.open_session()?;
+        let agents = self.node.list_agents(&heartbeat.offers);
+        tokio::spawn(refresh_known_logins(Arc::clone(&self.node)));
+        let heartbeat = HeartbeatRequest {
+            agents,
+            ..heartbeat.clone()
+        };
         let forgotten_work =
-            session.client().send_heartbeat(heartbeat).await?;
+            session.client().send_heartbeat(&heartbeat).await?;
         self.node.refresh_server_group(&session).await?;
         Ok(forgotten_work)
     }
@@ -215,6 +221,10 @@ impl NodeRunnerServer {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
     }
+}
+
+async fn refresh_known_logins(node: Arc<Node>) {
+    node.known_logins().refresh_when_stale().await;
 }
 
 impl RunnerServer for NodeRunnerServer {

@@ -1,21 +1,34 @@
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/repository/project_repository.dart';
-import 'package:agent_orchestration/presentation/project_names.dart';
+import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/run_text.dart';
-import 'package:agent_orchestration/widgets/mixed_text.dart';
+import 'package:agent_orchestration/presentation/time_phrases.dart';
 
-List<TextSegment> describeRunSummary({
+const String _separator = ' · ';
+const String _agoEnding = ' ago';
+
+String describeRunSummary({
   required Run run,
-  required Task task,
-  required ProjectRepository projectRepository,
+  required Workflow? workflow,
+  required String projectName,
   required DateTime now,
 }) {
-  final String projectName = describeProjectName(
-    projectRepository: projectRepository,
-    projectId: task.projectId,
-  );
-  final String timing = describeRunTiming(run, now);
+  final String runName = '${workflow?.name ?? 'Run'} #${run.number}';
+  return <String>[
+    runName,
+    projectName,
+    _describeTiming(run, now),
+  ].join(_separator);
+}
 
-  return <TextSegment>[TextSegment('${task.title} · $projectName · $timing')];
+String _describeTiming(Run run, DateTime now) {
+  if (run.status != RunStatus.queued) {
+    return describeRunTiming(run, now);
+  }
+  final String since = lowercaseFirstLetter(
+    describeTimeSince(run.startedAt, now),
+  );
+  if (since.endsWith(_agoEnding)) {
+    return 'waiting ${since.substring(0, since.length - _agoEnding.length)}';
+  }
+  return 'waiting since $since';
 }

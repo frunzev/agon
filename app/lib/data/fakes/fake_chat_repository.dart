@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes/record_lists.dart';
+import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -58,7 +59,11 @@ final class FakeChatRepository extends ChangeNotifier
   }
 
   @override
-  Future<ChatMessage> sendMessage(RunId runId, String text) async {
+  Future<ChatMessage> sendMessage(
+    RunId runId,
+    String text, {
+    AgentChoice? choice,
+  }) async {
     final String trimmedText = trimUnicodeWhiteSpace(text);
     if (trimmedText.isEmpty) {
       throw PeopleFacingRefusal('Write a message first');
@@ -71,6 +76,7 @@ final class FakeChatRepository extends ChangeNotifier
       text: trimmedText,
       isError: false,
       waitingToSend: false,
+      choice: choice,
     );
 
     _sentMessages[runId] = <ChatMessage>[...?_sentMessages[runId], message];

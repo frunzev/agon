@@ -26,7 +26,9 @@ Future<void> _runRandomStep(
   switch (step) {
     case _LoginStep.open:
       final AgentPlace place = pickOne(random, AgentPlace.values);
-      await _attempt(() => repository.openTerminal(place));
+      await _attempt(
+        () => repository.openTerminal(AgentKind.claudeCode, place),
+      );
     case _LoginStep.type:
       final String keys = '${randomText(random)}$enterKey';
       await _attempt(() => repository.typeIntoTerminal(keys));

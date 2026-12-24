@@ -10,7 +10,7 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/shared/runner_link_route.dart';
 import 'package:agent_orchestration/screens/shared/status_labels.dart';
-import 'package:agent_orchestration/screens/task_run/run_steps_section.dart';
+import 'package:agent_orchestration/screens/task_run/step_choices.dart';
 import 'package:agent_orchestration/widgets/route_line.dart';
 import 'package:agent_orchestration/widgets/route_line_painter.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';

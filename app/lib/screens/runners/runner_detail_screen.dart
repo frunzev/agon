@@ -28,7 +28,7 @@ import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/shared/runner_link_route.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/fact_list.dart';
@@ -136,7 +136,7 @@ class RunnerDetailScreen extends StatelessWidget {
           ),
           end: PageSection(
             title: 'Running now',
-            children: <Widget>[_buildRunningSteps()],
+            children: <Widget>[_buildRunningSteps(context)],
           ),
         ),
         if (thisDeviceOffers != null)
@@ -233,16 +233,16 @@ class RunnerDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildRunningSteps() {
+  Widget _buildRunningSteps(BuildContext context) {
     final List<RunningStep> runningSteps = findStepsRunningOn(
       deviceId: deviceId,
       taskRepository: taskRepository,
       jobRepository: jobRepository,
     );
     if (runningSteps.isEmpty) {
-      return const Text(
+      return Text(
         'Nothing is running here.',
-        style: AppTextStyles.smallMuted,
+        style: context.textStyles.smallMuted,
       );
     }
 

@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/models/agent_place.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:agent_orchestration/presentation/agent_place_text.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,7 +11,7 @@ import 'support/plain_shown_text.dart';
 const String _offersDesignPage = 'runner-detail-both-offers';
 const String _runnerDesignPage = 'runner-detail';
 const String _devicesDesignPage = 'devices';
-const String _missingPlaceDesignPage = 'task-run-no-place';
+const String _missingPlaceDesignPage = 'next/task-run-no-place';
 const String _dockerWord = 'Docker';
 const String _claudeCodeName = 'Claude Code';
 const int _largestOfferCount = 6;
@@ -187,14 +187,12 @@ void main() {
     }
   });
 
-  test('test_describe_missing_place_detail_property_names_the_checkbox_to_'
-      'tick', () {
+  test('test_describe_missing_place_detail_property_names_where_agents_'
+      'run', () {
     for (final AgentPlace place in AgentPlace.values) {
-      final String checkbox = describeAgentPlaceTitle(place);
-
       final String detail = describeMissingPlaceDetail(place);
 
-      expect(detail, contains('tick $checkbox on'));
+      expect(detail.contains(_dockerWord), place == AgentPlace.container);
     }
   });
 

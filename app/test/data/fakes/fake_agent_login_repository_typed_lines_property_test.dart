@@ -1,12 +1,12 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import 'support/agent_login_inputs.dart';
 import 'support/agent_login_steps.dart';
+import 'support/maybe_open_terminals.dart';
 
 const int _longestLineCount = 5;
 
@@ -30,10 +30,9 @@ _TypedKeys _randomTypedKeys(Random random) {
 }
 
 Future<FakeAgentLoginRepository> _openRandomTerminal(Random random) async {
-  final FakeAgentLoginRepository repository = FakeAgentLoginRepository(
-    status: randomAgentLoginStatus(random),
+  final FakeAgentLoginRepository repository = await buildLoginInTerminal(
+    random,
   );
-  await repository.openTerminal(pickOne(random, AgentPlace.values));
   await typeRandomLoginLines(random, repository);
   return repository;
 }

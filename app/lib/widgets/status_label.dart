@@ -5,17 +5,26 @@ import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 enum StatusTone {
-  normal(AppColors.ink, FontWeight.w400),
-  muted(AppColors.inkMuted, FontWeight.w400),
-  attention(AppColors.attention, FontWeight.w700),
-  danger(AppColors.danger, FontWeight.w700);
+  normal(AppFontWeights.regular),
+  muted(AppFontWeights.regular),
+  attention(AppFontWeights.bold),
+  danger(AppFontWeights.bold);
 
-  StatusTone(this.color, this.weight);
+  StatusTone(this.weight);
 
-  final Color color;
   final FontWeight weight;
+
+  Color colorIn(AppColors colors) {
+    return switch (this) {
+      StatusTone.normal => colors.ink,
+      StatusTone.muted => colors.inkMuted,
+      StatusTone.attention => colors.attention,
+      StatusTone.danger => colors.danger,
+    };
+  }
 }
 
 class StatusLabel extends StatelessWidget {
@@ -33,8 +42,9 @@ class StatusLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppIconKind? iconKind = icon;
-    final TextStyle style = AppTextStyles.small.copyWith(
-      color: tone.color,
+    final Color color = tone.colorIn(context.colors);
+    final TextStyle style = context.textStyles.small.copyWith(
+      color: color,
       fontWeight: tone.weight,
     );
 
@@ -42,7 +52,7 @@ class StatusLabel extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         if (iconKind != null)
-          AppIcon(iconKind, size: AppIconSize.small, color: tone.color),
+          AppIcon(iconKind, size: AppIconSize.small, color: color),
         if (iconKind != null) const SizedBox(width: AppSpacing.space1),
         Flexible(child: Text(text, style: style)),
       ],

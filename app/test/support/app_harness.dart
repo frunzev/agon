@@ -27,8 +27,11 @@ import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
+import 'package:agent_orchestration/shell/app_notice_card.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
+import 'package:agent_orchestration/windows/run_window_opener.dart';
+import 'package:agent_orchestration/widgets/app_icon_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -105,6 +108,7 @@ AppDependencies replaceRepositories(
     skillRepository: skillRepository ?? base.skillRepository,
     ruleRepository: ruleRepository ?? base.ruleRepository,
     runnerRepository: runnerRepository ?? base.runnerRepository,
+    agentCatalogRepository: base.agentCatalogRepository,
     agentLoginRepository: agentLoginRepository ?? base.agentLoginRepository,
     deviceRepository: deviceRepository ?? base.deviceRepository,
     pairingRepository: pairingRepository ?? base.pairingRepository,
@@ -112,6 +116,7 @@ AppDependencies replaceRepositories(
     requirementReviewRepository: base.requirementReviewRepository,
     agonRepository: agonRepository ?? base.agonRepository,
     agonPlacementStore: base.agonPlacementStore,
+    agentChoiceStore: base.agentChoiceStore,
     agonStage: base.agonStage,
     qrCodeScanner: qrCodeScanner ?? base.qrCodeScanner,
     runnerPresence: runnerPresence ?? base.runnerPresence,
@@ -158,6 +163,36 @@ Future<AppNavigation> pumpApp(
   required Size size,
   required AppRoute route,
   required AppDependencies dependencies,
+  RunWindowOpener? runWindowOpener,
+}) async {
+  final AppNavigation navigation = await pumpAppWithNotices(
+    tester,
+    size: size,
+    route: route,
+    dependencies: dependencies,
+    runWindowOpener: runWindowOpener,
+  );
+  await closeShownNotices(tester);
+  return navigation;
+}
+
+Future<void> closeShownNotices(WidgetTester tester) async {
+  final Finder closeButtons = find.byWidgetPredicate(
+    (Widget widget) =>
+        widget is AppIconButton && widget.label == closeNoticeLabel,
+  );
+  while (closeButtons.evaluate().isNotEmpty) {
+    tester.widget<AppIconButton>(closeButtons.first).onPressed!();
+    await tester.pump();
+  }
+}
+
+Future<AppNavigation> pumpAppWithNotices(
+  WidgetTester tester, {
+  required Size size,
+  required AppRoute route,
+  required AppDependencies dependencies,
+  RunWindowOpener? runWindowOpener,
 }) async {
   final AppNavigation navigation = AppNavigation(initialRoute: route);
   useViewSize(tester, size);
@@ -166,7 +201,7 @@ Future<AppNavigation> pumpApp(
       dependencies: dependencies,
       navigation: navigation,
       messengerKey: GlobalKey<ScaffoldMessengerState>(),
-      runWindowOpener: null,
+      runWindowOpener: runWindowOpener,
     ),
   );
   await tester.pump();

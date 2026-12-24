@@ -3,6 +3,8 @@ import 'package:flutter/widgets.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/screens/agon/agon_work_screen.dart';
+import 'package:agent_orchestration/screens/task_run/task_run_screen.dart';
+import 'package:agent_orchestration/screens/tasks/task_ready_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -27,11 +29,15 @@ Widget buildRouteScreen({
         dependencies: dependencies,
         navigation: navigation,
       );
-    case TaskDetailRoute(:final TaskId taskId) ||
-        JobDetailRoute(jobId: final TaskId taskId):
-      return buildTaskDetailScreen(
+    case TaskDetailRoute(:final TaskId taskId):
+      return TaskReadyScreen(
         taskId: taskId,
-        section: route.section,
+        dependencies: dependencies,
+        navigation: navigation,
+      );
+    case JobDetailRoute(:final TaskId jobId):
+      return buildJobDetailScreen(
+        jobId: jobId,
         dependencies: dependencies,
         navigation: navigation,
       );
@@ -39,17 +45,15 @@ Widget buildRouteScreen({
       return AgonWorkScreen(
         stage: dependencies.agonStage,
         deviceRepository: dependencies.deviceRepository,
+        navigation: navigation,
       );
     case TaskRunRoute():
-      return buildRunApprovalPrompts(
+      return TaskRunScreen(
+        key: ValueKey<RunId>(route.runId),
         runId: route.runId,
         dependencies: dependencies,
-        child: buildTaskRunScreen(
-          runId: route.runId,
-          dependencies: dependencies,
-          navigation: navigation,
-          runWindowOpener: runWindowOpener,
-        ),
+        navigation: navigation,
+        runWindowOpener: runWindowOpener,
       );
     case WorkflowChangeRoute():
       return buildWorkflowChangeScreen(

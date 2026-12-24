@@ -4,15 +4,12 @@ import 'package:agent_orchestration/screens/files/syntax_highlighting.dart';
 import 'package:agent_orchestration/screens/files/syntax_languages.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 
-const TextStyle _keywordStyle = TextStyle(color: AppColors.action);
-const TextStyle _stringStyle = TextStyle(color: AppColors.attention);
-const TextStyle _functionStyle = TextStyle(fontWeight: FontWeight.w700);
-
-TextStyle? _styleSyntaxKind(SyntaxKind kind) {
+TextStyle? _styleSyntaxKind(SyntaxKind kind, AppColors colors) {
   return switch (kind) {
-    SyntaxKind.keyword => _keywordStyle,
-    SyntaxKind.string => _stringStyle,
-    SyntaxKind.function => _functionStyle,
+    SyntaxKind.keyword => TextStyle(color: colors.codeKeyword),
+    SyntaxKind.string => TextStyle(color: colors.codeString),
+    SyntaxKind.function => TextStyle(color: colors.codeFunction),
+    SyntaxKind.number => TextStyle(color: colors.codeNumber),
     SyntaxKind.plain => null,
   };
 }
@@ -20,6 +17,7 @@ TextStyle? _styleSyntaxKind(SyntaxKind kind) {
 List<List<InlineSpan>> highlightLineSpans({
   required List<String> lines,
   required SyntaxLanguage? language,
+  required AppColors colors,
 }) {
   if (language == null) {
     return <List<InlineSpan>>[
@@ -31,7 +29,10 @@ List<List<InlineSpan>> highlightLineSpans({
     for (final List<SyntaxToken> tokens in highlightLines(lines, language))
       <InlineSpan>[
         for (final SyntaxToken token in tokens)
-          TextSpan(text: token.text, style: _styleSyntaxKind(token.kind)),
+          TextSpan(
+            text: token.text,
+            style: _styleSyntaxKind(token.kind, colors),
+          ),
       ],
   ];
 }

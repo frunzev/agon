@@ -1,4 +1,5 @@
 use chrono::DateTime;
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::agent_kind_label::describe_agent_kind;
 use orchestration_core::run_lifecycle::create_run;
 use orchestration_core::task::{Task, TaskDoer};
@@ -17,7 +18,7 @@ const DESCRIPTION_SEPARATOR: &str = " ";
 
 fn label_through_a_run(kind: AgentKind) -> Result<String, TestCaseError> {
     let task = Task {
-        doer: TaskDoer::OneAgent { agent: kind },
+        doer: TaskDoer::OneAgent(AgentChoice::plain(kind)),
         ..example_task()
     };
     let run = create_run(

@@ -1,13 +1,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:markdown/markdown.dart' as markdown;
 
+import 'package:agent_orchestration/screens/files/markdown_code_block.dart';
 import 'package:agent_orchestration/screens/files/markdown_spans.dart';
 import 'package:agent_orchestration/screens/files/markdown_tables.dart';
-import 'package:agent_orchestration/screens/files/text_lines.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
-import 'package:agent_orchestration/widgets/code_block.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 
 const String _bulletMarker = '•';
@@ -43,9 +41,14 @@ const Set<String> _blockTags = <String>{
 };
 
 class MarkdownView extends StatelessWidget {
-  const MarkdownView({required this.text, super.key});
+  const MarkdownView({
+    required this.text,
+    this.maximumWidth = AppSizes.measure,
+    super.key,
+  });
 
   final String text;
+  final double maximumWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -57,26 +60,30 @@ class MarkdownView extends StatelessWidget {
     return Align(
       alignment: Alignment.topLeft,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: AppSizes.measure),
-        child: _buildFlow(nodes, _topIndentDepth),
+        constraints: BoxConstraints(maxWidth: maximumWidth),
+        child: _buildFlow(context, nodes, _topIndentDepth),
       ),
     );
   }
 }
 
-Widget _buildFlow(List<markdown.Node> nodes, int indentDepth) {
+Widget _buildFlow(
+  BuildContext context,
+  List<markdown.Node> nodes,
+  int indentDepth,
+) {
   final List<Widget> blocks = <Widget>[];
   final List<markdown.Node> inlineRun = <markdown.Node>[];
 
   for (final markdown.Node node in nodes) {
     if (_isBlock(node)) {
-      _addParagraph(inlineRun, blocks);
-      blocks.add(_buildBlock(node as markdown.Element, indentDepth));
+      _addParagraph(context, inlineRun, blocks);
+      blocks.add(_buildBlock(context, node as markdown.Element, indentDepth));
     } else {
       inlineRun.add(node);
     }
   }
-  _addParagraph(inlineRun, blocks);
+  _addParagraph(context, inlineRun, blocks);
 
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -88,15 +95,29 @@ bool _isBlock(markdown.Node node) {
   return node is markdown.Element && _blockTags.contains(node.tag);
 }
 
-void _addParagraph(List<markdown.Node> inlineRun, List<Widget> blocks) {
+void _addParagraph(
+  BuildContext context,
+  List<markdown.Node> inlineRun,
+  List<Widget> blocks,
+) {
   if (inlineRun.isEmpty) {
     return;
   }
-  blocks.add(buildMarkdownRichText(inlineRun, AppTextStyles.body));
+  blocks.add(
+    buildMarkdownRichText(
+      context,
+      inlineRun,
+      DefaultTextStyle.of(context).style,
+    ),
+  );
   inlineRun.clear();
 }
 
-Widget _buildBlock(markdown.Element element, int indentDepth) {
+Widget _buildBlock(
+  BuildContext context,
+  markdown.Element element,
+  int indentDepth,
+) {
   final String tag = element.tag;
   final List<markdown.Node> children =
       element.children ?? const <markdown.Node>[];
@@ -105,7 +126,11 @@ Widget _buildBlock(markdown.Element element, int indentDepth) {
   if (tag == _titleTag) {
     return Semantics(
       header: true,
-      child: buildMarkdownRichText(children, AppTextStyles.heading),
+      child: buildMarkdownRichText(
+        context,
+        children,
+        context.textStyles.heading,
+      ),
     );
   }
   if (_subheadingTags.contains(tag)) {
@@ -113,47 +138,47 @@ Widget _buildBlock(markdown.Element element, int indentDepth) {
       padding: const EdgeInsets.only(top: AppSpacing.space3),
       child: Semantics(
         header: true,
-        child: buildMarkdownRichText(children, AppTextStyles.bodyBold),
+        child: buildMarkdownRichText(
+          context,
+          children,
+          context.textStyles.bodyBold,
+        ),
       ),
     );
   }
   if (tag == _paragraphTag) {
-    return buildMarkdownRichText(children, AppTextStyles.body);
+    return buildMarkdownRichText(
+      context,
+      children,
+      DefaultTextStyle.of(context).style,
+    );
   }
   if (_listTags.contains(tag)) {
-    return _buildList(element, indentDepth);
+    return _buildList(context, element, indentDepth);
   }
   if (tag == _codeBlockTag) {
-    return _buildCodeBlock(element.textContent);
+    return buildMarkdownCodeBlock(context, element);
   }
   if (tag == _quoteTag && canIndent) {
     return Padding(
       padding: const EdgeInsets.only(left: AppSpacing.space5),
-      child: _buildFlow(children, indentDepth + 1),
+      child: _buildFlow(context, children, indentDepth + 1),
     );
   }
   if (tag == _quoteTag || tag == _footnotesTag) {
-    return _buildFlow(children, indentDepth);
+    return _buildFlow(context, children, indentDepth);
   }
   if (tag == _ruleTag) {
-    return Container(height: AppBorders.thin, color: AppColors.line);
+    return Container(height: AppBorders.thin, color: context.colors.line);
   }
-  return buildMarkdownTable(element);
+  return buildMarkdownTable(context, element);
 }
 
-Widget _buildCodeBlock(String code) {
-  return CodePanel(
-    lines: <Widget>[
-      for (final String line in splitTextLines(code))
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space4),
-          child: Text(line),
-        ),
-    ],
-  );
-}
-
-Widget _buildList(markdown.Element list, int indentDepth) {
+Widget _buildList(
+  BuildContext context,
+  markdown.Element list,
+  int indentDepth,
+) {
   final bool isOrdered = list.tag == _orderedListTag;
   final int firstNumber =
       int.tryParse(list.attributes[_listStartAttribute] ?? '') ??
@@ -171,6 +196,7 @@ Widget _buildList(markdown.Element list, int indentDepth) {
     final String marker = _findTaskMarker(content) ?? countedMarker;
     rows.add(
       _buildListRow(
+        context,
         marker: marker,
         content: content,
         indentDepth: indentDepth,
@@ -198,13 +224,18 @@ String? _findTaskMarker(List<markdown.Node> itemContent) {
   return _uncheckedMarker;
 }
 
-Widget _buildListRow({
+Widget _buildListRow(
+  BuildContext context, {
   required String marker,
   required List<markdown.Node> content,
   required int indentDepth,
 }) {
   if (indentDepth >= _deepestIndentDepth) {
-    return _buildFlow(_placeMarkerInline(marker, content), indentDepth);
+    return _buildFlow(
+      context,
+      _placeMarkerInline(marker, content),
+      indentDepth,
+    );
   }
 
   return Row(
@@ -217,7 +248,7 @@ Widget _buildListRow({
           child: Text(marker),
         ),
       ),
-      Expanded(child: _buildFlow(content, indentDepth + 1)),
+      Expanded(child: _buildFlow(context, content, indentDepth + 1)),
     ],
   );
 }

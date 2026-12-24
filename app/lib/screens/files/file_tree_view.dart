@@ -9,10 +9,11 @@ import 'package:agent_orchestration/screens/files/file_tree_controller.dart';
 import 'package:agent_orchestration/screens/files/files_page_parts.dart';
 import 'package:agent_orchestration/screens/files/repository_file_paths.dart';
 import 'package:agent_orchestration/screens/files/tree_indent.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
+import 'package:agent_orchestration/widgets/lists/list_panel.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 
 const String _rootFolder = '';
@@ -64,10 +65,7 @@ class FileTreeView extends StatelessWidget {
     _collectLines(_rootFolder, 0, lines);
     final String? problem = controller.problem;
 
-    return Container(
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.line)),
-      ),
+    return ListPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -187,7 +185,7 @@ class FileTreeRow extends StatelessWidget {
         mouseCursor: WidgetStateMouseCursor.clickable,
         child: Container(
           constraints: BoxConstraints(minHeight: controlHeight),
-          decoration: buildRowDecoration(emphasis),
+          decoration: buildRowDecoration(emphasis, context.colors),
           padding: EdgeInsets.fromLTRB(
             indent,
             AppSpacing.space2,
@@ -196,19 +194,21 @@ class FileTreeRow extends StatelessWidget {
           ),
           child: Row(
             children: <Widget>[
-              _buildMarker(),
+              _buildMarker(context),
               const SizedBox(width: AppSpacing.space2),
               Expanded(
                 child: Text(
                   name,
-                  style: AppTextStyles.body.merge(AppTextStyles.monospace),
+                  style: context.textStyles.body.merge(
+                    AppTextStyles.monospace,
+                  ),
                 ),
               ),
               if (fileSize != null) const SizedBox(width: AppSpacing.space2),
               if (fileSize != null)
                 Text(
                   describeFileSize(fileSize),
-                  style: AppTextStyles.smallMuted.copyWith(
+                  style: context.textStyles.smallMuted.copyWith(
                     fontFeatures: const <FontFeature>[
                       FontFeature.tabularFigures(),
                     ],
@@ -229,7 +229,7 @@ class FileTreeRow extends StatelessWidget {
     };
   }
 
-  Widget _buildMarker() {
+  Widget _buildMarker(BuildContext context) {
     if (folderState == FolderState.notAFolder) {
       return const SizedBox(width: AppSizes.iconSmall);
     }
@@ -239,10 +239,10 @@ class FileTreeRow extends StatelessWidget {
           ? _expandedTurns
           : _collapsedTurns,
       duration: AppDurations.micro,
-      child: const AppIcon(
+      child: AppIcon(
         AppIconKind.chevronRight,
         size: AppIconSize.small,
-        color: AppColors.inkMuted,
+        color: context.colors.inkMuted,
       ),
     );
   }

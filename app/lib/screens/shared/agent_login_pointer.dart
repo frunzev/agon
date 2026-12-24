@@ -4,7 +4,6 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
-import 'package:agent_orchestration/screens/shared/muted_note.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
@@ -48,13 +47,6 @@ VoidCallback? _offerRunnerPage(
     return null;
   }
   return () => navigation.openRoute(runnerPage);
-}
-
-List<Widget> describeAgentLoginPointer(AgentLoginPointer? pointer) {
-  if (pointer == null) {
-    return const <Widget>[];
-  }
-  return <Widget>[MutedNote(pointer.hint)];
 }
 
 List<Widget> offerAgentLoginConnection(AgentLoginPointer? pointer) {

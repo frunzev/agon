@@ -5,8 +5,8 @@ import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/agent_login_repository.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 
-const String _openLoginProblem = 'a Claude Code login is already open';
-const String _noLoginProblem = 'no Claude Code login is open';
+const String _openLoginProblem = 'a login is already open';
+const String _noLoginProblem = 'no login is open';
 const String _blankKeyProblem =
     'the Claude Code token or API key cannot be '
     'empty';
@@ -44,14 +44,15 @@ final class FakeAgentLoginRepository extends ChangeNotifier
   }
 
   @override
-  Future<void> openTerminal(AgentPlace place) async {
+  Future<void> openTerminal(AgentKind agent, AgentPlace place) async {
     if (_terminal != null) {
       throw PeopleFacingRefusal(_openLoginProblem);
     }
 
     _terminal = LoginTerminal(
+      agent: agent,
       place: place,
-      command: _describeLoginCommand(place),
+      command: _describeLoginCommand(agent, place),
       lines: const <String>[_loginPrompt],
       state: LoginTerminalState.running,
       problem: null,
@@ -67,6 +68,7 @@ final class FakeAgentLoginRepository extends ChangeNotifier
     }
 
     _terminal = LoginTerminal(
+      agent: terminal.agent,
       place: terminal.place,
       command: terminal.command,
       lines: <String>[...terminal.lines, ..._splitTypedLines(keys)],
@@ -105,6 +107,8 @@ final class FakeAgentLoginRepository extends ChangeNotifier
     if (knownStatus != null) {
       _status = AgentLoginStatus(
         claudeLogin: knownStatus.claudeLogin,
+        codexLogin: knownStatus.codexLogin,
+        geminiLogin: knownStatus.geminiLogin,
         containerCredential: credential,
       );
     }
@@ -120,9 +124,14 @@ List<String> _splitTypedLines(String keys) {
   return typedLines;
 }
 
-String _describeLoginCommand(AgentPlace place) {
-  return switch (place) {
-    AgentPlace.container => 'claude setup-token',
-    AgentPlace.localProcess => 'claude auth login',
+String _describeLoginCommand(AgentKind agent, AgentPlace place) {
+  return switch ((agent, place)) {
+    (AgentKind.claudeCode, AgentPlace.container) => 'claude setup-token',
+    (AgentKind.claudeCode, AgentPlace.localProcess) => 'claude auth login',
+    (AgentKind.codex, AgentPlace.localProcess) => 'codex login',
+    (AgentKind.geminiCli, AgentPlace.localProcess) => 'gemini',
+    (_, AgentPlace.container) => throw PeopleFacingRefusal(
+      '${agent.label} can log in only on this computer',
+    ),
   };
 }

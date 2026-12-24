@@ -68,7 +68,8 @@ void main() {
         (endWidth.a as FixedColumnWidth).value,
         shape.endColumnMinimumWidth,
       );
-      for (final ListColumn column in columns) {
+      expect(endColumn.cellAlignment, Alignment.centerRight);
+      for (final ListColumn column in columns.take(columns.length - 1)) {
         expect(column.cellAlignment, Alignment.centerLeft);
       }
     }

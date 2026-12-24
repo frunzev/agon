@@ -1,33 +1,103 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
-class MessageComposerBar extends StatelessWidget {
+class MessageComposerBar extends StatefulWidget {
   const MessageComposerBar({
     required this.messageField,
     required this.sendButton,
+    this.contextRow,
+    this.note,
+    this.settings = const <Widget>[],
     super.key,
   });
 
   final Widget messageField;
   final Widget sendButton;
+  final Widget? contextRow;
+  final Widget? note;
+  final List<Widget> settings;
+
+  @override
+  State<MessageComposerBar> createState() => _MessageComposerBarState();
+}
+
+class _MessageComposerBarState extends State<MessageComposerBar> {
+  bool _isWriting = false;
+  bool _isHovered = false;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.only(top: AppSpacing.space3),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.line)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: <Widget>[
-          Expanded(child: messageField),
-          const SizedBox(width: AppSpacing.space2),
-          sendButton,
-        ],
+    final AppColors colors = context.colors;
+    final Widget? contextRow = widget.contextRow;
+    final Widget? note = widget.note;
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.space2),
+        decoration: BoxDecoration(
+          color: colors.raised,
+          border: Border.all(color: _chooseBorderColor(colors)),
+          borderRadius: BorderRadius.circular(AppRadii.composer),
+          boxShadow: <BoxShadow>[
+            if (_isWriting)
+              BoxShadow(
+                color: colors.actionTint,
+                spreadRadius: AppBorders.fieldRing,
+              ),
+          ],
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.space1,
+            children: <Widget>[
+              ?contextRow,
+              Focus(
+                canRequestFocus: false,
+                skipTraversal: true,
+                onFocusChange: _showWriting,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.space2,
+                    vertical: AppSpacing.space1,
+                  ),
+                  child: widget.messageField,
+                ),
+              ),
+              ?note,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  Expanded(child: Wrap(children: widget.settings)),
+                  const SizedBox(width: AppSpacing.space2),
+                  widget.sendButton,
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
+  }
+
+  Color _chooseBorderColor(AppColors colors) {
+    if (_isWriting) {
+      return colors.action;
+    }
+    if (_isHovered) {
+      return colors.inkMuted;
+    }
+    return colors.lineStrong;
+  }
+
+  void _showWriting(bool isWriting) {
+    setState(() => _isWriting = isWriting);
   }
 }

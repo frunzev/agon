@@ -27,6 +27,7 @@ fn chat_message_by(author: ChatAuthor) -> ChatMessage {
         text: "message".to_string(),
         is_error: false,
         waiting_to_send: false,
+        choice: None,
     }
 }
 

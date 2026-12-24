@@ -15,6 +15,7 @@ import '../../support/random_inputs.dart';
 import 'command_shape.dart';
 import 'model_reply_encoders.dart';
 import 'node_json_primitives.dart';
+import 'random_agent_choice_json.dart';
 import 'random_catalog_json.dart';
 import 'random_run_json.dart';
 import 'random_typed_values.dart';
@@ -89,7 +90,7 @@ const List<CommandShape> workCommandShapes = <CommandShape>[
   ),
   CommandShape(
     commandName: 'send_chat_message',
-    argumentFields: <String>{'workspace_id', 'run_id', 'text'},
+    argumentFields: <String>{'workspace_id', 'run_id', 'text', 'choice'},
     buildCommand: _buildSendChatMessage,
     buildReplyJson: randomChatMessageJson,
     encodeReply: encodeChatMessageReply,
@@ -192,6 +193,7 @@ NodeCommand<Object?> _buildSendChatMessage(Random random) {
     workspaceId: randomWorkspaceId(random),
     runId: randomRunId(random),
     text: randomText(random),
+    choice: randomAgentChoice(random),
   );
 }
 

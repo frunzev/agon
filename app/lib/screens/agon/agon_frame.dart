@@ -1,94 +1,99 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
-import 'package:agent_orchestration/data/models/agon_placement.dart';
-import 'package:agent_orchestration/data/repository/agon_repository.dart';
+import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/icons/app_icon.dart';
+import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/product_name.dart';
 import 'package:agent_orchestration/screens/agon/agon_chat_view.dart';
 import 'package:agent_orchestration/screens/agon/agon_message_views.dart';
-import 'package:agent_orchestration/screens/chat/chat_composer.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
-import 'package:agent_orchestration/widgets/forms/select_entry.dart';
-import 'package:agent_orchestration/widgets/forms/select_field.dart';
-
-const double _placementWidth = 104;
+import 'package:agent_orchestration/theme/theme_context.dart';
+import 'package:agent_orchestration/widgets/app_icon_button.dart';
 
 class AgonFrame extends StatelessWidget {
-  const AgonFrame({
-    required this.agonRepository,
-    required this.placement,
-    required this.onPlacementChosen,
+  const AgonFrame.fitted({
+    required this.dependencies,
+    required this.placeSelect,
+    required this.messageBox,
     required this.onItemOpened,
-    required this.onSend,
+    required this.onIdeaChosen,
+    required this.onClosed,
+    required this.chatMaximumHeight,
+    super.key,
+  }) : _chatFit = FlexFit.loose;
+
+  const AgonFrame.filling({
+    required this.dependencies,
+    required this.placeSelect,
+    required this.messageBox,
+    required this.onItemOpened,
+    required this.onIdeaChosen,
     required this.onClosed,
     super.key,
-  });
+  }) : _chatFit = FlexFit.tight,
+       chatMaximumHeight = double.infinity;
 
-  final AgonRepository agonRepository;
-  final AgonPlacement? placement;
-  final ValueChanged<AgonPlacement> onPlacementChosen;
+  final AppDependencies dependencies;
+  final Widget placeSelect;
+  final Widget messageBox;
   final AgonItemOpening onItemOpened;
-  final MessageSending onSend;
+  final ValueChanged<String> onIdeaChosen;
   final VoidCallback onClosed;
+  final double chatMaximumHeight;
+  final FlexFit _chatFit;
 
   @override
   Widget build(BuildContext context) {
-    final AgonPlacement? chosenPlacement = placement;
-
-    return Material(
-      color: AppColors.raised,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                const Expanded(
-                  child: Text(productName, style: AppTextStyles.bodyBold),
-                ),
-                if (chosenPlacement != null)
-                  SizedBox(
-                    width: _placementWidth,
-                    child: SelectField<AgonPlacement>(
-                      value: chosenPlacement,
-                      entries: <SelectEntry<AgonPlacement>>[
-                        for (final AgonPlacement choice
-                            in AgonPlacement.values)
-                          SelectOption<AgonPlacement>(
-                            value: choice,
-                            label: choice.label,
-                          ),
-                      ],
-                      onChanged: onPlacementChosen,
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.space2),
-            Wrap(
-              spacing: AppSpacing.space2,
-              children: <Widget>[
-                AppButton.secondary(
-                  label: 'New chat',
-                  onPressed: agonRepository.leaveChat,
-                ),
-                AppButton.secondary(label: 'Close', onPressed: onClosed),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.space3),
-            Expanded(
+    return Column(
+      mainAxisSize: _chatFit == FlexFit.tight
+          ? MainAxisSize.max
+          : MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _buildHeader(context),
+        const SizedBox(height: AppSpacing.space2),
+        Flexible(
+          fit: _chatFit,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: chatMaximumHeight),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.space2,
+              ),
               child: AgonChatView(
-                agonRepository: agonRepository,
+                dependencies: dependencies,
                 onItemOpened: onItemOpened,
+                onIdeaChosen: onIdeaChosen,
               ),
             ),
-            ChatComposer(agentName: productName, onSend: onSend),
-          ],
+          ),
         ),
-      ),
+        const SizedBox(height: AppSpacing.space3),
+        messageBox,
+      ],
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        AppIcon(AppIconKind.agon, color: context.colors.action),
+        const SizedBox(width: AppSpacing.space2),
+        Expanded(
+          child: Text(productName, style: context.textStyles.displayHeading),
+        ),
+        placeSelect,
+        AppIconButton.quiet(
+          label: 'New chat',
+          icon: AppIconKind.edit,
+          onPressed: dependencies.agonRepository.leaveChat,
+        ),
+        AppIconButton.quiet(
+          label: 'Close',
+          icon: AppIconKind.close,
+          onPressed: onClosed,
+        ),
+      ],
     );
   }
 }

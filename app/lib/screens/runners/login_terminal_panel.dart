@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:agent_orchestration/data/models/agent_login.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/blinking_cursor.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
@@ -51,7 +51,7 @@ class _LoginTerminalPanelState extends State<LoginTerminalPanel> {
         _buildScreen(isRunning),
         if (isRunning) _buildKeysRow(),
         if (isRunning)
-          const Text(terminalHint, style: AppTextStyles.smallMuted),
+          Text(terminalHint, style: context.textStyles.smallMuted),
         Wrap(
           children: <Widget>[
             AppButton.secondary(label: closeLabel, onPressed: widget.onClose),
@@ -68,21 +68,21 @@ class _LoginTerminalPanelState extends State<LoginTerminalPanel> {
       _TerminalLine(
         prompt: commandPrompt,
         text: widget.terminal.command,
-        color: AppColors.ink,
+        color: context.colors.ink,
         showsCursor: isRunning && lines.isEmpty,
       ),
       for (int index = 0; index < lines.length; index += 1)
         _TerminalLine(
           prompt: null,
           text: lines[index],
-          color: AppColors.ink,
+          color: context.colors.ink,
           showsCursor: isRunning && index == lines.length - 1,
         ),
       if (problem != null)
         _TerminalLine(
           prompt: null,
           text: problem,
-          color: AppColors.danger,
+          color: context.colors.danger,
           showsCursor: false,
         ),
     ];
@@ -114,7 +114,7 @@ class _LoginTerminalPanelState extends State<LoginTerminalPanel> {
             controller: _keysController,
             autocorrect: false,
             enableSuggestions: false,
-            style: AppTextStyles.body.merge(AppTextStyles.monospace),
+            style: context.textStyles.body.merge(AppTextStyles.monospace),
             onSubmitted: (String _) => unawaited(_sendKeys()),
             decoration: const InputDecoration(
               hintText: terminalPlaceholder,
@@ -168,7 +168,7 @@ class _TerminalLine extends StatelessWidget {
             if (shownPrompt != null)
               TextSpan(
                 text: shownPrompt,
-                style: const TextStyle(color: AppColors.inkMuted),
+                style: TextStyle(color: context.colors.inkMuted),
               ),
             if (shownPrompt != null)
               const WidgetSpan(child: SizedBox(width: AppSpacing.space2)),

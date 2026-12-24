@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 
 String? findFirstScannedText(BarcodeCapture capture) {
@@ -29,7 +28,7 @@ class _QrScannerPageState extends State<QrScannerPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: context.colors.paper,
       body: Stack(
         fit: StackFit.expand,
         children: <Widget>[
@@ -40,9 +39,9 @@ class _QrScannerPageState extends State<QrScannerPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  const Text(
+                  Text(
                     'Point the camera at the QR code on your other device.',
-                    style: AppTextStyles.bodyBold,
+                    style: context.textStyles.bodyBold,
                   ),
                   const Spacer(),
                   AppButton.secondary(

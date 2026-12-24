@@ -28,7 +28,7 @@ Future<void> _sendThroughComposer(WidgetTester tester, String text) async {
   await waitUntilShown(tester, _findComposerInput());
   await tester.enterText(_findComposerInput(), text);
   await tester.pump();
-  await tapWhenShown(tester, find.text('Send'));
+  await tapWhenShown(tester, find.byTooltip('Send'));
 }
 
 Future<bool> _hasSentMessage(RealStack stack) async {
@@ -83,10 +83,7 @@ void main() {
         isReached: () => runner.hasRecord(agentStartedFileName),
       );
 
-      await waitUntilShown(
-        tester,
-        findPageTitle(describeFirstRunTitle(_chattingTitle)),
-      );
+      await waitUntilShown(tester, findPageTitle(_chattingTitle));
       await _sendThroughComposer(tester, _followUpMessage);
       await waitUntilShown(tester, find.text(_followUpMessage));
       await waitUntilNodeAgrees(

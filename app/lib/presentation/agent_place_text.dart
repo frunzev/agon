@@ -29,6 +29,20 @@ String describeAgentPlaceDetail(AgentPlace place) {
   }
 }
 
+String describeTaskPlaceTitle(AgentPlace place) {
+  return switch (place) {
+    AgentPlace.container => 'In Docker',
+    AgentPlace.localProcess => 'On the computer',
+  };
+}
+
+String describeTaskPlaceDetail(AgentPlace place) {
+  return switch (place) {
+    AgentPlace.container => 'New container for each run',
+    AgentPlace.localProcess => 'Faster, less isolated',
+  };
+}
+
 String describeRunnerOffers(List<AgentPlace> offers) {
   final bool offersContainer = offers.contains(AgentPlace.container);
   final bool offersLocal = offers.contains(AgentPlace.localProcess);
@@ -56,11 +70,10 @@ String describeMissingPlaceTitle(AgentPlace place) {
 String describeMissingPlaceDetail(AgentPlace place) {
   switch (place) {
     case AgentPlace.container:
-      return "This task's agents run in Docker. It starts once an online "
-          "runner offers Docker: tick In Docker on that runner's page.";
+      return "This task's agents run in Docker. It starts by itself once an "
+          'online runner offers it.';
     case AgentPlace.localProcess:
-      return "This task's agents run on the runner's computer. It starts "
-          'once an online runner offers it: tick On this computer on that '
-          "runner's page.";
+      return "This task's agents run on the runner's computer. It starts by "
+          'itself once an online runner offers it.';
   }
 }

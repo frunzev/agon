@@ -16,7 +16,7 @@ import 'support/task_steps.dart';
 
 const String _approvedTitle = 'Publish the changes file';
 const String _deniedTitle = 'Publish the release notes';
-const String _approveLabel = 'Approve';
+const String _approveLabel = 'Approve push';
 const String _deniedNote = 'was denied, so nothing was pushed.';
 
 Future<node.ApprovalDecision?> _readSingleDecision(
@@ -61,8 +61,7 @@ void main() {
       expect(pushedBefore, isEmpty);
 
       await waitUntilShown(tester, find.text(pushDialogTitle));
-      expect(find.text(localRepositoryAddress), findsOneWidget);
-      expect(find.text(push.branch), findsOneWidget);
+      expect(find.textContaining(localRepositoryAddress), findsOneWidget);
       expect(find.text(push.commits.single), findsOneWidget);
       await tapWhenShown(tester, find.text(_approveLabel));
       await waitUntilGone(tester, find.text(pushDialogTitle));

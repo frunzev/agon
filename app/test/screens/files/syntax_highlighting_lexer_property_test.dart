@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/screens/files/code_view.dart';
 import 'package:agent_orchestration/screens/files/syntax_highlighting.dart';
 import 'package:agent_orchestration/screens/files/syntax_languages.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -234,7 +234,7 @@ void main() {
         for (final TextSpan span in readCodeSpans(shown.last))
           span.style?.color,
       ];
-      expect(lastColors, contains(AppColors.attention));
+      expect(lastColors, contains(lightAppColors.codeString));
     }
   });
 }

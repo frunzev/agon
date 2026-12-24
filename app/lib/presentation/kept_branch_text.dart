@@ -3,8 +3,7 @@ import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 
-const String keptBranchesTitle =
-    'The work stayed on its branch and was not pushed';
+const String keptBranchesTitle = 'You denied the push';
 
 List<TextSegment> describeKeptBranch({
   required KeptBranch kept,
@@ -14,14 +13,8 @@ List<TextSegment> describeKeptBranch({
   final String runnerName = deviceNames.describeDevice(kept.runner);
 
   return <TextSegment>[
-    TextSegment('The push to $repository was denied, so its commits stay on '),
+    TextSegment('The commits of $repository stay on '),
     TextSegment.monospace(kept.branch),
     TextSegment(' on $runnerName.'),
   ];
-}
-
-String describeKeptBranchLink(KeptBranch kept) {
-  final String repository = describeRepositoryPath(kept.repositoryAddress);
-
-  return 'Browse the branch in $repository';
 }

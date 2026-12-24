@@ -178,7 +178,7 @@ void main() {
       await pumpMarkdown(tester, random, text);
 
       final Text shown = tester.widget(findShownMarkdownText(word));
-      expect(shown.style, AppTextStyles.body);
+      expectBodyLook(shown);
     }
   });
 
@@ -213,7 +213,7 @@ void main() {
       await pumpMarkdown(tester, random, 'x *$soft* **$bold** `$code` y');
 
       expect(_readWordStyle(tester, soft).fontStyle, FontStyle.italic);
-      expect(_readWordStyle(tester, bold).fontWeight, FontWeight.w700);
+      expect(_readWordStyle(tester, bold).fontWeight, AppFontWeights.bold);
       expect(
         _readWordStyle(tester, code).fontFamily,
         AppFontFamilies.monospace,

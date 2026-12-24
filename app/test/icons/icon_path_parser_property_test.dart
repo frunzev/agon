@@ -8,7 +8,7 @@ import '../bridge/support/hostile_texts.dart';
 import '../support/random_inputs.dart';
 import 'support/random_icon_paths.dart';
 
-final RegExp _commandToken = RegExp(r'^[MmLlHhVvCcAaZz]$');
+final RegExp _commandToken = RegExp(r'^[MmLlHhVvCcSsAaZz]$');
 final RegExp _numberToken = RegExp(
   r'^[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?$',
 );

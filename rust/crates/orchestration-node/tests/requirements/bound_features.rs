@@ -1,10 +1,12 @@
 use orchestration_requirements::feature_model::Feature;
 
+use crate::agent_choice_steps::AGENT_CHOICE_FEATURE;
 use crate::machine_communication_steps::MACHINE_COMMUNICATION_FEATURE;
 use crate::machine_roles_steps::MACHINE_ROLES_FEATURE;
 use crate::main_agent_steps::MAIN_AGENT_FEATURE;
 use crate::runners_steps::RUNNERS_FEATURE;
 use crate::secure_by_default_steps::SECURE_BY_DEFAULT_FEATURE;
+use crate::tasks_steps::TASKS_FEATURE;
 use crate::workflows_steps::WORKFLOWS_FEATURE;
 
 pub const SERVER_TAG: &str = "@server";
@@ -21,6 +23,10 @@ pub const BOUND_FEATURE_TAGS: &[(&str, &str)] = &[
     (SECURE_BY_DEFAULT_FEATURE, RUNNER_TAG),
     (WORKFLOWS_FEATURE, SERVER_TAG),
     (MAIN_AGENT_FEATURE, SERVER_TAG),
+    (AGENT_CHOICE_FEATURE, SERVER_TAG),
+    (AGENT_CHOICE_FEATURE, RUNNER_TAG),
+    (TASKS_FEATURE, SERVER_TAG),
+    (TASKS_FEATURE, RUNNER_TAG),
 ];
 
 pub const NOT_YET_BUILT_SCENARIOS: &[(&str, &str)] = &[
@@ -49,9 +55,11 @@ pub const NOT_YET_BUILT_SCENARIOS: &[(&str, &str)] = &[
 pub const NOT_YET_BOUND_FEATURES: &[&str] = &[
     "approvals.feature",
     "backups.feature",
+    "hidden-files.feature",
     "jobs.feature",
     "notifications.feature",
     "project-files.feature",
+    "projects.feature",
     "skills.feature",
     "task-window.feature",
     "terminal.feature",

@@ -5,6 +5,7 @@ import 'package:agent_orchestration/screens/files/file_content_view.dart';
 import 'package:agent_orchestration/screens/files/file_sizes.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 
 const String _readmeName = 'readme.md';
@@ -46,12 +47,14 @@ class ReadmeSection extends StatelessWidget {
               header: true,
               child: Text(
                 readme.path,
-                style: AppTextStyles.bodyBold.merge(AppTextStyles.monospace),
+                style: context.textStyles.bodyBold.merge(
+                  AppTextStyles.monospace,
+                ),
               ),
             ),
             Text(
               describeFileSize(readme.size),
-              style: AppTextStyles.bodyMuted,
+              style: context.textStyles.bodyMuted,
             ),
           ],
         ),

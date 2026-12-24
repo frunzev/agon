@@ -54,14 +54,13 @@ void main() {
     final Random random = seededRandom(63510);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeAgentLoginRepository repository = FakeAgentLoginRepository(
-        status: randomAgentLoginStatus(random),
+      final FakeAgentLoginRepository repository = await buildLoginInTerminal(
+        random,
       );
-      await repository.openTerminal(pickOne(random, AgentPlace.values));
       await repository.closeTerminal();
       final AgentPlace place = pickOne(random, AgentPlace.values);
 
-      await repository.openTerminal(place);
+      await repository.openTerminal(AgentKind.claudeCode, place);
 
       expect(repository.findTerminal()?.place, place);
       expect(repository.findTerminal()?.state, LoginTerminalState.running);

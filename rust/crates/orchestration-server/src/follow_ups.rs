@@ -2,6 +2,8 @@ use orchestration_api::work::FollowUp;
 use orchestration_core::run::{ChatAuthor, ChatMessage, RunStep, StepStatus};
 use orchestration_core::run_lifecycle::is_run_finished;
 
+use crate::error::ServerError;
+use crate::message_choices::check_message_choice;
 use crate::run_changes::{reopen_run, requeue_step};
 use crate::run_starts::{has_other_active_run, is_latest_run};
 use crate::stored_state::{RunRecord, StoredState};
@@ -10,13 +12,14 @@ pub fn append_chat_message(
     state: &StoredState,
     record: &RunRecord,
     message: &ChatMessage,
-) -> RunRecord {
+) -> Result<RunRecord, ServerError> {
+    check_message_choice(state, record, message)?;
     let follow_up_step = find_follow_up_step(state, record, message);
     let woken_record =
         follow_up_step.map(|step| queue_follow_up(record, step));
     let mut changed = woken_record.unwrap_or_else(|| record.clone());
     changed.run.chat.push(message.clone());
-    changed
+    Ok(changed)
 }
 
 fn find_follow_up_step<'run>(

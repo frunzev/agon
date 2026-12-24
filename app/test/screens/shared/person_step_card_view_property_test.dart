@@ -2,9 +2,10 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/screens/shared/person_step_card.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
@@ -57,9 +58,8 @@ void main() {
     }
   });
 
-  testWidgets('test_person_step_card_build_property_context_line_leads', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('test_person_step_card_build_property_context_line_follows_'
+      'title', (WidgetTester tester) async {
     final Random random = seededRandom(111502);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -68,8 +68,8 @@ void main() {
       final List<String> texts = _readCardTexts(tester);
       final String? contextLine = card.contextLine;
       final List<String> expectedStart = <String>[
-        ?contextLine,
         describeQuestionTitle(card.openStep.stepName),
+        ?contextLine,
         card.openStep.question,
       ];
       expect(texts.sublist(0, expectedStart.length), expectedStart);
@@ -172,7 +172,7 @@ void main() {
       final PersonStepCard card = await _pumpRandomCard(tester, random);
 
       expect(_readButtonLabels(tester), <String>[
-        ...card.openStep.choices,
+        ...card.openStep.choices.map(capitalizeFirstLetter),
         sendAnswerLabel,
       ]);
     }
@@ -192,7 +192,7 @@ void main() {
       await pumpCard(tester, width: randomCardWidth(random), card: card);
       final String choice = pickOne(random, card.openStep.choices);
 
-      await tapCardButton(tester, choice);
+      await tapCardButton(tester, capitalizeFirstLetter(choice));
       await tester.pump();
 
       expect(repository.sentAnswers, <SentAnswer>[
@@ -215,7 +215,9 @@ void main() {
 
       final Rect cardBox = tester.getRect(find.byType(PersonStepCard));
       for (final String choice in card.openStep.choices) {
-        final Rect buttonBox = tester.getRect(findCardButton(choice));
+        final Rect buttonBox = tester.getRect(
+          findCardButton(capitalizeFirstLetter(choice)),
+        );
         expect(buttonBox.left, greaterThanOrEqualTo(cardBox.left));
         expect(buttonBox.right, lessThanOrEqualTo(cardBox.right + 0.01));
       }

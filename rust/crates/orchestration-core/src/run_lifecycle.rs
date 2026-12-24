@@ -154,10 +154,10 @@ fn plan_steps(
     workflow: Option<&Workflow>,
 ) -> Result<Vec<RunStep>, RunProblem> {
     match (doer, workflow) {
-        (TaskDoer::OneAgent { agent }, None) => {
-            Ok(vec![plan_single_agent_step(*agent)])
+        (TaskDoer::OneAgent(choice), None) => {
+            Ok(vec![plan_single_agent_step(choice.agent)])
         }
-        (TaskDoer::OneAgent { .. }, Some(_)) => {
+        (TaskDoer::OneAgent(_), Some(_)) => {
             Err(RunProblem::UnexpectedWorkflow)
         }
         (TaskDoer::Workflow { workflow_id }, None) => {

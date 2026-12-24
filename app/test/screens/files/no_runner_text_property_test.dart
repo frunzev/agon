@@ -6,8 +6,8 @@ import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
+import '../../support/joined_text_segments.dart';
 import '../../support/random_inputs.dart';
-import '../task_run/support/run_steps_section_scenes.dart';
 
 const String _preface =
     "Files come from a runner's copy of the repository, so the app server "
@@ -86,7 +86,7 @@ void main() {
         now: now,
       );
 
-      final String sentence = joinSegments(explanation);
+      final String sentence = joinSegmentTexts(explanation);
       expect(sentence, startsWith(_preface));
       expect(sentence, endsWith('.'));
       expect(sentence, contains(' a copy of $repositoryPath'));
@@ -105,7 +105,7 @@ void main() {
       );
       final String repositoryPath = randomWordPhrase(random);
 
-      final String sentence = joinSegments(
+      final String sentence = joinSegmentTexts(
         describeNoRunnerExplanation(
           holders: holders,
           repositoryPath: repositoryPath,
@@ -139,7 +139,7 @@ void main() {
         now: now,
       );
 
-      final String sentence = joinSegments(explanation);
+      final String sentence = joinSegmentTexts(explanation);
       expect(_preface.allMatches(sentence), hasLength(1));
       expect(explanation.first.face, TextFace.body);
       expect(explanation.first.text, startsWith(_preface));

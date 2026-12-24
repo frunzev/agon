@@ -1,5 +1,32 @@
 Feature: Notifications
 
+  Rule: The app shows what needs the user on every page
+
+    @ui
+    Scenario: A task that starts to wait shows a notice
+      Given the user has the section "Jobs" open
+      When the agent of "Fix login" starts to wait for an answer
+      Then the app shows a notice that "Fix login" waits for an answer
+      And the notice opens the task "Fix login"
+
+    @ui
+    Scenario: A runner that goes out shows a notice
+      Given the user has the section "Jobs" open
+      When the runner "office-pc" stops answering
+      Then the app shows a notice that "office-pc" is out
+
+    @ui
+    Scenario: A closed notice does not come back
+      Given the app shows a notice that "office-pc" is out
+      When the user closes the notice
+      Then the app does not show it again while "office-pc" stays out
+
+    @ui
+    Scenario: A notice leaves when it is no longer true
+      Given the app shows a notice that "Fix login" waits for an answer
+      When the user answers "Fix login"
+      Then the notice is gone
+
   Rule: The user is notified when a machine is out
 
     @server

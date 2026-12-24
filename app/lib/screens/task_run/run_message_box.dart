@@ -1,0 +1,185 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+
+import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/data/models/agent_catalog.dart';
+import 'package:agent_orchestration/data/models/agent_choice.dart';
+import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/models/task.dart';
+import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/data/rules/offered_choice.dart';
+import 'package:agent_orchestration/data/rules/turn_choice.dart';
+import 'package:agent_orchestration/presentation/device_names.dart';
+import 'package:agent_orchestration/screens/chat/chat_composer.dart';
+import 'package:agent_orchestration/screens/chat/message_box_room.dart';
+import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
+import 'package:agent_orchestration/screens/shared/action_refusal.dart';
+import 'package:agent_orchestration/screens/task_run/lost_link_note.dart';
+import 'package:agent_orchestration/screens/task_run/message_steps.dart';
+import 'package:agent_orchestration/screens/task_run/step_choices.dart';
+import 'package:agent_orchestration/theme/layout_size.dart';
+import 'package:agent_orchestration/widgets/forms/composer_button.dart';
+import 'package:agent_orchestration/widgets/forms/select_field.dart';
+import 'package:agent_orchestration/widgets/forms/select_parts.dart';
+
+const String stepMenuLabel = 'Agent of this task';
+const String answerHint = 'Write your answer';
+
+class RunMessageBox extends StatefulWidget {
+  const RunMessageBox({
+    required this.run,
+    required this.task,
+    required this.workflow,
+    required this.shownStep,
+    required this.onAnswer,
+    required this.dependencies,
+    required this.onStepChosen,
+    super.key,
+  });
+
+  final Run run;
+  final Task task;
+  final Workflow? workflow;
+  final RunStep shownStep;
+  final MessageSending? onAnswer;
+  final AppDependencies dependencies;
+  final ValueChanged<String> onStepChosen;
+
+  @override
+  State<RunMessageBox> createState() => _RunMessageBoxState();
+}
+
+class _RunMessageBoxState extends State<RunMessageBox> {
+  AgentChoice? _pickedChoice;
+
+  @override
+  Widget build(BuildContext context) {
+    final RunStep recipient = _findRecipient();
+    final bool isWorking = recipient.status == StepStatus.running;
+    final DateTime? linkLostAt = widget.dependencies.chatRepository
+        .findConversation(widget.run.id)
+        .linkLostAt;
+
+    return ChatComposer(
+      agentName: recipient.name,
+      idleHint: _describeHint(recipient),
+      note: linkLostAt == null ? null : LostLinkNote(linkLostAt: linkLostAt),
+      settings: _buildSettings(context, recipient),
+      onSend: widget.onAnswer ?? _sendMessage,
+      onStop: isWorking ? () => unawaited(_stop()) : null,
+    );
+  }
+
+  RunStep _findRecipient() {
+    return findMessageStep(
+      run: widget.run,
+      sentAt: widget.dependencies.clock.now(),
+    );
+  }
+
+  String? _describeHint(RunStep recipient) {
+    if (widget.onAnswer != null) {
+      return answerHint;
+    }
+    if (widget.run.status == RunStatus.failed) {
+      return 'Tell ${recipient.name} what to do differently, then retry';
+    }
+    return null;
+  }
+
+  List<Widget> _buildSettings(BuildContext context, RunStep recipient) {
+    final MessageBoxRoom room = LayoutSize.of(context).isCompact
+        ? MessageBoxRoom.phone
+        : MessageBoxRoom.wide;
+    return <Widget>[
+      _buildStepSelect(room),
+      ..._buildChoiceSelects(room, recipient),
+    ];
+  }
+
+  Widget _buildStepSelect(MessageBoxRoom room) {
+    final AppDependencies dependencies = widget.dependencies;
+    final AgentChoice? choice = findStepChoice(
+      step: widget.shownStep,
+      doer: widget.task.doer,
+      workflow: widget.workflow,
+    );
+    return SelectField<String>.quiet(
+      menuLabel: stepMenuLabel,
+      leading: choice == null ? null : buildAgentMonogram(choice.agent),
+      parts: choice == null ? SelectParts.whole : room.nameParts,
+      value: widget.shownStep.name,
+      entries: listStepEntries(
+        run: widget.run,
+        task: widget.task,
+        workflow: widget.workflow,
+        deviceNames: DeviceNames(dependencies.deviceRepository.listDevices()),
+        now: dependencies.clock.now(),
+      ),
+      onChanged: widget.onStepChosen,
+    );
+  }
+
+  List<Widget> _buildChoiceSelects(MessageBoxRoom room, RunStep recipient) {
+    final AgentChoice? stepChoice = findStepChoice(
+      step: recipient,
+      doer: widget.task.doer,
+      workflow: widget.workflow,
+    );
+    final AgentCatalog catalog =
+        widget.dependencies.agentCatalogRepository.catalog;
+    final AgentOffer? offer = stepChoice == null
+        ? null
+        : catalog.findOffer(stepChoice.agent);
+    if (stepChoice == null || offer == null) {
+      return const <Widget>[];
+    }
+
+    final AgentChoice turnChoice = findTurnChoice(
+      stepChoice: stepChoice,
+      messages: widget.dependencies.chatRepository
+          .findConversation(widget.run.id)
+          .messages,
+    );
+    return buildModelAndEffortSelects(
+      choice: fitChoiceToOffer(_pickedChoice ?? turnChoice, offer),
+      offer: offer,
+      room: room,
+      onChosen: _pickChoice,
+    );
+  }
+
+  void _pickChoice(AgentChoice picked) {
+    setState(() => _pickedChoice = picked);
+  }
+
+  Future<ActionOutcome> _sendMessage(String text) async {
+    final RunStep recipient = _findRecipient();
+    final ActionOutcome outcome = await runShowingRefusal(
+      context: context,
+      title: widget.task.title,
+      actionLabel: sendMessageLabel,
+      action: () => widget.dependencies.chatRepository.sendMessage(
+        widget.run.id,
+        text,
+        choice: _pickedChoice,
+      ),
+    );
+    if (outcome == ActionOutcome.done && mounted) {
+      setState(() => _pickedChoice = null);
+      widget.onStepChosen(recipient.name);
+    }
+    return outcome;
+  }
+
+  Future<void> _stop() {
+    return runShowingRefusal(
+      context: context,
+      title: widget.task.title,
+      actionLabel: stopAgentLabel,
+      action: () =>
+          widget.dependencies.taskRepository.cancelRun(widget.run.id),
+    );
+  }
+}

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -23,7 +24,7 @@ void main() {
       for (int row = 0; row < cells.length; row += 1) {
         final Text cell = tester.widget(findShownMarkdownText(cells[row][0]));
         final FontWeight? weight = cell.style?.fontWeight;
-        expect(weight == FontWeight.w700, row == 0, reason: 'row $row');
+        expect(weight == AppFontWeights.bold, row == 0, reason: 'row $row');
       }
     }
   });

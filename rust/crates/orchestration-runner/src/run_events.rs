@@ -42,6 +42,7 @@ pub(crate) fn chat_appended(
             text: text.to_string(),
             is_error: false,
             waiting_to_send: false,
+            choice: None,
         },
     }
 }

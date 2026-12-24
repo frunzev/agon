@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
+import 'package:agent_orchestration/widgets/floating_panel_decoration.dart';
 
 const double _suggestionListMaximumWidth = 280;
 const double _suggestionListMaximumHeight = 240;
@@ -58,16 +60,12 @@ class TagSuggestionList extends StatelessWidget {
       alignment: Alignment.topLeft,
       child: Container(
         margin: const EdgeInsets.only(top: AppSpacing.space1),
-        padding: const EdgeInsets.all(AppSpacing.space1),
+        padding: const EdgeInsets.all(AppSpacing.space2),
         constraints: const BoxConstraints(
           maxWidth: _suggestionListMaximumWidth,
           maxHeight: _suggestionListMaximumHeight,
         ),
-        decoration: BoxDecoration(
-          color: AppColors.raised,
-          border: Border.all(color: AppColors.lineStrong),
-          borderRadius: BorderRadius.circular(AppRadii.panel),
-        ),
+        decoration: buildFloatingPanelDecoration(context.colors),
         child: Material(
           color: AppColors.transparent,
           child: ListView(
@@ -81,12 +79,14 @@ class TagSuggestionList extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppRadii.control),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.space3,
-                      vertical: AppSpacing.space2,
+                      horizontal: AppSpacing.space2,
+                      vertical: AppSpacing.space1,
                     ),
                     child: Text(
                       option,
-                      style: AppTextStyles.body.merge(AppTextStyles.monospace),
+                      style: context.textStyles.body.merge(
+                        AppTextStyles.monospace,
+                      ),
                     ),
                   ),
                 ),

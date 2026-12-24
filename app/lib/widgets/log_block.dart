@@ -3,12 +3,15 @@ import 'package:flutter/widgets.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 
 enum LineTone {
-  normal(AppColors.ink),
-  danger(AppColors.danger);
+  normal,
+  danger;
 
-  LineTone(this.color);
-
-  final Color color;
+  Color colorIn(AppColors colors) {
+    return switch (this) {
+      LineTone.normal => colors.ink,
+      LineTone.danger => colors.danger,
+    };
+  }
 }
 
 enum CursorVisibility { hidden, shown }

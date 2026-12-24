@@ -1,24 +1,38 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:agent_orchestration/data/models/conversation.dart';
+import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/models/tool_activity.dart';
+import 'package:agent_orchestration/presentation/step_round_text.dart';
+import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/screens/chat/chat_message_views.dart';
-import 'package:agent_orchestration/screens/chat/tool_call_view.dart';
+import 'package:agent_orchestration/screens/chat/file_change_view.dart';
+import 'package:agent_orchestration/screens/chat/reading_position_physics.dart';
+import 'package:agent_orchestration/screens/chat/tool_step_view.dart';
+import 'package:agent_orchestration/screens/chat/work_fold.dart';
+import 'package:agent_orchestration/screens/chat/work_steps.dart';
+import 'package:agent_orchestration/screens/chat/work_summary.dart';
+import 'package:agent_orchestration/screens/shared/status_labels.dart';
 import 'package:agent_orchestration/screens/task_run/step_conversation_entries.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
 import 'package:agent_orchestration/widgets/log_block.dart';
 
 class ConversationView extends StatelessWidget {
   const ConversationView({
     required this.entries,
+    required this.step,
     required this.runnerName,
-    required this.agentActivity,
+    required this.currentAction,
+    this.closing = const <Widget>[],
     super.key,
   });
 
   final List<StepConversationEntry> entries;
+  final RunStep step;
   final String runnerName;
-  final AgentActivity agentActivity;
+  final String? currentAction;
+  final List<Widget> closing;
 
   @override
   Widget build(BuildContext context) {
@@ -26,86 +40,133 @@ class ConversationView extends StatelessWidget {
   }
 
   Widget _buildItems(BuildContext context, BoxConstraints limits) {
-    final List<Widget> items = <Widget>[
-      for (int index = 0; index < entries.length; index += 1)
-        _buildEntry(index, limits.maxWidth),
-    ];
-    if (_isWorkingBeforeItsNextWords()) {
-      items.add(_buildWorkingAgentLine());
+    final String? action = currentAction;
+    final List<List<StepConversationEntry>> groups = groupFoldedWork(entries);
+    if (entries.isEmpty && closing.isEmpty) {
+      return SingleChildScrollView(child: _buildEmptyChat());
     }
-
-    if (items.isEmpty) {
-      return const SingleChildScrollView(
-        child: EmptyState(
-          title: 'No messages yet',
-          message:
-              "The agent's replies and the commands it runs show up here as "
-              'it works.',
-          action: null,
-        ),
-      );
-    }
-
     return Align(
       alignment: Alignment.topCenter,
-      child: ListView.separated(
+      child: SingleChildScrollView(
+        key: PageStorageKey<String>(step.name),
         reverse: true,
-        shrinkWrap: true,
+        primary: false,
+        physics: const ReadingPositionPhysics(),
         padding: const EdgeInsets.only(bottom: AppSpacing.space4),
-        itemCount: items.length,
-        separatorBuilder: _buildSeparator,
-        itemBuilder: (BuildContext _, int index) =>
-            items[items.length - 1 - index],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.space5,
+          children: <Widget>[
+            for (int position = 0; position < groups.length; position += 1)
+              KeyedSubtree(
+                key: ValueKey<(DateTime, int)>((
+                  groups[position].first.at,
+                  position,
+                )),
+                child: _buildGroup(context, groups[position], limits.maxWidth),
+              ),
+            ...closing,
+            if (action != null)
+              WorkingAgentView(
+                speaker: '${step.name} on $runnerName',
+                action: action,
+              ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildSeparator(BuildContext context, int index) {
-    return const SizedBox(height: AppSpacing.space4);
+  Widget _buildEmptyChat() {
+    return switch (step.status) {
+      StepStatus.running => const EmptyState(
+        title: 'The agent is starting',
+        message:
+            'What it says, runs and changes shows up here. You can write to '
+            'it already.',
+        action: null,
+      ),
+      StepStatus.waiting => const EmptyState(
+        title: 'Not started yet',
+        message:
+            'What this agent says, runs and changes shows up here once it '
+            'starts.',
+        action: null,
+      ),
+      _ => const EmptyState(
+        title: 'No messages',
+        message: 'This agent wrote nothing in this run.',
+        action: null,
+      ),
+    };
   }
 
-  Widget _buildEntry(int index, double availableWidth) {
-    final StepConversationEntry entry = entries[index];
-
-    switch (entry) {
-      case AgentSpeechEntry():
-        final bool isNewest = index == entries.length - 1;
-        final bool isReplying =
-            agentActivity == AgentActivity.replying && isNewest;
-        return AgentMessageView(
-          text: entry.speech,
-          cursor: isReplying
-              ? CursorVisibility.shown
-              : CursorVisibility.hidden,
-        );
-      case PlainLogEntry():
-        return LogLineView(line: entry.line);
-      case ToolCallEntry():
-        return ToolCallView(entry: entry);
-      case LoneToolOutputEntry():
-        return LoneToolOutputView(answer: entry.answer);
-      case PersonMessageEntry():
-        return UserMessageView(
-          message: entry.message,
-          runnerName: runnerName,
-          availableWidth: availableWidth,
-        );
-      case ToolNoteEntry():
-        return ToolNoteView(note: entry.message);
-    }
+  Widget _buildGroup(
+    BuildContext context,
+    List<StepConversationEntry> group,
+    double availableWidth,
+  ) {
+    final StepConversationEntry entry = group.first;
+    return switch (entry) {
+      AgentSpeechEntry() => AgentMessageView(
+        speaker: step.name,
+        text: entry.speech,
+        cursor: CursorVisibility.hidden,
+      ),
+      PersonMessageEntry() => UserMessageView(
+        message: entry.message,
+        runnerName: runnerName,
+        availableWidth: availableWidth,
+      ),
+      EarlierRoundEntry() => _buildEarlierRound(context, entry),
+      RunNoteEntry() => Text(
+        '${formatClockTime(entry.at)} · ${entry.note.text}',
+        style: context.textStyles.bodyMuted,
+      ),
+      ToolCallEntry() when !isFoldedWork(entry) => _buildFileChanges(entry),
+      PlainLogEntry() ||
+      ToolCallEntry() ||
+      LoneToolOutputEntry() ||
+      ToolNoteEntry() => _buildWork(group),
+    };
   }
 
-  bool _isWorkingBeforeItsNextWords() {
-    if (agentActivity != AgentActivity.replying) {
-      return false;
-    }
-    if (entries.isEmpty) {
-      return true;
-    }
-    return entries.last is! AgentSpeechEntry;
+  Widget _buildWork(List<StepConversationEntry> work) {
+    return WorkFold.open(
+      title: describeWork(work),
+      lines: <Widget>[
+        for (final StepConversationEntry entry in work)
+          ...buildWorkSteps(entry),
+      ],
+    );
   }
 
-  Widget _buildWorkingAgentLine() {
-    return const AgentMessageView(text: '', cursor: CursorVisibility.shown);
+  Widget _buildFileChanges(ToolCallEntry entry) {
+    final ToolAnswer? answer = entry.answer;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.space3,
+      children: <Widget>[
+        for (final FileChange change in entry.call.fileChanges)
+          FileChangeView(change: change),
+        if (answer != null && answer.line.isError)
+          ToolStepView(line: answer.line),
+      ],
+    );
+  }
+
+  Widget _buildEarlierRound(BuildContext context, EarlierRoundEntry entry) {
+    final String result = entry.round.result ?? '';
+    return WorkFold.closed(
+      title: describeEarlierRound(
+        round: entry.round,
+        roundNumber: entry.number,
+        statusText: buildStepStatusLabel(entry.round.status).text,
+      ),
+      lines: <Widget>[
+        if (result.isNotEmpty)
+          Text(result, style: context.textStyles.smallMuted),
+      ],
+    );
   }
 }

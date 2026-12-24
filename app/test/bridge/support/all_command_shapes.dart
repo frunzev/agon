@@ -1,4 +1,5 @@
 import 'account_command_shapes.dart';
+import 'agent_catalog_command_shapes.dart';
 import 'agent_login_command_shapes.dart';
 import 'agon_command_shapes.dart';
 import 'catalog_command_shapes.dart';
@@ -24,6 +25,7 @@ const List<CommandShape> allCommandShapes = <CommandShape>[
   ...fileCommandShapes,
   ...deletionCommandShapes,
   ...agonCommandShapes,
+  ...agentCatalogCommandShapes,
   ...agentLoginCommandShapes,
   ...personStepCommandShapes,
   ...protectedFilesCommandShapes,
@@ -110,6 +112,7 @@ const List<String> nodeCommandNames = <String>[
   'delete_workspace',
   'find_agon_chat',
   'start_agon_chat',
+  'agent_catalog',
   'agent_login_status',
   'start_agent_login',
   'read_agent_login',

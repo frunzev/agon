@@ -1,5 +1,45 @@
 Feature: Task window
 
+  Rule: The page of a started task is the chat with its agent
+
+    @ui
+    Scenario: The chat fills the page
+      Given an agent works on the task "Fix login"
+      When the user opens the task "Fix login"
+      Then the page shows the chat with its agent
+      And the page shows no list of steps beside the chat
+
+    @ui
+    Scenario: The newest message is in view when the task opens
+      Given the chat of "Fix login" is longer than the window
+      When the user opens the task "Fix login"
+      Then the newest message of the chat is in view
+
+    @ui
+    Scenario: The user reads the chat of another agent of the task
+      Given the workflow of "Release" has the agents "plan" and "build-ios"
+      When the user chooses "plan" in the message box of "Release"
+      Then the page shows the chat with "plan"
+
+    @ui
+    Scenario Outline: One click opens what belongs to the task
+      Given an agent works on the task "Fix login"
+      When the user presses the "<button>" icon on its page
+      Then the app opens <opened>
+
+      Examples:
+        | button     | opened                                    |
+        | Open files | the files of its branch                   |
+        | Terminal   | a terminal in its folder beside the chat  |
+        | New window | the task in a window of its own           |
+
+    @ui
+    Scenario: The user stops a working agent from the message box
+      Given an agent works on the task "Fix login"
+      And the message box is empty
+      When the user presses stop in the message box
+      Then the run of "Fix login" stops
+
   Rule: The task window shows the agent working right now
 
     @ui

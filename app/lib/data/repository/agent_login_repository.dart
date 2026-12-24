@@ -10,7 +10,7 @@ abstract interface class AgentLoginRepository implements Listenable {
 
   Future<void> checkStatus();
 
-  Future<void> openTerminal(AgentPlace place);
+  Future<void> openTerminal(AgentKind agent, AgentPlace place);
 
   Future<void> typeIntoTerminal(String keys);
 

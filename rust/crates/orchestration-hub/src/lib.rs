@@ -1,6 +1,7 @@
 pub mod agent_command;
 pub mod agent_event;
 pub mod agent_log;
+mod agent_options;
 pub mod agent_output;
 pub mod branch_names;
 pub mod cached_clones;

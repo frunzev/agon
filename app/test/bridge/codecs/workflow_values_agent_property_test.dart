@@ -28,6 +28,8 @@ const Set<String> _requiredAgentFields = <String>{
 
 const Set<String> _nullableAgentFields = <String>{'kind', 'approval_policy'};
 
+const Set<String> _fieldsLeftOutWhenAbsent = <String>{'model', 'effort'};
+
 const Set<String> _everyAgentField = <String>{
   ..._requiredAgentFields,
   ..._nullableAgentFields,
@@ -159,7 +161,10 @@ void main() {
 
       for (int i = 0; i < propertyIterations; i += 1) {
         final JsonObject wireJson = randomWorkflowAgentJson(random);
-        expect(wireJson.keys.toSet(), equals(_everyAgentField));
+        final Set<String> alwaysWrittenFields = wireJson.keys
+            .toSet()
+            .difference(_fieldsLeftOutWhenAbsent);
+        expect(alwaysWrittenFields, equals(_everyAgentField));
 
         for (final String field in _requiredAgentFields) {
           final JsonObject shortenedJson = removeWireField(wireJson, field);
@@ -273,6 +278,7 @@ void main() {
       JsonObject requiredJson = randomWorkflowAgentJson(random);
       for (final String field in <String>{
         ..._nullableAgentFields,
+        ..._fieldsLeftOutWhenAbsent,
         _stepKindField,
       }) {
         requiredJson = removeWireField(requiredJson, field);

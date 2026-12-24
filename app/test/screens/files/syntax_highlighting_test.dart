@@ -115,6 +115,8 @@ void main() {
           case SyntaxKind.function:
             expect(_identifier.hasMatch(token.text), isTrue);
             expect(line.substring(end, end + 1), '(');
+          case SyntaxKind.number:
+            expect(double.tryParse(token.text[0]), isNotNull);
           case SyntaxKind.plain:
             break;
         }

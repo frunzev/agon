@@ -2,14 +2,12 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/rules/kept_branches.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/screens/shared/status_labels.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
-import '../support/random_kept_branches.dart';
 
 const Map<TaskStatus, String> _taskWords = <TaskStatus, String>{
   TaskStatus.toDo: 'To do',
@@ -85,68 +83,6 @@ void main() {
         _read(buildTaskStatusLabel(status)),
       );
       expect(buildTaskStatusLabel(status).icon, isNotNull);
-    }
-  });
-
-  test('test_build_task_outcome_label_property_no_kept_work_is_status', () {
-    final Random random = seededRandom(112004);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final TaskStatus status = pickOne(random, TaskStatus.values);
-
-      final StatusLabel label = buildTaskOutcomeLabel(
-        status: status,
-        keptBranches: const <KeptBranch>[],
-      );
-
-      expect(_read(label), _read(buildTaskStatusLabel(status)));
-    }
-  });
-
-  test('test_build_task_outcome_label_property_kept_work_ignores_status', () {
-    final Random random = seededRandom(112005);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<KeptBranch> keptBranches = randomKeptBranches(random);
-      if (keptBranches.isEmpty) {
-        continue;
-      }
-      final TaskStatus first = pickOne(random, TaskStatus.values);
-      final TaskStatus second = pickOne(random, TaskStatus.values);
-
-      final StatusLabel firstLabel = buildTaskOutcomeLabel(
-        status: first,
-        keptBranches: keptBranches,
-      );
-      final StatusLabel secondLabel = buildTaskOutcomeLabel(
-        status: second,
-        keptBranches: keptBranches,
-      );
-
-      expect(_read(firstLabel), _read(secondLabel));
-      expect(firstLabel.text, 'Not pushed');
-    }
-  });
-
-  test('test_build_task_outcome_label_property_not_pushed_is_no_status', () {
-    final List<String> statusTexts = <String>[
-      for (final TaskStatus status in TaskStatus.values)
-        buildTaskStatusLabel(status).text,
-    ];
-    final Random random = seededRandom(112006);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<KeptBranch> keptBranches = randomKeptBranches(random);
-
-      final StatusLabel label = buildTaskOutcomeLabel(
-        status: pickOne(random, TaskStatus.values),
-        keptBranches: keptBranches,
-      );
-
-      expect(statusTexts.contains(label.text), keptBranches.isEmpty);
-      if (keptBranches.isNotEmpty) {
-        expect(label.tone, isNot(StatusTone.danger));
-      }
     }
   });
 

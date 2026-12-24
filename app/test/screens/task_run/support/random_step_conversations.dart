@@ -119,6 +119,10 @@ List<LogLine> listShownLines(List<StepConversationEntry> entries) {
         break;
       case ToolNoteEntry():
         break;
+      case EarlierRoundEntry():
+        break;
+      case RunNoteEntry():
+        break;
     }
   }
   return lines;

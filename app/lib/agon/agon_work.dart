@@ -3,6 +3,8 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/work_fields.dart';
 
+const Set<String> _nameFieldLabels = <String>{'Title', 'Name'};
+
 final class AgonWork {
   AgonWork({
     required this.kind,
@@ -19,6 +21,22 @@ final class AgonWork {
   final List<ItemField> fields;
   final List<WorkflowAgent> steps;
   final List<AgentConnection> connections;
+
+  String? get name {
+    for (final ItemField field in fields) {
+      if (_nameFieldLabels.contains(field.label)) {
+        return field.text;
+      }
+    }
+    return null;
+  }
+
+  List<ItemField> get otherFields {
+    return <ItemField>[
+      for (final ItemField field in fields)
+        if (!_nameFieldLabels.contains(field.label)) field,
+    ];
+  }
 
   Iterable<WorkflowAgentId> get stepIds {
     return steps.map((WorkflowAgent step) => step.id);

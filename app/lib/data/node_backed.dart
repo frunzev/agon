@@ -3,6 +3,7 @@ export 'node_backed/background_node_work.dart';
 export 'node_backed/change_areas.dart';
 export 'node_backed/current_workspace_lookup.dart';
 export 'node_backed/fetch_sequence.dart';
+export 'node_backed/node_backed_agent_catalog_repository.dart';
 export 'node_backed/node_backed_agent_login_repository.dart';
 export 'node_backed/node_backed_agon_repository.dart';
 export 'node_backed/node_backed_approval_repository.dart';

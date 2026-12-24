@@ -4,6 +4,7 @@ import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/fakes/fake_task_work.dart';
 import 'package:agent_orchestration/data/fakes/fake_workspace_contents.dart';
+import 'package:agent_orchestration/data/gallery/gallery_agent_catalog.dart';
 import 'package:agent_orchestration/data/gallery/gallery_approvals.dart';
 import 'package:agent_orchestration/data/gallery/gallery_chat.dart';
 import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
@@ -154,9 +155,14 @@ AppDependencies buildGalleryDependencies() {
       thisDeviceOffers: null,
       thisRunnerProblem: null,
     ),
+    agentCatalogRepository: FakeAgentCatalogRepository(
+      catalog: galleryAgentCatalog,
+    ),
     agentLoginRepository: FakeAgentLoginRepository(
       status: const AgentLoginStatus(
-        claudeLogin: ClaudeLogin.loggedIn,
+        claudeLogin: AgentLoginState.loggedIn,
+        codexLogin: AgentLoginState.loggedIn,
+        geminiLogin: AgentLoginState.notInstalled,
         containerCredential: null,
       ),
     ),
@@ -180,6 +186,7 @@ AppDependencies buildGalleryDependencies() {
       lookUp: (AgonAction _) async => null,
     ),
     agonPlacementStore: FakeAgonPlacementStore(),
+    agentChoiceStore: FakeAgentChoiceStore(),
     agonStage: AgonStage(),
     qrCodeScanner: const CameraQrCodeScanner(),
     runnerPresence: null,

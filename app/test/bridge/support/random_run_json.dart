@@ -3,6 +3,7 @@ import 'dart:math';
 import '../../support/random_inputs.dart';
 import 'node_json_primitives.dart';
 import 'node_wire_names.dart';
+import 'random_agent_choice_json.dart';
 import 'random_branching_json.dart';
 import 'random_work_json.dart';
 
@@ -64,6 +65,7 @@ Map<String, Object?> randomChatMessageJson(Random random) {
     'text': randomText(random),
     'is_error': random.nextBool(),
     'waiting_to_send': random.nextBool(),
+    if (random.nextBool()) 'choice': randomAgentChoiceJson(random),
   };
 }
 

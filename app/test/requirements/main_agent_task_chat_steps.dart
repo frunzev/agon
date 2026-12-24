@@ -3,7 +3,6 @@ import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/rules/agon_messages.dart';
-import 'package:agent_orchestration/product_name.dart';
 import 'package:agent_orchestration/screens/agon/agon_writing_bar.dart';
 import 'package:agent_orchestration/screens/chat/chat_message_views.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -28,7 +27,7 @@ Finder _findTaskMessage(String text) {
 Finder _findAgonSignature(String message) {
   return find.descendant(
     of: _findTaskMessage(message),
-    matching: find.text(productName),
+    matching: find.text(agonAuthorText),
   );
 }
 

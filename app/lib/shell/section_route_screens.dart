@@ -29,15 +29,7 @@ Widget buildSectionScreen({
         navigation: navigation,
       );
     case AppSection.tasks:
-      return TasksScreen(
-        taskRepository: dependencies.taskRepository,
-        workflowRepository: dependencies.workflowRepository,
-        projectRepository: dependencies.projectRepository,
-        deviceRepository: dependencies.deviceRepository,
-        approvalRepository: dependencies.approvalRepository,
-        clock: dependencies.clock,
-        navigation: navigation,
-      );
+      return TasksScreen(dependencies: dependencies, navigation: navigation);
     case AppSection.jobs:
       return JobsScreen(
         jobRepository: dependencies.jobRepository,

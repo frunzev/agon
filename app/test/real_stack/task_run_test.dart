@@ -3,6 +3,7 @@ import 'package:agent_orchestration/bridge/codecs/run_chat_values.dart'
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
+import 'package:agent_orchestration/widgets/forms/composer_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/real_stack.dart';
@@ -43,7 +44,7 @@ void main() {
         isReached: () => runner.hasRecord(agentStartedFileName),
       );
       await waitUntilShown(tester, find.text('Running'));
-      await tapWhenShown(tester, find.text('Cancel run'));
+      await tapWhenShown(tester, find.byTooltip(stopAgentLabel));
       await waitUntilShown(tester, find.text(_retryLabel));
       await waitUntilRunStatus(
         tester,
@@ -56,8 +57,8 @@ void main() {
         () => readLatestNodeRun(stack, _blockedTitle),
       );
 
-      expect(find.text('Cancel run'), findsNothing);
-      expect(find.text('Skipped'), findsOneWidget);
+      expect(find.byTooltip(stopAgentLabel), findsNothing);
+      expect(find.text('Stopped'), findsOneWidget);
       expect(find.textContaining('stopped today at'), findsOneWidget);
       expect(cancelled.finishedAt, isNotNull);
       expect(cancelled.steps.single.status, node.StepStatus.skipped);
@@ -101,7 +102,7 @@ void main() {
       if (failure == null) {
         throw TestFailure('The failed run has no failure on the node');
       }
-      expect(find.text(failure.reason), findsOneWidget);
+      expect(find.textContaining(failure.reason), findsOneWidget);
       expect(failure.stepName, agentStepName);
 
       await tapWhenShown(tester, find.text(_retryLabel));
@@ -122,7 +123,7 @@ void main() {
         find.text('$agentStepName failed on $runnerDeviceName'),
         findsNothing,
       );
-      expect(findPageTitle(describeFirstRunTitle(_failingTitle)), findsOne);
+      expect(findPageTitle(_failingTitle), findsOne);
       expect(retried.id, failed.id);
       expect(retried.failure, isNull);
       expect(retried.steps.single.result, agentFinishedReply);

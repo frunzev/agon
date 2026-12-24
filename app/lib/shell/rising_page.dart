@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 const Curve _riseCurve = Curves.easeOut;
 const double _riseDistance = AppSpacing.space2;
@@ -53,7 +53,7 @@ class _RisingPageRoute extends PageRoute<Object?> {
     Widget child,
   ) {
     if (MediaQuery.disableAnimationsOf(context)) {
-      return ColoredBox(color: AppColors.paper, child: child);
+      return ColoredBox(color: context.colors.paper, child: child);
     }
 
     final Animation<double> progress = CurvedAnimation(
@@ -61,7 +61,7 @@ class _RisingPageRoute extends PageRoute<Object?> {
       curve: _riseCurve,
     );
     return ColoredBox(
-      color: AppColors.paper,
+      color: context.colors.paper,
       child: FadeTransition(
         opacity: progress,
         child: _RisingContent(progress: progress, child: child),

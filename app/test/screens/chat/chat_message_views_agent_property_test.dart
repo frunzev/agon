@@ -11,7 +11,7 @@ import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
 import 'support/random_chat_conversations.dart';
 
-const String _agentLabel = 'Agent';
+const String _agentLabel = 'build-ios';
 const double _tolerance = 0.5;
 
 double _randomViewWidth(Random random) {
@@ -52,6 +52,7 @@ void main() {
       final CursorVisibility cursor = pickOne(random, CursorVisibility.values);
 
       final AgentMessageView view = AgentMessageView(
+        speaker: _agentLabel,
         text: text,
         cursor: cursor,
       );
@@ -68,13 +69,17 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
       final String text = markChatText(i, randomChatText(random));
       final AgentMessageView view = AgentMessageView(
+        speaker: _agentLabel,
         text: text,
         cursor: pickOne(random, CursorVisibility.values),
       );
 
       await _pumpAgentMessage(tester, random, view);
 
-      final Finder words = find.textContaining(text, findRichText: true);
+      final Finder words = find.textContaining(
+        text.trimRight(),
+        findRichText: true,
+      );
       expect(_findInAgentMessage(find.text(_agentLabel)), findsOneWidget);
       expect(_findInAgentMessage(words), findsWidgets);
     }
@@ -90,7 +95,11 @@ void main() {
       await _pumpAgentMessage(
         tester,
         random,
-        AgentMessageView(text: randomChatText(random), cursor: cursor),
+        AgentMessageView(
+          speaker: _agentLabel,
+          text: randomChatText(random),
+          cursor: cursor,
+        ),
       );
 
       final bool isShown = cursor == CursorVisibility.shown;
@@ -105,6 +114,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
       final AgentMessageView view = AgentMessageView(
+        speaker: _agentLabel,
         text: randomChatText(random),
         cursor: pickOne(random, CursorVisibility.values),
       );
@@ -113,7 +123,7 @@ void main() {
 
       final Rect words = tester.getRect(_findAgentWords().last);
       expect(words.left, closeTo(0, _tolerance));
-      expect(words.width, lessThanOrEqualTo(AppSizes.measure + _tolerance));
+      expect(words.width, lessThanOrEqualTo(AppSizes.chatWidth + _tolerance));
       expect(words.right, lessThanOrEqualTo(width + _tolerance));
     }
   });
@@ -124,6 +134,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final AgentMessageView view = AgentMessageView(
+        speaker: _agentLabel,
         text: markChatText(i, randomChatText(random)),
         cursor: pickOne(random, CursorVisibility.values),
       );
@@ -148,6 +159,7 @@ void main() {
         tester,
         random,
         AgentMessageView(
+          speaker: _agentLabel,
           text: text,
           cursor: pickOne(random, CursorVisibility.values),
         ),

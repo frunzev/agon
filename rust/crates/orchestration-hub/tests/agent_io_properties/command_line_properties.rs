@@ -1,13 +1,13 @@
 use orchestration_core::device::SandboxKind;
 use orchestration_core::workflow::AgentKind;
-use orchestration_hub::agent_command::build_claude_control_command;
 use proptest::option;
 use proptest::prelude::*;
 
 use crate::agent_io_properties::command_support::{
     CLAUDE_RESUME_OPTION, CODEX_RESUME_COMMAND, END_OF_OPTIONS,
     GEMINI_PROMPT_OPTION, GEMINI_RESUME_OPTION, any_prompt, any_sandbox,
-    any_valid_session, build_for, count_equal, find_position,
+    any_valid_session, build_claude_control, build_for, count_equal,
+    find_position,
 };
 
 const CLAUDE_PRINT_OPTION: &str = "-p";
@@ -113,8 +113,7 @@ proptest! {
     ) {
         let command =
             build_for(AgentKind::ClaudeCode, &prompt, None, sandbox)?;
-        let control_command = build_claude_control_command(&prompt, None)
-            .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
+        let control_command = build_claude_control(&prompt, None)?;
 
         let options = &command.arguments[..command.arguments.len() - 1];
         prop_assert_eq!(count_equal(options, CLAUDE_RESUME_OPTION), 0);
@@ -137,8 +136,7 @@ proptest! {
             sandbox,
         )?;
         let control_command =
-            build_claude_control_command(&prompt, Some(&session))
-                .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
+            build_claude_control(&prompt, Some(&session))?;
 
         let control_arguments = &control_command.command.arguments;
         prop_assert_eq!(

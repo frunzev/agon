@@ -5,7 +5,9 @@ import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
-import 'package:agent_orchestration/screens/shared/person_step_card.dart';
+import 'package:agent_orchestration/presentation/run_text.dart';
+import 'package:agent_orchestration/screens/chat/decision_card.dart';
+import 'package:agent_orchestration/screens/task_run/run_message_box.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,7 +18,6 @@ import '../../support/random_inputs.dart';
 import 'support/run_page_retry_harness.dart';
 import 'support/task_run_screen_scenes.dart';
 
-const String _stepsTitle = 'Steps';
 const int _longestWaitMinutes = 300;
 
 OpenPersonStep _askAbout(Random random, Run run, RunStep step, int index) {
@@ -78,33 +79,32 @@ Future<_QuestionScene> _openQuestionPage(
   return question;
 }
 
-List<OpenPersonStep> _expectedCards(_QuestionScene question) {
+OpenPersonStep? _findExpectedQuestion(_QuestionScene question) {
   if (!isRunActive(question.scene.run)) {
-    return const <OpenPersonStep>[];
+    return null;
   }
-  return question.own;
+  return question.own.firstOrNull;
 }
 
 void main() {
   testWidgets(
-    'test_task_run_screen_build_question_card_property_card_per_question',
+    'test_task_run_screen_build_decisions_property_asks_one_question_at_a_time',
     (WidgetTester tester) async {
       final Random random = seededRandom(115701);
-
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final _QuestionScene question = await _openQuestionPage(
           tester,
           random,
         );
+        final OpenPersonStep? expected = _findExpectedQuestion(question);
+        final List<String> shownTitles = <String>[
+          for (final DecisionCard card in tester.widgetList<DecisionCard>(
+            find.byType(DecisionCard),
+          ))
+            card.title,
+        ];
 
-        final List<OpenPersonStep> expected = _expectedCards(question);
-        final List<PersonStepCard> cards = tester
-            .widgetList<PersonStepCard>(find.byType(PersonStepCard))
-            .toList();
-        expect(cards, hasLength(expected.length));
-        for (int index = 0; index < cards.length; index += 1) {
-          expect(identical(cards[index].openStep, expected[index]), isTrue);
-        }
+        expect(shownTitles, <String>[?expected?.question]);
         expect(find.text(questionText), findsNothing);
         expect(tester.takeException(), isNull);
       }
@@ -112,68 +112,52 @@ void main() {
   );
 
   testWidgets(
-    'test_task_run_screen_build_question_card_property_shows_choices',
+    'test_task_run_screen_build_decisions_property_offers_every_choice',
     (WidgetTester tester) async {
       final Random random = seededRandom(115702);
-
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
         final _QuestionScene question = await _openQuestionPage(
           tester,
           random,
         );
-
-        for (final OpenPersonStep openStep in _expectedCards(question)) {
-          final Finder card = find.byWidgetPredicate(
-            (Widget widget) =>
-                widget is PersonStepCard &&
-                identical(widget.openStep, openStep),
-          );
-          expect(
-            find.descendant(of: card, matching: find.text(openStep.question)),
-            findsOneWidget,
-          );
-          expect(
-            find.descendant(
-              of: card,
-              matching: find.text(describeQuestionTitle(openStep.stepName)),
-            ),
-            findsOneWidget,
-          );
-          for (final String choice in openStep.choices) {
-            expect(
-              find.descendant(
-                of: card,
-                matching: find.widgetWithText(AppButton, choice),
-              ),
-              findsOneWidget,
-            );
-          }
+        final OpenPersonStep? expected = _findExpectedQuestion(question);
+        if (expected == null) {
+          continue;
         }
+
+        final List<String> shownChoices = <String>[
+          for (final AppButton button in tester.widgetList<AppButton>(
+            find.descendant(
+              of: find.byType(DecisionCard),
+              matching: find.byType(AppButton),
+            ),
+          ))
+            button.label,
+        ];
+        expect(
+          shownChoices,
+          expected.choices.map(capitalizeFirstLetter).toList(),
+        );
       }
     },
   );
 
   testWidgets(
-    'test_task_run_screen_build_question_card_property_cards_sit_above_steps',
+    'test_task_run_screen_build_decisions_property_card_sits_above_the_box',
     (WidgetTester tester) async {
       final Random random = seededRandom(115703);
-
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final _QuestionScene question = await _openQuestionPage(
           tester,
           random,
         );
-
-        final double stepsTop = tester.getTopLeft(find.text(_stepsTitle)).dy;
-        double previousTop = double.negativeInfinity;
-        for (final OpenPersonStep openStep in _expectedCards(question)) {
-          final double top = tester
-              .getTopLeft(find.text(openStep.question))
-              .dy;
-          expect(top, lessThan(stepsTop));
-          expect(top, greaterThan(previousTop));
-          previousTop = top;
+        if (_findExpectedQuestion(question) == null) {
+          continue;
         }
+
+        final Rect card = tester.getRect(find.byType(DecisionCard));
+        final Rect box = tester.getRect(find.byType(RunMessageBox));
+        expect(card.bottom, lessThanOrEqualTo(box.top));
       }
     },
   );

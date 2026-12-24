@@ -1,20 +1,19 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/screens/task_run/run_page_header.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:agent_orchestration/widgets/app_icon_button.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import 'support/run_page_header_pages.dart';
-import 'support/run_page_retry_harness.dart';
 
 Future<void> _tapNewWindow(WidgetTester tester) async {
-  await tapAppButton(tester, openInNewWindowLabel);
+  await tester.tap(find.byTooltip(openInNewWindowLabel));
   await pumpFrames(tester);
 }
 
@@ -26,24 +25,25 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final bool hasOpener = random.nextBool();
+      final RunPageCase page = randomRunPageCase(random);
 
       await openRunPageInMainWindow(
         tester,
         random: random,
-        page: randomRunPageCase(random),
+        page: page,
         routesBelow: randomRoutesBelowRun(random),
         opener: hasOpener ? RecordingRunWindowOpener() : null,
       );
 
       expect(tester.takeException(), isNull);
       expect(
-        findAppButton(openInNewWindowLabel),
-        hasOpener ? findsOneWidget : findsNothing,
+        find.byTooltip(openInNewWindowLabel),
+        hasOpener && isRunActive(page.run) ? findsOneWidget : findsNothing,
       );
     }
   });
 
-  testWidgets('test_build_new_window_action_property_leads_the_actions', (
+  testWidgets('test_build_new_window_action_property_follows_open_files', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(1141402);
@@ -52,7 +52,7 @@ void main() {
       await openRunPageInMainWindow(
         tester,
         random: random,
-        page: randomRunPageCase(random),
+        page: randomActiveRunPageCase(random),
         routesBelow: randomRoutesBelowRun(random),
         opener: RecordingRunWindowOpener(),
       );
@@ -63,11 +63,12 @@ void main() {
           matching: find.byType(PageHeader),
         ),
       );
-      final AppButton first = header.actions.first as AppButton;
-      expect(first.label, openInNewWindowLabel);
-      expect(first.icon, AppIconKind.newWindow);
-      expect(first.tone, ButtonTone.secondary);
-      expect(first.onPressed, isNotNull);
+      final List<String> labels = <String>[
+        for (final AppIconButton action
+            in header.actions.whereType<AppIconButton>())
+          action.label,
+      ];
+      expect(labels, <String>[openFilesLabel, openInNewWindowLabel]);
     }
   });
 
@@ -77,10 +78,13 @@ void main() {
     final Random random = seededRandom(1141403);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await openRunPageInRunWindow(tester, page: randomRunPageCase(random));
+      await openRunPageInRunWindow(
+        tester,
+        page: randomActiveRunPageCase(random),
+      );
 
       expect(tester.takeException(), isNull);
-      expect(findAppButton(openInNewWindowLabel), findsNothing);
+      expect(find.byTooltip(openInNewWindowLabel), findsNothing);
     }
   });
 
@@ -90,7 +94,7 @@ void main() {
     final Random random = seededRandom(1141404);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RunPageCase page = randomRunPageCase(random);
+      final RunPageCase page = randomActiveRunPageCase(random);
       final RecordingRunWindowOpener opener = RecordingRunWindowOpener();
       await openRunPageInMainWindow(
         tester,
@@ -103,7 +107,7 @@ void main() {
       await _tapNewWindow(tester);
 
       expect(opener.openedRuns, <(Object, String)>[
-        (page.run.id, page.runLabel),
+        (page.run.id, page.task.title),
       ]);
     }
   });
@@ -117,7 +121,7 @@ void main() {
       final AppNavigation navigation = await openRunPageInMainWindow(
         tester,
         random: random,
-        page: randomRunPageCase(random),
+        page: randomActiveRunPageCase(random),
         routesBelow: randomRoutesBelowRun(random),
         opener: RecordingRunWindowOpener(),
       );
@@ -140,7 +144,7 @@ void main() {
       final AppNavigation navigation = await openRunPageInMainWindow(
         tester,
         random: random,
-        page: randomRunPageCase(random),
+        page: randomActiveRunPageCase(random),
         routesBelow: below,
         opener: RecordingRunWindowOpener(),
       );

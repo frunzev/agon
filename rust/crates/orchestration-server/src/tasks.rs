@@ -5,7 +5,8 @@ use orchestration_api::updates::ChangeTopic;
 use orchestration_api::work::{
     SaveTaskRequest, TaskSaved, TaskStart, UpdateTaskRequest,
 };
-use orchestration_core::identifiers::{DeviceId, TaskId};
+use orchestration_core::agent_catalog::check_agent_choice;
+use orchestration_core::identifiers::{DeviceId, TaskId, WorkflowId};
 use orchestration_core::schedule_rules::next_run_after;
 use orchestration_core::scope_rules::workspace_scope_includes;
 use orchestration_core::task::{Task, TaskDoer, TaskStatus};
@@ -162,13 +163,22 @@ fn check_task(
     if let Some(schedule) = &task.schedule {
         next_run_after(schedule, now)?;
     }
-    let TaskDoer::Workflow { workflow_id } = &task.doer else {
-        return Ok(());
-    };
+    match &task.doer {
+        TaskDoer::OneAgent(choice) => Ok(check_agent_choice(choice)?),
+        TaskDoer::Workflow { workflow_id } => {
+            check_task_workflow(state, task, *workflow_id)
+        }
+    }
+}
 
+fn check_task_workflow(
+    state: &StoredState,
+    task: &Task,
+    workflow_id: WorkflowId,
+) -> Result<(), ServerError> {
     let record = state
         .workflows
-        .get(workflow_id)
+        .get(&workflow_id)
         .ok_or(ServerError::NotFound("the workflow"))?;
     let workspace_id = find_task_workspace(state, task)?;
     let is_available =

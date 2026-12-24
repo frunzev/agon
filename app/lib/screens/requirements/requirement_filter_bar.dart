@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/screens/requirements/requirement_filters.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/widgets/forms/search_field.dart';
 import 'package:agent_orchestration/widgets/forms/select_entry.dart';
 import 'package:agent_orchestration/widgets/forms/select_field.dart';
 
@@ -23,32 +23,32 @@ class RequirementFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Wrap(
+      spacing: AppSpacing.space2,
+      runSpacing: AppSpacing.space2,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: <Widget>[
-        TextFormField(
-          initialValue: filters.search,
-          style: AppTextStyles.body,
-          decoration: const InputDecoration(hintText: _searchHint),
-          onChanged: (String search) =>
-              onChanged(filters.copyWith(search: search)),
+        ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: AppSizes.searchMaximumWidth,
+          ),
+          child: SearchField(
+            initialText: filters.search,
+            hintText: _searchHint,
+            onChanged: (String search) =>
+                onChanged(filters.copyWith(search: search)),
+          ),
         ),
-        const SizedBox(height: AppSpacing.space2),
-        Row(
-          spacing: AppSpacing.space2,
-          children: <Widget>[
-            Expanded(child: _buildFeatureFilter()),
-            Expanded(child: _buildApprovalFilter()),
-            Expanded(child: _buildImportanceFilter()),
-            Expanded(child: _buildCheckFilter()),
-          ],
-        ),
+        _buildFeatureFilter(),
+        _buildApprovalFilter(),
+        _buildImportanceFilter(),
+        _buildCheckFilter(),
       ],
     );
   }
 
   Widget _buildFeatureFilter() {
-    return SelectField<String?>(
+    return SelectField<String?>.filter(
       value: filters.feature,
       entries: <SelectEntry<String?>>[
         const SelectOption<String?>(value: null, label: _allFeaturesLabel),
@@ -60,7 +60,7 @@ class RequirementFilterBar extends StatelessWidget {
   }
 
   Widget _buildApprovalFilter() {
-    return SelectField<ApprovalFilter>(
+    return SelectField<ApprovalFilter>.filter(
       value: filters.approval,
       entries: <SelectEntry<ApprovalFilter>>[
         for (final ApprovalFilter choice in ApprovalFilter.values)
@@ -72,7 +72,7 @@ class RequirementFilterBar extends StatelessWidget {
   }
 
   Widget _buildImportanceFilter() {
-    return SelectField<ImportanceFilter>(
+    return SelectField<ImportanceFilter>.filter(
       value: filters.importance,
       entries: <SelectEntry<ImportanceFilter>>[
         for (final ImportanceFilter choice in ImportanceFilter.values)
@@ -84,7 +84,7 @@ class RequirementFilterBar extends StatelessWidget {
   }
 
   Widget _buildCheckFilter() {
-    return SelectField<CheckFilter>(
+    return SelectField<CheckFilter>.filter(
       value: filters.check,
       entries: <SelectEntry<CheckFilter>>[
         for (final CheckFilter choice in CheckFilter.values)

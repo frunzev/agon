@@ -1,9 +1,9 @@
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::thread;
 
 use orchestration_core::agent_place::AgentPlace;
-use orchestration_hub::agent_command::CLAUDE_PROGRAM;
+use orchestration_core::workflow::AgentKind;
 use orchestration_hub::command_specification::CommandSpecification;
 use orchestration_hub::interactive_terminal::{
     TerminalKeyboard, TerminalProcess, TerminalStopper,
@@ -13,14 +13,17 @@ use orchestration_hub::process_supervisor::{ProcessExit, SupervisorError};
 use serde::Serialize;
 use tokio::sync::mpsc::UnboundedReceiver;
 
+use super::gemini_login_ending::stop_once_logged_in;
 use super::login_outcome::{LoginOutcome, decide_login_outcome};
-use super::login_progress::{LOGIN_TERMINAL_SIZE, LoginEnding, LoginProgress};
+use super::login_progress::{
+    LOGIN_TERMINAL_SIZE, LoginEnding, LoginProgress, lock_progress,
+};
+use super::login_states::has_gemini_login_file;
+use super::login_words::{LoginWords, choose_login_words};
 use super::long_lived_tokens::hide_long_lived_tokens;
 use crate::agent_credentials::AgentCredentials;
 use crate::node_error::NodeError;
 
-const LOCAL_LOGIN_ARGUMENTS: &[&str] = &["auth", "login"];
-const CONTAINER_LOGIN_ARGUMENTS: &[&str] = &["setup-token"];
 const WORD_SEPARATOR: &str = " ";
 const STOPPED_PROBLEM: &str = "the login was stopped";
 
@@ -34,6 +37,7 @@ pub enum LoginState {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct AgentLoginView {
+    pub agent: AgentKind,
     pub place: AgentPlace,
     pub command: String,
     pub lines: Vec<String>,
@@ -43,6 +47,7 @@ pub struct AgentLoginView {
 
 #[derive(Debug)]
 struct LoginFollower {
+    agent: AgentKind,
     place: AgentPlace,
     progress: Arc<Mutex<LoginProgress>>,
     credentials: Arc<AgentCredentials>,
@@ -50,7 +55,9 @@ struct LoginFollower {
 
 #[derive(Debug)]
 pub(crate) struct LoginSession {
+    agent: AgentKind,
     place: AgentPlace,
+    words: LoginWords,
     keyboard: TerminalKeyboard,
     stopper: TerminalStopper,
     progress: Arc<Mutex<LoginProgress>>,
@@ -58,15 +65,18 @@ pub(crate) struct LoginSession {
 
 impl LoginSession {
     pub(crate) fn start(
+        agent: AgentKind,
         place: AgentPlace,
         credentials: Arc<AgentCredentials>,
     ) -> Result<Self, NodeError> {
+        let words = choose_login_words(agent, place)?;
         let terminal = start_interactive_terminal(
-            &describe_login_command(place),
+            &describe_login_command(words),
             LOGIN_TERMINAL_SIZE,
         )?;
         let progress = Arc::new(Mutex::new(LoginProgress::default()));
         let follower = LoginFollower {
+            agent,
             place,
             progress: Arc::clone(&progress),
             credentials,
@@ -74,8 +84,17 @@ impl LoginSession {
         let output = terminal.output;
         let process = terminal.process;
         thread::spawn(move || follower.follow(output, process));
+        if agent == AgentKind::GeminiCli {
+            let stopper = terminal.stopper.clone();
+            let watched_progress = Arc::clone(&progress);
+            thread::spawn(move || {
+                stop_once_logged_in(stopper, &watched_progress);
+            });
+        }
         Ok(Self {
+            agent,
             place,
+            words,
             keyboard: terminal.keyboard,
             stopper: terminal.stopper,
             progress,
@@ -102,8 +121,9 @@ impl LoginSession {
             }
         };
         AgentLoginView {
+            agent: self.agent,
             place: self.place,
-            command: describe_command_text(self.place),
+            command: self.words.join(WORD_SEPARATOR),
             lines,
             state,
             problem,
@@ -152,13 +172,17 @@ impl LoginFollower {
             progress.has_exited = true;
             (progress.seen_token.clone(), progress.is_stop_requested)
         };
+        let is_in_gemini =
+            self.agent == AgentKind::GeminiCli && has_gemini_login_file();
         let ending = match exit {
+            _ if is_in_gemini => LoginEnding::Finished,
             Ok(ProcessExit::KilledBySignal(_)) if is_stop_requested => {
                 LoginEnding::Failed(STOPPED_PROBLEM.to_owned())
             }
             Ok(exit) => {
                 let token = seen_token.as_deref().map(String::as_str);
-                let outcome = decide_login_outcome(self.place, &exit, token);
+                let outcome =
+                    decide_login_outcome(self.agent, self.place, &exit, token);
                 self.settle(outcome)
             }
             Err(problem) => LoginEnding::Failed(problem.to_string()),
@@ -180,34 +204,12 @@ impl LoginFollower {
     }
 }
 
-fn choose_login_arguments(place: AgentPlace) -> &'static [&'static str] {
-    match place {
-        AgentPlace::LocalProcess => LOCAL_LOGIN_ARGUMENTS,
-        AgentPlace::Container => CONTAINER_LOGIN_ARGUMENTS,
-    }
-}
-
-fn describe_login_command(place: AgentPlace) -> CommandSpecification {
-    let arguments = choose_login_arguments(place)
-        .iter()
-        .map(ToString::to_string)
-        .collect();
+fn describe_login_command(words: LoginWords) -> CommandSpecification {
+    let arguments = words[1..].iter().map(ToString::to_string).collect();
     CommandSpecification {
-        program: CLAUDE_PROGRAM.to_owned(),
+        program: words[0].to_owned(),
         arguments,
         environment: BTreeMap::new(),
         working_directory: None,
     }
-}
-
-fn describe_command_text(place: AgentPlace) -> String {
-    let mut words = vec![CLAUDE_PROGRAM];
-    words.extend_from_slice(choose_login_arguments(place));
-    words.join(WORD_SEPARATOR)
-}
-
-fn lock_progress(
-    progress: &Mutex<LoginProgress>,
-) -> MutexGuard<'_, LoginProgress> {
-    progress.lock().unwrap_or_else(PoisonError::into_inner)
 }

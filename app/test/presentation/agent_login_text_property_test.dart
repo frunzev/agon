@@ -14,7 +14,7 @@ const String _unknownWireName = 'unknown';
 
 AgentLoginStatus _randomUnknownStatus(Random random) {
   return AgentLoginStatus(
-    claudeLogin: ClaudeLogin.unknown,
+    claudeLogin: AgentLoginState.unknown,
     containerCredential: random.nextBool()
         ? null
         : pickOne(random, AgentCredentialKind.values),
@@ -54,7 +54,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final AgentLoginStatus status = _randomUnknownStatus(random);
       final AgentLoginStatus loggedOutStatus = AgentLoginStatus(
-        claudeLogin: ClaudeLogin.notLoggedIn,
+        claudeLogin: AgentLoginState.notLoggedIn,
         containerCredential: status.containerCredential,
       );
 
@@ -82,6 +82,8 @@ void main() {
       );
       final Map<String, Object?> reply = <String, Object?>{
         'claude_login': _unknownWireName,
+        'codex_login': _unknownWireName,
+        'gemini_login': _unknownWireName,
         'container_credential': credential?.wireName,
       };
 
@@ -89,7 +91,7 @@ void main() {
         node.AgentLoginStatusView.fromJson(reply),
       );
 
-      expect(status.claudeLogin, ClaudeLogin.unknown);
+      expect(status.claudeLogin, AgentLoginState.unknown);
       expect(status.containerCredential == null, credential == null);
     }
   });

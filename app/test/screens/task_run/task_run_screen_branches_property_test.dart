@@ -9,10 +9,8 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/rules/kept_branches.dart';
 import 'package:agent_orchestration/presentation/kept_branch_text.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import '../../support/recording_native_windows.dart';
 import '../../support/run_window_harness.dart';
@@ -70,18 +68,13 @@ _BranchScene _randomBranchScene(Random random) {
   );
 }
 
-void _expectBrowseLinks(List<KeptBranch> kept, {required bool isOffered}) {
+void _expectKeptBranches(List<KeptBranch> kept) {
   for (final KeptBranch branch in kept) {
-    final Matcher shown = isOffered ? findsOneWidget : findsNothing;
-    expect(find.text(describeKeptBranchLink(branch)), shown);
+    expect(
+      find.textContaining(branch.branch, findRichText: true),
+      findsOneWidget,
+    );
   }
-}
-
-Future<void> _tapBrowseLink(WidgetTester tester, KeptBranch branch) async {
-  final Finder link = find.text(describeKeptBranchLink(branch));
-  await tester.ensureVisible(link);
-  await tester.tap(link);
-  await pumpFrames(tester);
 }
 
 _BranchScene _randomSceneWithKeptWork(Random random) {
@@ -107,28 +100,27 @@ Future<AppNavigation> _openBranchRunPage(
 }
 
 void main() {
+  testWidgets('test_task_run_screen_build_property_names_each_kept_branch', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(115801);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final _BranchScene branchScene = _randomBranchScene(random);
+      await _openBranchRunPage(tester, random, branchScene);
+
+      final bool isKept = branchScene.kept.isNotEmpty;
+      expect(find.text(keptBranchesTitle), findsNWidgets(isKept ? 1 : 0));
+      _expectKeptBranches(branchScene.kept);
+      expect(
+        branchScene.scene.run.status == RunStatus.done || !isKept,
+        isTrue,
+      );
+    }
+  });
+
   testWidgets(
-    'test_task_run_screen_offer_branch_browsing_property_link_per_kept_branch',
-    (WidgetTester tester) async {
-      final Random random = seededRandom(115801);
-
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final _BranchScene branchScene = _randomBranchScene(random);
-        await _openBranchRunPage(tester, random, branchScene);
-
-        final bool isKept = branchScene.kept.isNotEmpty;
-        expect(find.text(keptBranchesTitle), findsNWidgets(isKept ? 1 : 0));
-        _expectBrowseLinks(branchScene.kept, isOffered: true);
-        expect(
-          branchScene.scene.run.status == RunStatus.done || !isKept,
-          isTrue,
-        );
-      }
-    },
-  );
-
-  testWidgets(
-    'test_task_run_screen_offer_branch_browsing_property_window_reads',
+    'test_task_run_screen_build_property_window_names_kept_branches',
     (WidgetTester tester) async {
       final Random random = seededRandom(115802);
 
@@ -142,107 +134,7 @@ void main() {
         );
 
         expect(find.text(keptBranchesTitle), findsOneWidget);
-        _expectBrowseLinks(branchScene.kept, isOffered: false);
-        expect(tester.takeException(), isNull);
-      }
-    },
-  );
-
-  testWidgets(
-    'test_task_run_screen_offer_branch_browsing_property_link_per_repo',
-    (WidgetTester tester) async {
-      final Random random = seededRandom(115803);
-
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final _BranchScene branchScene = _randomSceneWithKeptWork(random);
-        await _openBranchRunPage(tester, random, branchScene);
-
-        final Set<String> repositories = <String>{
-          for (final KeptBranch branch in branchScene.kept)
-            branch.repositoryAddress,
-        };
-        expect(repositories, hasLength(branchScene.kept.length));
-        expect(
-          find.textContaining('Browse the branch in '),
-          findsNWidgets(branchScene.kept.length),
-        );
-      }
-    },
-  );
-
-  testWidgets(
-    'test_task_run_screen_browse_kept_branch_property_opens_its_files',
-    (WidgetTester tester) async {
-      final Random random = seededRandom(115804);
-
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final _BranchScene branchScene = _randomSceneWithKeptWork(random);
-        final AppNavigation navigation = await _openBranchRunPage(
-          tester,
-          random,
-          branchScene,
-        );
-        final KeptBranch branch = pickOne(random, branchScene.kept);
-
-        await _tapBrowseLink(tester, branch);
-
-        final ProjectFilesRoute route =
-            navigation.currentRoute as ProjectFilesRoute;
-        expect(route.projectId, branchScene.scene.task.projectId);
-        expect(route.repositoryAddress, branch.repositoryAddress);
-        expect(route.branch, branch.branch);
-        expect(route.preferredRunnerId, branch.runner);
-      }
-    },
-  );
-
-  testWidgets(
-    'test_task_run_screen_browse_kept_branch_property_adds_one_route_on_top',
-    (WidgetTester tester) async {
-      final Random random = seededRandom(115805);
-
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final _BranchScene branchScene = _randomSceneWithKeptWork(random);
-        final AppNavigation navigation = await _openBranchRunPage(
-          tester,
-          random,
-          branchScene,
-        );
-        final List<AppRoute> routesBefore = navigation.routes;
-
-        await _tapBrowseLink(tester, pickOne(random, branchScene.kept));
-
-        expect(navigation.routes, hasLength(routesBefore.length + 1));
-        expect(
-          navigation.routes.sublist(0, routesBefore.length),
-          routesBefore,
-        );
-      }
-    },
-  );
-
-  testWidgets(
-    'test_task_run_screen_browse_kept_branch_property_closing_returns_to_run',
-    (WidgetTester tester) async {
-      final Random random = seededRandom(115806);
-
-      for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final _BranchScene branchScene = _randomSceneWithKeptWork(random);
-        final AppNavigation navigation = await _openBranchRunPage(
-          tester,
-          random,
-          branchScene,
-        );
-        await _tapBrowseLink(tester, pickOne(random, branchScene.kept));
-
-        navigation.closeRoute();
-        await pumpFrames(tester);
-
-        expect(
-          navigation.currentRoute,
-          TaskRunRoute(branchScene.scene.run.id),
-        );
-        expect(find.text(keptBranchesTitle), findsOneWidget);
+        _expectKeptBranches(branchScene.kept);
         expect(tester.takeException(), isNull);
       }
     },

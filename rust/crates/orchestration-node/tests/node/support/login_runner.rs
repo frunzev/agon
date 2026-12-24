@@ -152,7 +152,11 @@ impl LoginRunner {
         place: &str,
         code: &str,
     ) -> Result<Value, String> {
-        self.run(&json!({ "command": "start_agent_login", "place": place }))?;
+        self.run(&json!({
+            "command": "start_agent_login",
+            "agent": "claude_code",
+            "place": place
+        }))?;
         self.wait_for_login_text("Paste code here if prompted")?;
         self.run(&json!({
             "command": "type_agent_login",

@@ -1,12 +1,12 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/screens/shared/muted_note.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
+import '../../support/light_look.dart';
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
 
@@ -78,8 +78,8 @@ void main() {
 
       final TextStyle? style = tester.widget<Text>(find.byType(Text)).style;
 
-      expect(style?.color, AppColors.inkMuted);
-      expect(style?.fontSize, AppTextStyles.body.fontSize);
+      expect(style?.color, lightAppColors.inkMuted);
+      expect(style?.fontSize, lightTextStyles.body.fontSize);
     }
   });
 

@@ -44,8 +44,8 @@ void main() {
         pollInterval: quickLoginPolling,
       );
 
-      await slow.repository.openTerminal(place);
-      await quick.repository.openTerminal(place);
+      await slow.repository.openTerminal(AgentKind.claudeCode, place);
+      await quick.repository.openTerminal(AgentKind.claudeCode, place);
       await waitForLogin(
         () =>
             countReceivedCommands(quick.node.receivedCommands, _readCommand) >=

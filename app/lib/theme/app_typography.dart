@@ -3,11 +3,8 @@ import 'package:flutter/painting.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 
 abstract final class AppFontFamilies {
-  static const String display = 'Avenir Next Condensed';
-  static const List<String> displayFallback = <String>[
-    'Bahnschrift',
-    'Arial Narrow',
-  ];
+  static const String display = 'Optima';
+  static const List<String> displayFallback = <String>['Candara', 'Noto Sans'];
   static const String monospace = 'SF Mono';
   static const List<String> monospaceFallback = <String>[
     'Menlo',
@@ -31,94 +28,112 @@ abstract final class AppDenseFontSizes {
   static const double small = 13;
   static const double body = 14;
   static const double heading = 17;
-  static const double title = 22;
+  static const double title = 26;
   static const double hero = 40;
+}
+
+abstract final class AppFontWeights {
+  static const FontWeight regular = FontWeight.w400;
+  static const FontWeight medium = FontWeight.w500;
+  static const FontWeight bold = FontWeight.w600;
 }
 
 abstract final class AppLineHeights {
   static const double body = 1.5;
   static const double display = 1.1;
   static const double code = 1.6;
+  static const double message = 1.75;
 }
 
 abstract final class AppTracking {
   static const double codeEm = 0.08;
 }
 
-abstract final class AppTextStyles {
-  static const TextStyle body = TextStyle(
-    color: AppColors.ink,
+final class AppTextStyles {
+  const AppTextStyles({required this.colors});
+
+  final AppColors colors;
+
+  TextStyle get body => TextStyle(
+    color: colors.ink,
     fontSize: AppFontSizes.body,
-    fontWeight: FontWeight.w400,
+    fontWeight: AppFontWeights.regular,
     height: AppLineHeights.body,
   );
 
-  static const TextStyle bodyBold = TextStyle(
-    color: AppColors.ink,
+  TextStyle get bodyMedium => TextStyle(
+    color: colors.ink,
     fontSize: AppFontSizes.body,
-    fontWeight: FontWeight.w700,
+    fontWeight: AppFontWeights.medium,
     height: AppLineHeights.body,
   );
 
-  static const TextStyle bodyMuted = TextStyle(
-    color: AppColors.inkMuted,
+  TextStyle get bodyBold => TextStyle(
+    color: colors.ink,
     fontSize: AppFontSizes.body,
-    fontWeight: FontWeight.w400,
+    fontWeight: AppFontWeights.bold,
     height: AppLineHeights.body,
   );
 
-  static const TextStyle small = TextStyle(
-    color: AppColors.ink,
+  TextStyle get bodyMuted => TextStyle(
+    color: colors.inkMuted,
+    fontSize: AppFontSizes.body,
+    fontWeight: AppFontWeights.regular,
+    height: AppLineHeights.body,
+  );
+
+  TextStyle get small => TextStyle(
+    color: colors.ink,
     fontSize: AppFontSizes.small,
-    fontWeight: FontWeight.w400,
+    fontWeight: AppFontWeights.regular,
     height: AppLineHeights.body,
   );
 
-  static const TextStyle smallMuted = TextStyle(
-    color: AppColors.inkMuted,
+  TextStyle get smallMuted => TextStyle(
+    color: colors.inkMuted,
     fontSize: AppFontSizes.small,
-    fontWeight: FontWeight.w400,
+    fontWeight: AppFontWeights.regular,
     height: AppLineHeights.body,
   );
 
-  static const TextStyle caption = TextStyle(
-    color: AppColors.ink,
+  TextStyle get caption => TextStyle(
+    color: colors.ink,
     fontSize: AppFontSizes.caption,
-    fontWeight: FontWeight.w400,
+    fontWeight: AppFontWeights.regular,
     height: AppLineHeights.body,
   );
 
-  static const TextStyle heading = TextStyle(
-    color: AppColors.ink,
+  TextStyle get heading => TextStyle(
+    color: colors.ink,
     fontSize: AppFontSizes.heading,
-    fontWeight: FontWeight.w700,
+    fontWeight: AppFontWeights.bold,
     height: AppLineHeights.display,
   );
 
-  static const TextStyle pageTitle = TextStyle(
-    color: AppColors.ink,
+  TextStyle get pageTitle => TextStyle(
+    color: colors.ink,
     fontFamily: AppFontFamilies.display,
     fontFamilyFallback: AppFontFamilies.displayFallback,
     fontSize: AppFontSizes.title,
-    fontWeight: FontWeight.w700,
+    fontWeight: AppFontWeights.bold,
     height: AppLineHeights.display,
   );
 
-  static const TextStyle hero = TextStyle(
-    color: AppColors.ink,
+  TextStyle get hero => TextStyle(
+    color: colors.ink,
     fontFamily: AppFontFamilies.display,
     fontFamilyFallback: AppFontFamilies.displayFallback,
     fontSize: AppFontSizes.hero,
-    fontWeight: FontWeight.w700,
+    fontWeight: AppFontWeights.bold,
     height: AppLineHeights.display,
   );
 
-  static const TextStyle displayHeading = TextStyle(
-    color: AppColors.ink,
+  TextStyle get displayHeading => TextStyle(
+    color: colors.ink,
     fontFamily: AppFontFamilies.display,
     fontFamilyFallback: AppFontFamilies.displayFallback,
     fontSize: AppFontSizes.heading,
-    fontWeight: FontWeight.w700,
+    fontWeight: AppFontWeights.bold,
     height: AppLineHeights.display,
   );
 
@@ -127,8 +142,8 @@ abstract final class AppTextStyles {
     fontFamilyFallback: AppFontFamilies.monospaceFallback,
   );
 
-  static const TextStyle code = TextStyle(
-    color: AppColors.ink,
+  TextStyle get code => TextStyle(
+    color: colors.ink,
     fontFamily: AppFontFamilies.monospace,
     fontFamilyFallback: AppFontFamilies.monospaceFallback,
     fontSize: AppFontSizes.small,

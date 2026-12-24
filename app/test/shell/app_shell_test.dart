@@ -37,6 +37,10 @@ List<AppRoute> galleryRoutes() {
   ];
 }
 
+final List<AppSection> _railSections = <AppSection>[
+  for (final RailGroup group in railGroups) ...group.sections,
+];
+
 void main() {
   testWidgets('test_app_shell_property_rail_from_768_and_tabs_below', (
     WidgetTester tester,
@@ -121,7 +125,7 @@ void main() {
         route: const SectionRoute(AppSection.tasks),
         dependencies: buildGalleryDependencies(),
       );
-      final AppSection section = pickOne(random, railSections);
+      final AppSection section = pickOne(random, _railSections);
       await tester.tap(
         find.descendant(
           of: find.byType(SideRail),
@@ -140,7 +144,7 @@ void main() {
     final Random random = seededRandom(3105);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SectionRoute start = SectionRoute(pickOne(random, railSections));
+      final SectionRoute start = SectionRoute(pickOne(random, _railSections));
       final AppNavigation navigation = await pumpApp(
         tester,
         size: desktopSize,

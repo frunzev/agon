@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:agent_orchestration/agon/agon_item.dart';
-import 'package:agent_orchestration/screens/agon/agon_frame.dart';
+import 'package:agent_orchestration/screens/agon/agon_chat_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/agon_item_arguments.dart';
@@ -77,7 +77,7 @@ Future<void> checkOnlyUserWordsShow(
   expect(findInAgonChat(captures.texts.single), findsOneWidget);
   expect(
     find.descendant(
-      of: find.byType(AgonFrame),
+      of: find.byType(AgonChatView),
       matching: find.textContaining('Fix login'),
     ),
     findsNothing,

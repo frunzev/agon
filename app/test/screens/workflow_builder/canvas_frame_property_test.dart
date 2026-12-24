@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/screens/workflow_builder.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +12,9 @@ import '../support/random_page_windows.dart';
 
 const double _dotSpacing = AppSpacing.space4;
 const double _largestSide = 900;
+final DotGridPainter _painter = DotGridPainter(
+  dotColor: lightAppColors.lineStrong,
+);
 const Key _childKey = Key('canvas-child');
 
 Size _randomSize(Random random) {
@@ -47,7 +50,7 @@ void main() {
       final Size size = _randomSize(random);
       final RecordingCanvas canvas = RecordingCanvas();
 
-      const DotGridPainter().paint(canvas, size);
+      _painter.paint(canvas, size);
 
       expect(
         canvas.circles.length,
@@ -62,7 +65,7 @@ void main() {
       final Size size = _randomSize(random);
       final RecordingCanvas canvas = RecordingCanvas();
 
-      const DotGridPainter().paint(canvas, size);
+      _painter.paint(canvas, size);
 
       for (final RecordedCircle dot in canvas.circles) {
         expect((Offset.zero & size).contains(dot.center), isTrue);
@@ -79,30 +82,26 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final RecordingCanvas canvas = RecordingCanvas();
 
-      const DotGridPainter().paint(canvas, _randomSize(random));
+      _painter.paint(canvas, _randomSize(random));
 
       for (final RecordedCircle dot in canvas.circles) {
         expect(dot.radius, AppBorders.thin);
-        expect(dot.color.toARGB32(), AppColors.lineStrong.toARGB32());
+        expect(dot.color.toARGB32(), lightAppColors.lineStrong.toARGB32());
       }
     }
   });
 
-  test('test_dot_grid_painter_should_repaint_property_never_repaints', () {
-    expect(
-      const DotGridPainter().shouldRepaint(const DotGridPainter()),
-      isFalse,
+  test('test_dot_grid_painter_should_repaint_property_only_new_colors', () {
+    final DotGridPainter twin = DotGridPainter(
+      dotColor: lightAppColors.lineStrong,
     );
+    final DotGridPainter dark = DotGridPainter(
+      dotColor: darkAppColors.lineStrong,
+    );
+
+    expect(_painter.shouldRepaint(twin), isFalse);
+    expect(_painter.shouldRepaint(dark), isTrue);
   });
-
-  test(
-    'test_dot_grid_painter_should_repaint_property_self_never_repaints',
-    () {
-      const DotGridPainter painter = DotGridPainter();
-
-      expect(painter.shouldRepaint(painter), isFalse);
-    },
-  );
 
   test(
     'test_dot_grid_painter_should_repaint_property_same_dots_each_paint',
@@ -113,8 +112,8 @@ void main() {
         final RecordingCanvas first = RecordingCanvas();
         final RecordingCanvas second = RecordingCanvas();
 
-        const DotGridPainter().paint(first, size);
-        const DotGridPainter().paint(second, size);
+        _painter.paint(first, size);
+        _painter.paint(second, size);
 
         expect(first.circles.length, second.circles.length);
         for (int index = 0; index < first.circles.length; index += 1) {
@@ -159,8 +158,8 @@ void main() {
         ),
       );
 
-      expect(decoration.color, AppColors.sunken);
-      expect((decoration.border! as Border).top.color, AppColors.line);
+      expect(decoration.color, lightAppColors.sunken);
+      expect((decoration.border! as Border).top.color, lightAppColors.line);
       expect(decoration.borderRadius, BorderRadius.circular(AppRadii.panel));
       expect(clip.borderRadius, BorderRadius.circular(AppRadii.panel));
     }

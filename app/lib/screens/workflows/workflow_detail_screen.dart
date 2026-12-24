@@ -206,7 +206,7 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
       workspaceId,
     );
     if (projects.isEmpty) {
-      navigation.openAgon();
+      navigation.askAgon();
       return;
     }
 

@@ -21,6 +21,7 @@ mod forgotten_work;
 mod logging;
 mod member_workspaces;
 mod memberships;
+mod message_choices;
 mod pairing_endings;
 mod pairing_exchange;
 mod pairing_joins;

@@ -1,4 +1,5 @@
 import 'package:agent_orchestration/agon/agon_item.dart';
+import 'package:agent_orchestration/agon/agon_task_view.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -20,6 +21,8 @@ typedef AgonChanging = Future<JsonObject?> Function(
   JsonObject arguments,
 );
 
+typedef AgonTaskViewReading = AgonTaskView Function(JsonObject arguments);
+
 sealed class AgonCommand {
   const AgonCommand();
 }
@@ -30,6 +33,12 @@ final class LookUpCommand extends AgonCommand {
 
 final class OpenItemCommand extends AgonCommand {
   const OpenItemCommand();
+}
+
+final class ShowTasksCommand extends AgonCommand {
+  const ShowTasksCommand(this.readView);
+
+  final AgonTaskViewReading readView;
 }
 
 final class DraftWorkflowCommand extends AgonCommand {

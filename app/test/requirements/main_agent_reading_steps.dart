@@ -6,8 +6,10 @@ import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/agon/agon_frame.dart';
+import 'package:agent_orchestration/screens/agon/agon_message_box.dart';
 import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
 import 'package:agent_orchestration/screens/chat/chat_composer.dart';
+import 'package:agent_orchestration/screens/task_run/task_run_screen.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:flutter/material.dart' hide DataTable;
@@ -25,6 +27,17 @@ import 'main_agent_ui_world.dart';
 const String _savedItemTitle = 'Saved item';
 const String _draftingOffer = 'Draft with';
 const List<String> _changingButtons = <String>['Edit', 'Delete'];
+
+Finder _findOutsideAgon(Finder wanted) {
+  final Finder ofAgon = find.descendant(
+    of: find.byType(AgonMessageBox),
+    matching: wanted,
+  );
+  final Set<Element> others = wanted.evaluate().toSet().difference(
+    ofAgon.evaluate().toSet(),
+  );
+  return find.byElementPredicate(others.contains);
+}
 
 Future<void> checkNoButton(
   MainAgentUiWorld world,
@@ -105,7 +118,7 @@ Future<void> checkUserCanWriteToTaskAgent(
   DataTable table,
 ) async {
   const String message = 'use the staging server';
-  await world.writeInFrame(find.byType(MaterialApp), message);
+  await world.writeInFrame(find.byType(TaskRunScreen), message);
   await pumpFrames(world.tester);
   expect(find.text(message), findsOneWidget);
 }
@@ -157,7 +170,7 @@ Future<void> checkOnlyForReading(
   StepCaptures captures,
   DataTable table,
 ) async {
-  expect(find.byType(TextField), findsNothing);
+  expect(_findOutsideAgon(find.byType(TextField)), findsNothing);
   for (final String button in _changingButtons) {
     expect(find.text(button), findsNothing);
   }
@@ -194,11 +207,11 @@ Future<void> checkWorkflowPagesHaveNoChat(
 ) async {
   world.navigation.openSection(const SectionRoute(AppSection.workflows));
   await pumpFrames(world.tester);
-  expect(find.byType(ChatComposer), findsNothing);
+  expect(_findOutsideAgon(find.byType(ChatComposer)), findsNothing);
 
   world.navigation.openRoute(
     const WorkflowDetailRoute(GalleryWorkflowIds.featurePipeline),
   );
   await pumpFrames(world.tester);
-  expect(find.byType(ChatComposer), findsNothing);
+  expect(_findOutsideAgon(find.byType(ChatComposer)), findsNothing);
 }

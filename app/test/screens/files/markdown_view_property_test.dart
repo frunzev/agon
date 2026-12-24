@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/screens/files/markdown_view.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/widgets/code_block.dart';
+import 'package:agent_orchestration/widgets/code_snippet.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -53,12 +53,12 @@ void main() {
       );
 
       final Finder codeTexts = find.descendant(
-        of: find.byType(CodePanel),
+        of: find.byType(CodeSnippet),
         matching: find.byType(Text),
       );
       final Set<Element> scrollingTexts = codeTexts.evaluate().toSet();
       final List<Element> boxes = <Element>[
-        ...find.byType(CodePanel).evaluate(),
+        ...find.byType(CodeSnippet).evaluate(),
         for (final Element element in findMarkdownTexts().evaluate())
           if (!scrollingTexts.contains(element)) element,
       ];

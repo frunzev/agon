@@ -1,4 +1,5 @@
 mod agent_placing;
+mod agent_reporting;
 mod approval_waiting;
 mod configuration_building;
 mod credential_passing;
@@ -18,11 +19,13 @@ mod transient_retry;
 mod watched_events;
 
 pub use agent_placing::{find_settings_place, offer_sandboxes};
+pub use agent_reporting::list_runner_agents;
 pub use configuration_building::build_runner_configuration;
 pub use credential_passing::{
     choose_container_credential, pass_agent_credential,
 };
 pub use file_readers::{check_file_reader, check_reader_access};
+pub(crate) use host_detection::is_program_on_path;
 pub use host_detection::{
     HostFacts, detect_container_sandbox, detect_runner_settings,
     read_host_facts,

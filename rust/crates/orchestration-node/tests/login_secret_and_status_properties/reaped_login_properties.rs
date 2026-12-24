@@ -33,7 +33,7 @@ const ENDED_RECORD_NAME: &str = "login-ended";
 const LOGIN_LIMIT: Duration = Duration::from_secs(120);
 const REAPING_PAUSE: Duration = Duration::from_millis(300);
 const RUNNING_STATE: &str = "running";
-const TERMINAL_PROBLEM: &str = "the Claude Code login terminal failed: ";
+const TERMINAL_PROBLEM: &str = "the login terminal failed: ";
 
 #[derive(Debug)]
 struct ReapedLogins {
@@ -54,6 +54,7 @@ fn rerun_with_a_long_login() -> Result<String, String> {
 fn start_login(device: &TestDevice) -> Result<(), String> {
     device.run(&json!({
         "command": "start_agent_login",
+        "agent": "claude_code",
         "place": "local_process",
     }))?;
     Ok(())

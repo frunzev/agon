@@ -1,4 +1,5 @@
 use orchestration_api::work::RunAssignment;
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::identifiers::{SkillId, WorkflowId};
 use orchestration_core::task::{Task, TaskDoer};
@@ -141,7 +142,11 @@ proptest! {
             approval_policy: Some(approval_policy),
             uses_automatic_skills,
             skills: skills.clone(),
-            ..task_for(TASK_NUMBER, &title, TaskDoer::OneAgent { agent })
+            ..task_for(
+                TASK_NUMBER,
+                &title,
+                TaskDoer::OneAgent(AgentChoice::plain(agent)),
+            )
         };
         let assignment = assignment_for(task, None, Vec::new(), TASK_NUMBER)
             .map_err(to_case_error)?;
@@ -149,7 +154,7 @@ proptest! {
         let step = plan_assigned_step(&assignment).map_err(to_case_error)?;
 
         prop_assert_eq!(&step.name, &assignment.run.steps[0].name);
-        prop_assert_eq!(step.agent, agent);
+        prop_assert_eq!(step.choice, AgentChoice::plain(agent));
         prop_assert_eq!(&step.instruction, &title);
         prop_assert_eq!(&step.pinned_skills, &skills);
         prop_assert_eq!(step.uses_automatic_skills, uses_automatic_skills);

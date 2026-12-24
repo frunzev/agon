@@ -32,7 +32,10 @@ Future<bool> _isStepRefused(
 ) {
   return switch (step) {
     _TerminalStep.open => isRefused(
-      () => repository.openTerminal(pickOne(random, AgentPlace.values)),
+      () => repository.openTerminal(
+        AgentKind.claudeCode,
+        pickOne(random, AgentPlace.values),
+      ),
       isRefusal: refusesWithStateError,
     ),
     _TerminalStep.type => isRefused(
@@ -55,7 +58,10 @@ void main() {
       );
       expect(rig.repository.findTerminal(), isNull);
 
-      await rig.repository.openTerminal(pickOne(random, AgentPlace.values));
+      await rig.repository.openTerminal(
+        AgentKind.claudeCode,
+        pickOne(random, AgentPlace.values),
+      );
       expect(rig.repository.findTerminal(), isNotNull);
       await rig.repository.closeTerminal();
 
@@ -74,8 +80,8 @@ void main() {
         status: randomAgentLoginStatus(random),
       );
 
-      await rig.repository.openTerminal(place);
-      await fake.openTerminal(place);
+      await rig.repository.openTerminal(AgentKind.claudeCode, place);
+      await fake.openTerminal(AgentKind.claudeCode, place);
 
       _expectSameTerminal(rig.repository.findTerminal(), fake.findTerminal());
       expect(rig.repository.findTerminal()?.lines, fake.findTerminal()?.lines);
@@ -89,7 +95,10 @@ void main() {
       final AgentLoginRig rig = buildAgentLoginRig(
         pollInterval: slowLoginPolling,
       );
-      await rig.repository.openTerminal(pickOne(random, AgentPlace.values));
+      await rig.repository.openTerminal(
+        AgentKind.claudeCode,
+        pickOne(random, AgentPlace.values),
+      );
       final LoginTerminal? terminal = rig.repository.findTerminal();
       final int sentBefore = rig.node.receivedCommands.length;
 
@@ -144,11 +153,14 @@ void main() {
         final AgentLoginRig rig = buildAgentLoginRig(
           pollInterval: slowLoginPolling,
         );
-        await rig.repository.openTerminal(firstPlace);
+        await rig.repository.openTerminal(AgentKind.claudeCode, firstPlace);
         final LoginTerminal? first = rig.repository.findTerminal();
 
         await expectLater(
-          rig.repository.openTerminal(pickOne(random, AgentPlace.values)),
+          rig.repository.openTerminal(
+            AgentKind.claudeCode,
+            pickOne(random, AgentPlace.values),
+          ),
           throwsStateError,
         );
 
@@ -165,7 +177,10 @@ void main() {
       final AgentLoginRig rig = buildAgentLoginRig(
         pollInterval: quickLoginPolling,
       );
-      await rig.repository.openTerminal(pickOne(random, AgentPlace.values));
+      await rig.repository.openTerminal(
+        AgentKind.claudeCode,
+        pickOne(random, AgentPlace.values),
+      );
       rig.node.finishLogin(problem: 'failed ${randomText(random)}');
       await waitForLogin(
         () =>
@@ -173,7 +188,7 @@ void main() {
       );
       final AgentPlace secondPlace = pickOne(random, AgentPlace.values);
 
-      await rig.repository.openTerminal(secondPlace);
+      await rig.repository.openTerminal(AgentKind.claudeCode, secondPlace);
 
       final LoginTerminal? reopened = rig.repository.findTerminal();
       expect(reopened?.place, secondPlace);

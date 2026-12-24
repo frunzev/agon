@@ -249,7 +249,7 @@ fn send_person_message(
         ));
     }
     let record = find_run(state, run_id)?;
-    let changed = append_chat_message(state, record, &request.message);
+    let changed = append_chat_message(state, record, &request.message)?;
     let run = changed.run.clone();
     state.runs.insert(run_id, changed);
     sync_task_status(state, run.task_id);

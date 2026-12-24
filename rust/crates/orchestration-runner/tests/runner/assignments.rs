@@ -1,5 +1,6 @@
 use chrono::DateTime;
 use orchestration_api::work::RunAssignment;
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::agent_place::AgentPlace;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::RunnerTarget;
@@ -44,9 +45,7 @@ pub fn task_for(number: u128, title: &str, doer: TaskDoer) -> Task {
 }
 
 pub fn claude_task(number: u128, title: &str) -> Task {
-    let doer = TaskDoer::OneAgent {
-        agent: AgentKind::ClaudeCode,
-    };
+    let doer = TaskDoer::OneAgent(AgentChoice::plain(AgentKind::ClaudeCode));
     task_for(number, title, doer)
 }
 

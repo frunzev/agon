@@ -1,25 +1,28 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/agon/agon_item_lookup.dart';
+import 'package:agent_orchestration/agon/agon_message_settings.dart';
 import 'package:agent_orchestration/agon/agon_session.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/agon_placement.dart';
 import 'package:agent_orchestration/product_name.dart';
 import 'package:agent_orchestration/screens/agon/agon_frame.dart';
+import 'package:agent_orchestration/screens/agon/agon_message_box.dart';
+import 'package:agent_orchestration/screens/agon/agon_place_select.dart';
+import 'package:agent_orchestration/screens/agon/agon_places.dart';
 import 'package:agent_orchestration/screens/agon/agon_writing_bar.dart';
+import 'package:agent_orchestration/screens/chat/message_box_room.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
-import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:agent_orchestration/shell/stage_frame.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
+import 'package:agent_orchestration/widgets/forms/composer_button.dart';
 
-const double _panelWidth = 360;
-const double _popupWidth = 380;
-const double _popupHeight = 520;
-const double _compactHeightShare = 0.5;
+const double _chatHeightShare = 0.4;
 
 class AgonHost extends StatefulWidget {
   const AgonHost({
@@ -40,109 +43,187 @@ class AgonHost extends StatefulWidget {
 }
 
 class _AgonHostState extends State<AgonHost> {
-  AgonPlacement _placement = AgonPlacement.popup;
+  final GlobalKey _messageBoxKey = GlobalKey();
+  late final AgonMessageSettings _settings = AgonMessageSettings(
+    dependencies: widget.dependencies,
+  );
+  AgonPlacement _chosenPlacement = AgonPlacement.bottom;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_readPlacement());
+    unawaited(_settings.restoreChoice());
+    unawaited(_restorePlacement());
+  }
+
+  @override
+  void dispose() {
+    _settings.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(builder: _buildLayout);
+  }
+
+  Widget _buildLayout(BuildContext context, BoxConstraints limits) {
+    final LayoutSize layoutSize = LayoutSize.of(context);
+    final AgonPlacement placement = fitPlacement(_chosenPlacement, layoutSize);
+    final bool isOpen = widget.navigation.isAgonOpen;
+    final bool isPopup = isOpen && placement == AgonPlacement.popup;
+    final bool isPanel = isOpen && placement == AgonPlacement.panel;
+    final double chatMaximumHeight = limits.maxHeight * _chatHeightShare;
+
     final Widget page = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Expanded(child: widget.child),
         AgonWritingBar(stage: widget.dependencies.agonStage),
+        if (!isPopup && !isPanel)
+          _buildDock(placement, layoutSize, chatMaximumHeight),
+        if (isPopup && layoutSize.isCompact)
+          _buildPopup(placement, layoutSize, chatMaximumHeight),
       ],
     );
-    final bool isOpen = widget.navigation.isAgonOpen;
-
-    if (LayoutSize.of(context).isCompact) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Expanded(child: page),
-          if (isOpen)
-            SizedBox(
-              height: MediaQuery.sizeOf(context).height * _compactHeightShare,
-              child: _buildFrame(null),
-            ),
-        ],
-      );
+    if (layoutSize.isCompact) {
+      return page;
     }
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Expanded(
-          child: Stack(
-            children: <Widget>[
-              Positioned.fill(child: page),
-              if (isOpen && _placement.showsPopup) _buildPopup(),
-            ],
+          child: StageFrame(
+            child: Stack(
+              alignment: Alignment.bottomCenter,
+              children: <Widget>[
+                Positioned.fill(child: page),
+                if (isPopup)
+                  _buildPopup(placement, layoutSize, chatMaximumHeight),
+              ],
+            ),
           ),
         ),
-        if (isOpen && _placement.showsPanel)
-          Container(
-            width: _panelWidth,
-            decoration: const BoxDecoration(
-              border: Border(left: BorderSide(color: AppColors.line)),
+        if (isPanel)
+          AgonPanel(
+            child: AgonFrame.filling(
+              dependencies: widget.dependencies,
+              placeSelect: _buildPlaceSelect(placement),
+              messageBox: _buildMessageBox(
+                room: MessageBoxRoom.narrow,
+                placeSelect: null,
+              ),
+              onItemOpened: _startOpeningItem,
+              onIdeaChosen: _sendIdea,
+              onClosed: widget.navigation.closeAgon,
             ),
-            child: _buildFrame(_placement),
           ),
       ],
     );
   }
 
-  Widget _buildPopup() {
-    return Positioned(
-      right: AppSpacing.space4,
-      bottom: AppSpacing.space4,
-      width: _popupWidth,
-      top: AppSpacing.space4,
-      child: Align(
-        alignment: Alignment.bottomRight,
-        child: Container(
-          constraints: const BoxConstraints(maxHeight: _popupHeight),
-          clipBehavior: Clip.antiAlias,
-          foregroundDecoration: BoxDecoration(
-            border: Border.all(color: AppColors.lineStrong),
-            borderRadius: BorderRadius.circular(AppRadii.panel),
-          ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadii.panel),
-          ),
-          child: _buildFrame(_placement),
-        ),
+  Widget _buildDock(
+    AgonPlacement placement,
+    LayoutSize layoutSize,
+    double chatMaximumHeight,
+  ) {
+    final bool pageHasOwnBox = widget.navigation.currentRoute is TaskRunRoute;
+    final Widget content = widget.navigation.isAgonOpen
+        ? _buildFittedFrame(placement, layoutSize, chatMaximumHeight)
+        : _buildMessageBox(
+            room: _chooseRoom(layoutSize),
+            placeSelect: _buildPlaceSelect(placement),
+          );
+
+    return ExcludeFocus(
+      excluding: pageHasOwnBox,
+      child: Offstage(
+        offstage: pageHasOwnBox,
+        child: AgonDock(child: content),
       ),
     );
   }
 
-  Widget _buildFrame(AgonPlacement? placement) {
-    return AgonFrame(
-      agonRepository: widget.dependencies.agonRepository,
-      placement: placement,
-      onPlacementChosen: (AgonPlacement chosen) =>
-          unawaited(_choosePlacement(chosen)),
-      onItemOpened: (AgonItem item) => unawaited(_openItem(item)),
-      onSend: _send,
-      onClosed: widget.navigation.closeAgon,
+  Widget _buildPopup(
+    AgonPlacement placement,
+    LayoutSize layoutSize,
+    double chatMaximumHeight,
+  ) {
+    return AgonPopup(
+      child: _buildFittedFrame(placement, layoutSize, chatMaximumHeight),
     );
   }
 
-  Future<void> _readPlacement() async {
-    final AgonPlacement? chosen = await widget.dependencies.agonPlacementStore
+  Widget _buildFittedFrame(
+    AgonPlacement placement,
+    LayoutSize layoutSize,
+    double chatMaximumHeight,
+  ) {
+    return AgonFrame.fitted(
+      dependencies: widget.dependencies,
+      placeSelect: _buildPlaceSelect(placement),
+      messageBox: _buildMessageBox(
+        room: _chooseRoom(layoutSize),
+        placeSelect: null,
+      ),
+      onItemOpened: _startOpeningItem,
+      onIdeaChosen: _sendIdea,
+      onClosed: widget.navigation.closeAgon,
+      chatMaximumHeight: chatMaximumHeight,
+    );
+  }
+
+  MessageBoxRoom _chooseRoom(LayoutSize layoutSize) {
+    return layoutSize.isCompact ? MessageBoxRoom.phone : MessageBoxRoom.wide;
+  }
+
+  Widget _buildPlaceSelect(AgonPlacement placement) {
+    return AgonPlaceSelect(
+      placement: placement,
+      onChosen: (AgonPlacement chosen) => unawaited(_choosePlacement(chosen)),
+    );
+  }
+
+  Widget _buildMessageBox({
+    required MessageBoxRoom room,
+    required Widget? placeSelect,
+  }) {
+    return AgonMessageBox(
+      key: _messageBoxKey,
+      dependencies: widget.dependencies,
+      navigation: widget.navigation,
+      settings: _settings,
+      room: room,
+      placeSelect: placeSelect,
+      onSend: _send,
+      onStop: () => unawaited(_stop()),
+    );
+  }
+
+  Future<void> _restorePlacement() async {
+    final AgonPlacement? stored = await widget.dependencies.agonPlacementStore
         .readPlacement();
-    if (chosen != null && mounted) {
-      setState(() => _placement = chosen);
+    if (stored == null || !mounted) {
+      return;
+    }
+
+    setState(() => _chosenPlacement = stored);
+    final bool showsPanel =
+        stored == AgonPlacement.panel && LayoutSize.of(context).isLarge;
+    if (showsPanel) {
+      widget.navigation.openAgon();
     }
   }
 
   Future<void> _choosePlacement(AgonPlacement placement) async {
-    setState(() => _placement = placement);
+    setState(() => _chosenPlacement = placement);
+    widget.navigation.openAgon();
     await widget.dependencies.agonPlacementStore.savePlacement(placement);
+  }
+
+  void _startOpeningItem(AgonItem item) {
+    unawaited(_openItem(item));
   }
 
   Future<void> _openItem(AgonItem item) {
@@ -162,12 +243,30 @@ class _AgonHostState extends State<AgonHost> {
     );
   }
 
+  void _sendIdea(String idea) {
+    unawaited(_send(idea));
+  }
+
   Future<ActionOutcome> _send(String text) {
+    widget.navigation.openAgon();
     return runShowingRefusal(
       context: context,
       title: productName,
-      actionLabel: 'Send',
-      action: () => widget.session.sendUserMessage(text),
+      actionLabel: sendMessageLabel,
+      action: () => widget.session.sendUserMessage(
+        text,
+        choice: _settings.choice,
+        runnerOfNewChat: _settings.runsOn,
+      ),
+    );
+  }
+
+  Future<void> _stop() {
+    return runShowingRefusal(
+      context: context,
+      title: productName,
+      actionLabel: stopAgentLabel,
+      action: widget.dependencies.agonRepository.stop,
     );
   }
 }

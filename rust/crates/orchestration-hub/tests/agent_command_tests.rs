@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::device::SandboxKind;
 use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_command::{
@@ -76,7 +77,7 @@ proptest! {
         arguments.extend(to_strings(&["--", &prompt]));
 
         let command = build_agent_command(
-            AgentKind::ClaudeCode,
+            &AgentChoice::plain(AgentKind::ClaudeCode),
             &prompt,
             session.as_deref(),
             SandboxKind::LocalProcess,
@@ -91,14 +92,22 @@ proptest! {
         session in proptest::option::of(any_session()),
     ) {
         let mut arguments =
-            to_strings(&["exec", "--json", "--sandbox", "workspace-write"]);
+            to_strings(
+                &[
+                    "exec",
+                    "--json",
+                    "--skip-git-repo-check",
+                    "--sandbox",
+                    "workspace-write",
+                ],
+            );
         if let Some(session) = &session {
             arguments.extend(to_strings(&["resume", session]));
         }
         arguments.extend(to_strings(&["--", &prompt]));
 
         let command = build_agent_command(
-            AgentKind::Codex,
+            &AgentChoice::plain(AgentKind::Codex),
             &prompt,
             session.as_deref(),
             SandboxKind::LocalProcess,
@@ -124,7 +133,7 @@ proptest! {
         arguments.push(format!("--prompt={prompt}"));
 
         let command = build_agent_command(
-            AgentKind::GeminiCli,
+            &AgentChoice::plain(AgentKind::GeminiCli),
             &prompt,
             session.as_deref(),
             SandboxKind::LocalProcess,
@@ -139,7 +148,12 @@ proptest! {
         prompt in any_prompt(),
     ) {
         let command =
-            build_agent_command(agent, &prompt, None, SandboxKind::Container)
+            build_agent_command(
+                &AgentChoice::plain(agent),
+                &prompt,
+                None,
+                SandboxKind::Container,
+            )
             .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
 
         let last_argument = command.arguments.last().cloned();
@@ -157,8 +171,12 @@ proptest! {
         agent in any_agent(),
         prompt in "[ \t\n\r]{0,8}",
     ) {
-        let command =
-            build_agent_command(agent, &prompt, None, SandboxKind::Container);
+        let command = build_agent_command(
+            &AgentChoice::plain(agent),
+            &prompt,
+            None,
+            SandboxKind::Container,
+        );
 
         prop_assert_eq!(command, Err(AgentCommandError::EmptyPrompt));
     }
@@ -170,7 +188,7 @@ proptest! {
         session in any_invalid_session(),
     ) {
         let command = build_agent_command(
-            agent,
+            &AgentChoice::plain(agent),
             &prompt,
             Some(&session),
             SandboxKind::LocalProcess,

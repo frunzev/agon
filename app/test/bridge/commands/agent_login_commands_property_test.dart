@@ -34,7 +34,7 @@ const Set<String> _nothingReplyCommandNames = <String>{
 };
 
 final Set<String> _claudeLoginWireNames = <String>{
-  for (final ClaudeLogin login in ClaudeLogin.values) login.wireName,
+  for (final AgentLoginState login in AgentLoginState.values) login.wireName,
 };
 
 final Set<String> _credentialWireNames = <String>{
@@ -68,26 +68,31 @@ void main() {
     buildCommand: _saveApiKey,
   );
 
-  test(
-    'test_start_agent_login_command_arguments_property_place_reads_back',
-    () {
+  test('test_start_agent_login_command_arguments_property_reads_back', () {
+    for (final AgentKind agent in AgentKind.values) {
       for (final AgentPlace place in AgentPlace.values) {
-        final JsonObject arguments = StartAgentLoginCommand(place: place)
-            .arguments;
+        final JsonObject arguments = StartAgentLoginCommand(
+          agent: agent,
+          place: place,
+        ).arguments;
         final Object? rereadArguments = jsonDecode(jsonEncode(arguments));
         final JsonObject rereadFields = decodeObject(rereadArguments);
 
-        expect(rereadFields.keys, orderedEquals(<String>['place']));
+        expect(rereadFields.keys, unorderedEquals(<String>['agent', 'place']));
+        expect(AgentKind.decode(rereadFields['agent']), agent);
         expect(AgentPlace.decode(rereadFields['place']), place);
       }
-    },
-  );
+    }
+  });
 
   test('test_start_agent_login_command_arguments_property_node_names', () {
     final Set<Object?> sentPlaceNames = <Object?>{};
     for (final AgentPlace place in AgentPlace.values) {
       sentPlaceNames.add(
-        StartAgentLoginCommand(place: place).arguments['place'],
+        StartAgentLoginCommand(
+          agent: AgentKind.claudeCode,
+          place: place,
+        ).arguments['place'],
       );
     }
 
@@ -98,10 +103,16 @@ void main() {
     for (final AgentPlace firstPlace in AgentPlace.values) {
       for (final AgentPlace secondPlace in AgentPlace.values) {
         final String firstWireText = jsonEncode(
-          StartAgentLoginCommand(place: firstPlace).arguments,
+          StartAgentLoginCommand(
+            agent: AgentKind.claudeCode,
+            place: firstPlace,
+          ).arguments,
         );
         final String secondWireText = jsonEncode(
-          StartAgentLoginCommand(place: secondPlace).arguments,
+          StartAgentLoginCommand(
+            agent: AgentKind.claudeCode,
+            place: secondPlace,
+          ).arguments,
         );
 
         expect(firstWireText == secondWireText, firstPlace == secondPlace);
@@ -159,7 +170,7 @@ void main() {
       final JsonObject statusJson = decodeObject(
         randomAgentLoginStatusJson(random),
       );
-      final ClaudeLogin login = pickOne(random, ClaudeLogin.values);
+      final AgentLoginState login = pickOne(random, AgentLoginState.values);
       final AgentCredentialKind credential = pickOne(
         random,
         AgentCredentialKind.values,

@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::SandboxKind;
 use orchestration_core::protected_files::ProtectedFiles;
@@ -114,7 +115,7 @@ proptest! {
         let step_command = build_step_command(
             &sandbox_of(kind),
             &task_mounts(),
-            AgentKind::ClaudeCode,
+            &AgentChoice::plain(AgentKind::ClaudeCode),
             approval_policy,
             &protected,
             PROMPT,
@@ -138,7 +139,7 @@ proptest! {
         let refused = build_step_command(
             &sandbox_of(SandboxKind::LocalProcess),
             &task_mounts(),
-            agent,
+            &AgentChoice::plain(agent),
             approval_policy,
             &protected,
             PROMPT,
@@ -163,7 +164,7 @@ proptest! {
         let step_command = build_step_command(
             &sandbox_of(SandboxKind::Container),
             &task_mounts(),
-            agent,
+            &AgentChoice::plain(agent),
             approval_policy,
             &protected,
             PROMPT,
@@ -188,7 +189,7 @@ proptest! {
         let step_command = build_step_command(
             &sandbox_of(kind),
             &task_mounts(),
-            agent,
+            &AgentChoice::plain(agent),
             approval_policy,
             &no_protected_files(),
             PROMPT,

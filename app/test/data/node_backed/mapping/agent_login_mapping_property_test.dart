@@ -37,6 +37,7 @@ node.AgentLoginStatusView _decodeRandomStatus(Random random) {
 
 node.AgentLoginView _randomHostileTerminal(Random random) {
   return node.AgentLoginView(
+    agent: AgentKind.claudeCode,
     place: pickOne(random, node.AgentPlace.values),
     command: randomHostileText(random),
     lines: randomHostileTexts(random),
@@ -52,8 +53,10 @@ node.AgentLoginView _randomNodeTerminal(Random random) {
   return node.AgentLoginView.fromJson(randomAgentLoginJson(random));
 }
 
-ClaudeLogin _mapClaudeLoginAlone(node.ClaudeLogin login) {
+AgentLoginState _mapClaudeLoginAlone(node.AgentLoginState login) {
   final node.AgentLoginStatusView status = node.AgentLoginStatusView(
+    codexLogin: AgentLoginState.unknown,
+    geminiLogin: AgentLoginState.unknown,
     claudeLogin: login,
     containerCredential: null,
   );
@@ -62,7 +65,9 @@ ClaudeLogin _mapClaudeLoginAlone(node.ClaudeLogin login) {
 
 AgentCredentialKind _mapCredentialAlone(node.AgentCredentialKind kind) {
   final node.AgentLoginStatusView status = node.AgentLoginStatusView(
-    claudeLogin: node.ClaudeLogin.loggedIn,
+    codexLogin: AgentLoginState.unknown,
+    geminiLogin: AgentLoginState.unknown,
+    claudeLogin: node.AgentLoginState.loggedIn,
     containerCredential: kind,
   );
   final AgentCredentialKind? credential = mapAgentLoginStatusFromNode(status)
@@ -75,6 +80,7 @@ AgentCredentialKind _mapCredentialAlone(node.AgentCredentialKind kind) {
 
 LoginTerminalState _mapLoginStateAlone(node.LoginTerminalState state) {
   final node.AgentLoginView terminal = node.AgentLoginView(
+    agent: AgentKind.claudeCode,
     place: node.AgentPlace.localProcess,
     command: '',
     lines: const <String>[],
@@ -90,15 +96,16 @@ Map<String, Object?> _writeStatusAsNodeJson(AgentLoginStatus status) {
       ? null
       : node.AgentCredentialKind.values.byName(credential.name).wireName;
   return <String, Object?>{
-    'claude_login': node.ClaudeLogin.values
-        .byName(status.claudeLogin.name)
-        .wireName,
+    'claude_login': status.claudeLogin.wireName,
+    'codex_login': status.codexLogin.wireName,
+    'gemini_login': status.geminiLogin.wireName,
     'container_credential': credentialWireName,
   };
 }
 
 Map<String, Object?> _writeTerminalAsNodeJson(LoginTerminal terminal) {
   return <String, Object?>{
+    'agent': terminal.agent.wireName,
     'place': terminal.place.wireName,
     'command': terminal.command,
     'lines': terminal.lines,
@@ -109,12 +116,12 @@ Map<String, Object?> _writeTerminalAsNodeJson(LoginTerminal terminal) {
 
 void main() {
   testEnumMappingFromNodeProperties(
-    const EnumMappingFromNode<node.ClaudeLogin, ClaudeLogin>(
+    const EnumMappingFromNode<node.AgentLoginState, AgentLoginState>(
       functionName: 'map_claude_login',
       seed: 71401,
       rustWireNames: _rustClaudeLogins,
-      decodeNode: node.ClaudeLogin.decode,
-      modelValues: ClaudeLogin.values,
+      decodeNode: node.AgentLoginState.decode,
+      modelValues: AgentLoginState.values,
       mapFromNode: _mapClaudeLoginAlone,
     ),
   );
@@ -179,7 +186,9 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final node.AgentLoginStatusView wire = _decodeRandomStatus(random);
       final node.AgentLoginStatusView otherLogin = node.AgentLoginStatusView(
-        claudeLogin: pickOne(random, node.ClaudeLogin.values),
+        codexLogin: AgentLoginState.unknown,
+        geminiLogin: AgentLoginState.unknown,
+        claudeLogin: pickOne(random, node.AgentLoginState.values),
         containerCredential: wire.containerCredential,
       );
 
@@ -232,6 +241,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<String> wireLines = randomHostileTexts(random);
       final node.AgentLoginView wire = node.AgentLoginView(
+        agent: AgentKind.claudeCode,
         place: pickOne(random, node.AgentPlace.values),
         command: randomText(random),
         lines: wireLines,

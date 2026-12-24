@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 import 'package:agent_orchestration/widgets/selection.dart';
 
@@ -39,13 +39,13 @@ class TabStrip extends StatelessWidget {
 
     return Stack(
       children: <Widget>[
-        const Positioned(
+        Positioned(
           left: 0,
           right: 0,
           bottom: 0,
           child: ColoredBox(
-            color: AppColors.line,
-            child: SizedBox(height: AppBorders.thin),
+            color: context.colors.line,
+            child: const SizedBox(height: AppBorders.thin),
           ),
         ),
         tabs,
@@ -85,15 +85,17 @@ class _TabButton extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
-                color: isSelected ? AppColors.action : AppColors.transparent,
+                color: isSelected
+                    ? context.colors.action
+                    : AppColors.transparent,
                 width: AppBorders.selected,
               ),
             ),
           ),
           child: Text(
             label,
-            style: AppTextStyles.bodyBold.copyWith(
-              color: isSelected ? AppColors.ink : AppColors.inkMuted,
+            style: context.textStyles.bodyBold.copyWith(
+              color: isSelected ? context.colors.ink : context.colors.inkMuted,
             ),
           ),
         ),

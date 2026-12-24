@@ -2,9 +2,8 @@ import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 
 class FileSourceStatus extends StatelessWidget {
@@ -16,10 +15,10 @@ class FileSourceStatus extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: <Widget>[
-        const AppIcon(
+        AppIcon(
           AppIconKind.lock,
           size: AppIconSize.small,
-          color: AppColors.inkMuted,
+          color: context.colors.inkMuted,
         ),
         const SizedBox(width: AppSpacing.space1),
         Flexible(
@@ -27,7 +26,7 @@ class FileSourceStatus extends StatelessWidget {
             const TextSegment('From '),
             TextSegment.monospace(runnerName),
             const TextSegment(' · encrypted'),
-          ], style: AppTextStyles.smallMuted),
+          ], style: context.textStyles.smallMuted),
         ),
       ],
     );

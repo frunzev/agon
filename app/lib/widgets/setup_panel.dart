@@ -1,9 +1,9 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/dot_grid_background.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 
@@ -39,8 +39,8 @@ class SetupPanel extends StatelessWidget {
             child: Container(
               padding: EdgeInsets.all(panelPadding),
               decoration: BoxDecoration(
-                color: AppColors.raised,
-                border: Border.all(color: AppColors.line),
+                color: context.colors.raised,
+                border: Border.all(color: context.colors.line),
                 borderRadius: BorderRadius.circular(AppRadii.panel),
               ),
               child: Column(
@@ -48,13 +48,13 @@ class SetupPanel extends StatelessWidget {
                 children: spaceVertically(<Widget>[
                   Text(
                     step,
-                    style: AppTextStyles.smallMuted.merge(
+                    style: context.textStyles.smallMuted.merge(
                       AppTextStyles.monospace,
                     ),
                   ),
                   Semantics(
                     header: true,
-                    child: Text(title, style: AppTextStyles.hero),
+                    child: Text(title, style: context.textStyles.hero),
                   ),
                   ...children,
                 ], AppSpacing.space5),

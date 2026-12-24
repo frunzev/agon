@@ -61,6 +61,7 @@ pub fn chat_event(author: ChatAuthor, text: &str) -> RunEvent {
             text: text.to_owned(),
             is_error: false,
             waiting_to_send: false,
+            choice: None,
         },
     }
 }

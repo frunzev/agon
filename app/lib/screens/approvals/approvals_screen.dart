@@ -18,6 +18,7 @@ import 'package:agent_orchestration/screens/approvals/approval_review.dart';
 import 'package:agent_orchestration/screens/approvals/approval_text.dart';
 import 'package:agent_orchestration/screens/shared/person_step_questions.dart';
 import 'package:agent_orchestration/screens/shared/run_label_lookup.dart';
+import 'package:agent_orchestration/screens/task_run/run_decisions.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
@@ -28,6 +29,7 @@ import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/lists/long_word_breaking_box.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
+import 'package:agent_orchestration/widgets/lists/row_lead.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
@@ -170,6 +172,10 @@ class ApprovalsScreen extends StatelessWidget {
 
     return ListRowData(
       key: ValueKey<ApprovalId>(request.id),
+      lead: RowLead(
+        icon: chooseApprovalIcon(action),
+        tone: RowLeadTone.attention,
+      ),
       main: LongWordBreakingBox(
         child: ListRowMain(
           title: describeApprovalTitle(action, workflows),

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/screens/shared/person_step_card.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,13 +56,13 @@ void main() {
     }
   });
 
-  test('test_describe_answer_problem_property_keeps_all_but_the_first', () {
+  test('test_capitalize_first_letter_property_keeps_all_but_the_first', () {
     final Random random = seededRandom(111404);
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final String problem = randomHostileText(random);
 
-      final String shown = describeAnswerProblem(problem);
+      final String shown = capitalizeFirstLetter(problem);
 
       if (problem.isEmpty) {
         expect(shown, isEmpty);
@@ -72,13 +73,13 @@ void main() {
     }
   });
 
-  test('test_describe_answer_problem_property_starts_upper_case', () {
+  test('test_capitalize_first_letter_property_starts_upper_case', () {
     final Random random = seededRandom(111405);
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final String problem = randomHostileText(random);
 
-      final String shown = describeAnswerProblem(problem);
+      final String shown = capitalizeFirstLetter(problem);
 
       if (shown.isNotEmpty) {
         expect(shown[0], shown[0].toUpperCase(), reason: problem);
@@ -91,15 +92,15 @@ void main() {
     }
   });
 
-  test('test_describe_answer_problem_property_is_idempotent', () {
+  test('test_capitalize_first_letter_property_is_idempotent', () {
     final Random random = seededRandom(111406);
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final String problem = randomHostileText(random);
 
-      final String once = describeAnswerProblem(problem);
+      final String once = capitalizeFirstLetter(problem);
 
-      expect(describeAnswerProblem(once), once);
+      expect(capitalizeFirstLetter(once), once);
     }
   });
 

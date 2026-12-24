@@ -5,8 +5,9 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/rising_page.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -16,13 +17,13 @@ import '../support/random_inputs.dart';
 const String _jobsTitle = 'Jobs';
 
 bool _isPaperBox(Widget widget) {
-  return widget is ColoredBox && widget.color == AppColors.paper;
+  return widget is ColoredBox && widget.color == lightAppColors.paper;
 }
 
 Widget _buildNavigatorShowing(String screenText) {
-  return Directionality(
-    textDirection: TextDirection.ltr,
-    child: Navigator(
+  return MaterialApp(
+    theme: buildLightAppTheme(),
+    home: Navigator(
       pages: <Page<Object?>>[
         RisingPage(
           key: const ValueKey<String>('only page'),

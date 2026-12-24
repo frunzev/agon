@@ -1,6 +1,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
+use crate::agent_choice::AgentChoice;
 use crate::device::RunnerLink;
 use crate::identifiers::{DeviceId, RunId, TaskId, WorkflowAgentId};
 use crate::tool_activity::{ToolCall, ToolOutput};
@@ -94,6 +95,8 @@ pub struct ChatMessage {
     pub text: String,
     pub is_error: bool,
     pub waiting_to_send: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub choice: Option<AgentChoice>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -1,0 +1,93 @@
+import 'package:flutter/material.dart';
+
+import 'package:agent_orchestration/icons/app_icon.dart';
+import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/theme/layout_density.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
+import 'package:agent_orchestration/widgets/forms/select_entry.dart';
+
+class SelectOptionTile<T> extends StatelessWidget {
+  const SelectOptionTile({
+    required this.option,
+    required this.isSelected,
+    required this.onChosen,
+    super.key,
+  });
+
+  final SelectOption<T> option;
+  final bool isSelected;
+  final ValueChanged<SelectOption<T>> onChosen;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors colors = context.colors;
+    final Widget? leading = option.leading;
+    final double minimumHeight = AppSizes.controlHeightFor(
+      LayoutDensity.of(context),
+    );
+
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      enabled: option.isEnabled,
+      child: InkWell(
+        onTap: option.isEnabled ? () => onChosen(option) : null,
+        autofocus: isSelected,
+        focusColor: colors.sunken,
+        mouseCursor: WidgetStateMouseCursor.clickable,
+        borderRadius: BorderRadius.circular(AppRadii.control),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: minimumHeight),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.space2,
+              vertical: AppSpacing.space1,
+            ),
+            child: Row(
+              children: <Widget>[
+                ?leading,
+                if (leading != null) const SizedBox(width: AppSpacing.space3),
+                Expanded(child: _buildText(context)),
+                const SizedBox(width: AppSpacing.space3),
+                if (isSelected)
+                  AppIcon(
+                    AppIconKind.check,
+                    size: AppIconSize.small,
+                    color: colors.action,
+                  )
+                else
+                  const SizedBox(width: AppSizes.iconSmall),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildText(BuildContext context) {
+    final String? detail = option.detail;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Text(
+          option.label,
+          style: option.isEnabled
+              ? context.textStyles.body
+              : context.textStyles.bodyMuted,
+        ),
+        if (detail != null)
+          Text(
+            detail,
+            style: context.textStyles.caption.copyWith(
+              color: context.colors.inkMuted,
+            ),
+          ),
+      ],
+    );
+  }
+}

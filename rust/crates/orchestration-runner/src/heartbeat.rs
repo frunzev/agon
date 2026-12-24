@@ -28,6 +28,7 @@ pub fn describe_heartbeat(
         slots_busy: slots.busy_slots(),
         link: configuration.link,
         offers,
+        agents: Vec::new(),
         allowed_hosts,
         cached_repositories,
         held_tasks,

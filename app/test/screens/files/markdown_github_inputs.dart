@@ -55,7 +55,7 @@ TextStyle? mergeWordStyle(InlineSpan span, String word, TextStyle above) {
 
 bool hasMarkupStyle(TextStyle style, String markup) {
   return switch (markup) {
-    '**' => style.fontWeight == FontWeight.w700,
+    '**' => style.fontWeight == AppFontWeights.bold,
     '_' => style.fontStyle == FontStyle.italic,
     '`' => style.fontFamily == AppFontFamilies.monospace,
     _ => style.decoration == TextDecoration.lineThrough,

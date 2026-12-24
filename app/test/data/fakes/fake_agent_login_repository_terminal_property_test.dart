@@ -9,6 +9,7 @@ import '../../support/random_inputs.dart';
 import '../node_backed/support/simulated_agent_login_node.dart';
 import 'support/agent_login_inputs.dart';
 import 'support/counted_login_starts.dart';
+import 'support/maybe_open_terminals.dart';
 
 const String _typePrefix = 'test_fake_agent_login_repository';
 const String _commandProgram = 'claude ';
@@ -23,7 +24,7 @@ void main() {
       final CountedRepository counted = buildCountedRepository(status);
       final AgentPlace place = pickOne(random, AgentPlace.values);
 
-      await counted.repository.openTerminal(place);
+      await counted.repository.openTerminal(AgentKind.claudeCode, place);
 
       final LoginTerminal? terminal = counted.repository.findTerminal();
       expect(terminal?.place, place);
@@ -48,7 +49,10 @@ void main() {
         final int notificationsBefore = counted.notifications.count;
 
         await expectLater(
-          counted.repository.openTerminal(pickOne(random, AgentPlace.values)),
+          counted.repository.openTerminal(
+            AgentKind.claudeCode,
+            pickOne(random, AgentPlace.values),
+          ),
           throwsStateError,
         );
 
@@ -66,7 +70,7 @@ void main() {
           status: null,
         );
 
-        await repository.openTerminal(place);
+        await repository.openTerminal(AgentKind.claudeCode, place);
 
         expect(repository.findTerminal()?.command, nodeLoginCommands[place]);
       }
@@ -80,7 +84,7 @@ void main() {
       final FakeAgentLoginRepository repository = FakeAgentLoginRepository(
         status: null,
       );
-      await repository.openTerminal(place);
+      await repository.openTerminal(AgentKind.claudeCode, place);
       commands.add(repository.findTerminal()!.command);
     }
 
@@ -93,10 +97,9 @@ void main() {
       final Random random = seededRandom(63504);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final FakeAgentLoginRepository repository = FakeAgentLoginRepository(
-          status: randomAgentLoginStatus(random),
+        final FakeAgentLoginRepository repository = await buildLoginInTerminal(
+          random,
         );
-        await repository.openTerminal(pickOne(random, AgentPlace.values));
         final String command = repository.findTerminal()!.command;
 
         expect(command, startsWith(_commandProgram));

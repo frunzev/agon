@@ -9,6 +9,7 @@ import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
+import 'support/icon_shape_marks.dart';
 import 'support/random_icon_paths.dart';
 import 'support/recording_canvas.dart';
 
@@ -93,7 +94,13 @@ void main() {
 
       final List<String> expectedShapes = <String>[];
       for (final IconShape shape in painted.kind.shapes) {
-        expectedShapes.add(describePathGeometry(buildIconShapePath(shape)));
+        final String geometry = describePathGeometry(
+          buildIconShapePath(shape),
+        );
+        if (isFilledShape(shape)) {
+          expectedShapes.add(geometry);
+        }
+        expectedShapes.add(geometry);
       }
       expect(
         _describeShapes(painted.canvas),
@@ -110,15 +117,27 @@ void main() {
       final _PaintedIcon painted = _paintRandomIcon(random);
       final AppIconKind kind = painted.kind;
 
+      final List<Paint> strokes = <Paint>[
+        for (final Paint paint in painted.canvas.paints)
+          if (paint.style == PaintingStyle.stroke) paint,
+      ];
+      final int filledCount = kind.shapes.where(isFilledShape).length;
+
+      expect(strokes.length, kind.shapes.length, reason: kind.name);
       expect(
-        painted.canvas.paths.length,
-        kind.shapes.length,
+        painted.canvas.paints.length - strokes.length,
+        filledCount,
         reason: kind.name,
       );
       for (final Paint paint in painted.canvas.paints) {
         expect(paint.color.toARGB32(), painted.color.toARGB32());
-        expect(paint.style, PaintingStyle.stroke);
-        expect(paint.strokeWidth, AppSizes.iconStroke);
+      }
+      for (int index = 0; index < strokes.length; index += 1) {
+        final Paint paint = strokes[index];
+        expect(
+          paint.strokeWidth,
+          closeTo(strokeWidthOf(kind.shapes[index]), _boundsTolerance),
+        );
         expect(paint.strokeCap, StrokeCap.round);
         expect(paint.strokeJoin, StrokeJoin.round);
       }

@@ -4,9 +4,9 @@ import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/route_line_painter.dart';
 
 class RouteLine extends StatelessWidget {
@@ -34,10 +34,10 @@ class RouteLine extends StatelessWidget {
   }
 
   Widget _buildRoute(BuildContext context, BoxConstraints constraints) {
-    final Color routeColor = path.color;
-    final TextStyle nodeStyle = AppTextStyles.small
+    final Color routeColor = path.colorIn(context.colors);
+    final TextStyle nodeStyle = context.textStyles.small
         .merge(AppTextStyles.monospace)
-        .copyWith(fontWeight: FontWeight.w700);
+        .copyWith(fontWeight: AppFontWeights.bold);
     final double spaceForNames =
         constraints.maxWidth - AppSpacing.space8 - AppSpacing.space2 * 2;
     final BoxConstraints nameConstraints = BoxConstraints(
@@ -53,8 +53,8 @@ class RouteLine extends StatelessWidget {
         const SizedBox(width: AppSpacing.space2),
         Expanded(
           child: CustomPaint(
-            painter: RouteLinePainter(path: path),
-            child: Center(child: _buildBadge(routeColor)),
+            painter: RouteLinePainter(path: path, color: routeColor),
+            child: Center(child: _buildBadge(context, routeColor)),
           ),
         ),
         const SizedBox(width: AppSpacing.space2),
@@ -66,14 +66,14 @@ class RouteLine extends StatelessWidget {
     );
   }
 
-  Widget _buildBadge(Color routeColor) {
+  Widget _buildBadge(BuildContext context, Color routeColor) {
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.space2,
         vertical: AppSpacing.space1,
       ),
       decoration: BoxDecoration(
-        color: AppColors.paper,
+        color: context.colors.paper,
         border: Border.all(color: routeColor),
         borderRadius: BorderRadius.circular(AppRadii.control),
       ),
@@ -88,7 +88,7 @@ class RouteLine extends StatelessWidget {
               style: AppTextStyles.monospace.copyWith(
                 color: routeColor,
                 fontSize: AppFontSizes.caption,
-                fontWeight: FontWeight.w700,
+                fontWeight: AppFontWeights.bold,
               ),
             ),
           ),

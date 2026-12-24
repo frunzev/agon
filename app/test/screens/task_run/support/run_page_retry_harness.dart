@@ -16,7 +16,6 @@ import '../../../support/random_inputs.dart';
 import '../../../support/widget_harness.dart';
 
 const String retryButtonLabel = 'Retry';
-const String cancelRunButtonLabel = 'Cancel run';
 const String retryRefusalTitle = 'Retry did not work';
 const String closeButtonLabel = 'Close';
 
@@ -84,7 +83,6 @@ void expectRetryFollowsTheTask(
   final Run shownRun = taskRepository.findRun(shownRunId);
   if (isRunActive(shownRun)) {
     expect(findAppButton(retryButtonLabel), findsNothing);
-    expect(findAppButton(cancelRunButtonLabel), findsOneWidget);
     return;
   }
 

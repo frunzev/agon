@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/models/run.dart';
@@ -7,73 +5,82 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/screens/shared/action_refusal.dart';
+import 'package:agent_orchestration/screens/task_run/run_retry_button.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
+import 'package:agent_orchestration/widgets/app_icon_button.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
+import 'package:agent_orchestration/widgets/status_label.dart';
 import 'package:agent_orchestration/windows/run_window_opener.dart';
 
 const SectionRoute _tasksRoute = SectionRoute(AppSection.tasks);
-const String openInNewWindowLabel = 'Open in new window';
-const String _cancelRunLabel = 'Cancel run';
-const String retryRunLabel = 'Retry';
-
-bool canLeaveRun(AppNavigation navigation) {
-  return navigation.canOpen(_tasksRoute);
-}
+const String openFilesLabel = 'Open files';
+const String openInNewWindowLabel = 'New window';
 
 class RunPageHeader extends StatelessWidget {
   const RunPageHeader({
     required this.run,
     required this.task,
-    required this.runLabel,
+    required this.state,
     required this.summary,
+    required this.filesRoute,
     required this.taskRepository,
     required this.navigation,
     required this.runWindowOpener,
-    this.requirementsToggle,
     super.key,
   });
 
   final Run run;
   final Task task;
-  final String runLabel;
-  final List<TextSegment> summary;
+  final StatusLabel state;
+  final String summary;
+  final ProjectFilesRoute? filesRoute;
   final TaskRepository taskRepository;
   final AppNavigation navigation;
   final RunWindowOpener? runWindowOpener;
-  final Widget? requirementsToggle;
 
   @override
   Widget build(BuildContext context) {
     return PageHeader(
-      title: runLabel,
-      summary: summary,
-      backLink: _offerTasksLink(),
+      title: task.title,
+      status: state,
+      summary: <TextSegment>[TextSegment(summary)],
+      backLink: BackLink(label: 'Tasks', onPressed: _returnToTasks),
       actions: <Widget>[
+        ?_buildFilesAction(),
         ?_buildNewWindowAction(),
-        ?requirementsToggle,
-        ..._buildActions(context),
+        ?buildRetryButton(
+          context: context,
+          run: run,
+          task: task,
+          taskRepository: taskRepository,
+        ),
       ],
     );
   }
 
-  BackLink? _offerTasksLink() {
-    if (!canLeaveRun(navigation)) {
+  Widget? _buildFilesAction() {
+    final ProjectFilesRoute? route = filesRoute;
+    if (route == null) {
       return null;
     }
-    return BackLink(label: 'Tasks', onPressed: _returnToTasks);
+    return AppIconButton.secondary(
+      label: openFilesLabel,
+      icon: AppIconKind.project,
+      onPressed: () => navigation.openRoute(route),
+    );
   }
 
   Widget? _buildNewWindowAction() {
     final RunWindowOpener? opener = runWindowOpener;
-    if (opener == null) {
+    if (opener == null || !isRunActive(run)) {
       return null;
     }
-    return AppButton.secondary(
+    return AppIconButton.secondary(
       label: openInNewWindowLabel,
       icon: AppIconKind.newWindow,
       onPressed: () => _moveToNewWindow(opener),
@@ -81,64 +88,48 @@ class RunPageHeader extends StatelessWidget {
   }
 
   void _moveToNewWindow(RunWindowOpener opener) {
-    opener.openRunWindow(runId: run.id, title: runLabel);
+    opener.openRunWindow(runId: run.id, title: task.title);
     _returnToTasks();
-  }
-
-  List<Widget> _buildActions(BuildContext context) {
-    if (isRunActive(run)) {
-      return <Widget>[
-        AppButton.secondary(
-          label: _cancelRunLabel,
-          onPressed: () => unawaited(_cancelRun(context)),
-        ),
-      ];
-    }
-
-    if (run.status == RunStatus.done) {
-      return const <Widget>[];
-    }
-
-    return <Widget>[
-      AppButton.primary(
-        label: retryRunLabel,
-        icon: AppIconKind.retry,
-        onPressed: _offerRetry(context),
-      ),
-    ];
-  }
-
-  VoidCallback? _offerRetry(BuildContext context) {
-    final List<Run> taskRuns = taskRepository.listRuns(task.id);
-    final bool isAnotherRunActive = taskRuns.any(isRunActive);
-    final bool hasNewerRun = taskRuns.any(
-      (Run taskRun) => taskRun.number > run.number,
-    );
-    if (isAnotherRunActive || hasNewerRun) {
-      return null;
-    }
-    return () => unawaited(_retryRun(context));
   }
 
   void _returnToTasks() {
     navigation.returnTo(_tasksRoute);
   }
+}
 
-  Future<void> _cancelRun(BuildContext context) {
-    return runShowingRefusal(
-      context: context,
-      title: runLabel,
-      actionLabel: _cancelRunLabel,
-      action: () => taskRepository.cancelRun(run.id),
-    );
-  }
+class RunWindowHeader extends StatelessWidget {
+  const RunWindowHeader({
+    required this.title,
+    required this.state,
+    required this.actions,
+    super.key,
+  });
 
-  Future<void> _retryRun(BuildContext context) {
-    return runShowingRefusal(
-      context: context,
-      title: runLabel,
-      actionLabel: retryRunLabel,
-      action: () => taskRepository.retryRun(run.id),
+  final String title;
+  final StatusLabel state;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      spacing: AppSpacing.space2,
+      children: <Widget>[
+        Expanded(
+          child: Wrap(
+            spacing: AppSpacing.space3,
+            runSpacing: AppSpacing.space1,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Semantics(
+                header: true,
+                child: Text(title, style: context.textStyles.displayHeading),
+              ),
+              state,
+            ],
+          ),
+        ),
+        ...actions,
+      ],
     );
   }
 }

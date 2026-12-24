@@ -1,13 +1,13 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/task.dart';
+import 'package:agent_orchestration/screens/tasks/task_row.dart';
 import 'package:agent_orchestration/screens/tasks/tasks_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
-import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
-import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -36,25 +36,17 @@ Future<AppNavigation> openTasksPage(
   );
 }
 
-List<ListRowData> readTaskRows(WidgetTester tester) {
-  final Finder lists = find.descendant(
-    of: find.byType(TasksScreen),
-    matching: find.byType(ResponsiveList),
-  );
-  if (lists.evaluate().isEmpty) {
-    return const <ListRowData>[];
-  }
-  return tester.widget<ResponsiveList>(lists).rows;
+List<TaskRow> readTaskRows(WidgetTester tester) {
+  return tester.widgetList<TaskRow>(find.byType(TaskRow)).toList();
 }
 
 List<String> readTaskRowTitles(WidgetTester tester) {
-  final List<String> titles = <String>[];
-  for (final ListRowData row in readTaskRows(tester)) {
-    final ListRowMain main = row.main as ListRowMain;
-    titles.add(main.title);
-  }
-  return titles;
+  return <String>[
+    for (final TaskRow row in readTaskRows(tester)) row.listed.task.title,
+  ];
 }
+
+Finder findTaskRow(Task task) => find.byKey(ValueKey<TaskId>(task.id));
 
 Future<void> tapTaskTitle(WidgetTester tester, String title) async {
   final Finder titleText = find.descendant(

@@ -13,7 +13,7 @@ import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/runner_text.dart';
 import 'package:agent_orchestration/screens/runners.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/notice_banner.dart';
 
@@ -119,7 +119,7 @@ class RunnerNotices {
       title: _serverDownTitle,
       body: <Widget>[
         Text(describeServerDownNotice(waitingNames)),
-        Text(describeServerRetry(server), style: AppTextStyles.bodyMuted),
+        Text(describeServerRetry(server), style: context.textStyles.bodyMuted),
       ],
       actions: <Widget>[
         AppButton.secondary(

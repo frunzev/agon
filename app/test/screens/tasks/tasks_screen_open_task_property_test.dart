@@ -2,7 +2,8 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/screens/tasks/task_detail_screen.dart';
+import 'package:agent_orchestration/screens/tasks/task_ready_screen.dart';
+import 'package:agent_orchestration/screens/tasks/task_row.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +15,7 @@ import 'tasks_screen_scene.dart';
 
 void main() {
   testWidgets('test_tasks_screen_find_task_page_property_'
-      'tasks_without_runs_open_the_form', (WidgetTester tester) async {
+      'tasks_without_runs_open_their_page', (WidgetTester tester) async {
     final Random random = seededRandom(116307);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -42,16 +43,12 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final OpenedTasksPage opened = await openRandomTasksPage(tester, random);
       final AppNavigation navigation = opened.navigation;
-      final List<ShownTaskRow> shownRows = pairShownTaskRows(
-        tester,
-        opened.scene,
-      );
 
-      for (final ShownTaskRow shown in shownRows) {
-        final Task task = shown.task;
+      for (final TaskRow row in readTaskRows(tester)) {
+        final Task task = row.listed.task;
         final Run? latest = findLatestRun(opened.scene, task);
         final List<AppRoute> before = navigation.routes;
-        shown.row.onTap!();
+        row.onOpened();
         final AppRoute expected =
             latest == null || task.status == TaskStatus.toDo
             ? TaskDetailRoute(task.id)
@@ -81,7 +78,7 @@ void main() {
       await tapTaskTitle(tester, task.title);
 
       expect(navigation.currentRoute, TaskDetailRoute(task.id));
-      expect(find.byType(TaskDetailScreen), findsOneWidget);
+      expect(find.byType(TaskReadyScreen), findsOneWidget);
     }
   });
 }

@@ -2,18 +2,24 @@ import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 enum LineChange {
-  unchanged(null, '  ', AppColors.inkMuted),
-  added(AppColors.actionTint, '+ ', AppColors.action),
-  removed(AppColors.dangerTint, '- ', AppColors.danger);
+  unchanged('  '),
+  added('+ '),
+  removed('- ');
 
-  LineChange(this.background, this.marker, this.markerColor);
+  LineChange(this.marker);
 
-  final Color? background;
   final String marker;
-  final Color markerColor;
+
+  Color backgroundIn(AppColors colors) {
+    return switch (this) {
+      LineChange.unchanged => AppColors.transparent,
+      LineChange.added => colors.addedTint,
+      LineChange.removed => colors.dangerTint,
+    };
+  }
 }
 
 final class CodeBlockLine {
@@ -27,11 +33,13 @@ final class CodeBlockLine {
   final LineChange change;
 }
 
-final BoxDecoration codePanelDecoration = BoxDecoration(
-  color: AppColors.sunken,
-  border: Border.all(color: AppColors.line),
-  borderRadius: BorderRadius.circular(AppRadii.panel),
-);
+BoxDecoration buildCodePanelDecoration(AppColors colors) {
+  return BoxDecoration(
+    color: colors.sunken,
+    border: Border.all(color: colors.line),
+    borderRadius: BorderRadius.circular(AppRadii.panel),
+  );
+}
 
 class CodePanel extends StatelessWidget {
   const CodePanel({required this.lines, super.key});
@@ -42,9 +50,20 @@ class CodePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.space3),
-      decoration: codePanelDecoration,
-      child: LayoutBuilder(builder: _buildScrollingLines),
+      decoration: buildCodePanelDecoration(context.colors),
+      child: ScrollingCodeLines(lines: lines),
     );
+  }
+}
+
+class ScrollingCodeLines extends StatelessWidget {
+  const ScrollingCodeLines({required this.lines, super.key});
+
+  final List<Widget> lines;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: _buildScrollingLines);
   }
 
   Widget _buildScrollingLines(BuildContext context, BoxConstraints limits) {
@@ -54,7 +73,7 @@ class CodePanel extends StatelessWidget {
         constraints: BoxConstraints(minWidth: limits.maxWidth),
         child: IntrinsicWidth(
           child: DefaultTextStyle(
-            style: AppTextStyles.code,
+            style: context.textStyles.code,
             softWrap: false,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -78,7 +97,7 @@ class CodeBlock extends StatelessWidget {
       lines: <Widget>[
         for (final CodeBlockLine line in lines)
           Container(
-            color: line.change.background,
+            color: line.change.backgroundIn(context.colors),
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space4),
             child: Text(line.text),
           ),
@@ -100,8 +119,8 @@ class WrappedCodeBlock extends StatelessWidget {
         horizontal: AppSpacing.space4,
         vertical: AppSpacing.space3,
       ),
-      decoration: codePanelDecoration,
-      child: Text(text, style: AppTextStyles.code),
+      decoration: buildCodePanelDecoration(context.colors),
+      child: Text(text, style: context.textStyles.code),
     );
   }
 }

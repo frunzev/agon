@@ -77,16 +77,25 @@ impl AgonTalk {
         message: &str,
         commands: &[Value],
     ) -> Result<Vec<Value>, String> {
-        let planned_reply = write_commands(commands);
-        let reply = self.exchange(fleet, message, &planned_reply)?;
         let mut command_replies = Vec::new();
-        for command in read_commands(&reply)? {
+        for command in self.hear_commands(fleet, message, commands)? {
             let command_reply = fleet.run(&command);
             let command_reply = command_reply
                 .map_err(|problem| format!("{command} failed: {problem}"))?;
             command_replies.push(command_reply);
         }
         Ok(command_replies)
+    }
+
+    pub fn hear_commands(
+        &mut self,
+        fleet: &mut Fleet,
+        message: &str,
+        commands: &[Value],
+    ) -> Result<Vec<Value>, String> {
+        let planned_reply = write_commands(commands);
+        let reply = self.exchange(fleet, message, &planned_reply)?;
+        read_commands(&reply)
     }
 
     pub fn read_last_words(&self, fleet: &Fleet) -> Result<String, String> {

@@ -3,7 +3,7 @@ import 'dart:ui';
 
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -31,7 +31,10 @@ _PaintedScene _randomScene(Random random) {
 
 RecordingCanvas _paint(List<DiagramEdge> edges) {
   final RecordingCanvas canvas = RecordingCanvas();
-  final DiagramEdgesPainter painter = DiagramEdgesPainter(edges: edges);
+  final DiagramEdgesPainter painter = DiagramEdgesPainter(
+    edges: edges,
+    color: lightAppColors.lineStrong,
+  );
   painter.paint(canvas, _anyCanvasSize);
   return canvas;
 }
@@ -75,7 +78,7 @@ void main() {
         final _PaintedScene scene = _randomScene(random);
 
         for (final DiagramEdge edge in scene.edges) {
-          const Color expected = AppColors.lineStrong;
+          final Color expected = lightAppColors.lineStrong;
           for (final RecordedPath path in _paint(<DiagramEdge>[edge]).paths) {
             expect(path.paint.color.toARGB32(), expected.toARGB32());
           }
@@ -107,6 +110,7 @@ void main() {
 
       final DiagramEdgesPainter painter = DiagramEdgesPainter(
         edges: scene.edges,
+        color: lightAppColors.lineStrong,
       );
 
       expect(painter.edges, same(scene.edges));
@@ -127,8 +131,12 @@ void main() {
       final _PaintedScene scene = _randomScene(random);
       final DiagramEdgesPainter painter = DiagramEdgesPainter(
         edges: scene.edges,
+        color: lightAppColors.lineStrong,
       );
-      final DiagramEdgesPainter twin = DiagramEdgesPainter(edges: scene.edges);
+      final DiagramEdgesPainter twin = DiagramEdgesPainter(
+        edges: scene.edges,
+        color: lightAppColors.lineStrong,
+      );
 
       expect(painter.shouldRepaint(painter), isFalse);
       expect(painter.shouldRepaint(twin), isFalse);
@@ -142,9 +150,11 @@ void main() {
       final _PaintedScene scene = _randomScene(random);
       final DiagramEdgesPainter painter = DiagramEdgesPainter(
         edges: scene.edges,
+        color: lightAppColors.lineStrong,
       );
       final DiagramEdgesPainter rebuilt = DiagramEdgesPainter(
         edges: List<DiagramEdge>.of(scene.edges),
+        color: lightAppColors.lineStrong,
       );
 
       expect(rebuilt.shouldRepaint(painter), isTrue);

@@ -50,8 +50,11 @@ final class NodeBackedAgentLoginRepository extends ChangeNotifier
   }
 
   @override
-  Future<void> openTerminal(AgentPlace place) async {
-    await executeNodeCommand(_channel, StartAgentLoginCommand(place: place));
+  Future<void> openTerminal(AgentKind agent, AgentPlace place) async {
+    await executeNodeCommand(
+      _channel,
+      StartAgentLoginCommand(agent: agent, place: place),
+    );
     _openedTerminals += 1;
     final int openedTerminal = _openedTerminals;
     await _readTerminal();

@@ -3,6 +3,7 @@ import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
+import 'package:agent_orchestration/widgets/forms/select_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -29,7 +30,7 @@ Finder findPicker(String label) {
     of: find.byWidgetPredicate(
       (Widget widget) => widget is FormFieldBlock && widget.label == label,
     ),
-    matching: find.byType(DropdownButton<String>),
+    matching: find.byType(SelectField<String>),
   );
 }
 

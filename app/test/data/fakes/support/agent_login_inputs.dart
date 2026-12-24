@@ -36,7 +36,7 @@ AgentLoginStatus randomKnownAgentLoginStatus(Random random) {
     ...AgentCredentialKind.values,
   ];
   return AgentLoginStatus(
-    claudeLogin: pickOne(random, ClaudeLogin.values),
+    claudeLogin: pickOne(random, AgentLoginState.values),
     containerCredential: pickOne(random, credentials),
   );
 }

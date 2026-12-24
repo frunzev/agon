@@ -1,0 +1,188 @@
+import 'dart:math';
+
+import 'package:agent_orchestration/data/fakes.dart';
+import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
+import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
+import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
+import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
+import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
+import 'package:agent_orchestration/data/models/approval.dart';
+import 'package:agent_orchestration/data/models/conversation.dart';
+import 'package:agent_orchestration/data/models/device.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/person_step.dart';
+import 'package:agent_orchestration/data/models/project.dart';
+import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/models/task.dart';
+import 'package:agent_orchestration/data/repository/project_repository.dart';
+import 'package:agent_orchestration/data/rules/kept_branches.dart';
+import 'package:agent_orchestration/data/rules/run_step_progress.dart';
+import 'package:agent_orchestration/data/rules/task_groups.dart';
+import 'package:agent_orchestration/presentation/device_names.dart';
+import 'package:agent_orchestration/presentation/doer_text.dart';
+import 'package:agent_orchestration/screens/task_run/run_files_route.dart';
+import 'package:agent_orchestration/screens/task_run/run_state_label.dart';
+import 'package:agent_orchestration/screens/task_run/step_activity.dart';
+import 'package:agent_orchestration/screens/task_run/step_choices.dart';
+import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:agent_orchestration/widgets/forms/select_entry.dart';
+import 'package:agent_orchestration/widgets/status_label.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../requirements/live_task_world.dart';
+import '../../support/random_inputs.dart';
+import '../../support/run_copies.dart';
+import 'support/task_run_screen_scenes.dart';
+
+const String _shownTaskTitle = 'Ship it';
+
+ListedTask _listTask({
+  required Task task,
+  required Run run,
+  required ApprovalRequest? approval,
+  required OpenPersonStep? question,
+}) {
+  return ListedTask(
+    task: task,
+    latestRun: run,
+    approval: approval,
+    question: question,
+    keptBranches: const <KeptBranch>[],
+  );
+}
+
+void main() {
+  test('test_build_run_state_label_property_waiting_for_a_person_wins', () {
+    final Random random = seededRandom(1142041);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Task task = pickOne(random, listGalleryWork());
+      final Run run = randomRunOfTask(random, task: task);
+      final ApprovalRequest? approval = random.nextBool()
+          ? null
+          : buildLiveApproval(_shownTaskTitle);
+      final OpenPersonStep? question = random.nextBool()
+          ? null
+          : buildLiveQuestion(_shownTaskTitle);
+
+      final StatusLabel label = buildRunStateLabel(
+        run: run,
+        listed: _listTask(
+          task: task,
+          run: run,
+          approval: approval,
+          question: question,
+        ),
+        runners: galleryRunners,
+      );
+
+      final bool waitsForPerson =
+          approval != null ||
+          question != null ||
+          run.status == RunStatus.waitingForApproval;
+      expect(label.text == 'Waiting for you', waitsForPerson);
+      if (!waitsForPerson && isRunFinished(run.status)) {
+        expect(<String>['Done', 'Failed', 'Stopped'], contains(label.text));
+      }
+    }
+  });
+
+  test('test_describe_step_activity_property_only_working_steps_act', () {
+    final Random random = seededRandom(1142042);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Run run = randomRunOfTask(
+        random,
+        task: pickOne(random, listGalleryWork()),
+      );
+      final RunStep step = pickOne(random, run.steps);
+      final AgentActivity activity = pickOne(random, AgentActivity.values);
+
+      final String? description = describeStepActivity(
+        run: run,
+        step: step,
+        conversation: Conversation(
+          runId: run.id,
+          messages: const <ChatMessage>[],
+          link: RunnerLink.direct,
+          linkLostAt: null,
+          agentActivity: activity,
+        ),
+      );
+
+      final bool isWorking =
+          step.status == StepStatus.running &&
+          activity == AgentActivity.replying;
+      expect(description != null, isWorking);
+      expect(description, isNot(''));
+    }
+  });
+
+  test('test_describe_step_runner_name_property_names_the_device', () {
+    final Random random = seededRandom(1142043);
+    final DeviceNames deviceNames = DeviceNames(galleryDevices);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Device device = pickOne(random, galleryDevices);
+      final DeviceId? runner = random.nextBool() ? null : device.id;
+      final RunStep step = placeStepOnRunner(
+        pickOne(random, galleryRuns).steps.first,
+        runner,
+      );
+
+      final String name = describeStepRunnerName(
+        step: step,
+        deviceNames: deviceNames,
+      );
+
+      expect(name, runner == null ? 'a runner' : device.name);
+    }
+  });
+
+  test('test_list_step_entries_property_one_choice_for_each_step', () {
+    final Random random = seededRandom(1142044);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Task task = pickOne(random, listGalleryWork());
+      final Run run = randomRunOfTask(random, task: task);
+
+      final List<SelectEntry<String>> entries = listStepEntries(
+        run: run,
+        task: task,
+        workflow: findWorkflowForDoer(task.doer, galleryWorkflows),
+        deviceNames: DeviceNames(galleryDevices),
+        now: galleryNow,
+      );
+
+      final List<SelectOption<String>> options = entries
+          .whereType<SelectOption<String>>()
+          .toList();
+      expect(
+        options.map((SelectOption<String> option) => option.value),
+        run.steps.map((RunStep step) => step.name),
+      );
+      for (final SelectOption<String> option in options) {
+        expect(option.label, option.value);
+        expect(option.detail, isNotEmpty);
+      }
+    }
+  });
+
+  test('test_find_run_files_route_property_leads_to_the_runs_branch', () {
+    final Random random = seededRandom(1142045);
+    final ProjectRepository projects =
+        buildGalleryDependencies().projectRepository;
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Task task = pickOne(random, listGalleryWork());
+      final Run run = randomRunOfTask(random, task: task);
+      final Project project = projects.findProject(task.projectId);
+
+      final ProjectFilesRoute? route = findRunFilesRoute(
+        run: run,
+        task: task,
+        projectRepository: projects,
+      );
+
+      expect(route == null, project.repositories.isEmpty);
+      expect(route?.projectId, route == null ? null : project.id);
+      expect(route?.branch, run.worktreeBranch);
+    }
+  });
+}

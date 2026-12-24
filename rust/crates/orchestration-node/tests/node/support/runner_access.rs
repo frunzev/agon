@@ -39,6 +39,7 @@ pub fn sample_heartbeat() -> HeartbeatRequest {
         slots_busy: 0,
         link: RunnerLink::Direct,
         offers: vec![AgentPlace::LocalProcess],
+        agents: Vec::new(),
         allowed_hosts: Vec::new(),
         cached_repositories: Vec::new(),
         held_tasks: Vec::new(),

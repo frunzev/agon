@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
@@ -62,7 +63,7 @@ void main() {
       );
       final String label = pickOne(random, <String>[
         sendAnswerLabel,
-        ...openStep.choices,
+        ...openStep.choices.map(capitalizeFirstLetter),
       ]);
 
       await tester.enterText(findWrittenAnswerField(), 'answer $i');

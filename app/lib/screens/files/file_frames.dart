@@ -1,8 +1,7 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/empty_state_frame.dart';
 
 const double _checkerSquare = AppSpacing.space4 / 2;
@@ -17,7 +16,7 @@ class FileFrame extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.space5),
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: context.colors.line),
         borderRadius: BorderRadius.circular(AppRadii.panel),
       ),
       child: child,
@@ -35,11 +34,14 @@ class ImageFrame extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadii.panel),
       child: CustomPaint(
-        painter: const _CheckerboardPainter(),
+        painter: _CheckerboardPainter(
+          paperColor: context.colors.paper,
+          squareColor: context.colors.raised,
+        ),
         child: Container(
           padding: const EdgeInsets.all(AppSpacing.space5),
           decoration: BoxDecoration(
-            border: Border.all(color: AppColors.line),
+            border: Border.all(color: context.colors.line),
             borderRadius: BorderRadius.circular(AppRadii.panel),
           ),
           alignment: Alignment.center,
@@ -60,19 +62,25 @@ class EmptySection extends StatelessWidget {
   Widget build(BuildContext context) {
     return EmptyStateFrame(
       title: title,
-      titleStyle: AppTextStyles.heading,
+      titleStyle: context.textStyles.heading,
       children: children,
     );
   }
 }
 
 class _CheckerboardPainter extends CustomPainter {
-  const _CheckerboardPainter();
+  const _CheckerboardPainter({
+    required this.paperColor,
+    required this.squareColor,
+  });
+
+  final Color paperColor;
+  final Color squareColor;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final Paint paperPaint = Paint()..color = AppColors.paper;
-    final Paint raisedPaint = Paint()..color = AppColors.raised;
+    final Paint paperPaint = Paint()..color = paperColor;
+    final Paint raisedPaint = Paint()..color = squareColor;
     canvas.drawRect(Offset.zero & size, paperPaint);
 
     final int columns = (size.width / _checkerSquare).ceil();
@@ -91,5 +99,8 @@ class _CheckerboardPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_CheckerboardPainter oldDelegate) => false;
+  bool shouldRepaint(_CheckerboardPainter oldDelegate) {
+    return oldDelegate.paperColor != paperColor ||
+        oldDelegate.squareColor != squareColor;
+  }
 }

@@ -22,6 +22,7 @@ pub const ALLOWED_HOST: &str = "api.anthropic.com";
 const RECORDS_VARIABLE: &str = "AGENT_RECORDS";
 const PATH_VARIABLE: &str = "PATH";
 const CALLS_FILE: &str = "calls.txt";
+const CHOICES_FILE: &str = "choices.txt";
 const WORKING_FOLDERS_FILE: &str = "folders.txt";
 const TEST_HEARTBEAT_INTERVAL: Duration = Duration::from_millis(50);
 const TEST_CLAIM_INTERVAL: Duration = Duration::from_millis(10);
@@ -98,12 +99,23 @@ fn local_clone_source(folders: &AgentFolders) -> TestResult<CloneSource> {
 }
 
 pub fn read_calls(folders: &AgentFolders) -> TestResult<Vec<String>> {
-    let calls_path = folders.records.join(CALLS_FILE);
-    if !calls_path.exists() {
+    read_record_lines(folders, CALLS_FILE)
+}
+
+pub fn read_choices(folders: &AgentFolders) -> TestResult<Vec<String>> {
+    read_record_lines(folders, CHOICES_FILE)
+}
+
+fn read_record_lines(
+    folders: &AgentFolders,
+    file_name: &str,
+) -> TestResult<Vec<String>> {
+    let record_path = folders.records.join(file_name);
+    if !record_path.exists() {
         return Ok(Vec::new());
     }
-    let calls = fs::read_to_string(calls_path)?;
-    Ok(calls.lines().map(ToString::to_string).collect())
+    let record = fs::read_to_string(record_path)?;
+    Ok(record.lines().map(ToString::to_string).collect())
 }
 
 pub fn read_working_folders(

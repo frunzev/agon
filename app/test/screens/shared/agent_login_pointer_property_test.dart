@@ -7,7 +7,6 @@ import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/screens/shared/agent_login_pointer.dart';
-import 'package:agent_orchestration/screens/shared/muted_note.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -227,24 +226,6 @@ void main() {
       connect();
 
       expect(navigation.routes.whereType<RunnerDetailRoute>(), hasLength(1));
-    }
-  });
-
-  test('test_describe_agent_login_pointer_property_one_note_per_pointer', () {
-    final Random random = seededRandom(111109);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final AgentLoginPointer? pointer = random.nextBool()
-          ? null
-          : AgentLoginPointer(hint: randomText(random), onConnect: null);
-
-      final List<Widget> notes = describeAgentLoginPointer(pointer);
-
-      expect(notes, hasLength(pointer == null ? 0 : 1));
-      for (final Widget note in notes) {
-        expect(note, isA<MutedNote>());
-        expect((note as MutedNote).text, pointer!.hint);
-      }
     }
   });
 

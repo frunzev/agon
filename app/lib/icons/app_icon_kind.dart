@@ -1,5 +1,7 @@
 import 'package:agent_orchestration/icons/icon_shape.dart';
 
+const double _arenaStroke = 2.2;
+
 enum AppIconKind {
   tasks(<IconShape>[
     IconRectangleShape(
@@ -77,8 +79,12 @@ enum AppIconKind {
     IconPathShape('m6.5 6.5 11 11'),
   ]),
   online(<IconShape>[
-    IconCircleShape(centerHorizontal: 12, centerVertical: 12, radius: 8),
-    IconCircleShape(centerHorizontal: 12, centerVertical: 12, radius: 3),
+    IconCircleShape(
+      centerHorizontal: 12,
+      centerVertical: 12,
+      radius: 4,
+      fill: IconFill.filled,
+    ),
   ]),
   lock(<IconShape>[
     IconRectangleShape(
@@ -109,7 +115,81 @@ enum AppIconKind {
     ),
     IconPathShape('M14 4h6v6M20 4l-8 8'),
   ]),
-  pin(<IconShape>[IconPathShape('M9 4h6M10 4v6l-3 4h10l-3-4V4M12 14v6')]);
+  pin(<IconShape>[IconPathShape('M9 4h6M10 4v6l-3 4h10l-3-4V4M12 14v6')]),
+  requirements(<IconShape>[
+    IconPathShape('m3.5 6.5 2 2 3.5-4'),
+    IconPathShape('m3.5 16.5 2 2 3.5-4'),
+    IconPathShape('M13 7h7.5M13 17h7.5'),
+  ]),
+  phone(<IconShape>[
+    IconRectangleShape(
+      left: 7,
+      top: 3,
+      width: 10,
+      height: 18,
+      cornerRadius: 2.5,
+    ),
+    IconPathShape('M11 18h2'),
+  ]),
+  computer(<IconShape>[
+    IconRectangleShape(
+      left: 4,
+      top: 5,
+      width: 16,
+      height: 11,
+      cornerRadius: 2,
+    ),
+    IconPathShape('M9 20h6M12 16v4'),
+  ]),
+  branch(<IconShape>[
+    IconCircleShape(centerHorizontal: 6, centerVertical: 5, radius: 2.5),
+    IconCircleShape(centerHorizontal: 6, centerVertical: 19, radius: 2.5),
+    IconCircleShape(centerHorizontal: 18, centerVertical: 8, radius: 2.5),
+    IconPathShape('M6 7.5v9M18 10.5c0 4-6 3-11 6.5'),
+  ]),
+  agon(<IconShape>[
+    IconPathShape('M8 19.5a8.5 8.5 0 1 1 8 0', strokeWidth: _arenaStroke),
+    IconCircleShape(
+      centerHorizontal: 12,
+      centerVertical: 12,
+      radius: 2.5,
+      fill: IconFill.filled,
+    ),
+  ]),
+  search(<IconShape>[
+    IconCircleShape(centerHorizontal: 11, centerVertical: 11, radius: 6),
+    IconPathShape('m15.5 15.5 4.5 4.5'),
+  ]),
+  eye(<IconShape>[
+    IconPathShape(
+      'M3 12c2.5-4.5 5.5-6.5 9-6.5s6.5 2 9 6.5c-2.5 '
+      '4.5-5.5 6.5-9 6.5S5.5 16.5 3 12z',
+    ),
+    IconCircleShape(centerHorizontal: 12, centerVertical: 12, radius: 2.5),
+  ]),
+  stop(<IconShape>[
+    IconRectangleShape(
+      left: 7,
+      top: 7,
+      width: 10,
+      height: 10,
+      cornerRadius: 1.5,
+    ),
+  ]),
+  file(<IconShape>[
+    IconPathShape('M7 3h7l4 4v14H7z'),
+    IconPathShape('M14 3v4h4'),
+  ]),
+  panel(<IconShape>[
+    IconRectangleShape(
+      left: 4,
+      top: 5,
+      width: 16,
+      height: 14,
+      cornerRadius: 2,
+    ),
+    IconPathShape('M14.5 5v14'),
+  ]);
 
   AppIconKind(this.shapes);
 

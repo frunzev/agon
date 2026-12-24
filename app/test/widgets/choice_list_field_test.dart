@@ -1,10 +1,10 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/widgets/forms/choice_list_field.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/light_look.dart';
 import '../support/random_inputs.dart';
 import '../support/shown_text_metrics.dart';
 import '../support/widget_harness.dart';
@@ -81,11 +81,11 @@ void main() {
   ) async {
     final Random random = seededRandom(9304);
     final double titleHeight = shownLineHeightAtWidth(
-      style: AppTextStyles.body,
+      style: lightTextStyles.body,
       windowWidth: desktopWidth,
     );
     final double detailHeight = shownLineHeightAtWidth(
-      style: AppTextStyles.small,
+      style: lightTextStyles.small,
       windowWidth: desktopWidth,
     );
     final double textHeight = titleHeight + AppSpacing.space1 + detailHeight;

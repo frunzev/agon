@@ -13,6 +13,7 @@ import 'package:agent_orchestration/presentation/project_names.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
 import 'package:agent_orchestration/screens/shared/status_labels.dart';
+import 'package:agent_orchestration/screens/tasks/task_state_icon.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
@@ -23,6 +24,7 @@ import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
+import 'package:agent_orchestration/widgets/status_label.dart';
 
 const List<String> _columnLabels = <String>[
   'Job',
@@ -105,8 +107,10 @@ class JobsScreen extends StatelessWidget {
       workflowRepository.listWorkflows(),
     );
 
+    final StatusLabel lastRun = buildJobLastRunLabel(job.status);
     return ListRowData(
       key: ValueKey<TaskId>(job.id),
+      lead: buildTaskStatusIcon(job.status),
       main: ListRowMain(
         title: job.title,
         subtitle: <TextSegment>[TextSegment('$projectName · $doerLabel')],
@@ -115,7 +119,7 @@ class JobsScreen extends StatelessWidget {
         Text(describeSchedule(schedule)),
         Text(describeUpcomingTime(findNextRunAfter(schedule, now), now)),
       ],
-      end: buildJobLastRunLabel(job.status),
+      end: StatusLabel(text: lastRun.text, tone: lastRun.tone),
       onTap: () => navigation.openRoute(JobDetailRoute(job.id)),
     );
   }

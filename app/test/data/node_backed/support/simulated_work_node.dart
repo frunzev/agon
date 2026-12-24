@@ -263,6 +263,7 @@ final class SimulatedWorkNode {
       'text': command['text'],
       'is_error': false,
       'waiting_to_send': false,
+      'choice': ?command['choice'],
     };
     (run[_chatField]! as List<Object?>).add(message);
     return message;

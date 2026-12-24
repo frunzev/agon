@@ -1,4 +1,9 @@
 #!/bin/sh
+if [ "$1" = "auth" ]; then
+  echo '{"loggedIn": true}'
+  exit 0
+fi
+
 if [ -z "$AGENT_RECORDS" ]; then
   echo "the fake agent runs only inside the real-stack tests"
   exit 5

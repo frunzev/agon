@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -33,6 +33,7 @@ final class AppNavigation extends ChangeNotifier {
 
   final RouteAdmission canOpen;
   List<AppRoute> _routes;
+  final FocusNode agonMessageFocus = FocusNode();
   bool _isAgonOpen = false;
 
   List<AppRoute> get routes => _routes;
@@ -46,9 +47,20 @@ final class AppNavigation extends ChangeNotifier {
     notifyListeners();
   }
 
+  void askAgon() {
+    openAgon();
+    agonMessageFocus.requestFocus();
+  }
+
   void closeAgon() {
     _isAgonOpen = false;
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    agonMessageFocus.dispose();
+    super.dispose();
   }
 
   void openRoute(AppRoute route) {

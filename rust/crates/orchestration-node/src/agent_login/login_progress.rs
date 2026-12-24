@@ -1,4 +1,5 @@
 use std::fmt;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use orchestration_hub::terminal_screen::{TerminalScreen, TerminalSize};
 use zeroize::Zeroizing;
@@ -45,6 +46,12 @@ impl LoginProgress {
             self.seen_token = Some(Zeroizing::new(token));
         }
     }
+}
+
+pub(super) fn lock_progress(
+    progress: &Mutex<LoginProgress>,
+) -> MutexGuard<'_, LoginProgress> {
+    progress.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl fmt::Debug for LoginProgress {

@@ -21,12 +21,13 @@ const List<String> _hostileTexts = <String>[
   r'$runner {name}',
 ];
 
-const Map<ClaudeLogin, String> _localStatusTexts = <ClaudeLogin, String>{
-  ClaudeLogin.loggedIn: loggedInText,
-  ClaudeLogin.notLoggedIn: notLoggedInText,
-  ClaudeLogin.notInstalled: notInstalledText,
-  ClaudeLogin.unknown: unknownLoginText,
-};
+const Map<AgentLoginState, String> _localStatusTexts =
+    <AgentLoginState, String>{
+      AgentLoginState.loggedIn: loggedInText,
+      AgentLoginState.notLoggedIn: notLoggedInText,
+      AgentLoginState.notInstalled: notInstalledText,
+      AgentLoginState.unknown: unknownLoginText,
+    };
 
 AgentCredentialKind? _randomCredential(Random random) {
   if (random.nextBool()) {
@@ -37,7 +38,7 @@ AgentCredentialKind? _randomCredential(Random random) {
 
 AgentLoginStatus _randomStatus(Random random) {
   return AgentLoginStatus(
-    claudeLogin: pickOne(random, ClaudeLogin.values),
+    claudeLogin: pickOne(random, AgentLoginState.values),
     containerCredential: _randomCredential(random),
   );
 }
@@ -152,7 +153,10 @@ void main() {
         statusWithoutCredential,
       );
 
-      expect(description.isReady, status.claudeLogin == ClaudeLogin.loggedIn);
+      expect(
+        description.isReady,
+        status.claudeLogin == AgentLoginState.loggedIn,
+      );
       expect(description.statusText, withoutCredential.statusText);
       expect(description.detail, withoutCredential.detail);
     }
@@ -161,7 +165,7 @@ void main() {
   test('test_describe_local_login_property_each_login_reads_plainly', () {
     final Set<String> details = <String>{};
 
-    for (final ClaudeLogin login in ClaudeLogin.values) {
+    for (final AgentLoginState login in AgentLoginState.values) {
       final AgentLoginStatus status = AgentLoginStatus(
         claudeLogin: login,
         containerCredential: null,
@@ -178,16 +182,16 @@ void main() {
       details.add(description.detail);
     }
 
-    expect(details.length, ClaudeLogin.values.length);
+    expect(details.length, AgentLoginState.values.length);
   });
 
   test('test_describe_local_login_property_matches_the_design', () {
-    final Map<ClaudeLogin, String> designPages = <ClaudeLogin, String>{
-      ClaudeLogin.loggedIn: _bothOffersDesignPage,
-      ClaudeLogin.notLoggedIn: _loginDesignPage,
+    final Map<AgentLoginState, String> designPages = <AgentLoginState, String>{
+      AgentLoginState.loggedIn: _bothOffersDesignPage,
+      AgentLoginState.notLoggedIn: _loginDesignPage,
     };
 
-    for (final MapEntry<ClaudeLogin, String> page in designPages.entries) {
+    for (final MapEntry<AgentLoginState, String> page in designPages.entries) {
       final AgentLoginStatus status = AgentLoginStatus(
         claudeLogin: page.key,
         containerCredential: null,
@@ -210,7 +214,7 @@ void main() {
       final AgentLoginStatus status = _randomStatus(random);
       final AgentCredentialKind? credential = status.containerCredential;
       final AgentLoginStatus otherLoginStatus = AgentLoginStatus(
-        claudeLogin: pickOne(random, ClaudeLogin.values),
+        claudeLogin: pickOne(random, AgentLoginState.values),
         containerCredential: credential,
       );
 
@@ -235,7 +239,7 @@ void main() {
       'plainly', () {
     final Set<String> details = <String>{};
 
-    for (final ClaudeLogin login in ClaudeLogin.values) {
+    for (final AgentLoginState login in AgentLoginState.values) {
       for (final AgentCredentialKind? credential in <AgentCredentialKind?>[
         null,
         ...AgentCredentialKind.values,
@@ -267,11 +271,11 @@ void main() {
     final Map<AgentLoginStatus, String> designPages =
         <AgentLoginStatus, String>{
           const AgentLoginStatus(
-            claudeLogin: ClaudeLogin.loggedIn,
+            claudeLogin: AgentLoginState.loggedIn,
             containerCredential: AgentCredentialKind.longLivedToken,
           ): _bothOffersDesignPage,
           const AgentLoginStatus(
-            claudeLogin: ClaudeLogin.loggedIn,
+            claudeLogin: AgentLoginState.loggedIn,
             containerCredential: null,
           ): _dockerConnectDesignPage,
         };

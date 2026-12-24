@@ -1,13 +1,19 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/bridge/codecs/agent_choice_values.dart';
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
+import 'package:agent_orchestration/bridge/codecs/device_values.dart';
 import 'package:agent_orchestration/data/models/agon_action.dart';
 import 'package:agent_orchestration/data/models/agon_chat.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
+import 'package:agent_orchestration/data/rules/turn_choice.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../bridge/support/random_agent_choice_json.dart';
+import '../../bridge/support/random_catalog_json.dart';
 import '../../support/random_inputs.dart';
 import 'support/instant_polling_repositories.dart';
 import 'support/node_backed_harness.dart';
@@ -87,6 +93,67 @@ void main() {
       final List<ChatMessage> messages = rig.agon.chat!.messages;
       expect(messages.first.text, first);
       expect(messages.last.text, second.trim());
+      await rig.close();
+    }
+  });
+
+  test('test_send_message_property_a_new_chat_carries_its_choices', () async {
+    final Random random = seededRandom(91071);
+    for (int i = 0; i < _chatIterations; i += 1) {
+      final _AgonRig rig = _AgonRig(random);
+      final AgentChoice choice = randomAgentChoice(random);
+      final RunnerTarget runner = decodeRunnerTarget(
+        randomRunnerTargetJson(random),
+      );
+
+      await rig.agon.sendMessage(
+        _randomMessage(random),
+        choice: choice,
+        runnerOfNewChat: runner,
+      );
+
+      expect(rig.simulated.starts.single['choice'], encodeAgentChoice(choice));
+      final AgonChat chat = rig.agon.chat!;
+      expect(
+        chat.choice,
+        findTurnChoice(stepChoice: choice, messages: chat.messages),
+      );
+      expect(chat.runsOn, runner);
+      await rig.close();
+    }
+  });
+
+  test('test_send_message_property_only_a_changed_choice_is_sent', () async {
+    final Random random = seededRandom(91072);
+    for (int i = 0; i < _chatIterations; i += 1) {
+      final _AgonRig rig = _AgonRig(random);
+      final AgentChoice first = randomAgentChoice(random);
+      final AgentChoice next = randomChoiceOf(random, first.agent);
+      await rig.agon.sendMessage(_randomMessage(random), choice: first);
+
+      await rig.agon.sendMessage(_randomMessage(random), choice: next);
+
+      final ChatMessage sent = rig.agon.chat!.messages.last;
+      expect(sent.choice, next == first ? null : next);
+      expect(rig.agon.chat!.choice, next);
+      await rig.close();
+    }
+  });
+
+  test('test_stop_property_ends_only_an_open_chat', () async {
+    final Random random = seededRandom(91073);
+    for (int i = 0; i < _chatIterations; i += 1) {
+      final _AgonRig rig = _AgonRig(random);
+      await expectLater(rig.agon.stop(), throwsA(isA<PeopleFacingRefusal>()));
+      await rig.agon.sendMessage(_randomMessage(random));
+
+      if (rig.agon.chat!.turn == AgonTurn.working) {
+        await rig.agon.stop();
+        expect(rig.agon.chat!.turn, isNot(AgonTurn.working));
+      }
+
+      rig.agon.leaveChat();
+      await expectLater(rig.agon.stop(), throwsA(isA<PeopleFacingRefusal>()));
       await rig.close();
     }
   });

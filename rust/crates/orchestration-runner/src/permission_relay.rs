@@ -1,4 +1,5 @@
 use chrono::Utc;
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::run::StepStatus;
 use orchestration_hub::claude_control::{
     ClaudeControlLine, ToolPermissionRequest, read_control_line,
@@ -12,7 +13,9 @@ use crate::approval_asking::{ApprovalOutcome, ask_for_approval};
 use crate::branch_pusher::BranchPusher;
 use crate::cancellation_watch::wait_until_cancelled;
 use crate::live_input::LiveInput;
-use crate::output_relay::{RelayEnding, RelayedOutput, relay_line};
+use crate::output_relay::{
+    RelayEnding, RelayedOutput, relay_line, stop_for_new_messages,
+};
 use crate::run_context::RunContext;
 use crate::run_error::RunError;
 use crate::run_events::{
@@ -20,7 +23,7 @@ use crate::run_events::{
 };
 use crate::runner_server::RunnerServer;
 use crate::step_plan::StepPlan;
-use crate::user_message_watch::wait_for_new_user_messages;
+use crate::user_message_watch::{NewUserMessages, wait_for_new_user_messages};
 
 pub(crate) async fn relay_answering_permissions<
     S: RunnerServer,
@@ -56,6 +59,15 @@ pub(crate) async fn relay_answering_permissions<
             biased;
             () = &mut cancellation => return Ok(RelayEnding::Cancelled),
             new_messages = &mut new_user_messages, if is_interruptible => {
+                let needs_restart =
+                    changes_choice(&step.choice, &new_messages)
+                        && relayed.can_stop_for_new_messages();
+                if needs_restart {
+                    let stopped = stop_for_new_messages(
+                        server, run_id, &step.name, relayed,
+                    );
+                    return Ok(stopped.await?);
+                }
                 let answered_messages = new_messages.answered_messages;
                 live_input.interrupt(new_messages)?;
                 new_user_messages.set(wait_for_new_user_messages(
@@ -98,6 +110,15 @@ pub(crate) async fn relay_answering_permissions<
         relayed =
             relay_line(server, run_id, &step.name, relayed, &line).await?;
     }
+}
+
+fn changes_choice(
+    running_choice: &AgentChoice,
+    new_messages: &NewUserMessages,
+) -> bool {
+    new_messages.choice.as_ref().is_some_and(|choice| {
+        choice.agent == running_choice.agent && choice != running_choice
+    })
 }
 
 async fn answer_permission<S: RunnerServer, P: BranchPusher>(

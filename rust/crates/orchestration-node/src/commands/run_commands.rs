@@ -1,5 +1,6 @@
 use chrono::{DateTime, Utc};
 use orchestration_api::work::SendChatMessageRequest;
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::device::RunnerLink;
 use orchestration_core::identifiers::{RunId, TaskId, WorkspaceId};
 use orchestration_core::run::{ChatAuthor, ChatMessage, Run};
@@ -44,6 +45,7 @@ pub(super) enum RunCommand {
         workspace_id: WorkspaceId,
         run_id: RunId,
         text: String,
+        choice: Option<AgentChoice>,
     },
     ListPersonSteps {},
     AnswerPersonStep {
@@ -104,6 +106,7 @@ pub(super) async fn handle_run_command(
             workspace_id,
             run_id,
             text,
+            choice,
         } => {
             if text.trim().is_empty() {
                 return Err(NodeError::EmptyText { field: "message" });
@@ -114,9 +117,12 @@ pub(super) async fn handle_run_command(
                 text,
                 is_error: false,
                 waiting_to_send: false,
+                choice,
             };
             let workspace_key = session.keyring.key_for(workspace_id)?;
-            if send_over_live_link(node, run_id, &message.text).await? {
+            if message.choice.is_none()
+                && send_over_live_link(node, run_id, &message.text).await?
+            {
                 return encode_reply(&message);
             }
             let request = SendChatMessageRequest {

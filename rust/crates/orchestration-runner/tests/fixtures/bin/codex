@@ -1,15 +1,24 @@
 #!/bin/sh
 session=none
+model=default
+effort=default
 previous=
 for argument in "$@"; do
   if [ "$previous" = "resume" ]; then
     session="$argument"
+  fi
+  if [ "$previous" = "--model" ]; then
+    model="$argument"
+  fi
+  if [ "$previous" = "-c" ]; then
+    effort="${argument#model_reasoning_effort=}"
   fi
   previous="$argument"
   prompt="$argument"
 done
 name=$(printf '%s\n' "$prompt" | head -n 1 | tr -cd 'a-z0-9-')
 printf '%s %s\n' "$name" "$session" >> "$AGENT_RECORDS/calls.txt"
+printf '%s %s %s\n' "$name" "$model" "$effort" >> "$AGENT_RECORDS/choices.txt"
 
 say() {
   item="{\"type\":\"agent_message\",\"text\":\"$1\"}"

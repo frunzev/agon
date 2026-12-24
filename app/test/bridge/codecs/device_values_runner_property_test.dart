@@ -28,6 +28,7 @@ const Set<String> _nodeRunnerFields = <String>{
   'online',
   'accepting_new_runs',
   'offers',
+  'agents',
   'allowed_hosts',
 };
 

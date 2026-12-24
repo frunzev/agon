@@ -73,4 +73,37 @@ final class ToolNoteEntry extends StepConversationEntry {
 
   @override
   DateTime get at => message.at;
+
+  LogLine describeAsLogLine() {
+    return LogLine(
+      at: message.at,
+      stepName: '',
+      text: message.text,
+      isError: message.isError,
+      toolActivity: null,
+    );
+  }
+}
+
+final class EarlierRoundEntry extends StepConversationEntry {
+  const EarlierRoundEntry({
+    required this.round,
+    required this.number,
+    required this.at,
+  });
+
+  final EarlierRound round;
+  final int number;
+
+  @override
+  final DateTime at;
+}
+
+final class RunNoteEntry extends StepConversationEntry {
+  const RunNoteEntry({required this.note});
+
+  final RunNote note;
+
+  @override
+  DateTime get at => note.at;
 }

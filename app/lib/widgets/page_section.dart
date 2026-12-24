@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 
 class PageSection extends StatelessWidget {
@@ -26,7 +26,7 @@ class PageSection extends StatelessWidget {
       children: <Widget>[
         Semantics(
           header: true,
-          child: Text(title, style: AppTextStyles.bodyBold),
+          child: Text(title, style: context.textStyles.bodyBold),
         ),
         ...actions,
       ],

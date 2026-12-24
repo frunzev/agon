@@ -1,10 +1,11 @@
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/screens/task_run/run_steps_section.dart';
+import 'package:agent_orchestration/screens/chat/chat_composer.dart';
+import 'package:agent_orchestration/screens/task_run/run_message_box.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/widgets/lists/stacked_list_row.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/message_box_menus.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/step_pattern.dart';
 import 'workflows_ui_dependencies.dart';
@@ -52,24 +53,22 @@ Future<void> openRun(
   await tapAndSettle(world.tester, find.text(taskTitle).first);
 }
 
-Finder _findStepRow(String stepName) {
-  final Finder shownName = find.descendant(
-    of: find.byType(RunStepsSection),
-    matching: find.text(stepName),
-  );
-  return find.ancestor(of: shownName, matching: find.byType(StackedListRow));
-}
-
 Future<void> checkStepRunners(
   WorkflowsUiWorld world,
   StepCaptures captures,
   DataTable table,
 ) async {
+  await openBoxMenu(
+    world.tester,
+    box: find.byType(ChatComposer),
+    menuLabel: stepMenuLabel,
+  );
+
   for (final int pairStart in <int>[0, 2]) {
     final String stepName = captures.texts[pairStart];
     final String runnerName = captures.texts[pairStart + 1];
     final Finder shownRunner = find.descendant(
-      of: _findStepRow(stepName),
+      of: findMenuOption(stepName),
       matching: find.textContaining(runnerName, findRichText: true),
     );
     expect(shownRunner, findsWidgets, reason: '$stepName on $runnerName');

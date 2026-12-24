@@ -11,7 +11,7 @@ import 'package:agent_orchestration/screens/shared/agent_login_pointer.dart';
 import 'package:agent_orchestration/screens/task_run/run_failure_banner.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/notice_banner.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
@@ -121,10 +121,14 @@ void main() {
       final DeviceId? runner = failure.runner;
       final bool isPinned = failure.retryRunsOnSameRunner && runner != null;
       final String expectedNote = isPinned
-          ? 'This step is pinned to ${_describeRunner(runner)}, so a retry '
-                'runs there too.'
+          ? 'A retry runs on ${_describeRunner(runner)} too, because the '
+                'step is pinned to it.'
           : _anyRunnerNote;
-      expect(find.text(expectedNote), findsOneWidget);
+      final String ending = failure.reason.endsWith('.') ? '' : '.';
+      expect(
+        find.text('${failure.reason}$ending $expectedNote'),
+        findsOneWidget,
+      );
       expect(find.textContaining('pinned to ,'), findsNothing);
     }
   });
@@ -140,7 +144,7 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expect(find.text(failure.reason), findsWidgets);
+      expect(find.textContaining(failure.reason), findsWidgets);
       expect(find.byType(AppButton), findsNothing);
     }
   });
@@ -165,7 +169,10 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expect(find.text(pointer.hint), findsWidgets);
+      expect(
+        find.text(pointer.hint),
+        canConnect ? findsNothing : findsOneWidget,
+      );
       final Finder connect = find.widgetWithText(
         AppButton,
         connectClaudeCodeLabel,

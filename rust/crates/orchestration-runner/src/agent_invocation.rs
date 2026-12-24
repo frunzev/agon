@@ -36,7 +36,7 @@ pub(crate) async fn invoke_agent<S: RunnerServer, P: BranchPusher>(
     let step_command = build_step_command(
         &context.sandbox,
         &context.workspace.mounts,
-        step.agent,
+        &step.choice,
         step.approval_policy,
         &context.protected_files,
         prompt,
@@ -46,7 +46,8 @@ pub(crate) async fn invoke_agent<S: RunnerServer, P: BranchPusher>(
         context.sandbox.kind,
         &context.workspace.mounts,
     );
-    let output_reader = AgentOutputReader::new(step.agent, &task_folder);
+    let output_reader =
+        AgentOutputReader::new(step.choice.agent, &task_folder);
     let relayed = RelayedOutput::new(output_reader, answered_messages);
 
     match step_command {

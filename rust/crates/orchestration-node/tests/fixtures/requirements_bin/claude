@@ -1,6 +1,15 @@
 #!/bin/sh
 agent_program=claude
 
+if [ "$1 $2" = "auth status" ]; then
+  if [ -f "$HOME/claude-logged-in" ]; then
+    printf '{"loggedIn": true}\n'
+    exit 0
+  fi
+  printf '{"loggedIn": false}\n'
+  exit 1
+fi
+
 announce_session() {
   printf '{"type":"system","subtype":"init","session_id":"agent-%s"}\n' "$$"
 }

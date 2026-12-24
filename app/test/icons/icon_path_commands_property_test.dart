@@ -176,6 +176,32 @@ void main() {
     }
   });
 
+  test('test_apply_curve_property_a_smooth_curve_mirrors_the_last_'
+      'control', () {
+    final Random random = seededRandom(90611);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Offset control = _randomPoint(random);
+      final Offset middle = _randomPoint(random);
+      final Offset mirrored = middle * 2 - control;
+      final String ending =
+          '${_point(_randomPoint(random))} ${_point(_randomPoint(random))}';
+      final String curve = 'M0 0C1 2 ${_point(control)} ${_point(middle)}';
+      final String line = 'M0 0L${_point(middle)}';
+
+      expect(
+        _geometryOf('${curve}S$ending'),
+        _geometryOf('${curve}C${_point(mirrored)} $ending'),
+        reason: curve,
+      );
+      expect(
+        _geometryOf('${line}S$ending'),
+        _geometryOf('${line}C${_point(middle)} $ending'),
+        reason: line,
+      );
+    }
+  });
+
   test('test_apply_arc_property_ends_at_its_end_point_and_zero_radius_is_'
       'a_chord', () {
     final Random random = seededRandom(90607);

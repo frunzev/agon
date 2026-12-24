@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 class RemovableTag extends StatelessWidget {
   const RemovableTag({
@@ -23,7 +23,7 @@ class RemovableTag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.only(left: AppSpacing.space2),
       decoration: BoxDecoration(
-        color: AppColors.actionTint,
+        color: context.colors.actionTint,
         borderRadius: BorderRadius.circular(AppRadii.control),
       ),
       child: Row(
@@ -32,7 +32,7 @@ class RemovableTag extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              style: AppTextStyles.small.merge(AppTextStyles.monospace),
+              style: context.textStyles.small.merge(AppTextStyles.monospace),
             ),
           ),
           const SizedBox(width: AppSpacing.space1),
@@ -48,15 +48,15 @@ class RemovableTag extends StatelessWidget {
               child: InkWell(
                 onTap: _remove,
                 mouseCursor: WidgetStateMouseCursor.clickable,
-                hoverColor: AppColors.line,
+                hoverColor: context.colors.line,
                 borderRadius: BorderRadius.circular(AppRadii.control),
-                child: const SizedBox.square(
+                child: SizedBox.square(
                   dimension: AppSpacing.space5,
                   child: Center(
                     child: AppIcon(
                       AppIconKind.close,
                       size: AppIconSize.small,
-                      color: AppColors.inkMuted,
+                      color: context.colors.inkMuted,
                     ),
                   ),
                 ),

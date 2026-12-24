@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/data/models/diff_line.dart';
 
 const String _lineBreak = '\n';
+const int shownLinesAroundChange = 3;
 
 List<String> readDocumentLines(String document) {
   final List<String> lines = document.split(_lineBreak);
@@ -74,4 +75,21 @@ List<DiffLine> compareDocumentLines(String before, String after) {
   }
 
   return lines;
+}
+
+List<DiffLine> keepLinesAroundChanges(List<DiffLine> lines) {
+  final Set<int> shownPositions = <int>{};
+  for (int position = 0; position < lines.length; position += 1) {
+    if (lines[position].change == DiffLineChange.unchanged) {
+      continue;
+    }
+    final int last = position + shownLinesAroundChange;
+    for (int near = position - shownLinesAroundChange; near <= last; near++) {
+      shownPositions.add(near);
+    }
+  }
+  return <DiffLine>[
+    for (int position = 0; position < lines.length; position += 1)
+      if (shownPositions.contains(position)) lines[position],
+  ];
 }

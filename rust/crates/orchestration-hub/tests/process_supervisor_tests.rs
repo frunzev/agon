@@ -11,6 +11,7 @@ use std::time::Instant;
 
 use agent_reading::parse_agent_line;
 use claude_stream_events::expected_claude_stream_events;
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::device::SandboxKind;
 use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_command::build_agent_command;
@@ -64,7 +65,7 @@ async fn streams_events_from_a_fake_claude_agent_in_its_workspace()
         image: "agents/runner".to_string(),
     };
     let agent_command = build_agent_command(
-        AgentKind::ClaudeCode,
+        &AgentChoice::plain(AgentKind::ClaudeCode),
         "Fix the build",
         None,
         SandboxKind::LocalProcess,

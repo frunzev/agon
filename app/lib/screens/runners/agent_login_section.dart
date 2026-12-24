@@ -14,13 +14,13 @@ import 'package:agent_orchestration/screens/runners/api_key_form.dart';
 import 'package:agent_orchestration/screens/runners/login_terminal_panel.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 
 const AgentLoginStatus _unknownStatus = AgentLoginStatus(
-  claudeLogin: ClaudeLogin.unknown,
+  claudeLogin: AgentLoginState.unknown,
   containerCredential: null,
 );
 
@@ -120,7 +120,7 @@ class _AgentLoginSectionState extends State<AgentLoginSection> {
         ),
       ],
       children: <Widget>[
-        Text(description.detail, style: AppTextStyles.bodyMuted),
+        Text(description.detail, style: context.textStyles.bodyMuted),
         if (terminal != null)
           LoginTerminalPanel(
             terminal: terminal,
@@ -193,7 +193,8 @@ class _AgentLoginSectionState extends State<AgentLoginSection> {
     return _runLoginAction(
       context,
       actionLabel: label,
-      action: () => widget.repository.openTerminal(place),
+      action: () =>
+          widget.repository.openTerminal(AgentKind.claudeCode, place),
     );
   }
 

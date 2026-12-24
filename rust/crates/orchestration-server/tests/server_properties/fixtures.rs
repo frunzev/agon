@@ -7,6 +7,7 @@ use orchestration_api::routes::{ACCOUNTS, PROJECTS, RUNNER_HEARTBEAT, TASKS};
 use orchestration_api::work::{
     HeartbeatRequest, SaveTaskRequest, TaskSaved, TaskStart,
 };
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::agent_place::AgentPlace;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::{
@@ -159,9 +160,7 @@ pub fn one_agent_task(
         title: "Ship release 2.4".to_owned(),
         details: SEALED_DETAILS.to_owned(),
         place: TaskPlace::InProject { project_id },
-        doer: TaskDoer::OneAgent {
-            agent: AgentKind::ClaudeCode,
-        },
+        doer: TaskDoer::OneAgent(AgentChoice::plain(AgentKind::ClaudeCode)),
         runs_on,
         agent_place: Some(AgentPlace::LocalProcess),
         skills: Vec::new(),
@@ -211,6 +210,7 @@ pub fn heartbeat_with(
         slots_busy,
         link: RunnerLink::Direct,
         offers: vec![AgentPlace::Container, AgentPlace::LocalProcess],
+        agents: Vec::new(),
         allowed_hosts: vec!["api.anthropic.com".to_owned()],
         cached_repositories: Vec::new(),
         held_tasks: Vec::new(),

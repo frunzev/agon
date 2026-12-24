@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/theme/app_theme.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/theme/page_metrics.dart';
@@ -32,11 +33,19 @@ void main() {
     }
   });
 
-  test('test_build_app_theme_property_dark_paper_background', () {
-    final ThemeData theme = buildAppTheme();
+  test('test_build_app_themes_property_each_one_carries_its_palette', () {
+    final Map<ThemeData, AppColors> paletteByTheme = <ThemeData, AppColors>{
+      buildLightAppTheme(): lightAppColors,
+      buildDarkAppTheme(): darkAppColors,
+    };
 
-    expect(theme.brightness, Brightness.dark);
-    expect(theme.scaffoldBackgroundColor, AppColors.paper);
-    expect(theme.colorScheme.primary, AppColors.action);
+    paletteByTheme.forEach((ThemeData theme, AppColors colors) {
+      expect(theme.extension<AppColors>(), same(colors));
+      expect(theme.scaffoldBackgroundColor, colors.paper);
+      expect(theme.colorScheme.primary, colors.action);
+      expect(theme.hoverColor, colors.sunken);
+    });
+    expect(buildLightAppTheme().brightness, Brightness.light);
+    expect(buildDarkAppTheme().brightness, Brightness.dark);
   });
 }

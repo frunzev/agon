@@ -4,6 +4,7 @@ import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/forms/choice_tile_frame.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
@@ -84,22 +85,17 @@ class _CheckMark extends StatelessWidget {
         value: isSelected,
         onChanged: null,
         mouseCursor: MouseCursor.defer,
-        fillColor: WidgetStateProperty.resolveWith(_chooseFill),
-        checkColor: AppColors.paper,
-        side: const BorderSide(
-          color: AppColors.lineStrong,
+        fillColor: WidgetStatePropertyAll<Color>(
+          isSelected ? context.colors.action : AppColors.transparent,
+        ),
+        checkColor: context.colors.paper,
+        side: BorderSide(
+          color: context.colors.lineStrong,
           width: AppBorders.selected,
         ),
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
         visualDensity: VisualDensity.compact,
       ),
     );
-  }
-
-  Color _chooseFill(Set<WidgetState> states) {
-    if (isSelected) {
-      return AppColors.action;
-    }
-    return AppColors.transparent;
   }
 }

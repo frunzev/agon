@@ -13,14 +13,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/chat_composer_harness.dart';
 import '../../support/gallery_conversations.dart';
 import '../../support/random_inputs.dart';
+import '../../support/run_step_choosing.dart';
 import '../support/planned_refusal.dart';
 import '../support/refused_action_properties.dart';
 import '../support/refusing_work_repositories.dart';
 
 const TaskRunRoute _runRoute = TaskRunRoute(GalleryRunIds.release42);
-const String _sendLabel = 'Send';
 
 final class _RunPage {
   _RunPage({required this.refusal, required this.chatRepository});
@@ -91,7 +92,7 @@ void main() {
       page.refusal.problem = planned.problem;
 
       await _typeMessage(tester, typedMessage);
-      await tapButtonLabelled(tester, _sendLabel);
+      await tapSendButton(tester);
       expect(find.text(planned.explanation), findsOneWidget);
       await tapButtonLabelled(tester, refusalCloseLabel);
 
@@ -110,7 +111,7 @@ void main() {
       final String typedMessage = _randomTypedMessage(random);
 
       await _typeMessage(tester, typedMessage);
-      await tapButtonLabelled(tester, _sendLabel);
+      await tapSendButton(tester);
 
       expect(tester.takeException(), isNull);
       expect(_readComposerText(tester), isEmpty);
@@ -131,11 +132,11 @@ void main() {
       await _typeMessage(tester, typedMessage);
       for (int refusal = 0; refusal < refusals; refusal += 1) {
         page.refusal.problem = randomExplainedRefusal(random).problem;
-        await tapButtonLabelled(tester, _sendLabel);
+        await tapSendButton(tester);
         await tapButtonLabelled(tester, refusalCloseLabel);
       }
       page.refusal.problem = null;
-      await tapButtonLabelled(tester, _sendLabel);
+      await tapSendButton(tester);
 
       expect(tester.takeException(), isNull);
       expect(page.refusal.attempts, refusals + 1);
@@ -152,12 +153,10 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       await _openRunPage(tester, random);
       final String typedMessage = _randomTypedMessage(random);
-      await tester.ensureVisible(find.text(galleryPlanStepName));
-      await tester.tap(find.text(galleryPlanStepName));
-      await pumpFrames(tester);
+      await showRunStep(tester, galleryPlanStepName);
 
       await _typeMessage(tester, typedMessage);
-      await tapButtonLabelled(tester, _sendLabel);
+      await tapSendButton(tester);
 
       final ConversationView view = tester.widget(
         find.byType(ConversationView),

@@ -137,13 +137,15 @@ pub enum NodeError {
     NoAgentOffers,
     #[error("the token or API key cannot have spaces or line breaks")]
     InvalidAgentSecret,
-    #[error("a Claude Code login is already open")]
+    #[error("{0} can log in only on this computer")]
+    NoContainerLogin(&'static str),
+    #[error("a login is already open")]
     AgentLoginOpen,
-    #[error("no Claude Code login is open")]
+    #[error("no login is open")]
     NoAgentLogin,
     #[error("Claude Code could not report its login: {0}")]
     ClaudeStatusUnreadable(String),
-    #[error("the Claude Code login terminal failed: {0}")]
+    #[error("the login terminal failed: {0}")]
     LoginTerminal(String),
     #[error("this node has no peer endpoint")]
     NoPeerEndpoint,

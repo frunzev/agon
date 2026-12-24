@@ -3,15 +3,19 @@ import 'package:flutter/foundation.dart';
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/bridge/commands/agon_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
+import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/agon_action.dart';
 import 'package:agent_orchestration/data/models/agon_chat.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/agon_repository.dart';
 import 'package:agent_orchestration/data/repository/chat_repository.dart';
+import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
+import 'package:agent_orchestration/data/rules/turn_choice.dart';
 
 final class NodeBackedAgonRepository extends ChangeNotifier
     implements AgonRepository, NodeSynchronized {
@@ -53,14 +57,25 @@ final class NodeBackedAgonRepository extends ChangeNotifier
     return AgonChat(
       messages: <ChatMessage>[firstMessage, ...run.chat],
       turn: findAgonTurn(status: run.status, messages: run.chat),
+      choice: findTurnChoice(stepChoice: found.choice, messages: run.chat),
+      runsOn: found.runsOn,
     );
   }
 
   @override
-  Future<void> sendMessage(String text) async {
+  Future<void> sendMessage(
+    String text, {
+    AgentChoice? choice,
+    RunnerTarget? runnerOfNewChat,
+  }) async {
     final AgonChatView? found = _found;
-    if (found != null && found.runId != _leftRunId) {
-      await _chatRepository.sendMessage(found.runId, text);
+    final AgonChat? openChat = chat;
+    if (found != null && openChat != null) {
+      await _chatRepository.sendMessage(
+        found.runId,
+        text,
+        choice: choice == openChat.choice ? null : choice,
+      );
       return;
     }
 
@@ -69,9 +84,20 @@ final class NodeBackedAgonRepository extends ChangeNotifier
       StartAgonChatCommand(
         workspaceId: _workspaceRepository.currentWorkspace().id,
         message: text,
+        choice: choice,
+        runsOn: runnerOfNewChat,
       ),
     );
     await _show(started);
+  }
+
+  @override
+  Future<void> stop() async {
+    final AgonChatView? found = _found;
+    if (found == null || chat == null) {
+      throw PeopleFacingRefusal(nothingToStopProblem);
+    }
+    await _taskRepository.cancelRun(found.runId);
   }
 
   @override

@@ -4,6 +4,7 @@ import 'package:agent_orchestration/bridge/codecs/run_chat_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/commands/run_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
+import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -45,7 +46,11 @@ final class NodeBackedChatRepository implements ChatRepository {
   }
 
   @override
-  Future<ChatMessage> sendMessage(RunId runId, String text) async {
+  Future<ChatMessage> sendMessage(
+    RunId runId,
+    String text, {
+    AgentChoice? choice,
+  }) async {
     final String trimmedText = trimUnicodeWhiteSpace(text);
     if (trimmedText.isEmpty) {
       throw PeopleFacingRefusal(_emptyMessageProblem);
@@ -57,6 +62,7 @@ final class NodeBackedChatRepository implements ChatRepository {
         workspaceId: _workspaceRepository.currentWorkspace().id,
         runId: runId,
         text: trimmedText,
+        choice: choice,
       ),
     );
     await runLoggingNodeFailures(() => _runSource.refreshRun(runId));

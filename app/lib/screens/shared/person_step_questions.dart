@@ -24,16 +24,6 @@ String describeAskedTime(DateTime? askedAt, DateTime now) {
   return 'Asked ${lowercaseFirstLetter(describeTimeSince(askedAt, now))}';
 }
 
-List<OpenPersonStep> findQuestionsForRun(
-  List<OpenPersonStep> openSteps,
-  RunId runId,
-) {
-  return <OpenPersonStep>[
-    for (final OpenPersonStep openStep in openSteps)
-      if (openStep.runId == runId) openStep,
-  ];
-}
-
 final class PersonStepQuestions {
   const PersonStepQuestions({
     required this.taskRepository,
@@ -44,20 +34,6 @@ final class PersonStepQuestions {
   final TaskRepository taskRepository;
   final WorkflowRepository workflowRepository;
   final PersonStepRepository personStepRepository;
-
-  Widget buildCardOnRunPage({
-    required OpenPersonStep openStep,
-    required Run run,
-    required Workflow? workflow,
-    required DateTime now,
-  }) {
-    return _buildCard(
-      openStep: openStep,
-      run: run,
-      workflow: workflow,
-      contextLine: describeAskedTime(openStep.askedAt, now),
-    );
-  }
 
   Widget buildCardInApprovals({
     required OpenPersonStep openStep,

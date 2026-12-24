@@ -1,9 +1,10 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/widgets/route_line.dart';
 import 'package:agent_orchestration/widgets/route_line_painter.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
@@ -28,12 +29,24 @@ void main() {
 
   test('test_route_path_property_only_broken_routes_are_red', () {
     for (final RoutePath path in RoutePath.values) {
-      expect(path.color == AppColors.danger, path == RoutePath.broken);
-      expect(
-        RouteLinePainter(path: path)
-            .shouldRepaint(RouteLinePainter(path: path)),
-        isFalse,
+      final Color lightColor = path.colorIn(lightAppColors);
+      final Color darkColor = path.colorIn(darkAppColors);
+      final RouteLinePainter painter = RouteLinePainter(
+        path: path,
+        color: lightColor,
       );
+      final RouteLinePainter twin = RouteLinePainter(
+        path: path,
+        color: lightColor,
+      );
+      final RouteLinePainter darkPainter = RouteLinePainter(
+        path: path,
+        color: darkColor,
+      );
+
+      expect(lightColor == lightAppColors.danger, path == RoutePath.broken);
+      expect(painter.shouldRepaint(twin), isFalse);
+      expect(painter.shouldRepaint(darkPainter), isTrue);
     }
   });
 }

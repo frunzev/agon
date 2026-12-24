@@ -9,12 +9,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/light_look.dart';
 import '../support/random_inputs.dart';
 import '../support/widget_harness.dart';
 
 const double _widestWindowWidth = 2200;
 const double _denseControlHeight = 32;
 const double _touchControlHeight = 44;
+const double _denseFieldHeight = 36;
+const double _touchFieldHeight = 48;
 const double _denseIconExtent = 16;
 const double _touchIconExtent = 20;
 const double _denseBodyFontSize = 14;
@@ -34,12 +37,12 @@ const List<TargetPlatform> _touchPlatforms = <TargetPlatform>[
 typedef _ShownTextSize = ({TextStyle style, double touch, double dense});
 typedef _DeviceWindow = ({TargetPlatform platform, double width});
 
-const List<_ShownTextSize> _shownTextSizes = <_ShownTextSize>[
-  (style: AppTextStyles.caption, touch: 12, dense: 12),
-  (style: AppTextStyles.small, touch: 14, dense: 13),
-  (style: AppTextStyles.body, touch: 16, dense: 14),
-  (style: AppTextStyles.heading, touch: 20, dense: 17),
-  (style: AppTextStyles.pageTitle, touch: 28, dense: 22),
+List<_ShownTextSize> _shownTextSizes = <_ShownTextSize>[
+  (style: lightTextStyles.caption, touch: 12, dense: 12),
+  (style: lightTextStyles.small, touch: 14, dense: 13),
+  (style: lightTextStyles.body, touch: 16, dense: 14),
+  (style: lightTextStyles.heading, touch: 20, dense: 17),
+  (style: lightTextStyles.pageTitle, touch: 28, dense: 26),
 ];
 
 _DeviceWindow _randomWindowOn(Random random, List<TargetPlatform> platforms) {
@@ -92,7 +95,7 @@ Future<double> _pumpTextLineHeight(
   WidgetTester tester,
   _DeviceWindow window,
 ) async {
-  const Widget bodyText = Text(_sampleText, style: AppTextStyles.body);
+  final Widget bodyText = Text(_sampleText, style: lightTextStyles.body);
   await _pumpOnWindow(tester, window, bodyText);
   return tester.getSize(find.text(_sampleText)).height;
 }
@@ -186,7 +189,7 @@ void main() {
     }
   });
 
-  testWidgets('test_apply_layout_density_property_computer_fields_are_32', (
+  testWidgets('test_apply_layout_density_property_computer_fields_are_36', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(9403);
@@ -194,11 +197,11 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final _DeviceWindow window = _randomWindowOn(random, _computerPlatforms);
       final double height = await _pumpFieldHeight(tester, window);
-      expect(height, _denseControlHeight, reason: '$window');
+      expect(height, _denseFieldHeight, reason: '$window');
     }
   });
 
-  testWidgets('test_apply_layout_density_property_touch_fields_stay_44', (
+  testWidgets('test_apply_layout_density_property_touch_fields_are_48', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(9404);
@@ -206,7 +209,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final _DeviceWindow window = _randomWindowOn(random, _touchPlatforms);
       final double height = await _pumpFieldHeight(tester, window);
-      expect(height, _touchControlHeight, reason: '$window');
+      expect(height, _touchFieldHeight, reason: '$window');
     }
   });
 

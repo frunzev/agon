@@ -1,0 +1,40 @@
+use orchestration_requirements::feature_model::Feature;
+use orchestration_requirements::requirement_files::load_requirement_feature;
+use orchestration_requirements::scenario_running::{
+    StepDefinition, run_tagged_scenarios,
+};
+
+use crate::agent_choice_refusal_steps::REFUSAL_STEPS;
+use crate::agent_choice_run_steps::CHOSEN_RUN_STEPS;
+use crate::agent_choice_world::AgentChoiceWorld;
+use crate::agent_login_state_steps::LOGIN_STATE_STEPS;
+use crate::bound_features::{RUNNER_TAG, SERVER_TAG};
+use crate::fleet_text::describe;
+use crate::machine_communication_steps::join_step_tables;
+
+pub const AGENT_CHOICE_FEATURE: &str = "agent-choice.feature";
+
+pub fn list_agent_choice_steps() -> Vec<StepDefinition<AgentChoiceWorld>> {
+    join_step_tables(&[CHOSEN_RUN_STEPS, REFUSAL_STEPS, LOGIN_STATE_STEPS])
+}
+
+pub fn load_agent_choice_feature() -> Result<Feature, String> {
+    load_requirement_feature(AGENT_CHOICE_FEATURE).map_err(describe)
+}
+
+fn run_scenarios_tagged(tag: &str) -> Result<(), String> {
+    let feature = load_agent_choice_feature()?;
+    let steps = list_agent_choice_steps();
+    run_tagged_scenarios(&feature, tag, &steps, AgentChoiceWorld::default)
+        .map_err(describe)
+}
+
+#[test]
+fn agent_choice_server_scenarios_pass() -> Result<(), String> {
+    run_scenarios_tagged(SERVER_TAG)
+}
+
+#[test]
+fn agent_choice_runner_scenarios_pass() -> Result<(), String> {
+    run_scenarios_tagged(RUNNER_TAG)
+}

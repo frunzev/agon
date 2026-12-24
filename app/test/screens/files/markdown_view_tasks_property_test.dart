@@ -6,7 +6,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown/markdown.dart' as markdown;
 
+import '../../support/light_look.dart';
 import '../../support/random_inputs.dart';
+import '../../support/themed_context.dart';
 import 'markdown_github_inputs.dart';
 import 'markdown_view_inputs.dart';
 
@@ -16,10 +18,10 @@ const String _checkedBox = '☑';
 const int _mostItems = 6;
 const int _mostNodes = 8;
 const List<String> _wrappingTags = <String>['em', 'strong', 'del', 'a'];
-const List<TextStyle> _blockStyles = <TextStyle>[
-  AppTextStyles.body,
-  AppTextStyles.bodyBold,
-  AppTextStyles.heading,
+List<TextStyle> _blockStyles = <TextStyle>[
+  lightTextStyles.body,
+  lightTextStyles.bodyBold,
+  lightTextStyles.heading,
 ];
 
 typedef _InlinePiece = ({markdown.Node node, String shown});
@@ -173,7 +175,7 @@ void main() {
       final TextStyle style = _readWordStyle(tester, word);
       expect(style.decoration, TextDecoration.lineThrough);
       if (isStrong) {
-        expect(style.fontWeight, FontWeight.w700);
+        expect(style.fontWeight, AppFontWeights.bold);
       } else {
         expect(style.fontStyle, FontStyle.italic);
       }
@@ -202,7 +204,10 @@ void main() {
     }
   });
 
-  test('test_build_markdown_rich_text_property_reads_as_its_nodes', () {
+  testWidgets('test_build_markdown_rich_text_property_reads_as_its_nodes', (
+    WidgetTester tester,
+  ) async {
+    final BuildContext context = await pumpThemedContext(tester);
     final Random random = seededRandom(105907);
 
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -211,9 +216,9 @@ void main() {
         for (int index = 0; index < count; index += 1) _randomPiece(random),
       ];
 
-      final Text shown = buildMarkdownRichText(<markdown.Node>[
+      final Text shown = buildMarkdownRichText(context, <markdown.Node>[
         for (final _InlinePiece piece in pieces) piece.node,
-      ], AppTextStyles.body);
+      ], lightTextStyles.body);
 
       final StringBuffer expected = StringBuffer();
       for (final _InlinePiece piece in pieces) {
@@ -223,30 +228,37 @@ void main() {
     }
   });
 
-  test('test_build_markdown_rich_text_property_carries_the_given_style', () {
-    final Random random = seededRandom(105908);
+  testWidgets(
+    'test_build_markdown_rich_text_property_carries_the_given_style',
+    (WidgetTester tester) async {
+      final BuildContext context = await pumpThemedContext(tester);
+      final Random random = seededRandom(105908);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final TextStyle style = pickOne(random, _blockStyles);
+      for (int i = 0; i < propertyIterations; i += 1) {
+        final TextStyle style = pickOne(random, _blockStyles);
 
-      final Text shown = buildMarkdownRichText(<markdown.Node>[
-        _randomPiece(random).node,
-      ], style);
+        final Text shown = buildMarkdownRichText(context, <markdown.Node>[
+          _randomPiece(random).node,
+        ], style);
 
-      expect(shown.style, style);
-    }
-  });
+        expect(shown.style, style);
+      }
+    },
+  );
 
-  test('test_build_markdown_rich_text_property_one_span_per_node', () {
+  testWidgets('test_build_markdown_rich_text_property_one_span_per_node', (
+    WidgetTester tester,
+  ) async {
+    final BuildContext context = await pumpThemedContext(tester);
     final Random random = seededRandom(105909);
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final int count = random.nextInt(_mostNodes);
 
-      final Text shown = buildMarkdownRichText(<markdown.Node>[
+      final Text shown = buildMarkdownRichText(context, <markdown.Node>[
         for (int index = 0; index < count; index += 1)
           _randomPiece(random).node,
-      ], AppTextStyles.body);
+      ], lightTextStyles.body);
 
       final TextSpan root = shown.textSpan! as TextSpan;
       expect(root.children ?? const <InlineSpan>[], hasLength(count));

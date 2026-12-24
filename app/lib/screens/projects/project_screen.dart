@@ -7,6 +7,7 @@ import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/repository/rule_repository.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
+import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/screens/projects.dart';
@@ -95,6 +96,7 @@ class ProjectScreen extends StatelessWidget {
           ),
           actions: <Widget>[
             AppButton.secondary(
+              icon: AppIconKind.requirements,
               label: _requirementsLabel,
               onPressed: project.repositories.isEmpty
                   ? null

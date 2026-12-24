@@ -1,24 +1,24 @@
 import 'package:flutter/widgets.dart';
 
+import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/chat_repository.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
+import 'package:agent_orchestration/screens/chat/chat_composer.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_scenarios.dart';
 import 'package:agent_orchestration/screens/requirements/requirements_source.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/shared/live_run_watch.dart';
-import 'package:agent_orchestration/screens/task_run/run_conversation_panel.dart';
+import 'package:agent_orchestration/screens/task_run/run_conversation_view.dart';
 import 'package:agent_orchestration/screens/task_run/shown_step.dart';
 import 'package:agent_orchestration/screens/tasks/created_task_start.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 
 const String requirementsChatTitle = 'Requirements chat';
@@ -125,19 +125,19 @@ class RequirementsChatPanel extends StatelessWidget {
       height: _chatHeight,
       padding: const EdgeInsets.all(AppSpacing.space4),
       decoration: BoxDecoration(
-        color: AppColors.raised,
+        color: context.colors.raised,
         borderRadius: BorderRadius.circular(AppRadii.panel),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: context.colors.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Row(
             children: <Widget>[
-              const Expanded(
+              Expanded(
                 child: Text(
                   requirementsChatTitle,
-                  style: AppTextStyles.bodyBold,
+                  style: context.textStyles.bodyBold,
                 ),
               ),
               AppButton.secondary(
@@ -149,7 +149,7 @@ class RequirementsChatPanel extends StatelessWidget {
           const SizedBox(height: AppSpacing.space3),
           Expanded(
             child: currentRunId == null
-                ? const Text(_chatIntro, style: AppTextStyles.bodyMuted)
+                ? Text(_chatIntro, style: context.textStyles.bodyMuted)
                 : _buildConversation(currentRunId),
           ),
         ],
@@ -167,24 +167,31 @@ class RequirementsChatPanel extends StatelessWidget {
           chatRepository,
         ]),
         builder: (BuildContext context, Widget? _) =>
-            _buildConversationPanel(currentRunId),
+            _buildConversationPanel(context, currentRunId),
       ),
     );
   }
 
-  Widget _buildConversationPanel(RunId currentRunId) {
+  Widget _buildConversationPanel(BuildContext context, RunId currentRunId) {
     final Run run;
     try {
       run = taskRepository.findRun(currentRunId);
     } on RecordNotFound {
-      return const Text(_chatIntro, style: AppTextStyles.bodyMuted);
+      return Text(_chatIntro, style: context.textStyles.bodyMuted);
     }
-    return RunConversationPanel(
-      run: run,
-      shownStep: findShownStep(run: run, chosenStepName: null),
-      conversation: chatRepository.findConversation(run.id),
-      runnerName: _agentName,
-      onSend: (String text) => onSend(run.id, text),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Expanded(
+          child: RunConversationView(
+            run: run,
+            step: findShownStep(run: run, chosenStepName: null),
+            conversation: chatRepository.findConversation(run.id),
+            runnerName: _agentName,
+          ),
+        ),
+        ChatComposer(onSend: (String text) => onSend(run.id, text)),
+      ],
     );
   }
 }

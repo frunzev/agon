@@ -1,98 +1,89 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
-import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/rules/kept_branches.dart';
-import 'package:agent_orchestration/presentation/device_names.dart';
-import 'package:agent_orchestration/presentation/run_text.dart';
-import 'package:agent_orchestration/presentation/runner_target_text.dart';
-import 'package:agent_orchestration/presentation/time_phrases.dart';
-import 'package:agent_orchestration/screens/shared/status_labels.dart';
-import 'package:agent_orchestration/widgets/lists/item_action.dart';
-import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
-import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
-import 'package:agent_orchestration/widgets/mixed_text.dart';
+import 'package:agent_orchestration/data/rules/task_groups.dart';
+import 'package:agent_orchestration/screens/tasks/task_state_icon.dart';
+import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/theme/layout_size.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
-const String _notStartedYet = 'Not yet';
-const String _subtitleSeparator = ' · ';
+const double _agentWidth = 176;
+const double _projectWidth = 96;
+const double _endWidth = 104;
+const EdgeInsets _rowPadding = EdgeInsets.symmetric(
+  horizontal: AppSpacing.space4,
+  vertical: AppSpacing.space3,
+);
 
-List<TextSegment> describeTaskRunsOn({
-  required Task task,
-  required Run? latestRun,
-  required DeviceNames deviceNames,
-}) {
-  final DeviceId? runner = latestRun == null
-      ? null
-      : findCurrentStep(latestRun).runner;
-  if (runner != null) {
-    final String runnerName = deviceNames.describeDevice(runner);
-    return <TextSegment>[TextSegment.monospace(runnerName)];
-  }
-  return describeRunnerTarget(task.runsOn, deviceNames);
-}
+class TaskRow extends StatelessWidget {
+  const TaskRow({
+    required this.listed,
+    required this.line,
+    required this.agent,
+    required this.projectName,
+    required this.end,
+    required this.onOpened,
+    super.key,
+  });
 
-String describeTaskSubtitle({
-  required String projectName,
-  required String doerLabel,
-  required Run? latestRun,
-}) {
-  final String? progress = latestRun == null
-      ? null
-      : describeStepProgress(latestRun);
+  final ListedTask listed;
+  final String line;
+  final Widget? agent;
+  final String projectName;
+  final Widget end;
+  final VoidCallback onOpened;
 
-  final List<String> parts = <String>[projectName, doerLabel];
-  if (progress != null) {
-    parts.add(progress);
-  }
-
-  return parts.join(_subtitleSeparator);
-}
-
-ListRowData buildTaskRow({
-  required Task task,
-  required Run? latestRun,
-  required String projectName,
-  required String doerLabel,
-  required List<KeptBranch> keptBranches,
-  required DeviceNames deviceNames,
-  required DateTime now,
-  required VoidCallback onTap,
-  required List<ItemAction> menuActions,
-}) {
-  final String started = latestRun == null
-      ? _notStartedYet
-      : describeTimeSince(latestRun.startedAt, now);
-
-  return ListRowData(
-    key: ValueKey<TaskId>(task.id),
-    main: ListRowMain(
-      title: task.title,
-      subtitle: <TextSegment>[
-        TextSegment(
-          describeTaskSubtitle(
-            projectName: projectName,
-            doerLabel: doerLabel,
-            latestRun: latestRun,
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onOpened,
+      mouseCursor: WidgetStateMouseCursor.clickable,
+      hoverColor: context.colors.sunken,
+      child: Padding(
+        padding: _rowPadding,
+        child: DefaultTextStyle.merge(
+          style: context.textStyles.smallMuted,
+          child: Row(
+            spacing: AppSpacing.space3,
+            children: <Widget>[
+              buildTaskStateIcon(listed),
+              Expanded(child: _buildText(context)),
+              if (LayoutSize.of(context).isLarge) ..._buildWideCells(),
+              _buildEnd(context),
+            ],
           ),
         ),
-      ],
-    ),
-    meta: <Widget>[
-      MixedText(
-        describeTaskRunsOn(
-          task: task,
-          latestRun: latestRun,
-          deviceNames: deviceNames,
-        ),
       ),
-      Text(started),
-    ],
-    end: buildTaskOutcomeLabel(
-      status: task.status,
-      keptBranches: keptBranches,
-    ),
-    onTap: onTap,
-    menuActions: menuActions,
-  );
+    );
+  }
+
+  Widget _buildText(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.space1,
+      children: <Widget>[
+        Text(listed.task.title, style: context.textStyles.bodyBold),
+        Text(line),
+      ],
+    );
+  }
+
+  List<Widget> _buildWideCells() {
+    return <Widget>[
+      SizedBox(width: _agentWidth, child: agent),
+      SizedBox(
+        width: _projectWidth,
+        child: Text(projectName, maxLines: 1, overflow: TextOverflow.ellipsis),
+      ),
+    ];
+  }
+
+  Widget _buildEnd(BuildContext context) {
+    if (!LayoutSize.of(context).isLarge) {
+      return end;
+    }
+    return SizedBox(
+      width: _endWidth,
+      child: Align(alignment: Alignment.centerRight, child: end),
+    );
+  }
 }

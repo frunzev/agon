@@ -1,9 +1,9 @@
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::SandboxKind;
 use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_command::{
-    PermissionAnswerer, build_agent_command, build_claude_control_command,
-    choose_permission_answerer,
+    PermissionAnswerer, build_agent_command, choose_permission_answerer,
 };
 use orchestration_hub::command_specification::CommandSpecification;
 use proptest::option;
@@ -11,8 +11,8 @@ use proptest::prelude::*;
 
 use crate::agent_io_properties::command_support::{
     any_agent, any_policy, any_prompt, any_sandbox, any_valid_session,
-    build_for, contains_in_order, expected_permission_flags, expected_program,
-    list_permission_flag_words,
+    build_claude_control, build_for, contains_in_order,
+    expected_permission_flags, expected_program, list_permission_flag_words,
 };
 
 const CLAUDE_FIXED_OPTIONS: [&str; 6] = [
@@ -23,7 +23,8 @@ const CLAUDE_FIXED_OPTIONS: [&str; 6] = [
     "--disallowedTools",
     "AskUserQuestion",
 ];
-const CODEX_FIXED_OPTIONS: [&str; 2] = ["exec", "--json"];
+const CODEX_FIXED_OPTIONS: [&str; 3] =
+    ["exec", "--json", "--skip-git-repo-check"];
 const GEMINI_FIXED_OPTIONS: [&str; 2] = ["--output-format", "stream-json"];
 
 fn fixed_options(agent: AgentKind) -> Vec<String> {
@@ -141,13 +142,13 @@ proptest! {
         let session = session.as_deref();
 
         let in_micro_vm = build_agent_command(
-            agent,
+            &AgentChoice::plain(agent),
             &prompt,
             session,
             SandboxKind::MicroVirtualMachine,
         );
         let in_container = build_agent_command(
-            agent,
+            &AgentChoice::plain(agent),
             &prompt,
             session,
             SandboxKind::Container,
@@ -208,8 +209,7 @@ proptest! {
         prompt in any_prompt(),
     ) {
         let command = build_for(agent, &prompt, None, sandbox)?;
-        let control_command = build_claude_control_command(&prompt, None)
-            .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
+        let control_command = build_claude_control(&prompt, None)?;
 
         prop_assert_eq!(command.program, expected_program(agent));
         prop_assert_eq!(control_command.command.program, "claude");
@@ -225,8 +225,7 @@ proptest! {
         let session = session.as_deref();
 
         let command = build_for(agent, &prompt, session, sandbox)?;
-        let control_command = build_claude_control_command(&prompt, session)
-            .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
+        let control_command = build_claude_control(&prompt, session)?;
 
         prop_assert!(command.environment.is_empty());
         prop_assert!(command.working_directory.is_none());
@@ -243,8 +242,18 @@ proptest! {
     ) {
         let session = session.as_deref();
 
-        let first = build_agent_command(agent, &prompt, session, sandbox);
-        let second = build_agent_command(agent, &prompt, session, sandbox);
+        let first = build_agent_command(
+            &AgentChoice::plain(agent),
+            &prompt,
+            session,
+            sandbox,
+        );
+        let second = build_agent_command(
+            &AgentChoice::plain(agent),
+            &prompt,
+            session,
+            sandbox,
+        );
 
         prop_assert_eq!(first, second);
     }

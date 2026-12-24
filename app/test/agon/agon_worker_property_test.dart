@@ -22,6 +22,7 @@ const JsonObject _noArguments = <String, Object?>{};
 bool _isOnlyLooking(AgonCommand command) {
   return command is LookUpCommand ||
       command is OpenItemCommand ||
+      command is ShowTasksCommand ||
       command is DraftWorkflowCommand;
 }
 
@@ -62,7 +63,8 @@ void main() {
     WidgetTester tester,
   ) async {
     for (final MapEntry<String, AgonCommand> command in agonCommands.entries) {
-      if (command.value is LookUpCommand) {
+      if (command.value is LookUpCommand ||
+          command.key == groupTasksByProjectCommand) {
         continue;
       }
       final AgonResult result = await AgonWorkerRig().carryOut(

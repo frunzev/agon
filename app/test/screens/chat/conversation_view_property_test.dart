@@ -1,231 +1,175 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/models/conversation.dart';
+import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/screens/chat/chat_message_views.dart';
 import 'package:agent_orchestration/screens/chat/conversation_view.dart';
-import 'package:agent_orchestration/screens/chat/tool_call_view.dart';
+import 'package:agent_orchestration/screens/chat/work_fold.dart';
+import 'package:agent_orchestration/screens/chat/work_steps.dart';
 import 'package:agent_orchestration/screens/task_run/step_conversation_entries.dart';
-import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/widgets/blinking_cursor.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
-import 'package:agent_orchestration/widgets/log_block.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
+import '../task_run/support/random_step_conversations.dart';
 import '../task_run/support/random_step_entries.dart';
 import 'support/random_chat_conversations.dart';
 
 const Size _tallWindow = Size(1400, 12000);
-const double _tolerance = 0.5;
 const String _runnerName = 'mac-studio';
 
-Type _expectedViewType(StepConversationEntry entry) {
-  return switch (entry) {
-    AgentSpeechEntry() => AgentMessageView,
-    PlainLogEntry() => LogLineView,
-    ToolCallEntry() => ToolCallView,
-    LoneToolOutputEntry() => LoneToolOutputView,
-    PersonMessageEntry() => UserMessageView,
-    ToolNoteEntry() => ToolNoteView,
-  };
-}
-
-bool _isEntryViewType(Widget widget) {
-  return widget is AgentMessageView ||
-      widget is LogLineView ||
-      widget is ToolCallView ||
-      widget is LoneToolOutputView ||
-      widget is UserMessageView ||
-      widget is ToolNoteView;
-}
-
-bool _isToolView(Widget widget) {
-  return widget is ToolCallView || widget is LoneToolOutputView;
-}
-
-bool _isInsideToolView(Element element) {
-  final Finder toolViews = find.ancestor(
-    of: find.byWidget(element.widget),
-    matching: find.byWidgetPredicate(_isToolView),
-  );
-  return toolViews.evaluate().isNotEmpty;
-}
-
-double _readTop(Element element) {
-  final RenderBox box = element.renderObject! as RenderBox;
-  return box.localToGlobal(Offset.zero).dy;
-}
-
-int _compareTops(Element first, Element second) {
-  return _readTop(first).compareTo(_readTop(second));
-}
-
-List<Element> _readEntryViewsTopDown(WidgetTester tester) {
-  final List<Element> views = <Element>[
-    for (final Element element
-        in find.byWidgetPredicate(_isEntryViewType).evaluate())
-      if (!_isInsideToolView(element)) element,
-  ];
-  views.sort(_compareTops);
-  return views;
-}
-
-bool _isShownCursor(AgentMessageView view) {
-  return view.cursor == CursorVisibility.shown;
-}
-
-bool _isWorkingLine(Widget widget) {
-  return widget is AgentMessageView &&
-      widget.text.isEmpty &&
-      widget.cursor == CursorVisibility.shown;
+RunStep _randomStep(Random random) {
+  return pickOne(random, randomConversationScene(random).run.steps);
 }
 
 Future<void> _pumpView(
-  WidgetTester tester,
-  List<StepConversationEntry> entries,
-  AgentActivity activity,
-) {
+  WidgetTester tester, {
+  required List<StepConversationEntry> entries,
+  required RunStep step,
+  required String? action,
+}) {
   return pumpChatWidget(
     tester,
     size: _tallWindow,
     child: ConversationView(
       entries: entries,
+      step: step,
       runnerName: _runnerName,
-      agentActivity: activity,
+      currentAction: action,
     ),
   );
 }
 
-typedef _ShownConversation = ({
-  List<StepConversationEntry> entries,
-  AgentActivity activity,
-});
-
-Future<_ShownConversation> _pumpRandomConversation(
-  WidgetTester tester,
-  Random random,
-) async {
-  final List<StepConversationEntry> entries = randomStepEntries(random);
-  final AgentActivity activity = pickOne(random, AgentActivity.values);
-  await _pumpView(tester, entries, activity);
-  return (entries: entries, activity: activity);
-}
-
-Future<List<StepConversationEntry>> _pumpRandomIdleConversation(
-  WidgetTester tester,
-  Random random,
-) async {
-  final List<StepConversationEntry> entries = randomStepEntries(random);
-  await _pumpView(tester, entries, AgentActivity.idle);
-  return entries;
+int _countEntries<Kind>(List<StepConversationEntry> entries) {
+  return entries.whereType<Kind>().length;
 }
 
 void main() {
-  testWidgets('test_build_entry_property_each_entry_gets_its_own_view', (
+  testWidgets('test_conversation_view_property_each_entry_is_shown_once', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(84001);
-
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<StepConversationEntry> entries =
-          await _pumpRandomIdleConversation(tester, random);
+      final List<StepConversationEntry> entries = randomStepEntries(random);
+      await _pumpView(
+        tester,
+        entries: entries,
+        step: _randomStep(random),
+        action: null,
+      );
 
-      final List<Element> views = _readEntryViewsTopDown(tester);
-      expect(views.length, entries.length);
-      for (int index = 0; index < entries.length; index += 1) {
-        expect(
-          views[index].widget.runtimeType,
-          _expectedViewType(entries[index]),
-        );
-      }
+      final int foldCount = groupFoldedWork(entries)
+          .where(
+            (List<StepConversationEntry> group) => isFoldedWork(group.first),
+          )
+          .length;
       expect(tester.takeException(), isNull);
+      expect(
+        find.byType(AgentMessageView),
+        findsNWidgets(_countEntries<AgentSpeechEntry>(entries)),
+      );
+      expect(
+        find.byType(UserMessageView),
+        findsNWidgets(_countEntries<PersonMessageEntry>(entries)),
+      );
+      expect(
+        find.byType(WorkFold),
+        findsNWidgets(foldCount + _countEntries<EarlierRoundEntry>(entries)),
+      );
     }
   });
 
-  testWidgets('test_build_items_property_working_line_only_before_words', (
+  testWidgets('test_conversation_view_property_action_shows_only_when_given', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(84002);
-
     for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
-      final _ShownConversation shown = await _pumpRandomConversation(
-        tester,
-        random,
-      );
+      final RunStep step = _randomStep(random);
+      final List<StepConversationEntry> entries = randomStepEntries(random);
+      final String? action = random.nextBool() ? null : 'Running step $i';
+      await _pumpView(tester, entries: entries, step: step, action: action);
 
-      final bool isWorkingBeforeWords =
-          shown.activity == AgentActivity.replying &&
-          (shown.entries.isEmpty || shown.entries.last is! AgentSpeechEntry);
+      final bool isShown = action != null && entries.isNotEmpty;
       expect(
-        find.byWidgetPredicate(_isWorkingLine),
-        isWorkingBeforeWords ? findsOneWidget : findsNothing,
+        find.byType(WorkingAgentView),
+        isShown ? findsOneWidget : findsNothing,
       );
+      expect(
+        find.byType(BlinkingCursor),
+        isShown ? findsOneWidget : findsNothing,
+      );
+      if (isShown) {
+        final WorkingAgentView view = tester.widget(
+          find.byType(WorkingAgentView),
+        );
+        expect(view.speaker, '${step.name} on $_runnerName');
+        expect(view.action, action);
+      }
     }
   });
 
-  testWidgets('test_build_entry_property_only_newest_speech_has_a_cursor', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(84003);
-
-    for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
-      final _ShownConversation shown = await _pumpRandomConversation(
-        tester,
-        random,
-      );
-
-      final List<AgentMessageView> speeches = <AgentMessageView>[
-        for (final Element element in find.byType(AgentMessageView).evaluate())
-          if ((element.widget as AgentMessageView).text.isNotEmpty)
-            element.widget as AgentMessageView,
-      ];
-      final bool newestIsSpeech =
-          shown.entries.isNotEmpty && shown.entries.last is AgentSpeechEntry;
-      final int expectedCursors =
-          shown.activity == AgentActivity.replying && newestIsSpeech ? 1 : 0;
-      final int cursors = speeches.where(_isShownCursor).length;
-      expect(cursors, expectedCursors);
-    }
-  });
-
-  testWidgets('test_build_items_property_empty_and_idle_shows_empty_state', (
+  testWidgets('test_conversation_view_property_empty_chats_say_why', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(84004);
-
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AgentActivity activity = pickOne(random, AgentActivity.values);
+      final RunStep step = _randomStep(random);
+      await _pumpView(
+        tester,
+        entries: const <StepConversationEntry>[],
+        step: step,
+        action: null,
+      );
 
-      await _pumpView(tester, const <StepConversationEntry>[], activity);
-
-      final bool isIdle = activity == AgentActivity.idle;
-      expect(find.byType(EmptyState), isIdle ? findsOneWidget : findsNothing);
+      final EmptyState emptyState = tester.widget(find.byType(EmptyState));
       expect(
-        find.byWidgetPredicate(_isWorkingLine),
-        isIdle ? findsNothing : findsOneWidget,
+        emptyState.title == 'The agent is starting',
+        step.status == StepStatus.running,
+      );
+      expect(
+        emptyState.title == 'Not started yet',
+        step.status == StepStatus.waiting,
       );
     }
   });
 
-  testWidgets('test_build_separator_property_entries_are_one_gap_apart', (
+  testWidgets('test_conversation_view_property_same_moments_do_not_clash', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(84005);
-
+    final DateTime moment = DateTime.utc(2026, 11, 8, 9);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await _pumpRandomIdleConversation(tester, random);
+      final List<StepConversationEntry> entries = <StepConversationEntry>[
+        for (
+          int index = 0;
+          index < 2 + random.nextInt(6);
+          index += 1
+        ) ...<StepConversationEntry>[
+          PlainLogEntry(
+            line: LogLine(
+              at: moment,
+              stepName: 'build',
+              text: 'Ran command $index',
+              isError: random.nextBool(),
+              toolActivity: null,
+            ),
+          ),
+          RunNoteEntry(
+            note: RunNote(at: moment, text: 'note $index'),
+          ),
+        ],
+      ];
 
-      final List<Element> views = _readEntryViewsTopDown(tester);
-      for (int index = 1; index < views.length; index += 1) {
-        final Rect above = tester.getRect(
-          find.byWidget(views[index - 1].widget),
-        );
-        final Rect below = tester.getRect(find.byWidget(views[index].widget));
-        expect(
-          below.top - above.bottom,
-          closeTo(AppSpacing.space4, _tolerance),
-        );
-      }
+      await _pumpView(
+        tester,
+        entries: entries,
+        step: _randomStep(random),
+        action: null,
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(WorkFold), findsNWidgets(entries.length ~/ 2));
     }
   });
 }

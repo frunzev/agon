@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 
 class NumberedList extends StatelessWidget {
@@ -18,7 +18,7 @@ class NumberedList extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text('${index + 1}.', style: AppTextStyles.bodyBold),
+              Text('${index + 1}.', style: context.textStyles.bodyBold),
               const SizedBox(width: AppSpacing.space2),
               Expanded(child: Text(entries[index])),
             ],

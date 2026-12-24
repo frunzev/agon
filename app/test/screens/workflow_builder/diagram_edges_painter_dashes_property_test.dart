@@ -2,6 +2,7 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'package:agent_orchestration/screens/workflow_builder.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,6 +27,7 @@ List<RecordedPath> _paintDashesOf(DiagramEdge edge) {
   final RecordingCanvas canvas = RecordingCanvas();
   final DiagramEdgesPainter painter = DiagramEdgesPainter(
     edges: <DiagramEdge>[edge],
+    color: lightAppColors.lineStrong,
   );
   painter.paint(canvas, _anyCanvasSize);
   return <RecordedPath>[

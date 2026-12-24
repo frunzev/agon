@@ -20,6 +20,7 @@ fn user_message(text: &str) -> ChatMessage {
         text: text.to_string(),
         is_error: false,
         waiting_to_send: false,
+        choice: None,
     }
 }
 

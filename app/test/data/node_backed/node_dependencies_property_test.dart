@@ -70,6 +70,7 @@ List<Object> _listRepositories(AppDependencies app) {
     app.skillRepository,
     app.ruleRepository,
     app.runnerRepository,
+    app.agentCatalogRepository,
     app.agentLoginRepository,
     app.deviceRepository,
     app.pairingRepository,

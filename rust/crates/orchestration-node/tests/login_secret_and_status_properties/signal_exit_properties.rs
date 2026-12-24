@@ -1,4 +1,5 @@
 use orchestration_core::agent_place::AgentPlace;
+use orchestration_core::workflow::AgentKind;
 use orchestration_hub::process_supervisor::ProcessExit;
 use orchestration_node::agent_login::{LoginOutcome, decide_login_outcome};
 use proptest::prelude::*;
@@ -22,7 +23,8 @@ fn describe_signal_failure(
     signal: &str,
 ) -> Result<String, TestCaseError> {
     let exit = ProcessExit::KilledBySignal(signal.to_owned());
-    let outcome = decide_login_outcome(place, &exit, None);
+    let outcome =
+        decide_login_outcome(AgentKind::ClaudeCode, place, &exit, None);
     let LoginOutcome::Failed(problem) = outcome else {
         return Err(TestCaseError::fail(format!(
             "not a failure: {outcome:?}"

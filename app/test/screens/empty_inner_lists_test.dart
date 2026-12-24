@@ -18,6 +18,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/chat_composer_harness.dart';
 import '../support/list_harness.dart';
 import '../support/random_inputs.dart';
 
@@ -27,8 +28,7 @@ const String _tokenNote =
     'Each run gets its own short-lived token for these repos. The token '
     'stops working when the run ends.';
 const String _projectRulesNote = 'No rules apply to this project yet.';
-const String _chatMessage =
-    "The agent's replies and the commands it runs show up here as it works.";
+const String _chatMessage = 'This agent wrote nothing in this run.';
 const List<Size> _sizes = <Size>[phoneSize, desktopSize];
 const ProjectRoute _acmeAppRoute = ProjectRoute(GalleryProjectIds.acmeApp);
 const TaskRunRoute _quietRunRoute = TaskRunRoute(GalleryRunIds.writeApiDocs1);
@@ -154,14 +154,14 @@ void main() {
       );
 
       expect(
-        find.text('No messages yet'),
+        find.text('No messages'),
         hasShownMessage ? findsNothing : findsOneWidget,
       );
       expect(
         find.text(_chatMessage),
         hasShownMessage ? findsNothing : findsOneWidget,
       );
-      expect(find.text('Send'), findsOneWidget);
+      expect(findSendButton(), findsOneWidget);
     }
   });
 }

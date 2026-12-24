@@ -19,6 +19,7 @@ const List<AgentCredentialKind?> _possibleCredentials = <AgentCredentialKind?>[
 
 LoginTerminal _buildLoginTerminal(ModelFieldValues fieldValues) {
   return LoginTerminal(
+    agent: AgentKind.claudeCode,
     place: fieldValues[0]! as AgentPlace,
     command: fieldValues[1]! as String,
     lines: fieldValues[2]! as List<String>,
@@ -47,8 +48,10 @@ ModelFieldValues _readLoginTerminalFields(LoginTerminal terminal) {
   ];
 }
 
-ClaudeLogin _mapClaudeLoginThroughStatus(node.ClaudeLogin login) {
+AgentLoginState _mapClaudeLoginThroughStatus(node.AgentLoginState login) {
   final node.AgentLoginStatusView view = node.AgentLoginStatusView(
+    codexLogin: AgentLoginState.unknown,
+    geminiLogin: AgentLoginState.unknown,
     claudeLogin: login,
     containerCredential: null,
   );
@@ -59,7 +62,9 @@ AgentCredentialKind _mapCredentialThroughStatus(
   node.AgentCredentialKind credential,
 ) {
   final node.AgentLoginStatusView view = node.AgentLoginStatusView(
-    claudeLogin: node.ClaudeLogin.loggedIn,
+    codexLogin: AgentLoginState.unknown,
+    geminiLogin: AgentLoginState.unknown,
+    claudeLogin: node.AgentLoginState.loggedIn,
     containerCredential: credential,
   );
   return mapAgentLoginStatusFromNode(view).containerCredential!;
@@ -67,6 +72,7 @@ AgentCredentialKind _mapCredentialThroughStatus(
 
 LoginTerminalState _mapStateThroughTerminal(node.LoginTerminalState state) {
   final node.AgentLoginView view = node.AgentLoginView(
+    agent: AgentKind.claudeCode,
     place: node.AgentPlace.container,
     command: '',
     lines: const <String>[],
@@ -82,11 +88,11 @@ void main() {
       testNamePrefix: 'test_agent_login_status_constructor_property',
       seed: 690101,
       randomFieldValues: (Random random) => <Object?>[
-        pickOne(random, ClaudeLogin.values),
+        pickOne(random, AgentLoginState.values),
         pickOne(random, _possibleCredentials),
       ],
       construct: (ModelFieldValues fieldValues) => AgentLoginStatus(
-        claudeLogin: fieldValues[0]! as ClaudeLogin,
+        claudeLogin: fieldValues[0]! as AgentLoginState,
         containerCredential: fieldValues[1] as AgentCredentialKind?,
       ),
       readFieldValues: (AgentLoginStatus status) => <Object?>[
@@ -112,6 +118,7 @@ void main() {
       seed: 690121,
       buildElement: randomHostileText,
       construct: (Random random, List<String> lines) => LoginTerminal(
+        agent: AgentKind.claudeCode,
         place: pickOne(random, AgentPlace.values),
         command: randomHostileText(random),
         lines: lines,
@@ -123,10 +130,10 @@ void main() {
   );
 
   testNodeEnumMappingProperties(
-    const NodeEnumMapping<ClaudeLogin, node.ClaudeLogin>(
+    const NodeEnumMapping<AgentLoginState, node.AgentLoginState>(
       testNamePrefix: 'test_claude_login_values_property',
-      choices: ClaudeLogin.values,
-      nodeChoices: node.ClaudeLogin.values,
+      choices: AgentLoginState.values,
+      nodeChoices: node.AgentLoginState.values,
       mapFromNode: _mapClaudeLoginThroughStatus,
     ),
   );

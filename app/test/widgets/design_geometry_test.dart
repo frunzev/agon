@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/widgets/forms/select_entry.dart';
 import 'package:agent_orchestration/widgets/forms/select_field.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
@@ -14,6 +14,7 @@ import 'package:agent_orchestration/widgets/status_label.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/light_look.dart';
 import '../support/random_inputs.dart';
 import '../support/shown_text_metrics.dart';
 import '../support/widget_harness.dart';
@@ -82,10 +83,10 @@ void main() {
       );
 
       final Size size = tester.getSize(find.byType(TextField));
-      final double controlHeight = AppSizes.controlHeightFor(
-        densityMeantByWidth(width),
-      );
-      expect(size.height, controlHeight, reason: 'width $width');
+      final double fieldHeight =
+          AppSizes.controlHeightFor(densityMeantByWidth(width)) +
+          AppSpacing.space1;
+      expect(size.height, fieldHeight, reason: 'width $width');
     }
   });
 
@@ -111,7 +112,7 @@ void main() {
       );
 
       final double singleLineHeight = shownLineHeightAtWidth(
-        style: AppTextStyles.small,
+        style: lightTextStyles.small,
         windowWidth: width,
       );
       for (final String name in <String>[startName, endName]) {
@@ -141,10 +142,13 @@ void main() {
         child: _buildPlainList(statuses),
       );
 
+      final double endInset = LayoutSize.forWidth(width).isCompact
+          ? AppSpacing.space3
+          : AppSpacing.space4;
       final Finder labels = find.byType(StatusLabel);
       for (int index = 0; index < statuses.length; index += 1) {
         final Rect rect = tester.getRect(labels.at(index));
-        expect(rect.right, closeTo(width - AppSpacing.space3, 0.5));
+        expect(rect.right, closeTo(width - endInset, 0.5));
       }
     }
   });

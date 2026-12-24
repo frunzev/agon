@@ -42,7 +42,8 @@ proptest! {
     ) {
         let key_covers = cover_key_files(files)?;
 
-        let covered_paths = covered_relative_paths(&key_covers.covered)?;
+        let mut covered_paths = covered_relative_paths(&key_covers.covered)?;
+        covered_paths.sort();
         prop_assert_eq!(covered_paths, key_covers.file_list);
     }
 

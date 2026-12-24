@@ -35,33 +35,13 @@ Future<void> _pumpPointerParts(
     width: randomWidth(random, least: narrowestWidth, most: widestWidth),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        ...describeAgentLoginPointer(pointer),
-        Wrap(children: offerAgentLoginConnection(pointer)),
-      ],
+      children: <Widget>[Wrap(children: offerAgentLoginConnection(pointer))],
     ),
   );
 }
 
 void main() {
-  testWidgets('test_describe_agent_login_pointer_property_hint_shows_at_'
-      'any_width', (WidgetTester tester) async {
-    final Random random = seededRandom(111201);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AgentLoginPointer pointer = _randomPointer(
-        random,
-        _ConnectCounter(),
-      );
-
-      await _pumpPointerParts(tester, random, pointer);
-
-      expect(tester.takeException(), isNull);
-      expect(find.text(pointer.hint), findsOneWidget);
-    }
-  });
-
-  testWidgets('test_describe_agent_login_pointer_property_nothing_shows_'
+  testWidgets('test_offer_agent_login_connection_property_nothing_shows_'
       'without_a_pointer', (WidgetTester tester) async {
     final Random random = seededRandom(111202);
 

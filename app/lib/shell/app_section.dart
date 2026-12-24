@@ -18,16 +18,30 @@ enum AppSection {
   final AppIconKind icon;
 }
 
-const List<AppSection> railSections = <AppSection>[
-  AppSection.approvals,
-  AppSection.tasks,
-  AppSection.jobs,
-  AppSection.projects,
-  AppSection.workflows,
-  AppSection.skills,
-  AppSection.rules,
-  AppSection.devices,
-  AppSection.settings,
+typedef RailGroup = ({String? label, List<AppSection> sections});
+
+const List<RailGroup> railGroups = <RailGroup>[
+  (
+    label: null,
+    sections: <AppSection>[
+      AppSection.approvals,
+      AppSection.tasks,
+      AppSection.jobs,
+      AppSection.projects,
+    ],
+  ),
+  (
+    label: 'Library',
+    sections: <AppSection>[
+      AppSection.workflows,
+      AppSection.skills,
+      AppSection.rules,
+    ],
+  ),
+  (
+    label: 'System',
+    sections: <AppSection>[AppSection.devices, AppSection.settings],
+  ),
 ];
 
 const List<AppSection> bottomTabSections = <AppSection>[

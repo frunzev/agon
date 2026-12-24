@@ -7,6 +7,7 @@ import 'package:agent_orchestration/screens/requirements/requirement_scenarios.d
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/clickable.dart';
 
@@ -41,16 +42,16 @@ String describeChecks(int count) {
   return count == 0 ? 'not checked' : 'checked ×$count';
 }
 
-Color _importanceColor(RequirementImportance? importance) {
+Color _importanceColor(RequirementImportance? importance, AppColors colors) {
   switch (importance) {
     case RequirementImportance.high:
-      return AppColors.danger;
+      return colors.danger;
     case RequirementImportance.medium:
-      return AppColors.attention;
+      return colors.attention;
     case RequirementImportance.low:
-      return AppColors.action;
+      return colors.action;
     case null:
-      return AppColors.lineStrong;
+      return colors.lineStrong;
   }
 }
 
@@ -81,20 +82,20 @@ class RequirementRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.line)),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: context.colors.line)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Clickable(onTap: onToggle, child: _buildLine()),
-          if (isOpen) _buildDetail(),
+          Clickable(onTap: onToggle, child: _buildLine(context)),
+          if (isOpen) _buildDetail(context),
         ],
       ),
     );
   }
 
-  Widget _buildLine() {
+  Widget _buildLine(BuildContext context) {
     final bool isApproved = review?.isApproved ?? false;
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -107,7 +108,7 @@ class RequirementRow extends StatelessWidget {
             width: _dotSize,
             height: _dotSize,
             decoration: BoxDecoration(
-              color: _importanceColor(review?.importance),
+              color: _importanceColor(review?.importance, context.colors),
               shape: BoxShape.circle,
             ),
           ),
@@ -116,11 +117,11 @@ class RequirementRow extends StatelessWidget {
             child: Text.rich(
               TextSpan(
                 text: scenario.keyword,
-                style: AppTextStyles.smallMuted,
+                style: context.textStyles.smallMuted,
                 children: <InlineSpan>[
                   TextSpan(
                     text: ' ${scenario.title}',
-                    style: AppTextStyles.body,
+                    style: context.textStyles.body,
                   ),
                 ],
               ),
@@ -135,17 +136,19 @@ class RequirementRow extends StatelessWidget {
               children: <Widget>[
                 Text(
                   describeTests(findings.tests),
-                  style: AppTextStyles.smallMuted,
+                  style: context.textStyles.smallMuted,
                 ),
                 Text(
                   describeChecks(findings.checks),
-                  style: AppTextStyles.smallMuted,
+                  style: context.textStyles.smallMuted,
                 ),
                 Text(
                   isApproved ? _approvedText : _pendingText,
                   style: isApproved
-                      ? AppTextStyles.small.copyWith(color: AppColors.action)
-                      : AppTextStyles.smallMuted,
+                      ? context.textStyles.small.copyWith(
+                          color: context.colors.action,
+                        )
+                      : context.textStyles.smallMuted,
                 ),
               ],
             ),
@@ -155,10 +158,10 @@ class RequirementRow extends StatelessWidget {
     );
   }
 
-  Widget _buildDetail() {
+  Widget _buildDetail(BuildContext context) {
     final RequirementReviewChoice choice = _choice;
     return Container(
-      color: AppColors.sunken,
+      color: context.colors.sunken,
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.space6,
         AppSpacing.space2,
@@ -170,7 +173,7 @@ class RequirementRow extends StatelessWidget {
         children: <Widget>[
           SelectableText(
             scenario.steps,
-            style: AppTextStyles.small.merge(AppTextStyles.monospace),
+            style: context.textStyles.small.merge(AppTextStyles.monospace),
           ),
           const SizedBox(height: AppSpacing.space3),
           Wrap(

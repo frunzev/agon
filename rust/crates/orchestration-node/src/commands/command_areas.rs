@@ -1,10 +1,10 @@
 use super::{
-    account_commands, agent_place_commands, agon_chat_commands,
-    approval_commands, deletion_commands, device_commands, file_commands,
-    library_commands, library_edits, live_commands, pairing_commands,
-    project_commands, protected_files_commands, requirement_review_commands,
-    run_commands, runner_commands, server_backup_commands, task_commands,
-    workflow_commands,
+    account_commands, agent_catalog_commands, agent_place_commands,
+    agon_chat_commands, approval_commands, deletion_commands, device_commands,
+    file_commands, library_commands, library_edits, live_commands,
+    pairing_commands, project_commands, protected_files_commands,
+    requirement_review_commands, run_commands, runner_commands,
+    server_backup_commands, task_commands, workflow_commands,
 };
 use crate::node_error::NodeError;
 
@@ -37,6 +37,7 @@ pub(super) enum CommandArea {
     Library,
     LibraryEdit,
     Workflow,
+    AgentCatalog,
     AgonChat,
     Task,
     Run,
@@ -50,7 +51,7 @@ pub(super) enum CommandArea {
     RequirementReview,
 }
 
-const COMMAND_AREAS: [(CommandArea, &[&str]); 21] = [
+const COMMAND_AREAS: [(CommandArea, &[&str]); 22] = [
     (
         CommandArea::Account,
         &account_commands::ACCOUNT_COMMAND_NAMES,
@@ -83,6 +84,10 @@ const COMMAND_AREAS: [(CommandArea, &[&str]); 21] = [
     (
         CommandArea::AgonChat,
         &agon_chat_commands::AGON_CHAT_COMMAND_NAMES,
+    ),
+    (
+        CommandArea::AgentCatalog,
+        &agent_catalog_commands::AGENT_CATALOG_COMMAND_NAMES,
     ),
     (CommandArea::Task, &task_commands::TASK_COMMAND_NAMES),
     (CommandArea::Run, &run_commands::RUN_COMMAND_NAMES),

@@ -29,7 +29,9 @@ class RunWindowApp extends StatelessWidget {
       title: productName,
       scaffoldMessengerKey: messengerKey,
       debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(),
+      theme: buildLightAppTheme(),
+      darkTheme: buildDarkAppTheme(),
+      themeAnimationStyle: AnimationStyle.noAnimation,
       builder: applyLayoutDensity,
       home: Scaffold(
         body: SafeArea(

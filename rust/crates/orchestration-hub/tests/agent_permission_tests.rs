@@ -1,3 +1,4 @@
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::SandboxKind;
 use orchestration_core::workflow::AgentKind;
@@ -6,6 +7,7 @@ use orchestration_hub::agent_command::{
     build_claude_control_command, choose_permission_answerer,
 };
 use orchestration_hub::claude_control::write_user_message;
+use orchestration_hub::command_specification::CommandSpecification;
 use proptest::prelude::*;
 
 const FULL_ACCESS_FLAGS: [&str; 3] = [
@@ -67,6 +69,15 @@ fn contains_in_order(arguments: &[String], expected: &[&str]) -> bool {
         .any(|window| window == expected)
 }
 
+fn build_fresh_command(
+    agent: AgentKind,
+    prompt: &str,
+    sandbox: SandboxKind,
+) -> Result<CommandSpecification, TestCaseError> {
+    build_agent_command(&AgentChoice::plain(agent), prompt, None, sandbox)
+        .map_err(|problem| TestCaseError::fail(problem.to_string()))
+}
+
 proptest! {
     #[test]
     fn test_build_agent_command_property_isolated_agents_get_full_access(
@@ -74,11 +85,8 @@ proptest! {
         sandbox in any_isolated_sandbox(),
         prompt in any_prompt(),
     ) {
-        let command = build_agent_command(agent, &prompt, None, sandbox);
+        let command = build_fresh_command(agent, &prompt, sandbox)?;
 
-        let Ok(command) = command else {
-            return Err(TestCaseError::fail(format!("{command:?}")));
-        };
         let expected = full_access_flag(agent);
         prop_assert!(contains_in_order(&command.arguments, &expected));
     }
@@ -88,16 +96,8 @@ proptest! {
         agent in any_agent(),
         prompt in any_prompt(),
     ) {
-        let command = build_agent_command(
-            agent,
-            &prompt,
-            None,
-            SandboxKind::LocalProcess,
-        );
+        let command = build_fresh_command(agent, &prompt, SandboxKind::LocalProcess)?;
 
-        let Ok(command) = command else {
-            return Err(TestCaseError::fail(format!("{command:?}")));
-        };
         let expected = local_flag(agent);
         prop_assert!(contains_in_order(&command.arguments, &expected));
         for flag in FULL_ACCESS_FLAGS {
@@ -119,11 +119,8 @@ proptest! {
             SandboxKind::LocalProcess
         };
 
-        let command = build_agent_command(agent, &prompt, None, sandbox);
+        let command = build_fresh_command(agent, &prompt, sandbox)?;
 
-        let Ok(command) = command else {
-            return Err(TestCaseError::fail(format!("{command:?}")));
-        };
         let last = command.arguments.last().cloned().unwrap_or_default();
         prop_assert!(last.ends_with(prompt.as_str()));
     }
@@ -175,7 +172,11 @@ proptest! {
         }
 
         let control_command =
-            build_claude_control_command(&prompt, session.as_deref())
+            build_claude_control_command(
+                &AgentChoice::plain(AgentKind::ClaudeCode),
+                &prompt,
+                session.as_deref(),
+            )
                 .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
 
         prop_assert_eq!(control_command.command.program, "claude");
@@ -188,7 +189,11 @@ proptest! {
     fn test_build_claude_control_command_property_rejects_blank_prompts(
         prompt in "[ \t\n\r]{0,8}",
     ) {
-        let control_command = build_claude_control_command(&prompt, None);
+        let control_command = build_claude_control_command(
+            &AgentChoice::plain(AgentKind::ClaudeCode),
+            &prompt,
+            None,
+        );
 
         prop_assert_eq!(control_command, Err(AgentCommandError::EmptyPrompt));
     }
@@ -198,7 +203,11 @@ proptest! {
         prompt in any_prompt(),
         session in "-[a-z0-9-]{0,10}",
     ) {
-        let command = build_claude_control_command(&prompt, Some(&session));
+        let command = build_claude_control_command(
+            &AgentChoice::plain(AgentKind::ClaudeCode),
+            &prompt,
+            Some(&session),
+        );
 
         let expected = AgentCommandError::InvalidSession(session);
         prop_assert_eq!(command, Err(expected));

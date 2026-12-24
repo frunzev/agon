@@ -11,8 +11,9 @@ EdgeInsets singleLineFieldPaddingFor(LayoutDensity layoutDensity) {
     layoutDensity: layoutDensity,
   );
   final double bodyLineHeight = bodyFontSize * AppLineHeights.body;
-  final double controlHeight = AppSizes.controlHeightFor(layoutDensity);
-  final double verticalPadding = (controlHeight - bodyLineHeight) / 2;
+  final double fieldHeight =
+      AppSizes.controlHeightFor(layoutDensity) + AppSpacing.space1;
+  final double verticalPadding = (fieldHeight - bodyLineHeight) / 2;
 
   return EdgeInsets.symmetric(
     horizontal: AppSpacing.space3,

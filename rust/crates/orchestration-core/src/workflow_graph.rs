@@ -3,11 +3,13 @@ use std::collections::BTreeSet;
 
 use thiserror::Error;
 
+use crate::agent_catalog::AgentChoiceProblem;
 use crate::connection_rules::{
     validate_conditions, validate_distinct_step_pairs, validate_loops,
 };
 use crate::identifiers::WorkflowAgentId;
 use crate::naming::{NameProblem, validate_name};
+use crate::step_agent_choices::validate_step_agent_choices;
 use crate::workflow::{AgentConnection, Workflow, WorkflowAgent};
 
 const EARLIEST_REMAINING_INDEX: usize = 0;
@@ -22,6 +24,13 @@ pub enum WorkflowProblem {
     DuplicateAgentName { name: String },
     #[error("the step name {name:?} breaks the naming rule: {problem}")]
     InvalidStepName { name: String, problem: NameProblem },
+    #[error("the step {step_name} names a model or an effort but no agent")]
+    ChoiceWithoutAgent { step_name: String },
+    #[error("the step {step_name} cannot use its agent choice: {problem}")]
+    InvalidAgentChoice {
+        step_name: String,
+        problem: AgentChoiceProblem,
+    },
     #[error("a connection points to the unknown agent {}", .agent_id.0)]
     UnknownConnectionEnd { agent_id: WorkflowAgentId },
     #[error("agent {} is connected to itself", .agent_id.0)]
@@ -56,6 +65,7 @@ pub fn validate_workflow(workflow: &Workflow) -> Result<(), WorkflowProblem> {
     }
     validate_unique_agents(&workflow.agents)?;
     validate_step_names(&workflow.agents)?;
+    validate_step_agent_choices(&workflow.agents)?;
     for connection in &workflow.connections {
         validate_connection(connection, &workflow.agents)?;
     }

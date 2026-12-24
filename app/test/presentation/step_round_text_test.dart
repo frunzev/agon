@@ -122,15 +122,6 @@ void main() {
     }
   });
 
-  test('test_describe_show_earlier_rounds_property_counts_rounds', () {
-    for (int count = 1; count < 12; count += 1) {
-      expect(describeShowEarlierRounds(count), startsWith('Show $count'));
-      expect(describeHideEarlierRounds(count), startsWith('Hide $count'));
-    }
-    expect(describeShowEarlierRounds(1), 'Show 1 earlier round');
-    expect(describeHideEarlierRounds(2), 'Hide 2 earlier rounds');
-  });
-
   test('test_find_incoming_results_property_only_feeding_finished_steps', () {
     final Random random = seededRandom(9914);
 

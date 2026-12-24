@@ -2,12 +2,13 @@ import 'package:agent_orchestration/bridge/codecs/repository_file_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
 import 'package:agent_orchestration/presentation/kept_branch_text.dart';
+import 'package:agent_orchestration/screens/task_run/run_page_header.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/form_finders.dart';
-import 'support/runner_stacks.dart';
 import 'support/real_stack.dart';
 import 'support/runner_device.dart';
+import 'support/runner_stacks.dart';
 import 'support/stack_approvals.dart';
 import 'support/stack_files.dart';
 import 'support/stack_navigation.dart';
@@ -15,7 +16,7 @@ import 'support/stack_waiting.dart';
 import 'support/task_steps.dart';
 
 const String _taskTitle = 'Publish the billing rename';
-const String _browseLabel = 'Browse the branch in acme/app';
+const String _notPushedLine = 'Finished, you denied the push';
 const String _agentChangeName = 'CHANGES.md';
 
 Future<bool> _isBranchOffered(RealStack stack, String taskBranch) async {
@@ -55,12 +56,12 @@ void main() {
       );
 
       await openRailSection(tester, label: 'Tasks', pageTitle: 'Tasks');
-      await waitUntilShown(tester, find.text('Not pushed'));
+      await waitUntilShown(tester, find.text(_notPushedLine));
       final bool saysDone = find.text('Done').evaluate().isNotEmpty;
       await tapAndWait(
         tester,
         find.text(_taskTitle),
-        expected: findPageTitle(describeFirstRunTitle(_taskTitle)),
+        expected: findPageTitle(_taskTitle),
       );
       await waitUntilShown(tester, find.text(keptBranchesTitle));
       final bool namesTheBranch = find
@@ -69,7 +70,7 @@ void main() {
           .isNotEmpty;
       await tapAndWait(
         tester,
-        find.text(_browseLabel),
+        find.byTooltip(openFilesLabel),
         expected: findPageTitle('Files'),
       );
       await waitUntilShown(tester, findFieldText('Branch', taskBranch));

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
@@ -42,7 +43,7 @@ class _ApiKeyFormState extends State<ApiKeyForm> {
               obscureText: true,
               autocorrect: false,
               enableSuggestions: false,
-              style: AppTextStyles.body.merge(AppTextStyles.monospace),
+              style: context.textStyles.body.merge(AppTextStyles.monospace),
               onSubmitted: (String _) => unawaited(_save()),
             ),
           ],

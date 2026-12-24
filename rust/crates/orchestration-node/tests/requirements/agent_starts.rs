@@ -10,6 +10,7 @@ const FOLDER_RECORD_EXTENSION: &str = "folder";
 const STATUS_RECORD_EXTENSION: &str = "status";
 const PROGRAM_RECORD_EXTENSION: &str = "program";
 const PROMPT_RECORD_EXTENSION: &str = "prompt";
+const ARGUMENTS_RECORD_EXTENSION: &str = "arguments";
 
 #[derive(Debug)]
 pub struct AgentStart {
@@ -17,6 +18,7 @@ pub struct AgentStart {
     pub status: String,
     pub program: String,
     pub prompt: String,
+    pub arguments: Vec<String>,
 }
 
 fn read_sibling_record(
@@ -31,11 +33,14 @@ fn read_agent_start(folder_record: &Path) -> Result<AgentStart, String> {
     let folder_text = fs::read_to_string(folder_record).map_err(describe)?;
     let program =
         read_sibling_record(folder_record, PROGRAM_RECORD_EXTENSION)?;
+    let arguments =
+        read_sibling_record(folder_record, ARGUMENTS_RECORD_EXTENSION)?;
     Ok(AgentStart {
         folder: PathBuf::from(folder_text.trim()),
         status: read_sibling_record(folder_record, STATUS_RECORD_EXTENSION)?,
         program: program.trim().to_owned(),
         prompt: read_sibling_record(folder_record, PROMPT_RECORD_EXTENSION)?,
+        arguments: arguments.lines().map(str::to_owned).collect(),
     })
 }
 

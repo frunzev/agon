@@ -1,4 +1,5 @@
 use chrono::Weekday;
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::task::{Schedule, TaskDoer, TaskStatus};
 use orchestration_core::task_summary::TaskSummary;
 use proptest::prelude::*;
@@ -93,7 +94,7 @@ proptest! {
                 workflow_id: workflow_identifier(),
             }
         } else {
-            TaskDoer::OneAgent { agent }
+            TaskDoer::OneAgent(AgentChoice::plain(agent))
         };
 
         let encoded = to_json(&doer)?;

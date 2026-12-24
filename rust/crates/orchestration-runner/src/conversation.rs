@@ -5,6 +5,7 @@ use crate::run_error::RunError;
 use crate::runner_server::RunnerServer;
 use crate::step_plan::StepPlan;
 use crate::user_message_watch::collect_new_user_messages;
+use orchestration_core::turn_choice::choose_turn_choice;
 
 pub(crate) async fn answer_user_messages<S: RunnerServer, P: BranchPusher>(
     context: &RunContext<S, P>,
@@ -24,9 +25,16 @@ pub(crate) async fn answer_user_messages<S: RunnerServer, P: BranchPusher>(
             break;
         };
 
+        let chat_of_step = user_messages
+            .get(step.messages_of_earlier_steps..)
+            .unwrap_or_default();
+        let turn = StepPlan {
+            choice: choose_turn_choice(&step.choice, chat_of_step),
+            ..step.clone()
+        };
         let reply = invoke_agent(
             context,
-            step,
+            &turn,
             &new_messages.prompt,
             transcript.session.as_deref(),
             new_messages.answered_messages,

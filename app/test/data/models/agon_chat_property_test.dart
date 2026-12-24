@@ -46,6 +46,7 @@ void main() {
           number: run.number,
           status: RunStatus.done,
           steps: run.steps,
+          log: run.log,
           chat: const <ChatMessage>[],
         ),
       );
@@ -57,6 +58,7 @@ void main() {
           number: run.number,
           status: RunStatus.running,
           steps: run.steps,
+          log: run.log,
           chat: run.chat,
         ),
       );

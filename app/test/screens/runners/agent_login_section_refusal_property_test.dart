@@ -58,7 +58,7 @@ final class _LoginPage {
   }
 
   Future<void> openTerminalFirst(WidgetTester tester) async {
-    await logins.stored.openTerminal(place);
+    await logins.stored.openTerminal(AgentKind.claudeCode, place);
     await pumpFrames(tester);
   }
 
@@ -101,21 +101,21 @@ List<RefusedActionCase> _buildLoginCases() {
   final _LoginPage notLoggedIn = _LoginPage(
     place: AgentPlace.localProcess,
     status: const AgentLoginStatus(
-      claudeLogin: ClaudeLogin.notLoggedIn,
+      claudeLogin: AgentLoginState.notLoggedIn,
       containerCredential: null,
     ),
   );
   final _LoginPage connectedDocker = _LoginPage(
     place: AgentPlace.container,
     status: const AgentLoginStatus(
-      claudeLogin: ClaudeLogin.loggedIn,
+      claudeLogin: AgentLoginState.loggedIn,
       containerCredential: AgentCredentialKind.longLivedToken,
     ),
   );
   final _LoginPage keylessDocker = _LoginPage(
     place: AgentPlace.container,
     status: const AgentLoginStatus(
-      claudeLogin: ClaudeLogin.notInstalled,
+      claudeLogin: AgentLoginState.notInstalled,
       containerCredential: null,
     ),
   );

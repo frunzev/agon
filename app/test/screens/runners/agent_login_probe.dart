@@ -62,7 +62,7 @@ final class RecordingAgentLoginRepository
 
 AgentLoginStatus randomLoginStatus(Random random) {
   return AgentLoginStatus(
-    claudeLogin: pickOne(random, ClaudeLogin.values),
+    claudeLogin: pickOne(random, AgentLoginState.values),
     containerCredential: random.nextBool()
         ? null
         : pickOne(random, AgentCredentialKind.values),
@@ -79,7 +79,7 @@ typedef LoginSectionCase = ({AgentPlace place, AgentLoginStatus status});
 
 AgentLoginStatus randomStatusWithContainerCredential(Random random) {
   return AgentLoginStatus(
-    claudeLogin: pickOne(random, ClaudeLogin.values),
+    claudeLogin: pickOne(random, AgentLoginState.values),
     containerCredential: pickOne(random, AgentCredentialKind.values),
   );
 }

@@ -1,3 +1,6 @@
+mod agent_catalog_properties;
+mod agent_choice_properties;
+pub(crate) mod agent_choice_strategies;
 mod agent_kind_label_properties;
 mod agent_place_properties;
 mod agents_markdown_properties;
@@ -20,4 +23,5 @@ mod protected_path_support;
 mod protected_pattern_properties;
 mod requirement_review_properties;
 mod secret_hiding_properties;
+mod step_agent_choice_properties;
 mod workflow_loop_properties;

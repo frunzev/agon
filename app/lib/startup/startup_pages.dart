@@ -18,7 +18,9 @@ class StartupWaitingPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(),
+      theme: buildLightAppTheme(),
+      darkTheme: buildDarkAppTheme(),
+      themeAnimationStyle: AnimationStyle.noAnimation,
       builder: applyLayoutDensity,
       home: const Scaffold(body: Center(child: Text(_startingText))),
     );
@@ -41,7 +43,9 @@ class StartupProblemPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(),
+      theme: buildLightAppTheme(),
+      darkTheme: buildDarkAppTheme(),
+      themeAnimationStyle: AnimationStyle.noAnimation,
       builder: applyLayoutDensity,
       home: Scaffold(
         body: Padding(

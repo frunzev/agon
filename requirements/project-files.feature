@@ -49,6 +49,36 @@ Feature: Project files
       When the user opens the files of "api"
       Then the app says the files are on "office-pc" and when it was seen
 
+  Rule: Files of a folder on this computer open without a task first
+
+    @runner @ui
+    Scenario: A folder on this computer opens before any task has run
+      Given the project "api" is the folder "~/projects/api" of this computer
+      And no task of "api" has run yet
+      When the user opens the files of "api" on this computer
+      Then the app lists the files of "~/projects/api"
+
+    @runner
+    Scenario: New commits in the folder show without a new task
+      Given the project "api" is the folder "~/projects/api" of this computer
+      And its folder got a commit that adds "notes.md" after the last task
+      When the user opens the files of "api" on this computer
+      Then the app lists "notes.md"
+
+    @runner
+    Scenario: Another paired client opens the folder through this computer
+      Given the project "api" is the folder "~/projects/api" of "office-pc"
+      And no task of "api" has run yet
+      When the client "laptop" opens the files of "api"
+      Then the app on "laptop" lists the files of "~/projects/api"
+
+    @ui
+    Scenario: A folder whose computer is off names that computer
+      Given the project "api" is the folder "~/projects/api" of "office-pc"
+      And "office-pc" is offline
+      When the client "laptop" opens the files of "api"
+      Then the app says the files are on "office-pc" and when it was seen
+
   Rule: From a task a user can open its project's files in one step
 
     @ui

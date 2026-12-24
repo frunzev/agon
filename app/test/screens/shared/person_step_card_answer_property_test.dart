@@ -1,7 +1,9 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
+import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/screens/shared/person_step_card.dart';
+import 'package:agent_orchestration/widgets/forms/message_field.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -74,6 +76,8 @@ void main() {
 
       expect(repository.sentAnswers, isEmpty);
       expect(find.text(emptyAnswerProblem), findsOneWidget);
+      final MessageField field = tester.widget(find.byType(MessageField));
+      expect(field.border, isNotNull);
     }
   });
 
@@ -157,7 +161,7 @@ void main() {
       await tester.enterText(findWrittenAnswerField(), 'answer $i');
       final String label = pickOne(random, <String>[
         sendAnswerLabel,
-        ...heldCard.card.openStep.choices,
+        ...heldCard.card.openStep.choices.map(capitalizeFirstLetter),
       ]);
 
       await tapCardButton(tester, label);
@@ -181,7 +185,7 @@ void main() {
       );
       final List<String> labels = <String>[
         sendAnswerLabel,
-        ...heldCard.card.openStep.choices,
+        ...heldCard.card.openStep.choices.map(capitalizeFirstLetter),
       ];
 
       await sendWrittenCardAnswer(tester, 'answer $i');
@@ -214,7 +218,7 @@ void main() {
 
       await sendWrittenCardAnswer(tester, 'answer $i');
 
-      expect(find.text(describeAnswerProblem(problem)), findsOneWidget);
+      expect(find.text(capitalizeFirstLetter(problem)), findsOneWidget);
       expect(readWrittenAnswer(tester), 'answer $i');
       expect(isCardButtonEnabled(tester, sendAnswerLabel), isTrue);
     }

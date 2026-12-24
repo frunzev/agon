@@ -13,7 +13,7 @@ import '../../support/random_inputs.dart';
 import 'agent_login_probe.dart';
 
 const AgentLoginStatus _keylessDocker = AgentLoginStatus(
-  claudeLogin: ClaudeLogin.loggedIn,
+  claudeLogin: AgentLoginState.loggedIn,
   containerCredential: null,
 );
 

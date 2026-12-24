@@ -8,7 +8,7 @@ import '../node_backed/support/simulated_agent_login_node.dart';
 import 'support/agent_login_inputs.dart';
 
 const String _nodePrefix = 'test_simulated_agent_login_node';
-const String _noLoginProblem = 'no Claude Code login is open';
+const String _noLoginProblem = 'no login is open';
 const String _nodePlaceContainer = 'container';
 const String _nodePlaceLocal = 'local_process';
 
@@ -29,6 +29,7 @@ String? _randomProblem(Random random) {
 String _startCommand(String place) {
   return jsonEncode(<String, Object?>{
     'command': 'start_agent_login',
+    'agent': 'claude_code',
     'place': place,
   });
 }

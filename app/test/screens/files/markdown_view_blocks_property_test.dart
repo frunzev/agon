@@ -1,10 +1,10 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/screens/files/markdown_view.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
-import 'package:agent_orchestration/widgets/code_block.dart';
+import 'package:agent_orchestration/widgets/code_snippet.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,13 +33,10 @@ String _randomCodeLine(Random random) {
 }
 
 List<String> _readCodeLines(WidgetTester tester) {
-  final Finder lines = find.descendant(
-    of: find.byType(CodePanel),
-    matching: find.byType(Text),
-  );
+  final CodeSnippet snippet = tester.widget(find.byType(CodeSnippet));
   return <String>[
-    for (final Element element in lines.evaluate())
-      readPlainText(element.widget as Text),
+    for (final SnippetLine line in snippet.lines)
+      TextSpan(children: line.spans).toPlainText(),
   ];
 }
 
@@ -180,8 +177,8 @@ void main() {
       final Text sub = tester.widget(findShownMarkdownText('sub'));
       final Text body = tester.widget(findShownMarkdownText('body words'));
       expect(title.style!.fontSize, greaterThan(sub.style!.fontSize!));
-      expect(sub.style!.fontWeight, FontWeight.w700);
-      expect(body.style, AppTextStyles.body);
+      expect(sub.style!.fontWeight, AppFontWeights.bold);
+      expectBodyLook(body);
     }
   });
 
@@ -196,7 +193,7 @@ void main() {
 
       final Finder line = find.byWidgetPredicate(
         (Widget widget) =>
-            widget is Container && widget.color == AppColors.line,
+            widget is Container && widget.color == lightAppColors.line,
       );
       final Rect area = tester.getRect(line);
       final Rect above = tester.getRect(findShownMarkdownText('above words'));

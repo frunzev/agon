@@ -1,9 +1,9 @@
+use orchestration_core::agent_kind_label::describe_agent_kind;
 use orchestration_core::agent_place::AgentPlace;
+use orchestration_core::workflow::AgentKind;
 use orchestration_hub::process_supervisor::ProcessExit;
 
 use crate::agent_credentials::{AgentCredential, AgentCredentialKind};
-
-const NO_TOKEN_PROBLEM: &str = "Claude Code finished without a token";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LoginOutcome {
@@ -14,17 +14,21 @@ pub enum LoginOutcome {
 
 #[must_use]
 pub fn decide_login_outcome(
+    agent: AgentKind,
     place: AgentPlace,
     exit: &ProcessExit,
     seen_token: Option<&str>,
 ) -> LoginOutcome {
     match (place, seen_token) {
         (AgentPlace::Container, Some(token)) => connect_with(token),
-        (AgentPlace::LocalProcess, _) if *exit == ProcessExit::Succeeded => {
+        (AgentPlace::LocalProcess, _)
+            if agent != AgentKind::GeminiCli
+                && *exit == ProcessExit::Succeeded =>
+        {
             LoginOutcome::LoggedIn
         }
         (AgentPlace::Container, None) | (AgentPlace::LocalProcess, _) => {
-            LoginOutcome::Failed(describe_tokenless_exit(exit))
+            LoginOutcome::Failed(describe_loginless_exit(agent, exit))
         }
     }
 }
@@ -36,14 +40,17 @@ fn connect_with(token: &str) -> LoginOutcome {
     }
 }
 
-fn describe_tokenless_exit(exit: &ProcessExit) -> String {
+fn describe_loginless_exit(agent: AgentKind, exit: &ProcessExit) -> String {
+    let agent_name = describe_agent_kind(agent);
     match exit {
-        ProcessExit::Succeeded => NO_TOKEN_PROBLEM.to_owned(),
+        ProcessExit::Succeeded => {
+            format!("{agent_name} finished without a login")
+        }
         ProcessExit::FailedWithCode(code) => {
-            format!("Claude Code stopped with code {code}")
+            format!("{agent_name} stopped with code {code}")
         }
         ProcessExit::KilledBySignal(signal) => {
-            format!("Claude Code was ended by a signal: {signal}")
+            format!("{agent_name} was ended by a signal: {signal}")
         }
     }
 }

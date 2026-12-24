@@ -1,4 +1,5 @@
 use orchestration_api::work::RunAssignment;
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::task::TaskDoer;
 use orchestration_core::workflow::AgentKind;
@@ -30,7 +31,11 @@ proptest! {
         let folders = prepare_agent_folders().map_err(to_case_error)?;
         let configuration =
             local_configuration(&folders, 1).map_err(to_case_error)?;
-        let task = task_for(RUN_NUMBER, &title, TaskDoer::OneAgent { agent });
+        let task = task_for(
+            RUN_NUMBER,
+            &title,
+            TaskDoer::OneAgent(AgentChoice::plain(agent)),
+        );
         let assignment = assignment_for(task, None, Vec::new(), RUN_NUMBER)
             .map_err(to_case_error)?;
         let assignment = RunAssignment {

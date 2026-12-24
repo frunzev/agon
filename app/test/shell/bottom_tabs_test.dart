@@ -25,7 +25,6 @@ Future<void> _pumpBottomTabs(
     currentSection: AppSection.tasks,
     pendingApprovalCount: pendingApprovalCount,
     onSectionSelected: (AppSection section) {},
-    onAgonPressed: () {},
   );
   final Widget pinnedToBottom = Align(
     alignment: Alignment.bottomCenter,

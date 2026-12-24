@@ -91,7 +91,7 @@ fn uses_workflow(task: &Task, workflow_id: WorkflowId) -> bool {
         TaskDoer::Workflow {
             workflow_id: used_workflow_id,
         } => *used_workflow_id == workflow_id,
-        TaskDoer::OneAgent { .. } => false,
+        TaskDoer::OneAgent(_) => false,
     }
 }
 

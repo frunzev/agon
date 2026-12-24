@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:markdown/markdown.dart' as markdown;
 
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 const String _softLineBreak = '\n';
 const String _space = ' ';
@@ -14,42 +14,46 @@ const String _linkTag = 'a';
 const String _lineBreakTag = 'br';
 const String _imageTag = 'img';
 const String _imageAltAttribute = 'alt';
-const TextStyle _inlineCodeStyle = TextStyle(
-  fontFamily: AppFontFamilies.monospace,
-  fontFamilyFallback: AppFontFamilies.monospaceFallback,
-  fontSize: AppFontSizes.small,
-  backgroundColor: AppColors.raised,
-);
 const TextStyle _emphasisStyle = TextStyle(fontStyle: FontStyle.italic);
-const TextStyle _strongStyle = TextStyle(fontWeight: FontWeight.w700);
+const TextStyle _strongStyle = TextStyle(fontWeight: AppFontWeights.bold);
 const TextStyle _strikethroughStyle = TextStyle(
   decoration: TextDecoration.lineThrough,
 );
 const TextStyle _linkStyle = TextStyle(decoration: TextDecoration.underline);
 
-Text buildMarkdownRichText(List<markdown.Node> nodes, TextStyle style) {
+Text buildMarkdownRichText(
+  BuildContext context,
+  List<markdown.Node> nodes,
+  TextStyle style,
+) {
   return Text.rich(
     TextSpan(
       children: <InlineSpan>[
-        for (final markdown.Node node in nodes) _buildSpan(node),
+        for (final markdown.Node node in nodes) _buildSpan(context, node),
       ],
     ),
     style: style,
   );
 }
 
-InlineSpan _buildSpan(markdown.Node node) {
+InlineSpan _buildSpan(BuildContext context, markdown.Node node) {
   if (node is! markdown.Element) {
     return TextSpan(text: node.textContent.replaceAll(_softLineBreak, _space));
   }
 
   final List<InlineSpan> children = <InlineSpan>[
     for (final markdown.Node child in node.children ?? const <markdown.Node>[])
-      _buildSpan(child),
+      _buildSpan(context, child),
   ];
   switch (node.tag) {
     case _inlineCodeTag:
-      return TextSpan(text: node.textContent, style: _inlineCodeStyle);
+      return TextSpan(
+        text: node.textContent,
+        style: AppTextStyles.monospace.copyWith(
+          fontSize: AppFontSizes.small,
+          backgroundColor: context.colors.raised,
+        ),
+      );
     case _emphasisTag:
       return TextSpan(children: children, style: _emphasisStyle);
     case _strongTag:

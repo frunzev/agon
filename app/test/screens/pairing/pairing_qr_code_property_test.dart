@@ -9,11 +9,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../data/rules/pairing_invitation_test.dart' show randomInvitation;
+import '../../support/color_contrast.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_repository_addresses.dart';
 import '../../support/widget_harness.dart';
 
 const double _qrCodeExtent = 192;
+const double _leastScannableContrast = 7;
 const double _pictureExtent = 120;
 const String _codeSymbols = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const String _peerKeySymbols = '0123456789abcdef';
@@ -91,6 +93,30 @@ Future<List<int>> _readPixels(WidgetTester tester, QrPainter painter) async {
 }
 
 void main() {
+  testWidgets('test_pairing_qr_code_build_property_dark_modules_on_white', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(1500901);
+    await _pumpQrCode(tester, random, _randomShownInvitation(random));
+
+    final QrImageView shown = tester.widget<QrImageView>(
+      find.byType(QrImageView),
+    );
+    for (final Color? ink in <Color?>[
+      shown.eyeStyle.color,
+      shown.dataModuleStyle.color,
+    ]) {
+      expect(
+        measureContrast(ink!, shown.backgroundColor),
+        greaterThan(_leastScannableContrast),
+      );
+      expect(
+        ink.computeLuminance(),
+        lessThan(shown.backgroundColor.computeLuminance()),
+      );
+    }
+  });
+
   test('test_pairing_qr_code_new_property_keeps_the_invitation', () {
     final Random random = seededRandom(104401);
 

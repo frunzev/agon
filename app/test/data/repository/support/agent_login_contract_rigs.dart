@@ -24,7 +24,7 @@ typedef NamedAgentLoginRepository = ({
 });
 
 typedef StatusProjection = ({
-  ClaudeLogin claudeLogin,
+  AgentLoginState claudeLogin,
   AgentCredentialKind? containerCredential,
 });
 
@@ -113,7 +113,7 @@ Future<Object?> runLoginStep(
 }) async {
   switch (step) {
     case LoginStep.open:
-      await repository.openTerminal(place);
+      await repository.openTerminal(AgentKind.claudeCode, place);
     case LoginStep.type:
       await repository.typeIntoTerminal(text);
     case LoginStep.close:

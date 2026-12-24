@@ -23,7 +23,10 @@ const STRAY_FIELD_PATTERN: &str = "stray_[a-z]{1,8}";
 fn build_login_command(name: &str, secret: &str) -> Value {
     let mut command = json!({ "command": name });
     match name {
-        "start_agent_login" => command["place"] = json!("local_process"),
+        "start_agent_login" => {
+            command["agent"] = json!("claude_code");
+            command["place"] = json!("local_process");
+        }
         "type_agent_login" => command["keys"] = json!(secret),
         "save_agent_api_key" => command["api_key"] = json!(secret),
         _ => {}

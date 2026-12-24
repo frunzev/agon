@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/screens/runners/login_terminal_panel.dart';
 import 'package:flutter/widgets.dart';
@@ -37,7 +38,7 @@ void main() {
         random,
         place: place,
       );
-      await repository.stored.openTerminal(place);
+      await repository.stored.openTerminal(AgentKind.claudeCode, place);
       await tester.pump();
       expect(find.byType(LoginTerminalPanel), findsOneWidget);
 
@@ -63,7 +64,7 @@ void main() {
         random,
         place: place,
       );
-      await repository.stored.openTerminal(other);
+      await repository.stored.openTerminal(AgentKind.claudeCode, other);
       await tester.pump();
 
       await tester.pumpWidget(const SizedBox.shrink());

@@ -1,10 +1,13 @@
 use std::collections::BTreeMap;
 
+use orchestration_core::agent_catalog::AgentChoiceProblem;
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::SandboxKind;
 use orchestration_core::workflow::AgentKind;
 use thiserror::Error;
 
+use crate::agent_options::describe_chosen_options;
 use crate::claude_control::write_user_message;
 use crate::command_specification::CommandSpecification;
 
@@ -32,10 +35,10 @@ const CLAUDE_CONTROL_OPTIONS: [&str; 12] = [
     "acceptEdits",
 ];
 const CLAUDE_RESUME_OPTION: &str = "--resume";
-const CODEX_PROGRAM: &str = "codex";
-const CODEX_OPTIONS: [&str; 2] = ["exec", "--json"];
+pub const CODEX_PROGRAM: &str = "codex";
+const CODEX_OPTIONS: [&str; 3] = ["exec", "--json", "--skip-git-repo-check"];
 const CODEX_RESUME_COMMAND: &str = "resume";
-const GEMINI_PROGRAM: &str = "gemini";
+pub const GEMINI_PROGRAM: &str = "gemini";
 const GEMINI_OPTIONS: [&str; 2] = ["--output-format", "stream-json"];
 const GEMINI_RESUME_OPTION: &str = "--resume=";
 const GEMINI_PROMPT_OPTION: &str = "--prompt=";
@@ -67,24 +70,29 @@ pub enum AgentCommandError {
     EmptyPrompt,
     #[error("the session id {0:?} is not valid")]
     InvalidSession(String),
+    #[error(transparent)]
+    InvalidChoice(#[from] AgentChoiceProblem),
 }
 
 pub fn build_agent_command(
-    agent: AgentKind,
+    choice: &AgentChoice,
     prompt: &str,
     session: Option<&str>,
     sandbox: SandboxKind,
 ) -> Result<CommandSpecification, AgentCommandError> {
     ensure_prompt_has_text(prompt)?;
 
-    let permissions = choose_permission_options(agent, sandbox);
-    match agent {
+    let permissions = choose_permission_options(choice.agent, sandbox);
+    let chosen = describe_chosen_options(choice)?;
+    match choice.agent {
         AgentKind::ClaudeCode => {
-            build_claude_command(prompt, session, permissions)
+            build_claude_command(prompt, session, permissions, chosen)
         }
-        AgentKind::Codex => build_codex_command(prompt, session, permissions),
+        AgentKind::Codex => {
+            build_codex_command(prompt, session, permissions, chosen)
+        }
         AgentKind::GeminiCli => {
-            build_gemini_command(prompt, session, permissions)
+            build_gemini_command(prompt, session, permissions, chosen)
         }
     }
 }
@@ -103,6 +111,7 @@ pub fn choose_permission_answerer(
 }
 
 pub fn build_claude_control_command(
+    choice: &AgentChoice,
     prompt: &str,
     session: Option<&str>,
 ) -> Result<ClaudeControlCommand, AgentCommandError> {
@@ -110,6 +119,7 @@ pub fn build_claude_control_command(
 
     let mut arguments = to_arguments(&CLAUDE_CONTROL_OPTIONS);
     arguments.extend(describe_claude_resume(session)?);
+    arguments.extend(describe_chosen_options(choice)?);
     Ok(ClaudeControlCommand {
         command: command_for(CLAUDE_PROGRAM, arguments),
         prompt_line: write_user_message(prompt),
@@ -138,10 +148,12 @@ fn build_claude_command(
     prompt: &str,
     session: Option<&str>,
     permissions: &[&str],
+    chosen: Vec<String>,
 ) -> Result<CommandSpecification, AgentCommandError> {
     let mut arguments = to_arguments(&CLAUDE_OPTIONS);
     arguments.extend(to_arguments(permissions));
     arguments.extend(describe_claude_resume(session)?);
+    arguments.extend(chosen);
 
     arguments.push(END_OF_OPTIONS.to_string());
     arguments.push(prompt.to_string());
@@ -161,6 +173,7 @@ fn build_codex_command(
     prompt: &str,
     session: Option<&str>,
     permissions: &[&str],
+    chosen: Vec<String>,
 ) -> Result<CommandSpecification, AgentCommandError> {
     let mut arguments = to_arguments(&CODEX_OPTIONS);
     arguments.extend(to_arguments(permissions));
@@ -168,6 +181,7 @@ fn build_codex_command(
         arguments.push(CODEX_RESUME_COMMAND.to_string());
         arguments.push(session.to_string());
     }
+    arguments.extend(chosen);
 
     arguments.push(END_OF_OPTIONS.to_string());
     arguments.push(prompt.to_string());
@@ -178,12 +192,14 @@ fn build_gemini_command(
     prompt: &str,
     session: Option<&str>,
     permissions: &[&str],
+    chosen: Vec<String>,
 ) -> Result<CommandSpecification, AgentCommandError> {
     let mut arguments = to_arguments(&GEMINI_OPTIONS);
     arguments.extend(to_arguments(permissions));
     if let Some(session) = check_session(session)? {
         arguments.push(format!("{GEMINI_RESUME_OPTION}{session}"));
     }
+    arguments.extend(chosen);
 
     arguments.push(format!("{GEMINI_PROMPT_OPTION}{prompt}"));
     Ok(command_for(GEMINI_PROGRAM, arguments))

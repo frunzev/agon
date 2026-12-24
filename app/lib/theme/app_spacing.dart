@@ -12,8 +12,9 @@ abstract final class AppSpacing {
 }
 
 abstract final class AppRadii {
-  static const double control = 6;
-  static const double panel = 10;
+  static const double control = 8;
+  static const double panel = 12;
+  static const double composer = 18;
   static const double pill = 999;
 }
 
@@ -21,23 +22,25 @@ abstract final class AppBorders {
   static const double thin = 1;
   static const double selected = 2;
   static const double route = 3;
+  static const double fieldRing = 3;
 }
 
 abstract final class AppSizes {
   static const double icon = 20;
   static const double iconDense = 16;
   static const double iconSmall = 16;
+  static const double iconChevron = 12;
   static const double iconStroke = 1.75;
   static const double iconViewBox = 24;
   static const double controlHeight = 44;
   static const double controlHeightDense = 32;
   static const double controlHeightCompact = 40;
   static const double measure = 608;
-  static const double railWidth = 208;
-  static const double railWidthLarge = 240;
+  static const double railWidth = 216;
+  static const double searchMaximumWidth = 352;
   static const double dialogMaximumWidth = 512;
   static const double dialogMaximumHeightShare = 0.92;
-  static const double runStepsPanelWidth = 320;
+  static const double chatWidth = 832;
   static const double logMaximumHeight = 384;
   static const double listEndColumnMinimumWidth = 128;
   static const double listActionColumnMinimumWidth = 96;

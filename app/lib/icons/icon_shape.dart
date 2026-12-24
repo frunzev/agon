@@ -1,11 +1,16 @@
+import 'package:agent_orchestration/theme/app_spacing.dart';
+
+enum IconFill { outlined, filled }
+
 sealed class IconShape {
   const IconShape();
 }
 
 final class IconPathShape extends IconShape {
-  const IconPathShape(this.pathData);
+  const IconPathShape(this.pathData, {this.strokeWidth = AppSizes.iconStroke});
 
   final String pathData;
+  final double strokeWidth;
 }
 
 final class IconCircleShape extends IconShape {
@@ -13,11 +18,13 @@ final class IconCircleShape extends IconShape {
     required this.centerHorizontal,
     required this.centerVertical,
     required this.radius,
+    this.fill = IconFill.outlined,
   });
 
   final double centerHorizontal;
   final double centerVertical;
   final double radius;
+  final IconFill fill;
 }
 
 final class IconRectangleShape extends IconShape {

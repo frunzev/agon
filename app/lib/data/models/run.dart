@@ -1,3 +1,4 @@
+import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/tool_activity.dart';
@@ -121,6 +122,7 @@ final class ChatMessage {
     required this.text,
     required this.isError,
     required this.waitingToSend,
+    this.choice,
   });
 
   final DateTime at;
@@ -128,6 +130,7 @@ final class ChatMessage {
   final String text;
   final bool isError;
   final bool waitingToSend;
+  final AgentChoice? choice;
 
   ChatMessage withText(String newText) {
     return ChatMessage(
@@ -136,6 +139,7 @@ final class ChatMessage {
       text: newText,
       isError: isError,
       waitingToSend: waitingToSend,
+      choice: choice,
     );
   }
 }

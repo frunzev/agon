@@ -27,14 +27,37 @@ import 'support/requirements_screen_rig.dart';
 const String _startChatLabel = 'Start a chat';
 const String _newChatLabel = 'New chat';
 const String _askLabel = 'Ask agent';
-const String _sendLabel = 'Send';
 const String _requirementsLabel = 'Requirements';
 const ProjectRoute _projectRoute = ProjectRoute(GalleryProjectIds.acmeApp);
 
+Finder _findInChat(Finder matching) {
+  return find.descendant(
+    of: find.byType(RequirementsChatPanel),
+    matching: matching,
+  );
+}
+
+Future<void> _tapSend(WidgetTester tester) async {
+  final Finder sendButton = _findInChat(findSendButton());
+  await tester.ensureVisible(sendButton);
+  await pumpFrames(tester);
+  await tester.tap(sendButton);
+  await pumpFrames(tester);
+}
+
 Future<void> _sendTyped(WidgetTester tester, String text) async {
-  await tester.ensureVisible(findComposerField());
-  await tester.enterText(findComposerField(), text);
-  await tapBoardButton(tester, _sendLabel);
+  final Finder field = _findInChat(findComposerField());
+  await tester.ensureVisible(field);
+  await tester.enterText(field, text);
+  await tester.pump();
+  await _tapSend(tester);
+}
+
+String _readTypedText(WidgetTester tester) {
+  final EditableText input = tester.widget(
+    _findInChat(find.byType(EditableText)),
+  );
+  return input.controller.text;
 }
 
 Future<(RequirementsScreenRig, Completer<void>)> _openScreenHoldingTaskStarts(
@@ -165,12 +188,12 @@ void main() {
       expect(find.textContaining(refusal.explanation), findsOneWidget);
       await tapBoardButton(tester, 'Close');
       expect(rig.listMessages(firstChat), isEmpty);
-      expect(readComposerInput(tester).controller.text, message);
+      expect(_readTypedText(tester), message);
 
       rig.chatRefusal.problem = null;
-      await tapBoardButton(tester, _sendLabel);
+      await _tapSend(tester);
       expect(rig.listMessages(firstChat), <String>[message]);
-      expect(readComposerInput(tester).controller.text, isEmpty);
+      expect(_readTypedText(tester), isEmpty);
       expect(tester.takeException(), isNull);
     }
   });
@@ -193,7 +216,7 @@ void main() {
       await tapBoardButton(tester, 'Close');
 
       expect(rig.listChats(), isEmpty);
-      expect(find.byType(ChatComposer), findsNothing);
+      expect(_findInChat(find.byType(ChatComposer)), findsNothing);
       expect(find.text(_startChatLabel), findsOneWidget);
     }
   });
@@ -218,12 +241,12 @@ void main() {
         rig: rig,
         route: requirementsRoute,
       );
-      expect(find.byType(ChatComposer), findsOneWidget);
+      expect(_findInChat(find.byType(ChatComposer)), findsOneWidget);
 
       await rig.deleteChat(rig.listChats().single);
       await pumpFrames(tester);
       expect(tester.takeException(), isNull);
-      expect(find.byType(ChatComposer), findsNothing);
+      expect(_findInChat(find.byType(ChatComposer)), findsNothing);
       expect(find.byType(ProjectRequirementsScreen), findsOneWidget);
     }
   });

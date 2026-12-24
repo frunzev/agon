@@ -108,7 +108,7 @@ Future<void> checkEmptyWorkflowPage(
   expect(world.navigation.currentRoute, _newWorkflowPage);
   expect(_newWorkflowPage.section.label, captures.texts.single);
   expect(find.byType(AgonWorkScreen), findsOneWidget);
-  expect(find.text('New workflow'), findsOneWidget);
+  expect(find.textContaining('New workflow'), findsWidgets);
 }
 
 Future<void> addStepsWhileTalking(

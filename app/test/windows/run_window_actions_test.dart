@@ -12,20 +12,25 @@ import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
+import 'package:agent_orchestration/presentation/run_text.dart';
+import 'package:agent_orchestration/screens/chat/decision_card.dart';
+import 'package:agent_orchestration/screens/task_run/run_retry_button.dart';
 import 'package:agent_orchestration/screens/task_run/task_run_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
-import 'package:agent_orchestration/widgets/app_dialog.dart';
+import 'package:agent_orchestration/widgets/forms/composer_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/approval_decision_taps.dart';
 import '../support/arriving_approval_repository.dart';
+import '../support/chat_composer_harness.dart';
 import '../support/person_step_dependencies.dart';
 import '../support/random_inputs.dart';
 import '../support/recording_native_windows.dart';
+import '../support/run_step_choosing.dart';
 import '../support/run_window_harness.dart';
 
 const TaskRunRoute _releaseRunRoute = TaskRunRoute(GalleryRunIds.release42);
@@ -40,12 +45,6 @@ Future<AppNavigation> _pumpReleaseWindow(
     dependencies: dependencies,
     onTopSwitch: RecordingOnTopSwitch(),
   );
-}
-
-Future<void> _showPlanStep(WidgetTester tester) async {
-  await tester.ensureVisible(find.text(galleryPlanStepName));
-  await tester.tap(find.text(galleryPlanStepName));
-  await pumpFrames(tester);
 }
 
 void main() {
@@ -65,7 +64,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField), message);
       await pumpFrames(tester);
-      await tester.tap(find.text('Send'));
+      await tester.tap(findSendButton());
       await pumpFrames(tester);
 
       final Conversation conversation = dependencies.chatRepository
@@ -88,14 +87,14 @@ void main() {
     final int visits = 1 + random.nextInt(widgetPropertyIterations);
 
     for (int visit = 0; visit < visits; visit += 1) {
-      await _showPlanStep(tester);
+      await showRunStep(tester, galleryPlanStepName);
 
       expect(navigation.routes, const <AppRoute>[_releaseRunRoute]);
       expect(find.byType(TaskRunScreen), findsOneWidget);
     }
   });
 
-  testWidgets('test_run_approval_prompts_property_one_tap_decides_here', (
+  testWidgets('test_run_window_screen_property_one_tap_decides_here', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(9203);
@@ -106,7 +105,7 @@ void main() {
       );
       final AppDependencies dependencies = buildGalleryDependencies();
       await _pumpReleaseWindow(tester, dependencies);
-      expect(find.byType(AppDialog), findsOneWidget);
+      expect(find.byType(DecisionCard), findsOneWidget);
 
       await tapApprovalDecision(tester, decision);
 
@@ -114,7 +113,7 @@ void main() {
     }
   });
 
-  testWidgets('test_run_approval_prompts_property_arrivals_ask_on_any_page', (
+  testWidgets('test_run_window_screen_property_arrivals_ask_on_any_page', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(9204);
@@ -128,7 +127,7 @@ void main() {
       await _pumpReleaseWindow(tester, dependencies);
       final bool isOnPlanStep = random.nextBool();
       if (isOnPlanStep) {
-        await _showPlanStep(tester);
+        await showRunStep(tester, galleryPlanStepName);
       }
       final ApprovalDecision decision = pickOne(
         random,
@@ -137,16 +136,16 @@ void main() {
 
       approvals.raiseApproval(_askToPush(GalleryRunIds.release41, i));
       await pumpFrames(tester);
-      expect(find.byType(AppDialog), findsNothing);
+      expect(find.byType(DecisionCard), findsNothing);
       approvals.raiseApproval(_askToPush(GalleryRunIds.release42, i));
       await pumpFrames(tester);
-      expect(find.byType(AppDialog), findsOneWidget);
+      expect(find.byType(DecisionCard), findsOneWidget);
       await tapApprovalDecision(tester, decision);
 
       final ApprovalRequest decided = approvals.listApprovals().last;
       expect(decided.decision?.decision, decision);
       expect(approvals.listPendingApprovals(), hasLength(1));
-      expect(find.byType(AppDialog), findsNothing);
+      expect(find.byType(DecisionCard), findsNothing);
       expect(find.byType(TaskRunScreen), findsOneWidget);
     }
   });
@@ -162,8 +161,12 @@ void main() {
       await _pumpReleaseWindow(tester, dependencies);
       final String choice = pickOne(random, questionChoices);
 
-      await tester.ensureVisible(find.widgetWithText(AppButton, choice));
-      await tester.tap(find.widgetWithText(AppButton, choice));
+      await tester.ensureVisible(
+        find.widgetWithText(AppButton, capitalizeFirstLetter(choice)),
+      );
+      await tester.tap(
+        find.widgetWithText(AppButton, capitalizeFirstLetter(choice)),
+      );
       await pumpFrames(tester);
 
       final int openQuestions = dependencies.personStepRepository
@@ -174,7 +177,7 @@ void main() {
     }
   });
 
-  testWidgets('test_run_window_screen_property_cancel_run_stops_it_here', (
+  testWidgets('test_run_window_screen_property_stop_ends_the_run_here', (
     WidgetTester tester,
   ) async {
     final AppDependencies dependencies = removeApprovals(
@@ -185,8 +188,7 @@ void main() {
       dependencies,
     );
 
-    await tester.ensureVisible(find.text('Cancel run'));
-    await tester.tap(find.text('Cancel run'));
+    await tester.tap(find.byTooltip(stopAgentLabel));
     await pumpFrames(tester);
 
     final Run cancelled = dependencies.taskRepository.findRun(
@@ -194,8 +196,7 @@ void main() {
     );
     expect(isRunActive(cancelled), isFalse);
     expect(navigation.routes, const <AppRoute>[_releaseRunRoute]);
-    expect(find.text('Cancel run'), findsNothing);
-    expect(find.text('Ask the agent'), findsNothing);
+    expect(find.byTooltip(stopAgentLabel), findsNothing);
   });
 
   testWidgets('test_run_window_screen_property_retry_reopens_the_same_run', (
@@ -220,7 +221,7 @@ void main() {
     );
     expect(retried.number, galleryFailedRun.number);
     expect(isRunActive(retried), isTrue);
-    expect(find.text('Cancel run'), findsOneWidget);
+    expect(find.text(retryRunLabel), findsNothing);
   });
 }
 

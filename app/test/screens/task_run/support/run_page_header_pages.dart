@@ -8,9 +8,7 @@ import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/presentation/doer_text.dart';
-import 'package:agent_orchestration/presentation/run_text.dart';
+import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -50,14 +48,14 @@ final class RunPageCase {
   final Run run;
 
   Task get task => dependencies.taskRepository.findTask(run.taskId);
+}
 
-  String get runLabel {
-    final Workflow? workflow = findWorkflowForDoer(
-      task.doer,
-      dependencies.workflowRepository.listWorkflows(),
-    );
-    return describeRunLabel(task: task, workflow: workflow, run: run);
+RunPageCase randomActiveRunPageCase(Random random) {
+  RunPageCase page = randomRunPageCase(random);
+  while (!isRunActive(page.run)) {
+    page = randomRunPageCase(random);
   }
+  return page;
 }
 
 RunPageCase randomRunPageCase(Random random) {

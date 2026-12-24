@@ -2,7 +2,7 @@ import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_pairing.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -29,7 +29,7 @@ TextStyle _styleOfTextStarting(WidgetTester tester, String opening) {
 
 void _expectSetupText(TextStyle style, String reason) {
   expect(style.fontSize, AppFontSizes.body, reason: reason);
-  expect(style.color, AppColors.inkMuted, reason: reason);
+  expect(style.color, lightAppColors.inkMuted, reason: reason);
 }
 
 void main() {

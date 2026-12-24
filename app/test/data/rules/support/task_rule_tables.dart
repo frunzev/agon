@@ -1,23 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:agent_orchestration/bridge/codecs/task_values.dart' as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/task.dart';
 
 const String _fixtureFolder =
     '../rust/crates/orchestration-core/tests/fixtures/';
-const String _summaryCasesFile = 'task_summary_cases.json';
 const String _branchCasesFile = 'task_branch_cases.json';
 
 typedef _JsonObject = Map<String, Object?>;
-
-final class SharedSummaryCase {
-  const SharedSummaryCase({required this.statuses, required this.text});
-
-  final List<TaskStatus> statuses;
-  final String text;
-}
 
 final class SharedBranchCase {
   const SharedBranchCase({
@@ -56,25 +46,6 @@ T _readField<T>(_JsonObject entry, String field) {
     throw FormatException('the shared case field $field is wrong', entry);
   }
   return fieldValue;
-}
-
-List<TaskStatus> _readStatuses(_JsonObject entry) {
-  final List<Object?> names = _readField<List<Object?>>(entry, 'statuses');
-  final List<TaskStatus> statuses = <TaskStatus>[];
-  for (final Object? name in names) {
-    statuses.add(node.TaskStatus.decode(name));
-  }
-  return statuses;
-}
-
-List<SharedSummaryCase> readSharedSummaryCases() {
-  return <SharedSummaryCase>[
-    for (final _JsonObject entry in _readCaseList(_summaryCasesFile))
-      SharedSummaryCase(
-        statuses: _readStatuses(entry),
-        text: _readField<String>(entry, 'text'),
-      ),
-  ];
 }
 
 List<SharedBranchCase> readSharedBranchCases() {

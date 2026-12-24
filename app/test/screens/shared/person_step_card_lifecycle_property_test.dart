@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/screens/shared/person_step_card.dart';
 import 'package:flutter/widgets.dart';
@@ -47,7 +48,10 @@ void main() {
       expect(find.text(emptyAnswerProblem), findsNothing);
       expect(isCardButtonEnabled(tester, sendAnswerLabel), isTrue);
       for (final String choice in card.openStep.choices) {
-        expect(isCardButtonEnabled(tester, choice), isTrue);
+        expect(
+          isCardButtonEnabled(tester, capitalizeFirstLetter(choice)),
+          isTrue,
+        );
       }
     }
   });

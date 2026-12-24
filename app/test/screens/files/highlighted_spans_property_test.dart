@@ -4,6 +4,7 @@ import 'package:agent_orchestration/screens/files/highlighted_spans.dart';
 import 'package:agent_orchestration/screens/files/syntax_highlighting.dart';
 import 'package:agent_orchestration/screens/files/syntax_languages.dart';
 import 'package:agent_orchestration/screens/files/text_lines.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -46,6 +47,7 @@ _HighlightedCode _highlightRandomCode(
   final List<List<InlineSpan>> spansByLine = highlightLineSpans(
     lines: lines,
     language: language,
+    colors: lightAppColors,
   );
   return (lines: lines, spansByLine: spansByLine);
 }
@@ -96,6 +98,7 @@ void main() {
       final List<List<InlineSpan>> spansByLine = highlightLineSpans(
         lines: lines,
         language: language,
+        colors: lightAppColors,
       );
 
       final List<List<SyntaxToken>> tokensByLine = highlightLines(

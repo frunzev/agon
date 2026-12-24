@@ -4,7 +4,7 @@ import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/icons/app_icon_painter.dart';
 import 'package:agent_orchestration/icons/spinning_box.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -179,7 +179,7 @@ void main() {
 
       for (int index = 0; index < icons.length; index += 1) {
         final Color expected =
-            icons[index].color ?? inheritedColor ?? AppColors.ink;
+            icons[index].color ?? inheritedColor ?? lightAppColors.ink;
         expect(_painterAt(tester, index).color, expected);
       }
     }

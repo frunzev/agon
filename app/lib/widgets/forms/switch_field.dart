@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 const double _trackWidth = AppSpacing.space6 + AppSpacing.space3;
 const double _trackHeight = AppSpacing.space5;
@@ -93,9 +94,9 @@ class _SwitchTrack extends StatelessWidget {
       width: _trackWidth,
       height: _trackHeight,
       decoration: BoxDecoration(
-        color: isOn ? AppColors.actionFill : AppColors.sunken,
+        color: isOn ? context.colors.actionFill : context.colors.sunken,
         border: Border.all(
-          color: isOn ? AppColors.actionFill : AppColors.lineStrong,
+          color: isOn ? context.colors.actionFill : context.colors.lineStrong,
         ),
         borderRadius: BorderRadius.circular(AppRadii.pill),
       ),
@@ -109,7 +110,7 @@ class _SwitchTrack extends StatelessWidget {
               width: _knobExtent,
               height: _knobExtent,
               decoration: BoxDecoration(
-                color: isOn ? AppColors.onFill : AppColors.inkMuted,
+                color: isOn ? context.colors.onFill : context.colors.inkMuted,
                 borderRadius: BorderRadius.circular(AppRadii.pill),
               ),
             ),

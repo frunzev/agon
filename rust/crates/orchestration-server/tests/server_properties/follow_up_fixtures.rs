@@ -55,6 +55,7 @@ pub fn person_message(test: &TestServer, position: usize) -> ChatMessage {
         text: numbered_text(position),
         is_error: false,
         waiting_to_send: false,
+        choice: None,
     }
 }
 

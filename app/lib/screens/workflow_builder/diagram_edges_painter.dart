@@ -3,16 +3,16 @@ import 'dart:ui';
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/screens/workflow_builder.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 
 const double _dashLength = AppSpacing.space2;
 const double _dashGap = AppSpacing.space1;
 
 class DiagramEdgesPainter extends CustomPainter {
-  const DiagramEdgesPainter({required this.edges});
+  const DiagramEdgesPainter({required this.edges, required this.color});
 
   final List<DiagramEdge> edges;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -23,7 +23,7 @@ class DiagramEdgesPainter extends CustomPainter {
 
   void _paintEdge(Canvas canvas, EdgeRoute route, EdgeLine line) {
     final Paint stroke = Paint();
-    stroke.color = AppColors.lineStrong;
+    stroke.color = color;
     stroke.style = PaintingStyle.stroke;
     stroke.strokeWidth = AppBorders.selected;
 
@@ -36,7 +36,7 @@ class DiagramEdgesPainter extends CustomPainter {
     }
 
     final Paint fill = Paint();
-    fill.color = AppColors.lineStrong;
+    fill.color = color;
     canvas.drawPath(buildArrowhead(route), fill);
   }
 
@@ -53,6 +53,6 @@ class DiagramEdgesPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(DiagramEdgesPainter oldDelegate) {
-    return oldDelegate.edges != edges;
+    return oldDelegate.edges != edges || oldDelegate.color != color;
   }
 }

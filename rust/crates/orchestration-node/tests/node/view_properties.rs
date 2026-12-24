@@ -46,6 +46,7 @@ fn build_runner(parts: (u32, u32, bool, String)) -> Runner {
         online,
         accepting_new_runs: true,
         offers: vec![AgentPlace::Container],
+        agents: Vec::new(),
         allowed_hosts: Vec::new(),
         cached_repositories: Vec::new(),
     }

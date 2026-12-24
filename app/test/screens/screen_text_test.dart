@@ -1,100 +1,23 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/gallery/gallery_approvals.dart';
-import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
-import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
-import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
-import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/rules/kept_branches.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/screens/approvals/approval_text.dart';
-import 'package:agent_orchestration/screens/chat/chat_message_views.dart';
-import 'package:agent_orchestration/screens/task_run/run_facts_section.dart';
-import 'package:agent_orchestration/screens/tasks/task_row.dart';
-import 'package:agent_orchestration/widgets/fact_list.dart';
-import 'package:agent_orchestration/widgets/lists/item_action.dart';
-import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
+import 'package:agent_orchestration/screens/chat/tool_step_view.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
-
-final DeviceNames _deviceNames = DeviceNames(galleryDevices);
 
 String joinSegments(List<TextSegment> segments) {
   return segments.map((TextSegment segment) => segment.text).join();
 }
 
 void main() {
-  test('test_describe_task_runs_on_property_runner_or_target', () {
-    final Random random = seededRandom(6001);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Task task = pickOne(random, galleryTasks);
-      final Run? run = random.nextBool() ? pickOne(random, galleryRuns) : null;
-      final String text = joinSegments(
-        describeTaskRunsOn(
-          task: task,
-          latestRun: run,
-          deviceNames: _deviceNames,
-        ),
-      );
-
-      expect(text, isNotEmpty);
-      if (run == null) {
-        expect(text, 'Any runner');
-      }
-    }
-  });
-
-  test('test_describe_task_subtitle_property_starts_with_project', () {
-    final Random random = seededRandom(6002);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final String project = randomWordPhrase(random);
-      final String doer = randomWordPhrase(random);
-      final Run? run = random.nextBool() ? pickOne(random, galleryRuns) : null;
-      final String subtitle = describeTaskSubtitle(
-        projectName: project,
-        doerLabel: doer,
-        latestRun: run,
-      );
-
-      expect(subtitle, startsWith('$project · $doer'));
-    }
-  });
-
-  test('test_build_task_row_property_keyed_by_task_with_two_meta_cells', () {
-    final Random random = seededRandom(6003);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Task task = pickOne(random, galleryTasks);
-      final ListRowData row = buildTaskRow(
-        task: task,
-        latestRun: random.nextBool() ? pickOne(random, galleryRuns) : null,
-        projectName: 'acme-app',
-        doerLabel: 'Codex',
-        keptBranches: const <KeptBranch>[],
-        deviceNames: _deviceNames,
-        now: galleryNow,
-        onTap: () {},
-        menuActions: const <ItemAction>[],
-      );
-
-      expect(row.key, ValueKey<TaskId>(task.id));
-      expect(row.meta.length, 2);
-    }
-  });
-
   test('test_describe_approval_title_property_names_the_action', () {
     for (final ApprovalRequest request in galleryApprovals) {
       final String title = describeApprovalTitle(
@@ -243,55 +166,6 @@ void main() {
         expect(icon, AppIconKind.alert);
       } else {
         expect(icon == AppIconKind.alert, isFalse);
-      }
-    }
-  });
-
-  test('test_build_runner_facts_property_sandbox_and_hosts', () {
-    for (final Runner runner in galleryRunners) {
-      for (final AgentPlace place in AgentPlace.values) {
-        final List<Fact> facts = buildRunnerFacts(
-          runner: runner,
-          place: place,
-        );
-        final List<String> expectedTerms = place == AgentPlace.container
-            ? <String>['Sandbox', 'Can reach']
-            : <String>['Sandbox'];
-        expect(facts.map((Fact fact) => fact.term), expectedTerms);
-        expect(
-          joinSegments(facts.first.description),
-          describeRunSandbox(place),
-        );
-        expect(describeRunSandbox(place), endsWith('.'));
-      }
-    }
-  });
-
-  test('test_build_runner_facts_property_no_fact_is_ever_empty', () {
-    final Random random = Random(7);
-    for (int i = 0; i < 200; i = i + 1) {
-      final int hostCount = random.nextInt(3);
-      final List<String> hosts = <String>[
-        for (int j = 0; j < hostCount; j = j + 1) 'host$j.example.com',
-      ];
-      final Runner runner = Runner(
-        deviceId: galleryRunners.first.deviceId,
-        labels: const <String>[],
-        slotsTotal: 1,
-        slotsBusy: 0,
-        link: RunnerLink.direct,
-        online: true,
-        acceptingNewRuns: true,
-        offers: AgentPlace.values,
-        allowedHosts: hosts,
-      );
-      final AgentPlace place =
-          AgentPlace.values[random.nextInt(AgentPlace.values.length)];
-
-      final List<Fact> facts = buildRunnerFacts(runner: runner, place: place);
-
-      for (final Fact fact in facts) {
-        expect(joinSegments(fact.description), isNotEmpty);
       }
     }
   });

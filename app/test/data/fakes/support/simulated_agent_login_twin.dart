@@ -5,12 +5,13 @@ import '../../node_backed/support/simulated_agent_login_node.dart';
 import '../../node_backed/support/simulated_node_replies.dart';
 
 const Duration _pollInterval = Duration(milliseconds: 1);
-const Map<ClaudeLogin, String> _nodeClaudeLogins = <ClaudeLogin, String>{
-  ClaudeLogin.loggedIn: 'logged_in',
-  ClaudeLogin.notLoggedIn: 'not_logged_in',
-  ClaudeLogin.notInstalled: 'not_installed',
-  ClaudeLogin.unknown: 'unknown',
-};
+const Map<AgentLoginState, String> _nodeClaudeLogins =
+    <AgentLoginState, String>{
+      AgentLoginState.loggedIn: 'logged_in',
+      AgentLoginState.notLoggedIn: 'not_logged_in',
+      AgentLoginState.notInstalled: 'not_installed',
+      AgentLoginState.unknown: 'unknown',
+    };
 const Map<AgentCredentialKind, String> _nodeCredentials =
     <AgentCredentialKind, String>{
       AgentCredentialKind.longLivedToken: 'long_lived_token',

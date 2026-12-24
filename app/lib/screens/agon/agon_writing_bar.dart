@@ -2,9 +2,8 @@ import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/agon/agon_stage.dart';
 import 'package:agent_orchestration/screens/agon/typed_text.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 const String agonWritingText = 'Agon is writing to this agent…';
 
@@ -26,11 +25,11 @@ class AgonWritingBar extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.space4),
-      color: AppColors.actionTint,
+      color: context.colors.actionTint,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const Text(agonWritingText, style: AppTextStyles.smallMuted),
+          Text(agonWritingText, style: context.textStyles.smallMuted),
           TypedText(taskMessage),
         ],
       ),

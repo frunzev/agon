@@ -1,7 +1,10 @@
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::SandboxKind;
 use orchestration_core::workflow::AgentKind;
-use orchestration_hub::agent_command::build_agent_command;
+use orchestration_hub::agent_command::{
+    ClaudeControlCommand, build_agent_command, build_claude_control_command,
+};
 use orchestration_hub::command_specification::CommandSpecification;
 use proptest::prelude::*;
 
@@ -66,7 +69,16 @@ pub fn build_for(
     session: Option<&str>,
     sandbox: SandboxKind,
 ) -> Result<CommandSpecification, TestCaseError> {
-    build_agent_command(agent, prompt, session, sandbox)
+    build_agent_command(&AgentChoice::plain(agent), prompt, session, sandbox)
+        .map_err(|problem| TestCaseError::fail(problem.to_string()))
+}
+
+pub fn build_claude_control(
+    prompt: &str,
+    session: Option<&str>,
+) -> Result<ClaudeControlCommand, TestCaseError> {
+    let choice = AgentChoice::plain(AgentKind::ClaudeCode);
+    build_claude_control_command(&choice, prompt, session)
         .map_err(|problem| TestCaseError::fail(problem.to_string()))
 }
 

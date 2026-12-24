@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/chat_composer_harness.dart';
 import '../../support/gallery_conversations.dart';
 import '../support/refused_action_properties.dart';
 import '../support/refusing_work_repositories.dart';
@@ -47,7 +48,7 @@ RefusedActionCase _buildSendMessageCase() {
       );
       await tester.enterText(field, _typedMessage);
       await tester.pump();
-      await tapButtonLabelled(tester, _sendLabel);
+      await tapSendButton(tester);
     },
     expectSucceeded: (tester) {
       final Conversation conversation = chatRepository.findConversation(

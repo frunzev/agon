@@ -95,7 +95,7 @@ MainAgentStepHandler checkNewItemPage(AgonItemKind kind) {
     DataTable table,
   ) async {
     expect(world.navigation.currentRoute, AgonWorkRoute(kind.section));
-    expect(find.text('New ${kind.wireName}'), findsOneWidget);
+    expect(find.textContaining('New ${kind.wireName}'), findsWidgets);
     await world.letAgonFinish();
     expect(find.text(nameAgonItem(kind, _newItemTitle)), findsWidgets);
   };

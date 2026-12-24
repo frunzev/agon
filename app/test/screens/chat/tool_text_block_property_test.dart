@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/screens/chat/tool_text_block.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/log_block.dart';
 import 'package:flutter/widgets.dart';
@@ -80,7 +81,7 @@ void main() {
           matching: find.byType(Text),
         ),
       );
-      expect(shown.style?.color, tone.color);
+      expect(shown.style?.color, tone.colorIn(lightAppColors));
     }
   });
 }

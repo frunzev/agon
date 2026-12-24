@@ -22,7 +22,19 @@ void main() {
       await store.savePlacement(placement);
 
       expect(await openStore().readPlacement(), placement);
-      expect(placement.showsPopup || placement.showsPanel, isTrue);
+    }
+  });
+
+  test('test_decode_property_the_former_both_becomes_a_popup', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'agon_placement': 'both',
+    });
+    const SharedPreferencesAgonPlacementStore store =
+        SharedPreferencesAgonPlacementStore();
+
+    expect(await store.readPlacement(), AgonPlacement.popup);
+    for (final AgonPlacement placement in AgonPlacement.values) {
+      expect(AgonPlacement.decode(placement.wireName), placement);
     }
   });
 }

@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 ButtonStyle buildQuietLinkStyle(BuildContext context) {
   final TextStyle labelStyle = DefaultTextStyle.of(context).style
-      .merge(AppTextStyles.small);
+      .merge(context.textStyles.small);
   final TextStyle hoveredLabelStyle = labelStyle.copyWith(
     decoration: TextDecoration.underline,
   );
@@ -19,10 +19,10 @@ ButtonStyle buildQuietLinkStyle(BuildContext context) {
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     mouseCursor: WidgetStateMouseCursor.clickable,
     overlayColor: const WidgetStatePropertyAll<Color>(AppColors.transparent),
-    foregroundColor: const WidgetStateProperty<Color>.fromMap(
+    foregroundColor: WidgetStateProperty<Color>.fromMap(
       <WidgetStatesConstraint, Color>{
-        WidgetState.hovered: AppColors.ink,
-        WidgetState.any: AppColors.inkMuted,
+        WidgetState.hovered: context.colors.ink,
+        WidgetState.any: context.colors.inkMuted,
       },
     ),
     textStyle: WidgetStateProperty<TextStyle>.fromMap(

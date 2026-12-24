@@ -1,4 +1,5 @@
 import 'package:agent_orchestration/screens/devices/workspace_devices_section.dart';
+import 'package:agent_orchestration/screens/tasks/task_row.dart';
 import 'package:agent_orchestration/screens/tasks/tasks_screen.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -153,7 +154,7 @@ Future<void> _checkTaskShowsRunner(
 ) async {
   final Finder runnerName = find.descendant(
     of: _findTaskRow(captures.texts[0]),
-    matching: find.text(captures.texts[1], findRichText: true),
+    matching: find.textContaining(captures.texts[1]),
   );
   expect(runnerName, findsWidgets);
 }
@@ -193,5 +194,5 @@ Finder _findTaskRow(String taskTitle) {
     of: find.byType(TasksScreen),
     matching: find.text(taskTitle),
   );
-  return find.ancestor(of: shownTitle, matching: find.byType(StackedListRow));
+  return find.ancestor(of: shownTitle, matching: find.byType(TaskRow));
 }

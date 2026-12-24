@@ -199,6 +199,7 @@ async fn relay_watcher_chat(
             text,
             is_error: false,
             waiting_to_send: false,
+            choice: None,
         };
         let request = RunEventsRequest {
             events: vec![RunEvent::ChatAppended { message }],

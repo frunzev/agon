@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+use crate::agent_choice::AgentEffort;
 use crate::approval::ApprovalPolicy;
 use crate::device::RunnerTarget;
 use crate::identifiers::{DeviceId, SkillId, WorkflowAgentId, WorkflowId};
@@ -36,6 +37,10 @@ pub struct WorkflowAgent {
     #[serde(default)]
     pub step_kind: StepKind,
     pub kind: Option<AgentKind>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effort: Option<AgentEffort>,
     pub task: String,
     pub runs_on: RunnerTarget,
     pub skills: Vec<SkillId>,

@@ -10,27 +10,31 @@ const double _dashGap = 6;
 const double _dotSpacing = AppBorders.route * 2;
 
 enum RoutePath {
-  direct(AppColors.ink),
-  relay(AppColors.ink),
-  broken(AppColors.danger);
+  direct,
+  relay,
+  broken;
 
-  RoutePath(this.color);
-
-  final Color color;
+  Color colorIn(AppColors colors) {
+    return switch (this) {
+      RoutePath.direct || RoutePath.relay => colors.ink,
+      RoutePath.broken => colors.danger,
+    };
+  }
 }
 
 final class RouteLinePainter extends CustomPainter {
-  const RouteLinePainter({required this.path});
+  const RouteLinePainter({required this.path, required this.color});
 
   final RoutePath path;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     final double middle = size.height / 2;
     final Paint linePaint = Paint()
-      ..color = path.color
+      ..color = color
       ..strokeWidth = AppBorders.route;
-    final Paint dotPaint = Paint()..color = path.color;
+    final Paint dotPaint = Paint()..color = color;
 
     switch (path) {
       case RoutePath.direct:
@@ -70,6 +74,6 @@ final class RouteLinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(RouteLinePainter oldDelegate) {
-    return oldDelegate.path != path;
+    return oldDelegate.path != path || oldDelegate.color != color;
   }
 }

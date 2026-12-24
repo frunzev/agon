@@ -1,3 +1,4 @@
+import 'package:agent_orchestration/bridge/codecs/agent_choice_values.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/run_chat_values.dart';
 import 'package:agent_orchestration/bridge/codecs/run_progress_values.dart';
@@ -72,11 +73,13 @@ final class SendChatMessageCommand implements NodeCommand<ChatMessage> {
     required this.workspaceId,
     required this.runId,
     required this.text,
+    this.choice,
   });
 
   final WorkspaceId workspaceId;
   final RunId runId;
   final String text;
+  final AgentChoice? choice;
 
   @override
   String get name => 'send_chat_message';
@@ -87,6 +90,7 @@ final class SendChatMessageCommand implements NodeCommand<ChatMessage> {
       'workspace_id': workspaceId.value,
       'run_id': runId.value,
       'text': text,
+      ...writeChoiceField(choice),
     };
   }
 

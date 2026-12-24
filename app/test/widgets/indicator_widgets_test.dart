@@ -1,7 +1,10 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:agent_orchestration/widgets/app_button_style.dart';
 import 'package:agent_orchestration/widgets/blinking_cursor.dart';
 import 'package:agent_orchestration/widgets/count_badge.dart';
 import 'package:agent_orchestration/widgets/label_chip.dart';
@@ -115,7 +118,12 @@ void main() {
 
   test('test_hover_fill_property_differs_from_resting_fill', () {
     for (final ButtonTone tone in ButtonTone.values) {
-      expect(tone.hoverFill, isNot(tone.fill));
+      for (final AppColors colors in <AppColors>[
+        lightAppColors,
+        darkAppColors,
+      ]) {
+        expect(tone.hoverFillIn(colors), isNot(tone.fillIn(colors)));
+      }
     }
   });
 }

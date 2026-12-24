@@ -5,12 +5,15 @@ import 'package:agent_orchestration/data/models/agent_login.dart';
 AgentLoginStatus mapAgentLoginStatusFromNode(node.AgentLoginStatusView view) {
   return AgentLoginStatus(
     claudeLogin: view.claudeLogin,
+    codexLogin: view.codexLogin,
+    geminiLogin: view.geminiLogin,
     containerCredential: view.containerCredential,
   );
 }
 
 LoginTerminal mapLoginTerminalFromNode(node.AgentLoginView view) {
   return LoginTerminal(
+    agent: view.agent,
     place: view.place,
     command: view.command,
     lines: view.lines,

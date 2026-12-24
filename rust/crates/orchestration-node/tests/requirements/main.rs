@@ -1,3 +1,11 @@
+mod agent_choice_names;
+mod agent_choice_properties;
+mod agent_choice_refusal_steps;
+mod agent_choice_run_steps;
+mod agent_choice_steps;
+mod agent_choice_world;
+mod agent_login_state_steps;
+mod agent_programs;
 mod agent_starts;
 mod agent_trust_steps;
 mod agon_edits;
@@ -74,6 +82,8 @@ mod server_communication_properties;
 mod shifted_clock;
 mod signed_calls;
 mod stored_runs;
+mod tasks_properties;
+mod tasks_steps;
 #[path = "../node/support/thread_serving.rs"]
 mod thread_serving;
 mod trust_world;

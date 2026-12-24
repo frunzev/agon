@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/icons/app_icon.dart';
-import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/section_link_look.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/count_badge.dart';
 import 'package:agent_orchestration/widgets/selection.dart';
 
@@ -16,23 +13,21 @@ class BottomTabs extends StatelessWidget {
     required this.currentSection,
     required this.pendingApprovalCount,
     required this.onSectionSelected,
-    required this.onAgonPressed,
     super.key,
   });
 
   final AppSection currentSection;
   final int pendingApprovalCount;
   final ValueChanged<AppSection> onSectionSelected;
-  final VoidCallback onAgonPressed;
 
   @override
   Widget build(BuildContext context) {
     final AppSection currentTab = findBottomTabFor(currentSection);
 
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.raised,
-        border: Border(top: BorderSide(color: AppColors.line)),
+      decoration: BoxDecoration(
+        color: context.colors.ground,
+        border: Border(top: BorderSide(color: context.colors.line)),
       ),
       child: SafeArea(
         top: false,
@@ -51,11 +46,6 @@ class BottomTabs extends StatelessWidget {
                   onSelected: onSectionSelected,
                 ),
               ),
-            IconButton(
-              tooltip: askAgonLabel,
-              onPressed: onAgonPressed,
-              icon: const AppIcon(AppIconKind.send, color: AppColors.action),
-            ),
           ],
         ),
       ),
@@ -78,7 +68,10 @@ class _BottomTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final SectionLinkLook look = SectionLinkLook.forSelection(selection);
+    final SectionLinkLook look = SectionLinkLook.forSelection(
+      selection,
+      context.colors,
+    );
 
     return Semantics(
       selected: look.isCurrent,
@@ -89,29 +82,19 @@ class _BottomTab extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: <Widget>[
-            if (look.isCurrent)
-              Positioned(
-                top: 0,
-                left: AppSpacing.space3,
-                right: AppSpacing.space3,
-                child: Container(
-                  height: AppBorders.selected,
-                  color: AppColors.action,
-                ),
-              ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.space2),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Center(child: AppIcon(section.icon, color: look.color)),
+                  Center(child: AppIcon(section.icon, color: look.iconColor)),
                   const SizedBox(height: AppSpacing.space1),
                   Text(
                     section.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.caption.copyWith(
-                      color: look.color,
+                    style: context.textStyles.caption.copyWith(
+                      color: look.textColor,
                       fontWeight: look.fontWeight,
                     ),
                   ),

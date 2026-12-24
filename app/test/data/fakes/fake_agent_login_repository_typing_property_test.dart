@@ -48,6 +48,7 @@ void main() {
         );
         if (random.nextBool()) {
           await counted.repository.openTerminal(
+            AgentKind.claudeCode,
             pickOne(random, AgentPlace.values),
           );
           await counted.repository.closeTerminal();
@@ -75,7 +76,10 @@ void main() {
         final FakeAgentLoginRepository repository = FakeAgentLoginRepository(
           status: status,
         );
-        await repository.openTerminal(pickOne(random, AgentPlace.values));
+        await repository.openTerminal(
+          AgentKind.claudeCode,
+          pickOne(random, AgentPlace.values),
+        );
 
         await typeRandomLoginLines(random, repository);
         await repository.typeIntoTerminal(randomText(random));

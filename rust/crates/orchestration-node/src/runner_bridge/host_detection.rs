@@ -111,7 +111,7 @@ pub fn detect_container_sandbox(facts: &HostFacts) -> SandboxSettings {
     }
 }
 
-fn is_program_on_path(program: &str) -> bool {
+pub(crate) fn is_program_on_path(program: &str) -> bool {
     let Some(search_path) = env::var_os(SEARCH_PATH_VARIABLE) else {
         return false;
     };

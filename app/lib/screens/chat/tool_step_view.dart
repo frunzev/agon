@@ -1,0 +1,111 @@
+import 'package:flutter/widgets.dart';
+
+import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/icons/app_icon.dart';
+import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/presentation/time_phrases.dart';
+import 'package:agent_orchestration/screens/chat/tool_text_block.dart';
+import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
+import 'package:agent_orchestration/widgets/clickable.dart';
+import 'package:agent_orchestration/widgets/log_block.dart';
+
+const String _editedPrefix = 'Edited ';
+const String _ranPrefix = 'Ran ';
+
+AppIconKind chooseLogLineIcon(LogLine line) {
+  if (line.isError) {
+    return AppIconKind.alert;
+  }
+  if (line.text.startsWith(_editedPrefix)) {
+    return AppIconKind.edit;
+  }
+  if (line.text.startsWith(_ranPrefix)) {
+    return AppIconKind.terminal;
+  }
+  return AppIconKind.check;
+}
+
+LineTone _chooseTone(LogLine line) {
+  return line.isError ? LineTone.danger : LineTone.normal;
+}
+
+class ToolStepView extends StatefulWidget {
+  const ToolStepView({
+    required this.line,
+    this.details = const <String>[],
+    super.key,
+  });
+
+  final LogLine line;
+  final List<String> details;
+
+  @override
+  State<ToolStepView> createState() => _ToolStepViewState();
+}
+
+class _ToolStepViewState extends State<ToolStepView> {
+  bool _isUnfolded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget headline = _buildHeadline(context);
+    if (widget.details.isEmpty) {
+      return headline;
+    }
+
+    final LineTone tone = _chooseTone(widget.line);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.space2,
+      children: <Widget>[
+        Semantics(
+          button: true,
+          expanded: _isUnfolded,
+          child: Clickable(onTap: _toggle, child: headline),
+        ),
+        if (_isUnfolded)
+          for (final String detail in widget.details)
+            ToolTextBlock(text: detail, tone: tone),
+      ],
+    );
+  }
+
+  Widget _buildHeadline(BuildContext context) {
+    final LogLine line = widget.line;
+    final Color color = line.isError
+        ? context.colors.danger
+        : context.colors.inkMuted;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppBorders.selected),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.space2,
+        children: <Widget>[
+          AppIcon(
+            chooseLogLineIcon(line),
+            size: AppIconSize.small,
+            color: color,
+          ),
+          Expanded(
+            child: Text(
+              line.text,
+              style: context.textStyles.small
+                  .merge(AppTextStyles.monospace)
+                  .copyWith(color: color),
+            ),
+          ),
+          Text(
+            formatClockTime(line.at),
+            style: context.textStyles.caption.copyWith(color: color),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _toggle() {
+    setState(() => _isUnfolded = !_isUnfolded);
+  }
+}

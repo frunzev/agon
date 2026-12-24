@@ -1,7 +1,10 @@
+use orchestration_core::agent_catalog::AgentChoiceProblem;
+use orchestration_core::agent_kind_label::describe_agent_kind;
 use orchestration_core::connection_rules::{
     MAXIMUM_CONDITION_LENGTH, ROUND_LIMITS,
 };
 use orchestration_core::naming::NameProblem;
+use orchestration_core::workflow::AgentKind;
 use orchestration_core::workflow_graph::WorkflowProblem;
 use proptest::prelude::*;
 
@@ -25,6 +28,16 @@ fn list_problems(
         WorkflowProblem::InvalidStepName {
             name: name.to_owned(),
             problem: NameProblem::Empty,
+        },
+        WorkflowProblem::ChoiceWithoutAgent {
+            step_name: name.to_owned(),
+        },
+        WorkflowProblem::InvalidAgentChoice {
+            step_name: name.to_owned(),
+            problem: AgentChoiceProblem::UnknownModel {
+                agent_name: describe_agent_kind(AgentKind::Codex),
+                model: condition.to_owned(),
+            },
         },
         WorkflowProblem::UnknownConnectionEnd { agent_id },
         WorkflowProblem::SelfConnection { agent_id },
@@ -62,6 +75,12 @@ fn list_named_values(problem: &WorkflowProblem) -> Vec<String> {
         WorkflowProblem::DuplicateAgentName { name } => vec![name.clone()],
         WorkflowProblem::InvalidStepName { name, problem } => {
             vec![format!("{name:?}"), problem.to_string()]
+        }
+        WorkflowProblem::ChoiceWithoutAgent { step_name } => {
+            vec![step_name.clone()]
+        }
+        WorkflowProblem::InvalidAgentChoice { step_name, problem } => {
+            vec![step_name.clone(), problem.to_string()]
         }
         WorkflowProblem::InvalidCondition { condition } => {
             vec![format!("{condition:?}")]

@@ -22,7 +22,7 @@ void main() {
       final String apiKey = randomValidApiKey(random);
 
       for (final NamedAgentLoginRepository implementation in implementations) {
-        final ClaudeLogin claudeLogin = implementation.repository
+        final AgentLoginState claudeLogin = implementation.repository
             .findStatus()!
             .claudeLogin;
 
@@ -92,7 +92,7 @@ void main() {
           await buildAgentLoginsAfterRandomSteps(random);
 
       for (final NamedAgentLoginRepository implementation in implementations) {
-        final ClaudeLogin claudeLogin = implementation.repository
+        final AgentLoginState claudeLogin = implementation.repository
             .findStatus()!
             .claudeLogin;
 

@@ -1,4 +1,6 @@
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::device::SandboxKind;
+use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_command::{
     AgentCommandError, build_agent_command, build_claude_control_command,
 };
@@ -23,10 +25,19 @@ fn check_every_builder(
 ) -> Vec<CheckOutcome> {
     let mut outcomes = Vec::new();
     for agent in ALL_AGENTS {
-        let command = build_agent_command(agent, prompt, session, sandbox);
+        let command = build_agent_command(
+            &AgentChoice::plain(agent),
+            prompt,
+            session,
+            sandbox,
+        );
         outcomes.push(command.map(|_| ()));
     }
-    let control_command = build_claude_control_command(prompt, session);
+    let control_command = build_claude_control_command(
+        &AgentChoice::plain(AgentKind::ClaudeCode),
+        prompt,
+        session,
+    );
     outcomes.push(control_command.map(|_| ()));
     outcomes
 }
@@ -152,7 +163,7 @@ proptest! {
         session in any_session_text(),
     ) {
         let command = build_agent_command(
-            agent,
+            &AgentChoice::plain(agent),
             &prompt,
             Some(&session),
             SandboxKind::LocalProcess,
@@ -168,7 +179,7 @@ proptest! {
         session in session_with_look_alike(),
     ) {
         let command = build_agent_command(
-            agent,
+            &AgentChoice::plain(agent),
             &prompt,
             Some(&session),
             SandboxKind::Container,
@@ -189,13 +200,13 @@ proptest! {
         let leading_dash = format!("-{start}");
 
         let accepted = build_agent_command(
-            agent,
+            &AgentChoice::plain(agent),
             &prompt,
             Some(&inner_dashes),
             SandboxKind::LocalProcess,
         );
         let refused = build_agent_command(
-            agent,
+            &AgentChoice::plain(agent),
             &prompt,
             Some(&leading_dash),
             SandboxKind::LocalProcess,
@@ -214,7 +225,12 @@ proptest! {
         prompt in any_blank_prompt(),
         sandbox in any_sandbox(),
     ) {
-        let command = build_agent_command(agent, &prompt, None, sandbox);
+        let command = build_agent_command(
+            &AgentChoice::plain(agent),
+            &prompt,
+            None,
+            sandbox,
+        );
 
         let message = command.err().map(|problem| problem.to_string());
         prop_assert_eq!(message.as_deref(), Some(EMPTY_PROMPT_MESSAGE));

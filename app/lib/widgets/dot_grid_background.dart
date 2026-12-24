@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 const double _tileSize = AppSpacing.space5;
 const double _dotRadius = (AppBorders.thin + AppBorders.selected) / 2;
@@ -30,21 +30,30 @@ class DotGridBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: AppColors.paper,
-      child: CustomPaint(painter: _DotGridPainter(), child: child),
+      color: context.colors.paper,
+      child: CustomPaint(
+        painter: _DotGridPainter(dotColor: context.colors.line),
+        child: child,
+      ),
     );
   }
 }
 
 class _DotGridPainter extends CustomPainter {
+  const _DotGridPainter({required this.dotColor});
+
+  final Color dotColor;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final Paint dotPaint = Paint()..color = AppColors.line;
+    final Paint dotPaint = Paint()..color = dotColor;
     for (final Offset center in listDotGridCenters(size)) {
       canvas.drawCircle(center, _dotRadius, dotPaint);
     }
   }
 
   @override
-  bool shouldRepaint(_DotGridPainter oldDelegate) => false;
+  bool shouldRepaint(_DotGridPainter oldDelegate) {
+    return oldDelegate.dotColor != dotColor;
+  }
 }

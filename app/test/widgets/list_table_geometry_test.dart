@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
@@ -13,11 +12,10 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/random_inputs.dart';
 import '../support/widget_harness.dart';
 
-const double _rowStartInset = AppBorders.selected + AppSpacing.space3;
-const double _rowEndInset = AppSpacing.space3;
+const double _rowStartInset = AppBorders.selected + AppSpacing.space4;
+const double _rowEndInset = AppSpacing.space4;
 const double _columnGap = AppSpacing.space4;
-const double _denseRowPadding = 8;
-const double _touchRowPadding = 12;
+const double _rowPadding = 12;
 const double _endWidgetWidth = 40;
 const double _tallEndHeight = 40;
 const int _mostMetaCells = 6;
@@ -125,7 +123,11 @@ void main() {
         expect(heading.left, closeTo(starts[index], 0.5), reason: reason);
       }
       final Rect end = tester.getRect(find.byKey(_endKey));
-      expect(end.left, closeTo(starts.last, 0.5), reason: 'width $width');
+      expect(
+        end.right,
+        closeTo(width - _rowEndInset, 0.5),
+        reason: 'width $width',
+      );
     }
   });
 
@@ -158,7 +160,7 @@ void main() {
     }
   });
 
-  testWidgets('test_list_table_property_rows_pad_8_dense_12_touch', (
+  testWidgets('test_list_table_property_rows_pad_12_on_every_platform', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(7903);
@@ -184,13 +186,11 @@ void main() {
         ),
       );
 
-      final bool isTouch = LayoutDensity.forPlatform(platform).isTouch;
-      final double rowPadding = isTouch ? _touchRowPadding : _denseRowPadding;
       final Rect list = tester.getRect(find.byType(ResponsiveList));
       final Rect end = tester.getRect(find.byKey(_endKey));
       final String reason = '$platform at width $width';
-      expect(end.top - list.top, rowPadding, reason: reason);
-      expect(list.bottom - end.bottom, rowPadding, reason: reason);
+      expect(end.top - list.top, _rowPadding, reason: reason);
+      expect(list.bottom - end.bottom, _rowPadding, reason: reason);
     }
   });
 

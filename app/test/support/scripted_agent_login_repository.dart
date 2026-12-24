@@ -32,9 +32,9 @@ final class ScriptedAgentLoginRepository extends ChangeNotifier
   }
 
   @override
-  Future<void> openTerminal(AgentPlace place) {
+  Future<void> openTerminal(AgentKind agent, AgentPlace place) {
     _failedTerminal = null;
-    return _terminalRepository.openTerminal(place);
+    return _terminalRepository.openTerminal(agent, place);
   }
 
   @override
@@ -75,6 +75,7 @@ final class ScriptedAgentLoginRepository extends ChangeNotifier
     await _terminalRepository.closeTerminal();
 
     _failedTerminal = LoginTerminal(
+      agent: AgentKind.claudeCode,
       place: runningTerminal.place,
       command: runningTerminal.command,
       lines: runningTerminal.lines,
@@ -107,7 +108,7 @@ final class ScriptedAgentLoginRepository extends ChangeNotifier
     final AgentLoginStatus? knownStatus = _status;
     if (knownStatus != null) {
       _status = AgentLoginStatus(
-        claudeLogin: ClaudeLogin.loggedIn,
+        claudeLogin: AgentLoginState.loggedIn,
         containerCredential: knownStatus.containerCredential,
       );
     }

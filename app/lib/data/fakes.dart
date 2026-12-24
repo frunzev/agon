@@ -1,3 +1,5 @@
+export 'fakes/fake_agent_catalog_repository.dart';
+export 'fakes/fake_agent_choice_store.dart';
 export 'fakes/fake_agent_login_repository.dart';
 export 'fakes/fake_agon_placement_store.dart';
 export 'fakes/fake_agon_repository.dart';

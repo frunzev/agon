@@ -9,6 +9,7 @@ import 'package:agent_orchestration/screens/task_run/task_run_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:agent_orchestration/widgets/app_icon_button.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +24,7 @@ const List<String> _waysOutOfTheRun = <String>[
   'Tasks',
   'Delete',
   openInNewWindowLabel,
+  openFilesLabel,
   connectClaudeCodeLabel,
 ];
 
@@ -40,6 +42,9 @@ List<Finder> _listTappableControls(WidgetTester tester) {
   for (final Element element in find.byType(AppButton).evaluate()) {
     controls.add(find.byWidget(element.widget));
   }
+  for (final Element element in find.byType(AppIconButton).evaluate()) {
+    controls.add(find.byWidget(element.widget));
+  }
   for (final Element element in find.byType(BackLinkButton).evaluate()) {
     controls.add(find.byWidget(element.widget));
   }
@@ -55,12 +60,8 @@ void main() {
 
       for (final String wayOut in _waysOutOfTheRun) {
         expect(find.text(wayOut), findsNothing, reason: run.id.value);
+        expect(find.byTooltip(wayOut), findsNothing, reason: run.id.value);
       }
-      expect(
-        find.textContaining('Browse the branch'),
-        findsNothing,
-        reason: run.id.value,
-      );
       expect(find.byType(TaskRunScreen), findsOneWidget);
     }
   });

@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/screens/files/file_frames.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -37,7 +37,7 @@ void _expectFramedLikeTheDesign(Container frame) {
   final Border border = decoration.border! as Border;
 
   expect(frame.padding, const EdgeInsets.all(AppSpacing.space5));
-  expect(border.top.color, AppColors.line);
+  expect(border.top.color, lightAppColors.line);
   expect(decoration.borderRadius, BorderRadius.circular(AppRadii.panel));
 }
 

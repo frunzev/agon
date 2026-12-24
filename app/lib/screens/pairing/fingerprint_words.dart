@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 class FingerprintWords extends StatelessWidget {
   const FingerprintWords({required this.words, super.key});
@@ -26,14 +26,16 @@ class FingerprintWords extends StatelessWidget {
               ),
               decoration: BoxDecoration(
                 border: Border.all(
-                  color: AppColors.ink,
+                  color: context.colors.ink,
                   width: AppBorders.selected,
                 ),
                 borderRadius: BorderRadius.circular(AppRadii.control),
               ),
               child: Text(
                 word,
-                style: AppTextStyles.heading.merge(AppTextStyles.monospace),
+                style: context.textStyles.heading.merge(
+                  AppTextStyles.monospace,
+                ),
               ),
             ),
         ],

@@ -8,6 +8,7 @@ use orchestration_api::work::{
     ClaimResponse, CreateApprovalRequest, ForgottenWork, HeartbeatRequest,
     RunAssignment, RunEvent, RunEventsRequest,
 };
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::approval::ApprovalDecision;
 use orchestration_core::identifiers::{RunId, SkillId};
 use orchestration_core::run::{ChatAuthor, ChatMessage};
@@ -93,6 +94,21 @@ impl FakeServer {
                 text: (*text).to_string(),
                 is_error: false,
                 waiting_to_send: true,
+                choice: None,
+            });
+        }
+        Self {
+            user_messages,
+            ..self
+        }
+    }
+
+    pub fn with_message_choice(self, choice: &AgentChoice) -> Self {
+        let mut user_messages = Vec::new();
+        for message in self.user_messages {
+            user_messages.push(ChatMessage {
+                choice: Some(choice.clone()),
+                ..message
             });
         }
         Self {

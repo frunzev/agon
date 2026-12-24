@@ -30,57 +30,12 @@ List<MainAgentUiStep> listMainAgentTalkSteps() {
       handler: tapInAgonChat,
     ),
     const MainAgentUiStep(
-      pattern: 'the user set Agon to show as a popup',
-      handler: choosePopup,
-    ),
-    const MainAgentUiStep(
-      pattern: 'the user set Agon to show as a panel',
-      handler: choosePanel,
-    ),
-    const MainAgentUiStep(
-      pattern: 'the user set Agon to show as both',
-      handler: chooseBoth,
-    ),
-    const MainAgentUiStep(
-      pattern: 'the user opens Agon from any section of the app',
-      handler: openAgonFromASection,
-    ),
-    const MainAgentUiStep(
-      pattern: 'the chat with Agon shows as a popup over the section',
-      handler: checkPopupOnly,
-    ),
-    const MainAgentUiStep(
-      pattern:
-          'the chat with Agon shows as a panel to the right of the section',
-      handler: checkPanelOnly,
-    ),
-    const MainAgentUiStep(
-      pattern: 'the chat with Agon shows as a popup and a panel to the right',
-      handler: checkPopupAndPanel,
-    ),
-    const MainAgentUiStep(
-      pattern: 'the section stays open',
-      handler: checkSectionStaysOpen,
-    ),
-    const MainAgentUiStep(
-      pattern: 'the user writes {string} in the popup',
-      handler: writeInPopup,
-    ),
-    const MainAgentUiStep(
-      pattern: 'the panel shows {string} too',
-      handler: checkBothFramesShow,
-    ),
-    const MainAgentUiStep(
       pattern: 'the user wrote {string} to Agon',
       handler: writeMessageToAgon,
     ),
     const MainAgentUiStep(
       pattern: 'the user writes {string} to Agon',
       handler: writeMessageToAgon,
-    ),
-    const MainAgentUiStep(
-      pattern: 'the user closes Agon and opens it again',
-      handler: closeAndReopenAgon,
     ),
     const MainAgentUiStep(
       pattern: 'the chat still shows {string}',

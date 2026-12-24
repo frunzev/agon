@@ -14,7 +14,7 @@ const List<({double regular, double dense})> _designSizes =
       (regular: 14, dense: 13),
       (regular: 16, dense: 14),
       (regular: 20, dense: 17),
-      (regular: 28, dense: 22),
+      (regular: 28, dense: 26),
       (regular: 40, dense: 40),
     ];
 

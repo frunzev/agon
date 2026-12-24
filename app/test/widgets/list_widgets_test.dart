@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
@@ -154,7 +155,10 @@ void main() {
 
   test('test_build_row_decoration_property_only_current_rows_tinted', () {
     for (final RowEmphasis emphasis in RowEmphasis.values) {
-      final BoxDecoration decoration = buildRowDecoration(emphasis);
+      final BoxDecoration decoration = buildRowDecoration(
+        emphasis,
+        lightAppColors,
+      );
       expect(decoration.color != null, emphasis == RowEmphasis.current);
     }
   });

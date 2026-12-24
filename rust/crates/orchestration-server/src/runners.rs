@@ -119,6 +119,7 @@ fn record_heartbeat(
         online: true,
         accepting_new_runs,
         offers: heartbeat.offers.clone(),
+        agents: heartbeat.agents.clone(),
         allowed_hosts: heartbeat.allowed_hosts.clone(),
         cached_repositories: heartbeat.cached_repositories.clone(),
     };

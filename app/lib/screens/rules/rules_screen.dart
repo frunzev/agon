@@ -13,7 +13,7 @@ import 'package:agent_orchestration/screens/rules.dart';
 import 'package:agent_orchestration/screens/shared/scoped_library_screen.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
 import 'package:agent_orchestration/widgets/label_chip.dart';
@@ -63,7 +63,7 @@ class RulesScreen extends ScopedLibraryScreen {
     );
     final Widget ruleList = ResponsiveList.plain(
       rows: <ListRowData>[
-        for (final Rule rule in rules) _buildRow(rule, catalog),
+        for (final Rule rule in rules) _buildRow(context, rule, catalog),
       ],
     );
 
@@ -93,7 +93,11 @@ class RulesScreen extends ScopedLibraryScreen {
     );
   }
 
-  ListRowData _buildRow(Rule rule, ScopeCatalog catalog) {
+  ListRowData _buildRow(
+    BuildContext context,
+    Rule rule,
+    ScopeCatalog catalog,
+  ) {
     final RuleDetailRoute rulePage = RuleDetailRoute(rule.id);
 
     return ListRowData(
@@ -101,9 +105,9 @@ class RulesScreen extends ScopedLibraryScreen {
       main: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(rule.title, style: AppTextStyles.bodyBold),
+          Text(rule.title, style: context.textStyles.bodyBold),
           const SizedBox(height: AppSpacing.space1),
-          Text(rule.details, style: AppTextStyles.smallMuted),
+          Text(rule.details, style: context.textStyles.smallMuted),
           const SizedBox(height: AppSpacing.space1),
           ChipList(describeScopeChips(rule.scope, catalog)),
         ],

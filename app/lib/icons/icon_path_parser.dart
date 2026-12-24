@@ -1,13 +1,14 @@
 import 'dart:ui';
 
 final RegExp _pathTokenPattern = RegExp(
-  r'[MmLlHhVvCcAaZz]|[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?',
+  r'[MmLlHhVvCcSsAaZz]|[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?',
 );
 final RegExp _separatorPattern = RegExp(r'^[\s,]*$');
-final RegExp _commandPattern = RegExp(r'^[MmLlHhVvCcAaZz]$');
+final RegExp _commandPattern = RegExp(r'^[MmLlHhVvCcSsAaZz]$');
 
 const int _coordinateCount = 2;
 const int _curveNumberCount = 6;
+const int _smoothCurveNumberCount = 4;
 const int _arcNumberCount = 7;
 
 List<String> tokenizeIconPath(String pathData) {
@@ -47,6 +48,7 @@ final class _IconPathBuilder {
   int _position = 0;
   Offset _current = Offset.zero;
   Offset _subpathStart = Offset.zero;
+  Offset? _mirroredControl;
 
   Path build() {
     String? command;
@@ -69,6 +71,8 @@ final class _IconPathBuilder {
   String? _applyCommand(String command) {
     final bool isRelative = command == command.toLowerCase();
     final Offset origin = isRelative ? _current : Offset.zero;
+    final Offset smoothControl = _mirroredControl ?? _current;
+    _mirroredControl = null;
 
     switch (command.toUpperCase()) {
       case 'M':
@@ -91,7 +95,12 @@ final class _IconPathBuilder {
         _path.lineTo(_current.dx, _current.dy);
         return command;
       case 'C':
-        _applyCurve(origin);
+        _requireNumbers(_curveNumberCount);
+        _applyCurve(origin, firstControl: origin + _readPoint());
+        return command;
+      case 'S':
+        _requireNumbers(_smoothCurveNumberCount);
+        _applyCurve(origin, firstControl: smoothControl);
         return command;
       case 'A':
         _applyArc(origin);
@@ -103,9 +112,7 @@ final class _IconPathBuilder {
     }
   }
 
-  void _applyCurve(Offset origin) {
-    _requireNumbers(_curveNumberCount);
-    final Offset firstControl = origin + _readPoint();
+  void _applyCurve(Offset origin, {required Offset firstControl}) {
     final Offset secondControl = origin + _readPoint();
     final Offset end = origin + _readPoint();
 
@@ -118,6 +125,7 @@ final class _IconPathBuilder {
       end.dy,
     );
     _current = end;
+    _mirroredControl = end * 2 - secondControl;
   }
 
   void _applyArc(Offset origin) {

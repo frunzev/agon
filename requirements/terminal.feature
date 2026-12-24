@@ -2,6 +2,19 @@ Feature: Terminal
 
   Rule: A user can open a terminal on any paired runner
 
+    @ui
+    Scenario: The page of a runner opens its terminal
+      Given the runner "office-pc" is online
+      When the user opens a terminal from the page of "office-pc"
+      Then the terminal of "office-pc" shows on its own page
+
+    @ui
+    Scenario: The user closes a terminal
+      Given the terminal of "Fix login" is open beside the chat
+      When the user presses "Close terminal"
+      Then the terminal closes
+      And the chat of "Fix login" stays open
+
     @runner
     Scenario: Commands typed in a runner's terminal run on that runner
       Given the runner "office-pc" is paired

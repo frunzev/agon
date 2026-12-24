@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -16,7 +17,7 @@ Future<OpenedLoginTerminals> openTerminalOnEach(Random random) async {
       await buildRandomAgentLoginRepositories(random);
   final AgentPlace place = pickOne(random, AgentPlace.values);
   for (final NamedAgentLoginRepository implementation in implementations) {
-    await implementation.repository.openTerminal(place);
+    await implementation.repository.openTerminal(AgentKind.claudeCode, place);
   }
   return (implementations: implementations, place: place);
 }
@@ -26,6 +27,7 @@ Future<void> openTerminalAtRandomPlace(
   NamedAgentLoginRepository implementation,
 ) {
   return implementation.repository.openTerminal(
+    AgentKind.claudeCode,
     pickOne(random, AgentPlace.values),
   );
 }

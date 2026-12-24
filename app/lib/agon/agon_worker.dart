@@ -4,8 +4,10 @@ import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/agon/agon_item_lookup.dart';
 import 'package:agent_orchestration/agon/agon_note.dart';
 import 'package:agent_orchestration/agon/agon_stage.dart';
+import 'package:agent_orchestration/agon/agon_task_view.dart';
 import 'package:agent_orchestration/agon/agon_work.dart';
 import 'package:agent_orchestration/agon/agon_work_reading.dart';
+import 'package:agent_orchestration/bridge/codecs/agent_choice_values.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/agon_action.dart';
@@ -17,6 +19,7 @@ import 'package:agent_orchestration/data/rules/agon_messages.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:agent_orchestration/shell/app_section.dart';
 
 const String _textField = 'text';
 const String _runIdField = 'run_id';
@@ -76,7 +79,10 @@ final class AgonWorker {
 
   bool _onlyLooks(AgonCommand command) {
     return switch (command) {
-      LookUpCommand() || OpenItemCommand() || DraftWorkflowCommand() => true,
+      LookUpCommand() ||
+      OpenItemCommand() ||
+      ShowTasksCommand() ||
+      DraftWorkflowCommand() => true,
       WriteItemCommand() ||
       RemoveItemCommand() ||
       StartRunCommand() ||
@@ -92,6 +98,11 @@ final class AgonWorker {
         return _report(action, null, reply);
       case OpenItemCommand():
         return _openItem(action);
+      case ShowTasksCommand():
+        final AgonTaskView view = command.readView(action.arguments);
+        navigation.openSection(const SectionRoute(AppSection.tasks));
+        await stage.showTasks(view);
+        return _report(action, null, null);
       case DraftWorkflowCommand():
         await _playOnWorkPage(action, AgonItemKind.workflow);
         return _report(action, null, null);
@@ -198,7 +209,11 @@ final class AgonWorker {
       stage.finishTaskMessage();
     }
 
-    await dependencies.chatRepository.sendMessage(runId, signAsAgon(text));
+    await dependencies.chatRepository.sendMessage(
+      runId,
+      signAsAgon(text),
+      choice: readChoiceField(action.arguments),
+    );
     onTaskAgentAsked(runId, earlierAnswerCount);
     return _report(action, null, null);
   }

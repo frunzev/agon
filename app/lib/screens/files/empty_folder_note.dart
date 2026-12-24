@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/screens/files/tree_indent.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 const String emptyBranchText = 'No files on this branch yet.';
 const String emptyFolderText = 'Empty folder';
@@ -38,7 +38,7 @@ class EmptyFolderNote extends StatelessWidget {
         AppSpacing.space3,
         AppSpacing.space2,
       ),
-      child: Text(message, style: AppTextStyles.bodyMuted),
+      child: Text(message, style: context.textStyles.bodyMuted),
     );
   }
 }

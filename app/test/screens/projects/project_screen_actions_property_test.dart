@@ -3,10 +3,12 @@ import 'dart:math';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
+import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
@@ -214,6 +216,11 @@ void main() {
         random,
       );
       final ProjectId projectId = page.project.id;
+
+      final AppButton requirementsButton = tester.widget<AppButton>(
+        find.widgetWithText(AppButton, 'Requirements'),
+      );
+      expect(requirementsButton.icon, AppIconKind.requirements);
 
       await tapButtonLabelled(tester, 'Requirements');
 

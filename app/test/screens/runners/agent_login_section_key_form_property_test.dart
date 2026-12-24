@@ -23,7 +23,7 @@ const List<String> _controlCharacters = <String>[
 
 AgentLoginStatus _randomKeylessStatus(Random random) {
   return AgentLoginStatus(
-    claudeLogin: pickOne(random, ClaudeLogin.values),
+    claudeLogin: pickOne(random, AgentLoginState.values),
     containerCredential: null,
   );
 }

@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/agent_login.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/blinking_cursor.dart';
 import 'package:flutter/material.dart';
@@ -87,7 +87,9 @@ void main() {
 
       for (int index = 0; index < shown.length; index += 1) {
         final bool isProblem = terminal.problem != null && index == lastIndex;
-        final Color color = isProblem ? AppColors.danger : AppColors.ink;
+        final Color color = isProblem
+            ? lightAppColors.danger
+            : lightAppColors.ink;
         expect(_readLineSpan(tester, index).style!.color, color);
       }
       if (terminal.problem != null) {
@@ -132,6 +134,7 @@ void main() {
   ) async {
     final Random random = seededRandom(108605);
     final LoginTerminal terminal = LoginTerminal(
+      agent: AgentKind.claudeCode,
       place: randomLoginTerminal(
         random,
         state: LoginTerminalState.failed,
@@ -184,7 +187,7 @@ void main() {
       final List<InlineSpan> parts = _readLineSpan(tester, 0).children!;
       final TextSpan prompt = parts.first as TextSpan;
       final TextSpan command = parts[2] as TextSpan;
-      expect(prompt.style!.color, AppColors.inkMuted);
+      expect(prompt.style!.color, lightAppColors.inkMuted);
       expect(command.text, terminal.command);
       expect(command.style, isNull);
     }

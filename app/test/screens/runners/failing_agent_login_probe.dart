@@ -15,7 +15,7 @@ import '../support/planned_refusal.dart';
 import 'agent_login_probe.dart';
 
 const AgentLoginStatus unknownLoginStatus = AgentLoginStatus(
-  claudeLogin: ClaudeLogin.unknown,
+  claudeLogin: AgentLoginState.unknown,
   containerCredential: null,
 );
 
@@ -53,7 +53,8 @@ final class FailingAgentLoginRepository extends ChangeNotifier
   }
 
   @override
-  Future<void> openTerminal(AgentPlace place) => stored.openTerminal(place);
+  Future<void> openTerminal(AgentKind agent, AgentPlace place) =>
+      stored.openTerminal(agent, place);
 
   @override
   Future<void> typeIntoTerminal(String keys) {

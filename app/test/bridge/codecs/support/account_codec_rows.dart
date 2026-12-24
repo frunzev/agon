@@ -206,6 +206,8 @@ JsonEncodable _rebuildAgentLoginStatusView(JsonEncodable value) {
   final AgentLoginStatusView status = value as AgentLoginStatusView;
   return AgentLoginStatusView(
     claudeLogin: status.claudeLogin,
+    codexLogin: status.codexLogin,
+    geminiLogin: status.geminiLogin,
     containerCredential: status.containerCredential,
   );
 }

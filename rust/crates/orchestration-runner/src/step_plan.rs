@@ -1,4 +1,5 @@
 use orchestration_api::work::RunAssignment;
+use orchestration_core::agent_choice::{AgentChoice, read_step_choice};
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::approval_levels::{
     ApprovalLevels, resolve_approval_policy,
@@ -6,18 +7,20 @@ use orchestration_core::approval_levels::{
 use orchestration_core::identifiers::{SkillId, WorkflowAgentId, WorkflowId};
 use orchestration_core::step_outcomes::list_step_choices;
 use orchestration_core::task::TaskDoer;
-use orchestration_core::workflow::{
-    AgentKind, StepKind, Workflow, WorkflowAgent,
-};
+use orchestration_core::workflow::{StepKind, Workflow, WorkflowAgent};
 use orchestration_core::workflow_graph::{
     WorkflowProblem, loops_rerunning_agent, upstream_agents, validate_workflow,
 };
 use thiserror::Error;
 
+use crate::step_opening::count_answered_messages;
+use orchestration_core::turn_choice::choose_turn_choice;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StepPlan {
     pub name: String,
-    pub agent: AgentKind,
+    pub choice: AgentChoice,
+    pub messages_of_earlier_steps: usize,
     pub instruction: String,
     pub pinned_skills: Vec<SkillId>,
     pub uses_automatic_skills: bool,
@@ -51,10 +54,10 @@ pub fn plan_assigned_step(
     assignment: &RunAssignment,
 ) -> Result<StepPlan, AssignmentProblem> {
     match (&assignment.task.doer, &assignment.workflow) {
-        (TaskDoer::OneAgent { agent }, None) => {
-            plan_one_agent_step(assignment, *agent)
+        (TaskDoer::OneAgent(choice), None) => {
+            plan_one_agent_step(assignment, choice)
         }
-        (TaskDoer::OneAgent { .. }, Some(_)) => {
+        (TaskDoer::OneAgent(_), Some(_)) => {
             Err(AssignmentProblem::UnexpectedWorkflow)
         }
         (TaskDoer::Workflow { .. }, None) => {
@@ -83,7 +86,7 @@ fn resolve_step_approval(
 
 fn plan_one_agent_step(
     assignment: &RunAssignment,
-    agent: AgentKind,
+    choice: &AgentChoice,
 ) -> Result<StepPlan, AssignmentProblem> {
     let steps = &assignment.run.steps;
     let [step] = steps.as_slice() else {
@@ -97,7 +100,8 @@ fn plan_one_agent_step(
     let task = &assignment.task;
     Ok(StepPlan {
         name: step.name.clone(),
-        agent,
+        choice: choose_turn_choice(choice, &assignment.run.chat),
+        messages_of_earlier_steps: 0,
         instruction: task.title.clone(),
         pinned_skills: task.skills.clone(),
         uses_automatic_skills: task.uses_automatic_skills,
@@ -137,7 +141,7 @@ fn plan_agent_step(
     if agent.step_kind == StepKind::Person {
         return Err(AssignmentProblem::PersonStep(agent.name.clone()));
     }
-    let Some(kind) = agent.kind else {
+    let Some(choice) = read_step_choice(agent) else {
         return Err(AssignmentProblem::MissingAgentKind(agent.name.clone()));
     };
 
@@ -147,7 +151,8 @@ fn plan_agent_step(
     }
     Ok(StepPlan {
         name: agent.name.clone(),
-        agent: kind,
+        choice,
+        messages_of_earlier_steps: count_messages_of_earlier_steps(assignment),
         instruction: agent.task.clone(),
         pinned_skills: agent.skills.clone(),
         uses_automatic_skills: agent.uses_automatic_skills,
@@ -159,6 +164,13 @@ fn plan_agent_step(
         outcome_choices: list_step_choices(workflow, agent.id),
         loop_round_limit: find_loop_round_limit(workflow, agent.id),
     })
+}
+
+fn count_messages_of_earlier_steps(assignment: &RunAssignment) -> usize {
+    if assignment.follow_up.is_some() {
+        return 0;
+    }
+    count_answered_messages(assignment)
 }
 
 fn find_loop_round_limit(

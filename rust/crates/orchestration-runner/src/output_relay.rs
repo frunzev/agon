@@ -49,7 +49,7 @@ impl RelayedOutput {
         Self { transcript, ..self }
     }
 
-    fn can_stop_for_new_messages(&self) -> bool {
+    pub(crate) fn can_stop_for_new_messages(&self) -> bool {
         self.transcript.session.is_some() && !self.has_ended_turn
     }
 }
@@ -73,12 +73,10 @@ pub async fn relay_agent_output<S: RunnerServer>(
             biased;
             () = &mut cancellation => return Ok(RelayEnding::Cancelled),
             _ = &mut new_user_messages, if can_stop_for_new_messages => {
-                let transcript =
-                    relay_end_of_output(server, run_id, step_name, relayed)
-                        .await?;
-                let delivered = message_delivered(Utc::now());
-                post_run_events(server, run_id, vec![delivered]).await?;
-                return Ok(RelayEnding::NewUserMessages(transcript));
+                return stop_for_new_messages(
+                    server, run_id, step_name, relayed,
+                )
+                .await;
             }
             next_line = output_lines.recv() => next_line,
         };
@@ -92,6 +90,19 @@ pub async fn relay_agent_output<S: RunnerServer>(
         relayed =
             relay_line(server, run_id, step_name, relayed, &line).await?;
     }
+}
+
+pub(crate) async fn stop_for_new_messages<S: RunnerServer>(
+    server: &S,
+    run_id: RunId,
+    step_name: &str,
+    relayed: RelayedOutput,
+) -> Result<RelayEnding, ServerError> {
+    let transcript =
+        relay_end_of_output(server, run_id, step_name, relayed).await?;
+    let delivered = message_delivered(Utc::now());
+    post_run_events(server, run_id, vec![delivered]).await?;
+    Ok(RelayEnding::NewUserMessages(transcript))
 }
 
 pub(crate) async fn relay_line<S: RunnerServer>(

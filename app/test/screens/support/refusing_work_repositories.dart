@@ -1,3 +1,4 @@
+import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -50,8 +51,14 @@ final class RefusingChatRepository implements ChatRepository {
   }
 
   @override
-  Future<ChatMessage> sendMessage(RunId runId, String text) {
-    return refusal.refuseOr(() => stored.sendMessage(runId, text));
+  Future<ChatMessage> sendMessage(
+    RunId runId,
+    String text, {
+    AgentChoice? choice,
+  }) {
+    return refusal.refuseOr(
+      () => stored.sendMessage(runId, text, choice: choice),
+    );
   }
 }
 

@@ -1,13 +1,21 @@
+import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/models/runner.dart';
 
 enum AgonTurn { working, answered, stopped }
 
 final class AgonChat {
-  AgonChat({required List<ChatMessage> messages, required this.turn})
-    : messages = List<ChatMessage>.unmodifiable(messages);
+  AgonChat({
+    required List<ChatMessage> messages,
+    required this.turn,
+    this.choice,
+    this.runsOn,
+  }) : messages = List<ChatMessage>.unmodifiable(messages);
 
   final List<ChatMessage> messages;
   final AgonTurn turn;
+  final AgentChoice? choice;
+  final RunnerTarget? runsOn;
 
   List<String> get answers {
     return <String>[

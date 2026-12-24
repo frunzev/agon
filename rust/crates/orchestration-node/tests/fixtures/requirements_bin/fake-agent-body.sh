@@ -12,6 +12,7 @@ mkdir -p "$work/starts"
 start="$work/starts/$$"
 printf '%s\n' "$agent_program" > "$start.program"
 printf '%s\n' "$prompt" > "$start.prompt"
+printf '%s\n' "$@" > "$start.arguments"
 for repository in */; do
   [ -d "$repository" ] || continue
   git -C "$repository" status --porcelain --untracked-files=all

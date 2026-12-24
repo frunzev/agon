@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:agent_orchestration/theme/app_colors.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 class MutedNote extends StatelessWidget {
   const MutedNote(this.text, {super.key});
@@ -12,7 +11,7 @@ class MutedNote extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: AppTextStyles.body.copyWith(color: AppColors.inkMuted),
+      style: context.textStyles.body.copyWith(color: context.colors.inkMuted),
     );
   }
 }

@@ -82,6 +82,7 @@ async fn arrive_after_polls(poll_count: usize) -> NewUserMessages {
     NewUserMessages {
         prompt: USER_MESSAGE.to_owned(),
         answered_messages: 1,
+        choice: None,
     }
 }
 

@@ -34,7 +34,7 @@ pub fn start_run(
         .ok_or(ServerError::NotFound("the task"))?;
     refuse_second_active_run(state, task)?;
     let workflow = match &task.doer {
-        TaskDoer::OneAgent { .. } => None,
+        TaskDoer::OneAgent(_) => None,
         TaskDoer::Workflow { workflow_id } => {
             Some(signed_workflow(state, *workflow_id)?)
         }

@@ -200,6 +200,7 @@ fn send_heartbeat(
         slots_busy: 1,
         link: RunnerLink::Direct,
         offers: vec![AgentPlace::Container],
+        agents: Vec::new(),
         allowed_hosts: Vec::new(),
         cached_repositories: Vec::new(),
         held_tasks: Vec::new(),

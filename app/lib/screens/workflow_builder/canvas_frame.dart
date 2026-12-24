@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 
 const double _dotSpacing = AppSpacing.space4;
 const double _dotRadius = AppBorders.thin;
@@ -17,23 +17,28 @@ class CanvasFrame extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadii.panel),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: AppColors.sunken,
-          border: Border.all(color: AppColors.line),
+          color: context.colors.sunken,
+          border: Border.all(color: context.colors.line),
           borderRadius: BorderRadius.circular(AppRadii.panel),
         ),
-        child: CustomPaint(painter: const DotGridPainter(), child: child),
+        child: CustomPaint(
+          painter: DotGridPainter(dotColor: context.colors.lineStrong),
+          child: child,
+        ),
       ),
     );
   }
 }
 
 class DotGridPainter extends CustomPainter {
-  const DotGridPainter();
+  const DotGridPainter({required this.dotColor});
+
+  final Color dotColor;
 
   @override
   void paint(Canvas canvas, Size size) {
     final Paint dotPaint = Paint();
-    dotPaint.color = AppColors.lineStrong;
+    dotPaint.color = dotColor;
 
     for (double top = _dotSpacing / 2; top < size.height; top += _dotSpacing) {
       for (
@@ -47,5 +52,7 @@ class DotGridPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(DotGridPainter oldDelegate) => false;
+  bool shouldRepaint(DotGridPainter oldDelegate) {
+    return oldDelegate.dotColor != dotColor;
+  }
 }

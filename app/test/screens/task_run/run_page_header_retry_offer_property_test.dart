@@ -17,8 +17,6 @@ import '../../support/run_window_harness.dart';
 import 'support/run_page_retry_harness.dart';
 
 const int _longestMoveSequence = 6;
-const String _askTheAgentLabel = 'Ask the agent';
-const String _chatWithAgentLabel = 'Chat with agent';
 const List<RunId> _stoppableRunIds = <RunId>[
   GalleryRunIds.release41,
   GalleryRunIds.release42,
@@ -169,13 +167,12 @@ void main() {
 
         expect(tester.takeException(), isNull);
         expect(findAppButton(retryButtonLabel), findsNothing);
-        expect(findAppButton(_askTheAgentLabel), findsNothing);
       }
       expect(scene.tasks.findRun(scene.shownRunId).status, RunStatus.done);
     }
   });
 
-  testWidgets('test_build_actions_property_active_runs_offer_cancel_not_'
+  testWidgets('test_build_actions_property_active_runs_never_offer_'
       'retry', (WidgetTester tester) async {
     final Random random = seededRandom(78103);
 
@@ -192,8 +189,6 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(findAppButton(retryButtonLabel), findsNothing);
-      expect(findAppButton(cancelRunButtonLabel), findsOneWidget);
-      expect(findAppButton(_chatWithAgentLabel), findsNothing);
     }
   });
 
@@ -249,7 +244,6 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(isRunActive(tasks.findRun(otherRun.id)), isTrue);
       expect(tasks.findRun(scene.shownRunId).status, shownStatus);
-      expect(findAppButton(cancelRunButtonLabel), findsOneWidget);
     }
   });
 

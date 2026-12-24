@@ -1,80 +1,53 @@
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 
-import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/repository/approval_repository.dart';
-import 'package:agent_orchestration/data/repository/device_repository.dart';
-import 'package:agent_orchestration/data/repository/project_repository.dart';
-import 'package:agent_orchestration/data/repository/task_repository.dart';
-import 'package:agent_orchestration/data/repository/workflow_repository.dart';
-import 'package:agent_orchestration/data/rules/kept_branches.dart';
-import 'package:agent_orchestration/data/rules/task_summary.dart';
-import 'package:agent_orchestration/presentation/device_names.dart';
-import 'package:agent_orchestration/presentation/doer_text.dart';
+import 'package:agent_orchestration/agon/agon_stage.dart';
+import 'package:agent_orchestration/agon/agon_task_view.dart';
+import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/data/listed_tasks.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/rules/task_groups.dart';
 import 'package:agent_orchestration/presentation/project_names.dart';
 import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
-import 'package:agent_orchestration/screens/tasks/task_page.dart';
-import 'package:agent_orchestration/screens/tasks/task_row.dart';
-import 'package:agent_orchestration/screens/tasks/task_start.dart';
-import 'package:agent_orchestration/screens/workflows/workflow_quick_start.dart';
+import 'package:agent_orchestration/screens/shared/muted_note.dart';
+import 'package:agent_orchestration/screens/tasks/agon_task_search_bar.dart';
+import 'package:agent_orchestration/screens/tasks/task_group_section.dart';
+import 'package:agent_orchestration/screens/tasks/task_row_builder.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
-import 'package:agent_orchestration/widgets/lists/item_action.dart';
-import 'package:agent_orchestration/widgets/lists/list_column.dart';
-import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
-import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 
-const List<String> _columnLabels = <String>[
-  'Task',
-  'Runs on',
-  'Started',
-  'Status',
-];
+const String _nothingFoundText = 'No task has these words in its title.';
 
 class TasksScreen extends StatelessWidget {
   const TasksScreen({
-    required this.taskRepository,
-    required this.workflowRepository,
-    required this.projectRepository,
-    required this.deviceRepository,
-    required this.approvalRepository,
-    required this.clock,
+    required this.dependencies,
     required this.navigation,
     super.key,
   });
 
-  final TaskRepository taskRepository;
-  final WorkflowRepository workflowRepository;
-  final ProjectRepository projectRepository;
-  final DeviceRepository deviceRepository;
-  final ApprovalRepository approvalRepository;
-  final Clock clock;
+  final AppDependencies dependencies;
   final AppNavigation navigation;
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: Listenable.merge(<Listenable>[
-        taskRepository,
-        workflowRepository,
-        projectRepository,
-        deviceRepository,
-        approvalRepository,
+        watchListedTasks(dependencies),
+        dependencies.workflowRepository,
+        dependencies.projectRepository,
+        dependencies.deviceRepository,
+        dependencies.agentCatalogRepository,
+        dependencies.agonStage,
       ]),
       builder: _buildPage,
     );
   }
 
   Widget _buildPage(BuildContext context, Widget? _) {
-    final List<Task> tasks = taskRepository.listTasks();
-
+    final List<ListedTask> tasks = readListedTasks(dependencies);
     if (tasks.isEmpty) {
       return AppPage(
         children: <Widget>[
@@ -82,74 +55,117 @@ class TasksScreen extends StatelessWidget {
           EmptyState(
             title: 'No tasks yet',
             message:
-                'Tell Agon what you want done, and it makes the task and '
-                'starts it.',
+                'Tell Agon what you want done. It picks an agent or a '
+                'workflow.',
             action: AskAgonButton(navigation: navigation),
           ),
         ],
       );
     }
 
+    final AgonStage stage = dependencies.agonStage;
+    final AgonTaskView? view = stage.taskView;
+    final String summary = describeTaskGroups(tasks);
     return AppPage(
       children: <Widget>[
         PageHeader(
           title: 'Tasks',
-          summary: <TextSegment>[TextSegment(describeTaskSummary(tasks))],
+          summary: <TextSegment>[if (summary.isNotEmpty) TextSegment(summary)],
         ),
-        ResponsiveList(
-          columns: buildStandardColumns(_columnLabels),
-          rows: <ListRowData>[
-            for (final Task task in tasks) _buildRow(context, task),
-          ],
+        if (view != null)
+          AgonTaskSearchBar(words: view.words, onClosed: stage.showAllTasks),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.space3,
+          children: _buildGroups(context, tasks, view),
         ),
       ],
     );
   }
 
-  ListRowData _buildRow(BuildContext context, Task task) {
-    final List<Run> runs = taskRepository.listRuns(task.id);
-    final Run? latestRun = runs.isEmpty ? null : runs.first;
-    final AppRoute taskPage = findTaskPage(
-      task: task,
-      taskRepository: taskRepository,
-    );
-
-    return buildTaskRow(
-      task: task,
-      latestRun: latestRun,
-      projectName: describeProjectName(
-        projectRepository: projectRepository,
-        projectId: task.projectId,
-      ),
-      doerLabel: describeDoer(task.doer, workflowRepository.listWorkflows()),
-      keptBranches: _findKeptBranches(latestRun),
-      deviceNames: DeviceNames(deviceRepository.listDevices()),
-      now: clock.now(),
-      onTap: () => navigation.openRoute(taskPage),
-      menuActions: <ItemAction>[
-        if (taskPage is TaskDetailRoute)
-          ItemAction(
-            label: startNowLabel,
-            onSelected: () => unawaited(
-              startTaskAndShowRun(
-                context: context,
-                task: task,
-                taskRepository: taskRepository,
-                navigation: navigation,
-              ),
-            ),
-          ),
-      ],
-    );
+  List<Widget> _buildGroups(
+    BuildContext context,
+    List<ListedTask> tasks,
+    AgonTaskView? view,
+  ) {
+    return switch (view) {
+      null => _buildStateGroups(context, tasks),
+      FoundTasks() => <Widget>[_buildFoundTasks(context, tasks, view)],
+      TasksByProject() => _buildProjectGroups(context, tasks),
+    };
   }
 
-  List<KeptBranch> _findKeptBranches(Run? latestRun) {
-    if (latestRun == null) {
-      return const <KeptBranch>[];
+  List<Widget> _buildStateGroups(
+    BuildContext context,
+    List<ListedTask> tasks,
+  ) {
+    final List<Widget> groups = <Widget>[];
+    for (final TaskGroup group in TaskGroup.values) {
+      final List<ListedTask> grouped = keepTasksInGroup(tasks, group);
+      if (grouped.isNotEmpty) {
+        groups.add(_buildGroup(context, group.label, grouped));
+      }
     }
-    return findKeptBranches(
-      run: latestRun,
-      approvals: approvalRepository.listApprovals(),
+    return groups;
+  }
+
+  Widget _buildFoundTasks(
+    BuildContext context,
+    List<ListedTask> tasks,
+    FoundTasks view,
+  ) {
+    final List<ListedTask> found = <ListedTask>[
+      for (final ListedTask listed in tasks)
+        if (view.matches(listed.task.title)) listed,
+    ];
+    if (found.isEmpty) {
+      return const MutedNote(_nothingFoundText);
+    }
+    return _buildGroup(context, 'Found', found);
+  }
+
+  List<Widget> _buildProjectGroups(
+    BuildContext context,
+    List<ListedTask> tasks,
+  ) {
+    final Map<ProjectId, List<ListedTask>> tasksByProject =
+        <ProjectId, List<ListedTask>>{};
+    for (final ListedTask listed in tasks) {
+      tasksByProject
+          .putIfAbsent(listed.task.projectId, () => <ListedTask>[])
+          .add(listed);
+    }
+
+    return <Widget>[
+      for (final MapEntry<ProjectId, List<ListedTask>> project
+          in tasksByProject.entries)
+        _buildGroup(
+          context,
+          describeProjectName(
+            projectRepository: dependencies.projectRepository,
+            projectId: project.key,
+          ),
+          project.value,
+        ),
+    ];
+  }
+
+  Widget _buildGroup(
+    BuildContext context,
+    String label,
+    List<ListedTask> tasks,
+  ) {
+    final TaskRowBuilder rowBuilder = TaskRowBuilder(
+      dependencies: dependencies,
+      navigation: navigation,
+    );
+    return TaskGroupSection(
+      key: ValueKey<String>(label),
+      label: label,
+      rows: <Widget>[
+        for (final ListedTask listed in tasks)
+          rowBuilder.build(context, listed),
+      ],
     );
   }
 }

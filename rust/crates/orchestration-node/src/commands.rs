@@ -1,4 +1,5 @@
 mod account_commands;
+mod agent_catalog_commands;
 #[cfg(feature = "runner")]
 mod agent_login_commands;
 #[cfg(feature = "runner")]
@@ -108,6 +109,10 @@ async fn run_command(
         CommandArea::AgonChat => {
             let parsed = parse_command(&name, command)?;
             agon_chat_commands::handle_agon_chat_command(node, parsed).await
+        }
+        CommandArea::AgentCatalog => {
+            let parsed = parse_command(&name, command)?;
+            agent_catalog_commands::handle_agent_catalog_command(&parsed)
         }
         CommandArea::Task => {
             let parsed = parse_command(&name, command)?;

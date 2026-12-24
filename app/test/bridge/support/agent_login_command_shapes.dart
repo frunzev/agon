@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/bridge/commands/agent_login_commands.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
@@ -7,12 +8,8 @@ import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import '../../support/random_inputs.dart';
 import 'command_shape.dart';
 import 'node_json_primitives.dart';
+import 'node_wire_names.dart';
 
-const List<String> _claudeLoginWireNames = <String>[
-  'logged_in',
-  'not_logged_in',
-  'not_installed',
-];
 const List<String> _credentialWireNames = <String>[
   'long_lived_token',
   'api_key',
@@ -25,6 +22,8 @@ const List<String> _loginStateWireNames = <String>[
 const List<String> _loginCommandTexts = <String>[
   'claude auth login',
   'claude setup-token',
+  'codex login',
+  'gemini',
 ];
 
 const List<CommandShape> agentLoginCommandShapes = <CommandShape>[
@@ -37,7 +36,7 @@ const List<CommandShape> agentLoginCommandShapes = <CommandShape>[
   ),
   CommandShape(
     commandName: 'start_agent_login',
-    argumentFields: <String>{'place'},
+    argumentFields: <String>{'agent', 'place'},
     buildCommand: _buildStart,
     buildReplyJson: buildNoReply,
     encodeReply: encodeNoReply,
@@ -81,7 +80,9 @@ const List<CommandShape> agentLoginCommandShapes = <CommandShape>[
 
 Object? randomAgentLoginStatusJson(Random random) {
   return <String, Object?>{
-    'claude_login': pickOne(random, _claudeLoginWireNames),
+    'claude_login': pickOne(random, nodeAgentLoginStates),
+    'codex_login': pickOne(random, nodeAgentLoginStates),
+    'gemini_login': pickOne(random, nodeAgentLoginStates),
     'container_credential': random.nextBool()
         ? null
         : pickOne(random, _credentialWireNames),
@@ -91,6 +92,7 @@ Object? randomAgentLoginStatusJson(Random random) {
 Object? randomAgentLoginJson(Random random) {
   final String state = pickOne(random, _loginStateWireNames);
   return <String, Object?>{
+    'agent': pickOne(random, nodeAgentKinds),
     'place': pickOne(random, AgentPlace.values).wireName,
     'command': pickOne(random, _loginCommandTexts),
     'lines': randomTexts(random),
@@ -118,7 +120,10 @@ NodeCommand<Object?> _buildStatus(Random random) {
 }
 
 NodeCommand<Object?> _buildStart(Random random) {
-  return StartAgentLoginCommand(place: pickOne(random, AgentPlace.values));
+  return StartAgentLoginCommand(
+    agent: pickOne(random, AgentKind.values),
+    place: pickOne(random, AgentPlace.values),
+  );
 }
 
 NodeCommand<Object?> _buildRead(Random random) {

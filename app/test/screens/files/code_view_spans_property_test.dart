@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/screens/files/syntax_highlighting.dart';
 import 'package:agent_orchestration/screens/files/syntax_languages.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -66,11 +66,13 @@ void _expectStyleMatchesTheDesignTokens(_HighlightedPart part) {
   final TextStyle? style = part.span.style;
   switch (part.token.kind) {
     case SyntaxKind.keyword:
-      expect(style?.color, AppColors.action);
+      expect(style?.color, lightAppColors.codeKeyword);
     case SyntaxKind.string:
-      expect(style?.color, AppColors.attention);
+      expect(style?.color, lightAppColors.codeString);
     case SyntaxKind.function:
-      expect(style?.fontWeight, FontWeight.w700);
+      expect(style?.color, lightAppColors.codeFunction);
+    case SyntaxKind.number:
+      expect(style?.color, lightAppColors.codeNumber);
     case SyntaxKind.plain:
       expect(style, isNull);
   }

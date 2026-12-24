@@ -1,4 +1,5 @@
 use chrono::{DateTime, Utc, Weekday};
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::agent_place::AgentPlace;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::{Runner, RunnerLink, RunnerTarget};
@@ -124,6 +125,7 @@ pub fn runner() -> impl Strategy<Value = Runner> {
                 online,
                 accepting_new_runs,
                 offers: vec![AgentPlace::Container],
+                agents: Vec::new(),
                 allowed_hosts: Vec::new(),
                 cached_repositories: Vec::new(),
             },
@@ -172,9 +174,7 @@ pub fn example_task() -> Task {
         place: TaskPlace::InProject {
             project_id: ProjectId(Uuid::nil()),
         },
-        doer: TaskDoer::OneAgent {
-            agent: AgentKind::ClaudeCode,
-        },
+        doer: TaskDoer::OneAgent(AgentChoice::plain(AgentKind::ClaudeCode)),
         runs_on: RunnerTarget::AnyFreeRunner,
         agent_place: Some(AgentPlace::LocalProcess),
         skills: Vec::new(),
@@ -200,7 +200,8 @@ pub fn task_with_doer(
 }
 
 pub fn one_agent_doer() -> impl Strategy<Value = TaskDoer> {
-    agent_kind().prop_map(|agent| TaskDoer::OneAgent { agent })
+    agent_kind()
+        .prop_map(|agent| TaskDoer::OneAgent(AgentChoice::plain(agent)))
 }
 
 pub fn workflow_doer(

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -23,7 +24,10 @@ void main() {
 
       for (final NamedAgentLoginRepository implementation in implementations) {
         if (hasClosedOne) {
-          await implementation.repository.openTerminal(AgentPlace.container);
+          await implementation.repository.openTerminal(
+            AgentKind.claudeCode,
+            AgentPlace.container,
+          );
           await implementation.repository.closeTerminal();
         }
 
@@ -84,6 +88,7 @@ void main() {
       for (final NamedAgentLoginRepository implementation in implementations) {
         if (isOpen) {
           await implementation.repository.openTerminal(
+            AgentKind.claudeCode,
             pickOne(random, AgentPlace.values),
           );
         }

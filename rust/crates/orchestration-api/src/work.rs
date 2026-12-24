@@ -10,6 +10,7 @@ use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::run::{
     ChatMessage, LogLine, Run, RunFailure, StepStatus,
 };
+use orchestration_core::runner_agents::RunnerAgent;
 use orchestration_core::task::Task;
 use orchestration_core::workflow::Workflow;
 use orchestration_core::workspace::Project;
@@ -94,6 +95,8 @@ pub struct HeartbeatRequest {
     pub slots_busy: u32,
     pub link: RunnerLink,
     pub offers: Vec<AgentPlace>,
+    #[serde(default)]
+    pub agents: Vec<RunnerAgent>,
     pub allowed_hosts: Vec<String>,
     #[serde(default)]
     pub cached_repositories: Vec<String>,

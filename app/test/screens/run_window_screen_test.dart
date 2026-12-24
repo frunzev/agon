@@ -2,24 +2,23 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
+import 'package:agent_orchestration/data/gallery/gallery_run_logs.dart';
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
-import 'package:agent_orchestration/presentation/doer_text.dart';
-import 'package:agent_orchestration/presentation/run_text.dart';
+import 'package:agent_orchestration/screens/chat/chat_composer.dart';
+import 'package:agent_orchestration/screens/task_run/run_retry_button.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/windows/app_window_list.dart';
 import 'package:agent_orchestration/windows/keep_on_top_button.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/person_step_dependencies.dart';
 import '../support/random_inputs.dart';
 import '../support/recording_native_windows.dart';
+import '../support/run_step_choosing.dart';
 import '../support/run_window_harness.dart';
 import '../support/widget_harness.dart';
 
@@ -49,14 +48,9 @@ Future<void> _pumpReleaseWindow(
   );
 }
 
-String _describeLabel(AppDependencies dependencies) {
+String _findTaskTitle(AppDependencies dependencies) {
   final Run run = dependencies.taskRepository.findRun(GalleryRunIds.release42);
-  final Task task = dependencies.taskRepository.findTask(run.taskId);
-  final Workflow? workflow = findWorkflowForDoer(
-    task.doer,
-    dependencies.workflowRepository.listWorkflows(),
-  );
-  return describeRunLabel(task: task, workflow: workflow, run: run);
+  return dependencies.taskRepository.findTask(run.taskId).title;
 }
 
 Future<void> _pressKeepOnTop(
@@ -66,7 +60,7 @@ Future<void> _pressKeepOnTop(
   final String label = onTopSwitch.isKeptOnTop
       ? stopKeepingOnTopLabel
       : keepOnTopLabel;
-  await tester.tap(find.text(label));
+  await tester.tap(find.byTooltip(label));
   await tester.pump();
 }
 
@@ -81,13 +75,9 @@ void main() {
       onTopSwitch: RecordingOnTopSwitch(),
     );
 
-    expect(find.text(_describeLabel(dependencies)), findsOneWidget);
+    expect(find.text(_findTaskTitle(dependencies)), findsOneWidget);
     expect(find.text(questionText), findsOneWidget);
-    expect(find.text('Steps'), findsOneWidget);
-    expect(find.text('plan'), findsWidgets);
-    expect(find.text('Cancel run'), findsOneWidget);
-    expect(find.text('Chat with agent'), findsNothing);
-    expect(find.text('Message the agent'), findsOneWidget);
+    expect(find.byType(ChatComposer), findsOneWidget);
     expect(find.byType(BackLinkButton), findsNothing);
     expect(find.text('Tasks'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -110,9 +100,7 @@ void main() {
       await _pressKeepOnTop(tester, onTopSwitch);
       expect(onTopSwitch.isKeptOnTop, !isKeptOnTop);
       if (random.nextBool()) {
-        await tester.ensureVisible(find.text('plan').first);
-        await tester.tap(find.text('plan').first);
-        await pumpFrames(tester);
+        await showRunStep(tester, galleryPlanStepName);
       }
     }
 
@@ -121,7 +109,7 @@ void main() {
     final String shownLabel = presses.isOdd
         ? stopKeepingOnTopLabel
         : keepOnTopLabel;
-    expect(find.text(shownLabel), findsOneWidget);
+    expect(find.byTooltip(shownLabel), findsOneWidget);
   });
 
   testWidgets('test_run_window_screen_property_updates_live', (
@@ -133,7 +121,7 @@ void main() {
       dependencies: dependencies,
       onTopSwitch: RecordingOnTopSwitch(),
     );
-    expect(find.textContaining('started', findRichText: true), findsWidgets);
+    expect(find.text(retryRunLabel), findsNothing);
 
     await dependencies.taskRepository.cancelRun(GalleryRunIds.release42);
     await pumpFrames(tester);
@@ -142,7 +130,7 @@ void main() {
       GalleryRunIds.release42,
     );
     expect(isRunActive(cancelled), isFalse);
-    expect(find.textContaining('stopped', findRichText: true), findsOneWidget);
+    expect(find.text(retryRunLabel), findsOneWidget);
   });
 
   testWidgets('test_run_window_screen_property_deleted_run_says_so', (
@@ -163,7 +151,6 @@ void main() {
     await pumpFrames(tester);
 
     expect(find.text('This run was deleted'), findsOneWidget);
-    expect(find.text(keepOnTopLabel), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -187,9 +174,7 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull, reason: 'width $width');
 
-      await tester.ensureVisible(find.text('plan').first);
-      await tester.tap(find.text('plan').first);
-      await pumpFrames(tester);
+      await showRunStep(tester, galleryPlanStepName);
       expect(tester.takeException(), isNull, reason: 'step at $width');
     }
   });
@@ -203,10 +188,7 @@ void main() {
       onTopSwitch: RecordingOnTopSwitch(),
     );
 
-    final Finder keepOnTopButton = find.widgetWithText(
-      AppButton,
-      keepOnTopLabel,
-    );
+    final Finder keepOnTopButton = find.byTooltip(keepOnTopLabel);
     final BuildContext buttonContext = tester.element(keepOnTopButton);
     final TextScaler textScaler = MediaQuery.textScalerOf(buttonContext);
 

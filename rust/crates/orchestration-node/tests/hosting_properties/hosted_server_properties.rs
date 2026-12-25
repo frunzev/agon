@@ -10,16 +10,16 @@ use serde_json::{Value, json};
 
 use crate::hosting_properties::backup_group::shared_backup_group;
 use crate::hosting_properties::hosting_desk::{
-    heavy_cases, host_a_server, hosting_configuration, loopback_address,
-    read_group_at, read_hosted_peer_address, read_loopback_health,
-    read_own_group, shared_hosting, stop_and_keep_data, use_server_within,
+    heavy_cases, hosting_configuration, loopback_address, read_group_at,
+    read_hosted_peer_address, read_loopback_health, read_own_group,
+    shared_hosting, stop_and_keep_data, use_server_within,
 };
 use crate::hosting_properties::local_announcements::{
     describe_announced_address, watch_for_announcement,
 };
 use crate::hosting_properties::start_problem_reading::read_hosting_problem_after_start;
 use crate::support::hosting_steps::{
-    HostingDevice, hosted_server_files, read_status,
+    HostingDevice, hosted_server_files, read_status, start_hosting_device,
 };
 use crate::support::server_backups::{create_project, read_hosted_state};
 use crate::support::test_device::{TestDevice, fail, read_text};
@@ -81,7 +81,7 @@ proptest! {
         unreadable_state in unreadable_state_strategy(),
     ) {
         let HostingDevice { device, port, .. } =
-            host_a_server().map_err(fail)?;
+            start_hosting_device().map_err(fail)?;
         let state_path = hosted_state_path(&device);
         let data_directory = stop_and_keep_data(device);
         fs::write(&state_path, &unreadable_state).map_err(fail)?;
@@ -145,7 +145,7 @@ proptest! {
     fn test_hosted_app_server_server_property_writes_reach_the_saved_state(
         project_names in project_names_strategy(),
     ) {
-        let hosting = host_a_server().map_err(fail)?;
+        let hosting = start_hosting_device().map_err(fail)?;
         let workspace_id =
             read_text(&hosting.account, "/workspaces/0/id").map_err(fail)?;
 
@@ -260,7 +260,7 @@ proptest! {
     fn test_hosted_app_server_public_address_property_ends_when_forgotten(
         _round in 0_u8..2,
     ) {
-        let hosting = host_a_server().map_err(fail)?;
+        let hosting = start_hosting_device().map_err(fail)?;
 
         let forgotten = hosting
             .device

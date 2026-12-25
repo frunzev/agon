@@ -11,10 +11,9 @@ use crate::hosting_properties::group_reading::{
     list_server_ids, load_saved_group,
 };
 use crate::hosting_properties::hosting_desk::{
-    check_after_each_restart, heavy_cases, host_a_server, read_own_group,
-    shared_hosting,
+    check_after_each_restart, heavy_cases, read_own_group, shared_hosting,
 };
-use crate::support::hosting_steps::HostingDevice;
+use crate::support::hosting_steps::{HostingDevice, start_hosting_device};
 use crate::support::server_backups::read_hosted_state;
 use crate::support::test_device::{TestDevice, fail};
 
@@ -79,7 +78,7 @@ proptest! {
     fn test_keep_server_group_property_restarts_keep_one_term(
         restart_count in 1_usize..3,
     ) {
-        let hosting = host_a_server().map_err(fail)?;
+        let hosting = start_hosting_device().map_err(fail)?;
         let founded =
             read_own_group(&hosting.device, hosting.port).map_err(fail)?;
 
@@ -188,7 +187,7 @@ proptest! {
     fn test_found_group_if_missing_property_never_founds_twice(
         restart_count in 1_usize..3,
     ) {
-        let HostingDevice { mut device, .. } = host_a_server().map_err(fail)?;
+        let HostingDevice { mut device, .. } = start_hosting_device().map_err(fail)?;
 
         for _ in 0..restart_count {
             device = device.stop_and_start_again().map_err(fail)?;

@@ -13,9 +13,8 @@ use crate::hosting_properties::backup_group::{
     STEADY_TAKEOVER_SECONDS, start_backup_group,
 };
 use crate::hosting_properties::hosting_desk::{
-    heavy_cases, host_a_server, hosting_configuration,
-    read_hosted_peer_address, read_loopback_health, start_node_with,
-    stop_and_keep_data,
+    heavy_cases, hosting_configuration, read_hosted_peer_address,
+    read_loopback_health, start_node_with, stop_and_keep_data,
 };
 use crate::node_leftover_properties::hosting_problem_steps::read_status_on;
 use crate::restart_reachability_properties::moved_servers::{
@@ -27,6 +26,7 @@ use crate::restart_reachability_properties::restart_support::{
 };
 use crate::support::hosting_steps::{
     HEALTHY_ANSWER_START, HostingDevice, hosted_server_files,
+    start_hosting_device,
 };
 use crate::support::test_device::{fail, read_success};
 
@@ -46,7 +46,7 @@ impl StoppedHost {
 }
 
 fn stop_a_new_host() -> Result<StoppedHost, String> {
-    let HostingDevice { device, port, .. } = host_a_server()?;
+    let HostingDevice { device, port, .. } = start_hosting_device()?;
     let [server_directory, _record] = hosted_server_files(&device);
     Ok(StoppedHost {
         data_directory: stop_and_keep_data(device),
@@ -80,7 +80,7 @@ proptest! {
     fn test_bind_on_remembered_port_property_restarts_keep_the_ipv4_port(
         restart_count in 1_usize..3,
     ) {
-        let HostingDevice { mut device, .. } = host_a_server().map_err(fail)?;
+        let HostingDevice { mut device, .. } = start_hosting_device().map_err(fail)?;
         let first_port = read_hosted_ipv4_port(&device).map_err(fail)?;
 
         for _ in 0..restart_count {
@@ -149,7 +149,7 @@ proptest! {
     fn test_bind_hosted_endpoint_property_a_moved_server_still_serves(
         _round in 0_u8..1,
     ) {
-        let hosting = host_a_server().map_err(fail)?;
+        let hosting = start_hosting_device().map_err(fail)?;
         let port = hosting.port;
 
         let moved =
@@ -171,7 +171,7 @@ proptest! {
     fn test_bind_hosted_endpoint_property_the_old_address_answers_a_restart(
         restart_count in 1_usize..3,
     ) {
-        let HostingDevice { mut device, .. } = host_a_server().map_err(fail)?;
+        let HostingDevice { mut device, .. } = start_hosting_device().map_err(fail)?;
         let first_address =
             read_hosted_peer_address(&device).map_err(fail)?;
 

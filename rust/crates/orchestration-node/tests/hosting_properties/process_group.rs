@@ -6,8 +6,7 @@ use crate::hosting_properties::backup_group::{
     BackupGroup, PairedDevice, revoke_device,
 };
 use crate::hosting_properties::hosting_desk::{
-    hosting_configuration, keep_data_in_target, keeping_configuration,
-    stop_and_keep_data,
+    hosting_configuration, keeping_configuration, stop_and_keep_data,
 };
 use crate::hosting_properties::logged_host::LoggedHost;
 use crate::support::hosting_steps::{
@@ -79,7 +78,6 @@ pub fn move_paired_device_into_a_process(
 }
 
 pub fn host_in_a_process() -> Result<ProcessHosting, String> {
-    keep_data_in_target()?;
     let data_directory = TempDir::new().map_err(describe)?;
     let port = pick_free_port()?;
     let configuration = hosting_configuration(data_directory.path(), port);

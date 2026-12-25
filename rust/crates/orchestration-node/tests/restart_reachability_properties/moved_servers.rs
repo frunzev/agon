@@ -1,8 +1,8 @@
-use crate::hosting_properties::hosting_desk::host_a_server;
 use crate::restart_reachability_properties::restart_support::{
     RestartedServer, read_hosted_ipv4_port, read_ipv4_peer_port,
     restart_with_the_port_taken, wait_for_the_new_announcement,
 };
+use crate::support::hosting_steps::start_hosting_device;
 
 #[derive(Debug)]
 pub struct ServerOnNewPort {
@@ -12,7 +12,7 @@ pub struct ServerOnNewPort {
 }
 
 pub fn host_a_moved_server() -> Result<RestartedServer, String> {
-    let hosting = host_a_server()?;
+    let hosting = start_hosting_device()?;
     restart_with_the_port_taken(hosting.device)
 }
 

@@ -10,9 +10,9 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use crate::hosting_properties::hosting_desk::{
-    heavy_cases, host_a_server, hosting_configuration,
-    read_hosted_peer_address, read_loopback_health, send_hostile_bytes,
-    shared_hosting, start_node_with, stop_and_keep_data,
+    heavy_cases, hosting_configuration, read_hosted_peer_address,
+    read_loopback_health, send_hostile_bytes, shared_hosting, start_node_with,
+    stop_and_keep_data,
 };
 use crate::hosting_properties::local_announcements::{
     AnnouncedHosting, host_and_watch,
@@ -20,7 +20,7 @@ use crate::hosting_properties::local_announcements::{
 use crate::hosting_properties::start_problem_reading::read_hosting_problem_after_start;
 use crate::support::hosting_steps::{
     HEALTHY_ANSWER_START, HostingDevice, create_hosted_account,
-    hosted_server_files, read_health_answer,
+    hosted_server_files, read_health_answer, start_hosting_device,
 };
 use crate::support::test_device::{TestDevice, fail};
 
@@ -75,7 +75,8 @@ impl DamagedServer {
 fn damage_the_server_key(
     damaged_key: &[u8],
 ) -> Result<DamagedServer, TestCaseError> {
-    let HostingDevice { device, port, .. } = host_a_server().map_err(fail)?;
+    let HostingDevice { device, port, .. } =
+        start_hosting_device().map_err(fail)?;
     let [server_directory, _record] = hosted_server_files(&device);
     let key_path = server_directory.join(SERVER_KEY_FILE_NAME);
     let data_directory = stop_and_keep_data(device);
@@ -97,7 +98,7 @@ proptest! {
         steps in hosting_steps_strategy(),
     ) {
         let HostingDevice { mut device, port, .. } =
-            host_a_server().map_err(fail)?;
+            start_hosting_device().map_err(fail)?;
         let mut known = read_hosted_peer_address(&device).map_err(fail)?;
 
         for step in steps {
@@ -151,7 +152,7 @@ proptest! {
     fn test_hosted_app_server_drop_property_forgetting_frees_the_port(
         _round in 0_u8..2,
     ) {
-        let hosting = host_a_server().map_err(fail)?;
+        let hosting = start_hosting_device().map_err(fail)?;
 
         forget(&hosting.device)?;
         let rebound = TcpListener::bind((Ipv4Addr::LOCALHOST, hosting.port));

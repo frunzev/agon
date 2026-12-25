@@ -8,7 +8,7 @@ use tempfile::TempDir;
 
 use crate::hosting_properties::group_reading::load_group_saved_in;
 use crate::hosting_properties::hosting_desk::{
-    heavy_cases, hosting_configuration, keep_data_in_target,
+    heavy_cases, hosting_configuration,
 };
 use crate::support::hosting_steps::{
     build_hosted_account_command, pick_free_port,
@@ -49,7 +49,6 @@ proptest! {
     fn test_found_group_if_missing_property_a_late_account_founds_its_group(
         failed_attempts in 1_usize..3,
     ) {
-        keep_data_in_target().map_err(fail)?;
         let data_directory = TempDir::new().map_err(describe).map_err(fail)?;
         let configuration =
             configure_host(data_directory.path()).map_err(fail)?;

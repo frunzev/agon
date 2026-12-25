@@ -4,11 +4,9 @@ use mdns_sd::{ResolvedService, ServiceEvent};
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_node::server_address::ServerAddress;
 
-use crate::hosting_properties::hosting_desk::{
-    host_a_server, read_hosted_peer_address,
-};
+use crate::hosting_properties::hosting_desk::read_hosted_peer_address;
 use crate::local_network_properties::service_browser::ServiceBrowser;
-use crate::support::hosting_steps::HostingDevice;
+use crate::support::hosting_steps::{HostingDevice, start_hosting_device};
 use crate::support::waiting::wait_for;
 
 const SEARCH_LIMIT: Duration = Duration::from_secs(30);
@@ -42,7 +40,7 @@ pub fn describe_announced_address(peer_address: &PeerAddress) -> String {
 }
 
 pub fn host_and_watch() -> Result<AnnouncedHosting, String> {
-    let hosting = host_a_server()?;
+    let hosting = start_hosting_device()?;
     let peer_address = read_hosted_peer_address(&hosting.device)?;
     let wanted = describe_announced_address(&peer_address);
     let (watch, announced) = watch_for_announcement(&wanted)?;

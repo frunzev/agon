@@ -186,6 +186,7 @@ fn test_describe_joining_property_the_screen_fields_are_complete() {
             "key_kind",
             "kind",
             "name",
+            "replaces",
             "role",
             "sealing_public_key",
         ];

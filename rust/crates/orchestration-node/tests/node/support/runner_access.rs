@@ -15,6 +15,7 @@ use super::test_device::describe;
 
 const RUNTIME_WORKER_THREADS: usize = 2;
 const SAMPLE_SLOT_COUNT: u32 = 2;
+const SAMPLE_BUSY_SLOT_COUNT: u32 = 1;
 
 #[derive(Debug)]
 pub struct ClaimedRun {
@@ -36,7 +37,7 @@ pub fn sample_heartbeat() -> HeartbeatRequest {
     HeartbeatRequest {
         labels: vec!["mac".to_owned()],
         slots_total: SAMPLE_SLOT_COUNT,
-        slots_busy: 0,
+        slots_busy: SAMPLE_BUSY_SLOT_COUNT,
         link: RunnerLink::Direct,
         offers: vec![AgentPlace::LocalProcess],
         agents: Vec::new(),

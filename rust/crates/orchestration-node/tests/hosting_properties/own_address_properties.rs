@@ -10,10 +10,12 @@ use crate::hosting_properties::backup_group::{
     shared_backup_group,
 };
 use crate::hosting_properties::hosting_desk::{
-    check_after_each_restart, heavy_cases, host_a_server, read_own_group,
-    shared_hosting, wait_until_listed_address_is_current,
+    check_after_each_restart, heavy_cases, read_own_group, shared_hosting,
+    wait_until_listed_address_is_current,
 };
-use crate::support::hosting_steps::hosted_server_files;
+use crate::support::hosting_steps::{
+    hosted_server_files, start_hosting_device,
+};
 use crate::support::server_backups::{read_app_servers, start_server_backup};
 use crate::support::test_device::{TestDevice, fail};
 
@@ -84,7 +86,7 @@ proptest! {
     fn test_describe_own_address_property_a_restart_refreshes_the_member(
         restart_count in 1_usize..3,
     ) {
-        let hosting = host_a_server().map_err(fail)?;
+        let hosting = start_hosting_device().map_err(fail)?;
 
         check_after_each_restart(hosting, restart_count, |device, port| {
             let current =

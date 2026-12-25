@@ -10,7 +10,7 @@ use crate::support::waiting::wait_for;
 
 const HOST_PROGRAM: &str = env!("CARGO_BIN_EXE_orchestration_node_host");
 const FINISH_LIMIT: Duration = Duration::from_secs(60);
-const FILE_IDENTITY_STORE: &str = "file";
+const TEST_IDENTITY_STORE: &str = "hardware_or_file";
 const RUNNER_OFF: &str = "off";
 const LINE_END: u8 = b'\n';
 const LINE_END_CHARACTER: char = '\n';
@@ -25,7 +25,7 @@ pub fn quiet_configuration(data_directory: &TempDir) -> Value {
     json!({
         "data_directory": data_directory.path(),
         "machine_identity": { "named": data_directory.path() },
-        "identity_store": FILE_IDENTITY_STORE,
+        "identity_store": TEST_IDENTITY_STORE,
         "peer_relay": RELAY_DISABLED,
         "runner": RUNNER_OFF,
     })

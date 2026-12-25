@@ -3,6 +3,7 @@ use std::path::Path;
 
 use orchestration_core::device::SandboxKind;
 use orchestration_hub::clone_source::CloneSource;
+use orchestration_hub::local_process_guard::GUARDS_LOCAL_PROCESSES;
 use orchestration_node::node_error::NodeError;
 use orchestration_node::runner_bridge::build_runner_configuration;
 use orchestration_node::runner_settings::{RunnerSettings, SandboxSettings};
@@ -207,7 +208,7 @@ proptest! {
     }
 
     #[test]
-    fn test_describe_sandbox_property_this_computer_allows_no_hosts(
+    fn test_describe_sandbox_property_a_guarded_computer_names_hosts(
         settings in settings_strategy(),
         offered in offered_strategy(),
     ) {
@@ -216,7 +217,8 @@ proptest! {
 
         for built in &configuration.sandboxes {
             if built.kind == SandboxKind::LocalProcess {
-                prop_assert!(built.allowed_hosts.is_empty());
+                let names_hosts = !built.allowed_hosts.is_empty();
+                prop_assert_eq!(names_hosts, GUARDS_LOCAL_PROCESSES);
             }
         }
     }

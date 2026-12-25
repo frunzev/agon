@@ -9,12 +9,13 @@ use crate::hosting_properties::backup_group::{
     start_backup_group, take_over_and_return,
 };
 use crate::hosting_properties::hosting_desk::{
-    heavy_cases, host_a_server, loopback_address, read_group_at,
-    read_loopback_health, read_own_group, shared_hosting,
+    heavy_cases, loopback_address, read_group_at, read_loopback_health,
+    read_own_group, shared_hosting,
 };
 use crate::hosting_properties::revision_sampling::{
     check_revisions_never_fall, sample_revisions_across_writes,
 };
+use crate::support::hosting_steps::start_hosting_device;
 use crate::support::server_backups::{
     create_project, read_hosted_state, wait_until_copied,
 };
@@ -129,7 +130,7 @@ proptest! {
     fn test_run_round_property_idle_rounds_write_nothing(
         _round in 0_u8..1,
     ) {
-        let hosting = host_a_server().map_err(fail)?;
+        let hosting = start_hosting_device().map_err(fail)?;
         thread::sleep(SETTLE_PAUSE);
 
         let before = read_state_revision(&hosting.device).map_err(fail)?;

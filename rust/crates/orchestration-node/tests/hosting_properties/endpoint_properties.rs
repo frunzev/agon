@@ -6,12 +6,14 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 
 use crate::hosting_properties::hosting_desk::{
-    heavy_cases, host_a_server, hosting_configuration,
-    read_hosted_peer_address, shared_hosting, stop_and_keep_data,
+    heavy_cases, hosting_configuration, read_hosted_peer_address,
+    shared_hosting, stop_and_keep_data,
 };
 use crate::hosting_properties::shared_peer_link::check_health_on_shared_link;
 use crate::hosting_properties::start_problem_reading;
-use crate::support::hosting_steps::{HostingDevice, hosted_server_files};
+use crate::support::hosting_steps::{
+    HostingDevice, hosted_server_files, start_hosting_device,
+};
 use crate::support::test_device::{TestDevice, fail};
 
 const PEER_SECRET_FILE_NAME: &str = "peer-secret.key";
@@ -68,7 +70,7 @@ proptest! {
     fn test_bind_hosted_endpoint_property_restarts_keep_the_peer_key(
         restart_count in 1_usize..3,
     ) {
-        let HostingDevice { mut device, .. } = host_a_server().map_err(fail)?;
+        let HostingDevice { mut device, .. } = start_hosting_device().map_err(fail)?;
         let first = read_hosted_peer_address(&device).map_err(fail)?;
 
         for _ in 0..restart_count {
@@ -100,7 +102,7 @@ proptest! {
     fn test_find_or_create_server_secret_property_restarts_keep_the_secret(
         restart_count in 1_usize..3,
     ) {
-        let HostingDevice { mut device, .. } = host_a_server().map_err(fail)?;
+        let HostingDevice { mut device, .. } = start_hosting_device().map_err(fail)?;
         let first_secret = fs::read(find_peer_secret(&device)).map_err(fail)?;
 
         for _ in 0..restart_count {
@@ -115,7 +117,7 @@ proptest! {
         damaged_secret in damaged_secret_strategy(),
     ) {
         let HostingDevice { device, port, .. } =
-            host_a_server().map_err(fail)?;
+            start_hosting_device().map_err(fail)?;
         let secret_path = find_peer_secret(&device);
         let data_directory = stop_and_keep_data(device);
         fs::write(&secret_path, &damaged_secret).map_err(fail)?;
@@ -139,7 +141,7 @@ proptest! {
         kept_file_name in "[a-z]{1,8}",
     ) {
         let HostingDevice { device, port, .. } =
-            host_a_server().map_err(fail)?;
+            start_hosting_device().map_err(fail)?;
         let secret_path = find_peer_secret(&device);
         let data_directory = stop_and_keep_data(device);
         fs::remove_file(&secret_path).map_err(fail)?;

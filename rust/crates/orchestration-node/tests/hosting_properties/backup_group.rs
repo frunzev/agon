@@ -5,11 +5,9 @@ use std::time::Duration;
 use orchestration_api::server_group::ServerGroupView;
 use serde_json::{Value, json};
 
-use crate::hosting_properties::hosting_desk::{
-    host_a_server, keep_data_in_target, read_own_group,
-};
+use crate::hosting_properties::hosting_desk::read_own_group;
 use crate::support::hosting_steps::{
-    HostingDevice, pick_free_port, read_hosted_address,
+    HostingDevice, pick_free_port, read_hosted_address, start_hosting_device,
 };
 use crate::support::server_backups::{
     TAKEOVER_SECONDS, create_project, pair_client_at, read_hosted_state,
@@ -48,10 +46,9 @@ pub struct PairedDevice {
 pub fn pair_a_keeping_device(
     takeover_seconds: u64,
 ) -> Result<PairedDevice, String> {
-    let hosting = host_a_server()?;
+    let hosting = start_hosting_device()?;
     let workspace_id = read_text(&hosting.account, "/workspaces/0/id")?;
     let address = read_hosted_address(&hosting.device)?;
-    keep_data_in_target()?;
     let port = pick_free_port()?;
     let device = TestDevice::start_keeping(port, takeover_seconds)?;
     pair_client_at(

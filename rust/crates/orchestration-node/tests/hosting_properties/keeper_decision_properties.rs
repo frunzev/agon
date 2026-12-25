@@ -10,11 +10,11 @@ use crate::hosting_properties::backup_group::{
     start_backup_group, take_over_and_return,
 };
 use crate::hosting_properties::hosting_desk::{
-    heavy_cases, host_a_server, read_own_group, shared_hosting,
+    heavy_cases, read_own_group, shared_hosting,
     wait_until_listed_address_is_current, wait_until_server_standing,
 };
 use crate::restart_reachability_properties::restart_support::restart_with_the_port_taken;
-use crate::support::hosting_steps::HostingDevice;
+use crate::support::hosting_steps::{HostingDevice, start_hosting_device};
 use crate::support::server_backups::{
     create_project, read_hosted_state, wait_until_copied, wait_until_standing,
 };
@@ -167,7 +167,7 @@ proptest! {
         restart_count in 1_usize..3,
     ) {
         let HostingDevice { mut device, port, .. } =
-            host_a_server().map_err(fail)?;
+            start_hosting_device().map_err(fail)?;
         let mut taken_ports = Vec::new();
 
         for _ in 0..restart_count {
@@ -208,7 +208,7 @@ proptest! {
     fn test_refresh_own_address_property_a_current_address_writes_nothing(
         _round in 0_u8..1,
     ) {
-        let hosting = host_a_server().map_err(fail)?;
+        let hosting = start_hosting_device().map_err(fail)?;
         thread::sleep(SETTLE_PAUSE);
 
         let before = count_audit_entries(&hosting.device, ADDRESS_AUDIT_TEXT)?;

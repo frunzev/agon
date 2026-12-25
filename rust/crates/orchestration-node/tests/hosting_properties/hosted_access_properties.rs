@@ -9,12 +9,12 @@ use crate::hosting_properties::backup_group::{
 };
 use crate::hosting_properties::group_reading::load_saved_group;
 use crate::hosting_properties::hosting_desk::{
-    check_after_each_restart, heavy_cases, host_a_server, keep_data_in_target,
-    loopback_address, read_own_group, shared_hosting,
-    wait_until_listed_address_is_current,
+    check_after_each_restart, heavy_cases, loopback_address, read_own_group,
+    shared_hosting, wait_until_listed_address_is_current,
 };
 use crate::support::hosting_steps::{
     HostingDevice, create_hosted_account, hosted_server_files, read_status,
+    start_hosting_device,
 };
 use crate::support::test_device::{TestDevice, fail, read_text};
 
@@ -46,7 +46,7 @@ proptest! {
     fn test_hosted_app_server_own_route_property_restarts_stay_connected(
         restart_count in 1_usize..3,
     ) {
-        let hosting = host_a_server().map_err(fail)?;
+        let hosting = start_hosting_device().map_err(fail)?;
 
         check_after_each_restart(hosting, restart_count, |device, _port| {
             prop_assert_eq!(read_reachable(device)?, Value::Bool(true));
@@ -88,7 +88,6 @@ proptest! {
         setup_code in "[A-Z0-9]{4,12}",
     ) {
         let hosting = shared_hosting().map_err(fail)?;
-        keep_data_in_target().map_err(fail)?;
         let joining = TestDevice::start().map_err(fail)?;
 
         let created = joining.run(&json!({
@@ -124,7 +123,7 @@ proptest! {
     fn test_hosted_app_server_is_keeping_property_hosting_founds_at_once(
         _round in 0_u8..2,
     ) {
-        let hosting = host_a_server().map_err(fail)?;
+        let hosting = start_hosting_device().map_err(fail)?;
 
         let view =
             read_own_group(&hosting.device, hosting.port).map_err(fail)?;
@@ -137,7 +136,7 @@ proptest! {
     fn test_hosted_app_server_is_keeping_property_a_restart_saves_the_group(
         restart_count in 1_usize..3,
     ) {
-        let hosting = host_a_server().map_err(fail)?;
+        let hosting = start_hosting_device().map_err(fail)?;
 
         check_after_each_restart(hosting, restart_count, |device, port| {
             let saved = load_saved_group(device)?;
@@ -164,7 +163,7 @@ proptest! {
         _round in 0_u8..1,
     ) {
         let HostingDevice { device, port, .. } =
-            host_a_server().map_err(fail)?;
+            start_hosting_device().map_err(fail)?;
 
         let device = device.stop_and_start_again().map_err(fail)?;
         let current =
@@ -188,7 +187,7 @@ proptest! {
     fn test_hosted_app_server_start_keeping_property_ends_when_forgotten(
         _round in 0_u8..1,
     ) {
-        let hosting = host_a_server().map_err(fail)?;
+        let hosting = start_hosting_device().map_err(fail)?;
 
         let forgotten = hosting
             .device

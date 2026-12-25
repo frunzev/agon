@@ -14,7 +14,8 @@ use crate::support::test_device::{UNREACHABLE_SERVER_ADDRESS, fail};
 
 const SURROUNDING_CASES: u32 = 3;
 const SEARCH_PATH_VARIABLE: &str = "PATH";
-const IDENTITY_FILE_NAME: &str = "device-identity.key";
+const IDENTITY_FILE_NAMES: [&str; 2] =
+    ["device-identity.key", "device-identity.sealed"];
 const SETUP_CODE: &str = "000000";
 const CURRENT_FOLDER_NAMES: [&str; 2] = ["", "."];
 
@@ -44,9 +45,11 @@ fn save_identity_in(relative_folder: &str) -> Result<(), TestCaseError> {
     let replies = read_replies(&host_run)?;
     prop_assert_eq!(replies.len(), input_lines.len(), "{:?}", host_run);
     prop_assert_eq!(&replies[0]["ok"], &Value::Null, "{:?}", host_run);
-    let identity_path =
-        root.path().join(relative_folder).join(IDENTITY_FILE_NAME);
-    prop_assert!(identity_path.is_file(), "{:?}", host_run);
+    let data_directory = root.path().join(relative_folder);
+    let is_saved = IDENTITY_FILE_NAMES
+        .iter()
+        .any(|file_name| data_directory.join(file_name).is_file());
+    prop_assert!(is_saved, "{:?}", host_run);
     Ok(())
 }
 

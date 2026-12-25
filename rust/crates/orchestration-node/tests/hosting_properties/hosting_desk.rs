@@ -1,7 +1,6 @@
-use std::fs;
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpStream};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
@@ -30,14 +29,12 @@ use crate::support::test_device::{
 };
 use crate::support::waiting::wait_for;
 
-const TARGET_TEMPORARY_FOLDER: &str = env!("CARGO_TARGET_TMPDIR");
-const DATA_FOLDER_NAME: &str = "hosting_properties";
 const REQUEST_LIMIT: Duration = Duration::from_secs(40);
 const LOOPBACK_ADDRESS_PREFIX: &str = "http://127.0.0.1:";
 const NOT_A_PEER_ADDRESS: &str = "the hosted address is not a peer address";
 const LATE_ANSWER: &str = "the server did not answer in time";
 const RUNNER_OFF: &str = "off";
-const FILE_IDENTITY_STORE: &str = "file";
+const TEST_IDENTITY_STORE: &str = "hardware_or_file";
 const REFRESH_LIMIT: Duration = Duration::from_secs(40);
 pub const STANDING_LIMIT: Duration = Duration::from_secs(90);
 const HOSTILE_READ_LIMIT: Duration = Duration::from_secs(5);
@@ -45,26 +42,8 @@ const HOSTILE_READ_LIMIT: Duration = Duration::from_secs(5);
 static SHARED_HOSTING: OnceLock<Result<HostingDevice, String>> =
     OnceLock::new();
 
-pub fn keep_data_in_target() -> Result<(), String> {
-    let data_folder =
-        PathBuf::from(TARGET_TEMPORARY_FOLDER).join(DATA_FOLDER_NAME);
-    fs::create_dir_all(&data_folder).map_err(describe)?;
-    match tempfile::env::override_temp_dir(&data_folder) {
-        Ok(()) => Ok(()),
-        Err(chosen_folder) if chosen_folder == data_folder => Ok(()),
-        Err(chosen_folder) => {
-            Err(format!("data goes to {}", chosen_folder.display()))
-        }
-    }
-}
-
-pub fn host_a_server() -> Result<HostingDevice, String> {
-    keep_data_in_target()?;
-    start_hosting_device()
-}
-
 pub fn shared_hosting() -> Result<&'static HostingDevice, String> {
-    let hosting = SHARED_HOSTING.get_or_init(host_a_server);
+    let hosting = SHARED_HOSTING.get_or_init(start_hosting_device);
     hosting.as_ref().map_err(Clone::clone)
 }
 
@@ -151,7 +130,7 @@ pub fn hosting_configuration(data_directory: &Path, port: u16) -> Value {
     json!({
         "data_directory": data_directory,
         "machine_identity": { "named": data_directory },
-        "identity_store": FILE_IDENTITY_STORE,
+        "identity_store": TEST_IDENTITY_STORE,
         "peer_relay": RELAY_DISABLED,
         "runner": RUNNER_OFF,
         "app_server_port": port,

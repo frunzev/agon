@@ -5,12 +5,11 @@ use proptest::prelude::*;
 use serde_json::Value;
 
 use crate::hosting_properties::hosting_desk::{
-    heavy_cases, host_a_server, keep_data_in_target, read_loopback_health,
-    shared_hosting,
+    heavy_cases, read_loopback_health, shared_hosting,
 };
 use crate::support::hosting_steps::{
     HEALTHY_ANSWER_START, create_hosted_account, find_local_network_address,
-    hosted_server_files, pick_free_port, read_status,
+    hosted_server_files, pick_free_port, read_status, start_hosting_device,
 };
 use crate::support::test_device::{TestDevice, fail};
 
@@ -26,7 +25,6 @@ struct TakenPort {
 }
 
 fn take_a_port() -> Result<TakenPort, TestCaseError> {
-    keep_data_in_target().map_err(fail)?;
     let port = pick_free_port().map_err(fail)?;
     let occupier =
         TcpListener::bind((Ipv4Addr::LOCALHOST, port)).map_err(fail)?;
@@ -52,7 +50,7 @@ proptest! {
     fn test_bind_hosted_listener_property_answers_health_on_the_chosen_port(
         request_count in 1_usize..4,
     ) {
-        let hosting = host_a_server().map_err(fail)?;
+        let hosting = start_hosting_device().map_err(fail)?;
 
         for _ in 0..request_count {
             let answer = read_loopback_health(hosting.port).map_err(fail)?;

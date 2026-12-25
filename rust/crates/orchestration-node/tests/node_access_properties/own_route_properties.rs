@@ -2,10 +2,10 @@ use std::time::Duration;
 
 use proptest::prelude::*;
 
-use crate::hosting_properties::hosting_desk::{
-    heavy_cases, host_a_server, shared_hosting,
+use crate::hosting_properties::hosting_desk::{heavy_cases, shared_hosting};
+use crate::support::hosting_steps::{
+    HostingDevice, read_hosted_address, start_hosting_device,
 };
-use crate::support::hosting_steps::{HostingDevice, read_hosted_address};
 use crate::support::server_backups::pair_client_at;
 use crate::support::test_device::{TestDevice, fail, read_text};
 use crate::support::waiting::wait_for;
@@ -69,7 +69,7 @@ proptest! {
         _round in 0_u8..1,
     ) {
         let HostingDevice { device, port, .. } =
-            host_a_server().map_err(fail)?;
+            start_hosting_device().map_err(fail)?;
 
         let restarted = device.stop_and_start_again().map_err(fail)?;
 

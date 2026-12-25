@@ -34,18 +34,10 @@ pub(super) fn remember_term(
 }
 
 pub(super) fn is_refusal(problem: &NodeError) -> bool {
-    let forbidden = StatusCode::FORBIDDEN.as_u16();
-    matches!(
-        problem,
-        NodeError::ServerRejected { status, .. } if *status == forbidden
-    )
+    problem.is_rejected_with(StatusCode::FORBIDDEN)
 }
 
 pub(super) fn is_silence(problem: &NodeError) -> bool {
-    let misdirected = StatusCode::MISDIRECTED_REQUEST.as_u16();
-    let is_misdirected = matches!(
-        problem,
-        NodeError::ServerRejected { status, .. } if *status == misdirected
-    );
-    is_misdirected || matches!(problem, NodeError::ServerUnreachable(_))
+    problem.is_rejected_with(StatusCode::MISDIRECTED_REQUEST)
+        || matches!(problem, NodeError::ServerUnreachable(_))
 }

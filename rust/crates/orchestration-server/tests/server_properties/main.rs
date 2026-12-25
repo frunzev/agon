@@ -1,6 +1,7 @@
 #![cfg(test)]
 
 mod agent_choice_tests;
+mod agent_question_properties;
 mod approval_decisions;
 mod approval_tests;
 mod audit_tests;
@@ -32,6 +33,7 @@ mod forgotten_work_tests;
 mod fuzz_tests;
 mod hosting_tests;
 mod job_mark_deletion_tests;
+mod job_schedule_change_properties;
 mod library_edit_tests;
 mod library_fixtures;
 mod listing_tests;
@@ -87,8 +89,10 @@ mod step_claim_tests;
 mod takeover_tests;
 mod test_client;
 mod unknown_item_tests;
+mod unsaved_requeue_properties;
 mod unverifiable_signature_tests;
 mod workflow_fixtures;
+mod workflow_message_choice_properties;
 mod workflow_snapshot_tests;
 mod workflow_tests;
 mod workspace_approval_tests;

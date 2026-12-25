@@ -53,6 +53,16 @@ void main() {
     }
   });
 
+  test('test_describe_ongoing_action_property_other_words_stay_the_same', () {
+    final Random random = seededRandom(210013);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final String action = 'Unknown${randomText(random)}';
+
+      expect(describeOngoingAction(action), action);
+    }
+  });
+
   test('test_describe_current_action_property_tells_the_last_call', () {
     final Random random = seededRandom(210012);
 

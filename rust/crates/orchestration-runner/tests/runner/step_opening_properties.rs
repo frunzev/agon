@@ -1,42 +1,15 @@
-use chrono::DateTime;
-use orchestration_api::work::FollowUp;
-use orchestration_core::run::{ChatAuthor, ChatMessage};
+use orchestration_core::run::ChatAuthor;
 use orchestration_runner::step_opening::{
     StepOpening, choose_step_opening, count_answered_messages,
 };
 use proptest::prelude::*;
 
-use crate::assignments::claude_assignment;
+use crate::assignments::{claude_assignment, follow_up_with};
+use crate::chat_messages::{any_chat_author, chat_message_by};
 use crate::executor_support::RUN_NUMBER;
 use crate::support::to_case_error;
 
 const STEP_TITLE: &str = "fix-it";
-
-fn chat_author_strategy() -> impl Strategy<Value = ChatAuthor> {
-    prop_oneof![
-        Just(ChatAuthor::You),
-        Just(ChatAuthor::Agent),
-        Just(ChatAuthor::Tool),
-    ]
-}
-
-fn chat_message_by(author: ChatAuthor) -> ChatMessage {
-    ChatMessage {
-        at: DateTime::UNIX_EPOCH,
-        author,
-        text: "message".to_string(),
-        is_error: false,
-        waiting_to_send: false,
-        choice: None,
-        read_at: None,
-    }
-}
-
-fn follow_up_with(answered: Option<usize>) -> Option<FollowUp> {
-    answered.map(|answered_user_messages| FollowUp {
-        answered_user_messages,
-    })
-}
 
 proptest! {
     #[test]
@@ -61,14 +34,14 @@ proptest! {
 
     #[test]
     fn test_count_answered_messages_property_a_follow_up_sets_the_count(
-        authors in proptest::collection::vec(chat_author_strategy(), 0..8),
+        authors in proptest::collection::vec(any_chat_author(), 0..8),
         answered in proptest::option::of(0_usize..5),
     ) {
         let mut assignment = claude_assignment(RUN_NUMBER, STEP_TITLE)
             .map_err(to_case_error)?;
         let mut chat = Vec::new();
         for author in &authors {
-            chat.push(chat_message_by(*author));
+            chat.push(chat_message_by(*author, "message"));
         }
         assignment.run.chat = chat;
         assignment.follow_up = follow_up_with(answered);

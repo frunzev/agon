@@ -46,8 +46,11 @@ mod fleet_server;
 mod fleet_text;
 mod fleet_work;
 mod fleet_workflows;
+mod gemini_login_properties;
 #[path = "../node/support/git_origin.rs"]
 mod git_origin;
+#[path = "../node/support/host_process.rs"]
+mod host_process;
 mod job_run_steps;
 mod jobs_properties;
 mod jobs_steps;

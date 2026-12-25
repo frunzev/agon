@@ -175,5 +175,6 @@ void main() {
       expect(placed.bottom, closeTo(window.height, 0.01));
       expect(placed.top, greaterThanOrEqualTo(-0.01));
     }
+    expect(placement.shouldRelayout(placement), isFalse);
   });
 }

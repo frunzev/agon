@@ -80,8 +80,7 @@ fn is_as_recent(
     seen_term: Option<&ServerTerm>,
     own_term: Option<&ServerTerm>,
 ) -> bool {
-    match (seen_term, own_term) {
-        (Some(seen), Some(own)) => !own.outranks(seen),
-        _ => false,
-    }
+    seen_term
+        .zip(own_term)
+        .is_some_and(|(seen, own)| !own.outranks(seen))
 }

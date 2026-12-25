@@ -1,7 +1,10 @@
 use proptest::prelude::*;
 
-use crate::text_and_worktree_properties::screen_support::{
-    ESCAPE, WIDE_SIZE, any_plain_text, show, shown_alone,
+use crate::terminal_screen_properties::screen_support::{
+    WIDE_SIZE, show, shown_alone,
+};
+use crate::terminal_screen_properties::terminal_code_strategies::{
+    ESCAPE, any_plain_text,
 };
 
 const LAST_COLUMN: usize = WIDE_SIZE.columns as usize - 1;

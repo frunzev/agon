@@ -1,7 +1,7 @@
 use proptest::prelude::*;
 use proptest::sample::select;
 
-use crate::sandbox_and_screen_properties::screen_operations::{
+use crate::terminal_screen_properties::screen_operations::{
     MARK_CHARACTERS, NARROW_CHARACTERS, ScreenOperation, WIDE_CHARACTERS,
     any_operations, any_size, any_unicode_print, expect_reference_match,
     show_on_screen,
@@ -56,6 +56,24 @@ proptest! {
 
         let without_mark = show_on_screen(size, &operations[..text.len()]);
         prop_assert_eq!(shown, without_mark);
+    }
+
+    #[test]
+    fn test_attach_mark_property_marks_past_the_text_join_a_blank(
+        size in any_size(),
+        column in 2_usize..14,
+        mark in any_mark(),
+    ) {
+        let operations = vec![
+            ScreenOperation::Column(column),
+            ScreenOperation::Print(mark),
+        ];
+
+        let shown = show_on_screen(size, &operations);
+
+        let last_column = usize::from(size.columns) - 1;
+        let blanks = " ".repeat((column - 1).min(last_column));
+        prop_assert_eq!(shown, vec![format!("{blanks}{mark}")]);
     }
 
     #[test]

@@ -10,9 +10,8 @@ use crate::claude_lines::parse_claude;
 use crate::claude_tool_results::{
     ToolOutcome, ToolResultContent, tool_result_line,
 };
-use crate::stream_and_clone_properties::text_shapes::{
-    any_code_placements, any_colour_code, insert_codes,
-};
+use crate::stream_and_clone_properties::text_shapes::any_colour_code;
+use crate::terminal_code_strategies::{any_code_placements, insert_codes};
 
 const LARGEST_TEXT_COUNT: usize = 4;
 

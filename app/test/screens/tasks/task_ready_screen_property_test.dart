@@ -12,18 +12,20 @@ import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/presentation/agent_place_text.dart';
 import 'package:agent_orchestration/presentation/approval_policy_text.dart';
+import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
+import 'package:agent_orchestration/screens/jobs/job_detail_screen.dart';
 import 'package:agent_orchestration/screens/tasks/task_start.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../requirements/gherkin/random_features.dart';
 import '../../support/app_harness.dart';
-import '../../support/message_box_menus.dart';
+import '../../support/form_field_menus.dart';
 import '../../support/random_inputs.dart';
+import '../../support/random_runnable_offers.dart';
 import '../../support/widget_harness.dart';
 import '../support/back_link_steps.dart';
 import '../support/refused_action_properties.dart';
@@ -34,7 +36,11 @@ typedef _OpenedTask = ({
   AppNavigation navigation,
 });
 
-Future<_OpenedTask> _openReadyTask(WidgetTester tester, Random random) async {
+Future<_OpenedTask> _openReadyTask(
+  WidgetTester tester,
+  Random random, {
+  required int stoppedRunCount,
+}) async {
   final AppDependencies dependencies = buildGalleryDependencies();
   final Task task = await dependencies.taskRepository.createTask(
     TaskDraft(
@@ -49,6 +55,10 @@ Future<_OpenedTask> _openReadyTask(WidgetTester tester, Random random) async {
       approvalPolicy: null,
     ),
   );
+  for (int index = 0; index < stoppedRunCount; index += 1) {
+    final Run run = await dependencies.taskRepository.startTask(task.id);
+    await dependencies.taskRepository.cancelRun(run.id);
+  }
   await tester.pumpWidget(const SizedBox());
   final AppNavigation navigation = await pumpApp(
     tester,
@@ -62,23 +72,6 @@ Future<_OpenedTask> _openReadyTask(WidgetTester tester, Random random) async {
   return (dependencies: dependencies, task: task, navigation: navigation);
 }
 
-Future<void> _choose(
-  WidgetTester tester, {
-  required String field,
-  required String optionLabel,
-}) async {
-  final Finder select = find.descendant(
-    of: find.byWidgetPredicate(
-      (Widget widget) => widget is FormFieldBlock && widget.label == field,
-    ),
-    matching: find.byType(TextButton),
-  );
-  await tester.ensureVisible(select);
-  await tester.tap(select);
-  await pumpFrames(tester);
-  await chooseMenuOption(tester, optionLabel);
-}
-
 void main() {
   testWidgets('test_task_ready_screen_property_choices_change_the_task', (
     WidgetTester tester,
@@ -86,27 +79,49 @@ void main() {
     final Random random = seededRandom(210031);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _OpenedTask opened = await _openReadyTask(tester, random);
-      final AgentOffer offer = opened
-          .dependencies
-          .agentCatalogRepository
-          .catalog
-          .findOffer(AgentKind.claudeCode)!;
+      final _OpenedTask opened = await _openReadyTask(
+        tester,
+        random,
+        stoppedRunCount: 0,
+      );
+      final RunnableOffer runnable = randomRunnableOffer(
+        random,
+        opened.dependencies,
+      );
+      final AgentOffer offer = runnable.offer;
       final AgentModel model = pickOne(random, offer.models);
       final EffortLevel effort = pickOne(random, offer.efforts);
       final AgentPlace place = pickOne(random, AgentPlace.values);
       final ApprovalPolicy policy = pickOne(random, ApprovalPolicy.values);
 
-      await _choose(tester, field: 'Model', optionLabel: model.name);
-      await _choose(tester, field: 'Effort', optionLabel: effort.name);
-      await _choose(
+      await chooseInField(
         tester,
-        field: 'Where',
+        label: agentMenuLabel,
+        optionLabel: offer.name,
+      );
+      await chooseInField(
+        tester,
+        label: modelMenuLabel,
+        optionLabel: model.name,
+      );
+      await chooseInField(
+        tester,
+        label: effortMenuLabel,
+        optionLabel: effort.name,
+      );
+      await chooseInField(
+        tester,
+        label: runsOnFieldLabel,
+        optionLabel: runnable.targetLabel,
+      );
+      await chooseInField(
+        tester,
+        label: 'Where',
         optionLabel: describeTaskPlaceTitle(place),
       );
-      await _choose(
+      await chooseInField(
         tester,
-        field: approvalPolicyLabel,
+        label: approvalPolicyLabel,
         optionLabel: describeApprovalPolicyTitle(policy),
       );
 
@@ -116,11 +131,12 @@ void main() {
       expect(
         changed.doer,
         OneAgentDoer(
-          AgentKind.claudeCode,
+          offer.agent,
           model: model.identifier,
           effort: effort.effort,
         ),
       );
+      expect(changed.runsOn, runnable.target);
       expect(changed.agentPlace, place);
       expect(changed.approvalPolicy, policy);
       expect(changed.title, opened.task.title);
@@ -134,7 +150,11 @@ void main() {
     final Random random = seededRandom(210032);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _OpenedTask opened = await _openReadyTask(tester, random);
+      final _OpenedTask opened = await _openReadyTask(
+        tester,
+        random,
+        stoppedRunCount: 0,
+      );
 
       await tapButtonLabelled(tester, startTaskLabel);
 
@@ -145,13 +165,46 @@ void main() {
     }
   });
 
+  testWidgets('test_task_ready_screen_property_opens_the_last_run', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(210034);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final _OpenedTask opened = await _openReadyTask(
+        tester,
+        random,
+        stoppedRunCount: random.nextInt(3),
+      );
+      final List<Run> runs = opened.dependencies.taskRepository.listRuns(
+        opened.task.id,
+      );
+      if (runs.isEmpty) {
+        expect(find.text(openLastRunLabel), findsNothing);
+        continue;
+      }
+
+      await tapButtonLabelled(tester, openLastRunLabel);
+
+      final int latestNumber = runs.map((Run run) => run.number).reduce(max);
+      final Run latest = runs.singleWhere(
+        (Run run) => run.number == latestNumber,
+      );
+      expect(opened.navigation.currentRoute, TaskRunRoute(latest.id));
+    }
+  });
+
   testWidgets('test_task_ready_screen_property_back_link_returns_to_tasks', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(210033);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final _OpenedTask opened = await _openReadyTask(tester, random);
+      final _OpenedTask opened = await _openReadyTask(
+        tester,
+        random,
+        stoppedRunCount: 0,
+      );
 
       await tapBackLink(tester);
 

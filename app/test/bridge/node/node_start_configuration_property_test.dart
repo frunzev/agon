@@ -16,6 +16,7 @@ const int _keyLengthSpread = 3;
 const int _largestOutsidePortDistance = 1 << 31;
 const String _keyAlphabet = '0123456789abcdefABCDEFg٣ \n';
 const String _portField = 'app_server_port';
+const String _machineIdentityField = 'machine_identity';
 const String _rustDefaultPeerRelayName = 'default';
 
 bool _isLowercaseHexadecimal(String text) {
@@ -196,6 +197,30 @@ void main() {
         configuration.appServerPort != null,
       );
       expect(encoded[_portField], configuration.appServerPort);
+    }
+  });
+
+  test('test_node_start_configuration_to_json_property_name_when_given', () {
+    final Random random = seededRandom(_firstSeed + 10);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final String? machineName = random.nextBool()
+          ? randomHostileText(random)
+          : null;
+      final JsonObject encoded = NodeStartConfiguration(
+        dataDirectory: randomDataDirectory(random),
+        identityStore: randomIdentityStore(random),
+        runner: randomRunnerChoice(random),
+        peerRelay: pickOne(random, peerRelayChoices),
+        machineName: machineName,
+      ).toJson();
+
+      expect(encoded.containsKey(_machineIdentityField), machineName != null);
+      if (machineName != null) {
+        expect(encoded[_machineIdentityField], <String, Object?>{
+          'named': machineName,
+        });
+      }
     }
   });
 

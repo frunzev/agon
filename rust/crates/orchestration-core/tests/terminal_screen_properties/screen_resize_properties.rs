@@ -1,7 +1,7 @@
 use orchestration_core::terminal_screen::TerminalScreen;
 use proptest::prelude::*;
 
-use crate::sandbox_and_screen_properties::screen_operations::{
+use crate::terminal_screen_properties::screen_operations::{
     any_operations, any_size, any_unicode_print, apply_to_reference, render,
 };
 

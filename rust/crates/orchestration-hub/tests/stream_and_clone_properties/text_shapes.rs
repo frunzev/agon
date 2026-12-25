@@ -1,7 +1,5 @@
 use orchestration_core::workflow::AgentKind;
-use proptest::collection::vec;
 use proptest::prelude::*;
-use proptest::sample::Index;
 use serde_json::json;
 
 use crate::agent_streams::codex_lines::{
@@ -15,8 +13,6 @@ use crate::claude_lines::assistant_line;
 use crate::claude_tool_results::{
     ToolOutcome, ToolResultContent, tool_result_line,
 };
-
-const LARGEST_CODE_COUNT: usize = 5;
 
 pub type TextLines = fn(&str) -> Vec<String>;
 pub type TextShape = (AgentKind, TextLines);
@@ -48,29 +44,6 @@ pub fn any_colour_code() -> impl Strategy<Value = String> {
         "\u{1b}\\]8;;[a-z:/.]{0,12}\u{7}",
         "\u{1b}\\]0;[a-z ]{0,10}\u{1b}\\\\",
     ]
-}
-
-pub fn any_code_placements(
-    code: impl Strategy<Value = String>,
-) -> impl Strategy<Value = Vec<(Index, String)>> {
-    vec((any::<Index>(), code), 1..LARGEST_CODE_COUNT)
-}
-
-pub fn insert_codes(text: &str, placements: &[(Index, String)]) -> String {
-    let characters: Vec<char> = text.chars().collect();
-    let mut codes_before = vec![String::new(); characters.len() + 1];
-    for (position, code) in placements {
-        let slot = position.index(codes_before.len());
-        codes_before[slot].push_str(code);
-    }
-
-    let mut coloured = String::new();
-    for (slot, character) in characters.iter().enumerate() {
-        coloured.push_str(&codes_before[slot]);
-        coloured.push(*character);
-    }
-    coloured.push_str(&codes_before[characters.len()]);
-    coloured
 }
 
 fn claude_said(text: &str) -> Vec<String> {

@@ -2,6 +2,7 @@ use orchestration_api::work::RunAssignment;
 use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::identifiers::{SkillId, WorkflowId};
+use orchestration_core::run::ChatAuthor;
 use orchestration_core::task::{Task, TaskDoer};
 use orchestration_core::workflow::{AgentConnection, Workflow};
 use orchestration_runner::step_plan::{AssignmentProblem, plan_assigned_step};
@@ -10,8 +11,9 @@ use proptest::prelude::*;
 use uuid::Uuid;
 
 use crate::assignments::{
-    any_agent_kind, assignment_for, claude_task, task_for,
+    any_agent_kind, assignment_for, claude_task, follow_up_with, task_for,
 };
+use crate::chat_messages::{any_chat_author, chat_message_by};
 use crate::loop_runs::{
     DRAFT_INDEX, SHIP_INDEX, STEP_COUNT, gate_loop_assignment,
 };
@@ -86,6 +88,29 @@ proptest! {
         upstream.sort();
         prop_assert_eq!(upstream, expected);
         prop_assert_eq!(step.loop_round_limit, None);
+    }
+
+    #[test]
+    fn test_plan_assigned_step_property_a_follow_up_has_no_earlier_messages(
+        shape in any_workflow_shape(),
+        authors in vec(any_chat_author(), 0..8),
+        answered in proptest::option::of(0_usize..5),
+    ) {
+        let mut assignment = assign_workflow(build_workflow(&shape))?;
+        for author in &authors {
+            let message = chat_message_by(*author, "message");
+            assignment.run.chat.push(message);
+        }
+        assignment.follow_up = follow_up_with(answered);
+
+        let step = plan_assigned_step(&assignment).map_err(to_case_error)?;
+
+        let person_messages = authors
+            .iter()
+            .filter(|author| **author == ChatAuthor::You)
+            .count();
+        let expected = if answered.is_some() { 0 } else { person_messages };
+        prop_assert_eq!(step.messages_of_earlier_steps, expected);
     }
 
     #[test]

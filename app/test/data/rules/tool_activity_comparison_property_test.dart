@@ -7,8 +7,11 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
 import '../models/support/random_tool_activities.dart';
+import 'support/random_file_patches.dart';
 
 const String _changeMark = '\u0000changed';
+
+const int _mostFileDiffs = 3;
 
 ToolActivity? _copyActivity(ToolActivity? activity) {
   switch (activity) {
@@ -29,7 +32,14 @@ ToolActivity? _copyActivity(ToolActivity? activity) {
         ],
       );
     case ToolOutput():
-      return ToolOutput(callId: activity.callId, text: activity.text);
+      return ToolOutput(
+        callId: activity.callId,
+        text: activity.text,
+        fileDiffs: <FileDiff>[
+          for (final FileDiff diff in activity.fileDiffs)
+            FileDiff(path: diff.path, kind: diff.kind, patch: diff.patch),
+        ],
+      );
   }
 }
 
@@ -66,6 +76,49 @@ ToolOutput _changeOneOutputField(Random random, ToolOutput output) {
   return ToolOutput(callId: output.callId, text: '${output.text}$_changeMark');
 }
 
+ToolOutput _randomOutputWithDiffs(Random random) {
+  final int diffCount = 1 + random.nextInt(_mostFileDiffs);
+  return ToolOutput(
+    callId: randomHostileText(random),
+    text: randomHostileText(random),
+    fileDiffs: <FileDiff>[
+      for (int i = 0; i < diffCount; i += 1)
+        randomFileDiff(random, path: randomText(random)),
+    ],
+  );
+}
+
+FileDiffKind _pickOtherKind(Random random, FileDiffKind kind) {
+  return pickOne(random, <FileDiffKind>[
+    for (final FileDiffKind other in FileDiffKind.values)
+      if (other != kind) other,
+  ]);
+}
+
+FileDiff _changeOneDiffField(Random random, FileDiff diff) {
+  final int field = random.nextInt(3);
+  return FileDiff(
+    path: field == 0 ? '${diff.path}$_changeMark' : diff.path,
+    kind: field == 1 ? _pickOtherKind(random, diff.kind) : diff.kind,
+    patch: field == 2 ? '${diff.patch}$_changeMark' : diff.patch,
+  );
+}
+
+ToolOutput _changeFileDiffs(Random random, ToolOutput output) {
+  final List<FileDiff> diffs = <FileDiff>[...output.fileDiffs];
+  if (random.nextBool()) {
+    diffs.add(randomFileDiff(random, path: randomText(random)));
+  } else {
+    final int index = random.nextInt(diffs.length);
+    diffs[index] = _changeOneDiffField(random, diffs[index]);
+  }
+  return ToolOutput(
+    callId: output.callId,
+    text: output.text,
+    fileDiffs: diffs,
+  );
+}
+
 void main() {
   test('test_is_same_tool_activity_property_copies_are_the_same', () {
     final Random random = seededRandom(75001);
@@ -96,6 +149,20 @@ void main() {
       );
       expect(
         isSameToolActivity(output, _changeOneOutputField(random, output)),
+        isFalse,
+      );
+    }
+  });
+
+  test('test_is_same_tool_activity_property_file_diffs_are_compared', () {
+    final Random random = seededRandom(75005);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final ToolOutput output = _randomOutputWithDiffs(random);
+
+      expect(isSameToolActivity(output, _copyActivity(output)), isTrue);
+      expect(
+        isSameToolActivity(output, _changeFileDiffs(random, output)),
         isFalse,
       );
     }

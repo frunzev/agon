@@ -1,68 +1,26 @@
-use std::future::Future;
-use std::io;
 use std::net::Ipv4Addr;
+use std::sync::PoisonError;
 use std::time::Duration;
 
 use orchestration_hub::egress_proxy::{EgressProxy, find_allowed_host};
 use proptest::collection::vec;
 use proptest::prelude::*;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::AsyncWriteExt;
 use tokio::net::TcpStream;
-use tokio::time::{sleep, timeout};
+use tokio::time::sleep;
 
-const PROXY_CASES: u32 = 12;
-const TIME_LIMIT: Duration = Duration::from_secs(20);
+use crate::process_and_cover_properties::egress_proxy_support::{
+    ENCRYPTED_WEB_PORT, LOCAL_SITE, LOCAL_SITE_PORT, PROXY_CASES, ask_proxy,
+    collect_answer, run_within_limit, write_request,
+};
+
 const RETRY_PAUSE: Duration = Duration::from_millis(5);
-const LOCAL_SITE: &str = "127.0.0.1";
-const ENCRYPTED_WEB_PORT: u16 = 443;
 const LONGEST_HEAD: usize = 16 * 1024;
 const REFUSED_STATUS: &str = "HTTP/1.1 403 ";
 const UNREACHABLE_STATUS: &str = "HTTP/1.1 502 ";
 
 fn any_host() -> impl Strategy<Value = String> {
     "[a-z0-9]{1,10}(\\.[a-z0-9]{1,10}){1,2}"
-}
-
-fn run_within_limit<Output>(
-    work: impl Future<Output = Result<Output, io::Error>>,
-) -> Result<Output, TestCaseError> {
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .map_err(|problem| describe_failure(&problem))?;
-    let finished = runtime.block_on(async { timeout(TIME_LIMIT, work).await });
-    finished
-        .map_err(|_| TestCaseError::fail("the proxy did not answer"))?
-        .map_err(|problem| describe_failure(&problem))
-}
-
-fn describe_failure(problem: &io::Error) -> TestCaseError {
-    TestCaseError::fail(problem.to_string())
-}
-
-async fn collect_answer(mut client: TcpStream) -> String {
-    let mut answer = Vec::new();
-    let mut buffer = [0; 1024];
-    while let Ok(length @ 1..) = client.read(&mut buffer).await {
-        answer.extend_from_slice(&buffer[..length]);
-    }
-    String::from_utf8_lossy(&answer).into_owned()
-}
-
-async fn ask_proxy(
-    proxy: &EgressProxy,
-    request: &[u8],
-) -> Result<String, io::Error> {
-    let address = (Ipv4Addr::LOCALHOST, proxy.port());
-    let mut client = TcpStream::connect(address).await?;
-    client.write_all(request).await?;
-    client.shutdown().await?;
-    Ok(collect_answer(client).await)
-}
-
-fn write_request(host: &str, header_count: usize) -> String {
-    let headers = "Proxy-Header: value\r\n".repeat(header_count);
-    format!("CONNECT {host}:443 HTTP/1.1\r\n{headers}\r\n")
 }
 
 proptest! {
@@ -151,6 +109,9 @@ proptest! {
     fn test_egress_proxy_property_a_closed_site_is_reported(
         header_count in 0_usize..5,
     ) {
+        let _closed_site = LOCAL_SITE_PORT
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         let request = write_request(LOCAL_SITE, header_count);
 
         let (site, answer) = run_within_limit(async {

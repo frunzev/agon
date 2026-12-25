@@ -1,9 +1,10 @@
-use orchestration_core::terminal_screen::{TerminalScreen, TerminalSize};
+use orchestration_core::terminal_screen::TerminalSize;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::select;
 
-use crate::sandbox_and_screen_properties::reference_screen::ReferenceScreen;
+use crate::terminal_screen_properties::reference_screen::ReferenceScreen;
+use crate::terminal_screen_properties::screen_support::show_text;
 
 pub const NARROW_CHARACTERS: [char; 8] =
     ['a', 'Z', '7', ' ', 'é', 'ß', '→', '─'];
@@ -109,6 +110,10 @@ pub fn any_size() -> impl Strategy<Value = TerminalSize> {
         .prop_map(|(columns, rows)| TerminalSize { columns, rows })
 }
 
+pub fn prints(text: &str) -> Vec<ScreenOperation> {
+    text.chars().map(ScreenOperation::Print).collect()
+}
+
 pub fn render(operations: &[ScreenOperation]) -> String {
     let mut text = String::new();
     for operation in operations {
@@ -144,9 +149,7 @@ pub fn show_on_screen(
     size: TerminalSize,
     operations: &[ScreenOperation],
 ) -> Vec<String> {
-    let mut screen = TerminalScreen::new(size);
-    screen.feed(&render(operations));
-    screen.lines()
+    show_text(size, &render(operations))
 }
 
 pub fn expect_reference_match(

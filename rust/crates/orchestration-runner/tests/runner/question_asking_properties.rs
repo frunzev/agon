@@ -10,9 +10,9 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::event_queries::step_statuses;
+use crate::event_queries::{asked_questions, step_statuses};
 use crate::executor_support::step_status_pairs;
-use crate::person_server::PersonServer;
+use crate::fake_server::FakeServer;
 use crate::scripted_agent::ScriptedAgent;
 use crate::support::{TestResult, to_case_error};
 
@@ -28,7 +28,7 @@ struct PlannedQuestion {
 
 struct AskedRun {
     outcome: RunOutcome,
-    server: Arc<PersonServer>,
+    server: Arc<FakeServer>,
     agent: ScriptedAgent,
 }
 
@@ -41,8 +41,7 @@ impl AskedRun {
         &self,
         planned: &[PlannedQuestion],
     ) -> Result<(), TestCaseError> {
-        let run_id = self.agent.scenario.assignment.run.id;
-        let asked = self.server.questions_of(run_id);
+        let asked = asked_questions(&self.events());
         prop_assert_eq!(asked.len(), planned.len());
         for (shown, question) in asked.iter().zip(planned) {
             let mut choices = Vec::new();
@@ -103,9 +102,10 @@ fn ask_questions(
 
     let mut answers = Vec::new();
     for question in &questions[..answered_count] {
-        answers.push(question.answer.clone());
+        answers.push(question.answer.as_str());
     }
-    let server = Arc::new(PersonServer::answering(answers));
+    let server = FakeServer::with_queue(Vec::new());
+    let server = Arc::new(server.answering_questions(&answers));
     let outcome = agent.run_on(&server)?;
     Ok(AskedRun {
         outcome,

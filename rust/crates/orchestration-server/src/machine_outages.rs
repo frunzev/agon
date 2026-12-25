@@ -49,49 +49,47 @@ pub fn report_machine_outages(
         now: server.now(),
         silence_limit: server.settings().timings.runner_presence_timeout,
     };
-    let lost_machines =
-        server.read(|state| Ok(find_lost_machines(state, &watch)))?;
-    let returned_machines =
-        server.read(|state| Ok(find_returned_machines(state, &watch)))?;
-
     let reporter_id = server.device_id();
-    for device_id in lost_machines {
-        server.apply(&reporter_id, |state, _now| {
-            Ok(record_outage(state, device_id))
+    loop {
+        let is_outage_found = server.apply(&reporter_id, |state, _now| {
+            Ok(record_next_outage(state, &watch))
         })?;
+        if !is_outage_found {
+            break;
+        }
     }
-    for device_id in returned_machines {
-        server.apply(&reporter_id, |state, _now| {
-            Ok(record_return(state, &device_id))
+    loop {
+        let is_return_found = server.apply(&reporter_id, |state, _now| {
+            Ok(record_next_return(state, &watch))
         })?;
+        if !is_return_found {
+            return Ok(());
+        }
     }
-    Ok(())
 }
 
-fn find_lost_machines(
+fn find_lost_machine(
     state: &StoredState,
     watch: &OutageWatch,
-) -> Vec<DeviceId> {
+) -> Option<DeviceId> {
     state
         .devices
         .keys()
         .filter(|device_id| is_watched(state, device_id))
         .filter(|device_id| !state.offline_devices.contains(*device_id))
-        .filter(|device_id| watch.went_out(device_id))
+        .find(|device_id| watch.went_out(device_id))
         .cloned()
-        .collect()
 }
 
-fn find_returned_machines(
+fn find_returned_machine(
     state: &StoredState,
     watch: &OutageWatch,
-) -> Vec<DeviceId> {
+) -> Option<DeviceId> {
     state
         .offline_devices
         .iter()
-        .filter(|device_id| watch.came_back(device_id))
+        .find(|device_id| watch.came_back(device_id))
         .cloned()
-        .collect()
 }
 
 fn is_watched(state: &StoredState, device_id: &DeviceId) -> bool {
@@ -103,20 +101,27 @@ fn is_watched(state: &StoredState, device_id: &DeviceId) -> bool {
     keeps_backup || state.runners.contains_key(device_id)
 }
 
-fn record_outage(state: &mut StoredState, device_id: DeviceId) -> Change<()> {
-    if !is_watched(state, &device_id) {
-        return Change::unchanged(());
-    }
+fn record_next_outage(
+    state: &mut StoredState,
+    watch: &OutageWatch,
+) -> Change<bool> {
+    let Some(device_id) = find_lost_machine(state, watch) else {
+        return Change::unchanged(false);
+    };
     let event_text = format!("{} is offline", name_device(state, &device_id));
     state.offline_devices.insert(device_id);
-    Change::recorded((), ChangeTopic::Devices, event_text)
+    Change::recorded(true, ChangeTopic::Devices, event_text)
 }
 
-fn record_return(state: &mut StoredState, device_id: &DeviceId) -> Change<()> {
-    if !state.offline_devices.remove(device_id) {
-        return Change::unchanged(());
-    }
+fn record_next_return(
+    state: &mut StoredState,
+    watch: &OutageWatch,
+) -> Change<bool> {
+    let Some(device_id) = find_returned_machine(state, watch) else {
+        return Change::unchanged(false);
+    };
     let event_text =
-        format!("{} is back online", name_device(state, device_id));
-    Change::recorded((), ChangeTopic::Devices, event_text)
+        format!("{} is back online", name_device(state, &device_id));
+    state.offline_devices.remove(&device_id);
+    Change::recorded(true, ChangeTopic::Devices, event_text)
 }

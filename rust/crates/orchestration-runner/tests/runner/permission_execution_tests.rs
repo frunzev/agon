@@ -1,5 +1,4 @@
 use std::fs;
-use std::sync::Arc;
 
 use orchestration_api::work::{CreateApprovalRequest, RunAssignment};
 use orchestration_core::approval::{
@@ -10,19 +9,15 @@ use orchestration_core::task::Task;
 use orchestration_runner::run_executor::RunOutcome;
 use proptest::prelude::*;
 use serde_json::{Value, json};
-use tokio::runtime::Runtime;
 
 use crate::approval_strategies::{any_decision, any_policy};
 use crate::assignments::{assignment_for, claude_task};
 use crate::event_queries::step_statuses;
 use crate::executor_support::{
-    RUN_NUMBER, STEP_NAME, execute_with_git_pusher, server_answering,
-    step_status_pairs,
+    RUN_NUMBER, STEP_NAME, execute_in_folders, finish_in_folders,
+    server_answering, server_cancelling_at_approval, step_status_pairs,
 };
-use crate::fake_agent::{
-    AgentFolders, local_configuration, prepare_agent_folders, read_calls,
-};
-use crate::fake_server::{ApprovalAnswer, CancellationRule, FakeServer};
+use crate::fake_agent::{AgentFolders, prepare_agent_folders, read_calls};
 use crate::support::{TestResult, to_case_error};
 
 const ASKING_TITLE: &str = "check-tests\nplease-ask";
@@ -49,15 +44,6 @@ fn prepare_scenario(
         folders,
         assignment,
     })
-}
-
-async fn execute_scenario(
-    scenario: &PermissionScenario,
-    server: &Arc<FakeServer>,
-) -> TestResult<RunOutcome> {
-    let configuration = local_configuration(&scenario.folders, 1)?;
-    let assignment = scenario.assignment.clone();
-    execute_with_git_pusher(server, &configuration, assignment).await
 }
 
 fn read_agent_answer(folders: &AgentFolders) -> TestResult<Option<Value>> {
@@ -109,7 +95,12 @@ async fn an_approved_command_lets_the_agent_carry_on() -> TestResult<()> {
     let scenario = prepare_scenario(ApprovalPolicy::AskBeforeRiskyActions)?;
     let server = server_answering(ApprovalDecision::Approved);
 
-    let outcome = execute_scenario(&scenario, &server).await?;
+    let PermissionScenario {
+        folders,
+        assignment,
+        ..
+    } = &scenario;
+    let outcome = execute_in_folders(folders, assignment, &server).await?;
 
     let events = server.events_of(scenario.assignment.run.id);
     let expected_statuses = step_status_pairs(&[
@@ -132,7 +123,12 @@ async fn a_denied_command_tells_the_agent_why() -> TestResult<()> {
     let scenario = prepare_scenario(ApprovalPolicy::AskBeforeRiskyActions)?;
     let server = server_answering(ApprovalDecision::Denied);
 
-    let outcome = execute_scenario(&scenario, &server).await?;
+    let PermissionScenario {
+        folders,
+        assignment,
+        ..
+    } = &scenario;
+    let outcome = execute_in_folders(folders, assignment, &server).await?;
 
     let expected = expected_answer(ApprovalDecision::Denied);
     assert_eq!(outcome, RunOutcome::Finished);
@@ -145,13 +141,14 @@ async fn a_denied_command_tells_the_agent_why() -> TestResult<()> {
 #[tokio::test(flavor = "multi_thread")]
 async fn cancelling_while_a_command_waits_stops_the_agent() -> TestResult<()> {
     let scenario = prepare_scenario(ApprovalPolicy::AskBeforeRiskyActions)?;
-    let server = Arc::new(
-        FakeServer::with_queue(Vec::new())
-            .answering_approvals(ApprovalAnswer::NeverDecide)
-            .cancelling(CancellationRule::WhenApprovalRequested),
-    );
+    let server = server_cancelling_at_approval();
 
-    let outcome = execute_scenario(&scenario, &server).await?;
+    let PermissionScenario {
+        folders,
+        assignment,
+        ..
+    } = &scenario;
+    let outcome = execute_in_folders(folders, assignment, &server).await?;
 
     let events = server.events_of(scenario.assignment.run.id);
     let waiting = (STEP_NAME.to_string(), StepStatus::WaitingForApproval);
@@ -166,7 +163,12 @@ async fn a_silent_agent_never_raises_a_command_approval() -> TestResult<()> {
     let scenario = prepare_scenario(ApprovalPolicy::NeverAsk)?;
     let server = server_answering(ApprovalDecision::Denied);
 
-    let outcome = execute_scenario(&scenario, &server).await?;
+    let PermissionScenario {
+        folders,
+        assignment,
+        ..
+    } = &scenario;
+    let outcome = execute_in_folders(folders, assignment, &server).await?;
 
     assert_eq!(outcome, RunOutcome::Finished);
     let no_requests: Vec<CreateApprovalRequest> = Vec::new();
@@ -187,11 +189,12 @@ proptest! {
         let scenario =
             prepare_scenario(approval_policy).map_err(to_case_error)?;
         let server = server_answering(decision);
-        let runtime = Runtime::new().map_err(to_case_error)?;
 
-        let outcome = runtime
-            .block_on(execute_scenario(&scenario, &server))
-            .map_err(to_case_error)?;
+        let outcome = finish_in_folders(
+            &scenario.folders,
+            &scenario.assignment,
+            &server,
+        )?;
 
         let asks = approval_policy == ApprovalPolicy::AskBeforeRiskyActions;
         let answer =

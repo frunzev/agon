@@ -1,11 +1,11 @@
 use proptest::prelude::*;
 use proptest::sample::Index;
 
-use crate::stream_and_clone_properties::text_shapes::{
-    any_code_placements, insert_codes,
+use crate::terminal_screen_properties::screen_support::{
+    show, show_in_pieces, shown_alone,
 };
-use crate::text_and_worktree_properties::screen_support::{
-    any_plain_text, any_still_sequence, show, show_in_pieces, shown_alone,
+use crate::terminal_screen_properties::terminal_code_strategies::{
+    any_code_placements, any_plain_text, any_still_sequence, insert_codes,
 };
 
 const TAB_WIDTH: usize = 8;

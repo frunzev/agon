@@ -1,6 +1,7 @@
 use std::io::{Error, ErrorKind};
 use std::net::Ipv4Addr;
 use std::sync::Arc;
+use std::time::Duration;
 
 use tokio::io::{
     AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader,
@@ -8,7 +9,9 @@ use tokio::io::{
 };
 use tokio::net::{TcpListener, TcpStream};
 use tokio::task::{JoinHandle, JoinSet};
+use tokio::time::sleep;
 
+const ACCEPT_RETRY_PAUSE: Duration = Duration::from_millis(50);
 const ANY_FREE_PORT: u16 = 0;
 const ENCRYPTED_WEB_PORT: &str = "443";
 const TUNNEL_METHOD: &str = "CONNECT";
@@ -73,7 +76,8 @@ async fn serve_clients(listener: TcpListener, allowed_hosts: Arc<[String]>) {
         tokio::select! {
             accepted = listener.accept() => {
                 let Ok((client, _address)) = accepted else {
-                    return;
+                    sleep(ACCEPT_RETRY_PAUSE).await;
+                    continue;
                 };
                 let hosts = Arc::clone(&allowed_hosts);
                 tunnels.spawn(serve_client(client, hosts));

@@ -58,11 +58,8 @@ async fn read_relayed_link_kind(
             .next()
             .map(ToString::to_string),
     };
-    let answer = tokio::spawn(async move {
-        let connection = answering.accept().await?.await.ok()?;
-        connection.closed().await;
-        Some(())
-    });
+    let answer =
+        tokio::spawn(async move { answering.accept().await?.await.ok() });
 
     let dialing = PeerEndpoint::bind(PeerConfiguration {
         relay: RelayChoice::Default,
@@ -72,8 +69,8 @@ async fn read_relayed_link_kind(
     let link =
         timeout(RELAY_LIMIT, dialing.connect(&relayed_address)).await??;
     let link_kind = link.sender.link_kind();
-    dialing.close().await;
     answer.await?.ok_or("the link was not answered")?;
+    dialing.close().await;
     Ok(link_kind)
 }
 

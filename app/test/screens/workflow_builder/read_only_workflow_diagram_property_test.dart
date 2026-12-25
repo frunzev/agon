@@ -1,9 +1,6 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_agent_catalog.dart';
-import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,18 +13,6 @@ import 'support/random_diagram_layouts.dart';
 const double _tolerance = 1e-3;
 const Duration _pauseBetweenDrags = Duration(seconds: 1);
 
-List<DiagramNode> _describeNodes(Workflow workflow) {
-  return <DiagramNode>[
-    for (final WorkflowAgent agent in workflow.agents)
-      describeAgentNode(
-        agent: agent,
-        deviceNames: DeviceNames(galleryDevices),
-        catalog: galleryAgentCatalog,
-        selectedStepId: null,
-      ),
-  ];
-}
-
 ReadOnlyWorkflowDiagram _buildDiagram(Workflow workflow, Key? key) {
   final List<DiagramEdge> edges = describeSavedEdges(workflow);
   return ReadOnlyWorkflowDiagram(
@@ -38,7 +23,7 @@ ReadOnlyWorkflowDiagram _buildDiagram(Workflow workflow, Key? key) {
       ],
       edges: edges,
     ),
-    nodes: _describeNodes(workflow),
+    nodes: describeSavedNodes(workflow),
     edges: edges,
     onStepPressed: null,
   );

@@ -7,11 +7,15 @@ import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/rules/agent_standing.dart';
 import 'package:agent_orchestration/data/rules/offered_choice.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../bridge/support/random_agent_choice_json.dart';
+import '../support/app_harness.dart';
 import '../support/random_inputs.dart';
+import '../support/random_runner_agents.dart';
+import '../support/runner_memberships.dart';
 
 void main() {
   test('test_pick_choice_property_the_next_start_shows_it_again', () async {
@@ -38,6 +42,46 @@ void main() {
       reopened.dispose();
     }
   });
+
+  test(
+    'test_pick_choice_property_a_runner_without_the_agent_is_left',
+    () async {
+      final Random random = seededRandom(90705);
+
+      for (int i = 0; i < propertyIterations; i += 1) {
+        final Runner runner = randomReportingRunner(
+          random,
+          const DeviceId('picked-runner'),
+        );
+        final AgonMessageSettings settings = AgonMessageSettings(
+          dependencies: replaceRepositories(
+            buildGalleryDependencies(),
+            runnerRepository: buildMemberRunnerRepository(
+              runners: <Runner>[runner],
+              offers: null,
+              problem: null,
+            ),
+          ),
+        );
+        final RunnerTarget pickedRunner = SpecificRunner(runner.deviceId);
+        final AgentChoice picked = randomAgentChoice(random);
+
+        settings.pickRunner(pickedRunner);
+        await settings.pickChoice(picked);
+
+        final AgentStanding standing = findAgentStanding(
+          agent: picked.agent,
+          runners: <Runner>[runner],
+        );
+        final bool lacksAgent = standing == AgentStanding.notAdded;
+        expect(
+          settings.runsOn,
+          lacksAgent ? const AnyFreeRunner() : pickedRunner,
+        );
+        settings.dispose();
+      }
+    },
+  );
 
   test('test_restore_choice_property_never_replaces_a_newer_pick', () async {
     final Random random = seededRandom(90702);

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,6 +16,11 @@ const Duration _retryInterval = Duration(seconds: 30);
 final DateTime _now = DateTime.utc(2026, 10, 31, 12);
 const int _sequenceIterations = 60;
 const int _stepsPerSequence = 8;
+const List<DeviceId> _otherDeviceIds = <DeviceId>[
+  DeviceId('tablet'),
+  DeviceId('desktop'),
+  DeviceId('server'),
+];
 
 NodeBackedWorkspaceRepository _buildRepository(
   SimulatedCatalogNode simulated,
@@ -160,6 +166,37 @@ void main() {
         repository.findAppServerGroup().thisDeviceStanding,
         ThisDeviceStanding.active,
       );
+      repository.dispose();
+    }
+  });
+
+  test('test_request_and_withdraw_server_backup_property_'
+      'keep_exactly_the_open_requests', () async {
+    final Random random = seededRandom(9715);
+
+    for (int i = 0; i < _sequenceIterations; i += 1) {
+      final SimulatedCatalogNode simulated = _buildRandomNode(random);
+      final NodeBackedWorkspaceRepository repository = _buildRepository(
+        simulated,
+      );
+      await repository.load();
+      final Set<DeviceId> openRequests = <DeviceId>{};
+
+      for (int step = 0; step < _stepsPerSequence; step += 1) {
+        final DeviceId deviceId = pickOne(random, _otherDeviceIds);
+        final AppServerGroup changed;
+        if (random.nextBool()) {
+          openRequests.add(deviceId);
+          changed = await repository.requestServerBackup(deviceId);
+        } else {
+          openRequests.remove(deviceId);
+          changed = await repository.withdrawServerBackup(deviceId);
+        }
+
+        expect(changed.requestedBackups, openRequests);
+        expect(repository.findAppServerGroup().requestedBackups, openRequests);
+        _expectMirrorsNode(repository, simulated);
+      }
       repository.dispose();
     }
   });

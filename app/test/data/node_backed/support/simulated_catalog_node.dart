@@ -79,6 +79,8 @@ final class SimulatedCatalogNode {
         'set_rule_enabled': _setRuleEnabled,
         'start_server_backup': serverGroup.startBackup,
         'stop_server_backup': serverGroup.stopBackup,
+        'request_server_backup': serverGroup.requestBackup,
+        'withdraw_server_backup': serverGroup.withdrawBackup,
         'set_protected_files': _protectedFiles.setProtectedFiles,
         'reset_protected_files': _protectedFiles.resetProtectedFiles,
       };

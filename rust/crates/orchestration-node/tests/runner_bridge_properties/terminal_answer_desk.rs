@@ -3,7 +3,9 @@ use std::time::Duration;
 
 use orchestration_node::identity_store::{FileIdentityStore, IdentityStore};
 use orchestration_p2p::peer_endpoint::PeerEndpoint;
-use orchestration_p2p::peer_link::PeerLink;
+use orchestration_p2p::peer_link::{
+    PeerLink, PeerLinkReceiver, PeerLinkSender,
+};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tokio::runtime::Runtime;
@@ -30,6 +32,7 @@ type SharedScript = Arc<Mutex<TerminalScript>>;
 #[derive(Clone, Copy, Debug)]
 pub enum LinkEnding {
     StayOpen,
+    StopReading,
     Close,
 }
 
@@ -37,6 +40,12 @@ pub enum LinkEnding {
 pub struct TerminalScript {
     pub frames: Vec<Vec<u8>>,
     pub ending: LinkEnding,
+}
+
+#[derive(Debug)]
+struct HeldLink {
+    _sender: PeerLinkSender,
+    _receiver: Option<PeerLinkReceiver>,
 }
 
 #[derive(Debug)]
@@ -101,13 +110,29 @@ impl TerminalDesk {
 
     pub fn wait_for_end(&self, terminal_id: &str) -> Result<Value, String> {
         wait_for(TERMINAL_LIMIT, "the terminal to end", || {
-            let view = self.client.run(&json!({
-                "command": "read_terminal",
-                "terminal_id": terminal_id,
-                "seen_version": 0,
-            }))?;
+            let view = self.read(terminal_id)?;
             Ok((view["is_open"] == false).then_some(view))
         })
+    }
+
+    pub fn type_until_end(
+        &self,
+        terminal_id: &str,
+        keys: &str,
+    ) -> Result<Value, String> {
+        wait_for(TERMINAL_LIMIT, "the typing to fail", || {
+            let _is_still_open = self.type_keys(terminal_id, keys);
+            let view = self.read(terminal_id)?;
+            Ok((view["is_open"] == false).then_some(view))
+        })
+    }
+
+    fn read(&self, terminal_id: &str) -> Result<Value, String> {
+        self.client.run(&json!({
+            "command": "read_terminal",
+            "terminal_id": terminal_id,
+            "seen_version": 0,
+        }))
     }
 
     pub fn type_keys(
@@ -146,13 +171,20 @@ async fn answer_every_link(endpoint: PeerEndpoint, script: SharedScript) {
 async fn follow_script(
     mut link: PeerLink,
     script: TerminalScript,
-) -> Option<PeerLink> {
+) -> Option<HeldLink> {
     let _opening = link.receiver.receive_frame().await;
     for frame in script.frames {
         link.sender.send_frame(&frame).await.ok()?;
     }
     match script.ending {
-        LinkEnding::StayOpen => Some(link),
+        LinkEnding::StayOpen => Some(HeldLink {
+            _sender: link.sender,
+            _receiver: Some(link.receiver),
+        }),
+        LinkEnding::StopReading => Some(HeldLink {
+            _sender: link.sender,
+            _receiver: None,
+        }),
         LinkEnding::Close => {
             let _closed = link.sender.close().await;
             None

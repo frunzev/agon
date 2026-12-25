@@ -11,6 +11,7 @@ mod live_feed_properties;
 mod live_first_message_properties;
 mod live_lag_properties;
 mod live_trust_properties;
+mod moved_folder_properties;
 mod offer_check_properties;
 mod own_copy_properties;
 mod post_properties;

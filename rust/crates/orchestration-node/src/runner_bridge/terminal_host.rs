@@ -136,9 +136,7 @@ async fn receive_requests(
         if let Err(problem) = check_terminal_request(&request) {
             return Some(problem);
         }
-        if requests.send(request).await.is_err() {
-            return None;
-        }
+        requests.send(request).await.ok()?;
     }
     None
 }

@@ -44,6 +44,7 @@ class TerminalInputState extends State<TerminalInput> {
   @override
   void initState() {
     super.initState();
+    _typed.addListener(_sendTypedText);
     _focus.requestFocus();
   }
 
@@ -78,7 +79,6 @@ class TerminalInputState extends State<TerminalInput> {
             enableSuggestions: false,
             smartDashesType: SmartDashesType.disabled,
             smartQuotesType: SmartQuotesType.disabled,
-            onChanged: _sendTypedText,
           ),
         ),
       ),
@@ -101,11 +101,12 @@ class TerminalInputState extends State<TerminalInput> {
     return KeyEventResult.handled;
   }
 
-  void _sendTypedText(String fieldText) {
-    if (_typed.value.isComposingRangeValid) {
+  void _sendTypedText() {
+    final TextEditingValue typed = _typed.value;
+    if (typed.isComposingRangeValid || typed.text == _erasableMark) {
       return;
     }
     _typed.value = _emptyInput;
-    widget.onTyped(encodeTypedText(fieldText));
+    widget.onTyped(encodeTypedText(typed.text));
   }
 }

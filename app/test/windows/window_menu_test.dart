@@ -12,6 +12,16 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/random_inputs.dart';
 import '../support/recording_native_windows.dart';
 
+AppWindowList _pressMenuItem(String method, {required int presses}) {
+  final AppWindowList windowList = AppWindowList(
+    nativeWindows: RecordingNativeWindows(),
+  );
+  for (int press = 0; press < presses; press += 1) {
+    answerWindowMenu(MethodCall(method), windowList: windowList);
+  }
+  return windowList;
+}
+
 void main() {
   test('test_supports_several_windows_property_only_computers_with_api', () {
     for (final TargetPlatform platform in TargetPlatform.values) {
@@ -26,17 +36,11 @@ void main() {
   test('test_answer_window_menu_property_new_window_opens_main_window', () {
     final Random random = seededRandom(8201);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final AppWindowList windowList = AppWindowList(
-        nativeWindows: RecordingNativeWindows(),
-      );
       final int presses = 1 + random.nextInt(4);
-
-      for (int press = 0; press < presses; press += 1) {
-        answerWindowMenu(
-          const MethodCall(openNewWindowMethod),
-          windowList: windowList,
-        );
-      }
+      final AppWindowList windowList = _pressMenuItem(
+        openNewWindowMethod,
+        presses: presses,
+      );
 
       expect(windowList.windows, hasLength(presses));
       for (final AppWindowPage page in <AppWindowPage>[
@@ -85,6 +89,20 @@ void main() {
     answerWindowMenu(const MethodCall(reopenMethod), windowList: windowList);
 
     expect(windowList.windows.single.page, isA<StartingWindowPage>());
+  });
+
+  test('test_answer_window_menu_property_keeps_one_starting_window', () {
+    final Random random = seededRandom(8204);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final int presses = 1 + random.nextInt(4);
+      final AppWindowList windowList = _pressMenuItem(
+        showStartingWindowMethod,
+        presses: presses,
+      );
+
+      expect(windowList.windows.single.page, isA<StartingWindowPage>());
+    }
   });
 
   test('test_answer_window_menu_property_unknown_calls_are_refused', () {

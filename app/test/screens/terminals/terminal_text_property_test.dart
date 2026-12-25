@@ -9,6 +9,7 @@ import '../../support/random_inputs.dart';
 import '../../support/random_terminals.dart';
 
 const double _widestArea = 20000;
+const int _mostMissingLines = 6;
 const TextStyle _style = TextStyle(fontSize: 13);
 const TextStyle _cursorStyle = TextStyle(fontWeight: FontWeight.bold);
 
@@ -62,6 +63,35 @@ void main() {
       ).toPlainText(includePlaceholders: false);
 
       expect(shownText, terminal.lines.join('\n'));
+    }
+  });
+
+  test('test_build_terminal_text_property_a_low_cursor_adds_blank_lines', () {
+    final Random random = seededRandom(66404);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final List<String> lines = randomRunnerTerminal(
+        random,
+        isOpen: true,
+      ).lines;
+      final int missingLineCount = 1 + random.nextInt(_mostMissingLines);
+      final RunnerTerminal terminal = RunnerTerminal(
+        lines: lines,
+        cursor: TerminalCursor(
+          row: lines.length + missingLineCount - 1,
+          textOffset: 0,
+        ),
+        version: 1,
+        isOpen: true,
+        problem: null,
+      );
+
+      final String shownText = buildTerminalText(
+        terminal: terminal,
+        cursorStyle: _cursorStyle,
+      ).toPlainText(includePlaceholders: false);
+
+      expect(shownText, '${lines.join('\n')}${'\n' * missingLineCount}');
     }
   });
 

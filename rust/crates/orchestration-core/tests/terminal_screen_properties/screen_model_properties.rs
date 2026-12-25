@@ -2,15 +2,11 @@ use orchestration_core::terminal_screen::{TerminalScreen, TerminalSize};
 use proptest::prelude::*;
 use proptest::sample::select;
 
-use crate::sandbox_and_screen_properties::screen_operations::{
+use crate::terminal_screen_properties::screen_operations::{
     IGNORED_SEQUENCES, NARROW_CHARACTERS, ScreenOperation, WIDE_CHARACTERS,
     any_cursor_move, any_narrow_print, any_operations, any_size,
-    any_unicode_print, render, show_on_reference, show_on_screen,
+    any_unicode_print, prints, render, show_on_reference, show_on_screen,
 };
-
-fn prints(text: &str) -> Vec<ScreenOperation> {
-    text.chars().map(ScreenOperation::Print).collect()
-}
 
 fn without_ignored(operations: &[ScreenOperation]) -> Vec<ScreenOperation> {
     operations

@@ -4,9 +4,11 @@ import 'package:agent_orchestration/data/models/diff_line.dart';
 import 'package:agent_orchestration/data/models/tool_activity.dart';
 import 'package:agent_orchestration/data/rules/document_line_diff.dart';
 import 'package:agent_orchestration/data/rules/shown_file_change.dart';
+import 'package:agent_orchestration/presentation/file_change_text.dart';
 import 'package:agent_orchestration/screens/chat/file_change_view.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_palettes.dart';
+import 'package:agent_orchestration/widgets/code_snippet.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -121,4 +123,39 @@ void main() {
       }
     }
   });
+
+  testWidgets(
+    'test_file_change_view_build_property_no_lines_is_one_sentence',
+    (WidgetTester tester) async {
+      final Random random = seededRandom(81007);
+
+      for (int i = 0; i < widgetPropertyIterations; i += 1) {
+        final ShownFileChange change = ShownFileChange.fromDiff(
+          FileDiff(
+            path: randomLongPath(random),
+            kind: pickOne(random, FileDiffKind.values),
+            patch: '',
+          ),
+        );
+
+        await pumpAtRandomWidth(
+          tester,
+          random,
+          FileChangeView(
+            change: change,
+            shownPath: change.path,
+            onFileOpened: null,
+          ),
+        );
+
+        final String description = describeFileChange(
+          change: change,
+          shownPath: change.path,
+        );
+        expect(find.text(description), findsOneWidget);
+        expect(find.byType(CodeSnippet), findsNothing);
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
 }

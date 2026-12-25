@@ -43,6 +43,7 @@ final class SimulatedDeviceNode {
     return switch (name) {
       'list_devices' => encodeSuccessReply(_listDevices()),
       'revoke_device' => _changeDevice(command, _revoke),
+      'change_device_role' => _changeDevice(command, _changeRole),
       'add_device_to_workspace' => _changeDevice(command, _addWorkspace),
       'remove_device_from_workspace' => _changeDevice(
         command,
@@ -105,6 +106,11 @@ final class SimulatedDeviceNode {
     }
 
     device[_revokedField] = true;
+    return encodeSuccessReply(null);
+  }
+
+  String _changeRole(WireRecord device, WireRecord command) {
+    device['role'] = command['role'];
     return encodeSuccessReply(null);
   }
 

@@ -19,6 +19,12 @@ pub(crate) mod runner_settings_samples;
 mod sandbox_description_properties;
 mod scripted_desk;
 mod scripted_runner;
+#[cfg(unix)]
+mod shell_desk;
+#[cfg(unix)]
+mod shell_leaving_properties;
+#[cfg(unix)]
+mod shell_opening_properties;
 mod terminal_access_properties;
 mod terminal_answer_desk;
 mod terminal_connect_properties;

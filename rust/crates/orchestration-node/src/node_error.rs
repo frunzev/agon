@@ -1,3 +1,4 @@
+use hyper::StatusCode;
 use orchestration_core::local_folders::LocalFolderProblem;
 use orchestration_core::naming::NameProblem;
 use orchestration_core::protected_files::ProtectedPatternProblem;
@@ -244,4 +245,14 @@ pub enum NodeError {
     RemovedFromServerGroup,
     #[error("the app server sent a malformed server group: {0}")]
     MalformedServerGroup(&'static str),
+}
+
+impl NodeError {
+    pub(crate) fn is_rejected_with(&self, expected: StatusCode) -> bool {
+        matches!(
+            self,
+            Self::ServerRejected { status, .. }
+                if *status == expected.as_u16()
+        )
+    }
 }

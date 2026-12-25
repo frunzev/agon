@@ -8,14 +8,17 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
+import 'package:agent_orchestration/data/rules/kept_branches.dart';
 import 'package:agent_orchestration/data/rules/task_groups.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/run_text.dart';
+import 'package:agent_orchestration/screens/approvals/approval_text.dart';
 import 'package:agent_orchestration/screens/tasks/task_line_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../requirements/gherkin/random_features.dart';
 import '../../support/random_inputs.dart';
+import '../approvals/support/random_approval_requests.dart';
 import 'random_listed_tasks.dart';
 
 final DeviceNames _deviceNames = DeviceNames(galleryDevices);
@@ -79,6 +82,38 @@ void main() {
       );
 
       expect(line, 'Failed: $reason');
+    }
+  });
+
+  test('test_describe_task_line_property_approvals_tell_what_is_asked', () {
+    final Random random = seededRandom(210054);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Task task = randomListedTask(random, i);
+      final ApprovalAction action = randomApprovalAction(random);
+
+      final String line = describeTaskLine(
+        listed: ListedTask(
+          task: task,
+          latestRun: randomListedRun(random, task, 0),
+          approval: buildPendingApproval(
+            action: action,
+            requestedBy: pickOne(random, galleryDevices).id,
+            requestedAt: galleryNow,
+          ),
+          question: null,
+          keptBranches: const <KeptBranch>[],
+        ),
+        workflows: galleryWorkflows,
+        deviceNames: _deviceNames,
+      );
+
+      if (action is PushCommitsAction) {
+        expect(line, startsWith(task.title));
+        expect(line, endsWith(action.branch));
+      } else {
+        expect(line, describeApprovalTitle(action, galleryWorkflows));
+      }
     }
   });
 

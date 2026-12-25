@@ -1,6 +1,6 @@
 use orchestration_core::terminal_screen::{TerminalCursor, TerminalSize};
 
-use crate::sandbox_and_screen_properties::screen_operations::{
+use crate::terminal_screen_properties::screen_operations::{
     MARK_CHARACTERS, ScreenOperation, WIDE_CHARACTERS,
 };
 

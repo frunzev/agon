@@ -1,7 +1,7 @@
 use std::thread;
 use std::time::{Duration, Instant};
 
-const POLL_PAUSE: Duration = Duration::from_millis(100);
+pub const POLL_PAUSE: Duration = Duration::from_millis(100);
 
 pub fn wait_for<Found>(
     limit: Duration,

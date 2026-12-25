@@ -1,7 +1,6 @@
 use std::future::{Future, ready};
 use std::sync::Mutex;
 
-use chrono::DateTime;
 use orchestration_api::catalog::ImproveSkillRequest;
 use orchestration_api::work::{
     ClaimResponse, CreateApprovalRequest, ForgottenWork, HeartbeatRequest,
@@ -9,34 +8,25 @@ use orchestration_api::work::{
 };
 use orchestration_core::approval::ApprovalDecision;
 use orchestration_core::identifiers::{RunId, SkillId};
-use orchestration_core::run::{AgentQuestion, ChatAuthor, ChatMessage};
+use orchestration_core::run::ChatMessage;
 use orchestration_runner::runner_server::{RunnerServer, ServerError};
 
 use crate::fake_server::FakeServer;
 use crate::server_refusals::refuse;
 use crate::support::hold;
 
-pub struct PersonServer {
+pub struct AccessCheckingServer {
     recording: FakeServer,
-    answers: Vec<String>,
     allowed_access_checks: usize,
     access_requests: Mutex<Vec<RepositoryAccessRequest>>,
 }
 
-impl PersonServer {
-    pub fn answering(answers: Vec<String>) -> Self {
+impl AccessCheckingServer {
+    pub fn allowing_checks(allowed_access_checks: usize) -> Self {
         Self {
             recording: FakeServer::with_queue(Vec::new()),
-            answers,
-            allowed_access_checks: usize::MAX,
-            access_requests: Mutex::new(Vec::new()),
-        }
-    }
-
-    pub fn allowing_access_checks(allowed_access_checks: usize) -> Self {
-        Self {
             allowed_access_checks,
-            ..Self::answering(Vec::new())
+            access_requests: Mutex::new(Vec::new()),
         }
     }
 
@@ -47,31 +37,9 @@ impl PersonServer {
     pub fn access_requests(&self) -> Vec<RepositoryAccessRequest> {
         hold(&self.access_requests).clone()
     }
-
-    pub fn questions_of(&self, run_id: RunId) -> Vec<AgentQuestion> {
-        let mut questions = Vec::new();
-        for event in self.events_of(run_id) {
-            if let RunEvent::QuestionAsked { question, .. } = event {
-                questions.push(question);
-            }
-        }
-        questions
-    }
 }
 
-fn say_as_person(text: &str) -> ChatMessage {
-    ChatMessage {
-        at: DateTime::UNIX_EPOCH,
-        author: ChatAuthor::You,
-        text: text.to_owned(),
-        is_error: false,
-        waiting_to_send: true,
-        choice: None,
-        read_at: None,
-    }
-}
-
-impl RunnerServer for PersonServer {
+impl RunnerServer for AccessCheckingServer {
     async fn send_heartbeat(
         &self,
         heartbeat: &HeartbeatRequest,
@@ -122,23 +90,17 @@ impl RunnerServer for PersonServer {
             .await
     }
 
-    fn read_user_messages(
+    async fn read_user_messages(
         &self,
         run_id: RunId,
-    ) -> impl Future<Output = Result<Vec<ChatMessage>, ServerError>> + Send
-    {
-        let question_count = self.questions_of(run_id).len();
-        let mut messages = Vec::new();
-        for answer in self.answers.iter().take(question_count) {
-            messages.push(say_as_person(answer));
-        }
-        ready(Ok(messages))
+    ) -> Result<Vec<ChatMessage>, ServerError> {
+        self.recording.read_user_messages(run_id).await
     }
 
-    fn is_run_stopped(
+    async fn is_run_stopped(
         &self,
         run_id: RunId,
-    ) -> impl Future<Output = Result<bool, ServerError>> + Send {
-        ready(Ok(self.questions_of(run_id).len() > self.answers.len()))
+    ) -> Result<bool, ServerError> {
+        self.recording.is_run_stopped(run_id).await
     }
 }

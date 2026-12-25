@@ -7,6 +7,8 @@ use orchestration_hub::agent_command::{CODEX_PROGRAM, GEMINI_PROGRAM};
 
 use super::agent_keys::list_key_variables;
 use super::login_status::read_claude_login;
+#[cfg(unix)]
+use crate::reaper_safe_program::run_program;
 use crate::runner_bridge::is_program_on_path;
 
 const CODEX_STATUS_ARGUMENTS: [&str; 2] = ["login", "status"];
@@ -36,19 +38,12 @@ fn read_codex_login() -> AgentLoginState {
 
 #[cfg(unix)]
 fn ask_codex() -> AgentLoginState {
-    let Some(home) = env::home_dir() else {
-        return AgentLoginState::Unknown;
-    };
     let arguments = CODEX_STATUS_ARGUMENTS.map(str::to_owned);
-    let answer = crate::reaper_safe_program::run_program(
-        CODEX_PROGRAM,
-        &arguments,
-        &[],
-        &home,
-    );
+    let answer = env::home_dir()
+        .map(|home| run_program(CODEX_PROGRAM, &arguments, &[], &home));
     match answer {
-        Ok(outcome) => describe_answer(outcome.has_succeeded()),
-        Err(_) => AgentLoginState::Unknown,
+        Some(Ok(outcome)) => describe_answer(outcome.has_succeeded()),
+        Some(Err(_)) | None => AgentLoginState::Unknown,
     }
 }
 

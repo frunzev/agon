@@ -1,4 +1,4 @@
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader};
 use std::path::Path;
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 
 use crate::agent_programs::build_search_path;
 use crate::fleet_text::{describe, read_success};
+use crate::host_process::{wait_for_host_exit, write_command};
 
 const HOST_PROGRAM: &str = env!("CARGO_BIN_EXE_orchestration_node_host");
 const RECORDS_VARIABLE: &str = "AGENT_RECORDS";
@@ -27,7 +28,7 @@ pub struct RunnerFolders<'folders> {
 #[derive(Debug)]
 pub struct RunnerProcess {
     child: Child,
-    commands: ChildStdin,
+    commands: Option<ChildStdin>,
     replies: BufReader<ChildStdout>,
 }
 
@@ -52,7 +53,7 @@ impl RunnerProcess {
         let replies = child.stdout.take().ok_or("the host has no output")?;
         let mut process = Self {
             child,
-            commands,
+            commands: Some(commands),
             replies: BufReader::new(replies),
         };
         let started = process.send(&describe_runner_start(folders, labels))?;
@@ -69,9 +70,12 @@ impl RunnerProcess {
         read_success(&reply)
     }
 
+    pub fn kill(mut self) {
+        let _kill_outcome = self.child.kill();
+    }
+
     fn send(&mut self, message: &Value) -> Result<Value, String> {
-        writeln!(self.commands, "{message}").map_err(describe)?;
-        self.commands.flush().map_err(describe)?;
+        write_command(&mut self.commands, message)?;
         let mut reply_line = String::new();
         let read_length =
             self.replies.read_line(&mut reply_line).map_err(describe)?;
@@ -84,6 +88,8 @@ impl RunnerProcess {
 
 impl Drop for RunnerProcess {
     fn drop(&mut self) {
+        drop(self.commands.take());
+        let _ended_by_itself = wait_for_host_exit(&mut self.child);
         let _kill_outcome = self.child.kill();
         let _exit = self.child.wait();
     }

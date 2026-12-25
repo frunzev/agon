@@ -7,6 +7,7 @@ import '../../../bridge/support/hostile_texts.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/widget_harness.dart';
 
+const Size tallChatWindow = Size(1400, 12000);
 const int _repeatedWordCount = 120;
 const int _unbrokenWordLength = 600;
 

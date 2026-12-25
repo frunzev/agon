@@ -1,5 +1,5 @@
 use chrono::DateTime;
-use orchestration_api::work::RunAssignment;
+use orchestration_api::work::{FollowUp, RunAssignment};
 use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::agent_place::AgentPlace;
 use orchestration_core::approval::ApprovalPolicy;
@@ -105,6 +105,12 @@ pub fn workspace_assignment_for(
     Ok(RunAssignment {
         project: None,
         ..project_assignment
+    })
+}
+
+pub fn follow_up_with(answered: Option<usize>) -> Option<FollowUp> {
+    answered.map(|answered_user_messages| FollowUp {
+        answered_user_messages,
     })
 }
 

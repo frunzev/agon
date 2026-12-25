@@ -69,6 +69,25 @@ void main() {
     }
   });
 
+  test('test_add_shown_page_property_terminals_and_rules_name_their_page', () {
+    final AppDependencies dependencies = buildGalleryDependencies();
+
+    for (final Device device in dependencies.deviceRepository.listDevices()) {
+      final RunnerTerminalRoute route = RunnerTerminalRoute(device.id);
+      expect(_readShownPage(route), <String, Object?>{
+        'section': route.section.label,
+        'page': 'terminal',
+        'device_id': device.id.value,
+      });
+    }
+    for (final ProjectId projectId in sampleProjectIds) {
+      expect(
+        _readShownPage(ProjectRulesRoute(projectId)),
+        containsPair('page', 'rules'),
+      );
+    }
+  });
+
   test('test_describe_shown_place_property_names_the_open_record', () {
     final AppDependencies dependencies = buildGalleryDependencies();
 

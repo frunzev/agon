@@ -115,10 +115,9 @@ pub(super) fn describe_sandbox(
 }
 
 fn list_local_process_hosts() -> Vec<String> {
-    if !GUARDS_LOCAL_PROCESSES {
-        return Vec::new();
-    }
-    DEFAULT_ALLOWED_HOSTS.map(str::to_owned).to_vec()
+    let guarded_hosts = GUARDS_LOCAL_PROCESSES
+        .then(|| DEFAULT_ALLOWED_HOSTS.map(str::to_owned).to_vec());
+    guarded_hosts.unwrap_or_default()
 }
 
 fn unused_container() -> ContainerSettings {

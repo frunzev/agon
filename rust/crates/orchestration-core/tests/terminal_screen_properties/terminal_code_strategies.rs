@@ -1,39 +1,11 @@
-use orchestration_core::terminal_screen::{TerminalScreen, TerminalSize};
-use orchestration_hub::agent_log::describe_agent_log_lines;
+use proptest::collection::vec;
 use proptest::prelude::*;
+use proptest::sample::Index;
 
-pub const WIDE_SIZE: TerminalSize = TerminalSize {
-    columns: 200,
-    rows: 60,
-};
 pub const ESCAPE: &str = "\u{1b}";
 pub const STRING_TERMINATOR: &str = "\u{1b}\\";
 pub const BELL: &str = "\u{7}";
-pub const LOG_LINE_START: &str = "note:";
-
-pub fn show(text: &str) -> Vec<String> {
-    let mut screen = TerminalScreen::new(WIDE_SIZE);
-    screen.feed(text);
-    screen.lines()
-}
-
-pub fn show_in_pieces(pieces: &[String]) -> Vec<String> {
-    let mut screen = TerminalScreen::new(WIDE_SIZE);
-    for piece in pieces {
-        screen.feed(piece);
-    }
-    screen.lines()
-}
-
-pub fn show_in_log(text: &str) -> String {
-    let line = format!("{LOG_LINE_START}{text}");
-    let log_lines = describe_agent_log_lines(&line, &[]);
-    let mut shown = String::new();
-    for log_line in log_lines {
-        shown.push_str(&log_line.text);
-    }
-    shown
-}
+const LARGEST_CODE_COUNT: usize = 5;
 
 pub fn any_plain_text() -> impl Strategy<Value = String> {
     "[a-zA-Z0-9 é中😀.,;:!?'\"(){}<>/|@#$%^&*~`+=_\\[\\]\\\\-]{0,30}"
@@ -92,10 +64,25 @@ pub fn any_still_sequence() -> impl Strategy<Value = String> {
     ]
 }
 
-pub fn shown_alone(text: &str) -> Vec<String> {
-    let trimmed = text.trim_end();
-    if trimmed.is_empty() {
-        return Vec::new();
+pub fn any_code_placements(
+    code: impl Strategy<Value = String>,
+) -> impl Strategy<Value = Vec<(Index, String)>> {
+    vec((any::<Index>(), code), 1..LARGEST_CODE_COUNT)
+}
+
+pub fn insert_codes(text: &str, placements: &[(Index, String)]) -> String {
+    let characters: Vec<char> = text.chars().collect();
+    let mut codes_before = vec![String::new(); characters.len() + 1];
+    for (position, code) in placements {
+        let slot = position.index(codes_before.len());
+        codes_before[slot].push_str(code);
     }
-    vec![trimmed.to_owned()]
+
+    let mut coloured = String::new();
+    for (slot, character) in characters.iter().enumerate() {
+        coloured.push_str(&codes_before[slot]);
+        coloured.push(*character);
+    }
+    coloured.push_str(&codes_before[characters.len()]);
+    coloured
 }

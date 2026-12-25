@@ -11,8 +11,9 @@ use crate::agent_streams::codex_lines::{
 use crate::agent_streams::stream_support::{
     any_relative_path, any_tool_detail, strip_tool_calls, used_tool,
 };
-use crate::claude_lines::assistant_line;
-use crate::text_and_worktree_properties::tool_events::read_first_description;
+use crate::text_and_worktree_properties::tool_events::{
+    claude_tool_line, read_first_description,
+};
 
 type ClaudeTool = (&'static str, &'static str, &'static str);
 
@@ -42,9 +43,7 @@ fn any_line_break() -> impl Strategy<Value = char> {
 }
 
 fn describe_claude_tool(tool_name: &str, input: &Value) -> Vec<AgentEvent> {
-    let tool_use =
-        json!({"type": "tool_use", "name": tool_name, "input": input});
-    let line = assistant_line(&json!([tool_use]));
+    let line = claude_tool_line(tool_name, input);
     strip_tool_calls(parse_agent_line(AgentKind::ClaudeCode, &line))
 }
 

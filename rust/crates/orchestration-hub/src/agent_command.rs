@@ -133,17 +133,17 @@ fn choose_permission_options(
         sandbox,
         SandboxKind::Container | SandboxKind::MicroVirtualMachine
     );
-    if agent == AgentKind::Codex && GUARDS_LOCAL_PROCESSES {
-        return CODEX_FULL_ACCESS;
+    let is_guarded_codex = agent == AgentKind::Codex && GUARDS_LOCAL_PROCESSES;
+    let (full_access, limited_access) = match agent {
+        AgentKind::ClaudeCode => (CLAUDE_FULL_ACCESS, CLAUDE_AUTO_MODE),
+        AgentKind::Codex => (CODEX_FULL_ACCESS, CODEX_EDIT_ONLY),
+        AgentKind::GeminiCli => (GEMINI_FULL_ACCESS, GEMINI_EDIT_ONLY),
+    };
+
+    if is_isolated || is_guarded_codex {
+        return full_access;
     }
-    match (agent, is_isolated) {
-        (AgentKind::ClaudeCode, true) => CLAUDE_FULL_ACCESS,
-        (AgentKind::ClaudeCode, false) => CLAUDE_AUTO_MODE,
-        (AgentKind::Codex, true) => CODEX_FULL_ACCESS,
-        (AgentKind::Codex, false) => CODEX_EDIT_ONLY,
-        (AgentKind::GeminiCli, true) => GEMINI_FULL_ACCESS,
-        (AgentKind::GeminiCli, false) => GEMINI_EDIT_ONLY,
-    }
+    limited_access
 }
 
 fn build_claude_command(

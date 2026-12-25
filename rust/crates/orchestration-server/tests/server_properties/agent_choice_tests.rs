@@ -148,7 +148,10 @@ async fn try_relaying_message(choice: AgentChoice) -> StatusCode {
     status
 }
 
-fn choosing_message(test: &TestServer, choice: AgentChoice) -> ChatMessage {
+pub fn choosing_message(
+    test: &TestServer,
+    choice: AgentChoice,
+) -> ChatMessage {
     ChatMessage {
         choice: Some(choice),
         ..person_message(test, 0)

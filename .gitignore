@@ -12,6 +12,7 @@ docs/to-dos.md
 agent-orchestration-app.md
 
 rust/target/
+*.profraw
 app/build/
 app/.dart_tool/
 app/macos/native/

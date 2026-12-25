@@ -1,4 +1,3 @@
-use chrono::DateTime;
 use orchestration_core::agent_choice::{AgentChoice, AgentEffort};
 use orchestration_core::run::{ChatAuthor, ChatMessage};
 use orchestration_core::task::TaskDoer;
@@ -7,7 +6,7 @@ use proptest::sample::select;
 use serde_json::json;
 
 use crate::core_rules_properties::agent_choice_strategies::{
-    EVERY_EFFORT, offered_choice,
+    EVERY_EFFORT, message_choosing, offered_choice,
 };
 use crate::entity_strategies::agent_kind;
 
@@ -54,14 +53,9 @@ proptest! {
         choice in proptest::option::of(offered_choice()),
     ) {
         let message = ChatMessage {
-            at: DateTime::UNIX_EPOCH,
-            author: ChatAuthor::You,
             text,
-            is_error: false,
-            waiting_to_send: false,
-            choice,
-        read_at: None,
-};
+            ..message_choosing(ChatAuthor::You, choice)
+        };
 
         let written = serde_json::to_value(&message)?;
 

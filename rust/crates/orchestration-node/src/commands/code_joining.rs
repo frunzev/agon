@@ -21,6 +21,7 @@ use crate::server_client::ServerClient;
 const LOCAL_NETWORK_QUIET_LIMIT: Duration = Duration::from_secs(5);
 const LOCAL_SERVER_ANSWER_LIMIT: Duration = Duration::from_secs(5);
 const LOCAL_NETWORK_SEARCH_LIMIT: Duration = Duration::from_secs(30);
+const KNOWN_CODE_STATUS: StatusCode = StatusCode::CONFLICT;
 
 type AcceptingServer = (ServerClient, JoinAccepted);
 
@@ -128,19 +129,15 @@ async fn join_first_accepting_server(
         let bounded_attempt = timeout(LOCAL_SERVER_ANSWER_LIMIT, attempt);
         match bounded_attempt.await {
             Ok(Ok(joined)) => return Ok(joined),
-            Ok(Err(refusal)) if knows_code(&refusal) => return Err(refusal),
+            Ok(Err(refusal))
+                if refusal.is_rejected_with(KNOWN_CODE_STATUS) =>
+            {
+                return Err(refusal);
+            }
             _ => {}
         }
     }
     Err(NodeError::NoServerAcceptedCode)
-}
-
-fn knows_code(refusal: &NodeError) -> bool {
-    matches!(
-        refusal,
-        NodeError::ServerRejected { status, .. }
-            if *status == StatusCode::CONFLICT.as_u16()
-    )
 }
 
 async fn wait_for_next_server(

@@ -1,3 +1,5 @@
+#[cfg(unix)]
+mod codex_status_properties;
 mod credential_folders;
 mod credential_lock_properties;
 mod credential_secret_properties;

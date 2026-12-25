@@ -23,6 +23,7 @@ pub mod git_folders;
 pub mod git_origin;
 pub mod group_strategies;
 pub mod hardware_node;
+pub mod host_process;
 pub mod hosted_runner;
 pub mod hosting_steps;
 pub mod json_text;

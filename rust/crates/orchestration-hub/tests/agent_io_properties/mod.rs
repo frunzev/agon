@@ -6,6 +6,7 @@ mod log_event_properties;
 pub(crate) mod log_support;
 mod log_text_properties;
 mod parser_differential_properties;
+mod project_folder_properties;
 mod reader_properties;
 mod speech_properties;
 pub(crate) mod unicode_blank_text;

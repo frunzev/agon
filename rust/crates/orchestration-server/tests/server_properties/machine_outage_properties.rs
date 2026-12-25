@@ -5,7 +5,9 @@ use orchestration_server::{
 };
 use proptest::prelude::*;
 
-use crate::claim_fixtures::create_account_with_runner;
+use crate::claim_fixtures::{
+    create_account_with_runner, create_silent_runner,
+};
 use crate::device_role_fixtures::read_state;
 use crate::fixtures::{
     create_account, heartbeat_with, identity_from_seed, pair_device,
@@ -57,11 +59,7 @@ proptest! {
     ) {
         let test = TestServer::start();
         let started_at = test.now();
-        let (_account, runner) =
-            block_on(create_account_with_runner(&test, RUNNER_SLOTS));
-        let silence =
-            RUNNER_PRESENCE_TIMEOUT + TimeDelta::seconds(extra_seconds);
-        test.clock.advance(silence);
+        let runner = block_on(create_silent_runner(&test, extra_seconds));
         report(&test, started_at)?;
         let outage = read_state(&test);
         for _ in 0..report_count {

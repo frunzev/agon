@@ -15,6 +15,7 @@ import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
+import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/rules/kept_branches.dart';
 import 'package:agent_orchestration/data/rules/run_step_progress.dart';
@@ -31,8 +32,10 @@ import 'package:agent_orchestration/widgets/status_label.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../requirements/live_task_world.dart';
+import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../../support/run_copies.dart';
+import 'support/random_shown_runs.dart';
 import 'support/task_run_screen_scenes.dart';
 
 const String _shownTaskTitle = 'Ship it';
@@ -161,6 +164,39 @@ void main() {
       for (final SelectOption<String> option in options) {
         expect(option.label, option.value);
         expect(option.detail, isNotEmpty);
+      }
+    }
+  });
+
+  test('test_describe_step_choice_property_people_are_on_no_runner', () {
+    final Random random = seededRandom(1142046);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Workflow workflow = randomBranchingWorkflow(random);
+      final List<RunStep> steps = randomStepsOfWorkflow(
+        random,
+        workflow: workflow,
+        now: galleryNow,
+      );
+
+      for (final RunStep step in steps) {
+        if (workflow.findAgent(step.agentId!).stepKind != StepKind.person) {
+          continue;
+        }
+        final String choice = describeStepChoice(
+          step: step,
+          task: pickOne(random, listGalleryWork()),
+          workflow: workflow,
+          deviceNames: DeviceNames(galleryDevices),
+          now: galleryNow,
+        );
+
+        expect(choice, isNot(contains('runner')));
+        for (final Device device in galleryDevices) {
+          expect(choice, isNot(contains(device.name)));
+        }
+        if (step.status == StepStatus.waiting) {
+          expect(choice, startsWith('Will ask you'));
+        }
       }
     }
   });

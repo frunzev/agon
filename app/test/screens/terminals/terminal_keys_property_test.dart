@@ -29,6 +29,13 @@ const List<LogicalKeyboardKey> _movingKeys = <LogicalKeyboardKey>[
   LogicalKeyboardKey.pageUp,
   LogicalKeyboardKey.pageDown,
 ];
+const List<LogicalKeyboardKey> _keysWithoutControlCode = <LogicalKeyboardKey>[
+  LogicalKeyboardKey.digit0,
+  LogicalKeyboardKey.digit9,
+  LogicalKeyboardKey.minus,
+  LogicalKeyboardKey.braceLeft,
+  LogicalKeyboardKey.bar,
+];
 const Map<TerminalModifier, LogicalKeyboardKey> _modifierKeys =
     <TerminalModifier, LogicalKeyboardKey>{
       TerminalModifier.control: LogicalKeyboardKey.controlLeft,
@@ -98,6 +105,60 @@ void main() {
 
       expect(sequences, hasLength(_movingKeys.length));
       expect(sequences, everyElement(startsWith(_escape)));
+    }
+  });
+
+  test('test_encode_terminal_key_property_shift_turns_tab_backward', () {
+    for (final TargetPlatform platform in TargetPlatform.values) {
+      final String? backward = encodeTerminalKey(
+        key: LogicalKeyboardKey.tab,
+        modifiers: const <TerminalModifier>{TerminalModifier.shift},
+        platform: platform,
+      );
+      final String? forward = encodeTerminalKey(
+        key: LogicalKeyboardKey.tab,
+        modifiers: const <TerminalModifier>{},
+        platform: platform,
+      );
+
+      expect(backward, '$_escape[Z');
+      expect(forward, '\t');
+    }
+  });
+
+  test('test_encode_terminal_key_property_control_keeps_moving_keys', () {
+    final Random random = seededRandom(66204);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final LogicalKeyboardKey key = pickOne(random, _movingKeys);
+      final TargetPlatform platform = pickOne(random, TargetPlatform.values);
+
+      expect(
+        encodeTerminalKey(
+          key: key,
+          modifiers: const <TerminalModifier>{TerminalModifier.control},
+          platform: platform,
+        ),
+        encodeTerminalKey(
+          key: key,
+          modifiers: const <TerminalModifier>{},
+          platform: platform,
+        ),
+      );
+    }
+  });
+
+  test('test_encode_terminal_key_property_keys_without_a_code_send_none', () {
+    final Random random = seededRandom(66205);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final String? sent = encodeTerminalKey(
+        key: pickOne(random, _keysWithoutControlCode),
+        modifiers: const <TerminalModifier>{TerminalModifier.control},
+        platform: pickOne(random, TargetPlatform.values),
+      );
+
+      expect(sent, isNull);
     }
   });
 

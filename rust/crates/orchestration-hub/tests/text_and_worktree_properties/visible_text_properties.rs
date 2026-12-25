@@ -1,19 +1,20 @@
 use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_event::{AgentEvent, ToolUse};
-use orchestration_hub::agent_log::describe_agent_event_log_lines;
+use orchestration_hub::agent_log::{
+    describe_agent_event_log_lines, describe_agent_log_lines,
+};
 use proptest::prelude::*;
 use serde_json::json;
 
 use crate::agent_reading::parse_agent_line;
 use crate::claude_lines::assistant_line;
 use crate::json_texts::join_words;
-use crate::stream_and_clone_properties::text_shapes::{
-    any_code_placements, any_colour_code, insert_codes,
-};
-use crate::text_and_worktree_properties::screen_support::{
-    LOG_LINE_START, any_plain_text, any_still_sequence, show_in_log,
+use crate::stream_and_clone_properties::text_shapes::any_colour_code;
+use crate::terminal_code_strategies::{
+    any_code_placements, any_plain_text, any_still_sequence, insert_codes,
 };
 
+const LOG_LINE_START: &str = "note:";
 const LONGEST_LOG_TEXT: usize = 120;
 const LONGEST_DETAIL: usize = 100;
 const SHORTENED_MARKER: char = '…';
@@ -27,6 +28,16 @@ fn any_failure_text() -> impl Strategy<Value = String> {
 fn any_outside_path() -> impl Strategy<Value = String> {
     "[a-zé中_-]{1,4}(/[a-zé中 ._-]{0,30}){0,10}/[a-zé中_-]{1,6}"
         .prop_map(|path| format!("/data/{path}"))
+}
+
+fn show_in_log(text: &str) -> String {
+    let line = format!("{LOG_LINE_START}{text}");
+    let log_lines = describe_agent_log_lines(&line, &[]);
+    let mut shown = String::new();
+    for log_line in log_lines {
+        shown.push_str(&log_line.text);
+    }
+    shown
 }
 
 fn show_failure(text: &str) -> Option<String> {

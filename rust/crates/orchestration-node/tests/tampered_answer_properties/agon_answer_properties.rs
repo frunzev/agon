@@ -2,19 +2,32 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
-use crate::support::answer_changing_server::ChangedRoute;
+use crate::support::answer_changing_server::{AnswerChange, ChangedRoute};
 use crate::support::test_device::fail;
 use crate::tampered_answer_properties::tampered_desk::open_tampered_desk_or_panic;
 
 const CHAT_CASES: u32 = 3;
 const TASK_RUNS_START: &str = "/tasks/";
+const TASKS_START: &str = "/tasks";
+const DOER_FIELD: &str = "doer";
+const WORKFLOW_ID: &str = "00000000-0000-0000-0000-000000000051";
 
 fn hide_runs(runs: &mut Value) {
     *runs = json!([]);
 }
 
-#[test]
-fn test_find_latest_chat_property_a_chat_without_a_run_is_not_shown() {
+fn hand_tasks_to_a_workflow(answer: &mut Value) {
+    let Some(entries) = answer.as_array_mut() else {
+        return;
+    };
+    for entry in entries {
+        if let Some(doer) = entry.get_mut(DOER_FIELD) {
+            *doer = json!({ "kind": "workflow", "workflow_id": WORKFLOW_ID });
+        }
+    }
+}
+
+fn check_chat_is_hidden_by(route_start: &'static str, change: AnswerChange) {
     let desk = open_tampered_desk_or_panic();
     let mut runner = TestRunner::new(Config::with_cases(CHAT_CASES));
     let workspace_id = &desk.account["workspaces"][0]["id"];
@@ -33,8 +46,8 @@ fn test_find_latest_chat_property_a_chat_without_a_run_is_not_shown() {
             }))
             .map_err(fail)?;
         desk.server.change_answers(ChangedRoute {
-            route_start: TASK_RUNS_START,
-            change: hide_runs,
+            route_start,
+            change,
         });
         let hidden = desk.approver.run(&find_chat);
         desk.server.answer_honestly();
@@ -46,4 +59,14 @@ fn test_find_latest_chat_property_a_chat_without_a_run_is_not_shown() {
     });
 
     assert!(outcome.is_ok(), "{outcome:?}");
+}
+
+#[test]
+fn test_find_latest_chat_property_a_chat_without_a_run_is_not_shown() {
+    check_chat_is_hidden_by(TASK_RUNS_START, hide_runs);
+}
+
+#[test]
+fn test_find_latest_chat_property_a_chat_of_a_workflow_is_not_shown() {
+    check_chat_is_hidden_by(TASKS_START, hand_tasks_to_a_workflow);
 }

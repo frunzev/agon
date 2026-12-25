@@ -2,6 +2,9 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
+import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
+import 'package:agent_orchestration/data/models/approval.dart';
+import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/screens/jobs/job_detail_screen.dart';
@@ -14,6 +17,7 @@ import '../../support/random_inputs.dart';
 import '../support/back_link_steps.dart';
 import '../support/random_width_routes.dart';
 import '../support/refused_action_properties.dart';
+import '../task_run/support/task_run_screen_scenes.dart';
 
 const SectionRoute _jobsRoute = SectionRoute(AppSection.jobs);
 
@@ -23,9 +27,20 @@ typedef _OpenedJob = ({
   AppNavigation navigation,
 });
 
+AppDependencies _buildDependenciesWithStartedJob(Random random, Task job) {
+  final RunPageScene scene = buildRunPageScene(
+    run: randomRunOfTask(random, task: job),
+    openSteps: const <OpenPersonStep>[],
+    approvals: const <ApprovalRequest>[],
+  );
+  return scene.dependencies;
+}
+
 Future<_OpenedJob> _openRandomJob(WidgetTester tester, Random random) async {
-  final AppDependencies dependencies = buildGalleryDependencies();
-  final Task job = pickOne(random, dependencies.jobRepository.listJobs());
+  final Task job = pickOne(random, galleryJobs);
+  final AppDependencies dependencies = random.nextBool()
+      ? _buildDependenciesWithStartedJob(random, job)
+      : buildGalleryDependencies();
   final AppNavigation navigation = await openRouteAtRandomWidth(
     tester,
     random: random,

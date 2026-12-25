@@ -1,5 +1,7 @@
 use orchestration_api::work::{RepositoryPatch, RunEvent};
-use orchestration_core::run::{ChatMessage, LogLine, RunFailure, StepStatus};
+use orchestration_core::run::{
+    AgentQuestion, ChatMessage, LogLine, RunFailure, StepStatus,
+};
 
 pub fn step_statuses(events: &[RunEvent]) -> Vec<(String, StepStatus)> {
     let mut statuses = Vec::new();
@@ -27,6 +29,20 @@ pub fn log_texts(events: &[RunEvent]) -> Vec<String> {
         texts.push(line.text);
     }
     texts
+}
+
+pub fn has_logged(events: &[RunEvent], text: &str) -> bool {
+    log_texts(events).iter().any(|logged| logged.contains(text))
+}
+
+pub fn asked_questions(events: &[RunEvent]) -> Vec<AgentQuestion> {
+    let mut questions = Vec::new();
+    for event in events {
+        if let RunEvent::QuestionAsked { question, .. } = event {
+            questions.push(question.clone());
+        }
+    }
+    questions
 }
 
 pub fn chat_messages(events: &[RunEvent]) -> Vec<ChatMessage> {

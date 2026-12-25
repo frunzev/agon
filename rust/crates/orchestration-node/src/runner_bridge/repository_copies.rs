@@ -152,11 +152,10 @@ pub(crate) fn find_own_folder(
 fn find_reader(
     opened: Result<RepositoryReader, RepositoryReadError>,
 ) -> Result<Option<RepositoryReader>, NodeError> {
-    match opened {
-        Ok(reader) => Ok(Some(reader)),
-        Err(RepositoryReadError::NoCopy) => Ok(None),
-        Err(problem) => Err(problem.into()),
+    if matches!(opened, Err(RepositoryReadError::NoCopy)) {
+        return Ok(None);
     }
+    Ok(Some(opened?))
 }
 
 impl From<RepositoryReadError> for NodeError {

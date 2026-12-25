@@ -60,6 +60,8 @@ mod run_engine_fix_properties;
 mod schedule_scope_task_properties;
 #[path = "../task_summary_table_properties/mod.rs"]
 mod task_summary_table_properties;
+#[path = "../terminal_screen_properties/mod.rs"]
+mod terminal_screen_properties;
 #[path = "../rule_samples/white_space_runs.rs"]
 mod white_space_runs;
 #[path = "../workflow_graph_properties/mod.rs"]

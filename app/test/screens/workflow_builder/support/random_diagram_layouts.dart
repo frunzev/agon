@@ -1,9 +1,12 @@
 import 'dart:math';
 import 'dart:ui';
 
+import 'package:agent_orchestration/data/gallery/gallery_agent_catalog.dart';
+import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/connection_rules.dart';
+import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 
 import '../../../support/changed_workflows.dart';
@@ -166,6 +169,18 @@ List<DiagramEdge> describeSavedEdges(Workflow workflow) {
     agents: workflow.agents,
     connections: workflow.connections,
   );
+}
+
+List<DiagramNode> describeSavedNodes(Workflow workflow) {
+  return <DiagramNode>[
+    for (final WorkflowAgent agent in workflow.agents)
+      describeAgentNode(
+        agent: agent,
+        deviceNames: DeviceNames(galleryDevices),
+        catalog: galleryAgentCatalog,
+        selectedStepId: null,
+      ),
+  ];
 }
 
 Rect findAgentRect(Workflow workflow, WorkflowAgentId agentId) {

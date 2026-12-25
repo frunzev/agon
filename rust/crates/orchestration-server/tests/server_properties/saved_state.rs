@@ -1,9 +1,21 @@
+use std::fs;
+use std::path::PathBuf;
+
 use orchestration_server::{StateStorage, StoredState};
 
 use crate::test_client::TestServer;
 
+const STATE_FILE_NAME: &str = "state.json";
+
 pub fn read_state(test: &TestServer) -> StoredState {
     test.server.snapshot_state().expect("the state is readable")
+}
+
+pub fn block_state_file(test: &TestServer) -> PathBuf {
+    let state_path = test.directory.path().join(STATE_FILE_NAME);
+    fs::remove_file(&state_path).expect("the state file is removed");
+    fs::create_dir(&state_path).expect("a folder takes its place");
+    state_path
 }
 
 pub fn restart_after_change(

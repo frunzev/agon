@@ -1,11 +1,15 @@
+use chrono::DateTime;
 use orchestration_api::work::RunAssignment;
-use orchestration_core::run::Run;
+use orchestration_core::run::{ChatAuthor, ChatMessage, Run};
 use orchestration_core::workflow::Workflow;
 use orchestration_runner::assignment_prompt::compose_assignment_prompt;
 use orchestration_runner::step_plan::plan_assigned_step;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
+use crate::assignments::{claude_assignment, follow_up_with};
+use crate::chat_messages::{any_chat_author, chat_message_by};
+use crate::executor_support::RUN_NUMBER;
 use crate::loop_runs::{
     DRAFT_INDEX, GATE_INDEX, LOOP_OUTCOME, finish_step, gate_loop_assignment,
     gate_loop_workflow,
@@ -15,6 +19,8 @@ use crate::workflows::agent_name;
 
 const EARLIER_ROUNDS_HEADING: &str = "## This step's earlier rounds";
 const ROUND_HEADING_PREFIX: &str = "### Round ";
+const UNREAD_MESSAGES_HEADING: &str = "## Messages from the person";
+const MOST_MESSAGES: usize = 8;
 const LARGEST_ROUND_LIMIT: u32 = 4;
 const VERDICT_PATTERN: &str = "[a-z]{1,8}( [a-z]{1,8}){0,3}";
 const DRAFT_RESULT: &str = "Drafted it.";
@@ -34,6 +40,21 @@ fn any_looped_gate() -> impl Strategy<Value = LoopedGate> {
             round_limit,
             earlier_verdicts,
         })
+    })
+}
+
+fn any_chat() -> impl Strategy<Value = Vec<ChatMessage>> {
+    let message_parts = (any_chat_author(), any::<bool>());
+    vec(message_parts, 0..MOST_MESSAGES).prop_map(|chat_parts| {
+        let mut chat = Vec::new();
+        for (number, (author, is_read)) in chat_parts.into_iter().enumerate() {
+            let text = format!("message-{number}");
+            chat.push(ChatMessage {
+                read_at: is_read.then_some(DateTime::UNIX_EPOCH),
+                ..chat_message_by(author, &text)
+            });
+        }
+        chat
     })
 }
 
@@ -118,5 +139,37 @@ proptest! {
         prop_assert!(find_in_order(&prompt, &entries), "{}", prompt);
         let listed_rounds = prompt.matches(ROUND_HEADING_PREFIX).count();
         prop_assert_eq!(listed_rounds, gate.earlier_verdicts.len());
+    }
+
+    #[test]
+    fn test_compose_assignment_prompt_property_hands_over_unread_messages(
+        chat in any_chat(),
+        answered in proptest::option::of(0..MOST_MESSAGES),
+    ) {
+        let mut assignment = claude_assignment(RUN_NUMBER, "Fix it")
+            .map_err(to_case_error)?;
+        assignment.run.chat.clone_from(&chat);
+        assignment.follow_up = follow_up_with(answered);
+
+        let prompt = prompt_for(&assignment, &[]).map_err(to_case_error)?;
+
+        let mut handed_over = Vec::new();
+        let mut person_message_count = 0;
+        for message in chat {
+            let is_from_person = message.author == ChatAuthor::You;
+            let is_left_for_the_follow_up = answered
+                .is_some_and(|answered| person_message_count >= answered);
+            person_message_count += usize::from(is_from_person);
+            let is_handed_over = is_from_person
+                && message.read_at.is_none()
+                && !is_left_for_the_follow_up;
+            prop_assert_eq!(prompt.contains(&message.text), is_handed_over);
+            if is_handed_over {
+                handed_over.push(message.text);
+            }
+        }
+        let has_heading = prompt.contains(UNREAD_MESSAGES_HEADING);
+        prop_assert_eq!(has_heading, !handed_over.is_empty());
+        prop_assert!(find_in_order(&prompt, &handed_over), "{}", prompt);
     }
 }

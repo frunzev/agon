@@ -19,7 +19,7 @@ use crate::test_client::{START_TIME_SECONDS, TestServer, block_on};
 const MINUTES_PER_HOUR: u32 = 60;
 const HOURS_PER_DAY: u32 = 24;
 
-fn schedule_strategy() -> impl Strategy<Value = Schedule> {
+pub fn schedule_strategy() -> impl Strategy<Value = Schedule> {
     prop_oneof![
         (0..MINUTES_PER_HOUR).prop_map(|minute| Schedule::Hour { minute }),
         (0..HOURS_PER_DAY, 0..MINUTES_PER_HOUR).prop_map(|(hour, minute)| {

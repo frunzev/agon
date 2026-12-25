@@ -62,9 +62,7 @@ StatusLabel _describeProgress(RunStatus status) {
       tone: StatusTone.muted,
       icon: AppIconKind.check,
     ),
-    RunStatus.queued ||
-    RunStatus.running ||
-    RunStatus.waitingForApproval => const StatusLabel(
+    _ => const StatusLabel(
       text: 'Running',
       tone: StatusTone.normal,
       icon: AppIconKind.online,

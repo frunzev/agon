@@ -50,9 +50,13 @@ class FactList extends StatelessWidget {
         child: ListPanel(
           child: Column(
             children: <Widget>[
-              for (final (int index, Fact fact) in facts.indexed) ...<Widget>[
+              for (
+                int index = 0;
+                index < facts.length;
+                index += 1
+              ) ...<Widget>[
                 if (index > 0) const RowDivider(),
-                _FactPanelRow(fact),
+                _FactPanelRow(facts[index]),
               ],
             ],
           ),

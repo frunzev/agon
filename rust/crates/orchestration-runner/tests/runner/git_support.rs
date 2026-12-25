@@ -97,6 +97,18 @@ pub fn commit_empty(directory: &Path, subject: &str) -> TestResult<()> {
     Ok(())
 }
 
+pub fn list_pushed_branches(origin: &Path) -> TestResult<Vec<String>> {
+    let listing = ["branch", "--list", "--format=%(refname:short)"];
+    let branches = run_git(origin, &listing)?;
+    let mut pushed_branches = Vec::new();
+    for branch in branches.lines() {
+        if branch != DEFAULT_BRANCH {
+            pushed_branches.push(branch.to_owned());
+        }
+    }
+    Ok(pushed_branches)
+}
+
 pub fn branch_subjects(
     origin: &Path,
     branch: &str,

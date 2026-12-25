@@ -1,17 +1,13 @@
-use std::io::{BufRead, BufReader, Write};
-use std::process::{
-    Child, ChildStdin, ChildStdout, Command, ExitStatus, Stdio,
-};
+use std::io::{BufRead, BufReader};
+use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::{Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
 
 use serde_json::Value;
 
+use super::host_process::{wait_for_host_exit, write_command};
 use super::test_device::{describe, read_success};
-use super::waiting::wait_for;
 
 const HOST_PROGRAM: &str = env!("CARGO_BIN_EXE_orchestration_node_host");
-const STOP_LIMIT: Duration = Duration::from_secs(30);
 
 pub type EnvironmentVariable = (&'static str, String);
 
@@ -59,10 +55,7 @@ impl NodeProcess {
 
     pub fn send(&self, message: &Value) -> Result<Value, String> {
         let mut pipes = self.lock_pipes();
-        let commands =
-            pipes.commands.as_mut().ok_or("the host input is closed")?;
-        writeln!(commands, "{message}").map_err(describe)?;
-        commands.flush().map_err(describe)?;
+        write_command(&mut pipes.commands, message)?;
 
         let mut reply_line = String::new();
         let read_length =
@@ -80,14 +73,8 @@ impl NodeProcess {
     pub fn stop(mut self) -> Result<bool, String> {
         let closed_input = self.lock_pipes().commands.take();
         drop(closed_input);
-        let exit = self.wait_for_exit()?;
+        let exit = wait_for_host_exit(&mut self.child)?;
         Ok(exit.success())
-    }
-
-    fn wait_for_exit(&mut self) -> Result<ExitStatus, String> {
-        wait_for(STOP_LIMIT, "the host to stop", || {
-            self.child.try_wait().map_err(describe)
-        })
     }
 
     fn lock_pipes(&self) -> MutexGuard<'_, ProcessPipes> {
@@ -106,7 +93,7 @@ pub fn kill_if_running(child: &mut Child) {
 impl Drop for NodeProcess {
     fn drop(&mut self) {
         drop(self.lock_pipes().commands.take());
-        let _ended_by_itself = self.wait_for_exit();
+        let _ended_by_itself = wait_for_host_exit(&mut self.child);
         kill_if_running(&mut self.child);
     }
 }

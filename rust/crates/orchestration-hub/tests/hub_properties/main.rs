@@ -40,6 +40,8 @@ mod shell_support;
 mod stream_and_clone_properties;
 #[path = "../task_branch_table_properties/mod.rs"]
 mod task_branch_table_properties;
+#[path = "../../../orchestration-core/tests/terminal_screen_properties/terminal_code_strategies.rs"]
+mod terminal_code_strategies;
 #[path = "../text_and_worktree_properties/mod.rs"]
 mod text_and_worktree_properties;
 #[path = "../tool_detail_properties/mod.rs"]

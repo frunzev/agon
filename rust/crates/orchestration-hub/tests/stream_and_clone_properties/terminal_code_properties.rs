@@ -4,8 +4,9 @@ use proptest::prelude::*;
 use crate::agent_io_properties::command_support::ALL_AGENTS;
 use crate::agent_streams::stream_support::read_container_events;
 use crate::stream_and_clone_properties::text_shapes::{
-    any_code_placements, any_colour_code, any_text_shape, insert_codes,
+    any_colour_code, any_text_shape,
 };
+use crate::terminal_code_strategies::{any_code_placements, insert_codes};
 
 const KEPT_CONTROLS: [char; 4] = ['\t', '\n', '\r', '\u{8}'];
 const BROKEN_CODES: [&str; 8] = [

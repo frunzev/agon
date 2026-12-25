@@ -2,7 +2,7 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::select;
 
-use crate::sandbox_and_screen_properties::screen_operations::{
+use crate::terminal_screen_properties::screen_operations::{
     NARROW_CHARACTERS, ScreenOperation, any_narrow_print, any_size,
     any_unicode_print, expect_reference_match, show_on_screen,
 };
@@ -102,6 +102,19 @@ proptest! {
 
         let rows = usize::from(size.rows);
         prop_assert_eq!(shown.len(), rows.max(line_count + 1));
+        expect_reference_match(size, &operations)?;
+    }
+
+    #[test]
+    fn test_move_down_property_next_line_goes_to_the_line_start(
+        size in any_size(),
+        operations in any_vertical_moves(),
+        count in 0_usize..4,
+    ) {
+        let mut operations = operations;
+        operations.push(ScreenOperation::NextLine(count));
+        operations.push(ScreenOperation::Print('X'));
+
         expect_reference_match(size, &operations)?;
     }
 

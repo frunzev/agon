@@ -27,6 +27,7 @@ final class SimulatedServerGroup {
 
   final String thisDeviceId;
   final List<Map<String, Object?>> servers = <Map<String, Object?>>[];
+  final Set<String> requestedBackups = <String>{};
   String thisDeviceStanding = _noStanding;
   bool canKeepBackup = false;
 
@@ -50,7 +51,18 @@ final class SimulatedServerGroup {
       'servers': <Object?>[...servers],
       'this_device': thisDeviceStanding,
       'can_keep_backup': canKeepBackup,
+      'requested_backups': <Object?>[...requestedBackups],
     };
+  }
+
+  Object? requestBackup(SimulatedCommand command) {
+    requestedBackups.add(command[_deviceIdField]! as String);
+    return describe();
+  }
+
+  Object? withdrawBackup(SimulatedCommand command) {
+    requestedBackups.remove(command[_deviceIdField]);
+    return describe();
   }
 
   Object? startBackup(SimulatedCommand command) {

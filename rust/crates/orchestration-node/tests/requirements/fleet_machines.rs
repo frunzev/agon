@@ -30,7 +30,9 @@ pub struct FleetRunner {
 
 impl FleetRunner {
     pub fn kill(&mut self) {
-        self.process = None;
+        if let Some(process) = self.process.take() {
+            process.kill();
+        }
     }
 
     pub fn process_id(&self) -> Option<u32> {

@@ -2,7 +2,6 @@ use std::collections::VecDeque;
 use std::future::{pending, ready};
 use std::sync::Mutex;
 
-use chrono::DateTime;
 use orchestration_api::catalog::ImproveSkillRequest;
 use orchestration_api::work::{
     ClaimResponse, CreateApprovalRequest, ForgottenWork, HeartbeatRequest,
@@ -11,9 +10,11 @@ use orchestration_api::work::{
 use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::approval::ApprovalDecision;
 use orchestration_core::identifiers::{RunId, SkillId};
-use orchestration_core::run::{ChatAuthor, ChatMessage};
+use orchestration_core::run::ChatMessage;
 use orchestration_runner::runner_server::{RunnerServer, ServerError};
 
+use crate::event_queries::{asked_questions, has_logged};
+use crate::person_messages::PersonMessages;
 use crate::server_refusals::{ServerCall, ServerRefusals};
 use crate::support::hold;
 
@@ -28,6 +29,7 @@ pub enum CancellationRule {
     Never,
     WhenLogContains(String),
     WhenApprovalRequested,
+    WhenAskedMoreThan(usize),
 }
 
 #[derive(Debug, Default)]
@@ -43,8 +45,7 @@ struct RecordedState {
 pub struct FakeServer {
     approval_answer: ApprovalAnswer,
     cancellation_rule: CancellationRule,
-    user_messages: Vec<ChatMessage>,
-    messages_shown_once_logged: Option<String>,
+    person_messages: PersonMessages,
     forgotten_work: ForgottenWork,
     is_refusing_skill_proposals: bool,
     refusals: ServerRefusals,
@@ -62,8 +63,7 @@ impl FakeServer {
                 ApprovalDecision::Approved,
             ),
             cancellation_rule: CancellationRule::Never,
-            user_messages: Vec::new(),
-            messages_shown_once_logged: None,
+            person_messages: PersonMessages::saying(&[]),
             forgotten_work: ForgottenWork::default(),
             is_refusing_skill_proposals: false,
             refusals: ServerRefusals::none(),
@@ -86,34 +86,15 @@ impl FakeServer {
     }
 
     pub fn with_user_messages(self, texts: &[&str]) -> Self {
-        let mut user_messages = Vec::new();
-        for text in texts {
-            user_messages.push(ChatMessage {
-                at: DateTime::UNIX_EPOCH,
-                author: ChatAuthor::You,
-                text: (*text).to_string(),
-                is_error: false,
-                waiting_to_send: true,
-                choice: None,
-                read_at: None,
-            });
-        }
         Self {
-            user_messages,
+            person_messages: PersonMessages::saying(texts),
             ..self
         }
     }
 
     pub fn with_message_choice(self, choice: &AgentChoice) -> Self {
-        let mut user_messages = Vec::new();
-        for message in self.user_messages {
-            user_messages.push(ChatMessage {
-                choice: Some(choice.clone()),
-                ..message
-            });
-        }
         Self {
-            user_messages,
+            person_messages: self.person_messages.choosing(choice),
             ..self
         }
     }
@@ -123,9 +104,21 @@ impl FakeServer {
         log_text: &str,
         texts: &[&str],
     ) -> Self {
+        let person_messages = PersonMessages::saying(texts);
         Self {
-            messages_shown_once_logged: Some(log_text.to_string()),
-            ..self.with_user_messages(texts)
+            person_messages: person_messages.once_logged(log_text),
+            ..self
+        }
+    }
+
+    pub fn answering_questions(self, answers: &[&str]) -> Self {
+        let person_messages = PersonMessages::saying(answers);
+        Self {
+            person_messages: person_messages.one_per_question(),
+            cancellation_rule: CancellationRule::WhenAskedMoreThan(
+                answers.len(),
+            ),
+            ..self
         }
     }
 
@@ -173,41 +166,21 @@ impl FakeServer {
         hold(&self.state).queued_assignments.len()
     }
 
-    fn has_logged(&self, run_id: RunId, text: &str) -> bool {
-        let state = hold(&self.state);
-        state.events.iter().any(|(event_run_id, event)| {
-            *event_run_id == run_id && logs_text(event, text)
-        })
-    }
-
-    fn show_user_messages(&self, run_id: RunId) -> Vec<ChatMessage> {
-        let Some(log_text) = &self.messages_shown_once_logged else {
-            return self.user_messages.clone();
-        };
-        if !self.has_logged(run_id, log_text) {
-            return Vec::new();
-        }
-        self.user_messages.clone()
-    }
-
     fn is_cancelled_now(&self, run_id: RunId) -> bool {
+        let events = self.events_of(run_id);
         match &self.cancellation_rule {
             CancellationRule::Never => false,
             CancellationRule::WhenLogContains(text) => {
-                self.has_logged(run_id, text)
+                has_logged(&events, text)
             }
             CancellationRule::WhenApprovalRequested => hold(&self.state)
                 .approval_requests
                 .iter()
                 .any(|request| request.run_id == Some(run_id)),
+            CancellationRule::WhenAskedMoreThan(answer_count) => {
+                asked_questions(&events).len() > *answer_count
+            }
         }
-    }
-}
-
-fn logs_text(event: &RunEvent, text: &str) -> bool {
-    match event {
-        RunEvent::LogAppended { line } => line.text.contains(text),
-        _ => false,
     }
 }
 
@@ -284,7 +257,10 @@ impl RunnerServer for FakeServer {
     ) -> impl Future<Output = Result<Vec<ChatMessage>, ServerError>> + Send
     {
         let accepted = self.refusals.check_call(ServerCall::MessageReading);
-        ready(accepted.map(|()| self.show_user_messages(run_id)))
+        ready(accepted.map(|()| {
+            let events = self.events_of(run_id);
+            self.person_messages.shown_after(&events)
+        }))
     }
 
     fn is_run_stopped(

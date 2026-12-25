@@ -1,8 +1,9 @@
-use chrono::DateTime;
 use orchestration_core::run::{ChatAuthor, ChatMessage};
 use orchestration_runner::user_message_watch::collect_new_user_messages;
 use proptest::collection::vec;
 use proptest::prelude::*;
+
+use crate::chat_messages::chat_message_by;
 
 const BLANK_PATTERN: &str = "[ \t\n]{0,4}";
 
@@ -11,18 +12,6 @@ struct AnsweredChat {
     answered_count: usize,
     new_texts: Vec<Option<u8>>,
     messages: Vec<ChatMessage>,
-}
-
-fn user_message(text: &str) -> ChatMessage {
-    ChatMessage {
-        at: DateTime::UNIX_EPOCH,
-        author: ChatAuthor::You,
-        text: text.to_string(),
-        is_error: false,
-        waiting_to_send: false,
-        choice: None,
-        read_at: None,
-    }
 }
 
 fn any_new_text() -> impl Strategy<Value = Option<u8>> {
@@ -40,11 +29,12 @@ fn build_chat(
 ) -> Vec<ChatMessage> {
     let mut chat = Vec::new();
     for answered_number in 0..answered_count {
-        chat.push(user_message(&format!("old-{answered_number}")));
+        let text = format!("old-{answered_number}");
+        chat.push(chat_message_by(ChatAuthor::You, &text));
     }
     for new_text in new_texts {
         let text = new_text.map_or_else(|| blank.to_string(), name_new_text);
-        chat.push(user_message(&text));
+        chat.push(chat_message_by(ChatAuthor::You, &text));
     }
     chat
 }

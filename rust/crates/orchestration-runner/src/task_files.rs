@@ -64,11 +64,9 @@ impl TaskFiles {
 
 impl TaskFile {
     pub(crate) fn is_stored_in_worktree(&self) -> bool {
-        let Ok(worktree) = self.worktree.canonicalize() else {
-            return false;
-        };
-        let Ok(stored_file) = self.worktree.join(&self.path).canonicalize()
-        else {
+        let worktree = self.worktree.canonicalize();
+        let stored_file = self.worktree.join(&self.path).canonicalize();
+        let (Ok(worktree), Ok(stored_file)) = (worktree, stored_file) else {
             return false;
         };
         stored_file.starts_with(worktree) && stored_file.is_file()

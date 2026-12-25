@@ -1,8 +1,12 @@
+use std::fs;
+
 use orchestration_node::identity_store::{
     FileIdentityStore, IdentityStore, IdentityStoreError,
+    detect_secure_hardware,
 };
 use orchestration_node::node::Node;
 use orchestration_node::node_error::NodeError;
+use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
 use tempfile::TempDir;
@@ -14,6 +18,7 @@ use crate::identity_opening_properties::fake_hardware::{
 use crate::support::test_device::fail;
 
 const HARDWARE_CASES: u32 = 16;
+const LONGEST_FOREIGN_HANDLE: usize = 64;
 
 fn find_device_id(node: &Node) -> Result<Option<String>, TestCaseError> {
     let found = node.find_identity().map_err(fail)?;
@@ -67,6 +72,35 @@ proptest! {
             Err(NodeError::IdentityStore(IdentityStoreError::WrongStoreKey))
         );
         prop_assert!(is_unreadable);
+    }
+
+    #[test]
+    fn test_detect_secure_hardware_property_a_foreign_handle_opens_nothing(
+        foreign_handle in vec(any::<u8>(), 1..=LONGEST_FOREIGN_HANDLE),
+    ) {
+        let Some(hardware) = detect_secure_hardware() else {
+            return Ok(());
+        };
+        let directory = TempDir::new().map_err(fail)?;
+        let node =
+            open_preferring_hardware(&directory, Some(hardware.clone()))?;
+        let created = create_device_id(&node)?;
+        let handle_path = node.device_files().hardware_key_path();
+        let own_handle = fs::read(&handle_path).map_err(fail)?;
+        drop(node);
+
+        fs::write(&handle_path, &foreign_handle).map_err(fail)?;
+        let refused =
+            open_preferring_hardware(&directory, Some(hardware.clone()));
+        fs::write(&handle_path, &own_handle).map_err(fail)?;
+        let restored = open_preferring_hardware(&directory, Some(hardware))?;
+
+        let refusal = refused.err().map(|problem| problem.to_string());
+        let refusal = refusal.unwrap_or_default();
+        let hardware_fault =
+            IdentityStoreError::SecureHardware(String::new()).to_string();
+        prop_assert!(refusal.contains(&hardware_fault), "{}", refusal);
+        prop_assert_eq!(find_device_id(&restored)?, Some(created));
     }
 
     #[test]

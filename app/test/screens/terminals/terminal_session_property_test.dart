@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/runner_terminal.dart';
 import 'package:agent_orchestration/data/repository/terminal_repository.dart';
+import 'package:agent_orchestration/screens/shared/submit_refusal.dart';
 import 'package:agent_orchestration/screens/terminals/terminal_session.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -121,6 +122,29 @@ void main() {
     }
   });
 
+  test('test_fit_to_property_returning_to_the_sent_size_sends_none', () async {
+    final Random random = seededRandom(66107);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final RecordingTerminals terminals = _buildEndedTerminals(random);
+      final TerminalSession session = TerminalSession(
+        repository: terminals,
+        place: randomTerminalPlace(random),
+      );
+      final TerminalSize sentSize = randomTerminalSize(random);
+      session.fitTo(sentSize);
+      await pumpEventQueue();
+
+      session
+        ..fitTo(randomTerminalSize(random))
+        ..fitTo(sentSize);
+      await pumpEventQueue();
+
+      expect(terminals.sizes, <TerminalSize>[sentSize]);
+      session.dispose();
+    }
+  });
+
   test('test_dispose_property_an_opened_shell_is_always_closed', () async {
     final Random random = seededRandom(66105);
 
@@ -148,6 +172,28 @@ void main() {
 
       expect(session.refusal!.explanation, contains(reason));
       expect(session.terminal, isNull);
+      session.dispose();
+    }
+  });
+
+  test('test_refusal_property_a_refused_terminal_is_never_used', () async {
+    final Random random = seededRandom(66108);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final TerminalSession session = _startSession(
+        random,
+        RefusingTerminals(reason: 'Because ${randomText(random)}'),
+      );
+      await pumpEventQueue();
+      final SubmitRefusal? refusal = session.refusal;
+
+      session
+        ..fitTo(randomTerminalSize(random))
+        ..type('a${randomText(random)}');
+      await pumpEventQueue();
+
+      expect(refusal, isNotNull);
+      expect(session.refusal, same(refusal));
       session.dispose();
     }
   });

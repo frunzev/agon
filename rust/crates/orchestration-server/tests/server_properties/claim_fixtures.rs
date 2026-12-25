@@ -1,16 +1,20 @@
 use axum::http::StatusCode;
+use chrono::TimeDelta;
 use orchestration_api::work::{ClaimResponse, RunAssignment, TaskStart};
 use orchestration_core::device::{DeviceRole, RunnerTarget};
 use orchestration_core::identifiers::ProjectId;
 use orchestration_security::identity::DeviceIdentity;
+use orchestration_server::RUNNER_PRESENCE_TIMEOUT;
 
 use crate::fixtures::{
-    Account, create_account, heartbeat_with, identity_from_seed,
-    one_agent_task, pair_device, save_task, send_heartbeat, workspace_task,
+    Account, create_account, create_project, heartbeat_with,
+    identity_from_seed, one_agent_task, pair_device, save_task,
+    send_heartbeat, workspace_task,
 };
 use crate::test_client::TestServer;
 
 pub const FIRST_RUNNER_SEED: u8 = 20;
+const SILENT_RUNNER_SLOTS: u32 = 1;
 
 pub async fn claim(
     test: &TestServer,
@@ -48,6 +52,17 @@ pub async fn create_account_with_runner(
     (account, runners.remove(0))
 }
 
+pub async fn create_silent_runner(
+    test: &TestServer,
+    extra_seconds: i64,
+) -> DeviceIdentity {
+    let (_account, runner) =
+        create_account_with_runner(test, SILENT_RUNNER_SLOTS).await;
+    let silence = RUNNER_PRESENCE_TIMEOUT + TimeDelta::seconds(extra_seconds);
+    test.clock.advance(silence);
+    runner
+}
+
 pub async fn queue_runs(
     test: &TestServer,
     account: &Account,
@@ -59,6 +74,23 @@ pub async fn queue_runs(
         let task = one_agent_task(project_id, runs_on.clone(), None);
         save_task(test, account, task, TaskStart::Now).await;
     }
+}
+
+pub async fn hold_runs(
+    test: &TestServer,
+    slots_total: u32,
+    run_count: usize,
+) -> (Account, DeviceIdentity) {
+    let (account, runner) =
+        create_account_with_runner(test, slots_total).await;
+    let project = create_project(test, &account).await;
+    let target = RunnerTarget::AnyFreeRunner;
+    queue_runs(test, &account, project.id, &target, run_count).await;
+    for _position in 0..run_count {
+        let claimed = claim(test, &runner).await;
+        assert!(claimed.assignment.is_some());
+    }
+    (account, runner)
 }
 
 pub async fn claim_workspace_task(

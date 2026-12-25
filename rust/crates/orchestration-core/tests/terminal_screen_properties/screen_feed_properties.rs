@@ -5,6 +5,8 @@ use proptest::prelude::*;
 use proptest::sample::Index;
 use unicode_width::UnicodeWidthChar;
 
+use crate::terminal_screen_properties::screen_support::show_text;
+
 const SCREEN_SIZE: TerminalSize = TerminalSize {
     columns: 80,
     rows: 24,
@@ -40,12 +42,6 @@ fn frames() -> impl Strategy<Value = Vec<Vec<String>>> {
         proptest::collection::vec(plain_line(), 1..6),
         1..6,
     )
-}
-
-fn show(text: &str) -> Vec<String> {
-    let mut screen = TerminalScreen::new(SCREEN_SIZE);
-    screen.feed(text);
-    screen.lines()
 }
 
 fn drop_trailing_empty_lines(lines: &[String]) -> Vec<String> {
@@ -88,7 +84,7 @@ proptest! {
     fn test_feed_property_plain_lines_come_back_unchanged(
         lines in plain_lines(),
     ) {
-        let shown = show(&lines.join(LINE_BREAK));
+        let shown = show_text(SCREEN_SIZE, &lines.join(LINE_BREAK));
 
         prop_assert_eq!(shown, drop_trailing_empty_lines(&lines));
     }
@@ -107,7 +103,7 @@ proptest! {
         pieces.feed(&first);
         pieces.feed(&second);
 
-        prop_assert_eq!(pieces.lines(), show(&text));
+        prop_assert_eq!(pieces.lines(), show_text(SCREEN_SIZE, &text));
     }
 
     #[test]
@@ -115,7 +111,7 @@ proptest! {
         old in "[a-z]{0,20}",
         new in "[A-Z]{20,30}",
     ) {
-        let shown = show(&format!("{old}\r{new}"));
+        let shown = show_text(SCREEN_SIZE, &format!("{old}\r{new}"));
 
         prop_assert_eq!(shown, vec![new]);
     }
@@ -124,7 +120,7 @@ proptest! {
     fn test_feed_property_redrawn_frames_show_only_the_last_frame(
         frames in frames(),
     ) {
-        let shown = show(&redraw_frames(&frames));
+        let shown = show_text(SCREEN_SIZE, &redraw_frames(&frames));
 
         let Some(last_frame) = frames.last() else {
             return Err(TestCaseError::fail("no frame was drawn"));
@@ -136,7 +132,7 @@ proptest! {
     fn test_feed_property_long_lines_wrap_at_the_width(
         line in "[a-z]{81,400}",
     ) {
-        let shown = show(&line);
+        let shown = show_text(SCREEN_SIZE, &line);
 
         let characters: Vec<char> = line.chars().collect();
         let expected: Vec<String> = characters
@@ -160,7 +156,7 @@ proptest! {
         }
         let styled = pieces.concat();
 
-        let shown = show(&styled);
+        let shown = show_text(SCREEN_SIZE, &styled);
 
         prop_assert_eq!(shown, vec![words.join(" ")]);
     }
@@ -195,7 +191,7 @@ proptest! {
         lines.push("last".to_owned());
         let output = lines.join(LINE_BREAK);
 
-        let shown = show(&output);
+        let shown = show_text(SCREEN_SIZE, &output);
 
         prop_assert_eq!(shown.len(), MAXIMUM_KEPT_LINES);
         prop_assert_eq!(shown.last().map(String::as_str), Some("last"));

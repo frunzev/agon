@@ -8,7 +8,6 @@ import 'package:agent_orchestration/screens/chat/work_steps.dart';
 import 'package:agent_orchestration/screens/task_run/step_conversation_entries.dart';
 import 'package:agent_orchestration/widgets/blinking_cursor.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
@@ -16,7 +15,6 @@ import '../task_run/support/random_step_conversations.dart';
 import '../task_run/support/random_step_entries.dart';
 import 'support/random_chat_conversations.dart';
 
-const Size _tallWindow = Size(1400, 12000);
 const String _runnerName = 'mac-studio';
 
 RunStep _randomStep(Random random) {
@@ -31,7 +29,7 @@ Future<void> _pumpView(
 }) {
   return pumpChatWidget(
     tester,
-    size: _tallWindow,
+    size: tallChatWindow,
     child: ConversationView(
       run: randomConversationScene(Random(entries.length)).run,
       entries: entries,

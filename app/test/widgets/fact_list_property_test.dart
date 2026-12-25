@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/fact_list.dart';
+import 'package:agent_orchestration/widgets/lists/row_divider.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,11 +28,14 @@ Fact _randomFact(Random random, int index) {
   return Fact(term: term, description: <TextSegment>[TextSegment(text)]);
 }
 
-List<Fact> _randomFacts(Random random) {
-  final int count = 1 + random.nextInt(_largestFactCount);
+List<Fact> _buildFacts(Random random, {required int count}) {
   return <Fact>[
     for (int index = 0; index < count; index += 1) _randomFact(random, index),
   ];
+}
+
+List<Fact> _randomFacts(Random random) {
+  return _buildFacts(random, count: 1 + random.nextInt(_largestFactCount));
 }
 
 void main() {
@@ -89,6 +93,23 @@ void main() {
           expect(fact.top, greaterThanOrEqualTo(term.bottom));
         }
       }
+    }
+  });
+
+  testWidgets('test_fact_list_property_dividers_stand_only_between_facts', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(88394);
+
+    for (int count = 0; count <= _largestFactCount; count += 1) {
+      await pumpScrollableAtWidth(
+        tester,
+        width: randomWidth(random, least: narrowestWidth, most: widestWidth),
+        child: FactList(facts: _buildFacts(random, count: count)),
+      );
+
+      expect(find.textContaining('Term'), findsNWidgets(count));
+      expect(find.byType(RowDivider), findsNWidgets(max(0, count - 1)));
     }
   });
 

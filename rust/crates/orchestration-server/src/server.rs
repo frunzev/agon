@@ -199,7 +199,6 @@ impl Server {
         let latest_sequence = replacement.latest_sequence;
         let latest_revision = replacement.revision;
         *state = replacement;
-        drop(state);
         self.latest_sequence.send_replace(latest_sequence);
         self.latest_revision.send_replace(latest_revision);
         Ok(())

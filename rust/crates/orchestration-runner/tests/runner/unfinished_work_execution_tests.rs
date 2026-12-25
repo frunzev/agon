@@ -19,7 +19,8 @@ use crate::support::{TestResult, to_case_error};
 
 const WORK_CASES: u32 = 4;
 const SLOW_CASES: u32 = 2;
-const MOST_ATTEMPTS: usize = 2;
+const FEWEST_ATTEMPTS: usize = 2;
+const MOST_ATTEMPTS: usize = 3;
 const EARLIER_COPY: &str = "earlier/app";
 
 fn save_earlier_work(
@@ -57,7 +58,7 @@ proptest! {
     fn test_execute_property_saved_work_continues_in_the_worktree_once(
         file_name in CREATED_FILE_NAMES,
         content in "[a-z ]{1,40}\n",
-        attempt_count in 1..=MOST_ATTEMPTS,
+        attempt_count in FEWEST_ATTEMPTS..=MOST_ATTEMPTS,
     ) {
         let mut scenario = ClaudeScenario::in_repository("look-around", &[])
             .map_err(to_case_error)?;

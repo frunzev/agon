@@ -91,9 +91,7 @@ async fn receive_texts(
         };
         match decode_link_message::<RunnerMessage>(&frame) {
             Ok(RunnerMessage::TerminalText { text }) => {
-                if texts.send(text).await.is_err() {
-                    return None;
-                }
+                texts.send(text).await.ok()?;
             }
             Ok(RunnerMessage::Refused { reason }) => return Some(reason),
             Ok(_) => return Some(OTHER_ANSWER.to_owned()),
@@ -107,14 +105,20 @@ async fn send_requests(
     mut requests: mpsc::Receiver<TerminalRequest>,
 ) -> Option<String> {
     while let Some(request) = requests.recv().await {
-        let message = ClientMessage::Terminal { request };
-        let frame = match encode_link_message(&message) {
-            Ok(frame) => frame,
-            Err(problem) => return Some(problem.to_string()),
-        };
-        if let Err(problem) = sender.send_frame(&frame).await {
-            return Some(problem.to_string());
+        if let Err(problem) = send_request(sender, request).await {
+            return Some(problem);
         }
     }
     None
+}
+
+async fn send_request(
+    sender: &mut PeerLinkSender,
+    request: TerminalRequest,
+) -> Result<(), String> {
+    let message = ClientMessage::Terminal { request };
+    let frame = encode_link_message(&message)
+        .map_err(|problem| problem.to_string())?;
+    let sent = sender.send_frame(&frame).await;
+    sent.map_err(|problem| problem.to_string())
 }

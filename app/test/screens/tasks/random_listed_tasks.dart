@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
@@ -108,7 +109,6 @@ ApprovalRequest _randomPushDecision(Random random, Run run, int index) {
 }
 
 TasksScene buildTasksScene(Random random, {required int leastTaskCount}) {
-  final AppDependencies base = buildGalleryDependencies();
   final int taskCount =
       leastTaskCount + random.nextInt(_mostListedTasks - leastTaskCount + 1);
   final List<Task> allTasks = <Task>[
@@ -122,6 +122,21 @@ TasksScene buildTasksScene(Random random, {required int leastTaskCount}) {
     for (int index = 0; index < runs.length; index += 1)
       if (random.nextBool()) _randomPushDecision(random, runs[index], index),
   ];
+  return buildListedScene(
+    allTasks: allTasks,
+    runs: runs,
+    approvals: approvals,
+    openSteps: const <OpenPersonStep>[],
+  );
+}
+
+TasksScene buildListedScene({
+  required List<Task> allTasks,
+  required List<Run> runs,
+  required List<ApprovalRequest> approvals,
+  required List<OpenPersonStep> openSteps,
+}) {
+  final AppDependencies base = buildGalleryDependencies();
   final FakeTaskRepository tasks = FakeTaskRepository(
     tasks: allTasks,
     runs: runs,
@@ -137,6 +152,10 @@ TasksScene buildTasksScene(Random random, {required int leastTaskCount}) {
     base,
     taskRepository: tasks,
     approvalRepository: FakeApprovalRepository(approvals: approvals),
+    personStepRepository: FakePersonStepRepository(
+      openSteps: openSteps,
+      taskRepository: tasks,
+    ),
   );
   return (dependencies: dependencies, tasks: tasks, allTasks: allTasks);
 }

@@ -8,6 +8,7 @@ import 'package:agent_orchestration/screens/task_run/step_conversation_entries.d
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
+import '../../support/random_step_rounds.dart';
 import '../task_run/support/random_step_conversations.dart';
 import '../task_run/support/random_step_entries.dart';
 
@@ -27,6 +28,35 @@ List<StepConversationEntry> _randomWork(Random random) {
         ),
       ),
   ];
+}
+
+List<StepConversationEntry> _randomMixedEntries(Random random) {
+  final DateTime at = randomUtcMoment(random);
+  return <StepConversationEntry>[
+    ...randomStepEntries(random),
+    EarlierRoundEntry(round: randomEarlierRound(random), number: 1, at: at),
+    RunNoteEntry(
+      note: RunNote(at: at, text: randomText(random)),
+    ),
+  ];
+}
+
+StepConversationEntry _randomTalk(Random random) {
+  final DateTime at = randomUtcMoment(random);
+  final String text = 'Ran ${randomText(random)}';
+  final LogLine line = LogLine(
+    at: at,
+    stepName: 'build',
+    text: text,
+    isError: random.nextBool(),
+    toolActivity: null,
+  );
+  return pickOne(random, <StepConversationEntry>[
+    AgentSpeechEntry(line: line, speech: text),
+    RunNoteEntry(
+      note: RunNote(at: at, text: text),
+    ),
+  ]);
 }
 
 void main() {
@@ -55,7 +85,7 @@ void main() {
   test('test_is_folded_work_property_only_work_has_steps', () {
     final Random random = seededRandom(1142012);
     for (int i = 0; i < propertyIterations; i += 1) {
-      for (final StepConversationEntry entry in randomStepEntries(random)) {
+      for (final StepConversationEntry entry in _randomMixedEntries(random)) {
         final bool showsFiles =
             entry is ToolCallEntry && entry.call.fileChanges.isNotEmpty;
 
@@ -94,6 +124,20 @@ void main() {
           : 'Ran $commandCount command';
       expect(title, startsWith(count));
       expect(title.endsWith('failed'), lines.last.isError);
+    }
+  });
+
+  test('test_describe_work_property_talk_is_no_command_and_no_failure', () {
+    final Random random = seededRandom(1142015);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final List<StepConversationEntry> talk = <StepConversationEntry>[
+        _randomTalk(random),
+      ];
+
+      final String title = describeWork(talk);
+
+      expect(title, isNot(startsWith('Ran ')));
+      expect(title, isNot(endsWith('failed')));
     }
   });
 }

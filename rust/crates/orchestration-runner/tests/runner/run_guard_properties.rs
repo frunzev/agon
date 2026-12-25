@@ -5,7 +5,6 @@ use std::path::PathBuf;
 use orchestration_api::work::RunEvent;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_runner::run_executor::RunOutcome;
-use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 
 use crate::claude_runs::ClaudeScenario;
@@ -15,7 +14,11 @@ use crate::restricted_rerun::{is_restricted, rerun_restricted};
 use crate::scripted_agent::ScriptedAgent;
 use crate::support::{TestResult, to_case_error};
 
-const GUARD_CASES: u32 = 4;
+const GUARD_CASES: u32 = 2;
+const WAYS_TO_PROMPT: [ApprovalPolicy; 2] = [
+    ApprovalPolicy::AskBeforeRiskyActions,
+    ApprovalPolicy::NeverAsk,
+];
 const ENVIRONMENT_PROGRAM: &str = "/usr/bin/env";
 const SEARCH_PATH: &str = "PATH";
 const SECRET_FILE: &str = "secret.txt";
@@ -29,13 +32,6 @@ fn rerun_with_scripted_agents(test_name: &str) -> TestResult<()> {
         format!("{SEARCH_PATH}={FIXTURES}/scripted_bin:{system_path}");
     let whole_name = format!("run_guard_properties::{test_name}");
     rerun_restricted(ENVIRONMENT_PROGRAM, &[&assignment], &whole_name)
-}
-
-fn any_way_to_prompt() -> impl Strategy<Value = ApprovalPolicy> {
-    prop_oneof![
-        Just(ApprovalPolicy::AskBeforeRiskyActions),
-        Just(ApprovalPolicy::NeverAsk),
-    ]
 }
 
 fn prepare_guarded_agent(
@@ -132,11 +128,13 @@ fn test_protect_property_the_agent_reaches_no_hidden_folder() -> TestResult<()>
             "test_protect_property_the_agent_reaches_no_hidden_folder",
         );
     }
-    let cases = (any_way_to_prompt(), "[a-z]{4,12}");
     let mut runner = TestRunner::new(Config::with_cases(GUARD_CASES));
-    runner.run(&cases, |(approval_policy, secret)| {
-        check_agent_stays_inside(approval_policy, &secret)
-            .map_err(to_case_error)
+    runner.run(&"[a-z]{4,12}", |secret| {
+        for approval_policy in WAYS_TO_PROMPT {
+            check_agent_stays_inside(approval_policy, &secret)
+                .map_err(to_case_error)?;
+        }
+        Ok(())
     })?;
     Ok(())
 }
@@ -149,17 +147,15 @@ fn test_protect_property_without_protection_the_agent_never_starts()
             "test_protect_property_without_protection_the_agent_never_starts",
         );
     }
-    let mut runner = TestRunner::new(Config::with_cases(GUARD_CASES));
-    runner.run(&any_way_to_prompt(), |approval_policy| {
+    for approval_policy in WAYS_TO_PROMPT {
         let (outcome, events, has_started) =
-            run_without_a_home(approval_policy).map_err(to_case_error)?;
+            run_without_a_home(approval_policy)?;
 
         let reasons = failure_reasons(&events);
-        prop_assert_eq!(outcome, RunOutcome::Failed);
-        prop_assert_eq!(reasons.len(), 1);
-        prop_assert!(reasons[0].starts_with(UNUSABLE_FOLDER_START));
-        prop_assert!(!has_started);
-        Ok(())
-    })?;
+        assert_eq!(outcome, RunOutcome::Failed);
+        assert_eq!(reasons.len(), 1);
+        assert!(reasons[0].starts_with(UNUSABLE_FOLDER_START));
+        assert!(!has_started);
+    }
     Ok(())
 }

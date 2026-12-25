@@ -26,14 +26,11 @@ pub(crate) fn describe_chosen_options(
 
 fn describe_effort(agent: AgentKind, effort: AgentEffort) -> Vec<String> {
     let effort_name = effort.name_for_programs();
-    match agent {
-        AgentKind::ClaudeCode => {
-            vec![CLAUDE_EFFORT_OPTION.to_owned(), effort_name.to_owned()]
-        }
-        AgentKind::Codex => vec![
+    if agent == AgentKind::Codex {
+        return vec![
             CODEX_SETTING_OPTION.to_owned(),
             format!("{CODEX_EFFORT_SETTING}={effort_name}"),
-        ],
-        AgentKind::GeminiCli => Vec::new(),
+        ];
     }
+    vec![CLAUDE_EFFORT_OPTION.to_owned(), effort_name.to_owned()]
 }

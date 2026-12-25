@@ -13,13 +13,13 @@ use super::test_device::{describe, read_text};
 use super::test_server::TestServer;
 use super::waiting::wait_for;
 
-const LOGIN_FIXTURES: &str =
+pub const LOGIN_FIXTURES: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/login_bin");
 const UNEXECUTABLE_FIXTURES: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/tests/fixtures/unexecutable_bin"
 );
-const SYSTEM_SEARCH_PATH: &str = "/usr/bin:/bin:/usr/sbin:/sbin";
+pub const SYSTEM_SEARCH_PATH: &str = "/usr/bin:/bin:/usr/sbin:/sbin";
 const SEARCH_PATH_VARIABLE: &str = "PATH";
 const RECORDS_VARIABLE: &str = "AGENT_RECORDS";
 const CONTAINER_RUNS_FILE_NAME: &str = "container-environment";

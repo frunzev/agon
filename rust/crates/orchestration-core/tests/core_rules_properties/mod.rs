@@ -26,4 +26,5 @@ mod secret_hiding_properties;
 mod step_agent_choice_properties;
 mod terminal_sequence_properties;
 mod terminal_sequence_support;
+mod turn_choice_properties;
 mod workflow_loop_properties;

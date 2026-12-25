@@ -11,6 +11,15 @@ import '../../support/widget_harness.dart';
 
 const String _eraseMark = '\u{200b}';
 
+Future<List<String>> _pumpInputRecordingKeys(WidgetTester tester) async {
+  final List<String> typed = <String>[];
+  await tester.pumpWidget(
+    wrapInApp(TerminalInput(onTyped: typed.add), platform: desktopPlatform),
+  );
+  await tester.pump();
+  return typed;
+}
+
 void main() {
   test('test_encode_typed_text_property_sends_what_was_typed', () {
     final Random random = seededRandom(66301);
@@ -32,11 +41,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(66302);
-    final List<String> typed = <String>[];
-    await tester.pumpWidget(
-      wrapInApp(TerminalInput(onTyped: typed.add), platform: desktopPlatform),
-    );
-    await tester.pump();
+    final List<String> typed = await _pumpInputRecordingKeys(tester);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       typed.clear();
@@ -45,6 +50,57 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
 
       expect(typed, <String>[text, enterSequence]);
+    }
+  });
+
+  testWidgets('test_terminal_input_property_unfinished_text_is_not_sent', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(66303);
+    final List<String> typed = await _pumpInputRecordingKeys(tester);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      typed.clear();
+      final String typedLetters = 'n' * (1 + random.nextInt(5));
+      final String unfinished = '$_eraseMark$typedLetters';
+      final String finished = random.nextBool()
+          ? typedLetters
+          : 'ん${randomText(random)}';
+      tester.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: unfinished,
+          selection: TextSelection.collapsed(offset: unfinished.length),
+          composing: TextRange(
+            start: _eraseMark.length,
+            end: unfinished.length,
+          ),
+        ),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      expect(typed, isEmpty);
+
+      tester.testTextInput.enterText('$_eraseMark$finished');
+      await tester.pump();
+      expect(typed, <String>[finished]);
+    }
+  });
+
+  testWidgets('test_terminal_input_property_plain_letters_are_no_commands', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(66304);
+    final List<String> typed = await _pumpInputRecordingKeys(tester);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      await tester.sendKeyEvent(
+        pickOne(random, const <LogicalKeyboardKey>[
+          LogicalKeyboardKey.keyA,
+          LogicalKeyboardKey.keyL,
+          LogicalKeyboardKey.keyZ,
+        ]),
+      );
+
+      expect(typed, isEmpty);
     }
   });
 

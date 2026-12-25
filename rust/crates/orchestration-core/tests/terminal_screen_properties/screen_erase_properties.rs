@@ -5,10 +5,10 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::select;
 
-use crate::sandbox_and_screen_properties::screen_operations::{
+use crate::terminal_screen_properties::screen_operations::{
     NARROW_CHARACTERS, ScreenOperation, any_cursor_move, any_erase,
     any_narrow_print, any_operations, any_size, any_unicode_print,
-    expect_reference_match, render, show_on_reference, show_on_screen,
+    expect_reference_match, prints, render, show_on_reference, show_on_screen,
 };
 
 const CLEAR_TERMINAL: &str = "\u{1b}[2J\u{1b}[3J\u{1b}[H";
@@ -16,10 +16,6 @@ const LINE_SCOPES: [usize; 3] = [0, 1, 2];
 const DISPLAY_SCOPES: [usize; 4] = [0, 1, 2, 3];
 const MEMORY_CASES: u32 = 24;
 const BEYOND_THE_SCREEN: usize = 500;
-
-fn prints(text: &str) -> Vec<ScreenOperation> {
-    text.chars().map(ScreenOperation::Print).collect()
-}
 
 fn letter_for(index: usize) -> char {
     let letters: Vec<char> = ('a'..='z').collect();

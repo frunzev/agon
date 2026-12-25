@@ -2,7 +2,7 @@ use std::error::Error;
 
 use super::rerun_restricted;
 
-const SANDBOX_PROGRAM: &str = "/usr/bin/sandbox-exec";
+pub const SANDBOX_PROGRAM: &str = "/usr/bin/sandbox-exec";
 const DENY_POWER_CONTROL: &str = "(version 1)(allow default)\
     (deny mach-lookup \
     (global-name \"com.apple.PowerManagement.control\"))";

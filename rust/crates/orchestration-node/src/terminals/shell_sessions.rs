@@ -74,7 +74,7 @@ impl ShellDesk {
         };
         let (keyboard, resizer) = (terminal.keyboard, terminal.resizer);
         thread::spawn(move || {
-            follow_requests(far_end.requests, keyboard, &resizer);
+            follow_requests(far_end.requests, keyboard, &resizer)
         });
         tokio::spawn(stop_when_closed(shell, far_end.closed));
         Ok(near_end)
@@ -90,16 +90,14 @@ fn follow_requests(
     mut requests: mpsc::Receiver<TerminalRequest>,
     mut keyboard: TerminalKeyboard,
     resizer: &TerminalResizer,
-) {
+) -> Result<(), SupervisorError> {
     while let Some(request) = requests.blocking_recv() {
-        let followed = match request {
-            TerminalRequest::TypeKeys { keys } => keyboard.send_keys(&keys),
-            TerminalRequest::Resize { size } => resizer.resize(size),
-        };
-        if followed.is_err() {
-            return;
+        match request {
+            TerminalRequest::TypeKeys { keys } => keyboard.send_keys(&keys)?,
+            TerminalRequest::Resize { size } => resizer.resize(size)?,
         }
     }
+    Ok(())
 }
 
 fn refuse_shell(problem: &SupervisorError) -> NodeError {

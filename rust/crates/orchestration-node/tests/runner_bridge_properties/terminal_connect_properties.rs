@@ -37,6 +37,13 @@ fn close_after(frames: Frames) -> TerminalScript {
     }
 }
 
+fn stop_reading_after(frames: Frames) -> TerminalScript {
+    TerminalScript {
+        frames,
+        ending: LinkEnding::StopReading,
+    }
+}
+
 fn encode(message: &RunnerMessage) -> Result<Vec<u8>, TestCaseError> {
     encode_link_message(message).map_err(fail)
 }
@@ -146,6 +153,21 @@ proptest! {
         frame in unrelated_frame(),
     ) {
         let view = show_and_end(&text, Some(frame))?;
+
+        let problem = view["problem"].as_str().unwrap_or_default();
+        prop_assert!(!problem.is_empty(), "{}", view);
+    }
+
+    #[test]
+    fn test_send_requests_property_a_runner_that_stops_reading_is_a_problem(
+        keys in TEXT_PATTERN,
+    ) {
+        let accepted = encode(&RunnerMessage::Accepted)?;
+        let script = stop_reading_after(vec![accepted]);
+        let desk = lock_shared_desk().map_err(fail)?;
+        let terminal_id = desk.open(script).map_err(fail)?;
+
+        let view = desk.type_until_end(&terminal_id, &keys).map_err(fail)?;
 
         let problem = view["problem"].as_str().unwrap_or_default();
         prop_assert!(!problem.is_empty(), "{}", view);

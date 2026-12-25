@@ -12,6 +12,7 @@ import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/chat_composer_harness.dart';
 import '../../support/person_step_dependencies.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
@@ -70,6 +71,7 @@ Future<_QuestionScene> _openQuestionPage(
   Random random,
 ) async {
   final _QuestionScene question = _randomQuestionScene(random);
+  await tester.pumpWidget(const SizedBox.shrink());
   await openRunPage(
     tester,
     random: random,
@@ -84,6 +86,27 @@ List<OpenPersonStep> _listExpectedQuestions(_QuestionScene question) {
     return const <OpenPersonStep>[];
   }
   return question.own;
+}
+
+List<OpenPersonStep> _listOpenQuestions(_QuestionScene question) {
+  return <OpenPersonStep>[
+    for (final OpenPersonStep asked
+        in question.scene.dependencies.personStepRepository
+            .listOpenPersonSteps())
+      if (asked.runId == question.scene.run.id) asked,
+  ];
+}
+
+Future<({_QuestionScene question, List<OpenPersonStep> asked})>
+_openAskedQuestions(WidgetTester tester, Random random) async {
+  final _QuestionScene question = await _openQuestionPage(tester, random);
+  return (question: question, asked: _listOpenQuestions(question));
+}
+
+Future<void> _writeAnswer(WidgetTester tester, String answer) async {
+  await tester.enterText(findComposerField(), answer);
+  await tester.pump();
+  await tapSendButton(tester);
 }
 
 void main() {
@@ -131,15 +154,10 @@ void main() {
           ))
             button.label,
         ];
-        expect(
-          shownChoices,
-          <String>[
-            for (final OpenPersonStep asked in _listExpectedQuestions(
-              question,
-            ))
-              ...asked.choices.map(capitalizeFirstLetter),
-          ],
-        );
+        expect(shownChoices, <String>[
+          for (final OpenPersonStep asked in _listExpectedQuestions(question))
+            ...asked.choices.map(capitalizeFirstLetter),
+        ]);
       }
     },
   );
@@ -157,11 +175,54 @@ void main() {
           continue;
         }
 
-        final Rect card = tester.getRect(
-          find.byType(DecisionCard).last,
-        );
+        final Rect card = tester.getRect(find.byType(DecisionCard).last);
         final Rect box = tester.getRect(find.byType(RunMessageBox));
         expect(card.bottom, lessThanOrEqualTo(box.top));
+      }
+    },
+  );
+
+  testWidgets(
+    'test_task_run_screen_answer_property_message_answers_first_question',
+    (WidgetTester tester) async {
+      final Random random = seededRandom(115704);
+      for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
+        final (:_QuestionScene question, :List<OpenPersonStep> asked) =
+            await _openAskedQuestions(tester, random);
+        if (asked.isEmpty) {
+          continue;
+        }
+        final List<String> choices = asked.first.choices;
+        final String answer = choices.isEmpty
+            ? 'answer $i'
+            : pickOne(random, choices);
+
+        await _writeAnswer(tester, answer);
+
+        expect(_listOpenQuestions(question), asked.sublist(1));
+        expect(readComposerInput(tester).controller.text, isEmpty);
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
+
+  testWidgets(
+    'test_task_run_screen_answer_property_refused_answer_stays_written',
+    (WidgetTester tester) async {
+      final Random random = seededRandom(115705);
+      for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
+        final (:_QuestionScene question, :List<OpenPersonStep> asked) =
+            await _openAskedQuestions(tester, random);
+        if (asked.isEmpty || asked.first.choices.isEmpty) {
+          continue;
+        }
+        final String answer = 'none of these $i';
+
+        await _writeAnswer(tester, answer);
+
+        expect(_listOpenQuestions(question), asked);
+        expect(readComposerInput(tester).controller.text, answer);
+        expect(tester.takeException(), isNull);
       }
     },
   );

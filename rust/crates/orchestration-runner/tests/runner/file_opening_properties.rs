@@ -54,24 +54,25 @@ fn any_spoken_line() -> impl Strategy<Value = SpokenLine> {
     ]
 }
 
-fn any_closed_path() -> impl Strategy<Value = ClosedPath> {
-    "[a-z]{1,8}-own".prop_flat_map(|name| {
-        let inside = format!("app/{name}");
-        let linked = format!("ln -s /etc/hosts '{inside}'");
-        let broken = format!("ln -s 'missing-{name}' '{inside}'");
-        let nothing = "true".to_owned();
-        let preparations_and_paths = vec![
-            (nothing.clone(), inside.clone()),
-            (nothing.clone(), format!("../{name}")),
-            (nothing.clone(), format!("/etc/{name}")),
-            (nothing, "app/.git".to_owned()),
-            (format!("mkdir '{inside}'"), inside.clone()),
-            (linked, inside.clone()),
-            (broken, inside),
-        ];
-        prop::sample::select(preparations_and_paths)
-            .prop_map(|(preparation, path)| ClosedPath { preparation, path })
-    })
+fn list_closed_paths(name: &str) -> Vec<ClosedPath> {
+    let folder = format!("app/{name}-folder");
+    let linked = format!("app/{name}-linked");
+    let broken = format!("app/{name}-broken");
+    let nothing = "true".to_owned();
+    let preparations_and_paths = [
+        (nothing.clone(), format!("app/{name}-missing")),
+        (nothing.clone(), format!("../{name}-outside")),
+        (nothing.clone(), format!("/etc/{name}-outside")),
+        (nothing, "app/.git".to_owned()),
+        (format!("mkdir '{folder}'"), folder),
+        (format!("ln -s /etc/hosts '{linked}'"), linked),
+        (format!("ln -s 'missing-{name}' '{broken}'"), broken),
+    ];
+    let mut closed_paths = Vec::new();
+    for (preparation, path) in preparations_and_paths {
+        closed_paths.push(ClosedPath { preparation, path });
+    }
+    closed_paths
 }
 
 fn say_after(
@@ -197,22 +198,34 @@ proptest! {
     }
 
     #[test]
-    fn test_open_requested_files_property_a_closed_file_is_refused_by_name(
-        closed in any_closed_path(),
+    fn test_open_requested_files_property_closed_files_are_refused_by_name(
+        name in "[a-z]{1,8}",
     ) {
-        let said = format!("OPEN FILE: {}", closed.path);
+        let closed_paths = list_closed_paths(&name);
+        let mut preparations = Vec::new();
+        let mut requests = Vec::new();
+        for closed in &closed_paths {
+            preparations.push(closed.preparation.as_str());
+            requests.push(format!("OPEN FILE: {}", closed.path));
+        }
 
-        let events =
-            say_after(&["app"], "notes.txt", &closed.preparation, &said)
-                .map_err(to_case_error)?;
+        let events = say_after(
+            &["app"],
+            "notes.txt",
+            &preparations.join("\n"),
+            &requests.join("\n"),
+        )
+        .map_err(to_case_error)?;
 
         let texts = chat_texts(&events);
-        let refusal_start = format!("I cannot open {}:", closed.path);
-        let refusal_count = texts
-            .iter()
-            .filter(|text| text.starts_with(&refusal_start))
-            .count();
         prop_assert_eq!(list_opened_files(&events), Vec::<String>::new());
-        prop_assert_eq!(refusal_count, 1);
+        for closed in &closed_paths {
+            let refusal_start = format!("I cannot open {}:", closed.path);
+            let refusal_count = texts
+                .iter()
+                .filter(|text| text.starts_with(&refusal_start))
+                .count();
+            prop_assert_eq!(refusal_count, 1, "{}", closed.path);
+        }
     }
 }

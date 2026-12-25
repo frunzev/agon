@@ -1,5 +1,4 @@
 use std::fs;
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -10,20 +9,26 @@ use orchestration_core::run::StepStatus;
 use orchestration_core::task::Schedule;
 use orchestration_server::{
     Clock, STANDARD_SERVER_TIMINGS, Server, ServerError, ServerSettings,
-    ServerTimings, SharedServer, run_scheduler, start_due_jobs,
+    ServerTimings, SharedServer, report_machine_outages, run_scheduler,
+    start_due_jobs,
 };
 use proptest::prelude::*;
 use tokio::time::timeout;
 
-use crate::fixtures::{create_project, one_agent_task, save_task};
+use crate::claim_fixtures::create_silent_runner;
+use crate::fixtures::{
+    create_project, heartbeat_with, one_agent_task, save_task, send_heartbeat,
+};
 use crate::run_fixtures::start_claimed_run;
+use crate::saved_state::block_state_file;
 use crate::test_client::{
     TEST_LONG_POLL_TIMEOUT, TEST_PUBLIC_ADDRESS, TestServer, block_on,
 };
 
 const FAILURE_CASES: u32 = 4;
 const MINUTES_PER_HOUR: u32 = 60;
-const STATE_FILE_NAME: &str = "state.json";
+const RUNNER_SLOTS: u32 = 1;
+const MOST_EXTRA_SECONDS: i64 = 180;
 const SHORT_SCHEDULER_INTERVAL: Duration = Duration::from_millis(5);
 const SCHEDULER_WATCH_TIME: Duration = Duration::from_millis(200);
 
@@ -56,13 +61,6 @@ fn open_server_with_due_work(test: &TestServer, minute: u32) -> SharedServer {
     let server = open_impatient_server(test);
     test.clock.advance(TimeDelta::hours(1));
     server
-}
-
-fn block_state_file(test: &TestServer) -> PathBuf {
-    let state_path = test.directory.path().join(STATE_FILE_NAME);
-    fs::remove_file(&state_path).expect("the state file is removed");
-    fs::create_dir(&state_path).expect("a folder takes its place");
-    state_path
 }
 
 fn watch_scheduler(server: &SharedServer) -> bool {
@@ -118,5 +116,35 @@ proptest! {
             prop_assert_eq!(step.status, StepStatus::Waiting);
             prop_assert_eq!(&step.runner, &None);
         }
+    }
+
+    #[test]
+    fn test_run_scheduler_property_an_unsaved_return_is_reported_later(
+        extra_seconds in 1..MOST_EXTRA_SECONDS,
+    ) {
+        let test = TestServer::start();
+        let started_at = test.now();
+        let runner = block_on(create_silent_runner(&test, extra_seconds));
+        report_machine_outages(&test.server, started_at)?;
+        let heartbeat = heartbeat_with(&[], RUNNER_SLOTS, 0);
+        block_on(send_heartbeat(&test, &runner, &heartbeat));
+        let state_before = test.server.snapshot_state()?;
+        let state_path = block_state_file(&test);
+
+        let reported = report_machine_outages(&test.server, started_at);
+        let kept_running = watch_scheduler(&test.server);
+
+        prop_assert!(matches!(reported, Err(ServerError::Storage(_))));
+        prop_assert!(kept_running);
+        prop_assert!(
+            state_before.offline_devices.contains(&runner.device_id())
+        );
+        prop_assert_eq!(test.server.snapshot_state()?, state_before);
+
+        fs::remove_dir(&state_path)?;
+        prop_assert!(watch_scheduler(&test.server));
+
+        let state = test.server.snapshot_state()?;
+        prop_assert!(state.offline_devices.is_empty());
     }
 }

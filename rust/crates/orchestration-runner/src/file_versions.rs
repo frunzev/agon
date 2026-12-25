@@ -46,12 +46,13 @@ impl FileVersions {
         let new_version = store_current_version(file).await?;
         latest.insert(file.shown_path.clone(), new_version.clone());
 
+        if old_version == new_version {
+            return Ok(None);
+        }
         let kind = match (&old_version, &new_version) {
-            (None, None) => return Ok(None),
-            (None, Some(_)) => FileDiffKind::Created,
-            (Some(_), None) => FileDiffKind::Deleted,
-            (Some(old), Some(new)) if old == new => return Ok(None),
-            (Some(_), Some(_)) => FileDiffKind::Updated,
+            (None, _) => FileDiffKind::Created,
+            (_, None) => FileDiffKind::Deleted,
+            _ => FileDiffKind::Updated,
         };
         let patch = compare_versions(file, old_version, new_version).await?;
         Ok(Some(FileDiff {

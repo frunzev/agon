@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
@@ -51,8 +53,12 @@ class _TerminalBodyState extends State<TerminalBody> {
   void _startTypingAfterTap(PointerUpEvent release) {
     final double movedDistance = (release.position - _pressedAt).distance;
     if (movedDistance < kTouchSlop) {
-      _input.currentState!.startTyping();
+      scheduleMicrotask(_startTyping);
     }
+  }
+
+  void _startTyping() {
+    _input.currentState?.startTyping();
   }
 
   Widget _buildFitted(BuildContext context, BoxConstraints limits) {

@@ -6,10 +6,10 @@ use orchestration_core::workspace::AgentAccess;
 use orchestration_runner::run_executor::RunOutcome;
 use proptest::prelude::*;
 
+use crate::access_checking_server::AccessCheckingServer;
 use crate::event_queries::failure_reasons;
 use crate::executor_support::STEP_NAME;
-use crate::git_support::{origins_folder, run_git};
-use crate::person_server::PersonServer;
+use crate::git_support::{list_pushed_branches, origins_folder};
 use crate::scripted_agent::ScriptedAgent;
 use crate::server_refusals::refuse;
 use crate::support::{TestResult, to_case_error};
@@ -20,14 +20,14 @@ const STARTED_FILE: &str = "started.txt";
 
 struct PushingRun {
     outcome: RunOutcome,
-    server: Arc<PersonServer>,
+    server: Arc<AccessCheckingServer>,
     agent: ScriptedAgent,
 }
 
 fn push_from_repositories(
     repositories: &[&str],
     run_token: Option<String>,
-    server: PersonServer,
+    server: AccessCheckingServer,
 ) -> TestResult<PushingRun> {
     let access = AgentAccess::PushAfterApproval;
     let mut agent = ScriptedAgent::in_repositories(repositories, &[], access)?;
@@ -59,10 +59,7 @@ fn count_pushed_branches(
     for repository in repositories {
         let address = name_address(repository);
         let origin = origins_folder(root).join(format!("{address}.git"));
-        let listing = ["branch", "--list", "--format=%(refname:short)"];
-        let branches = run_git(&origin, &listing)?;
-        pushed_count +=
-            branches.lines().filter(|name| *name != "main").count();
+        pushed_count += list_pushed_branches(&origin)?.len();
     }
     Ok(pushed_count)
 }
@@ -91,7 +88,7 @@ proptest! {
         run_token in proptest::option::of("[a-z0-9]{8,24}"),
     ) {
         let repositories = &REPOSITORIES[..repository_count];
-        let server = PersonServer::answering(Vec::new());
+        let server = AccessCheckingServer::allowing_checks(usize::MAX);
 
         let run =
             push_from_repositories(repositories, run_token.clone(), server)
@@ -118,7 +115,7 @@ proptest! {
     ) {
         let repositories = &REPOSITORIES[..repository_count];
         let allowed_checks = refused_check.index(repository_count * 2);
-        let server = PersonServer::allowing_access_checks(allowed_checks);
+        let server = AccessCheckingServer::allowing_checks(allowed_checks);
 
         let run =
             push_from_repositories(repositories, Some(run_token), server)

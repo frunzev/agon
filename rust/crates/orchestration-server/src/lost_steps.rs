@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::{DeviceId, RunId};
+use orchestration_core::identifiers::DeviceId;
 use orchestration_core::run_lifecycle::{is_run_finished, is_step_finished};
 
 use crate::change::Change;
@@ -11,24 +11,26 @@ pub fn requeue_steps_lost_by(
     server: &Server,
     idle_runner_id: &DeviceId,
 ) -> Result<(), ServerError> {
-    let run_ids =
-        server.read(|state| Ok(find_runs_held_by(state, idle_runner_id)))?;
-    for run_id in run_ids {
-        server.apply(idle_runner_id, |state, _now| {
-            release_lost_steps(state, run_id, idle_runner_id)
-        })?;
-    }
-    Ok(())
-}
-
-fn find_runs_held_by(state: &StoredState, runner_id: &DeviceId) -> Vec<RunId> {
-    let mut run_ids = Vec::new();
-    for (run_id, record) in &state.runs {
-        if !find_steps_held_by(record, runner_id).is_empty() {
-            run_ids.push(*run_id);
+    loop {
+        let released_step_count = server
+            .apply(idle_runner_id, |state, _now| {
+                Ok(release_next_lost_run(state, idle_runner_id))
+            })?;
+        if released_step_count == 0 {
+            return Ok(());
         }
     }
-    run_ids
+}
+
+fn find_run_held_by(
+    state: &StoredState,
+    runner_id: &DeviceId,
+) -> Option<RunRecord> {
+    state
+        .runs
+        .values()
+        .find(|record| !find_steps_held_by(record, runner_id).is_empty())
+        .cloned()
 }
 
 pub fn find_steps_held_by(
@@ -48,25 +50,19 @@ pub fn find_steps_held_by(
     step_names
 }
 
-fn release_lost_steps(
+fn release_next_lost_run(
     state: &mut StoredState,
-    run_id: RunId,
     runner_id: &DeviceId,
-) -> Result<Change<usize>, ServerError> {
-    let mut record = state
-        .runs
-        .get(&run_id)
-        .cloned()
-        .ok_or(ServerError::NotFound("the run"))?;
-    let step_names = find_steps_held_by(&record, runner_id);
-    if step_names.is_empty() {
-        return Ok(Change::unchanged(0));
-    }
+) -> Change<usize> {
+    let Some(mut record) = find_run_held_by(state, runner_id) else {
+        return Change::unchanged(0);
+    };
 
+    let step_names = find_steps_held_by(&record, runner_id);
     for step_name in &step_names {
         record
             .pinned_steps
             .insert(step_name.clone(), runner_id.clone());
     }
-    Ok(release_steps(state, record, &step_names))
+    release_steps(state, record, &step_names)
 }

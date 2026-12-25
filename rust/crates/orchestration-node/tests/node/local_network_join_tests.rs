@@ -13,6 +13,7 @@ use crate::support::test_device::{TestDevice, read_text};
 
 const UNISSUED_CODE: &str = "ZZZ-ZZZ";
 const NO_PENDING_JOIN: &str = "no pairing request from this device is waiting";
+const USED_CODE_REFUSAL: &str = "another device already joined with this code";
 
 fn start_hosting_and_joining() -> (HostingDevice, TestDevice) {
     let hosting = start_hosting_device();
@@ -59,6 +60,27 @@ fn test_join_with_code_property_an_unissued_code_gives_the_defined_error() {
 
     assert_eq!(joined, Err(NO_SERVER_ACCEPTED_CODE.to_owned()));
     assert_eq!(join_status, Err(NO_PENDING_JOIN.to_owned()));
+}
+
+#[test]
+fn test_join_with_code_property_a_used_code_is_named_as_used() {
+    let (hosting, first_joining) = start_hosting_and_joining();
+    let Ok(second_joining) = TestDevice::start() else {
+        panic!("the second joining device starts");
+    };
+    let Ok(address) = read_hosted_address(&hosting.device) else {
+        panic!("the hosted address is known");
+    };
+    let (_session, code) = start_pairing_or_panic(&hosting.device);
+
+    let first_join = join_at_address(&first_joining, &address, &code);
+    let second_join = ask_until_a_server_answers(|| {
+        join_on_local_network(&second_joining, &code)
+    });
+
+    assert!(first_join.is_ok(), "{first_join:?}");
+    let refusal = second_join.err().unwrap_or_default();
+    assert!(refusal.contains(USED_CODE_REFUSAL), "{refusal}");
 }
 
 #[test]

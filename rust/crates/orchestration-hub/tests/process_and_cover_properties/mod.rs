@@ -5,6 +5,9 @@ mod codex_failed_patch_properties;
 mod command_run_checks;
 pub(crate) mod cover_support;
 mod egress_proxy_properties;
+mod egress_proxy_support;
+#[cfg(target_os = "macos")]
+mod egress_tunnel_properties;
 mod group_existence_properties;
 mod group_killer_properties;
 mod group_leader_properties;

@@ -1,5 +1,5 @@
-use std::io::{BufRead, BufReader, Write};
-use std::process::{Child, ChildStdin, Command, ExitStatus, Stdio};
+use std::io::{BufRead, BufReader};
+use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
@@ -7,12 +7,14 @@ use std::time::Duration;
 
 use serde_json::Value;
 
+use crate::support::host_process::{
+    STOP_LIMIT, wait_for_host_exit, write_command,
+};
 use crate::support::node_process::kill_if_running;
 use crate::support::test_device::{describe, read_success};
 use crate::support::waiting::wait_for;
 
 const HOST_PROGRAM: &str = env!("CARGO_BIN_EXE_orchestration_node_host");
-const STOP_LIMIT: Duration = Duration::from_secs(30);
 const REPLY_LIMIT: Duration = Duration::from_secs(120);
 const SIGNAL_PROGRAM: &str = "kill";
 const FREEZE_SIGNAL: &str = "-STOP";
@@ -94,7 +96,7 @@ impl LoggedHost {
 
     pub fn stop(mut self) -> Result<Vec<String>, String> {
         drop(self.commands.take());
-        let exit = self.wait_for_exit()?;
+        let exit = wait_for_host_exit(&mut self.child)?;
         if !exit.success() {
             return Err(format!("the host ended with {exit}"));
         }
@@ -129,17 +131,8 @@ impl LoggedHost {
         Ok(())
     }
 
-    fn wait_for_exit(&mut self) -> Result<ExitStatus, String> {
-        wait_for(STOP_LIMIT, "the host to stop", || {
-            self.child.try_wait().map_err(describe)
-        })
-    }
-
     fn send(&mut self, message: &Value) -> Result<Value, String> {
-        let commands =
-            self.commands.as_mut().ok_or("the host input is closed")?;
-        writeln!(commands, "{message}").map_err(describe)?;
-        commands.flush().map_err(describe)?;
+        write_command(&mut self.commands, message)?;
         let reply_line = match self.replies.recv_timeout(REPLY_LIMIT) {
             Ok(reply_line) => reply_line,
             Err(RecvTimeoutError::Timeout) => {
@@ -161,7 +154,7 @@ impl LoggedHost {
 impl Drop for LoggedHost {
     fn drop(&mut self) {
         drop(self.commands.take());
-        let _ended_by_itself = self.wait_for_exit();
+        let _ended_by_itself = wait_for_host_exit(&mut self.child);
         kill_if_running(&mut self.child);
     }
 }

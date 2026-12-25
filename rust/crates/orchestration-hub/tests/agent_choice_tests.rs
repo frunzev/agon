@@ -1,4 +1,6 @@
-use orchestration_core::agent_catalog::{AGENT_CATALOG, check_agent_choice};
+use orchestration_core::agent_catalog::{
+    AGENT_CATALOG, AgentChoiceProblem, check_agent_choice,
+};
 use orchestration_core::agent_choice::{AgentChoice, AgentEffort};
 use orchestration_core::device::SandboxKind;
 use orchestration_core::workflow::AgentKind;
@@ -103,6 +105,32 @@ proptest! {
         let options = expected_options(&choice);
         let remaining = without_choice_options(&command.arguments, &options);
         prop_assert_eq!(remaining, Some(plain_command.arguments));
+    }
+
+    #[test]
+    fn test_build_agent_command_property_gemini_refuses_every_effort(
+        effort in select(&EVERY_EFFORT[..]),
+        session in any_session(),
+    ) {
+        let choice = AgentChoice {
+            effort: Some(effort),
+            ..AgentChoice::plain(AgentKind::GeminiCli)
+        };
+
+        let command = build_agent_command(
+            &choice,
+            PROMPT,
+            session.as_deref(),
+            SandboxKind::LocalProcess,
+        );
+
+        let is_refused = matches!(
+            command,
+            Err(AgentCommandError::InvalidChoice(
+                AgentChoiceProblem::UnknownEffort { .. }
+            ))
+        );
+        prop_assert!(is_refused, "{:?}", command);
     }
 
     #[test]

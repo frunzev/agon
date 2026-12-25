@@ -7,7 +7,7 @@ const FAKE_AGENT_FOLDER: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/tests/fixtures/requirements_bin"
 );
-const INSTALLED_AGENTS_FOLDER_NAME: &str = "installed-agents";
+pub const INSTALLED_AGENTS_FOLDER_NAME: &str = "installed-agents";
 const GEMINI_PROGRAM: &str = "gemini";
 const GEMINI_FOLDER_NAME: &str = ".gemini";
 const GEMINI_LOGIN_FILE_NAME: &str = "oauth_creds.json";

@@ -14,6 +14,7 @@ use crate::device_registration::name_device;
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
 use crate::forgotten_work::find_forgotten_work;
+use crate::lost_steps::requeue_steps_lost_by;
 use crate::request_ledger::Presence;
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
@@ -42,6 +43,9 @@ pub async fn receive_heartbeat(
     let runner = server.apply(runner_id, |state, _now| {
         record_heartbeat(state, runner_id, &heartbeat)
     })?;
+    if heartbeat.slots_busy == 0 {
+        requeue_steps_lost_by(&server, runner_id)?;
+    }
     let forgotten_work =
         server.read(|state| Ok(find_forgotten_work(state, &heartbeat)))?;
     Ok(Json(HeartbeatAnswer {
@@ -71,6 +75,14 @@ pub struct PresenceWatch<'presence> {
     pub presence_timeout: TimeDelta,
 }
 
+impl PresenceWatch<'_> {
+    pub fn is_present(&self, device_id: &DeviceId) -> bool {
+        self.presence.get(device_id).is_some_and(|seen_at| {
+            self.now.signed_duration_since(*seen_at) <= self.presence_timeout
+        })
+    }
+}
+
 pub fn present_runners(
     state: &StoredState,
     watch: &PresenceWatch<'_>,
@@ -83,16 +95,8 @@ pub fn present_runners(
 }
 
 fn apply_presence(runner: &Runner, watch: &PresenceWatch<'_>) -> Runner {
-    let online =
-        watch
-            .presence
-            .get(&runner.device_id)
-            .is_some_and(|seen_at| {
-                watch.now.signed_duration_since(*seen_at)
-                    <= watch.presence_timeout
-            });
     Runner {
-        online,
+        online: watch.is_present(&runner.device_id),
         ..runner.clone()
     }
 }

@@ -49,11 +49,13 @@ void main() {
         width: randomWidth(random, least: narrowestWidth, most: widestWidth),
         child: buildQuestionDecision(
           question: question,
+          note: 'Note $i',
           onAnswered: answers.add,
         ),
       );
 
       expect(find.text(question.question), findsOneWidget);
+      expect(find.text('Note $i'), findsOneWidget);
       for (final String choice in choices) {
         await tester.tap(find.text(choice));
       }

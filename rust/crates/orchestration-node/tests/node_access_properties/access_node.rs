@@ -14,7 +14,7 @@ pub const ACCESS_CASES: u32 = 24;
 pub fn open_node(data_directory: &TempDir) -> Result<Node, NodeError> {
     let configuration =
         configure_bare_node(data_directory.path(), PeerRelayChoice::Disabled);
-    Node::open(&configuration)
+    Node::open_on_hardware(&configuration, None)
 }
 
 pub fn remember_address(

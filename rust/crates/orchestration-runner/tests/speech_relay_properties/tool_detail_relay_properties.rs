@@ -106,7 +106,8 @@ proptest! {
             let expected_output = ToolOutput {
                 call_id: shell_call.call_id.clone(),
                 text: shell_call.output.clone(),
-            };
+            file_diffs: Vec::new(),
+};
             let shown_call = &call_and_output[0].tool_call;
             prop_assert_eq!(shown_call, &Some(expected_call));
             prop_assert_eq!(&call_and_output[0].tool_output, &None);

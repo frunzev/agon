@@ -25,6 +25,14 @@ const SETUP_ROLE_ROWS: [&str; 3] = [
     "The command line sets up a machine with any role (Runner)",
     "The command line sets up a machine with any role (Both)",
 ];
+const ROLE_CHANGE_ROWS: [&str; 3] = [
+    "A client changes the role of another device (Client, Both, takes runs)",
+    concat!(
+        "A client changes the role of another device ",
+        "(Runner, Client, takes no runs)",
+    ),
+    "A client changes the role of another device (Both, Runner, takes runs)",
+];
 
 fn run_varied_scenario(
     scenario_name: &str,
@@ -135,6 +143,67 @@ proptest! {
             "An unknown role is refused with the allowed ones",
             &["Server"],
             &[role_word],
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_change_role_on_client_property_gives_the_new_role(
+        row in 0..ROLE_CHANGE_ROWS.len(),
+        names in distinct_machine_names(2),
+    ) {
+        let outcome = run_varied_scenario(
+            ROLE_CHANGE_ROWS[row],
+            &["home-pc", "laptop"],
+            &names,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_try_to_change_role_property_keeps_the_last_client(
+        names in distinct_machine_names(1),
+    ) {
+        let outcome = run_varied_scenario(
+            "The last client keeps its role",
+            &["laptop"],
+            &names,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_try_to_change_role_property_keeps_a_busy_runner(
+        names in distinct_machine_names(1),
+    ) {
+        let outcome = run_varied_scenario(
+            "A runner with running tasks keeps its role",
+            &["home-pc"],
+            &names,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_try_to_pair_once_more_property_is_always_refused(
+        names in distinct_machine_names(1),
+    ) {
+        let outcome = run_varied_scenario(
+            "A device that is already registered cannot pair again",
+            &["home-pc"],
+            &names,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_pair_reinstalled_machine_property_replaces_the_old_one(
+        names in distinct_machine_names(1),
+    ) {
+        let outcome = run_varied_scenario(
+            "A reinstalled device takes its old place",
+            &["home-pc"],
+            &names,
         );
         prop_assert_eq!(outcome, Ok(()));
     }

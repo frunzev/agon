@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{DeviceRegistration, SealedWorkspaceKey};
@@ -47,6 +47,10 @@ pub struct StoredState {
     pub revision: u64,
     #[serde(default)]
     pub requirement_reviews: BTreeMap<ProjectId, Vec<RequirementReview>>,
+    #[serde(default)]
+    pub offline_devices: BTreeSet<DeviceId>,
+    #[serde(default)]
+    pub requested_backups: BTreeSet<DeviceId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -99,4 +103,12 @@ pub struct RunRecord {
     pub started_workflow: Option<Workflow>,
     #[serde(default)]
     pub unfinished_work: BTreeMap<String, Vec<RepositoryPatch>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub run_tokens: BTreeMap<String, StoredRunToken>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StoredRunToken {
+    pub digest: String,
+    pub repositories: Vec<String>,
 }

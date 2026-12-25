@@ -1,5 +1,4 @@
 import 'package:agent_orchestration/screens/chat/chat_composer.dart';
-import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/widgets/forms/composer_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,7 +43,7 @@ Future<void> pumpComposer(
     child: ChatComposer(
       onSend: (String message) async {
         sentMessages.add(message);
-        return ActionOutcome.done;
+        return null;
       },
     ),
   );

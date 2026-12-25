@@ -42,7 +42,7 @@ String _describeAccess(String host) {
   if (_repositoryHosts.contains(host)) {
     return '$host read-only';
   }
-  return '$host through the hub';
+  return host;
 }
 
 void main() {

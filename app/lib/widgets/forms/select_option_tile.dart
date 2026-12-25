@@ -35,7 +35,7 @@ class SelectOptionTile<T> extends StatelessWidget {
       child: InkWell(
         onTap: option.isEnabled ? () => onChosen(option) : null,
         autofocus: isSelected,
-        focusColor: colors.sunken,
+        focusColor: colors.pointedFill,
         mouseCursor: WidgetStateMouseCursor.clickable,
         borderRadius: BorderRadius.circular(AppRadii.control),
         child: ConstrainedBox(

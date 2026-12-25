@@ -22,7 +22,7 @@ const WireFields _joiningDeviceFields = WireFields(
     'sealing_public_key',
     'fingerprint_words',
   ],
-  optionalFields: <String>[],
+  optionalFields: <String>['replaces'],
   defaultedListFields: <String>[],
 );
 
@@ -44,6 +44,7 @@ JoiningDevice _buildJoiningDevice(
     keyKind: pickOne(random, HardwareKeyKind.values),
     sealingPublicKey: sealingPublicKey,
     fingerprintWords: fingerprintWords,
+    replacedDeviceName: random.nextBool() ? randomText(random) : null,
   );
 }
 

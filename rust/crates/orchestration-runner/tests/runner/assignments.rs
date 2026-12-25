@@ -87,6 +87,7 @@ pub fn assignment_for(
             patterns: Vec::new(),
         },
         unfinished_work: Vec::new(),
+        run_token: None,
     })
 }
 

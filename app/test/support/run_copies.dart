@@ -80,6 +80,19 @@ Run copyRunWithLog(Run run, List<LogLine> log) {
   );
 }
 
+Run copyRunWithChat(Run run, List<ChatMessage> chat) {
+  return copyRunWith(
+    run,
+    id: run.id,
+    taskId: run.taskId,
+    number: run.number,
+    status: run.status,
+    steps: run.steps,
+    log: run.log,
+    chat: chat,
+  );
+}
+
 Run copyRunOnBranch(Run run, String branch) {
   return copyRunWith(
     run,

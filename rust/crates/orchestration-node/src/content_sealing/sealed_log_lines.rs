@@ -1,5 +1,7 @@
 use orchestration_core::run::LogLine;
-use orchestration_core::tool_activity::{FileChange, ToolCall, ToolOutput};
+use orchestration_core::tool_activity::{
+    FileChange, FileDiff, ToolCall, ToolOutput,
+};
 
 use crate::node_error::NodeError;
 
@@ -27,6 +29,17 @@ pub(super) fn convert_log_line_texts(
     })
 }
 
+pub(super) fn convert_texts(
+    texts: &[String],
+    convert_text: &TextConversion,
+) -> Result<Vec<String>, NodeError> {
+    let mut converted_texts = Vec::new();
+    for text in texts {
+        converted_texts.push(convert_text(text)?);
+    }
+    Ok(converted_texts)
+}
+
 fn convert_tool_call_texts(
     call: &ToolCall,
     convert_text: &TextConversion,
@@ -52,8 +65,18 @@ fn convert_tool_output_texts(
     output: &ToolOutput,
     convert_text: &TextConversion,
 ) -> Result<ToolOutput, NodeError> {
+    let mut file_diffs = Vec::new();
+    for file_diff in &output.file_diffs {
+        file_diffs.push(FileDiff {
+            path: convert_text(&file_diff.path)?,
+            kind: file_diff.kind,
+            patch: convert_text(&file_diff.patch)?,
+        });
+    }
+
     Ok(ToolOutput {
         call_id: convert_text(&output.call_id)?,
         text: convert_text(&output.text)?,
+        file_diffs,
     })
 }

@@ -43,6 +43,7 @@ fn plain_assignment(texts: &[String]) -> RunAssignment {
             address: PATCHED_REPOSITORY.to_owned(),
             patch: first_text,
         }],
+        run_token: None,
     }
 }
 

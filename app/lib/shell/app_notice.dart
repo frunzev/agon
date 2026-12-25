@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/rules/task_groups.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/count_text.dart';
@@ -12,22 +13,30 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/notice_banner.dart';
 
+part 'machine_notices.dart';
+
 const String _openTaskLabel = 'Open task';
-const String _openRunnerLabel = 'Open runner';
 const Set<AppSection> _sectionsListingWaitingTasks = <AppSection>{
   AppSection.tasks,
   AppSection.approvals,
 };
 
+bool _listsWaitingTasks(AppRoute route) {
+  return route is SectionRoute &&
+      _sectionsListingWaitingTasks.contains(route.section);
+}
+
 @immutable
 sealed class AppNotice {
   const AppNotice();
 
-  Object get cause;
+  String get cause;
 
   BannerTone get tone;
 
   AppIconKind get icon;
+
+  String get announcement;
 
   String get title;
 
@@ -47,8 +56,21 @@ final class WaitingTaskNotice extends AppNotice {
   final Run run;
 
   @override
-  Object get cause {
-    return listed.approval?.id ?? (run.id, listed.question?.stepName);
+  String get cause {
+    final OpenPersonStep? question = listed.question;
+    if (question != null) {
+      return 'question of ${run.id.value} ${question.stepName}';
+    }
+    return 'approval of ${run.id.value} ${listed.approval?.id.value}';
+  }
+
+  @override
+  String get announcement {
+    final String title = listed.task.title;
+    if (listed.question != null) {
+      return '$title waits for your answer';
+    }
+    return '$title needs your approval';
   }
 
   @override
@@ -79,54 +101,42 @@ final class WaitingTaskNotice extends AppNotice {
 
   @override
   bool isShownOn(AppRoute route) {
-    final bool isListed =
-        route is SectionRoute &&
-        _sectionsListingWaitingTasks.contains(route.section);
-    return isListed || route == page;
+    return route == page || _listsWaitingTasks(route);
   }
 }
 
-final class RunnerOutNotice extends AppNotice {
-  const RunnerOutNotice({
-    required this.runnerId,
-    required this.runnerName,
-    required this.waitingTaskCount,
-  });
+final class TaskWithoutRunnerNotice extends AppNotice {
+  const TaskWithoutRunnerNotice({required this.task, required this.run});
 
-  final DeviceId runnerId;
-  final String runnerName;
-  final int waitingTaskCount;
+  final Task task;
+  final Run run;
 
   @override
-  Object get cause => runnerId;
+  String get cause => 'runner for ${run.id.value}';
 
   @override
-  BannerTone get tone => BannerTone.danger;
+  BannerTone get tone => BannerTone.attention;
 
   @override
-  AppIconKind get icon => AppIconKind.offline;
+  AppIconKind get icon => AppIconKind.clock;
 
   @override
-  String get title => '$runnerName is out';
+  String get announcement => '${task.title} waits for a runner';
 
   @override
-  String get body {
-    if (waitingTaskCount == 0) {
-      return 'It takes no tasks until it is back.';
-    }
-    return describeCount(
-      waitingTaskCount,
-      singular: 'task waits until it is back.',
-      plural: 'tasks wait until it is back.',
-    );
+  String get title => announcement;
+
+  @override
+  String get body => 'It starts when a runner is online.';
+
+  @override
+  String get actionLabel => _openTaskLabel;
+
+  @override
+  AppRoute get page => TaskRunRoute(run.id);
+
+  @override
+  bool isShownOn(AppRoute route) {
+    return route == page || _listsWaitingTasks(route);
   }
-
-  @override
-  String get actionLabel => _openRunnerLabel;
-
-  @override
-  AppRoute get page => RunnerDetailRoute(runnerId);
-
-  @override
-  bool isShownOn(AppRoute route) => route == page;
 }

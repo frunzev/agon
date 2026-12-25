@@ -29,7 +29,7 @@ TextStyle _styleOfTextStarting(WidgetTester tester, String opening) {
 
 void _expectSetupText(TextStyle style, String reason) {
   expect(style.fontSize, AppFontSizes.body, reason: reason);
-  expect(style.color, lightAppColors.inkMuted, reason: reason);
+  expect(style.color, darkAppColors.inkMuted, reason: reason);
 }
 
 void main() {
@@ -38,7 +38,7 @@ void main() {
   ) async {
     final Map<String, AppRoute> openings = <String, AppRoute>{
       ..._setupTextOpenings,
-      'It starts when you log in': PairingDoneRoute(galleryPairingOutcome),
+      'It stays in the': PairingDoneRoute(galleryPairingOutcome),
     };
 
     for (final MapEntry<String, AppRoute> opening in openings.entries) {

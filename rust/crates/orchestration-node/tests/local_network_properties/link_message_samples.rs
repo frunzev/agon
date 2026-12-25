@@ -1,11 +1,13 @@
 use orchestration_api::work::RunEvent;
-use orchestration_core::identifiers::{ProjectId, RunId};
+use orchestration_core::identifiers::{ProjectId, RunId, TaskId};
 use orchestration_core::repository_files::{
     FilePreview, RepositoryBranches, RepositoryEntry, RepositoryEntryKind,
     RepositoryFile,
 };
+use orchestration_core::terminal_screen::TerminalSize;
 use orchestration_node::live_link_messages::{
-    ClientMessage, FileAnswer, FileRequest, RepositoryReference, RunnerMessage,
+    ClientMessage, FileAnswer, FileRequest, RepositoryReference,
+    RunnerMessage, TerminalPlace, TerminalRequest,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
@@ -60,12 +62,43 @@ pub fn file_request_strategy() -> impl Strategy<Value = FileRequest> {
     ]
 }
 
+pub fn terminal_size_strategy() -> impl Strategy<Value = TerminalSize> {
+    any::<(u16, u16)>()
+        .prop_map(|(columns, rows)| TerminalSize { columns, rows })
+}
+
+fn terminal_place_strategy() -> impl Strategy<Value = TerminalPlace> {
+    prop_oneof![
+        Just(TerminalPlace::HomeFolder),
+        any::<(u128, u32)>().prop_map(|(bits, run_number)| {
+            TerminalPlace::TaskFolder {
+                task_id: TaskId(Uuid::from_u128(bits)),
+                run_number,
+            }
+        }),
+    ]
+}
+
+fn terminal_request_strategy() -> impl Strategy<Value = TerminalRequest> {
+    prop_oneof![
+        hostile_text_strategy()
+            .prop_map(|keys| TerminalRequest::TypeKeys { keys }),
+        terminal_size_strategy()
+            .prop_map(|size| TerminalRequest::Resize { size }),
+    ]
+}
+
 pub fn client_message_strategy() -> impl Strategy<Value = ClientMessage> {
     prop_oneof![
         run_id_strategy().prop_map(|run_id| ClientMessage::Watch { run_id }),
         hostile_text_strategy().prop_map(|text| ClientMessage::Chat { text }),
         file_request_strategy()
             .prop_map(|request| ClientMessage::Browse { request }),
+        (terminal_place_strategy(), terminal_size_strategy()).prop_map(
+            |(place, size)| ClientMessage::OpenTerminal { place, size }
+        ),
+        terminal_request_strategy()
+            .prop_map(|request| ClientMessage::Terminal { request }),
     ]
 }
 
@@ -147,6 +180,8 @@ pub fn runner_message_strategy() -> impl Strategy<Value = RunnerMessage> {
             .prop_map(|events| RunnerMessage::Events { events }),
         file_answer_strategy()
             .prop_map(|answer| RunnerMessage::Answered { answer }),
+        hostile_text_strategy()
+            .prop_map(|text| RunnerMessage::TerminalText { text }),
     ]
 }
 
@@ -155,6 +190,8 @@ pub fn name_client_kind(message: &ClientMessage) -> &'static str {
         ClientMessage::Watch { .. } => "watch",
         ClientMessage::Chat { .. } => "chat",
         ClientMessage::Browse { .. } => "browse",
+        ClientMessage::OpenTerminal { .. } => "open_terminal",
+        ClientMessage::Terminal { .. } => "terminal",
     }
 }
 
@@ -164,5 +201,6 @@ pub fn name_runner_kind(message: &RunnerMessage) -> &'static str {
         RunnerMessage::Refused { .. } => "refused",
         RunnerMessage::Events { .. } => "events",
         RunnerMessage::Answered { .. } => "answered",
+        RunnerMessage::TerminalText { .. } => "terminal_text",
     }
 }

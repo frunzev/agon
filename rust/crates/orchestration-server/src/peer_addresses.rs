@@ -4,7 +4,6 @@ use orchestration_api::accounts::PublishPeerAddressRequest;
 use orchestration_api::updates::ChangeTopic;
 use orchestration_core::device::Device;
 use orchestration_core::identifiers::DeviceId;
-use orchestration_core::peer_address::SignedPeerAddress;
 use orchestration_security::peer_addresses::verify_peer_address;
 
 use crate::authentication::SignedRequest;
@@ -12,6 +11,7 @@ use crate::change::Change;
 use crate::device_registration::signing_key_of;
 use crate::error::ServerError;
 use crate::extractors::parse_json_body;
+use crate::machine_registrations::require_valid_fingerprint;
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
 
@@ -23,7 +23,7 @@ pub async fn publish_peer_address(
         parse_json_body(&request.body)?;
     let caller_id = &request.caller.device_id;
     let device = server.apply(caller_id, |state, _now| {
-        store_peer_address(state, caller_id, &publish_request.address)
+        store_peer_address(state, caller_id, &publish_request)
     })?;
     Ok(Json(device))
 }
@@ -31,8 +31,11 @@ pub async fn publish_peer_address(
 fn store_peer_address(
     state: &mut StoredState,
     caller_id: &DeviceId,
-    signed_address: &SignedPeerAddress,
+    publish_request: &PublishPeerAddressRequest,
 ) -> Result<Change<Device>, ServerError> {
+    let signed_address = &publish_request.address;
+    let fingerprint = &publish_request.machine_fingerprint;
+    require_valid_fingerprint(fingerprint.as_deref())?;
     if &signed_address.device_id != caller_id {
         return Err(ServerError::Forbidden(
             "a device can only publish its own peer address",
@@ -51,6 +54,9 @@ fn store_peer_address(
         .get_mut(caller_id)
         .ok_or(ServerError::NotFound("the device"))?;
     device.peer_address = Some(signed_address.clone());
+    if fingerprint.is_some() {
+        device.machine_fingerprint.clone_from(fingerprint);
+    }
     let event_text = format!("Published the peer address of {}", device.name);
     Ok(Change::recorded(
         device.clone(),

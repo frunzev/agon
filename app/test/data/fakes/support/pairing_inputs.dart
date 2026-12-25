@@ -107,6 +107,7 @@ PairingRequest randomPairingRequest(Random random) {
     codeUsed: _requestCode,
     fingerprintWords: _requestWords,
     link: pickOne(random, <RunnerLink?>[null, ...RunnerLink.values]),
+    replacedDeviceName: random.nextBool() ? 'home-pc' : null,
   );
 }
 

@@ -10,6 +10,10 @@ pub fn log_requeue_failure(problem: &ServerError) {
     eprintln!("scheduler could not requeue abandoned steps: {problem}");
 }
 
+pub fn log_outage_report_failure(problem: &ServerError) {
+    eprintln!("scheduler could not report machine outages: {problem}");
+}
+
 pub fn log_setup_code(setup_code: &str) {
     eprintln!("account setup code (shown once): {setup_code}");
 }

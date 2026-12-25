@@ -1,6 +1,8 @@
 import 'package:agent_orchestration/app.dart';
 import 'package:agent_orchestration/background/runner_presence.dart';
+import 'package:agent_orchestration/background/system_notifications.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/data/appearance_setting.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
@@ -10,6 +12,7 @@ import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/qr_code_scanner.dart';
+import 'package:agent_orchestration/data/repository/agent_catalog_repository.dart';
 import 'package:agent_orchestration/data/repository/agent_login_repository.dart';
 import 'package:agent_orchestration/data/repository/agon_repository.dart';
 import 'package:agent_orchestration/data/repository/approval_repository.dart';
@@ -24,6 +27,7 @@ import 'package:agent_orchestration/data/repository/rule_repository.dart';
 import 'package:agent_orchestration/data/repository/runner_repository.dart';
 import 'package:agent_orchestration/data/repository/skill_repository.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
+import 'package:agent_orchestration/data/repository/terminal_repository.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -72,6 +76,7 @@ ChatRepository _chooseChatRepository({
 
 AppDependencies replaceRepositories(
   AppDependencies base, {
+  Clock? clock,
   TaskRepository? taskRepository,
   JobRepository? jobRepository,
   ChatRepository? chatRepository,
@@ -84,15 +89,19 @@ AppDependencies replaceRepositories(
   RuleRepository? ruleRepository,
   PairingRepository? pairingRepository,
   FileRepository? fileRepository,
+  TerminalRepository? terminalRepository,
   DeviceRepository? deviceRepository,
   RunnerRepository? runnerRepository,
+  AgentCatalogRepository? agentCatalogRepository,
   AgentLoginRepository? agentLoginRepository,
   AgonRepository? agonRepository,
   QrCodeScanner? qrCodeScanner,
   RunnerPresence? runnerPresence,
+  AppearanceSetting? appearanceSetting,
+  SystemNotifications? systemNotifications,
 }) {
   return AppDependencies(
-    clock: base.clock,
+    clock: clock ?? base.clock,
     taskRepository: taskRepository ?? base.taskRepository,
     jobRepository: jobRepository ?? base.jobRepository,
     chatRepository: _chooseChatRepository(
@@ -108,11 +117,13 @@ AppDependencies replaceRepositories(
     skillRepository: skillRepository ?? base.skillRepository,
     ruleRepository: ruleRepository ?? base.ruleRepository,
     runnerRepository: runnerRepository ?? base.runnerRepository,
-    agentCatalogRepository: base.agentCatalogRepository,
+    agentCatalogRepository:
+        agentCatalogRepository ?? base.agentCatalogRepository,
     agentLoginRepository: agentLoginRepository ?? base.agentLoginRepository,
     deviceRepository: deviceRepository ?? base.deviceRepository,
     pairingRepository: pairingRepository ?? base.pairingRepository,
     fileRepository: fileRepository ?? base.fileRepository,
+    terminalRepository: terminalRepository ?? base.terminalRepository,
     requirementReviewRepository: base.requirementReviewRepository,
     agonRepository: agonRepository ?? base.agonRepository,
     agonPlacementStore: base.agonPlacementStore,
@@ -120,6 +131,8 @@ AppDependencies replaceRepositories(
     agonStage: base.agonStage,
     qrCodeScanner: qrCodeScanner ?? base.qrCodeScanner,
     runnerPresence: runnerPresence ?? base.runnerPresence,
+    appearanceSetting: appearanceSetting ?? base.appearanceSetting,
+    systemNotifications: systemNotifications ?? base.systemNotifications,
   );
 }
 

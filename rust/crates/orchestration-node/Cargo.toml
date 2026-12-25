@@ -53,6 +53,7 @@ zeroize = "1.9.1"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 apple-native-keyring-store = { version = "1.0.2", features = ["keychain"] }
+orchestration-secure-enclave = { version = "0.1.0", path = "../orchestration-secure-enclave" }
 
 [target.'cfg(target_os = "ios")'.dependencies]
 apple-native-keyring-store = { version = "1.0.2", features = ["protected"] }

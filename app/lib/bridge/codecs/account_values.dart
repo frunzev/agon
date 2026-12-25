@@ -187,6 +187,7 @@ final class StatusView implements JsonEncodable {
     required this.rendezvousProblem,
     required this.runnerSettings,
     required this.appServers,
+    required this.offlineDevices,
   });
 
   factory StatusView.fromJson(Object? json) {
@@ -224,6 +225,11 @@ final class StatusView implements JsonEncodable {
         RunnerSettings.fromJson,
       ),
       appServers: readField(fields, 'app_servers', AppServersView.fromJson),
+      offlineDevices: readListField(
+        fields,
+        'offline_devices',
+        decodeDeviceId,
+      ).toSet(),
     );
   }
 
@@ -239,6 +245,7 @@ final class StatusView implements JsonEncodable {
   final String? rendezvousProblem;
   final RunnerSettings? runnerSettings;
   final AppServersView appServers;
+  final Set<DeviceId> offlineDevices;
 
   @override
   JsonObject toJson() {
@@ -255,6 +262,9 @@ final class StatusView implements JsonEncodable {
       'rendezvous_problem': rendezvousProblem,
       'runner_settings': runnerSettings?.toJson(),
       'app_servers': appServers.toJson(),
+      'offline_devices': <String>[
+        for (final DeviceId deviceId in offlineDevices) deviceId.value,
+      ],
     };
   }
 }

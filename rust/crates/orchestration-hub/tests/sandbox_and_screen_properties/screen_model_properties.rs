@@ -1,4 +1,4 @@
-use orchestration_hub::terminal_screen::{TerminalScreen, TerminalSize};
+use orchestration_core::terminal_screen::{TerminalScreen, TerminalSize};
 use proptest::prelude::*;
 use proptest::sample::select;
 

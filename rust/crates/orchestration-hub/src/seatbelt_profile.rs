@@ -1,0 +1,75 @@
+use std::path::Path;
+
+const OPENING_RULES: [&str; 8] = [
+    "(version 1)",
+    "(allow default)",
+    "(deny network*)",
+    "(deny job-creation)",
+    "(deny lsopen)",
+    "(deny appleevent-send)",
+    "(deny file-write*)",
+    "(allow file-write* (subpath \"/dev\") (subpath \"/private/tmp\") \
+     (subpath \"/private/var/folders\"))",
+];
+const RULE_SEPARATOR: &str = "\n";
+const PARAMETER_OPTION: &str = "-D";
+const PROFILE_OPTION: &str = "-p";
+
+#[derive(Debug)]
+pub(crate) struct SeatbeltProfile {
+    rules: Vec<String>,
+    parameters: Vec<String>,
+}
+
+impl SeatbeltProfile {
+    pub(crate) fn reaching_only(proxy_port: u16) -> Self {
+        let mut rules: Vec<String> =
+            OPENING_RULES.iter().map(ToString::to_string).collect();
+        rules.push(format!(
+            "(allow network-outbound (remote ip \"localhost:{proxy_port}\"))"
+        ));
+        Self {
+            rules,
+            parameters: Vec::new(),
+        }
+    }
+
+    pub(crate) fn hide_folder(&mut self, folder: &Path) {
+        self.add_rule("deny file-read* file-write*", "subpath", folder);
+        self.add_rule("allow file-read-metadata", "subpath", folder);
+    }
+
+    pub(crate) fn allow_reading(&mut self, path: &Path) {
+        self.add_rule("allow file-read*", "subpath", path);
+    }
+
+    pub(crate) fn allow_changing(&mut self, path: &Path) {
+        self.add_rule("allow file-read* file-write*", "subpath", path);
+    }
+
+    pub(crate) fn allow_changing_files_beginning(&mut self, path: &Path) {
+        self.add_rule("allow file-read* file-write*", "prefix", path);
+    }
+
+    pub(crate) fn deny_changing(&mut self, path: &Path) {
+        self.add_rule("deny file-write*", "subpath", path);
+    }
+
+    pub(crate) fn into_arguments(self) -> Vec<String> {
+        let mut arguments = Vec::new();
+        for parameter in self.parameters {
+            arguments.push(PARAMETER_OPTION.to_owned());
+            arguments.push(parameter);
+        }
+        arguments.push(PROFILE_OPTION.to_owned());
+        arguments.push(self.rules.join(RULE_SEPARATOR));
+        arguments
+    }
+
+    fn add_rule(&mut self, verdict: &str, filter: &str, path: &Path) {
+        let name = format!("PATH_{}", self.parameters.len());
+        self.rules
+            .push(format!("({verdict} ({filter} (param \"{name}\")))"));
+        self.parameters.push(format!("{name}={}", path.display()));
+    }
+}

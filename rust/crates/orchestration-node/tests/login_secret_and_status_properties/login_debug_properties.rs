@@ -80,7 +80,7 @@ fn shows_text(debug_output: &str, hidden_text: &str) -> bool {
 fn open_bare_node(data_directory: &TempDir) -> Result<Node, TestCaseError> {
     let configuration =
         configure_bare_node(data_directory.path(), PeerRelayChoice::Disabled);
-    Node::open(&configuration).map_err(fail)
+    Node::open_on_hardware(&configuration, None).map_err(fail)
 }
 
 proptest! {

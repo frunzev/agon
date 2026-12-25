@@ -6,18 +6,27 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
+Project? findTaskProject({
+  required Task task,
+  required ProjectRepository projectRepository,
+}) {
+  try {
+    return projectRepository.findProject(task.projectId);
+  } on RecordNotFound {
+    return null;
+  }
+}
+
 ProjectFilesRoute? findTaskFilesRoute({
   required Task task,
   required Run? run,
   required ProjectRepository projectRepository,
 }) {
-  final Project project;
-  try {
-    project = projectRepository.findProject(task.projectId);
-  } on RecordNotFound {
-    return null;
-  }
-  if (project.repositories.isEmpty) {
+  final Project? project = findTaskProject(
+    task: task,
+    projectRepository: projectRepository,
+  );
+  if (project == null || project.repositories.isEmpty) {
     return null;
   }
   return ProjectFilesRoute(

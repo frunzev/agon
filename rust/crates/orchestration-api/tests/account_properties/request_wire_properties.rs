@@ -173,21 +173,27 @@ proptest! {
     fn test_publish_peer_address_request_serde_property_round_trips(
         address in signed_peer_address(),
     ) {
-        check_round_trip(&PublishPeerAddressRequest { address })?;
+        check_round_trip(&PublishPeerAddressRequest { address,machine_fingerprint: None,
+})?;
     }
 
     #[test]
     fn test_publish_peer_address_request_serde_property_snake_case_keys(
         address in signed_peer_address(),
     ) {
-        check_snake_case_keys(&PublishPeerAddressRequest { address })?;
+        check_snake_case_keys(&PublishPeerAddressRequest { address,machine_fingerprint: None,
+})?;
     }
 
     #[test]
     fn test_publish_peer_address_request_serde_property_needs_the_address(
         address in signed_peer_address(),
     ) {
-        check_required_fields(&PublishPeerAddressRequest { address }, &[])?;
+        let request = PublishPeerAddressRequest {
+            address,
+            machine_fingerprint: None,
+        };
+        check_required_fields(&request, &["machine_fingerprint"])?;
     }
 
     #[test]

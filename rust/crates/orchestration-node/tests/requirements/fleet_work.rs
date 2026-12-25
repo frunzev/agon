@@ -52,6 +52,14 @@ pub fn create_workflow_task(
     details: &str,
     steps: &[PlannedStep],
 ) -> Result<String, String> {
+    let workflow_id = create_signed_workflow(fleet, steps)?;
+    create_task_with_workflow(fleet, title, details, &workflow_id)
+}
+
+pub fn create_signed_workflow(
+    fleet: &Fleet,
+    steps: &[PlannedStep],
+) -> Result<String, String> {
     let first_step = steps.first().ok_or("a task needs a step")?;
     let mut agents = Vec::new();
     for step in steps {
@@ -67,7 +75,7 @@ pub fn create_workflow_task(
     };
     let workflow_id = create_workflow(fleet, &plan)?;
     sign_workflow(fleet, &workflow_id)?;
-    create_task_with_workflow(fleet, title, details, &workflow_id)
+    Ok(workflow_id)
 }
 
 pub fn show_run(fleet: &Fleet, run_id: &str) -> Result<Value, String> {

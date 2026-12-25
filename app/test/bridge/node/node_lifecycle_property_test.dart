@@ -10,13 +10,13 @@ import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/bridge/node/node_lifecycle.dart';
 import 'package:agent_orchestration/bridge/node/node_start_configuration.dart';
-import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../native/support/bundled_node_library.dart';
 import '../support/arbitrary_json.dart';
 import '../support/hostile_texts.dart';
+import '../support/no_runner.dart';
 import '../support/scripted_node_transport.dart';
 import 'support/peer_relay_choices.dart';
 import 'support/random_start_configurations.dart';
@@ -94,7 +94,7 @@ Future<void> _callLifecycle(
 NodeStartConfiguration _realConfiguration(Directory folder) {
   return NodeStartConfiguration(
     dataDirectory: folder.absolute.path,
-    identityStore: const FileIdentityStore(),
+    identityStore: const HardwareOrFileIdentityStore(),
     runner: const NoRunner(),
     peerRelay: const DisabledPeerRelay(),
   );

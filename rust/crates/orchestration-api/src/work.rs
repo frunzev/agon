@@ -8,7 +8,7 @@ use orchestration_core::identifiers::{RunId, TaskId, WorkspaceId};
 use orchestration_core::library::{Rule, Skill};
 use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::run::{
-    ChatMessage, LogLine, Run, RunFailure, StepStatus,
+    AgentQuestion, ChatMessage, LogLine, Run, RunFailure, StepStatus,
 };
 use orchestration_core::runner_agents::RunnerAgent;
 use orchestration_core::task::Task;
@@ -54,6 +54,17 @@ pub enum RunEvent {
     },
     SessionStarted {
         session: String,
+    },
+    MessagesRead {
+        count: usize,
+    },
+    SlashCommandsListed {
+        step_name: String,
+        commands: Vec<String>,
+    },
+    QuestionAsked {
+        step_name: String,
+        question: AgentQuestion,
     },
     WorktreeCreated {
         branch: String,
@@ -143,6 +154,15 @@ pub struct RunAssignment {
     pub protected_files: ProtectedFiles,
     #[serde(default)]
     pub unfinished_work: Vec<RepositoryPatch>,
+    #[serde(default)]
+    pub run_token: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RepositoryAccessRequest {
+    pub step_name: String,
+    pub run_token: String,
+    pub repository_address: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -182,6 +202,8 @@ pub struct OpenPersonStep {
     pub question: String,
     pub choices: Vec<String>,
     pub asked_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub is_agent_question: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

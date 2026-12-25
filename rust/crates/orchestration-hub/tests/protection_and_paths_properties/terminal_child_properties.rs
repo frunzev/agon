@@ -2,6 +2,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use orchestration_core::terminal_screen::TerminalSize;
 use orchestration_hub::interactive_terminal::InteractiveTerminal;
 use orchestration_hub::process_supervisor::ProcessExit;
 use proptest::prelude::*;
@@ -13,6 +14,7 @@ use crate::protection_and_paths_properties::hook_running::to_case_error;
 
 const READY_MARK: &str = "ready>";
 const WAITING_SCRIPT: &str = "printf 'ready>'; sleep 30";
+const SIZE_SCRIPT: &str = "printf 'ready>'; read line; stty size";
 const LINE_READING_SCRIPT: &str = "printf 'ready>'; read line; exit 7";
 const STOP_LIMIT: Duration = Duration::from_secs(5);
 const MILLISECONDS_PER_SECOND: f64 = 1000.0;
@@ -33,6 +35,23 @@ fn start_waiting_program() -> Result<InteractiveTerminal, TestCaseError> {
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(TERMINAL_CASES))]
+
+    #[test]
+    fn test_resize_property_the_program_sees_the_new_size(
+        columns in 20_u16..300,
+        rows in 5_u16..100,
+    ) {
+        let mut terminal = start_script(SIZE_SCRIPT, &[])?;
+        read_until(&mut terminal, READY_MARK)?;
+
+        let size = TerminalSize { columns, rows };
+        terminal.resizer.resize(size).map_err(to_case_error)?;
+        terminal.keyboard.send_keys("\r").map_err(to_case_error)?;
+
+        let output = read_to_end(&mut terminal);
+        let expected_size = format!("{rows} {columns}");
+        prop_assert!(output.contains(&expected_size), "{:?}", output);
+    }
 
     #[test]
     fn test_terminal_child_share_property_stopper_and_waiter_see_one_child(

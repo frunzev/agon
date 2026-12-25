@@ -33,10 +33,12 @@ Future<void> _pumpView(
     tester,
     size: _tallWindow,
     child: ConversationView(
+      run: randomConversationScene(Random(entries.length)).run,
       entries: entries,
       step: step,
       runnerName: _runnerName,
       currentAction: action,
+      onFileOpened: (String _) {},
     ),
   );
 }

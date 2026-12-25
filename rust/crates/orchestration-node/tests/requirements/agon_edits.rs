@@ -24,7 +24,7 @@ pub struct AgonEdit {
     pub changed_to: Value,
 }
 
-fn copy_task(fleet: &Fleet, item: &Value) -> Value {
+pub fn copy_task(fleet: &Fleet, item: &Value) -> Value {
     let mut task = json!({
         "workspace_id": fleet.workspace_id,
         "project_id": fleet.project_id,

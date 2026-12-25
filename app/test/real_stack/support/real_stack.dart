@@ -22,10 +22,10 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../bridge/node/support/peer_relay_choices.dart';
 import '../../bridge/support/host_node_files.dart';
 import '../../bridge/support/local_orchestration_server.dart';
+import '../../bridge/support/no_runner.dart';
 import '../../data/node_backed/support/node_dependencies_building.dart';
 import '../../support/app_harness.dart';
 import '../../support/fixed_qr_code_scanner.dart';
-import '../../support/memory_device_role_store.dart';
 import '../../support/recording_runner_presence.dart';
 import '../../support/widget_harness.dart';
 import 'counting_node_transport.dart';
@@ -226,7 +226,7 @@ final class RealStack {
       transport: transport,
       configuration: NodeStartConfiguration(
         dataDirectory: '${workingDirectory.path}/node',
-        identityStore: const FileIdentityStore(),
+        identityStore: const HardwareOrFileIdentityStore(),
         runner: runner,
         peerRelay: const DisabledPeerRelay(),
         appServerPort: appServerPort,
@@ -248,7 +248,6 @@ final class RealStack {
     final StartedApp started = await startAppOnNode(
       channel: channel,
       nodeDependencies: nodeDependencies,
-      roleStore: MemoryDeviceRoleStore(),
     );
     final RealStack stack = RealStack._(
       workingDirectory: workingDirectory,

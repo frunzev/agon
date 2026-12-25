@@ -16,7 +16,7 @@ String writeAgonReply(String speech, List<JsonObject> actions) {
 final class ScriptedAgon {
   ScriptedAgon({this.lookedUp});
 
-  final Object? lookedUp;
+  Object? lookedUp;
   final List<String> _receivedMessages = <String>[];
   final List<String?> _nextAnswers = <String?>[];
   final List<AgonAction> _lookUps = <AgonAction>[];

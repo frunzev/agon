@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use orchestration_api::work::FollowUp;
 use orchestration_core::run::{ChatAuthor, ChatMessage, RunStep, StepStatus};
 use orchestration_core::run_lifecycle::is_run_finished;
@@ -77,6 +79,7 @@ fn queue_follow_up(record: &RunRecord, follow_up_step: &RunStep) -> RunRecord {
         follow_ups,
         started_workflow: record.started_workflow.clone(),
         unfinished_work: record.unfinished_work.clone(),
+        run_tokens: BTreeMap::new(),
     }
 }
 

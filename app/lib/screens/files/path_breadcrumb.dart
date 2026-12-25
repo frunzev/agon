@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
+import 'package:agent_orchestration/widgets/quiet_link_style.dart';
 
 const String _crumbSeparator = '/';
 const String _breadcrumbLabel = 'Path';
@@ -31,16 +32,10 @@ class PathBreadcrumb extends StatelessWidget {
         );
       }
       crumbs.add(
-        InkWell(
-          onTap: onPressed,
-          mouseCursor: WidgetStateMouseCursor.clickable,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: AppSpacing.space5),
-            child: Align(
-              widthFactor: 1,
-              child: Text(label, style: crumbStyle),
-            ),
-          ),
+        TextButton(
+          onPressed: onPressed,
+          style: buildQuietLinkStyle(context),
+          child: Text(label, style: AppTextStyles.monospace),
         ),
       );
     }

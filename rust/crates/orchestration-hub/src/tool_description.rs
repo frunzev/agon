@@ -1,7 +1,9 @@
 use serde_json::Value;
 
 use crate::json_fields::read_text_field;
-use crate::task_folder_paths::relate_to_task_folder;
+use crate::task_folder_paths::{
+    relate_path_to_task_folder, relate_to_task_folder,
+};
 use crate::text_shortening::{shorten_keeping_the_end, shorten_to_characters};
 
 const MAXIMUM_DETAIL_CHARACTERS: usize = 100;
@@ -23,6 +25,10 @@ pub(crate) struct ToolAction {
     pub(crate) detail_kind: DetailKind,
 }
 
+const SEARCH_PLACE_FIELDS: [(&str, &str); 2] =
+    [("Grep", "path"), ("grep_search", "dir_path")];
+const WHOLE_TASK_FOLDER: &str = ".";
+
 pub(crate) struct KnownTool {
     pub(crate) action: ToolAction,
     pub(crate) input_field: &'static str,
@@ -43,7 +49,29 @@ pub(crate) fn describe_tool_use(
 
     let given_detail =
         read_text_field(input, known_tool.input_field).unwrap_or_default();
+    let search_place = find_search_place(tool_name, input, task_folder);
+    if let Some(place) = search_place
+        && !given_detail.trim().is_empty()
+    {
+        let detail = read_first_line(given_detail);
+        let pattern = shorten_to_characters(detail, MAXIMUM_DETAIL_CHARACTERS);
+        return format!("Searched {place} for {pattern}");
+    }
     describe_tool_action(known_tool.action, given_detail, task_folder)
+}
+
+fn find_search_place(
+    tool_name: &str,
+    input: &Value,
+    task_folder: &str,
+) -> Option<String> {
+    let (_, place_field) = SEARCH_PLACE_FIELDS
+        .iter()
+        .find(|(search_tool, _)| *search_tool == tool_name)?;
+    let given_place = read_text_field(input, place_field)?;
+    let place = describe_file_path(given_place, task_folder);
+    let is_named = !place.is_empty() && place != WHOLE_TASK_FOLDER;
+    is_named.then_some(place)
 }
 
 pub(crate) fn describe_tool_action(
@@ -71,7 +99,7 @@ pub(crate) fn describe_file_path(
     task_folder: &str,
 ) -> String {
     let path = read_first_line(given_path);
-    let relative_path = relate_to_task_folder(path, task_folder);
+    let relative_path = relate_path_to_task_folder(path, task_folder);
     shorten_keeping_the_end(&relative_path, MAXIMUM_DETAIL_CHARACTERS)
 }
 

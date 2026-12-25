@@ -11,12 +11,12 @@ import 'package:agent_orchestration/bridge/native/native_node_transport.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/bridge/node/node_lifecycle.dart';
 import 'package:agent_orchestration/bridge/node/node_start_configuration.dart';
-import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../bridge/node/support/peer_relay_choices.dart';
 import '../../../bridge/support/host_node_files.dart';
 import '../../../bridge/support/local_orchestration_server.dart';
+import '../../../bridge/support/no_runner.dart';
 import '../../../bridge/support/test_side_node_commands.dart' as node;
 
 typedef HostAccount = ({
@@ -56,7 +56,7 @@ Future<HostAccount> openHostAccount({
     transport: transport,
     configuration: NodeStartConfiguration(
       dataDirectory: '${workingDirectory.path}/node',
-      identityStore: const FileIdentityStore(),
+      identityStore: const HardwareOrFileIdentityStore(),
       runner: const NoRunner(),
       peerRelay: const DisabledPeerRelay(),
     ),

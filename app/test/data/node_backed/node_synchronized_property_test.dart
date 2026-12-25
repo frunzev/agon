@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/data/appearance_setting.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/library.dart';
@@ -64,6 +65,8 @@ AppDependencies _buildApp(SimulatedCatalogNode catalog) {
     qrCodeScanner: FixedQrCodeScanner(null),
     workspaceChoiceStore: MemoryWorkspaceChoiceStore(chosenWorkspaceId: null),
     runnerPresence: null,
+    appearanceSetting: AppearanceSetting(FakeAppearanceStore()),
+    systemNotifications: null,
   ).app;
 }
 

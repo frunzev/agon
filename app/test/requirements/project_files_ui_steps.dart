@@ -10,6 +10,7 @@ import 'gherkin/feature_model.dart';
 import 'gherkin/scenario_running.dart';
 import 'gherkin/step_pattern.dart';
 import 'project_files_ui_world.dart';
+import 'runners_ui_dependencies.dart';
 
 typedef ProjectFilesUiStep = StepDefinition<ProjectFilesUiWorld>;
 
@@ -20,6 +21,30 @@ const List<ProjectFilesUiStep> projectFilesSteps = <ProjectFilesUiStep>[
   ProjectFilesUiStep(
     pattern: 'only the runner {string} has a copy of {string}',
     handler: _saveHolder,
+  ),
+  ProjectFilesUiStep(
+    pattern: 'the project {string} is the folder {string} of this computer',
+    handler: _saveFolderOfThisComputer,
+  ),
+  ProjectFilesUiStep(
+    pattern: 'the project {string} is the folder {string} of {string}',
+    handler: _saveFolderOfRunner,
+  ),
+  ProjectFilesUiStep(
+    pattern: 'no task of {string} has run yet',
+    handler: _checkNoTaskRan,
+  ),
+  ProjectFilesUiStep(
+    pattern: 'the user opens the files of {string} on this computer',
+    handler: _openFiles,
+  ),
+  ProjectFilesUiStep(
+    pattern: 'the client {string} opens the files of {string}',
+    handler: _openFilesOnClient,
+  ),
+  ProjectFilesUiStep(
+    pattern: 'the app lists the files of {string}',
+    handler: _checkFolderListed,
   ),
   ProjectFilesUiStep(
     pattern: '{string} is offline',
@@ -67,6 +92,63 @@ Future<void> _saveHolder(
   final [String runnerName, String projectName] = captures.texts;
   await world.projects.findOrAddProject(projectName);
   world.addOfflineHolder(runnerName, galleryNow.subtract(_timeSinceSeen));
+}
+
+Future<void> _saveFolderOfThisComputer(
+  ProjectFilesUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final [String projectName, String folder] = captures.texts;
+  await world.addFolderProject(
+    projectName: projectName,
+    folder: folder,
+    computerId: world.projects.app.dependencies.deviceRepository
+        .currentDevice()
+        .id,
+  );
+  world.letComputerAnswer(folder);
+}
+
+Future<void> _saveFolderOfRunner(
+  ProjectFilesUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final [String projectName, String folder, String runnerName] =
+      captures.texts;
+  await world.addFolderProject(
+    projectName: projectName,
+    folder: folder,
+    computerId: identifyScenarioRunnerDevice(runnerName),
+  );
+  world.addOfflineHolder(runnerName, galleryNow.subtract(_timeSinceSeen));
+}
+
+Future<void> _checkNoTaskRan(
+  ProjectFilesUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  expect(world.taskTitles, isEmpty);
+}
+
+Future<void> _openFilesOnClient(
+  ProjectFilesUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final [String _, String projectName] = captures.texts;
+  await world.openFiles(projectName);
+}
+
+Future<void> _checkFolderListed(
+  ProjectFilesUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final String fileName = nameFileOf(captures.texts.single);
+  expect(find.textContaining(fileName, findRichText: true), findsWidgets);
 }
 
 Future<void> _checkHolderIsOffline(

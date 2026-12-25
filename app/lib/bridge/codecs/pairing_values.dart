@@ -10,6 +10,7 @@ final class JoiningDevice implements JsonEncodable {
     required this.keyKind,
     required List<int> sealingPublicKey,
     required List<String> fingerprintWords,
+    required this.replacedDeviceName,
   }) : sealingPublicKey = List<int>.unmodifiable(sealingPublicKey),
        fingerprintWords = List<String>.unmodifiable(fingerprintWords);
 
@@ -26,6 +27,7 @@ final class JoiningDevice implements JsonEncodable {
         decodeByte,
       ),
       fingerprintWords: readListField(fields, 'fingerprint_words', decodeText),
+      replacedDeviceName: readOptionalField(fields, 'replaces', decodeText),
     );
   }
 
@@ -35,6 +37,7 @@ final class JoiningDevice implements JsonEncodable {
   final HardwareKeyKind keyKind;
   final List<int> sealingPublicKey;
   final List<String> fingerprintWords;
+  final String? replacedDeviceName;
 
   @override
   JsonObject toJson() {
@@ -45,6 +48,7 @@ final class JoiningDevice implements JsonEncodable {
       'key_kind': keyKind.wireName,
       'sealing_public_key': sealingPublicKey,
       'fingerprint_words': fingerprintWords,
+      'replaces': replacedDeviceName,
     };
   }
 }

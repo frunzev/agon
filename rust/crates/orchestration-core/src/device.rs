@@ -49,6 +49,8 @@ pub struct Device {
     pub last_seen: DateTime<Utc>,
     pub revoked: bool,
     pub peer_address: Option<SignedPeerAddress>,
+    #[serde(default)]
+    pub machine_fingerprint: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

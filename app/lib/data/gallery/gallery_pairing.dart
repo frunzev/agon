@@ -20,6 +20,7 @@ final PairingRequest galleryPairingRequest = PairingRequest(
   codeUsed: _pairingCode,
   fingerprintWords: const <String>['maple', 'orbit', 'cedar', 'lantern'],
   link: RunnerLink.localNetwork,
+  replacedDeviceName: null,
 );
 
 final PairingOutcome galleryPairingOutcome = PairingOutcome(

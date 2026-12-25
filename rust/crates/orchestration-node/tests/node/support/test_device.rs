@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use orchestration_node::identity_store::{FileIdentityStore, IdentityStore};
 use orchestration_node::node::Node;
+use orchestration_node::node_configuration::NodeConfiguration;
 use orchestration_node::node_configuration::PeerRelayChoice;
 use orchestration_node::node_runtime::NodeRuntime;
 use orchestration_node::runner_bridge::NodeRunnerServer;
@@ -46,8 +47,9 @@ impl TestDevice {
 
     pub fn restart(&mut self) -> Result<(), String> {
         let configuration = self.configuration.to_string();
-        let fresh_runtime =
-            NodeRuntime::start(&configuration).map_err(describe)?;
+        let fresh_runtime = NodeConfiguration::from_json(&configuration)
+            .and_then(|choices| NodeRuntime::start_on_hardware(&choices, None))
+            .map_err(describe)?;
         let stopped_runtime =
             std::mem::replace(&mut self.runtime, fresh_runtime);
         drop(stopped_runtime);
@@ -115,6 +117,7 @@ impl TestDevice {
         let data_directory = TempDir::new().map_err(describe)?;
         let mut configuration = json!({
             "data_directory": data_directory.path(),
+            "machine_identity": { "named": data_directory.path() },
             "identity_store": "file",
             "peer_relay": RELAY_DISABLED,
         });
@@ -128,7 +131,8 @@ impl TestDevice {
         data_directory: TempDir,
         configuration: Value,
     ) -> Result<Self, String> {
-        let runtime = NodeRuntime::start(&configuration.to_string())
+        let runtime = NodeConfiguration::from_json(&configuration.to_string())
+            .and_then(|choices| NodeRuntime::start_on_hardware(&choices, None))
             .map_err(describe)?;
         Ok(Self {
             runtime,
@@ -142,7 +146,8 @@ impl TestDevice {
             self.data_directory.path(),
             PeerRelayChoice::Disabled,
         );
-        let node = Node::open(&configuration).map_err(describe)?;
+        let node =
+            Node::open_on_hardware(&configuration, None).map_err(describe)?;
         Ok(NodeRunnerServer::new(Arc::new(node)))
     }
 

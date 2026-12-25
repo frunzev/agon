@@ -9,7 +9,8 @@ use crate::support::test_device::{fail, read_text};
 
 const FIRST_MESSAGE: &str = "fix the login bug in api";
 const FIRST_MESSAGE_CASES: u32 = 8;
-const COMMANDS_ONLY_THE_APP_KNOWS: [&str; 1] = ["delete_job"];
+const COMMANDS_ONLY_THE_APP_KNOWS: [&str; 3] =
+    ["delete_job", "search_tasks", "group_tasks_by_project"];
 const COMMAND_LINE_PREFIX: &str = "- ";
 const FORBIDDEN_COMMANDS: [&str; 7] = [
     "approve_pairing",

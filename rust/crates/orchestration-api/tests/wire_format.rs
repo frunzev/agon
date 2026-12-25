@@ -29,6 +29,7 @@ fn join_request_for(code: String, name: String) -> JoinRequest {
             key_kind: HardwareKeyKind::Software,
             signing_public_key: vec![1, 2, 3],
             sealing_public_key: vec![4, 5, 6],
+            machine_fingerprint: None,
         },
     }
 }
@@ -117,7 +118,8 @@ proptest! {
                 published_at: chrono::DateTime::UNIX_EPOCH,
                 signature,
             },
-        };
+        machine_fingerprint: None,
+};
 
         prop_assert_eq!(round_trip(&request)?, request);
     }

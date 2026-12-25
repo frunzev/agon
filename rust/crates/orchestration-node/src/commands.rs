@@ -9,6 +9,7 @@ mod agon_chat_commands;
 mod agon_prompt;
 mod approval_commands;
 mod approval_logging;
+mod backup_request_commands;
 mod code_joining;
 mod command_areas;
 mod deletion_commands;
@@ -41,6 +42,7 @@ mod skill_change_view;
 mod skill_logging;
 mod task_commands;
 mod task_views;
+mod terminal_commands;
 mod workflow_commands;
 mod workflow_logging;
 mod workflow_skill_removal;
@@ -50,9 +52,12 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use crate::command_reply::render_reply;
+use crate::commands::backup_request_commands::handle_backup_request_command;
 use crate::commands::command_areas::{
     CapabilityArea, CommandArea, find_command_area,
 };
+use crate::commands::protected_files_commands::handle_protected_files_command;
+use crate::commands::requirement_review_commands::handle_requirement_review_command;
 use crate::node::Node;
 use crate::node_error::NodeError;
 
@@ -126,6 +131,10 @@ async fn run_command(
             let parsed = parse_command(&name, command)?;
             live_commands::handle_live_command(node, parsed).await
         }
+        CommandArea::Terminal => {
+            let parsed = parse_command(&name, command)?;
+            terminal_commands::handle_terminal_command(node, parsed).await
+        }
         CommandArea::File => {
             let parsed = parse_command(&name, command)?;
             file_commands::handle_file_command(node, parsed).await
@@ -148,17 +157,15 @@ async fn run_command(
         }
         CommandArea::ProtectedFiles => {
             let parsed = parse_command(&name, command)?;
-            protected_files_commands::handle_protected_files_command(
-                node, parsed,
-            )
-            .await
+            handle_protected_files_command(node, parsed).await
         }
         CommandArea::RequirementReview => {
             let parsed = parse_command(&name, command)?;
-            requirement_review_commands::handle_requirement_review_command(
-                node, parsed,
-            )
-            .await
+            handle_requirement_review_command(node, parsed).await
+        }
+        CommandArea::BackupRequest => {
+            let parsed = parse_command(&name, command)?;
+            handle_backup_request_command(node, parsed).await
         }
     }
 }

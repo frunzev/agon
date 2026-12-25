@@ -18,6 +18,7 @@ use crate::place_offers::StoredOffers;
 const ACCOUNT_FILE_NAME: &str = "account.json";
 const PENDING_JOIN_FILE_NAME: &str = "pending-join.json";
 const IDENTITY_FILE_NAME: &str = "device-identity.key";
+const HARDWARE_KEY_FILE_NAME: &str = "hardware-key.handle";
 const SEALED_IDENTITY_FILE_NAME: &str = "device-identity.sealed";
 const SERVER_FILE_NAME: &str = "app-server.json";
 const HOSTED_SERVER_FILE_NAME: &str = "hosted-app-server.json";
@@ -31,6 +32,7 @@ const HOSTED_SERVER_RECORD_NAME: &str = "hosted server";
 const SERVER_GROUP_RECORD_NAME: &str = "server group";
 const AGENT_PLACE_RECORD_NAME: &str = "agent places";
 pub(crate) const REPOSITORY_CACHE_DIRECTORY_NAME: &str = "repository-cache";
+pub(crate) const WORKTREES_DIRECTORY_NAME: &str = "worktrees";
 const DEVICE_RECORD_FILE_NAMES: [&str; 4] = [
     ACCOUNT_FILE_NAME,
     PENDING_JOIN_FILE_NAME,
@@ -99,6 +101,11 @@ impl DeviceFiles {
         self.data_directory.join(SEALED_IDENTITY_FILE_NAME)
     }
 
+    #[must_use]
+    pub fn hardware_key_path(&self) -> PathBuf {
+        self.data_directory.join(HARDWARE_KEY_FILE_NAME)
+    }
+
     pub fn load_account(&self) -> Result<Option<AccountView>, NodeError> {
         let path = self.data_directory.join(ACCOUNT_FILE_NAME);
         read_device_record(&path, ACCOUNT_RECORD_NAME)
@@ -149,6 +156,11 @@ impl DeviceFiles {
     #[must_use]
     pub fn repository_cache_directory(&self) -> PathBuf {
         self.data_directory.join(REPOSITORY_CACHE_DIRECTORY_NAME)
+    }
+
+    #[must_use]
+    pub fn worktrees_directory(&self) -> PathBuf {
+        self.data_directory.join(WORKTREES_DIRECTORY_NAME)
     }
 
     #[must_use]

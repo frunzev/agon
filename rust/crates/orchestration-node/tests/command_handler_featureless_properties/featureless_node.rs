@@ -1,3 +1,4 @@
+use orchestration_node::node_configuration::NodeConfiguration;
 use orchestration_node::node_runtime::NodeRuntime;
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -33,10 +34,12 @@ impl FeaturelessNode {
         let data_directory = TempDir::new_in(CASE_ROOT).map_err(describe)?;
         let configuration = json!({
             "data_directory": data_directory.path(),
+            "machine_identity": { "named": data_directory.path() },
             "identity_store": "file",
             "peer_relay": "disabled",
         });
-        let runtime = NodeRuntime::start(&configuration.to_string())
+        let runtime = NodeConfiguration::from_json(&configuration.to_string())
+            .and_then(|choices| NodeRuntime::start_on_hardware(&choices, None))
             .map_err(describe)?;
         Ok(Self {
             runtime,

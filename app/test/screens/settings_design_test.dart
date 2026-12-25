@@ -121,7 +121,7 @@ void _expectBodyMuted(WidgetTester tester, Finder text) {
   final RenderParagraph paragraph = tester.renderObject<RenderParagraph>(text);
   final TextStyle shownStyle = paragraph.text.style!;
   expect(shownStyle.fontSize, AppFontSizes.body, reason: '$text');
-  expect(shownStyle.color, lightAppColors.inkMuted, reason: '$text');
+  expect(shownStyle.color, darkAppColors.inkMuted, reason: '$text');
 }
 
 void main() {
@@ -157,10 +157,6 @@ void main() {
         least: narrowestWidth,
         most: widestWidth,
       );
-      await _openPage(tester, width: width, pageCase: _pageCases[1]);
-      _expectBodyMuted(tester, find.textContaining('Removing a device here'));
-      _expectBodyMuted(tester, find.text(_allDevicesTitle).first);
-
       await _openPage(tester, width: width, pageCase: _pageCases[2]);
       _expectBodyMuted(tester, find.textContaining('Last connected 14:12'));
     }

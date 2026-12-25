@@ -28,6 +28,10 @@ int _countEvents<Event extends node.RunEvent>(node.WatchView view) {
   return view.events.whereType<Event>().length;
 }
 
+List<String> _listTexts(List<ChatMessage> chat) {
+  return <String>[for (final ChatMessage message in chat) message.text];
+}
+
 void main() {
   test('test_apply_live_run_view_property_takes_the_live_link', () {
     final Random random = seededRandom(10071);
@@ -56,7 +60,10 @@ void main() {
       );
 
       expect(applied.log.sublist(0, run.log.length), run.log);
-      expect(applied.chat.sublist(0, run.chat.length), run.chat);
+      expect(
+        _listTexts(applied.chat).sublist(0, run.chat.length),
+        _listTexts(run.chat),
+      );
       expect(
         applied.log.length,
         lessThanOrEqualTo(

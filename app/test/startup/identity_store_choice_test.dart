@@ -79,7 +79,7 @@ void main() {
             store.secrets[identityKeySecretName],
           );
         } else if (buildMode == AppBuildMode.debug) {
-          expect(choice, isA<FileIdentityStore>(), reason: reason);
+          expect(choice, isA<HardwareOrFileIdentityStore>(), reason: reason);
           expect(store.secrets, isEmpty);
         } else {
           expect(choice, isA<KeychainIdentityStore>(), reason: reason);

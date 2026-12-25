@@ -11,7 +11,6 @@ import 'package:agent_orchestration/widgets/forms/switch_field.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../bridge/support/local_orchestration_server.dart';
-import '../support/server_group_repositories.dart';
 import 'support/real_stack.dart';
 import 'support/runner_node_process.dart';
 import 'support/stack_settings.dart';
@@ -20,13 +19,8 @@ import 'support/stack_waiting.dart';
 const String _backupDeviceName = 'studio-mac';
 const String _clientRole = 'client';
 const String _approvedState = 'approved';
-const String _activeText =
-    'This device · Active server · relays messages and keeps the run queue. '
-    'It sees only encrypted data.';
-const String _backupText =
-    'Backup · keeps a live copy and takes over when the active server is '
-    'off.';
-const String _activeHint = 'This computer is the active server.';
+const String _activeText = 'This device · Active server';
+const String _backupText = 'Backup · Up to date';
 
 Future<RunnerNodeProcess> _startBackupNode(RealStack stack) async {
   final Directory nodeDirectory = Directory(
@@ -36,7 +30,8 @@ Future<RunnerNodeProcess> _startBackupNode(RealStack stack) async {
   final RunnerNodeProcess backupNode = await RunnerNodeProcess.start(
     configuration: <String, Object?>{
       'data_directory': nodeDirectory.path,
-      'identity_store': 'file',
+      'machine_identity': <String, Object?>{'named': _backupDeviceName},
+      'identity_store': 'hardware_or_file',
       'peer_relay': 'disabled',
       'runner': 'off',
       'app_server_port': appServerPort,
@@ -107,12 +102,11 @@ void main() {
       await waitUntilShown(tester, find.text(_backupText));
 
       expect(find.text(_activeText), findsOneWidget);
-      expect(find.text(_activeHint), findsOneWidget);
       final SwitchToggle toggle = tester.widget<SwitchToggle>(
-        findServerBackupToggle(),
+        find.byType(SwitchToggle),
       );
       expect(toggle.value, isTrue);
-      expect(toggle.onChanged, isNull);
+      expect(toggle.onChanged, isNotNull);
       await stack.close(tester);
     },
     skip: isStackMissing,

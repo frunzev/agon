@@ -4,8 +4,9 @@ import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
-import 'package:agent_orchestration/widgets/gaps.dart';
 import 'package:agent_orchestration/widgets/label_chip.dart';
+import 'package:agent_orchestration/widgets/lists/list_panel.dart';
+import 'package:agent_orchestration/widgets/lists/row_divider.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 
 final class Fact {
@@ -42,11 +43,69 @@ class FactList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: spaceVertically(<Widget>[
-        for (final Fact fact in facts) _FactView(fact),
-      ], _factGap),
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppSizes.measure),
+        child: ListPanel(
+          child: Column(
+            children: <Widget>[
+              for (final (int index, Fact fact) in facts.indexed) ...<Widget>[
+                if (index > 0) const RowDivider(),
+                _FactPanelRow(fact),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FactPanelRow extends StatelessWidget {
+  const _FactPanelRow(this.fact);
+
+  final Fact fact;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: _buildRow);
+  }
+
+  Widget _buildRow(BuildContext context, BoxConstraints constraints) {
+    final bool fitsSideBySide =
+        constraints.maxWidth >= AppSizes.sideBySideFactMinimumWidth;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.space4,
+        vertical: AppSpacing.space3,
+      ),
+      child: fitsSideBySide
+          ? _SideBySideFact(fact)
+          : SizedBox(width: double.infinity, child: _FactView(fact)),
+    );
+  }
+}
+
+class _SideBySideFact extends StatelessWidget {
+  const _SideBySideFact(this.fact);
+
+  final Fact fact;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      spacing: AppSpacing.space4,
+      children: <Widget>[
+        SizedBox(
+          width: AppSizes.factTermWidth,
+          child: Text(fact.term, style: context.textStyles.smallMuted),
+        ),
+        Expanded(child: _FactValue(fact)),
+      ],
     );
   }
 }
@@ -92,12 +151,19 @@ class _FactView extends StatelessWidget {
       children: <Widget>[
         Text(fact.term, style: context.textStyles.smallMuted),
         const SizedBox(height: AppSpacing.space1),
-        _buildDescription(context),
+        _FactValue(fact),
       ],
     );
   }
+}
 
-  Widget _buildDescription(BuildContext context) {
+class _FactValue extends StatelessWidget {
+  const _FactValue(this.fact);
+
+  final Fact fact;
+
+  @override
+  Widget build(BuildContext context) {
     final Widget? content = fact.content;
     if (content != null) {
       return content;

@@ -1,0 +1,42 @@
+use serde_json::{Value, json};
+
+const CLIENT_ROLE: &str = "client";
+
+pub type CommandRunner<'device> =
+    &'device dyn Fn(&Value) -> Result<Value, String>;
+
+pub struct JoiningClient<'text> {
+    pub name: &'text str,
+    pub server_address: &'text str,
+    pub workspace_id: &'text str,
+}
+
+pub fn pair_joining_client(
+    run_on_host: CommandRunner<'_>,
+    run_on_joining: CommandRunner<'_>,
+    client: &JoiningClient<'_>,
+) -> Result<(), String> {
+    let session = run_on_host(&json!({ "command": "start_pairing" }))?;
+    run_on_joining(&json!({
+        "command": "join_with_code",
+        "server_address": client.server_address,
+        "code": session["display_code"],
+        "device_name": client.name,
+        "role": CLIENT_ROLE,
+    }))?;
+    run_on_host(&json!({
+        "command": "pairing_request",
+        "code": session["code"],
+    }))?;
+    run_on_joining(&json!({ "command": "join_status" }))?;
+    run_on_host(&json!({
+        "command": "approve_pairing",
+        "code": session["code"],
+        "workspace_ids": [client.workspace_id],
+    }))?;
+    let status = run_on_joining(&json!({ "command": "join_status" }))?;
+    if status["state"] != "approved" {
+        return Err(format!("the join ended as {status}"));
+    }
+    Ok(())
+}

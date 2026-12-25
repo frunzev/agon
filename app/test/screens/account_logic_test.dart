@@ -144,13 +144,12 @@ void main() {
     }
     expect(
       describePairedRoleNote(role: DeviceRole.runner, trayName: 'menu bar'),
-      'It starts when you log in, stays in the menu bar and keeps running '
-      'tasks after you close this window. Your other devices can send it '
-      'work now.',
+      'It stays in the menu bar and keeps running tasks after you close '
+      'this window. Your other devices can send it work now.',
     );
     expect(
       describePairedRoleNote(role: DeviceRole.runner, trayName: 'tray'),
-      startsWith('It starts when you log in, stays in the tray and keeps'),
+      startsWith('It stays in the tray and keeps'),
     );
   });
 }

@@ -79,6 +79,7 @@ fn resolve_step_approval(
         .and_then(|project| project.approval_policy);
     resolve_approval_policy(ApprovalLevels {
         step: step_choice,
+        task: assignment.task.approval_policy,
         project: project_choice,
         workspace: assignment.workspace_approval_policy,
     })
@@ -105,10 +106,7 @@ fn plan_one_agent_step(
         instruction: task.title.clone(),
         pinned_skills: task.skills.clone(),
         uses_automatic_skills: task.uses_automatic_skills,
-        approval_policy: resolve_step_approval(
-            assignment,
-            task.approval_policy,
-        ),
+        approval_policy: resolve_step_approval(assignment, None),
         upstream_step_names: Vec::new(),
         outcome_choices: Vec::new(),
         loop_round_limit: None,

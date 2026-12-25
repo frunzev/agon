@@ -14,6 +14,7 @@ pub const DEFAULT_TAKEOVER_SECONDS: u64 = 30;
 pub enum IdentityStoreChoice {
     Keychain,
     File,
+    HardwareOrFile,
     EncryptedFile { key: String },
 }
 
@@ -24,6 +25,14 @@ pub enum PeerRelayChoice {
     Default,
     Disabled,
     Custom(String),
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MachineIdentityChoice {
+    #[default]
+    ThisMachine,
+    Named(String),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -38,6 +47,8 @@ pub struct NodeConfiguration {
     pub app_server_port: u16,
     #[serde(default = "choose_default_takeover_seconds")]
     pub server_takeover_seconds: u64,
+    #[serde(default)]
+    pub machine_identity: MachineIdentityChoice,
 }
 
 impl PeerRelayChoice {

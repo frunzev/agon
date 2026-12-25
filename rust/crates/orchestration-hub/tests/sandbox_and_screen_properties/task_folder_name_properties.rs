@@ -1,5 +1,5 @@
 use orchestration_core::identifiers::TaskId;
-use orchestration_hub::task_folder_names::read_task_id;
+use orchestration_hub::task_folder_names::{is_folder_of_run, read_task_id};
 use proptest::prelude::*;
 use uuid::Uuid;
 
@@ -17,6 +17,31 @@ fn task_folder_name(slug: &str, task_id: TaskId) -> String {
 }
 
 proptest! {
+    #[test]
+    fn test_is_folder_of_run_property_only_the_run_or_its_task_matches(
+        slug in SLUG_PATTERN,
+        task_id in any_task_id(),
+        other_task_id in any_task_id(),
+        run_number in any::<u32>(),
+        other_number in any::<u32>(),
+    ) {
+        let task_folder = task_folder_name(&slug, task_id);
+        let run_folder = format!("{task_folder}-run-{run_number}");
+        let is_same_run = run_number == other_number;
+        let is_same_task = task_id == other_task_id;
+
+        prop_assert!(is_folder_of_run(&task_folder, task_id, run_number));
+        prop_assert!(is_folder_of_run(&run_folder, task_id, run_number));
+        prop_assert_eq!(
+            is_folder_of_run(&run_folder, task_id, other_number),
+            is_same_run,
+        );
+        prop_assert_eq!(
+            is_folder_of_run(&task_folder, other_task_id, run_number),
+            is_same_task,
+        );
+    }
+
     #[test]
     fn test_strip_run_number_property_run_folders_name_the_same_task(
         slug in SLUG_PATTERN,

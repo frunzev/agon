@@ -75,31 +75,49 @@ class _TabButton extends StatelessWidget {
     return Semantics(
       selected: isSelected,
       button: true,
-      child: InkWell(
-        onTap: onPressed,
-        mouseCursor: WidgetStateMouseCursor.clickable,
-        hoverColor: AppColors.transparent,
-        child: Container(
-          constraints: BoxConstraints(minHeight: controlHeight),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: isSelected
-                    ? context.colors.action
-                    : AppColors.transparent,
-                width: AppBorders.selected,
-              ),
-            ),
-          ),
-          child: Text(
-            label,
-            style: context.textStyles.bodyBold.copyWith(
-              color: isSelected ? context.colors.ink : context.colors.inkMuted,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: isSelected
+                  ? context.colors.action
+                  : AppColors.transparent,
+              width: AppBorders.selected,
             ),
           ),
         ),
+        child: TextButton(
+          onPressed: onPressed,
+          style: _buildTabStyle(context, controlHeight),
+          child: Text(label),
+        ),
       ),
+    );
+  }
+
+  ButtonStyle _buildTabStyle(BuildContext context, double minimumHeight) {
+    final AppColors colors = context.colors;
+    final TextStyle labelStyle = DefaultTextStyle.of(context).style
+        .merge(context.textStyles.bodyBold);
+
+    return ButtonStyle(
+      padding: const WidgetStatePropertyAll<EdgeInsets>(EdgeInsets.zero),
+      minimumSize: WidgetStatePropertyAll<Size>(Size(0, minimumHeight)),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      mouseCursor: WidgetStateMouseCursor.clickable,
+      overlayColor: WidgetStateProperty<Color>.fromMap(
+        <WidgetStatesConstraint, Color>{
+          WidgetState.focused: colors.pointedFill,
+          WidgetState.any: AppColors.transparent,
+        },
+      ),
+      foregroundColor: WidgetStateProperty<Color>.fromMap(
+        <WidgetStatesConstraint, Color>{
+          WidgetState.hovered: colors.ink,
+          WidgetState.any: selection.isSelected ? colors.ink : colors.inkMuted,
+        },
+      ),
+      textStyle: WidgetStatePropertyAll<TextStyle>(labelStyle),
     );
   }
 }

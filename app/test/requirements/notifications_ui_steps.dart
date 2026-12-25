@@ -1,85 +1,16 @@
-import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
-import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/screens/tasks/task_row_builder.dart';
-import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_notice_card.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
-import '../support/stopping_runner_repository.dart';
 import 'gherkin/feature_model.dart';
-import 'gherkin/scenario_running.dart';
 import 'gherkin/step_pattern.dart';
 import 'live_task_world.dart';
-import 'runners_ui_dependencies.dart';
-import 'runners_ui_world.dart';
-
-const String _otherTask = 'Fix login';
-const String _otherRunner = 'other-pc';
-
-final class NotificationsUiWorld {
-  NotificationsUiWorld({required this.tester});
-
-  final WidgetTester tester;
-  late LiveTasks live;
-  AppNavigation? _navigation;
-  late StoppingRunnerRepository _runners;
-
-  bool get isOpen => _navigation != null;
-
-  AppNavigation get navigation => _navigation!;
-
-  Future<void> openJobs({
-    String taskTitle = _otherTask,
-    String runnerName = _otherRunner,
-  }) async {
-    final AppDependencies base = buildRunnersUiDependencies(
-      runners: <PairedRunner>[(name: runnerName, isOnline: true)],
-      tasks: const <RunningTask>[],
-    );
-    final Task task = buildLiveTask(
-      title: taskTitle,
-      status: TaskStatus.running,
-    );
-    live = LiveTasks(base);
-    _runners = StoppingRunnerRepository(base.runnerRepository.listRunners());
-    _navigation = await pumpAppWithNotices(
-      tester,
-      size: desktopSize,
-      route: const SectionRoute(AppSection.jobs),
-      dependencies: replaceRepositories(
-        live.install(
-          tasks: <Task>[task],
-          runs: <Run>[buildLiveRun(task, StepStatus.running)],
-        ),
-        runnerRepository: _runners,
-      ),
-    );
-  }
-
-  Future<void> stopRunner(String runnerName) async {
-    _runners.stop(identifyScenarioRunnerDevice(runnerName));
-    await pumpFrames(tester);
-  }
-
-  Future<void> startWaiting(String taskTitle) async {
-    live.questions.ask(buildLiveQuestion(taskTitle));
-    await pumpFrames(tester);
-  }
-
-  Finder findNotice(String text) {
-    return find.ancestor(
-      of: find.textContaining(text),
-      matching: find.byType(AppNoticeCard),
-    );
-  }
-}
-
-typedef NotificationsUiStep = StepDefinition<NotificationsUiWorld>;
+import 'notifications_ui_world.dart';
 
 Future<void> _openSection(
   NotificationsUiWorld world,
@@ -166,6 +97,42 @@ Future<void> _closeNotice(
   await pumpFrames(world.tester);
 }
 
+Future<void> _pointAtNotice(
+  NotificationsUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  world.pointer = await world.tester.createGesture(
+    kind: PointerDeviceKind.mouse,
+  );
+  await world.pointer.addPointer(location: Offset.zero);
+  await world.pointer.moveTo(
+    world.tester.getCenter(find.byType(AppNoticeCard)),
+  );
+  await world.tester.pump();
+}
+
+Future<void> _waitEightSeconds(
+  NotificationsUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  await world.waitForNoticeTime();
+}
+
+Future<void> _checkLeavesAfterPointer(
+  NotificationsUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  await world.pointer.moveTo(Offset.zero);
+  await world.tester.pump();
+  expect(find.byType(AppNoticeCard), findsOneWidget);
+
+  await world.waitForNoticeTime();
+  expect(find.byType(AppNoticeCard), findsNothing);
+}
+
 Future<void> _checkStaysAway(
   NotificationsUiWorld world,
   StepCaptures captures,
@@ -223,6 +190,18 @@ List<NotificationsUiStep> listNotificationsSteps() {
     NotificationsUiStep(
       pattern: 'the user closes the notice',
       handler: _closeNotice,
+    ),
+    NotificationsUiStep(
+      pattern: 'the pointer is over the notice',
+      handler: _pointAtNotice,
+    ),
+    NotificationsUiStep(
+      pattern: 'eight seconds pass',
+      handler: _waitEightSeconds,
+    ),
+    NotificationsUiStep(
+      pattern: 'the notice leaves eight seconds after the pointer left it',
+      handler: _checkLeavesAfterPointer,
     ),
     NotificationsUiStep(
       pattern: 'the app does not show it again while {string} stays out',

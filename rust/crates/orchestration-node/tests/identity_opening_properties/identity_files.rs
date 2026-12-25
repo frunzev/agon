@@ -1,3 +1,4 @@
+use orchestration_node::node_configuration::MachineIdentityChoice;
 use std::fs;
 use std::path::Path;
 
@@ -66,8 +67,12 @@ pub fn open_node(
         peer_relay: PeerRelayChoice::Disabled,
         app_server_port: DEFAULT_APP_SERVER_PORT,
         server_takeover_seconds: DEFAULT_TAKEOVER_SECONDS,
+        machine_identity: MachineIdentityChoice::Named(
+            directory.path().display().to_string(),
+        ),
     };
-    Node::open(&configuration).map_err(|error| error.to_string())
+    Node::open_on_hardware(&configuration, None)
+        .map_err(|error| error.to_string())
 }
 
 pub fn sealed_choice(key: &StoreKey) -> IdentityStoreChoice {

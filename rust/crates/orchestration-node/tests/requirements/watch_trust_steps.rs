@@ -14,7 +14,6 @@ use crate::link_steps::require_name;
 use crate::link_world::{ConnectionOutcome, LinkWorld};
 use crate::runners_steps::captured;
 use crate::scenario_client::require_scenario_client;
-use crate::trust_world::PairingAttempt;
 use crate::waiting::wait_for;
 use crate::watched_runs::{
     WatchOutcome, WatchedRun, ask_to_watch, find_device_id,
@@ -168,47 +167,6 @@ fn check_link_closed(
     })
 }
 
-fn note_plain_file_key(
-    world: &mut LinkWorld,
-    captures: &StepCaptures,
-    _table: &DataTable,
-) -> Result<(), String> {
-    world.trust.plain_file_machine = Some(captured(captures, 0)?);
-    world.fleet().map(|_fleet| ())
-}
-
-fn ask_to_pair(
-    world: &mut LinkWorld,
-    captures: &StepCaptures,
-    _table: &DataTable,
-) -> Result<(), String> {
-    let machine_name = captured(captures, 0)?;
-    let noted = world.trust.plain_file_machine.clone().unwrap_or_default();
-    require_name(&machine_name, &noted)?;
-    let outcome = world.fleet()?.pair_runner(&machine_name);
-    world.trust.pairing_attempt = Some(PairingAttempt {
-        machine_name,
-        outcome,
-    });
-    Ok(())
-}
-
-fn check_pairing_refused(
-    world: &mut LinkWorld,
-    _captures: &StepCaptures,
-    _table: &DataTable,
-) -> Result<(), String> {
-    let attempt = world.trust.pairing_attempt.as_ref();
-    let attempt = attempt.ok_or("no machine asked to pair")?;
-    match &attempt.outcome {
-        Err(_refusal) => Ok(()),
-        Ok(()) => Err(format!(
-            "{} was paired with its key in a plain file",
-            attempt.machine_name
-        )),
-    }
-}
-
 pub const WATCH_TRUST_STEPS: &[StepDefinition<LinkWorld>] = &[
     StepDefinition {
         pattern: "{string} connected to {string} yesterday",
@@ -233,17 +191,5 @@ pub const WATCH_TRUST_STEPS: &[StepDefinition<LinkWorld>] = &[
     StepDefinition {
         pattern: "{string} closes its link to {string}",
         handler: check_link_closed,
-    },
-    StepDefinition {
-        pattern: "the machine {string} keeps its key in a plain file",
-        handler: note_plain_file_key,
-    },
-    StepDefinition {
-        pattern: "{string} asks to pair",
-        handler: ask_to_pair,
-    },
-    StepDefinition {
-        pattern: "the pairing is refused",
-        handler: check_pairing_refused,
     },
 ];

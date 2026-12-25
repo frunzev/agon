@@ -1,3 +1,5 @@
+#[path = "local_process_guard_properties/mod.rs"]
+mod local_process_guard_properties;
 #[path = "restricted_rerun/mod.rs"]
 mod restricted_rerun;
 #[path = "shell_support/mod.rs"]
@@ -7,13 +9,14 @@ use std::collections::BTreeMap;
 use std::error::Error;
 use std::fs::File;
 
+use orchestration_core::terminal_screen::TerminalSize;
 use orchestration_hub::command_specification::CommandSpecification;
 use orchestration_hub::interactive_terminal::start_interactive_terminal;
 use orchestration_hub::process_supervisor::{SupervisorError, start_process};
-use orchestration_hub::terminal_screen::TerminalSize;
 use restricted_rerun::{is_restricted, rerun_restricted};
 use shell_support::shell_command;
 
+const WAITING_OUTPUT_LIMIT: usize = 64;
 type TestResult = Result<(), Box<dyn Error>>;
 type StartOutcome = Result<(), SupervisorError>;
 
@@ -53,7 +56,11 @@ fn run_in_plain_terminal(command: &CommandSpecification) -> StartOutcome {
 fn run_in_interactive_terminal(
     command: &CommandSpecification,
 ) -> StartOutcome {
-    let mut terminal = start_interactive_terminal(command, TERMINAL_SIZE)?;
+    let mut terminal = start_interactive_terminal(
+        command,
+        TERMINAL_SIZE,
+        WAITING_OUTPUT_LIMIT,
+    )?;
     terminal.process.wait_for_exit()?;
     Ok(())
 }

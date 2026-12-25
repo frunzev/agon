@@ -91,6 +91,23 @@ final class Device {
     );
   }
 
+  Device withRole(DeviceRole nextRole) {
+    return Device(
+      id: id,
+      name: name,
+      role: nextRole,
+      kind: kind,
+      keyKind: keyKind,
+      signingPublicKey: signingPublicKey,
+      sealingPublicKey: sealingPublicKey,
+      workspaces: workspaces,
+      pairedAt: pairedAt,
+      approvedBy: approvedBy,
+      lastSeen: lastSeen,
+      revoked: revoked,
+    );
+  }
+
   Device asRevoked() {
     return Device(
       id: id,

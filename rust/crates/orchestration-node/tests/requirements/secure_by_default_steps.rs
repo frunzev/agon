@@ -4,7 +4,7 @@ use orchestration_requirements::scenario_running::{
     StepDefinition, run_tagged_scenarios,
 };
 
-use crate::bound_features::{RUNNER_TAG, keep_built_scenarios};
+use crate::bound_features::{RUNNER_TAG, SERVER_TAG};
 use crate::fleet_text::describe;
 use crate::key_keeping_steps::KEY_KEEPING_STEPS;
 use crate::protection_steps::PROTECTION_STEPS;
@@ -34,15 +34,22 @@ pub fn list_secure_steps() -> Vec<StepDefinition<SecureWorld>> {
 }
 
 pub fn load_secure_feature() -> Result<Feature, String> {
-    let feature = load_requirement_feature(SECURE_BY_DEFAULT_FEATURE)
-        .map_err(describe)?;
-    Ok(keep_built_scenarios(SECURE_BY_DEFAULT_FEATURE, feature))
+    load_requirement_feature(SECURE_BY_DEFAULT_FEATURE).map_err(describe)
+}
+
+fn run_secure_scenarios(tag: &str) -> Result<(), String> {
+    let feature = load_secure_feature()?;
+    let steps = list_secure_steps();
+    run_tagged_scenarios(&feature, tag, &steps, SecureWorld::default)
+        .map_err(describe)
+}
+
+#[test]
+fn secure_by_default_server_scenarios_pass() -> Result<(), String> {
+    run_secure_scenarios(SERVER_TAG)
 }
 
 #[test]
 fn secure_by_default_runner_scenarios_pass() -> Result<(), String> {
-    let feature = load_secure_feature()?;
-    let steps = list_secure_steps();
-    run_tagged_scenarios(&feature, RUNNER_TAG, &steps, SecureWorld::default)
-        .map_err(describe)
+    run_secure_scenarios(RUNNER_TAG)
 }

@@ -15,25 +15,27 @@ class SlotsIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: AppSpacing.space1,
-      runSpacing: AppSpacing.space1,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: <Widget>[
-        for (int index = 0; index < total; index += 1)
-          Container(
-            width: AppSpacing.space3,
-            height: AppSpacing.space3,
-            decoration: BoxDecoration(
-              color: index < busy ? context.colors.ink : null,
-              border: Border.all(color: context.colors.ink),
-            ),
-          ),
-        Padding(
-          padding: const EdgeInsets.only(left: AppSpacing.space1),
-          child: Text('$busy of $total busy'),
-        ),
-      ],
+    return Semantics(
+      label: '$busy of $total busy',
+      child: Wrap(
+        spacing: AppSpacing.space1,
+        runSpacing: AppSpacing.space1,
+        children: <Widget>[
+          for (int index = 0; index < total; index += 1)
+            _buildSlot(context, index),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSlot(BuildContext context, int index) {
+    return Container(
+      width: AppSpacing.space3,
+      height: AppSpacing.space3,
+      decoration: BoxDecoration(
+        color: index < busy ? context.colors.ink : null,
+        border: Border.all(color: context.colors.ink),
+      ),
     );
   }
 }

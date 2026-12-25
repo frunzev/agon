@@ -3,6 +3,7 @@ use std::cmp::Reverse;
 use chrono::{DateTime, Utc};
 use orchestration_core::device::{Device, Runner};
 use orchestration_core::identifiers::DeviceId;
+use orchestration_core::local_folders::parse_local_address;
 use serde::Serialize;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -20,12 +21,17 @@ pub fn find_repository_holders(
     devices: &[Device],
     address: &str,
 ) -> Vec<RepositoryHolder> {
+    let folder_owner = parse_local_address(address)
+        .ok()
+        .map(|folder| folder.device_id);
     let mut holders = Vec::new();
     for runner in runners {
-        let holds_copy = runner
+        let owns_folder = folder_owner.as_ref() == Some(&runner.device_id);
+        let has_cached_clone = runner
             .cached_repositories
             .iter()
             .any(|cached| cached == address);
+        let holds_copy = owns_folder || has_cached_clone;
         let device = devices
             .iter()
             .find(|device| device.id == runner.device_id && !device.revoked);

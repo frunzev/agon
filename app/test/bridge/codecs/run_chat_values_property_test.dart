@@ -27,7 +27,7 @@ const WireFields _chatMessageFields = WireFields(
     'is_error',
     'waiting_to_send',
   ],
-  optionalFields: <String>[],
+  optionalFields: <String>['read_at'],
   defaultedListFields: <String>[],
 );
 

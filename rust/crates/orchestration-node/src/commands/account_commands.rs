@@ -1,5 +1,8 @@
+use std::collections::BTreeSet;
+
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{AccountView, CreateAccountRequest};
+use orchestration_api::server_group::ServerGroupView;
 use orchestration_api::updates::ChangeTopic;
 use orchestration_core::device::{Device, DeviceRole};
 use orchestration_core::identifiers::{DeviceId, WorkspaceId, generate_uuid};
@@ -10,11 +13,13 @@ use serde_json::Value;
 
 use super::device_forgetting::forget_this_device;
 use super::device_registration::register_this_device;
+#[cfg(feature = "app-server")]
+use crate::app_server_hosting::follow_backup_choice;
 use crate::command_reply::encode_reply;
 use crate::content_sealing::seal_new_workspace_key;
 use crate::device_files::{DeviceFiles, PendingJoin, PendingJoinView};
 use crate::hosting_problem::HostingProblemKind;
-use crate::node::Node;
+use crate::node::{DeviceSession, Node};
 use crate::node_error::NodeError;
 use crate::peer_side::{AnnouncementState, PeerSide};
 use crate::runner_settings::RunnerSettings;
@@ -89,6 +94,7 @@ struct StatusView {
     runner_settings: Option<RunnerSettings>,
     runner_problem: Option<String>,
     app_servers: AppServersView,
+    offline_devices: BTreeSet<DeviceId>,
 }
 
 pub(super) async fn handle_account_command(
@@ -126,7 +132,8 @@ pub(super) async fn handle_account_command(
                     GROUP_CHANGE_TOPICS.contains(&notification.topic)
                 });
             if has_group_change {
-                node.refresh_server_group(&session).await?;
+                node.refresh_saved_account(&session).await?;
+                refresh_group_and_backup(node, &session).await?;
             }
             encode_reply(&events)
         }
@@ -156,6 +163,16 @@ async fn check_server(node: &Node) -> ServerHealthView {
     }
 }
 
+async fn refresh_group_and_backup(
+    node: &Node,
+    session: &DeviceSession,
+) -> Result<ServerGroupView, NodeError> {
+    let fresh_view = node.refresh_server_group(session).await?;
+    #[cfg(feature = "app-server")]
+    follow_backup_choice(node, session, &fresh_view).await;
+    Ok(fresh_view)
+}
+
 async fn describe_status(node: &Node) -> Result<StatusView, NodeError> {
     let identity = node.find_identity()?;
     let health = check_server(node).await;
@@ -168,7 +185,8 @@ async fn describe_status(node: &Node) -> Result<StatusView, NodeError> {
         let session = node.open_session()?;
         let fresh_account = node.refresh_saved_account(&session).await?;
         account = Some(fresh_account);
-        fresh_group_view = Some(node.refresh_server_group(&session).await?);
+        fresh_group_view =
+            Some(refresh_group_and_backup(node, &session).await?);
     }
     let own_device = account.as_ref().map(|known| &known.device);
     let app_servers = if let Some(fresh_view) = &fresh_group_view {
@@ -178,6 +196,10 @@ async fn describe_status(node: &Node) -> Result<StatusView, NodeError> {
             node.load_record_reporting_damage(DeviceFiles::load_server_group)?;
         describe_app_servers(stored_group.as_ref(), own_device)
     };
+
+    let offline_devices = fresh_group_view
+        .map(|view| view.offline_devices)
+        .unwrap_or_default();
 
     let server_address = node
         .app_server()
@@ -207,6 +229,7 @@ async fn describe_status(node: &Node) -> Result<StatusView, NodeError> {
         runner_settings: node.runner_state().settings_in_effect(),
         runner_problem: node.runner_state().problem(),
         app_servers,
+        offline_devices,
     })
 }
 
@@ -220,7 +243,7 @@ pub(super) fn ensure_new_account(
     if node.device_files().load_account()?.is_some() {
         return Err(NodeError::AccountExists);
     }
-    Ok(())
+    node.refuse_plain_file_key()
 }
 
 pub(super) async fn create_account(
@@ -236,9 +259,14 @@ pub(super) async fn create_account(
     let server_address = ServerAddress::parse(&setup.server_address)?;
     let server = node.connect_to_server(&server_address)?;
 
-    let identity = node.find_or_create_identity()?;
+    let identity = node.prepare_pairing_identity()?;
     let request = CreateAccountRequest {
-        device: register_this_device(&identity, setup.device_name, setup.role),
+        device: register_this_device(
+            node,
+            &identity,
+            setup.device_name,
+            setup.role,
+        ),
         workspace_id: WorkspaceId(generate_uuid()),
         workspace_name: setup.workspace_name,
         sealed_workspace_key: seal_new_workspace_key(&identity)?,

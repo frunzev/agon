@@ -29,6 +29,7 @@ fn any_mounts() -> impl Strategy<Value = WorkspaceMounts> {
     )
         .prop_map(|(task_folder, git_directories, placeholder_mounts)| {
             WorkspaceMounts {
+                project_folders: Vec::new(),
                 task_folder,
                 git_directories,
                 placeholder_mounts,

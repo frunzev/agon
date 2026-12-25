@@ -22,7 +22,8 @@ type SharedSender = Arc<AsyncMutex<PeerLinkSender>>;
 type WatchTable = Arc<Mutex<BTreeMap<RunId, WatchState>>>;
 pub(crate) type LinkReport = (RunnerLink, Option<DateTime<Utc>>);
 
-const FILES_DURING_WATCH: &str = "the runner sent files during a watch";
+const OTHER_ANSWER_DURING_WATCH: &str =
+    "the runner sent files or a terminal during a watch";
 
 #[derive(Debug)]
 struct WatchState {
@@ -187,8 +188,11 @@ async fn read_host_messages(
             }
             Ok(RunnerMessage::Accepted) => {}
             Ok(RunnerMessage::Refused { reason }) => break Some(reason),
-            Ok(RunnerMessage::Answered { .. }) => {
-                break Some(FILES_DURING_WATCH.to_owned());
+            Ok(
+                RunnerMessage::Answered { .. }
+                | RunnerMessage::TerminalText { .. },
+            ) => {
+                break Some(OTHER_ANSWER_DURING_WATCH.to_owned());
             }
             Err(problem) => break Some(problem.to_string()),
         }

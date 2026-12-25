@@ -1,16 +1,9 @@
-import 'dart:convert';
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
-import 'package:flutter_test/flutter_test.dart';
 
-import '../../../support/random_inputs.dart';
 import '../../support/node_json_primitives.dart';
-import '../../support/wire_json_edits.dart';
 
-typedef CodecValueRebuilder = JsonEncodable Function(JsonEncodable value);
-
-const int seedsPerConstructorRow = 3;
 const int _largestKindAttempts = 1000;
 
 final class EncodableRow {
@@ -27,13 +20,6 @@ final class EncodableRow {
   JsonEncodable buildValue(Random random) => decode(buildJson(random));
 }
 
-final class ConstructorRow {
-  const ConstructorRow({required this.encodable, required this.rebuild});
-
-  final EncodableRow encodable;
-  final CodecValueRebuilder rebuild;
-}
-
 Object? randomJsonOfKind<Kind>({
   required Random random,
   required NodeJsonBuilder buildJson,
@@ -47,62 +33,4 @@ Object? randomJsonOfKind<Kind>({
     }
   }
   throw StateError('the generator never built the wanted kind');
-}
-
-void testConstructorRows({
-  required List<ConstructorRow> rows,
-  required int firstSeed,
-}) {
-  for (int i = 0; i < rows.length; i += 1) {
-    _testConstructorRow(
-      row: rows[i],
-      seed: firstSeed + i * seedsPerConstructorRow,
-    );
-  }
-}
-
-void _testConstructorRow({required ConstructorRow row, required int seed}) {
-  final EncodableRow encodable = row.encodable;
-  final String testPrefix = 'test_${encodable.typeName}_constructor_property';
-
-  test('${testPrefix}_keeps_every_field', () {
-    final Random random = seededRandom(seed);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonEncodable original = encodable.buildValue(random);
-      final JsonEncodable rebuilt = row.rebuild(original);
-
-      expect(rebuilt.runtimeType, original.runtimeType);
-      expect(rebuilt.toJson(), equals(original.toJson()));
-    }
-  });
-
-  test('${testPrefix}_survives_a_json_round_trip', () {
-    final Random random = seededRandom(seed + 1);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonEncodable original = encodable.buildValue(random);
-      final JsonEncodable rebuilt = row.rebuild(original);
-      final Object? wireJson = rereadThroughWire(rebuilt.toJson());
-      final JsonEncodable reread = encodable.decode(wireJson);
-
-      expect(reread.runtimeType, rebuilt.runtimeType);
-      expect(reread.toJson(), equals(rebuilt.toJson()));
-    }
-  });
-
-  test('${testPrefix}_leaves_the_given_values_unchanged', () {
-    final Random random = seededRandom(seed + 2);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonEncodable original = encodable.buildValue(random);
-      final String originalWireText = jsonEncode(original.toJson());
-      final JsonEncodable rebuilt = row.rebuild(original);
-      final JsonEncodable rebuiltAgain = row.rebuild(rebuilt);
-
-      expect(jsonEncode(original.toJson()), originalWireText);
-      expect(jsonEncode(rebuilt.toJson()), originalWireText);
-      expect(jsonEncode(rebuiltAgain.toJson()), originalWireText);
-    }
-  });
 }

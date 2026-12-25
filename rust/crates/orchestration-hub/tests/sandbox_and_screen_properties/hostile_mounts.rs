@@ -87,6 +87,7 @@ fn build_mounts(
         });
     }
     let mounts = WorkspaceMounts {
+        project_folders: Vec::new(),
         task_folder,
         git_directories,
         placeholder_mounts,

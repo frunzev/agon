@@ -19,6 +19,7 @@ Map<String, Object?> randomRunStepJson(Random random) {
     'outcome': randomOptional(random, randomText),
     'loop_source': randomOptional(random, randomText),
     'earlier_rounds': randomListOf(random, randomEarlierRoundJson),
+    'slash_commands': randomTexts(random),
   };
 }
 
@@ -39,10 +40,19 @@ Map<String, Object?> randomToolCallJson(Random random) {
   };
 }
 
+Map<String, Object?> randomFileDiffJson(Random random) {
+  return <String, Object?>{
+    'path': randomText(random),
+    'kind': pickOne(random, nodeFileDiffKinds),
+    'patch': randomText(random),
+  };
+}
+
 Map<String, Object?> randomToolOutputJson(Random random) {
   return <String, Object?>{
     'call_id': randomText(random),
     'text': randomText(random),
+    'file_diffs': randomListOf(random, randomFileDiffJson),
   };
 }
 
@@ -65,6 +75,7 @@ Map<String, Object?> randomChatMessageJson(Random random) {
     'text': randomText(random),
     'is_error': random.nextBool(),
     'waiting_to_send': random.nextBool(),
+    'read_at': randomOptional(random, randomMomentText),
     if (random.nextBool()) 'choice': randomAgentChoiceJson(random),
   };
 }

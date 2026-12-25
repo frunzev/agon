@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use chrono::{DateTime, Utc};
 use orchestration_core::identifiers::DeviceId;
 use orchestration_core::server_group::{
@@ -19,6 +21,10 @@ pub struct ServerGroupView {
     pub revision: u64,
     #[serde(default)]
     pub copies: Vec<ReplicaCopy>,
+    #[serde(default)]
+    pub offline_devices: BTreeSet<DeviceId>,
+    #[serde(default)]
+    pub requested_backups: BTreeSet<DeviceId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

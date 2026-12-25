@@ -3,14 +3,13 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:agent_orchestration/background/channel_presence.dart';
-import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/startup/app_startup_choice.dart';
 import 'package:agent_orchestration/startup/first_setup_route.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
 import 'package:agent_orchestration/startup/node_startup.dart';
 import 'package:agent_orchestration/startup/startup_stage.dart';
-import 'package:agent_orchestration/storage.dart';
+import 'package:agent_orchestration/windows/window_channel.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -48,8 +47,6 @@ Future<StartedApp> _waitUntilStarted(NodeStartup startup) async {
 void main() {
   final TestDefaultBinaryMessenger messenger =
       TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
-  const SharedPreferencesDeviceRoleStore roleStore =
-      SharedPreferencesDeviceRoleStore();
   final List<String> presenceCalls = <String>[];
   late Directory supportFolder;
 
@@ -64,12 +61,17 @@ void main() {
       _presenceChannel,
       (MethodCall call) async => presenceCalls.add(call.method),
     );
+    messenger.setMockMethodCallHandler(
+      windowChannel,
+      (MethodCall _) async => null,
+    );
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
   tearDown(() {
     messenger.setMockMethodCallHandler(_supportFolderChannel, null);
     messenger.setMockMethodCallHandler(_presenceChannel, null);
+    messenger.setMockMethodCallHandler(windowChannel, null);
     debugDefaultTargetPlatformOverride = null;
     supportFolder.deleteSync(recursive: true);
   });
@@ -78,20 +80,15 @@ void main() {
     'test_choose_startup_property_a_device_without_an_account_opens_setup',
     () async {
       DynamicLibrary.open(bundledLibraryPath());
-      final Random random = seededRandom(95231);
-
       for (int i = 0; i < _startIterations; i += 1) {
-        final DeviceRole role = pickOne(random, DeviceRole.values);
         debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
         presenceCalls.clear();
-        await roleStore.rememberRole(role);
         final NodeStartup startup = chooseStartup(
           appDataChoice: _realNodeAppData,
         );
 
         startup.start();
         final StartedApp firstStart = await _waitUntilStarted(startup);
-        expect(await roleStore.readRememberedRole(), role);
         expect(presenceCalls, isEmpty);
         startup.setUpAgain();
         final StartedApp secondStart = await _waitUntilStarted(startup);
@@ -105,7 +102,6 @@ void main() {
             chooseFirstSetupRoute(defaultTargetPlatform),
           );
         }
-        expect(await roleStore.readRememberedRole(), isNull);
         expect(presenceCalls, <String>[
           leaveTrayMethod,
           unregisterLoginItemMethod,

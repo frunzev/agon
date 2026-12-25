@@ -91,11 +91,22 @@ pub fn create_worktrees(
     }
 
     let mounts = WorkspaceMounts {
+        project_folders: list_project_folders(plan),
         task_folder: resolve_folder(&plan.task_folder)?,
         git_directories,
         placeholder_mounts: Vec::new(),
     };
     Ok(PreparedWorkspace { mounts, worktrees })
+}
+
+fn list_project_folders(plan: &WorktreePlan) -> Vec<String> {
+    let mut project_folders = Vec::new();
+    for repository in &plan.repositories {
+        if let Some(folder_name) = repository.worktree.file_name() {
+            project_folders.push(folder_name.to_string_lossy().into_owned());
+        }
+    }
+    project_folders
 }
 
 pub fn remove_worktrees(

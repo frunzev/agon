@@ -39,7 +39,7 @@ void _expectBodySizedMutedText(WidgetTester tester, String text) {
   final TextStyle? style = tester.widget<Text>(find.text(text)).style;
 
   expect(style?.fontSize, AppFontSizes.body, reason: text);
-  expect(style?.color, lightAppColors.inkMuted, reason: text);
+  expect(style?.color, darkAppColors.inkMuted, reason: text);
 }
 
 void main() {

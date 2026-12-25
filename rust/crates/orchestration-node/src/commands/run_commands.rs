@@ -118,6 +118,7 @@ pub(super) async fn handle_run_command(
                 is_error: false,
                 waiting_to_send: false,
                 choice,
+                read_at: None,
             };
             let workspace_key = session.keyring.key_for(workspace_id)?;
             if message.choice.is_none()

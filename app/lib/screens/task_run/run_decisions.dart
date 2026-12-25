@@ -6,6 +6,8 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
+import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/rules/task_groups.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/run_text.dart';
@@ -16,11 +18,18 @@ import 'package:agent_orchestration/screens/chat/decision_card.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
 
+typedef QuestionAnswering = void Function(
+  OpenPersonStep question,
+  String answer,
+);
+
 const String waitingForApprovalText = 'Waiting for your approval';
 const String waitingForAnswerText = 'Waiting for your answer';
 const String _runWaitsNote = 'The run waits until you decide.';
 const String _chooseOrWriteNote = 'Or write your answer below.';
 const String _writeNote = 'Write your answer below.';
+const String _laterQuestionNote =
+    'To write your own answer, answer the first question first.';
 
 String describeApproveLabel(ApprovalAction action) {
   return switch (action) {
@@ -112,12 +121,50 @@ DecisionCard buildApprovalDecision({
   );
 }
 
+List<Widget> buildRunDecisions({
+  required BuildContext context,
+  required Run run,
+  required AppDependencies dependencies,
+  required QuestionAnswering onAnswered,
+}) {
+  final List<ApprovalRequest> approvals = listPendingApprovals(
+    run,
+    dependencies.approvalRepository.listApprovals(),
+  );
+  final List<OpenPersonStep> questions = listQuestions(
+    run,
+    dependencies.personStepRepository.listOpenPersonSteps(),
+  );
+  return <Widget>[
+    for (final ApprovalRequest approval in approvals)
+      buildApprovalDecision(
+        context: context,
+        request: approval,
+        dependencies: dependencies,
+      ),
+    for (final OpenPersonStep question in questions)
+      buildQuestionDecision(
+        question: question,
+        note: question == questions.first
+            ? _describeWriting(question)
+            : _laterQuestionNote,
+        onAnswered: (String answer) => onAnswered(question, answer),
+      ),
+  ];
+}
+
+String _describeWriting(OpenPersonStep question) {
+  return question.choices.isEmpty ? _writeNote : _chooseOrWriteNote;
+}
+
 DecisionCard buildQuestionDecision({
   required OpenPersonStep question,
+  required String note,
   required ValueChanged<String> onAnswered,
 }) {
   final List<String> choices = question.choices;
   return DecisionCard(
+    key: ValueKey<(RunId, String)>((question.runId, question.stepName)),
     icon: AppIconKind.person,
     title: question.question,
     announcement: waitingForAnswerText,
@@ -135,6 +182,6 @@ DecisionCard buildQuestionDecision({
             onPressed: () => onAnswered(choice),
           ),
     ],
-    note: choices.isEmpty ? _writeNote : _chooseOrWriteNote,
+    note: note,
   );
 }

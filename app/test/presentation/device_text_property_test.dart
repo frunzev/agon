@@ -131,7 +131,7 @@ void main() {
 
       if (presence != 'Online') {
         expect(laterPresence, isNot('Online'));
-        expect(presence.startsWith('Last seen '), isTrue, reason: presence);
+        expect(presence.startsWith('Seen '), isTrue, reason: presence);
       }
     }
   });
@@ -150,42 +150,6 @@ void main() {
 
       expect(presence.trim(), isNotEmpty);
       expect(presence.toLowerCase(), isNot(contains('now')));
-    }
-  });
-
-  test('test_describe_device_kind_line_property_ends_with_kind_label', () {
-    final Random random = seededRandom(97267);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final _DeviceSeenFrom seen = _randomDeviceSeenFrom(random);
-
-      final String line = describeDeviceKindLine(
-        device: seen.device,
-        thisDeviceId: seen.thisDeviceId,
-      );
-
-      expect(line.endsWith(seen.device.kind.label), isTrue, reason: line);
-      expect(line, isNot(contains(seen.device.kind.name)));
-    }
-  });
-
-  test('test_describe_device_kind_line_property_own_line_adds_prefix', () {
-    final Random random = seededRandom(97268);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Device device = randomDeviceRecord(random, approvedBy: null);
-
-      final String ownLine = describeDeviceKindLine(
-        device: device,
-        thisDeviceId: device.id,
-      );
-      final String otherLine = describeDeviceKindLine(
-        device: device,
-        thisDeviceId: const DeviceId('elsewhere'),
-      );
-
-      expect(ownLine, 'This device · $otherLine');
-      expect(otherLine, device.kind.label);
     }
   });
 

@@ -20,13 +20,14 @@ use tokio::time::{sleep, timeout};
 use super::file_host::answer_file_request;
 use super::node_runner_server::{LiveUpdate, NodeRunnerServer};
 use super::run_watchers::RunWatchers;
+use super::terminal_host::serve_terminal;
 use crate::live_link_messages::{
     ClientMessage, RunnerMessage, decode_link_message, encode_link_message,
 };
 use crate::node_error::NodeError;
 
 const EXPECTED_FIRST_REQUEST: &str =
-    "the first message must ask to watch a run or to see files";
+    "the first message must ask to watch a run, for files or a terminal";
 const FIRST_MESSAGE_LIMIT: Duration = Duration::from_secs(10);
 const TRUST_RECHECK_INTERVAL: Duration = Duration::from_secs(5);
 
@@ -85,7 +86,10 @@ async fn serve_peer(
                 Err(problem) => refuse(sender, &problem).await,
             }
         }
-        ClientMessage::Chat { .. } => {
+        ClientMessage::OpenTerminal { place, size } => {
+            serve_terminal(server.node(), sender, receiver, place, size).await;
+        }
+        ClientMessage::Chat { .. } | ClientMessage::Terminal { .. } => {
             let reason = EXPECTED_FIRST_REQUEST.to_owned();
             refuse(sender, &NodeError::MalformedLinkMessage(reason)).await;
         }
@@ -153,7 +157,7 @@ async fn wait_for_lost_trust(
     }
 }
 
-async fn refuse(sender: PeerLinkSender, problem: &NodeError) {
+pub(super) async fn refuse(sender: PeerLinkSender, problem: &NodeError) {
     let refusal = RunnerMessage::Refused {
         reason: problem.to_string(),
     };
@@ -200,6 +204,7 @@ async fn relay_watcher_chat(
             is_error: false,
             waiting_to_send: false,
             choice: None,
+            read_at: None,
         };
         let request = RunEventsRequest {
             events: vec![RunEvent::ChatAppended { message }],
@@ -210,7 +215,7 @@ async fn relay_watcher_chat(
     }
 }
 
-async fn send_message(
+pub(super) async fn send_message(
     sender: &mut PeerLinkSender,
     message: &RunnerMessage,
 ) -> Result<(), NodeError> {

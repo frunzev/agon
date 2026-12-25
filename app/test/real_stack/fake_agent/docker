@@ -22,7 +22,7 @@ while [ $# -gt 0 ]; do
       esac
       shift 2
       ;;
-    --workdir | --env) shift 2 ;;
+    --label | --workdir | --env) shift 2 ;;
     --rm | --interactive) shift ;;
     *) break ;;
   esac

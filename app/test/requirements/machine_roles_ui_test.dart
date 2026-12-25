@@ -16,6 +16,8 @@ import 'random_runner_literals.dart';
 
 const String _machineLiteral = 'home-pc';
 const String _screenScenario = "Only a client machine shows the app's screens";
+const String _roleChangeScenario =
+    'The user picks the new role in the list of devices';
 const List<String> _screenRowValues = <String>[
   'Client, shows tasks and approvals',
   'Both, shows tasks and approvals',
@@ -54,6 +56,20 @@ void main() {
       final Scenario scenario = findMachineRolesUiScenario(
         '$_screenScenario ($rowValues)',
       );
+      final Scenario variedScenario = varyScenarioLiterals(
+        scenario,
+        <String, String>{_machineLiteral: randomRunnerName(random)},
+      );
+      await _runMachineRolesUiScenario(tester, variedScenario);
+    }
+  });
+
+  testWidgets('test_change_role_property_lists_any_device_with_its_new_role', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(150102);
+    final Scenario scenario = findMachineRolesUiScenario(_roleChangeScenario);
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final Scenario variedScenario = varyScenarioLiterals(
         scenario,
         <String, String>{_machineLiteral: randomRunnerName(random)},

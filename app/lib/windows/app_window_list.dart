@@ -58,6 +58,16 @@ final class AppWindowList extends ChangeNotifier implements RunWindowOpener {
     _open(page: RunWindowPage(navigation), shape: shape);
   }
 
+  void showStartingWindow() {
+    for (final OpenAppWindow window in _windows) {
+      if (window.page is StartingWindowPage) {
+        window.nativeWindow.bringToFront();
+        return;
+      }
+    }
+    openStartingWindow();
+  }
+
   void reopen() {
     if (_windows.isEmpty) {
       openStartingWindow();

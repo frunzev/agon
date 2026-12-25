@@ -46,6 +46,13 @@ Feature: Task window
       And the message box is empty
       When the user presses stop in the message box
       Then the run of "Fix login" stops
+      And the task list shows "Stopped" for "Fix login"
+
+    @ui
+    Scenario: The user stops a task that still waits for a runner
+      Given the task "Fix login" waits for a runner
+      When the user taps "Stop" in the message box of "Fix login"
+      Then the task "Fix login" is stopped
 
   Rule: The task window shows the agent working right now
 
@@ -180,6 +187,45 @@ Feature: Task window
       Given the agent of "Fix login" is working
       When the user writes "first" and then "second" in the chat box
       Then the agent receives "first" before "second"
+
+    @runner
+    Scenario: A message sent before the agent starts reaches the agent
+      Given the task "Fix login" waits for a runner
+      And the user wrote "also check the logout flow" in its chat box
+      When a runner starts the agent of "Fix login"
+      Then the agent receives "also check the logout flow"
+
+    @ui
+    Scenario: A message that could not be sent stays in the message box
+      Given the user has the task "Fix login" open
+      And the app server does not answer
+      When the user writes "also check the logout flow" in the chat box
+      Then the message box says why the message was not sent
+      And it still holds "also check the logout flow"
+      And tapping "Try again" sends it again
+
+  Rule: The chat shows everything the task waits for from the user
+
+    @ui
+    Scenario: An agent's question shows its answers as buttons
+      Given the agent of "Fix login" asks "Which login?"
+      And it offers the answers "OAuth" and "Passwords"
+      When the user opens the task "Fix login"
+      Then the chat shows "Which login?" with a button for each answer
+
+    @runner
+    Scenario: The agent goes on with the answer the user picks
+      Given the agent of "Fix login" asks "Which login?"
+      And it offers the answers "OAuth" and "Passwords"
+      When the user taps "OAuth"
+      Then the agent of "Fix login" receives the answer "OAuth"
+      And it keeps working without restarting
+
+    @ui
+    Scenario: Every waiting approval and question shows at once
+      Given two agents of "Release" each ask for an approval
+      When the user opens the task "Release"
+      Then the chat shows both approvals
 
   Rule: In the agent chat a user can use every slash command of that agent
 

@@ -15,7 +15,9 @@ use crate::change::Change;
 use crate::device_registration::register_device;
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
+use crate::machine_registrations::refuse_machine_in_use;
 use crate::pairing_transcripts::approver_keys_of;
+use crate::runners::PresenceWatch;
 use crate::server::SharedServer;
 use crate::stored_state::{JoinOutcome, JoinRecord, StoredState};
 
@@ -25,8 +27,16 @@ pub async fn join_pairing(
 ) -> Result<(StatusCode, Json<JoinAccepted>), ServerError> {
     let request: JoinRequest = parse_json_body(&body)?;
     let joining_id = device_id_for(&request.device.signing_public_key);
-    let accepted = server
-        .apply(&joining_id, |state, now| record_join(state, &request, now))?;
+    let presence = server.presence_snapshot()?;
+    let presence_timeout = server.settings().timings.runner_presence_timeout;
+    let accepted = server.apply(&joining_id, |state, now| {
+        let watch = PresenceWatch {
+            presence: &presence,
+            now,
+            presence_timeout,
+        };
+        record_join(state, &request, &watch)
+    })?;
     Ok((StatusCode::CREATED, Json(accepted)))
 }
 
@@ -50,15 +60,21 @@ struct OpenedJoin {
 fn record_join(
     state: &mut StoredState,
     request: &JoinRequest,
-    now: DateTime<Utc>,
+    watch: &PresenceWatch<'_>,
 ) -> Result<Change<JoinAccepted>, ServerError> {
-    let opened = open_join(state, &request.code, now)?;
-    let device = register_device(&request.device, None, now)?;
+    let opened = open_join(state, &request.code, watch.now)?;
+    let device = register_device(&request.device, None, watch.now)?;
     if state.devices.contains_key(&device.id) {
         return Err(ServerError::Conflict(
             "this device is already paired".to_owned(),
         ));
     }
+    refuse_machine_in_use(
+        state,
+        device.machine_fingerprint.as_deref(),
+        &opened.trusted_device_id,
+        watch,
+    )?;
     let approver = approver_keys_of(state, &opened.trusted_device_id)?;
 
     let join = JoinRecord {

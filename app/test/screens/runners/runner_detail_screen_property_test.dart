@@ -14,6 +14,7 @@ import 'package:agent_orchestration/screens/runners.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
@@ -168,7 +169,8 @@ void main() {
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final RunnerDetailPage page = await openAnyRunnerPage(tester, random);
 
-        await tester.tap(find.text('Devices').last);
+        await closeShownNotices(tester);
+        await tester.tap(find.byType(BackLinkButton));
         await pumpFrames(tester);
 
         expect(

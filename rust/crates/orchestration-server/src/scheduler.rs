@@ -8,7 +8,10 @@ use orchestration_core::task::Task;
 use crate::abandoned_steps::requeue_abandoned_steps;
 use crate::change::Change;
 use crate::error::ServerError;
-use crate::logging::{log_requeue_failure, log_scheduler_failure};
+use crate::logging::{
+    log_outage_report_failure, log_requeue_failure, log_scheduler_failure,
+};
+use crate::machine_outages::report_machine_outages;
 use crate::run_starts::start_run;
 use crate::server::{Server, SharedServer};
 use crate::stored_state::StoredState;
@@ -40,16 +43,22 @@ pub fn start_due_jobs(server: &Server) -> Result<Vec<RunId>, ServerError> {
 pub async fn run_scheduler(server: SharedServer) {
     let scheduler_interval = server.settings().timings.scheduler_interval;
     let mut ticker = tokio::time::interval(scheduler_interval);
+    let mut active_since = None;
     loop {
         ticker.tick().await;
         if server.standing() == ServerStanding::Backup {
+            active_since = None;
             continue;
         }
+        let watching_since = *active_since.get_or_insert(server.now());
         if let Err(problem) = start_due_jobs(&server) {
             log_scheduler_failure(&problem);
         }
         if let Err(problem) = requeue_abandoned_steps(&server) {
             log_requeue_failure(&problem);
+        }
+        if let Err(problem) = report_machine_outages(&server, watching_since) {
+            log_outage_report_failure(&problem);
         }
     }
 }

@@ -4,6 +4,7 @@ use orchestration_core::device::SandboxKind;
 use thiserror::Error;
 
 use crate::command_specification::CommandSpecification;
+use crate::container_shells::describe_task_folder_label;
 use crate::placeholder_mount_options::describe_placeholder_mounts;
 use crate::safe_paths::is_plain_absolute_path;
 use crate::workspace_mounts::{
@@ -15,6 +16,7 @@ const PODMAN_PROGRAM: &str = "podman";
 const RUN_OPTIONS: [&str; 2] = ["run", "--rm"];
 const KEEP_INPUT_OPEN_OPTIONS: &[&str] = &["--interactive"];
 const CLOSED_INPUT_OPTIONS: &[&str] = &[];
+const LABEL_OPTION: &str = "--label";
 const MOUNT_OPTION: &str = "--mount";
 const WORKING_DIRECTORY_OPTION: &str = "--workdir";
 const ENVIRONMENT_OPTION: &str = "--env";
@@ -136,6 +138,8 @@ fn wrap_in_container(
 
     let mut arguments: Vec<String> =
         RUN_OPTIONS.iter().map(ToString::to_string).collect();
+    arguments.push(LABEL_OPTION.to_string());
+    arguments.push(describe_task_folder_label(&mounts.task_folder));
     let mut mount_descriptions = describe_mounts(mounts);
     mount_descriptions.extend(describe_placeholder_mounts(mounts)?);
     for mount in mount_descriptions {
@@ -219,7 +223,8 @@ fn ensure_mountable_git_directories(
     Ok(())
 }
 
-fn engine_program(engine: ContainerEngine) -> &'static str {
+#[must_use]
+pub fn engine_program(engine: ContainerEngine) -> &'static str {
     match engine {
         ContainerEngine::Docker => DOCKER_PROGRAM,
         ContainerEngine::Podman => PODMAN_PROGRAM,

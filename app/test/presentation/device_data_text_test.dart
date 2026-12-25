@@ -114,6 +114,41 @@ void main() {
     }
   });
 
+  test('test_describe_backup_lag_property_a_stale_copy_counts_changes', () {
+    final Random random = seededRandom(12009);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final BackupCopy? copy = _randomOptionalCopy(random);
+      final AppServerState serverState = pickOne(
+        random,
+        AppServerState.values,
+      );
+      final String copyState = describeBackupCopy(
+        copy: copy,
+        serverState: serverState,
+        now: galleryNow,
+      );
+
+      final String lag = describeBackupLag(
+        copy: copy,
+        serverState: serverState,
+        now: galleryNow,
+      );
+
+      expect(lag, startsWith(copyState));
+      if (copy != null && serverState == AppServerState.online) {
+        final String changes = copy.changesBehind == 0
+            ? 'up to date'
+            : describeCount(
+                copy.changesBehind,
+                singular: 'change',
+                plural: 'changes',
+              );
+        expect(lag.toLowerCase(), contains(changes));
+      }
+    }
+  });
+
   test('test_describe_backup_copy_property_missing_copy_is_not_syncing', () {
     final String text = describeBackupCopy(
       copy: null,
@@ -178,41 +213,6 @@ void main() {
     }
   });
 
-  test('test_describe_device_data_property_only_servers_hold_data', () {
-    final Random random = seededRandom(12006);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Device device = pickOne(random, galleryDevices);
-      final AppServerMember? member = _randomServerMember(random, device.id);
-      final AppServerState serverState = pickOne(
-        random,
-        AppServerState.values,
-      );
-
-      final String data = describeDeviceData(
-        serverMember: member,
-        serverState: serverState,
-        now: galleryNow,
-      );
-
-      if (member == null) {
-        expect(data, 'No copy');
-        continue;
-      }
-      switch (member.standing) {
-        case ServerStanding.active:
-          expect(data, 'Holds the data');
-        case ServerStanding.backup:
-          final String copyText = describeBackupCopy(
-            copy: member.copy,
-            serverState: serverState,
-            now: galleryNow,
-          );
-          expect(data, 'Has a copy · $copyText');
-      }
-    }
-  });
-
   test('test_describe_device_presence_property_online_within_a_minute', () {
     final Random random = seededRandom(12007);
 
@@ -236,27 +236,8 @@ void main() {
         expect(presence, 'Online');
       } else {
         final String age = describeLastSeen(device.lastSeen, now);
-        expect(presence, 'Last seen ${age.toLowerCase()}');
+        expect(presence, 'Seen ${age.toLowerCase()}');
       }
-    }
-  });
-
-  test('test_describe_device_kind_line_property_marks_this_device', () {
-    final Random random = seededRandom(12008);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Device device = pickOne(random, galleryDevices);
-      final Device thisDevice = pickOne(random, galleryDevices);
-
-      final String line = describeDeviceKindLine(
-        device: device,
-        thisDeviceId: thisDevice.id,
-      );
-
-      final String expected = device.id == thisDevice.id
-          ? 'This device · ${device.kind.label}'
-          : device.kind.label;
-      expect(line, expected);
     }
   });
 

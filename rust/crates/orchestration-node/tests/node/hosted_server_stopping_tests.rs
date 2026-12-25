@@ -116,6 +116,7 @@ fn test_forget_this_device_property_late_requests_leave_no_server_files() {
     let forgotten = forget(&hosting.device);
     let late_request = PublishPeerAddressRequest {
         address: sign_peer_address(&identity, &peer_address, Utc::now()),
+        machine_fingerprint: None,
     };
     let late_answer = connection.runtime.block_on(
         connection

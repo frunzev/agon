@@ -1,57 +1,28 @@
-use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::SandboxKind;
-use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_command::AgentCommandError;
 use orchestration_hub::claude_control::write_user_message;
 use orchestration_hub::command_specification::CommandSpecification;
-use orchestration_hub::workspace_mounts::WorkspaceMounts;
-use orchestration_runner::agent_sandbox::AgentSandbox;
 use orchestration_runner::step_command::{
     StepCommand, StepCommandError, build_step_command,
 };
 use proptest::prelude::*;
 
-use crate::fake_agent::test_container;
+use crate::step_command_support::{
+    TASK_FOLDER, any_sandbox_kind, no_protected_files, sandbox_of, task_mounts,
+};
 use crate::support::to_case_error;
 
-const TASK_FOLDER: &str = "/runner/worktrees/fix-the-build";
 const RESUME_OPTION: &str = "--resume";
 const SKIP_PERMISSIONS_OPTION: &str = "--dangerously-skip-permissions";
 const AUTO_MODE_OPTIONS: [&str; 2] = ["--permission-mode", "auto"];
 const HOST_ANSWERS_OPTIONS: [&str; 2] = ["--permission-prompt-tool", "stdio"];
 const ACCEPT_EDITS_OPTIONS: [&str; 2] = ["--permission-mode", "acceptEdits"];
 const KEEP_INPUT_OPEN_OPTION: &str = "--interactive";
-
-fn sandbox_of(kind: SandboxKind) -> AgentSandbox {
-    AgentSandbox {
-        kind,
-        container: test_container(),
-        allowed_hosts: vec!["api.anthropic.com".to_string()],
-        environment: BTreeMap::from([(
-            "ANTHROPIC_API_KEY".to_string(),
-            "test-key".to_string(),
-        )]),
-    }
-}
-
-fn task_mounts() -> WorkspaceMounts {
-    WorkspaceMounts {
-        task_folder: PathBuf::from(TASK_FOLDER),
-        git_directories: Vec::new(),
-        placeholder_mounts: Vec::new(),
-    }
-}
-
-fn no_protected_files() -> ProtectedFiles {
-    ProtectedFiles {
-        patterns: Vec::new(),
-    }
-}
 
 fn any_session() -> impl Strategy<Value = String> {
     "[a-z0-9]{1,8}(-[a-z0-9]{1,8}){0,4}"
@@ -82,13 +53,6 @@ fn contains_in_order(arguments: &[String], expected: &[&str]) -> bool {
     arguments
         .windows(expected.len())
         .any(|window| window == expected)
-}
-
-fn any_sandbox_kind() -> impl Strategy<Value = SandboxKind> {
-    prop_oneof![
-        Just(SandboxKind::LocalProcess),
-        Just(SandboxKind::Container)
-    ]
 }
 
 proptest! {

@@ -56,6 +56,9 @@ String describeShownPlace(AppRoute route, AppDependencies dependencies) {
       WorkflowDetailRoute() || WorkflowChangeRoute() => 'the workflow $name',
       RunnerDetailRoute(:final DeviceId deviceId) =>
         dependencies.deviceRepository.findDevice(deviceId).name,
+      RunnerTerminalRoute(:final DeviceId runnerId) =>
+        'the terminal on '
+            '${dependencies.deviceRepository.findDevice(runnerId).name}',
       PairingCodeRoute() => pairDeviceTitle,
       _ => name,
     };
@@ -72,6 +75,10 @@ JsonObject _describeShownPage(AppRoute route, AppDependencies dependencies) {
     if (route is AgonWorkRoute) 'page': 'your draft',
     if (route is TaskRunRoute) 'run_id': route.runId.value,
     if (route is RunnerDetailRoute) 'device_id': route.deviceId.value,
+    if (route is RunnerTerminalRoute) ...<String, Object?>{
+      'page': 'terminal',
+      'device_id': route.runnerId.value,
+    },
     if (route is ProjectFilesRoute) 'repository': route.repositoryAddress,
     if (route is RepositoryFileRoute) ...<String, Object?>{
       'repository': route.filesRoute.repositoryAddress,
@@ -113,6 +120,7 @@ AgonItem? _findShownItem(AppRoute route, AppDependencies dependencies) {
         AgonWorkRoute() ||
         WorkspaceSwitcherRoute() ||
         RunnerDetailRoute() ||
+        RunnerTerminalRoute() ||
         PairingCodeRoute() ||
         PairingApprovalRoute() ||
         SetupRoute():

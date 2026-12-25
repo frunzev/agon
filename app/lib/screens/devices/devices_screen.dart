@@ -1,6 +1,9 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/clock.dart';
+import 'package:agent_orchestration/data/models/device.dart';
+import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
@@ -10,6 +13,8 @@ import 'package:agent_orchestration/screens/devices/all_devices_section.dart';
 import 'package:agent_orchestration/screens/devices/runner_notices.dart';
 import 'package:agent_orchestration/screens/devices/workspace_devices_section.dart';
 import 'package:agent_orchestration/screens/shared/scope_catalog_lookup.dart';
+import 'package:agent_orchestration/screens/terminals/new_terminal_button.dart';
+import 'package:agent_orchestration/screens/terminals/terminal_offer.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
@@ -17,7 +22,7 @@ import 'package:agent_orchestration/widgets/page_header.dart';
 
 const String _pageTitle = 'Devices';
 
-class DevicesScreen extends StatefulWidget {
+class DevicesScreen extends StatelessWidget {
   const DevicesScreen({
     required this.deviceRepository,
     required this.runnerRepository,
@@ -38,19 +43,12 @@ class DevicesScreen extends StatefulWidget {
   final AppNavigation navigation;
 
   @override
-  State<DevicesScreen> createState() => _DevicesScreenState();
-}
-
-class _DevicesScreenState extends State<DevicesScreen> {
-  final GlobalKey _allDevicesKey = GlobalKey();
-
-  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: Listenable.merge(<Listenable>[
-        widget.deviceRepository,
-        widget.runnerRepository,
-        widget.workspaceRepository,
+        deviceRepository,
+        runnerRepository,
+        workspaceRepository,
       ]),
       builder: _buildPage,
     );
@@ -58,14 +56,16 @@ class _DevicesScreenState extends State<DevicesScreen> {
 
   Widget _buildPage(BuildContext context, Widget? _) {
     final String? runnerSummary = describeRunnerSummary(
-      runners: widget.runnerRepository.listRunners(),
-      serverState: widget.workspaceRepository.findAppServerStatus().state,
+      runners: runnerRepository.listRunners(),
+      serverState: workspaceRepository.findAppServerStatus().state,
     );
     final RunnerNotices runnerNotices = RunnerNotices(
-      runnerRepository: widget.runnerRepository,
-      deviceRepository: widget.deviceRepository,
-      workspaceRepository: widget.workspaceRepository,
+      runnerRepository: runnerRepository,
+      deviceRepository: deviceRepository,
+      workspaceRepository: workspaceRepository,
     );
+
+    final List<Device> terminalRunners = _listTerminalRunners();
 
     return AppPage(
       children: <Widget>[
@@ -74,33 +74,50 @@ class _DevicesScreenState extends State<DevicesScreen> {
           summary: <TextSegment>[
             if (runnerSummary != null) TextSegment(runnerSummary),
           ],
+          actions: <Widget>[
+            if (terminalRunners.isNotEmpty)
+              NewTerminalButton(
+                runners: terminalRunners,
+                navigation: navigation,
+              ),
+          ],
         ),
         ...runnerNotices.buildNotices(context),
         WorkspaceDevicesSection(
-          workspaceRepository: widget.workspaceRepository,
-          deviceRepository: widget.deviceRepository,
-          runnerRepository: widget.runnerRepository,
-          clock: widget.clock,
-          navigation: widget.navigation,
-          onShowAllDevices: _showAllDevices,
+          workspaceRepository: workspaceRepository,
+          deviceRepository: deviceRepository,
+          runnerRepository: runnerRepository,
+          clock: clock,
+          navigation: navigation,
         ),
         AllDevicesSection(
-          key: _allDevicesKey,
-          deviceRepository: widget.deviceRepository,
-          pairingRepository: widget.pairingRepository,
-          workspaceRepository: widget.workspaceRepository,
+          deviceRepository: deviceRepository,
+          pairingRepository: pairingRepository,
+          workspaceRepository: workspaceRepository,
           catalog: collectScopeCatalog(
-            workspaceRepository: widget.workspaceRepository,
-            projectRepository: widget.projectRepository,
+            workspaceRepository: workspaceRepository,
+            projectRepository: projectRepository,
           ),
-          clock: widget.clock,
-          navigation: widget.navigation,
+          clock: clock,
+          navigation: navigation,
         ),
       ],
     );
   }
 
-  void _showAllDevices() {
-    Scrollable.ensureVisible(_allDevicesKey.currentContext!);
+  List<Device> _listTerminalRunners() {
+    final Device thisDevice = deviceRepository.currentDevice();
+    final AppServerState serverState = workspaceRepository
+        .findAppServerStatus()
+        .state;
+    return <Device>[
+      for (final Runner runner in runnerRepository.listRunners())
+        if (offersTerminal(
+          runner: runner,
+          thisDevice: thisDevice,
+          serverState: serverState,
+        ))
+          deviceRepository.findDevice(runner.deviceId),
+    ];
   }
 }

@@ -87,7 +87,7 @@ void main() {
       );
       expect(header.title, page.task.title);
       expect(find.byType(RunPageHeader), findsNothing);
-      expect(find.byTooltip(openFilesLabel), findsNothing);
+      expect(find.byTooltip(openFilesLabel), findsOneWidget);
     }
   });
 }

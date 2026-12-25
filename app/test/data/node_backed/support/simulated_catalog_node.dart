@@ -161,6 +161,7 @@ final class SimulatedCatalogNode {
       'account': account,
       'pending_join': null,
       'app_servers': serverGroup.describe(),
+      'offline_devices': const <Object?>[],
     };
   }
 

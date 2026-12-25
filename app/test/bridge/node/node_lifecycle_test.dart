@@ -11,11 +11,15 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/arbitrary_json.dart';
+import '../support/no_runner.dart';
 import '../support/node_json_primitives.dart';
 import '../support/scripted_node_transport.dart';
 import 'support/peer_relay_choices.dart';
 
-const List<String> _nodePlainIdentityStores = <String>['keychain', 'file'];
+const List<String> _nodePlainIdentityStores = <String>[
+  'keychain',
+  'hardware_or_file',
+];
 const List<String> _nodePeerRelays = <String>['default', 'disabled'];
 const String _hexadecimalDigits = '0123456789abcdef';
 const int _identityKeyLength = 64;
@@ -74,7 +78,7 @@ String _randomIdentityKey(Random random, int length) {
 IdentityStoreSettings _randomIdentityStore(Random random) {
   final List<IdentityStoreSettings> stores = <IdentityStoreSettings>[
     const KeychainIdentityStore(),
-    const FileIdentityStore(),
+    const HardwareOrFileIdentityStore(),
     EncryptedFileIdentityStore(
       key: _randomIdentityKey(random, _identityKeyLength),
     ),
@@ -97,7 +101,7 @@ void _expectNodeRunner(Object? encoded, RunnerChoice runner) {
       expect(encoded, isNull);
     case NoRunner():
       expect(encoded, 'off');
-    case RunnerSettings():
+    default:
       expect(encoded, runner.toJson());
   }
 }

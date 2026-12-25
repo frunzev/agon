@@ -33,6 +33,17 @@ pub struct RunStep {
     pub loop_source: Option<String>,
     #[serde(default)]
     pub earlier_rounds: Vec<EarlierStepRound>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub slash_commands: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub question: Option<AgentQuestion>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AgentQuestion {
+    pub text: String,
+    pub choices: Vec<String>,
+    pub asked_at: DateTime<Utc>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -97,6 +108,8 @@ pub struct ChatMessage {
     pub waiting_to_send: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub choice: Option<AgentChoice>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub read_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

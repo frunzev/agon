@@ -8,17 +8,26 @@ use orchestration_api::server_group::{
     JoinServerGroupRequest, ReplicaQuery, ServerGroupView,
 };
 use orchestration_core::identifiers::DeviceId;
+use orchestration_core::server_group::ServerGroup;
 use tokio::time::timeout;
 
 use crate::authentication::SignedRequest;
+use crate::backup_requests::{request_backup, withdraw_backup};
+use crate::change::Change;
 use crate::error::ServerError;
 use crate::extractors::{PathValue, QueryValue, parse_json_body};
 use crate::persistence::storage_error;
 use crate::server::SharedServer;
 use crate::server_group_changes::remove_member;
+use crate::stored_state::StoredState;
 
 pub const REPLICA_WAIT: Duration = Duration::from_secs(5);
 const JSON_CONTENT_TYPE: &str = "application/json";
+
+type BackupChange = fn(
+    &mut StoredState,
+    &DeviceId,
+) -> Result<Change<ServerGroup>, ServerError>;
 
 pub async fn show_server_group(
     State(server): State<SharedServer>,
@@ -48,6 +57,36 @@ pub async fn remove_server_member(
         remove_member(state, caller, &device_id)
     })?;
     Ok(Json(server.describe_group()?))
+}
+
+fn change_backup(
+    server: &SharedServer,
+    request: &SignedRequest,
+    device_text: String,
+    change: BackupChange,
+) -> Result<Json<ServerGroupView>, ServerError> {
+    request.caller.require_client()?;
+    let device_id = DeviceId(device_text);
+    server.apply(&request.caller.device_id, |state, _now| {
+        change(state, &device_id)
+    })?;
+    Ok(Json(server.describe_group()?))
+}
+
+pub async fn request_server_backup(
+    State(server): State<SharedServer>,
+    PathValue(device_text): PathValue<String>,
+    request: SignedRequest,
+) -> Result<Json<ServerGroupView>, ServerError> {
+    change_backup(&server, &request, device_text, request_backup)
+}
+
+pub async fn withdraw_server_backup(
+    State(server): State<SharedServer>,
+    PathValue(device_text): PathValue<String>,
+    request: SignedRequest,
+) -> Result<Json<ServerGroupView>, ServerError> {
+    change_backup(&server, &request, device_text, withdraw_backup)
 }
 
 pub async fn fetch_replica(

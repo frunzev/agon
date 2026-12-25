@@ -74,7 +74,9 @@ proptest! {
                 outcome: None,
                 loop_source: None,
                 earlier_rounds: Vec::new(),
-            });
+            question: None,
+slash_commands: Vec::new(),
+});
         }
 
         let progress = describe_run_progress(&run);

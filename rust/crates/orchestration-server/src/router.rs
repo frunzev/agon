@@ -6,14 +6,15 @@ use axum::middleware::from_fn_with_state;
 use axum::routing::{delete, get, post, put};
 use orchestration_api::routes::{
     ACCOUNTS, APPROVAL_DECISION, APPROVALS, AUDIT, DEVICE_PEER_ADDRESS,
-    DEVICE_REVOKE, DEVICES, EVENTS, HEALTH, PAIRING_APPROVE,
+    DEVICE_REVOKE, DEVICE_ROLE, DEVICES, EVENTS, HEALTH, PAIRING_APPROVE,
     PAIRING_APPROVER_NONCE, PAIRING_CANCEL, PAIRING_COMMITMENT, PAIRING_JOIN,
     PAIRING_JOIN_STATUS, PAIRING_JOINER_NONCE, PAIRING_REJECT,
     PAIRING_SESSION, PAIRING_SESSIONS, PERSON_STEPS, PROJECT,
     PROJECT_REPOSITORIES, PROJECT_REQUIREMENT_REVIEWS, PROJECTS, RULE,
-    RULE_ENABLED, RULES, RUN, RUN_CANCEL, RUN_EVENTS, RUN_MESSAGES, RUN_RETRY,
-    RUN_STEP_ANSWER, RUNNER_ACCEPTING, RUNNER_CLAIM, RUNNER_HEARTBEAT,
-    RUNNERS, RUNS, SERVER_GROUP, SERVER_GROUP_MEMBER, SERVER_GROUP_MEMBERS,
+    RULE_ENABLED, RULES, RUN, RUN_CANCEL, RUN_EVENTS, RUN_MESSAGES,
+    RUN_REPOSITORY_ACCESS, RUN_RETRY, RUN_STEP_ANSWER, RUNNER_ACCEPTING,
+    RUNNER_CLAIM, RUNNER_HEARTBEAT, RUNNERS, RUNS, SERVER_GROUP,
+    SERVER_GROUP_BACKUP, SERVER_GROUP_MEMBER, SERVER_GROUP_MEMBERS,
     SERVER_GROUP_REPLICA, SKILL, SKILL_IMPROVEMENTS, SKILL_UNDO, SKILLS, TASK,
     TASK_RUNS, TASKS, WORKFLOW, WORKFLOW_DISCARD, WORKFLOW_SIGNATURE,
     WORKFLOWS, WORKSPACE, WORKSPACE_APPROVAL_POLICY, WORKSPACE_DEVICE,
@@ -24,13 +25,13 @@ use crate::backup_guard::refuse_on_backup;
 use crate::error::ServerError;
 use crate::server::SharedServer;
 use crate::{
-    accounts, approvals, audit_log, claims, devices, events, pairing_endings,
-    pairing_exchange, pairing_joins, pairing_sessions, peer_addresses,
-    person_steps, project_deletion, projects, requirement_reviews, rules,
-    run_events, runners, runs, server_group_routes, skill_deletion,
-    skill_improvements, skills, task_deletion, tasks, workflow_deletion,
-    workflows, workspace_approvals, workspace_deletion,
-    workspace_protected_files, workspaces,
+    accounts, approvals, audit_log, claims, device_role_changes, devices,
+    events, pairing_endings, pairing_exchange, pairing_joins,
+    pairing_sessions, peer_addresses, person_steps, project_deletion,
+    projects, requirement_reviews, rules, run_events, run_tokens, runners,
+    runs, server_group_routes, skill_deletion, skill_improvements, skills,
+    task_deletion, tasks, workflow_deletion, workflows, workspace_approvals,
+    workspace_deletion, workspace_protected_files, workspaces,
 };
 
 pub fn build_router(server: SharedServer) -> Router {
@@ -55,6 +56,11 @@ fn server_group_routes() -> Router<SharedServer> {
         .route(
             SERVER_GROUP_MEMBER,
             delete(server_group_routes::remove_server_member),
+        )
+        .route(
+            SERVER_GROUP_BACKUP,
+            put(server_group_routes::request_server_backup)
+                .delete(server_group_routes::withdraw_server_backup),
         )
         .route(
             SERVER_GROUP_REPLICA,
@@ -86,6 +92,7 @@ fn account_routes() -> Router<SharedServer> {
         )
         .route(DEVICES, get(devices::list_devices))
         .route(DEVICE_REVOKE, post(devices::revoke_device))
+        .route(DEVICE_ROLE, put(device_role_changes::change_device_role))
         .route(
             DEVICE_PEER_ADDRESS,
             put(peer_addresses::publish_peer_address),
@@ -169,6 +176,10 @@ fn work_routes() -> Router<SharedServer> {
         .route(RUN_RETRY, post(runs::retry_run))
         .route(RUN_MESSAGES, post(runs::send_chat_message))
         .route(RUN_EVENTS, post(run_events::post_run_events))
+        .route(
+            RUN_REPOSITORY_ACCESS,
+            post(run_tokens::check_repository_access),
+        )
         .route(RUN_STEP_ANSWER, post(person_steps::answer_person_step))
         .route(PERSON_STEPS, get(person_steps::list_person_steps))
         .route(RUNNERS, get(runners::list_runners))

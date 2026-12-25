@@ -22,10 +22,33 @@ Feature: Notifications
       Then the app does not show it again while "office-pc" stays out
 
     @ui
+    Scenario: A notice leaves by itself after eight seconds
+      Given the app shows a notice that "office-pc" is out
+      When eight seconds pass
+      Then the notice is gone
+      And the app does not show it again while "office-pc" stays out
+
+    @ui
+    Scenario: A notice stays while the pointer is over it
+      Given the app shows a notice that "office-pc" is out
+      And the pointer is over the notice
+      When eight seconds pass
+      Then the app shows a notice that "office-pc" is out
+      And the notice leaves eight seconds after the pointer left it
+
+    @ui
     Scenario: A notice leaves when it is no longer true
       Given the app shows a notice that "Fix login" waits for an answer
       When the user answers "Fix login"
       Then the notice is gone
+
+    @ui
+    Scenario: A notice waits while the app is in the background
+      Given the app on "laptop" is in the background
+      And the app shows a notice that "office-pc" is out
+      When eight seconds pass
+      Then the app shows a notice that "office-pc" is out
+      And the notice leaves eight seconds after the user opens the app
 
   Rule: The user is notified when a machine is out
 
@@ -67,6 +90,36 @@ Feature: Notifications
       Given the runner "office-pc" stopped answering
       When "office-pc" answers again
       Then the user is notified "office-pc is back online"
+
+    @server
+    Scenario: An app server that starts again reports no false outage
+      Given the runner "office-pc" is online
+      When the app server stops and starts again
+      And "office-pc" answers again within a minute
+      Then the user gets no notification about "office-pc"
+
+  Rule: The app asks to show system notifications only when it needs to
+
+    @ui
+    Scenario: Opening the app does not ask for the permission
+      Given the user was never asked to allow notifications
+      When the user opens the app
+      Then the app does not ask to show notifications
+
+    @ui
+    Scenario: The first system notification asks for the permission
+      Given the user was never asked to allow notifications
+      And the app on "laptop" is in the background
+      When the runner "office-pc" stops answering
+      Then the app asks to show notifications
+
+    @ui
+    Scenario: A refused permission still leaves the notice in the app
+      Given the user refused to allow notifications
+      And the app on "laptop" is in the background
+      When the runner "office-pc" stops answering
+      And the user opens the app
+      Then the app shows a notice that "office-pc" is out
 
   Rule: The user is notified when a task pauses
 

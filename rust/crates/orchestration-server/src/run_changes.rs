@@ -77,6 +77,7 @@ pub fn requeue_step(step: &RunStep) -> RunStep {
         status: StepStatus::Waiting,
         started_at: None,
         finished_at: None,
+        question: None,
         ..step.clone()
     }
 }

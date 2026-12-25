@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
-import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/chat_composer_harness.dart';
@@ -115,7 +114,7 @@ void main() {
       final String typedMessage = _randomEdgedMessage(random);
 
       await typeAndSendChatMessage(tester, typedMessage);
-      sends.pending.single.complete(ActionOutcome.done);
+      sends.pending.single.complete(null);
       await tester.pump();
 
       expect(tester.takeException(), isNull);
@@ -136,7 +135,7 @@ void main() {
 
       await typeAndSendChatMessage(tester, typedMessage);
       await tester.enterText(findComposerField(), repadded);
-      sends.pending.single.complete(ActionOutcome.done);
+      sends.pending.single.complete(null);
       await tester.pump();
 
       expect(tester.takeException(), isNull);
@@ -159,7 +158,7 @@ void main() {
 
       await typeAndSendChatMessage(tester, typedMessage);
       await tester.enterText(findComposerField(), editedMessage);
-      sends.pending.single.complete(ActionOutcome.done);
+      sends.pending.single.complete(null);
       await tester.pump();
 
       expect(tester.takeException(), isNull);

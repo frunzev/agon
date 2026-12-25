@@ -10,6 +10,7 @@ pub(crate) fn describe_relayed_events(
     step_name: &str,
     agent_log_lines: Vec<AgentLogLine>,
     agent_events: &[AgentEvent],
+    answered_messages: usize,
     at: DateTime<Utc>,
 ) -> Vec<RunEvent> {
     let mut run_events = Vec::new();
@@ -38,6 +39,17 @@ pub(crate) fn describe_relayed_events(
             AgentEvent::SessionStarted(session) => {
                 run_events.push(RunEvent::SessionStarted {
                     session: session.clone(),
+                });
+                if answered_messages > 0 {
+                    run_events.push(RunEvent::MessagesRead {
+                        count: answered_messages,
+                    });
+                }
+            }
+            AgentEvent::ListedSlashCommands(commands) => {
+                run_events.push(RunEvent::SlashCommandsListed {
+                    step_name: step_name.to_string(),
+                    commands: commands.clone(),
                 });
             }
             AgentEvent::ToolAnswered(_)

@@ -1,9 +1,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
+use std::os::unix::fs::symlink;
 
 use orchestration_core::repository_files::FilePreview;
 use orchestration_hub::branch_names::TASK_BRANCH_PREFIX;
-use orchestration_hub::repository_reading::RepositoryReadError;
+use orchestration_hub::repository_reading::{
+    RepositoryReadError, RepositoryReader,
+};
 use proptest::prelude::*;
 
 use crate::protection_and_paths_properties::hook_running::to_case_error;
@@ -32,7 +35,7 @@ fn marker_tree(marker: &str) -> FileTree {
 }
 
 fn read_marker(
-    reader: &orchestration_hub::repository_reading::RepositoryReader,
+    reader: &RepositoryReader,
     branch: &str,
 ) -> Result<FilePreview, TestCaseError> {
     let file = reader
@@ -155,7 +158,7 @@ proptest! {
     }
 
     #[test]
-    fn test_find_branch_reference_property_other_branches_prefer_the_remote(
+    fn test_find_branch_reference_property_only_an_own_folder_is_ahead(
         name in "[a-z][a-z0-9-]{0,6}",
         local_marker in "[a-z]{1,8}",
         remote_marker in "[A-Z]{1,8}",
@@ -166,11 +169,31 @@ proptest! {
         let local_commit = copy.commit_tree(&marker_tree(&local_marker))?;
         copy.git(&["branch", "--force", &name, &local_commit])?;
         copy.point_remote(&name, &remote_commit)?;
-        let reader = copy.open_reader()?;
+        let clone_reader = copy.open_reader()?;
+        let folder_reader = RepositoryReader::open_own_folder(&copy.root)
+            .map_err(to_case_error)?;
 
-        let preview = read_marker(&reader, &name)?;
+        let in_clone = read_marker(&clone_reader, &name)?;
+        let in_own_folder = read_marker(&folder_reader, &name)?;
 
-        prop_assert_eq!(preview, text_preview(&remote_marker));
+        prop_assert_eq!(in_clone, text_preview(&remote_marker));
+        prop_assert_eq!(in_own_folder, text_preview(&local_marker));
+    }
+
+    #[test]
+    fn test_open_own_folder_property_a_linked_git_folder_is_refused(
+        name in "[a-z]{1,6}",
+    ) {
+        let copy = create_repository()?;
+        copy.commit_tree(&marker_tree(&name))?;
+        let folder = copy.root.join(&name);
+        fs::create_dir(&folder).map_err(to_case_error)?;
+        symlink(copy.root.join(".git"), folder.join(".git"))
+            .map_err(to_case_error)?;
+
+        let opened = RepositoryReader::open_own_folder(&folder);
+
+        prop_assert!(matches!(opened, Err(RepositoryReadError::NoCopy)));
     }
 
     #[test]

@@ -147,6 +147,7 @@ SampledRoute sampleRecordRoute(Random random, AppDependencies dependencies) {
     (ProjectRequirementsRoute(projectId: projectId), 6),
     (ProjectRulesRoute(projectId), 6),
     (RunnerDetailRoute(runnerId), 7),
+    (RunnerTerminalRoute(runnerId), 7),
   ];
   final (AppRoute route, int recordIndex) = pickOne(random, choices);
   return (route: route, usesUnknownRecord: usedUnknown[recordIndex]);

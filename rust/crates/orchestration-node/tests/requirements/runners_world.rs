@@ -8,6 +8,7 @@ use crate::fleet_work::{
     PlannedStep, find_step, release_agent, show_run, start_workflow_task,
     wait_for_step_running_on, wait_for_step_status,
 };
+use crate::runner_restart_steps::RestartedStep;
 
 const DEFAULT_STEP_NAME: &str = "work";
 const AGENT_KEY_PREFIX: &str = "agent-key-";
@@ -40,6 +41,7 @@ pub struct RunnersWorld {
     pub last_task_title: Option<String>,
     pub changed_file: Option<(String, String)>,
     pub continued_step: Option<(String, PlannedStep)>,
+    pub restarted_step: Option<RestartedStep>,
     next_agent_number: u32,
     is_observing: bool,
 }

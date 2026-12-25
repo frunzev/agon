@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use orchestration_core::identifiers::DeviceId;
-use orchestration_core::run::{Run, RunStatus, RunStep, StepStatus};
+use orchestration_core::run::{Run, RunStep, StepStatus};
 use orchestration_core::run_lifecycle::{is_run_finished, is_step_finished};
 use proptest::collection::vec;
 use proptest::option;
@@ -12,15 +12,6 @@ use crate::run_fixtures::run_with_steps;
 use crate::workflow_strategies::step_status;
 
 const MAXIMUM_STEPS: usize = 7;
-
-pub const ALL_RUN_STATUSES: [RunStatus; 6] = [
-    RunStatus::Queued,
-    RunStatus::Running,
-    RunStatus::WaitingForApproval,
-    RunStatus::Failed,
-    RunStatus::Cancelled,
-    RunStatus::Done,
-];
 
 type StepParts = (
     StepStatus,
@@ -54,6 +45,8 @@ fn build_step(index: usize, parts: StepParts) -> RunStep {
         outcome: None,
         loop_source: None,
         earlier_rounds: Vec::new(),
+        question: None,
+        slash_commands: Vec::new(),
     }
 }
 

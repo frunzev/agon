@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use hyper::StatusCode;
 use orchestration_api::accounts::{JoinAccepted, JoinRequest, PairingNonce};
 use orchestration_core::device::DeviceRole;
 use orchestration_core::naming::validate_name;
@@ -40,11 +41,17 @@ pub(super) async fn join_with_code(
     if node.device_files().load_account()?.is_some() {
         return Err(NodeError::AccountExists);
     }
+    node.refuse_plain_file_key()?;
 
-    let identity = node.find_or_create_identity()?;
+    let identity = node.prepare_pairing_identity()?;
     let join_request = JoinRequest {
         code: String::from(pairing_code.clone()),
-        device: register_this_device(&identity, join.device_name, join.role),
+        device: register_this_device(
+            node,
+            &identity,
+            join.device_name,
+            join.role,
+        ),
     };
     let (server, accepted) = match join.server_address {
         Some(server_text) => {
@@ -119,11 +126,21 @@ async fn join_first_accepting_server(
     while let Some(server_address) = wait_for_next_server(search).await {
         let attempt = join_server_at(node, &server_address, join_request);
         let bounded_attempt = timeout(LOCAL_SERVER_ANSWER_LIMIT, attempt);
-        if let Ok(Ok(joined)) = bounded_attempt.await {
-            return Ok(joined);
+        match bounded_attempt.await {
+            Ok(Ok(joined)) => return Ok(joined),
+            Ok(Err(refusal)) if knows_code(&refusal) => return Err(refusal),
+            _ => {}
         }
     }
     Err(NodeError::NoServerAcceptedCode)
+}
+
+fn knows_code(refusal: &NodeError) -> bool {
+    matches!(
+        refusal,
+        NodeError::ServerRejected { status, .. }
+            if *status == StatusCode::CONFLICT.as_u16()
+    )
 }
 
 async fn wait_for_next_server(

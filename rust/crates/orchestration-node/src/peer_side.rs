@@ -2,6 +2,7 @@ mod announcer;
 mod file_connect;
 mod live_connect;
 mod live_watches;
+mod terminal_connect;
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
@@ -18,6 +19,7 @@ pub(crate) use announcer::start_announcer;
 pub(crate) use file_connect::ask_runner_for_files;
 pub(crate) use live_connect::connect_to_runner;
 pub(crate) use live_watches::LiveWatches;
+pub(crate) use terminal_connect::connect_terminal;
 
 use crate::node::Node;
 use crate::node_configuration::PeerRelayChoice;

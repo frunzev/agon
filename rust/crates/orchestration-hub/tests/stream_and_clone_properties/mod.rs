@@ -1,5 +1,6 @@
 mod branch_name_properties;
 mod claude_control_properties;
+mod claude_question_properties;
 mod claude_result_properties;
 mod claude_stream_properties;
 mod claude_tool_result_properties;

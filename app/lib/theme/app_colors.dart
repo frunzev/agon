@@ -6,6 +6,7 @@ final class AppColors extends ThemeExtension<AppColors> {
     required this.paper,
     required this.raised,
     required this.sunken,
+    required this.pointedFill,
     required this.ink,
     required this.inkMuted,
     required this.line,
@@ -24,6 +25,7 @@ final class AppColors extends ThemeExtension<AppColors> {
     required this.dangerTint,
     required this.dangerFill,
     required this.onFill,
+    required this.added,
     required this.addedTint,
     required this.codeKeyword,
     required this.codeString,
@@ -41,6 +43,7 @@ final class AppColors extends ThemeExtension<AppColors> {
   final Color paper;
   final Color raised;
   final Color sunken;
+  final Color pointedFill;
   final Color ink;
   final Color inkMuted;
   final Color line;
@@ -59,6 +62,7 @@ final class AppColors extends ThemeExtension<AppColors> {
   final Color dangerTint;
   final Color dangerFill;
   final Color onFill;
+  final Color added;
   final Color addedTint;
   final Color codeKeyword;
   final Color codeString;

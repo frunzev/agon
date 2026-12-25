@@ -43,7 +43,9 @@ async fn exchange_file_request(
         RunnerMessage::Refused { reason } => {
             Err(NodeError::FilesRefused(reason))
         }
-        RunnerMessage::Accepted | RunnerMessage::Events { .. } => Err(
+        RunnerMessage::Accepted
+        | RunnerMessage::Events { .. }
+        | RunnerMessage::TerminalText { .. } => Err(
             NodeError::MalformedLinkMessage(ANSWER_WITHOUT_FILES.to_owned()),
         ),
     }

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:agent_orchestration/screens/shared/action_refusal.dart';
+import 'package:agent_orchestration/screens/shared/submit_refusal.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -41,7 +41,7 @@ Future<_ComposerWithMessage> _pumpComposerWithRandomMessage(
 Future<_ComposerWithMessage> _sendRandomMessageEndingIn(
   WidgetTester tester,
   Random random,
-  ActionOutcome outcome,
+  SubmitRefusal? outcome,
 ) async {
   final _ComposerWithMessage composer = await _pumpComposerWithRandomMessage(
     tester,
@@ -70,7 +70,7 @@ void main() {
       final _ComposerWithMessage composer = await _sendRandomMessageEndingIn(
         tester,
         random,
-        ActionOutcome.refused,
+        messageRefusal,
       );
 
       _expectSentOnceWithoutProblems(tester, composer);
@@ -87,7 +87,7 @@ void main() {
       final _ComposerWithMessage composer = await _sendRandomMessageEndingIn(
         tester,
         random,
-        ActionOutcome.done,
+        null,
       );
 
       _expectSentOnceWithoutProblems(tester, composer);
@@ -109,7 +109,7 @@ void main() {
 
       await typeAndSendChatMessage(tester, typedMessage);
       await tester.enterText(findComposerField(), nextMessage);
-      sends.pending.single.complete(pickOne(random, ActionOutcome.values));
+      sends.pending.single.complete(pickOne(random, messageOutcomes));
       await tester.pump();
 
       expect(tester.takeException(), isNull);
@@ -137,7 +137,7 @@ void main() {
 
       expect(sends.sentMessages, hasLength(1));
       expect(readComposerText(tester), typedMessage);
-      sends.pending.single.complete(ActionOutcome.done);
+      sends.pending.single.complete(null);
       await tester.pump();
       expect(readComposerText(tester), isEmpty);
     }
@@ -186,7 +186,7 @@ void main() {
 
       await typeAndSendChatMessage(tester, composer.typedMessage);
       await tester.pumpWidget(const SizedBox.shrink());
-      sends.pending.single.complete(pickOne(random, ActionOutcome.values));
+      sends.pending.single.complete(pickOne(random, messageOutcomes));
       await tester.pump();
 
       expect(tester.takeException(), isNull);

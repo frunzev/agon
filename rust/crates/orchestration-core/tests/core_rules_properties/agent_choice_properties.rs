@@ -60,7 +60,8 @@ proptest! {
             is_error: false,
             waiting_to_send: false,
             choice,
-        };
+        read_at: None,
+};
 
         let written = serde_json::to_value(&message)?;
 

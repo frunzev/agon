@@ -3,6 +3,7 @@ import 'package:agent_orchestration/bridge/codecs/catalog_views.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
+import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 
 final class ListDevicesCommand implements NodeCommand<List<DeviceView>> {
@@ -30,6 +31,27 @@ final class RevokeDeviceCommand implements NodeCommand<void> {
 
   @override
   JsonObject get arguments => <String, Object?>{'device_id': deviceId.value};
+
+  @override
+  void decodeReply(Object? okValue) => decodeNothing(okValue);
+}
+
+final class ChangeDeviceRoleCommand implements NodeCommand<void> {
+  const ChangeDeviceRoleCommand({required this.deviceId, required this.role});
+
+  final DeviceId deviceId;
+  final DeviceRole role;
+
+  @override
+  String get name => 'change_device_role';
+
+  @override
+  JsonObject get arguments {
+    return <String, Object?>{
+      'device_id': deviceId.value,
+      'role': role.wireName,
+    };
+  }
 
   @override
   void decodeReply(Object? okValue) => decodeNothing(okValue);

@@ -43,7 +43,7 @@ void main() {
       expect(theme.extension<AppColors>(), same(colors));
       expect(theme.scaffoldBackgroundColor, colors.paper);
       expect(theme.colorScheme.primary, colors.action);
-      expect(theme.hoverColor, colors.sunken);
+      expect(theme.hoverColor, colors.pointedFill);
     });
     expect(buildLightAppTheme().brightness, Brightness.light);
     expect(buildDarkAppTheme().brightness, Brightness.dark);

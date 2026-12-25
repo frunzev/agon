@@ -57,13 +57,22 @@ pub fn any_approval_action() -> impl Strategy<Value = ApprovalAction> {
     })
 }
 
-pub fn any_tool_answer() -> impl Strategy<Value = ToolAnswer> {
-    ("toolu_[a-z0-9]{1,8}", any_event_text(), any::<bool>()).prop_map(
-        |(call_id, text, has_failed)| ToolAnswer {
-            output: ToolOutput { call_id, text },
-            has_failed,
+pub fn build_tool_answer(
+    (call_id, text, has_failed): (String, String, bool),
+) -> ToolAnswer {
+    ToolAnswer {
+        output: ToolOutput {
+            call_id,
+            text,
+            file_diffs: Vec::new(),
         },
-    )
+        has_failed,
+    }
+}
+
+pub fn any_tool_answer() -> impl Strategy<Value = ToolAnswer> {
+    ("toolu_[a-z0-9]{1,8}", any_event_text(), any::<bool>())
+        .prop_map(build_tool_answer)
 }
 
 pub fn any_agent_event() -> impl Strategy<Value = AgentEvent> {

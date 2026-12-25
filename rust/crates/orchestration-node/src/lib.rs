@@ -16,6 +16,7 @@ pub mod hosting_problem;
 pub mod identity_store;
 pub mod live_link_messages;
 mod local_network;
+mod machine_identity;
 pub mod machine_setup;
 pub mod node;
 pub mod node_configuration;
@@ -34,6 +35,7 @@ pub mod server_address;
 pub mod server_client;
 pub mod server_group_check;
 pub mod server_order;
+pub mod terminals;
 pub mod views;
 
 #[cfg(feature = "app-server")]

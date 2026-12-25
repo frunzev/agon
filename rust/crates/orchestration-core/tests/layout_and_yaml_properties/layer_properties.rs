@@ -23,6 +23,8 @@ const LARGEST_STEP_NUMBER: u128 = 16;
 const LARGEST_CHAIN_LENGTH: u128 = 30;
 const TOGGLED_OUTCOME_PREFIX: &str = "toggled";
 const LOOP_ROUND_LIMIT: u32 = 3;
+const LARGEST_DANGLING_CONNECTIONS: usize = 5;
+const LARGEST_DANGLING_NUMBER: u128 = 8;
 
 type ExtraPick = (u128, u128, bool);
 
@@ -88,6 +90,17 @@ fn extra_picks() -> impl Strategy<Value = Vec<ExtraPick>> {
     vec(pick, 1..=LARGEST_EXTRA_CONNECTIONS)
 }
 
+fn workflow_without_steps() -> impl Strategy<Value = Workflow> {
+    let pick = (0..LARGEST_DANGLING_NUMBER, 0..LARGEST_DANGLING_NUMBER);
+    vec(pick, 0..=LARGEST_DANGLING_CONNECTIONS).prop_map(|picks| {
+        let mut connections = Vec::new();
+        for (from, to) in picks {
+            connections.push(connect(from, to, None, None));
+        }
+        workflow_from_parts(Vec::new(), connections)
+    })
+}
+
 fn reversed_chain(length: u128) -> Workflow {
     let mut chain = routing_workflow(length, Vec::new());
     for step in (1..length).rev() {
@@ -106,6 +119,16 @@ fn has_forward_input(workflow: &Workflow, agent_index: usize) -> bool {
 }
 
 proptest! {
+    #[test]
+    fn test_count_rows_property_a_workflow_without_steps_stays_empty(
+        workflow in workflow_without_steps(),
+    ) {
+        let laid_out = lay_out_workflow(&workflow);
+
+        prop_assert!(laid_out.agents.is_empty());
+        prop_assert_eq!(laid_out.connections, workflow.connections);
+    }
+
     #[test]
     fn test_list_forward_links_property_missing_steps_change_nothing(
         workflow in forked_dag_workflow(),

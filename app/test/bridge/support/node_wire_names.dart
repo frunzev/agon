@@ -13,6 +13,12 @@ const List<String> nodeHardwareKeyKinds = <String>[
 
 const List<String> nodeDeviceKinds = <String>['computer', 'phone'];
 
+const List<String> nodeFileDiffKinds = <String>[
+  'created',
+  'updated',
+  'deleted',
+];
+
 const List<String> nodeRunnerLinks = <String>[
   'direct',
   'relay',

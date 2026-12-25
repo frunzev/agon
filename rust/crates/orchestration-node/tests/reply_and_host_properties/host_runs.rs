@@ -24,6 +24,7 @@ pub struct HostRun {
 pub fn quiet_configuration(data_directory: &TempDir) -> Value {
     json!({
         "data_directory": data_directory.path(),
+        "machine_identity": { "named": data_directory.path() },
         "identity_store": FILE_IDENTITY_STORE,
         "peer_relay": RELAY_DISABLED,
         "runner": RUNNER_OFF,

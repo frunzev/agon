@@ -157,7 +157,7 @@ void main() {
         navigation: navigation,
         refusals: const <FileOperation, Object>{},
       );
-      tester.widget<NoRunnerView>(find.byType(NoRunnerView)).onSeeRunners();
+      tester.widget<NoRunnerView>(find.byType(NoRunnerView)).onSeeRunners!();
 
       expect(navigation.routes, <AppRoute>[
         const ProjectRoute(scenarioProjectId),

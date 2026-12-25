@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use orchestration_node::node_configuration::NodeConfiguration;
 use orchestration_node::node_runtime::NodeRuntime;
 use serde_json::{Value, json};
 
@@ -20,12 +21,15 @@ pub fn start_runtime(
 ) -> Result<NodeRuntime, String> {
     let configuration = json!({
         "data_directory": data_directory,
+        "machine_identity": { "named": data_directory },
         "identity_store": "file",
         "peer_relay": RELAY_DISABLED,
         "runner": RUNNER_OFF,
         "app_server_port": app_server_port,
     });
-    NodeRuntime::start(&configuration.to_string()).map_err(describe)
+    NodeConfiguration::from_json(&configuration.to_string())
+        .and_then(|choices| NodeRuntime::start_on_hardware(&choices, None))
+        .map_err(describe)
 }
 
 pub fn host_on(runtime: &NodeRuntime) -> Result<Value, String> {

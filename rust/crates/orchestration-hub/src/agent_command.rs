@@ -10,6 +10,7 @@ use thiserror::Error;
 use crate::agent_options::describe_chosen_options;
 use crate::claude_control::write_user_message;
 use crate::command_specification::CommandSpecification;
+use crate::local_process_guard::GUARDS_LOCAL_PROCESSES;
 
 pub const CLAUDE_PROGRAM: &str = "claude";
 const CLAUDE_OPTIONS: [&str; 6] = [
@@ -20,15 +21,13 @@ const CLAUDE_OPTIONS: [&str; 6] = [
     "--disallowedTools",
     "AskUserQuestion",
 ];
-const CLAUDE_CONTROL_OPTIONS: [&str; 12] = [
+const CLAUDE_CONTROL_OPTIONS: [&str; 10] = [
     "-p",
     "--input-format",
     "stream-json",
     "--output-format",
     "stream-json",
     "--verbose",
-    "--disallowedTools",
-    "AskUserQuestion",
     "--permission-prompt-tool",
     "stdio",
     "--permission-mode",
@@ -134,6 +133,9 @@ fn choose_permission_options(
         sandbox,
         SandboxKind::Container | SandboxKind::MicroVirtualMachine
     );
+    if agent == AgentKind::Codex && GUARDS_LOCAL_PROCESSES {
+        return CODEX_FULL_ACCESS;
+    }
     match (agent, is_isolated) {
         (AgentKind::ClaudeCode, true) => CLAUDE_FULL_ACCESS,
         (AgentKind::ClaudeCode, false) => CLAUDE_AUTO_MODE,

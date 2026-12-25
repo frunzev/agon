@@ -21,9 +21,8 @@ String describePairedRoleNote({
     return 'Start tasks, chat with agents and approve what they do from '
         'here.';
   }
-  return 'It starts when you log in, stays in the $trayName and keeps '
-      'running tasks after you close this window. Your other devices '
-      'can send it work now.';
+  return 'It stays in the $trayName and keeps running tasks after you '
+      'close this window. Your other devices can send it work now.';
 }
 
 AppRoute chooseRouteAfterPairing(DeviceRole role) {

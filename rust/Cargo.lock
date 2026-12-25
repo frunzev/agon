@@ -2813,6 +2813,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+ "unicode-width",
  "uuid",
 ]
 
@@ -2869,6 +2870,7 @@ dependencies = [
  "orchestration-p2p",
  "orchestration-requirements",
  "orchestration-runner",
+ "orchestration-secure-enclave",
  "orchestration-security",
  "orchestration-server",
  "proptest",
@@ -2924,6 +2926,14 @@ dependencies = [
  "tokio",
  "tracing",
  "uuid",
+]
+
+[[package]]
+name = "orchestration-secure-enclave"
+version = "0.1.0"
+dependencies = [
+ "thiserror 2.0.21",
+ "zeroize",
 ]
 
 [[package]]

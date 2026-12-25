@@ -1,0 +1,207 @@
+use orchestration_requirements::feature_model::DataTable;
+use orchestration_requirements::requirement_files::load_requirement_feature;
+use orchestration_requirements::scenario_running::{
+    StepDefinition, run_tagged_scenarios,
+};
+use orchestration_requirements::step_pattern::StepCaptures;
+
+use crate::bound_features::{RUNNER_TAG, SERVER_TAG};
+use crate::fleet_text::describe;
+use crate::runners_steps::captured;
+use crate::terminal_world::{TerminalWorld, describe_opening};
+use crate::watched_runs::{plan_watched_step, start_run_on};
+
+pub const TERMINAL_FEATURE: &str = "terminal.feature";
+const REFUSAL: &str = "not a trusted client";
+
+fn pair_named_runners(
+    world: &mut TerminalWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    for runner_name in &captures.texts {
+        world.pair_runner(runner_name)?;
+    }
+    Ok(())
+}
+
+fn start_task_on_runner(
+    world: &mut TerminalWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let title = captured(captures, 0)?;
+    let runner_name = captured(captures, 1)?;
+    world.pair_runner(&runner_name)?;
+    let step = plan_watched_step();
+    let started = start_run_on(world.fleet()?, &runner_name, &title, step)?;
+    world.watched_run = Some(started);
+    Ok(())
+}
+
+fn open_named_terminals(
+    world: &mut TerminalWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    for runner_name in &captures.texts {
+        world.open_terminal(runner_name)?;
+    }
+    Ok(())
+}
+
+fn open_terminal_from_task(
+    world: &mut TerminalWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    world.open_task_terminal(&captured(captures, 0)?)
+}
+
+fn type_in_last_terminal(
+    world: &mut TerminalWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let runner_name = world.last_runner()?;
+    world.type_line(&runner_name, &captured(captures, 0)?)
+}
+
+fn type_in_both_terminals(
+    world: &mut TerminalWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let runner_names: Vec<String> = world.terminals.keys().cloned().collect();
+    for runner_name in runner_names {
+        world.type_line(&runner_name, &captured(captures, 0)?)?;
+    }
+    Ok(())
+}
+
+fn ask_from_runner(
+    world: &mut TerminalWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let asking_runner = captured(captures, 0)?;
+    let asked_runner = captured(captures, 1)?;
+    let fleet = world.fleet()?;
+    let runner_id = fleet.runner(&asked_runner)?.device_id.clone();
+    let opening = describe_opening(&runner_id);
+    let outcome = fleet.run_on_machine(&asking_runner, &opening);
+    world.request_outcome = Some(outcome);
+    Ok(())
+}
+
+fn check_last_terminal_shows(
+    world: &mut TerminalWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let runner_name = world.last_runner()?;
+    world.wait_for_line(&runner_name, &captured(captures, 0)?)
+}
+
+fn check_named_terminal_shows(
+    world: &mut TerminalWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    world.wait_for_line(&captured(captures, 0)?, &captured(captures, 1)?)
+}
+
+fn check_request_refused(
+    world: &mut TerminalWorld,
+    _captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    match &world.request_outcome {
+        Some(Err(refusal)) if refusal.contains(REFUSAL) => Ok(()),
+        outcome => Err(format!("the request ended as {outcome:?}")),
+    }
+}
+
+fn check_task_folder_shown(
+    world: &mut TerminalWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let watched = world.watched_run(&captured(captures, 0)?)?;
+    let runner_name = captured(captures, 1)?;
+    let task_folder = watched.wait_for_task_folder(world.fleet()?)?;
+    let folder_text = task_folder.display().to_string();
+    world.wait_for_line(&runner_name, &folder_text)
+}
+
+pub const TERMINAL_STEPS: &[StepDefinition<TerminalWorld>] = &[
+    StepDefinition {
+        pattern: "the runner {string} is paired",
+        handler: pair_named_runners,
+    },
+    StepDefinition {
+        pattern: "the runners {string} and {string} are paired",
+        handler: pair_named_runners,
+    },
+    StepDefinition {
+        pattern: "the task {string} runs on the runner {string}",
+        handler: start_task_on_runner,
+    },
+    StepDefinition {
+        pattern: "the user opens a terminal on {string}",
+        handler: open_named_terminals,
+    },
+    StepDefinition {
+        pattern: "the user opens a terminal on {string} and on {string}",
+        handler: open_named_terminals,
+    },
+    StepDefinition {
+        pattern: "the user opens a terminal from the task {string}",
+        handler: open_terminal_from_task,
+    },
+    StepDefinition {
+        pattern: "the user types {string}",
+        handler: type_in_last_terminal,
+    },
+    StepDefinition {
+        pattern: "the user types {string} in both terminals",
+        handler: type_in_both_terminals,
+    },
+    StepDefinition {
+        pattern: "{string} asks to open a terminal on {string}",
+        handler: ask_from_runner,
+    },
+    StepDefinition {
+        pattern: "the terminal shows {string}",
+        handler: check_last_terminal_shows,
+    },
+    StepDefinition {
+        pattern: "the terminal of {string} shows {string}",
+        handler: check_named_terminal_shows,
+    },
+    StepDefinition {
+        pattern: "the request is refused",
+        handler: check_request_refused,
+    },
+    StepDefinition {
+        pattern: "the terminal shows the folder of {string} on {string}",
+        handler: check_task_folder_shown,
+    },
+];
+
+fn run_terminal_scenarios(tag: &str) -> Result<(), String> {
+    let feature =
+        load_requirement_feature(TERMINAL_FEATURE).map_err(describe)?;
+    run_tagged_scenarios(&feature, tag, TERMINAL_STEPS, TerminalWorld::default)
+        .map_err(describe)
+}
+
+#[test]
+fn terminal_runner_scenarios_pass() -> Result<(), String> {
+    run_terminal_scenarios(RUNNER_TAG)
+}
+
+#[test]
+fn terminal_server_scenarios_pass() -> Result<(), String> {
+    run_terminal_scenarios(SERVER_TAG)
+}

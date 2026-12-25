@@ -21,6 +21,7 @@ fn user_message(text: &str) -> ChatMessage {
         is_error: false,
         waiting_to_send: false,
         choice: None,
+        read_at: None,
     }
 }
 

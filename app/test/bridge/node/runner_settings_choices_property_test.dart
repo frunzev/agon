@@ -18,7 +18,6 @@ import 'support/peer_relay_choices.dart';
 typedef _RunnerChoiceBuilder = RunnerChoice Function(Random random);
 
 const String _sampleDataDirectory = 'data/node';
-const String _nodeRunnerOff = 'off';
 final RegExp _snakeCaseName = RegExp(r'^[a-z]+(_[a-z]+)*$');
 
 final class _RunnerChoiceRow {
@@ -52,20 +51,12 @@ const List<WireNameFamily> _wireNamedFamilies = <WireNameFamily>[
 
 RunnerChoice _buildDetected(Random random) => const DetectedRunnerSettings();
 
-RunnerChoice _buildNoRunner(Random random) => const NoRunner();
-
 const List<_RunnerChoiceRow> _constantChoiceRows = <_RunnerChoiceRow>[
   _RunnerChoiceRow(
     typeName: 'detected_runner_settings',
     build: _buildDetected,
     construct: DetectedRunnerSettings.new,
     nodeJson: null,
-  ),
-  _RunnerChoiceRow(
-    typeName: 'no_runner',
-    build: _buildNoRunner,
-    construct: NoRunner.new,
-    nodeJson: _nodeRunnerOff,
   ),
 ];
 
@@ -76,7 +67,7 @@ RunnerChoice _buildGivenRunner(Random random) {
 Object? _sendInStartConfiguration(Random random, RunnerChoice runner) {
   final NodeStartConfiguration configuration = NodeStartConfiguration(
     dataDirectory: _sampleDataDirectory,
-    identityStore: const FileIdentityStore(),
+    identityStore: const HardwareOrFileIdentityStore(),
     runner: runner,
     peerRelay: pickOne(random, peerRelayChoices),
   );
@@ -196,22 +187,6 @@ void main() {
   for (int i = 0; i < _constantChoiceRows.length; i += 1) {
     _testConstantChoice(_constantChoiceRows[i], 64401 + i * 10);
   }
-
-  test('test_no_runner_wire_name_property_is_the_node_off_choice', () {
-    expect(NoRunner.wireName, _nodeRunnerOff);
-    expect(_snakeCaseName.hasMatch(NoRunner.wireName), isTrue);
-  });
-
-  test('test_no_runner_wire_name_property_is_what_no_runner_sends', () {
-    expect(const NoRunner().toJson(), NoRunner.wireName);
-  });
-
-  test('test_no_runner_wire_name_property_survives_json_text', () {
-    final Object? reread = jsonDecode(jsonEncode(NoRunner.wireName));
-
-    expect(reread, NoRunner.wireName);
-    expect(reread, const NoRunner().toJson());
-  });
 
   testListCopyProperties(
     const ListCopy<RunnerSettings, String>(

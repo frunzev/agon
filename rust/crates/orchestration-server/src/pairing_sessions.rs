@@ -22,10 +22,15 @@ use crate::change::Change;
 use crate::device_registration::{describe_role, register_device};
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
+use crate::machine_registrations::{
+    list_registrations_of_machine, replace_earlier_registrations,
+};
 use crate::memberships::{grant_workspace, require_workspace_member};
 use crate::pairing_transcripts::require_signed_transcript;
 use crate::server::SharedServer;
-use crate::stored_state::{JoinOutcome, PairingRecord, StoredState};
+use crate::stored_state::{
+    JoinOutcome, JoinRecord, PairingRecord, StoredState,
+};
 
 const UNKNOWN_SESSION: &str = "the pairing session";
 
@@ -131,6 +136,7 @@ fn build_pairing_view(
             sealing_public_key: join.registration.sealing_public_key.clone(),
             joiner_nonce: join.joiner_nonce.clone(),
             approver_nonce: join.approver_nonce.clone(),
+            replaces: name_replaced_device(state, join),
         });
     Ok(PairingRequestView {
         code: record.session.code.display(),
@@ -138,6 +144,16 @@ fn build_pairing_view(
         expires_at: record.session.started_at + PAIRING_SESSION_LIFETIME,
         joining,
     })
+}
+
+fn name_replaced_device(
+    state: &StoredState,
+    join: &JoinRecord,
+) -> Option<String> {
+    let fingerprint = join.registration.machine_fingerprint.as_deref();
+    list_registrations_of_machine(state, fingerprint)
+        .first()
+        .map(|device| device.name.clone())
 }
 
 fn approve_join(
@@ -216,6 +232,10 @@ fn admit_joined_device(
     join.outcome = JoinOutcome::Approved {
         device_id: device_id.clone(),
     };
+    replace_earlier_registrations(
+        state,
+        device.machine_fingerprint.as_deref(),
+    );
     state.devices.insert(device_id.clone(), device);
     Ok(device_id)
 }

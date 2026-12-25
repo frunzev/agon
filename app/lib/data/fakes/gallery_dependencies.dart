@@ -1,5 +1,6 @@
 import 'package:agent_orchestration/agon/agon_stage.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/data/appearance_setting.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/fakes/fake_task_work.dart';
@@ -16,6 +17,7 @@ import 'package:agent_orchestration/data/gallery/gallery_pairing.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
 import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
+import 'package:agent_orchestration/data/gallery/gallery_terminals.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/agent_login.dart';
@@ -179,6 +181,10 @@ AppDependencies buildGalleryDependencies() {
       sources: galleryFileSources,
       files: galleryRepositoryFiles,
     ),
+    terminalRepository: FakeTerminalRepository(
+      homeLines: galleryHomeTerminalLines,
+      taskLines: galleryTaskTerminalLines,
+    ),
     requirementReviewRepository: FakeRequirementReviewRepository(),
     agonRepository: FakeAgonRepository(
       clock: clock,
@@ -187,8 +193,10 @@ AppDependencies buildGalleryDependencies() {
     ),
     agonPlacementStore: FakeAgonPlacementStore(),
     agentChoiceStore: FakeAgentChoiceStore(),
+    appearanceSetting: AppearanceSetting(FakeAppearanceStore()),
     agonStage: AgonStage(),
     qrCodeScanner: const CameraQrCodeScanner(),
     runnerPresence: null,
+    systemNotifications: null,
   );
 }

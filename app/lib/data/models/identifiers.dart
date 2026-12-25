@@ -17,3 +17,5 @@ extension type const TaskId(String value) implements Object;
 extension type const RunId(String value) implements Object;
 
 extension type const ApprovalId(String value) implements Object;
+
+extension type const TerminalId(String value) implements Object;

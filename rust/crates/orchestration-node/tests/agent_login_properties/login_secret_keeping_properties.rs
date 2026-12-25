@@ -1,10 +1,13 @@
+use orchestration_node::identity_store::detect_secure_hardware;
 use proptest::prelude::*;
 
 use crate::agent_login_properties::credential_folders::list_files_containing;
 use crate::agent_login_properties::login_steps::{
-    API_KEY_NAME, CONTAINER_PLACE, CREDENTIAL_FILE_NAME,
-    CREDENTIAL_KIND_FIELD, LOGIN_CASES, TOKEN_START, finish_login,
-    read_status_field, save_api_key, start_nodes,
+    API_KEY_NAME, CONTAINER_PLACE, CREDENTIAL_KIND_FIELD, LOGIN_CASES,
+    TOKEN_START, finish_login, read_status_field, save_api_key, start_nodes,
+};
+use crate::support::kept_credential::{
+    PLAIN_CREDENTIAL_FILE_NAME, read_kept_secret,
 };
 use crate::support::login_runner::{LoginRunner, find_text_in_folder};
 use crate::support::test_device::fail;
@@ -28,8 +31,13 @@ fn check_secret_kept_only_locally(
 ) -> Result<(), TestCaseError> {
     let holding_files =
         list_files_containing(nodes.data.path(), secret).map_err(fail)?;
-    let credential_path = nodes.data.path().join(CREDENTIAL_FILE_NAME);
-    prop_assert_eq!(holding_files, vec![credential_path]);
+    let mut allowed_files = Vec::new();
+    if detect_secure_hardware().is_none() {
+        allowed_files.push(nodes.data.path().join(PLAIN_CREDENTIAL_FILE_NAME));
+    }
+    prop_assert_eq!(holding_files, allowed_files);
+    let kept_secret = read_kept_secret(nodes.data.path()).map_err(fail)?;
+    prop_assert_eq!(kept_secret, secret);
     let is_in_records =
         find_text_in_folder(nodes.records.path(), secret).map_err(fail)?;
     prop_assert!(!is_in_records);

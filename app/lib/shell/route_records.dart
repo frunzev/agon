@@ -43,7 +43,8 @@ void _lookUpRouteRecords({
           filesRoute: ProjectFilesRoute(:final ProjectId projectId),
         ):
       dependencies.projectRepository.findProject(projectId);
-    case RunnerDetailRoute(:final DeviceId deviceId):
+    case RunnerDetailRoute(:final DeviceId deviceId) ||
+        RunnerTerminalRoute(runnerId: final DeviceId deviceId):
       dependencies.runnerRepository.findRunner(deviceId);
       dependencies.deviceRepository.findDevice(deviceId);
     case SectionRoute() ||

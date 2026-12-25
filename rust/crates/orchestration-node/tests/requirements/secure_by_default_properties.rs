@@ -4,7 +4,9 @@ use orchestration_requirements::literal_variation::vary_scenario_literals;
 use orchestration_requirements::scenario_running::run_scenario;
 use proptest::prelude::*;
 
-use crate::communication_properties::{PROPERTY_CASES, TITLE_PATTERN};
+use crate::communication_properties::{
+    MACHINE_PATTERN, PROPERTY_CASES, TITLE_PATTERN,
+};
 use crate::fleet_text::describe;
 use crate::scenario_variation::find_named_scenario;
 use crate::secure_by_default_steps::{list_secure_steps, load_secure_feature};
@@ -45,6 +47,36 @@ proptest! {
             "Secrets in agent logs are hidden by themselves",
             &replacements,
             world,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_pair_machine_property_any_chip_machine_keeps_its_key(
+        name in MACHINE_PATTERN,
+    ) {
+        let replacements = BTreeMap::from([("office-pc".to_owned(), name)]);
+        let outcome = run_varied_scenario(
+            "The app creates and keeps every key by itself",
+            &replacements,
+            SecureWorld::default(),
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_start_run_property_any_run_token_ends_with_its_run(
+        name in MACHINE_PATTERN,
+        title in TITLE_PATTERN,
+    ) {
+        let replacements = BTreeMap::from([
+            ("office-pc".to_owned(), name),
+            ("Fix login".to_owned(), title),
+        ]);
+        let outcome = run_varied_scenario(
+            "Each run gets a short-lived token by itself",
+            &replacements,
+            SecureWorld::default(),
         );
         prop_assert_eq!(outcome, Ok(()));
     }

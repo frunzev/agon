@@ -134,11 +134,13 @@ RUNNER: {\"kind\": \"any_free_runner\"}, {\"kind\": \"specific_runner\", \
 \"device_id\": ID} or {\"kind\": \"runner_with_labels\", \"labels\": \
 [TEXT]}; any_free_runner unless the user names one.
 APPROVAL: null to follow the project's setting, \"never_ask\" or \
-\"ask_before_risky_actions\"; null unless the user asks for one.
+\"ask_before_risky_actions\"; null unless the user asks for one. \
+\"never_ask\" also pushes without asking; when only pushes should wait \
+for the user, choose \"ask_before_risky_actions\".
 SCHEDULE: {\"every\": \"hour\", \"minute\": 0-59}, {\"every\": \"day\", \
 \"at\": {\"hour\": 0-23, \"minute\": 0-59}} or {\"every\": \"week\", \
 \"on\": \"Mon\", \"at\": {\"hour\": 0-23, \"minute\": 0-59}}, in the \
-user's local time.
+user's local time. All times in results are local too.
 REPOSITORY: {\"address\": TEXT, \"default_branch\": \"main\", \
 \"agent_access\": \"read_only\" or \"push_after_approval\"}, where the \
 address is a GitHub address or one that check_local_folder gave.

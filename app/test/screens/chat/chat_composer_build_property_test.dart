@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -30,7 +29,7 @@ void main() {
 
       await typeAndSendChatMessage(tester, randomTypedChatMessage(random));
       expect(isComposerSendOffered(tester), isFalse);
-      sends.pending.single.complete(pickOne(random, ActionOutcome.values));
+      sends.pending.single.complete(pickOne(random, messageOutcomes));
       await tester.pump();
 
       expect(tester.takeException(), isNull);
@@ -61,7 +60,7 @@ void main() {
 
       expect(sends.sentMessages, <String>[typedMessage.trim()]);
       expect(readComposerText(tester), typedMessage);
-      sends.pending.single.complete(ActionOutcome.done);
+      sends.pending.single.complete(null);
       await tester.pump();
       expect(readComposerText(tester), isEmpty);
     }
@@ -98,7 +97,7 @@ void main() {
         reason: reason,
       );
       expect(sendingButton.right, lessThanOrEqualTo(width), reason: reason);
-      sends.pending.single.complete(ActionOutcome.refused);
+      sends.pending.single.complete(messageRefusal);
       await tester.pump();
     }
   });

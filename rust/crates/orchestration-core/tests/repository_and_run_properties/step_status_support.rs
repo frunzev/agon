@@ -100,6 +100,8 @@ pub fn recorded_step() -> impl Strategy<Value = RunStep> {
                 outcome,
                 loop_source,
                 earlier_rounds: Vec::new(),
+                question: None,
+                slash_commands: Vec::new(),
             }
         })
 }

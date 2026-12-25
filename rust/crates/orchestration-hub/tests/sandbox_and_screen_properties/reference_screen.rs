@@ -1,4 +1,4 @@
-use orchestration_hub::terminal_screen::TerminalSize;
+use orchestration_core::terminal_screen::{TerminalCursor, TerminalSize};
 
 use crate::sandbox_and_screen_properties::screen_operations::{
     MARK_CHARACTERS, ScreenOperation, WIDE_CHARACTERS,
@@ -56,6 +56,14 @@ fn first_count(count: usize) -> usize {
 }
 
 impl ReferenceScreen {
+    pub fn cursor(&self) -> TerminalCursor {
+        let text_before = self.screen[self.row][..self.column].concat();
+        TerminalCursor {
+            row: self.saved_lines.len() + self.row,
+            text_offset: text_before.encode_utf16().count(),
+        }
+    }
+
     pub fn new(size: TerminalSize) -> Self {
         let columns = usize::from(size.columns).max(1);
         let rows = usize::from(size.rows).max(1);

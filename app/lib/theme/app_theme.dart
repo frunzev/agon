@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/theme/app_colors.dart';
@@ -5,6 +6,7 @@ import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/field_theme.dart';
+import 'package:agent_orchestration/theme/untracked_typography.dart';
 
 ThemeData buildLightAppTheme() {
   return _buildAppTheme(colors: lightAppColors, brightness: Brightness.light);
@@ -19,19 +21,27 @@ ThemeData _buildAppTheme({
   required Brightness brightness,
 }) {
   final AppTextStyles textStyles = AppTextStyles(colors: colors);
+  final ColorScheme colorScheme = _buildColorScheme(
+    colors: colors,
+    brightness: brightness,
+  );
 
   return ThemeData(
     brightness: brightness,
     extensions: <ThemeExtension<AppColors>>[colors],
     visualDensity: VisualDensity.standard,
-    colorScheme: _buildColorScheme(colors: colors, brightness: brightness),
+    colorScheme: colorScheme,
     scaffoldBackgroundColor: colors.paper,
     canvasColor: colors.paper,
     splashFactory: NoSplash.splashFactory,
     highlightColor: AppColors.transparent,
-    hoverColor: colors.sunken,
+    hoverColor: colors.pointedFill,
     focusColor: colors.actionTint,
     dividerColor: colors.line,
+    typography: buildUntrackedTypography(
+      platform: defaultTargetPlatform,
+      colorScheme: colorScheme,
+    ),
     textTheme: TextTheme(
       bodyLarge: textStyles.body,
       bodyMedium: textStyles.body,

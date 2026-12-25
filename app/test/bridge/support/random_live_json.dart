@@ -42,9 +42,31 @@ Map<String, Object?> randomRunEventJson(Random random) {
       'result': randomText(random),
       'outcome': randomOptional(random, randomText),
     },
+    <String, Object?>{
+      'kind': 'messages_read',
+      'count': random.nextInt(100000),
+    },
+    <String, Object?>{
+      'kind': 'slash_commands_listed',
+      'step_name': randomText(random),
+      'commands': randomTexts(random),
+    },
+    <String, Object?>{
+      'kind': 'question_asked',
+      'step_name': randomText(random),
+      'question': randomAgentQuestionJson(random),
+    },
     <String, Object?>{'kind': 'finished'},
   ];
   return pickOne(random, events);
+}
+
+Map<String, Object?> randomAgentQuestionJson(Random random) {
+  return <String, Object?>{
+    'text': randomText(random),
+    'choices': randomTexts(random),
+    'asked_at': randomMomentText(random),
+  };
 }
 
 Map<String, Object?> randomWatchViewJson(Random random) {

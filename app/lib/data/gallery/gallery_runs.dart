@@ -55,6 +55,7 @@ final Run galleryRunningRun = Run(
       outcome: null,
       loopSource: null,
       earlierRounds: const <EarlierRound>[],
+      slashCommands: const <String>['review', 'compact', 'model'],
     ),
     RunStep(
       name: 'train',

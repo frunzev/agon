@@ -13,6 +13,8 @@ abstract interface class DeviceRepository implements Listenable {
 
   String? findPeerAddressProblem();
 
+  Set<DeviceId> listOfflineDeviceIds();
+
   Future<CheckedFolder> checkLocalFolder(String path);
 
   Future<CheckedFolder> createLocalFolder({
@@ -21,6 +23,8 @@ abstract interface class DeviceRepository implements Listenable {
   });
 
   Future<Device> revokeDevice(DeviceId deviceId);
+
+  Future<Device> changeDeviceRole(DeviceId deviceId, DeviceRole role);
 
   Future<Device> addDeviceToWorkspace(
     DeviceId deviceId,

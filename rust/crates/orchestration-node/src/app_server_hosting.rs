@@ -1,3 +1,4 @@
+mod backup_choice;
 mod group_keeping;
 mod hosted_app_server;
 mod hosted_endpoint;
@@ -9,6 +10,7 @@ mod server_backup;
 use std::fs;
 use std::io::ErrorKind;
 
+pub(crate) use backup_choice::follow_backup_choice;
 pub(crate) use group_keeping::keep_server_group;
 pub(crate) use hosted_app_server::HostedAppServer;
 pub use hosting_logging::describe_failure;

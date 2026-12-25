@@ -46,8 +46,13 @@ fn any_tool_call() -> impl Strategy<Value = ToolCall> {
 }
 
 fn any_tool_output() -> impl Strategy<Value = ToolOutput> {
-    (hostile_text_strategy(), hostile_text_strategy())
-        .prop_map(|(call_id, text)| ToolOutput { call_id, text })
+    (hostile_text_strategy(), hostile_text_strategy()).prop_map(
+        |(call_id, text)| ToolOutput {
+            call_id,
+            text,
+            file_diffs: Vec::new(),
+        },
+    )
 }
 
 fn call_line(text: &str, call: ToolCall) -> LogLine {

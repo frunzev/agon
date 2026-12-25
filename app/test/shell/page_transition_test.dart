@@ -17,7 +17,7 @@ import '../support/random_inputs.dart';
 const String _jobsTitle = 'Jobs';
 
 bool _isPaperBox(Widget widget) {
-  return widget is ColoredBox && widget.color == lightAppColors.paper;
+  return widget is ColoredBox && widget.color == darkAppColors.paper;
 }
 
 Widget _buildNavigatorShowing(String screenText) {

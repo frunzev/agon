@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use chrono::{DateTime, TimeDelta, Utc};
 use orchestration_api::server_group::{ReplicaCopy, ServerGroupView};
 use orchestration_core::identifiers::DeviceId;
@@ -30,7 +32,9 @@ proptest! {
             standing: ServerStanding::Active,
             revision,
             copies,
-        };
+        offline_devices: BTreeSet::new(),
+requested_backups: BTreeSet::new(),
+};
         let encoded_view =
             serde_json::to_string(&view).expect("the view encodes as JSON");
         let decoded_view: ServerGroupView =

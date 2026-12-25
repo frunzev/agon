@@ -4,7 +4,6 @@ import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
-import 'package:agent_orchestration/screens/shared/open_files_button.dart';
 import 'package:agent_orchestration/screens/task_run/run_page_header.dart';
 import 'package:agent_orchestration/screens/task_run/task_run_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -25,7 +24,6 @@ const List<String> _waysOutOfTheRun = <String>[
   'Tasks',
   'Delete',
   openInNewWindowLabel,
-  openFilesLabel,
   connectClaudeCodeLabel,
 ];
 
@@ -81,7 +79,15 @@ void main() {
         await tester.tap(control);
         await pumpFrames(tester);
 
-        expect(navigation.currentRoute, isA<TaskRunRoute>());
+        expect(navigation.routes.first, TaskRunRoute(run.id));
+        expect(
+          navigation.currentRoute,
+          anyOf(
+            isA<TaskRunRoute>(),
+            isA<ProjectFilesRoute>(),
+            isA<RepositoryFileRoute>(),
+          ),
+        );
         expect(tester.takeException(), isNull, reason: run.id.value);
       }
     }

@@ -61,6 +61,17 @@ Feature: Approvals
       Then the push happens
       And no approval is asked for
 
+    @runner
+    Scenario Outline: A finished push says where it went
+      Given the task "Fix login" works in "<repository>"
+      When the push of its one commit to "fix-login" is approved
+      Then the task says "Pushed 1 commit to fix-login in <place>"
+
+      Examples:
+        | repository               | place                           |
+        | github.com/acme/api      | github.com/acme/api             |
+        | a folder ~/projects/api  | ~/projects/api on this computer |
+
     @server
     Scenario: The setting holds for its own task only
       Given the tasks "Fix login" and "Write docs" are in the project "api"

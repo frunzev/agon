@@ -114,6 +114,34 @@ proptest! {
     }
 
     #[test]
+    fn test_find_repository_holders_property_a_folder_names_its_computer(
+        online in any::<bool>(),
+        folder in "/[a-z]{1,8}/[a-z]{1,8}",
+        seed in 1_u8..200,
+    ) {
+        let shape = ReaderShape {
+            role: DeviceRole::Runner,
+            revoked: false,
+            in_workspace: true,
+            signs_address: true,
+        };
+        let owner = build_device(shape, seed).map_err(fail)?;
+        let other = build_device(shape, seed + 1).map_err(fail)?;
+        let runners = [
+            build_runner(&owner.id, online, false),
+            build_runner(&other.id, true, false),
+        ];
+        let address = format!("local:{}:{folder}", owner.id.0);
+
+        let holders =
+            find_repository_holders(&runners, &[owner.clone(), other], &address);
+
+        prop_assert_eq!(holders.len(), 1);
+        prop_assert_eq!(&holders[0].device_id, &owner.id);
+        prop_assert_eq!(holders[0].online, online);
+    }
+
+    #[test]
     fn test_find_repository_holders_property_lists_live_copies_only(
         runner_shapes in vec(any::<(bool, bool, bool)>(), 0..6),
     ) {

@@ -1,3 +1,4 @@
+use orchestration_node::node_configuration::MachineIdentityChoice;
 use std::path::PathBuf;
 
 use orchestration_node::node_configuration::{
@@ -9,13 +10,14 @@ use serde_json::{Map, Value, json};
 
 pub const INVALID_CONFIGURATION_START: &str =
     "the node could not start: invalid configuration: ";
-pub const KNOWN_FIELDS: [&str; 6] = [
+pub const KNOWN_FIELDS: [&str; 7] = [
     "data_directory",
     "identity_store",
     "runner",
     "peer_relay",
     "app_server_port",
     "server_takeover_seconds",
+    "machine_identity",
 ];
 pub const REQUIRED_FIELDS: [&str; 2] = ["data_directory", "identity_store"];
 const FOLDER_PATTERN: &str = "[a-z]{1,8}(/[a-z0-9 ._-]{1,8}){0,3}";
@@ -27,6 +29,7 @@ pub fn identity_store_strategy() -> impl Strategy<Value = IdentityStoreChoice>
     prop_oneof![
         Just(IdentityStoreChoice::Keychain),
         Just(IdentityStoreChoice::File),
+        Just(IdentityStoreChoice::HardwareOrFile),
         KEY_PATTERN.prop_map(|key| IdentityStoreChoice::EncryptedFile { key }),
     ]
 }
@@ -39,12 +42,34 @@ pub fn peer_relay_strategy() -> impl Strategy<Value = PeerRelayChoice> {
     ]
 }
 
-type ConfigurationParts =
-    (String, IdentityStoreChoice, bool, PeerRelayChoice, u16, u64);
+fn machine_identity_strategy() -> impl Strategy<Value = MachineIdentityChoice>
+{
+    prop_oneof![
+        Just(MachineIdentityChoice::ThisMachine),
+        KEY_PATTERN.prop_map(MachineIdentityChoice::Named),
+    ]
+}
+
+type ConfigurationParts = (
+    String,
+    IdentityStoreChoice,
+    bool,
+    PeerRelayChoice,
+    u16,
+    u64,
+    MachineIdentityChoice,
+);
 
 fn build_configuration(parts: ConfigurationParts) -> NodeConfiguration {
-    let (folder, identity_store, is_runner_off, peer_relay, port, seconds) =
-        parts;
+    let (
+        folder,
+        identity_store,
+        is_runner_off,
+        peer_relay,
+        port,
+        seconds,
+        machine_identity,
+    ) = parts;
     let runner = is_runner_off.then_some(RunnerChoice::Off(RunnerOff::Off));
     NodeConfiguration {
         data_directory: PathBuf::from(folder),
@@ -53,6 +78,7 @@ fn build_configuration(parts: ConfigurationParts) -> NodeConfiguration {
         peer_relay,
         app_server_port: port,
         server_takeover_seconds: seconds,
+        machine_identity,
     }
 }
 
@@ -64,6 +90,7 @@ pub fn configuration_strategy() -> impl Strategy<Value = NodeConfiguration> {
         peer_relay_strategy(),
         any::<u16>(),
         any::<u64>(),
+        machine_identity_strategy(),
     )
         .prop_map(build_configuration)
 }
@@ -72,9 +99,17 @@ fn write_identity_store(identity_store: &IdentityStoreChoice) -> Value {
     match identity_store {
         IdentityStoreChoice::Keychain => json!("keychain"),
         IdentityStoreChoice::File => json!("file"),
+        IdentityStoreChoice::HardwareOrFile => json!("hardware_or_file"),
         IdentityStoreChoice::EncryptedFile { key } => {
             json!({ "encrypted_file": { "key": key } })
         }
+    }
+}
+
+fn write_machine_identity(identity: &MachineIdentityChoice) -> Value {
+    match identity {
+        MachineIdentityChoice::ThisMachine => json!("this_machine"),
+        MachineIdentityChoice::Named(name) => json!({ "named": name }),
     }
 }
 
@@ -112,6 +147,10 @@ pub fn write_configuration(
     fields.insert(
         "server_takeover_seconds".to_owned(),
         json!(configuration.server_takeover_seconds),
+    );
+    fields.insert(
+        "machine_identity".to_owned(),
+        write_machine_identity(&configuration.machine_identity),
     );
     fields
 }

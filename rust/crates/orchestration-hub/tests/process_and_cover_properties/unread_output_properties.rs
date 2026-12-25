@@ -1,8 +1,8 @@
+use orchestration_core::terminal_screen::TerminalSize;
 use orchestration_hub::interactive_terminal::{
     InteractiveTerminal, start_interactive_terminal,
 };
 use orchestration_hub::process_supervisor::{ProcessExit, start_process};
-use orchestration_hub::terminal_screen::TerminalSize;
 use proptest::prelude::*;
 
 use crate::process_and_cover_properties::process_support::{
@@ -10,6 +10,7 @@ use crate::process_and_cover_properties::process_support::{
 };
 use crate::process_and_cover_properties::target_folders::fail_with;
 
+const WAITING_OUTPUT_LIMIT: usize = 64;
 const PROCESS_CASES: u32 = 4;
 const PRINT_TWICE_THEN_WAIT: &str =
     "echo \"$1\"; sleep 0.3; echo \"$1\"; sleep 60";
@@ -56,8 +57,13 @@ proptest! {
                 output,
                 mut keyboard,
                 stopper: _stopper,
+                resizer: _resizer,
                 mut process,
-            } = start_interactive_terminal(&command, TERMINAL_SIZE)
+            } = start_interactive_terminal(
+                &command,
+                TERMINAL_SIZE,
+                WAITING_OUTPUT_LIMIT,
+            )
                 .map_err(|problem| fail_with(&problem))?;
             drop(output);
 

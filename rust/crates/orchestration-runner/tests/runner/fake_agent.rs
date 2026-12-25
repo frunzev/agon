@@ -7,6 +7,7 @@ use orchestration_core::device::{RunnerLink, SandboxKind};
 use orchestration_hub::clone_source::{ADDRESS_PLACEHOLDER, CloneSource};
 use orchestration_hub::sandbox::{ContainerEngine, ContainerSettings};
 use orchestration_runner::agent_sandbox::AgentSandbox;
+use orchestration_runner::run_guard::HiddenFolders;
 use orchestration_runner::runner_configuration::{
     RunnerConfiguration, RunnerIntervals, WorktreeRoots,
 };
@@ -34,16 +35,24 @@ pub struct AgentFolders {
     pub records: PathBuf,
     pub cache_root: PathBuf,
     pub worktrees_root: PathBuf,
+    pub hidden_folders: HiddenFolders,
 }
 
 pub fn prepare_agent_folders() -> TestResult<AgentFolders> {
     let temporary = tempfile::tempdir()?;
     let records = temporary.path().join("records");
+    let hidden_folders = HiddenFolders {
+        home: temporary.path().join("home"),
+        runner_data: temporary.path().join("runner-data"),
+    };
+    fs::create_dir_all(&hidden_folders.home)?;
+    fs::create_dir_all(&hidden_folders.runner_data)?;
     fs::create_dir_all(&records)?;
     Ok(AgentFolders {
         records,
         cache_root: temporary.path().join("cache"),
         worktrees_root: temporary.path().join("worktrees"),
+        hidden_folders,
         temporary,
     })
 }
@@ -88,6 +97,7 @@ pub fn local_configuration(
             cancellation_check: TEST_CANCELLATION_CHECK_INTERVAL,
             unfinished_work_save: TEST_CANCELLATION_CHECK_INTERVAL,
         },
+        hidden_folders: folders.hidden_folders.clone(),
     })
 }
 

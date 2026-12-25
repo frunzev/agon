@@ -11,12 +11,14 @@ import 'package:agent_orchestration/screens/files/markdown_view.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/input_text_style.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/blinking_cursor.dart';
 import 'package:agent_orchestration/widgets/log_block.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 
 const double _userMessageWidthShare = 0.85;
+const String readMessageText = 'Read';
 const String agonAuthorText = '$productName wrote';
 const BorderRadius _userMessageCorners = BorderRadius.only(
   topLeft: Radius.circular(AppRadii.composer),
@@ -25,7 +27,11 @@ const BorderRadius _userMessageCorners = BorderRadius.only(
   bottomRight: Radius.circular(AppSpacing.space1),
 );
 
-TextStyle _messageStyle(BuildContext context) {
+TextStyle buildRunMessageStyle(BuildContext context) {
+  return buildInputTextStyle(context).copyWith(height: AppLineHeights.message);
+}
+
+TextStyle _buildMessageStyle(BuildContext context) {
   return context.textStyles.body.copyWith(height: AppLineHeights.message);
 }
 
@@ -34,12 +40,14 @@ class AgentMessageView extends StatelessWidget {
     required this.speaker,
     required this.text,
     required this.cursor,
+    this.textStyle,
     super.key,
   });
 
   final String speaker;
   final String text;
   final CursorVisibility cursor;
+  final TextStyle? textStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +58,7 @@ class AgentMessageView extends StatelessWidget {
         Text(speaker, style: context.textStyles.smallMuted),
         if (text.isNotEmpty)
           DefaultTextStyle.merge(
-            style: _messageStyle(context),
+            style: textStyle ?? _buildMessageStyle(context),
             child: MarkdownView(text: text, maximumWidth: AppSizes.chatWidth),
           ),
         if (cursor == CursorVisibility.shown) const BlinkingCursor(),
@@ -81,7 +89,7 @@ class WorkingAgentView extends StatelessWidget {
             text: action,
             children: const <InlineSpan>[WidgetSpan(child: BlinkingCursor())],
           ),
-          style: _messageStyle(context),
+          style: buildRunMessageStyle(context),
         ),
       ],
     );
@@ -93,12 +101,14 @@ class UserMessageView extends StatelessWidget {
     required this.message,
     required this.runnerName,
     required this.availableWidth,
+    this.textStyle,
     super.key,
   });
 
   final ChatMessage message;
   final String runnerName;
   final double availableWidth;
+  final TextStyle? textStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -112,6 +122,12 @@ class UserMessageView extends StatelessWidget {
             text: 'Sends when $runnerName is back',
             tone: StatusTone.muted,
             icon: AppIconKind.clock,
+          ),
+        if (message.readAt != null)
+          const StatusLabel(
+            text: readMessageText,
+            tone: StatusTone.muted,
+            icon: AppIconKind.check,
           ),
       ],
     );
@@ -141,7 +157,10 @@ class UserMessageView extends StatelessWidget {
         spacing: AppSpacing.space1,
         children: <Widget>[
           if (isFromAgon) const _AgonAuthor(),
-          Text(agonMessage ?? message.text, style: _messageStyle(context)),
+          Text(
+            agonMessage ?? message.text,
+            style: textStyle ?? _buildMessageStyle(context),
+          ),
         ],
       ),
     );

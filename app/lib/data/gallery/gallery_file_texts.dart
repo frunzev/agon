@@ -200,3 +200,25 @@ const String _galleryIconBase64 =
     'lJVFRxh5cc7mOluur7156Aq/h/8D1l2NgJxwOhkAAAAASUVORK5CYII=';
 
 final Uint8List galleryIconBytes = base64Decode(_galleryIconBase64);
+
+const String galleryReleaseLaneText = '''
+default_platform(:ios)
+
+platform :ios do
+  desc "Run the tests"
+  lane :test do
+    run_tests(scheme: "App")
+  end
+end
+
+desc "Build the release archive"
+
+lane :release do
+  sync_code_signing(type: "appstore", readonly: true)
+  build_app(
+    scheme: "App",
+    export_method: "app-store",
+    codesigning_identity: "Apple Distribution"
+  )
+end
+''';

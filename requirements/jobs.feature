@@ -40,6 +40,25 @@ Feature: Jobs
       Then "Nightly check" shows "Every night at 02:00"
       And it shows when it runs next in local time
 
+    @ui
+    Scenario Outline: Agon reads the times of a job in local time
+      Given the clock of this computer is <difference> UTC
+      And the job "Nightly check" repeats every day at 02:00 local time
+      When Agon looks up the jobs
+      Then Agon reads that "Nightly check" repeats at 02:00
+      And Agon reads that its next run is at 02:00
+
+      Examples:
+        | difference      |
+        | 2 hours ahead of |
+        | 5 hours behind  |
+
+    @ui
+    Scenario: Editing a job through Agon keeps its time
+      Given the job "Nightly check" repeats every day at 02:00 local time
+      When Agon looks up the jobs and changes only its title
+      Then the job still repeats every day at 02:00 local time
+
     @server @runner
     Scenario: The user can change a job's schedule through Agon
       Given the job "Nightly check" repeats every day at 02:00

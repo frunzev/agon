@@ -17,7 +17,7 @@ ChoiceOption<DeviceRole> describeSetupRoleChoice({
       return ChoiceOption<DeviceRole>(
         value: role,
         title: 'Client and runner',
-        detail: 'Use the app here and run tasks on this $deviceKind too.',
+        detail: 'Use the app and run tasks on the same $deviceKind.',
       );
     case DeviceRole.client:
       return ChoiceOption<DeviceRole>(

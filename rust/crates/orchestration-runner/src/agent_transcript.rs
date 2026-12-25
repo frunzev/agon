@@ -44,6 +44,7 @@ impl AgentTranscript {
             | AgentEvent::ToolAnswered(_)
             | AgentEvent::ToolFailed(_)
             | AgentEvent::Finished
+            | AgentEvent::ListedSlashCommands(_)
             | AgentEvent::AskedForApproval(_) => self,
         }
     }

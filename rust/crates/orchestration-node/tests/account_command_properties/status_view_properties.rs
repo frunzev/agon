@@ -8,7 +8,7 @@ use crate::account_command_properties::account_steps::{
 use crate::support::test_device::{TestDevice, fail};
 use crate::support::test_server::TestServer;
 
-const STATUS_FIELDS: [&str; 13] = [
+const STATUS_FIELDS: [&str; 14] = [
     "server_address",
     "server_reachable",
     "hosted_server_address",
@@ -22,6 +22,7 @@ const STATUS_FIELDS: [&str; 13] = [
     "runner_settings",
     "runner_problem",
     "app_servers",
+    "offline_devices",
 ];
 const OPTIONAL_TEXT_FIELDS: [&str; 7] = [
     "server_address",
@@ -34,8 +35,12 @@ const OPTIONAL_TEXT_FIELDS: [&str; 7] = [
 ];
 const OPTIONAL_OBJECT_FIELDS: [&str; 4] =
     ["account", "pending_join", "peer", "runner_settings"];
-const APP_SERVER_FIELDS: [&str; 3] =
-    ["servers", "this_device", "can_keep_backup"];
+const APP_SERVER_FIELDS: [&str; 4] = [
+    "servers",
+    "this_device",
+    "can_keep_backup",
+    "requested_backups",
+];
 const KEPT_SERVER_STANDINGS: [&str; 3] = ["active", "backup", "none"];
 
 #[derive(Clone, Copy, Debug)]

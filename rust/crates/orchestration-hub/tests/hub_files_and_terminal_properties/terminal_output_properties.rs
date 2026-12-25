@@ -1,9 +1,9 @@
 use std::collections::BTreeMap;
 use std::slice::from_ref;
 
+use orchestration_core::terminal_screen::TerminalSize;
 use orchestration_hub::interactive_terminal::start_interactive_terminal;
 use orchestration_hub::process_supervisor::SupervisorError;
-use orchestration_hub::terminal_screen::TerminalSize;
 use orchestration_hub::utf8_chunks::drain_complete_text;
 use proptest::collection::vec;
 use proptest::prelude::*;
@@ -15,6 +15,7 @@ use crate::hub_files_and_terminal_properties::terminal_support::{
     TERMINAL_CASES, read_to_end, shell_command, start_command, start_script,
 };
 
+const WAITING_OUTPUT_LIMIT: usize = 64;
 const PERCENT_BYTE: u8 = b'%';
 const BACKSLASH_BYTE: u8 = b'\\';
 const CUT_CHECK_MARK: &str = "\\342\\234";
@@ -112,7 +113,11 @@ proptest! {
         command.program.clone_from(&program);
         command.arguments.clear();
 
-        let started = start_interactive_terminal(&command, SMALL_SIZE);
+        let started = start_interactive_terminal(
+            &command,
+            SMALL_SIZE,
+            WAITING_OUTPUT_LIMIT,
+        );
 
         let Err(SupervisorError::StartProcess { program: named, .. }) = started
         else {

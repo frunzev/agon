@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:agent_orchestration/theme/input_text_style.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
 
 const int messageFieldMaximumLines = 8;
@@ -51,6 +52,7 @@ class MessageField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isBare = _decoration == bareFieldDecoration;
     final Widget field = Semantics(
       label: fieldLabel,
       child: TextField(
@@ -58,6 +60,7 @@ class MessageField extends StatelessWidget {
         focusNode: focusNode,
         minLines: 1,
         maxLines: messageFieldMaximumLines,
+        style: isBare ? buildInputTextStyle(context) : null,
         decoration: _decoration.copyWith(
           hintText: hintText,
           hintMaxLines: 1,

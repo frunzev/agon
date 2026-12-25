@@ -1,10 +1,11 @@
+import 'package:agent_orchestration/screens/chat/entry_file_changes.dart';
 import 'package:agent_orchestration/screens/chat/tool_step_view.dart';
 import 'package:agent_orchestration/screens/task_run/step_conversation_entries.dart';
 
 bool isFoldedWork(StepConversationEntry entry) {
   return switch (entry) {
-    PlainLogEntry() || LoneToolOutputEntry() || ToolNoteEntry() => true,
-    ToolCallEntry() => entry.call.fileChanges.isEmpty,
+    PlainLogEntry() || ToolNoteEntry() => true,
+    ToolCallEntry() || LoneToolOutputEntry() => listFileChanges(entry).isEmpty,
     AgentSpeechEntry() ||
     PersonMessageEntry() ||
     EarlierRoundEntry() ||

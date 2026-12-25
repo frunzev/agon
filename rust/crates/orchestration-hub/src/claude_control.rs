@@ -102,21 +102,34 @@ pub fn write_permission_answer(
     request: &ToolPermissionRequest,
     decision: ApprovalDecision,
 ) -> String {
-    let permission = match decision {
-        ApprovalDecision::Approved => json!({
-            "behavior": ALLOW_BEHAVIOR,
-            "updatedInput": request.input,
-        }),
-        ApprovalDecision::Denied => json!({
-            "behavior": DENY_BEHAVIOR,
-            "message": DENIED_COMMAND_MESSAGE,
-        }),
-    };
+    match decision {
+        ApprovalDecision::Approved => {
+            write_allowed_input(&request.request_id, &request.input)
+        }
+        ApprovalDecision::Denied => {
+            let denial = json!({
+                "behavior": DENY_BEHAVIOR,
+                "message": DENIED_COMMAND_MESSAGE,
+            });
+            write_control_response(&request.request_id, &denial)
+        }
+    }
+}
+
+pub(crate) fn write_allowed_input(request_id: &str, input: &Value) -> String {
+    let permission = json!({
+        "behavior": ALLOW_BEHAVIOR,
+        "updatedInput": input,
+    });
+    write_control_response(request_id, &permission)
+}
+
+fn write_control_response(request_id: &str, permission: &Value) -> String {
     let answer = json!({
         "type": CONTROL_RESPONSE_TYPE,
         "response": {
             "subtype": SUCCESS_SUBTYPE,
-            "request_id": request.request_id,
+            "request_id": request_id,
             "response": permission,
         },
     });

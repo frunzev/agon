@@ -25,6 +25,11 @@ bool isWaitingForPlace({
   return !isPlaceOffered(place: place, runners: runners);
 }
 
+bool isWaitingForAnyRunner({required Run run, required List<Runner> runners}) {
+  final bool isAnyOnline = runners.any((Runner runner) => runner.online);
+  return !isAnyOnline && _isWaitingForRunner(run);
+}
+
 bool _isWaitingForRunner(Run run) {
   if (!isRunActive(run)) {
     return false;

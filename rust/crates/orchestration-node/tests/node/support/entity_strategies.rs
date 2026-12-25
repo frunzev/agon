@@ -140,6 +140,7 @@ pub fn sample_chat_message(text: &str) -> ChatMessage {
         is_error: false,
         waiting_to_send: false,
         choice: None,
+        read_at: None,
     }
 }
 
@@ -166,6 +167,8 @@ pub fn sample_step_with_result(position: usize, result: &str) -> RunStep {
         outcome: None,
         loop_source: None,
         earlier_rounds: Vec::new(),
+        question: None,
+        slash_commands: Vec::new(),
     }
 }
 

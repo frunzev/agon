@@ -1,0 +1,200 @@
+use std::collections::BTreeMap;
+use std::time::Duration;
+
+use serde_json::{Value, json};
+
+use crate::backup_machines::{BackupMachine, pair_client};
+use crate::fleet::Fleet;
+use crate::fleet_text::read_text;
+use crate::waiting::wait_for;
+
+const COPY_LIMIT: Duration = Duration::from_secs(90);
+const HOST_NAME: &str = "laptop";
+const WORKSPACE_NAME: &str = "acme";
+const PROJECT_NAME: &str = "acme-app";
+const TASK_DETAILS: &str = "Keep it in every copy";
+pub const ACTIVE_STANDING: &str = "active";
+pub const BACKUP_STANDING: &str = "backup";
+
+#[derive(Debug)]
+struct HostedWorkspace {
+    host_name: String,
+    workspace_id: String,
+    project_id: String,
+}
+
+#[derive(Debug, Default)]
+pub struct BackupsWorld {
+    hosted: Option<HostedWorkspace>,
+    machines: BTreeMap<String, BackupMachine>,
+    is_observing: bool,
+    pub runner_fleet: Option<Fleet>,
+    pub refusal: Option<String>,
+    pub earlier_copy: Option<Value>,
+}
+
+impl BackupsWorld {
+    pub fn start_observing(&mut self) {
+        self.is_observing = true;
+    }
+
+    pub fn is_observing(&self) -> bool {
+        self.is_observing
+    }
+
+    fn hosted(&self) -> Result<&HostedWorkspace, String> {
+        self.hosted
+            .as_ref()
+            .ok_or_else(|| "no machine hosts the app server".to_owned())
+    }
+
+    pub fn machine(&self, name: &str) -> Result<&BackupMachine, String> {
+        self.machines
+            .get(name)
+            .ok_or_else(|| format!("{name} is not paired"))
+    }
+
+    pub fn machine_mut(
+        &mut self,
+        name: &str,
+    ) -> Result<&mut BackupMachine, String> {
+        self.machines
+            .get_mut(name)
+            .ok_or_else(|| format!("{name} is not paired"))
+    }
+
+    pub fn host_name(&self) -> Result<String, String> {
+        Ok(self.hosted()?.host_name.clone())
+    }
+
+    pub fn host(&self) -> Result<&BackupMachine, String> {
+        self.machine(&self.hosted()?.host_name)
+    }
+
+    pub fn host_on(&mut self, host_name: &str) -> Result<(), String> {
+        let host = BackupMachine::start()?;
+        let account = host.host_app_server(host_name, WORKSPACE_NAME)?;
+        let workspace_id = read_text(&account, "/workspaces/0/id")?;
+        let project = host.run(&json!({
+            "command": "create_project",
+            "workspace_id": workspace_id,
+            "name": PROJECT_NAME,
+            "repositories": [],
+        }))?;
+        self.hosted = Some(HostedWorkspace {
+            host_name: host_name.to_owned(),
+            workspace_id,
+            project_id: read_text(&project, "/id")?,
+        });
+        self.machines.insert(host_name.to_owned(), host);
+        Ok(())
+    }
+
+    pub fn host_unless_hosted(&mut self) -> Result<(), String> {
+        if self.hosted.is_none() {
+            self.host_on(HOST_NAME)?;
+        }
+        Ok(())
+    }
+
+    pub fn pair(&mut self, machine_name: &str) -> Result<(), String> {
+        let machine = BackupMachine::start()?;
+        let workspace_id = &self.hosted()?.workspace_id;
+        pair_client(self.host()?, &machine, machine_name, workspace_id)?;
+        self.machines.insert(machine_name.to_owned(), machine);
+        Ok(())
+    }
+
+    pub fn pair_unless_paired(
+        &mut self,
+        machine_name: &str,
+    ) -> Result<(), String> {
+        if !self.machines.contains_key(machine_name) {
+            self.pair(machine_name)?;
+        }
+        Ok(())
+    }
+
+    pub fn start_backup_on(
+        &mut self,
+        machine_name: &str,
+    ) -> Result<(), String> {
+        self.pair_unless_paired(machine_name)?;
+        let start = json!({ "command": "start_server_backup" });
+        self.machine(machine_name)?.run(&start)?;
+        self.wait_for_same_copy(machine_name)
+    }
+
+    pub fn save_task(&self, title: &str) -> Result<(), String> {
+        let hosted = self.hosted()?;
+        self.host()?.run(&json!({
+            "command": "create_task",
+            "start": "later",
+            "task": {
+                "workspace_id": hosted.workspace_id,
+                "project_id": hosted.project_id,
+                "title": title,
+                "details": TASK_DETAILS,
+                "doer": { "kind": "one_agent", "agent": "claude_code" },
+                "runs_on": { "kind": "any_free_runner" },
+                "agent_place": "local_process",
+                "skills": [],
+                "uses_automatic_skills": false,
+                "approval_policy": "never_ask",
+            },
+        }))?;
+        Ok(())
+    }
+
+    pub fn wait_for_standing(
+        &self,
+        machine_name: &str,
+        standing: &str,
+    ) -> Result<(), String> {
+        let machine = self.machine(machine_name)?;
+        let description = format!("{machine_name} to be {standing}");
+        wait_for(COPY_LIMIT, &description, || {
+            let is_reached = machine.read_standing()? == standing;
+            Ok(is_reached.then_some(()))
+        })
+    }
+
+    pub fn wait_for_same_copy(
+        &self,
+        machine_name: &str,
+    ) -> Result<(), String> {
+        let host = self.host()?;
+        let machine = self.machine(machine_name)?;
+        let description = format!("{machine_name} to hold the same data");
+        wait_for(COPY_LIMIT, &description, || {
+            if !machine.holds_server_data() {
+                return Ok(None);
+            }
+            let source = host.read_server_data()?;
+            let copy = machine.read_server_data()?;
+            let is_same = source["revision"] == copy["revision"]
+                && source["audit_log"] == copy["audit_log"];
+            Ok(is_same.then_some(()))
+        })
+    }
+
+    pub fn wait_for_task_on(
+        &self,
+        machine_name: &str,
+        title: &str,
+    ) -> Result<(), String> {
+        let machine = self.machine(machine_name)?;
+        let description = format!("{machine_name} to hold the task {title}");
+        wait_for(COPY_LIMIT, &description, || {
+            let is_held = holds_task(&machine.read_server_data()?, title);
+            Ok(is_held.then_some(()))
+        })
+    }
+}
+
+pub fn holds_task(server_data: &Value, title: &str) -> bool {
+    let Some(tasks) = server_data["tasks"].as_object() else {
+        return false;
+    };
+    tasks.values().any(|task| task["title"] == title)
+}

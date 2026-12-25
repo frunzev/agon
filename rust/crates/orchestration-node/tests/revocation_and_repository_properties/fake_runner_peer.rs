@@ -202,6 +202,7 @@ async fn announce_runner(
 ) -> Result<(), NodeError> {
     let request = PublishPeerAddressRequest {
         address: sign_peer_address(identity, address, Utc::now()),
+        machine_fingerprint: None,
     };
     server
         .signed(identity)

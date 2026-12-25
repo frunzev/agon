@@ -1,6 +1,7 @@
 use chrono::{DateTime, Utc};
 use orchestration_api::work::RunEvent;
 use orchestration_core::approval::ApprovalPolicy;
+use orchestration_core::local_folders::parse_local_address;
 use orchestration_core::run::{LogLine, StepStatus};
 
 const AUTOMATIC_TOOLS_NOTE: &str =
@@ -9,18 +10,34 @@ const AUTOMATIC_SUFFIX: &str = " (auto)";
 const ONE_COMMIT: &str = "1 commit";
 
 #[must_use]
-pub fn describe_push(commit_count: usize, branch: &str) -> String {
+pub fn describe_push(
+    commit_count: usize,
+    branch: &str,
+    repository_address: &str,
+) -> String {
     let commits = if commit_count == 1 {
         ONE_COMMIT.to_owned()
     } else {
         format!("{commit_count} commits")
     };
-    format!("Pushed {commits} to {branch}")
+    let place = describe_push_place(repository_address);
+    format!("Pushed {commits} to {branch} in {place}")
+}
+
+fn describe_push_place(repository_address: &str) -> String {
+    match parse_local_address(repository_address) {
+        Ok(folder) => format!("{} on this computer", folder.path),
+        Err(_) => repository_address.to_owned(),
+    }
 }
 
 #[must_use]
-pub fn describe_automatic_push(commit_count: usize, branch: &str) -> String {
-    let push = describe_push(commit_count, branch);
+pub fn describe_automatic_push(
+    commit_count: usize,
+    branch: &str,
+    repository_address: &str,
+) -> String {
+    let push = describe_push(commit_count, branch, repository_address);
     format!("{push}{AUTOMATIC_SUFFIX}")
 }
 

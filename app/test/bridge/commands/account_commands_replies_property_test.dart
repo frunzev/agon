@@ -35,14 +35,18 @@ const WireFields _accountSummaryFields = WireFields(
 const WireFields _appServersFields = WireFields(
   requiredFields: <String>['servers', 'this_device', 'can_keep_backup'],
   optionalFields: _noFields,
-  defaultedListFields: _noFields,
+  defaultedListFields: <String>['requested_backups'],
 );
 
 const List<_ReplyContract> _replyContracts = <_ReplyContract>[
   _ReplyContract(
     commandName: 'status',
     fields: WireFields(
-      requiredFields: <String>['server_reachable', 'app_servers'],
+      requiredFields: <String>[
+        'server_reachable',
+        'app_servers',
+        'offline_devices',
+      ],
       optionalFields: <String>[
         'server_address',
         'hosted_server_address',

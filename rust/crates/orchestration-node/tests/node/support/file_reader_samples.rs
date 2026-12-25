@@ -76,6 +76,7 @@ pub fn build_device(shape: ReaderShape, seed: u8) -> Result<Device, String> {
         last_seen: sample_time(),
         revoked: shape.revoked,
         peer_address: Some(signed),
+        machine_fingerprint: None,
     })
 }
 

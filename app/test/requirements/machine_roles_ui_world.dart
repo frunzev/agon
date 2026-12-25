@@ -2,6 +2,16 @@ import 'package:agent_orchestration/data/models/device.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 typedef PairedMachine = ({String name, DeviceRole role});
+typedef BusySlots = ({int busy, int total});
+typedef ListedDevice = ({
+  String name,
+  DeviceRole role,
+  List<String> workspaceNames,
+  BusySlots? slots,
+});
+
+const String usualClientName = 'laptop';
+const List<String> everyWorkspaceName = <String>['acme', 'personal'];
 
 const Map<String, DeviceRole> _rolesByWord = <String, DeviceRole>{
   'Client': DeviceRole.client,
@@ -21,6 +31,8 @@ final class MachineRolesUiWorld {
   MachineRolesUiWorld({required this.tester});
 
   final WidgetTester tester;
+  final List<ListedDevice> listedDevices = <ListedDevice>[];
+  String? replacedDeviceName;
   PairedMachine? _pairedMachine;
 
   PairedMachine get pairedMachine {
@@ -33,5 +45,19 @@ final class MachineRolesUiWorld {
 
   void pairMachine({required String name, required DeviceRole role}) {
     _pairedMachine = (name: name, role: role);
+  }
+
+  void listDevice({
+    required String name,
+    required DeviceRole role,
+    List<String> workspaceNames = everyWorkspaceName,
+    BusySlots? slots,
+  }) {
+    listedDevices.add((
+      name: name,
+      role: role,
+      workspaceNames: workspaceNames,
+      slots: slots,
+    ));
   }
 }

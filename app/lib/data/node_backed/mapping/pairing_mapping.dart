@@ -34,6 +34,7 @@ PairingRequest mapPairingRequestFromNode(
     codeUsed: codeUsed,
     fingerprintWords: joining.fingerprintWords,
     link: null,
+    replacedDeviceName: joining.replacedDeviceName,
   );
 }
 

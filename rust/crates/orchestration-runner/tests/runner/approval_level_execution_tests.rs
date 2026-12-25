@@ -22,6 +22,7 @@ use crate::support::{TestResult, to_case_error};
 const COMMITTING_TITLE: &str = "add-feature\nplease-commit";
 const AUTO_TOOLS_LINE: &str =
     "Tool permissions: Auto, the agent uses its tools without asking";
+const AUTOMATIC_SUFFIX: &str = " (auto)";
 const LEVEL_CASES: u32 = 8;
 
 fn any_policy() -> impl Strategy<Value = ApprovalPolicy> {
@@ -36,7 +37,7 @@ fn assignment_with_levels(
     repositories: Vec<Repository>,
 ) -> TestResult<RunAssignment> {
     let task = Task {
-        approval_policy: levels.step,
+        approval_policy: levels.task,
         ..claude_task(RUN_NUMBER, COMMITTING_TITLE)
     };
     let mut assignment = assignment_for(task, None, repositories, RUN_NUMBER)?;
@@ -78,11 +79,11 @@ proptest! {
 
     #[test]
     fn test_plan_assigned_step_property_follows_the_approval_levels(
-        step in option::of(any_policy()),
+        task in option::of(any_policy()),
         project in option::of(any_policy()),
         workspace in any_policy(),
     ) {
-        let levels = ApprovalLevels { step, project, workspace };
+        let levels = ApprovalLevels { step: None, task, project, workspace };
         let assignment = assignment_with_levels(levels, Vec::new())
             .map_err(to_case_error)?;
 
@@ -99,7 +100,7 @@ proptest! {
         project in option::of(any_policy()),
         workspace in any_policy(),
     ) {
-        let levels = ApprovalLevels { step: None, project, workspace };
+        let levels = ApprovalLevels { step: None, task: None, project, workspace };
         let runtime = Runtime::new().map_err(to_case_error)?;
 
         let run = runtime
@@ -108,19 +109,15 @@ proptest! {
 
         let asks = resolve_approval_policy(levels)
             == ApprovalPolicy::AskBeforeRiskyActions;
-        let pushed_line = format!("Pushed 1 commit to {}", run.branch);
-        let auto_pushed_line = format!("{pushed_line} (auto)");
-        let expected_push_line = if asks {
-            pushed_line
-        } else {
-            auto_pushed_line
-        };
+        let pushed_start = format!("Pushed 1 commit to {} in ", run.branch);
+        let push_lines: Vec<&String> = run
+            .log_lines
+            .iter()
+            .filter(|line| line.starts_with(&pushed_start))
+            .collect();
+        prop_assert_eq!(push_lines.len(), 1, "{:?}", run.log_lines);
+        prop_assert_eq!(push_lines[0].ends_with(AUTOMATIC_SUFFIX), !asks);
         prop_assert_eq!(run.approval_request_count, usize::from(asks));
-        prop_assert!(
-            run.log_lines.contains(&expected_push_line),
-            "{:?}",
-            run.log_lines
-        );
         prop_assert_eq!(
             run.log_lines.contains(&AUTO_TOOLS_LINE.to_owned()),
             !asks

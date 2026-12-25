@@ -91,7 +91,8 @@ impl LoginRunner {
             format!("file://{}/{{address}}", origin_root.path().display());
         let configuration = json!({
             "data_directory": data.path(),
-            "identity_store": "file",
+            "machine_identity": { "named": data.path() },
+            "identity_store": "hardware_or_file",
             "peer_relay": "disabled",
             "runner": {
                 "labels": ["mac"],

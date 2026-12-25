@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:agent_orchestration/screens/chat/chat_composer.dart';
-import 'package:agent_orchestration/screens/shared/action_refusal.dart';
+import 'package:agent_orchestration/screens/shared/submit_refusal.dart';
 import 'package:agent_orchestration/widgets/forms/composer_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,13 +13,23 @@ import '../../../support/widget_harness.dart';
 
 const List<String> surroundingBlanks = <String>['', ' ', '\n', ' \t '];
 
+const SubmitRefusal messageRefusal = SubmitRefusal(
+  actionLabel: 'Send',
+  explanation: 'The runner is offline',
+);
+const List<SubmitRefusal?> messageOutcomes = <SubmitRefusal?>[
+  null,
+  messageRefusal,
+];
+
 final class ScriptedMessageSends {
   final List<String> sentMessages = <String>[];
-  final List<Completer<ActionOutcome>> pending = <Completer<ActionOutcome>>[];
+  final List<Completer<SubmitRefusal?>> pending =
+      <Completer<SubmitRefusal?>>[];
 
-  Future<ActionOutcome> send(String message) {
+  Future<SubmitRefusal?> send(String message) {
     sentMessages.add(message);
-    final Completer<ActionOutcome> outcome = Completer<ActionOutcome>();
+    final Completer<SubmitRefusal?> outcome = Completer<SubmitRefusal?>();
     pending.add(outcome);
     return outcome.future;
   }

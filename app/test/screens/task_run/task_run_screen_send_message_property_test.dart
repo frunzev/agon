@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/presentation/message_box_notes.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_run_logs.dart';
@@ -93,8 +94,10 @@ void main() {
 
       await _typeMessage(tester, typedMessage);
       await tapSendButton(tester);
-      expect(find.text(planned.explanation), findsOneWidget);
-      await tapButtonLabelled(tester, refusalCloseLabel);
+      expect(
+        find.text(describeUnsentMessage(planned.explanation)),
+        findsOneWidget,
+      );
 
       expect(tester.takeException(), isNull);
       expect(_readComposerText(tester), typedMessage);
@@ -133,7 +136,6 @@ void main() {
       for (int refusal = 0; refusal < refusals; refusal += 1) {
         page.refusal.problem = randomExplainedRefusal(random).problem;
         await tapSendButton(tester);
-        await tapButtonLabelled(tester, refusalCloseLabel);
       }
       page.refusal.problem = null;
       await tapSendButton(tester);

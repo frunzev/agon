@@ -42,7 +42,8 @@ pub fn start_runner_process(
         format!("file://{}/{{address}}", origin_root.display());
     let configuration = json!({
         "data_directory": runner_data,
-        "identity_store": "file",
+        "machine_identity": { "named": runner_data },
+        "identity_store": "hardware_or_file",
         "peer_relay": peer_relay,
         "runner": {
             "labels": ["mac"],

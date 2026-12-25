@@ -10,10 +10,12 @@ use crate::agent_sandbox::AgentSandbox;
 use crate::assigned_step::run_assigned_step;
 use crate::branch_pusher::BranchPusher;
 use crate::protected_mounts::hide_protected_files;
+use crate::repository_access::RepositoryAccess;
 use crate::run_context::RunContext;
 use crate::run_error::RunError;
 use crate::run_events::post_run_events;
 use crate::run_executor::{RunExecutor, RunOutcome};
+use crate::run_guard::{HiddenFolders, start_run_guard};
 use crate::run_reports::report_step_failure;
 use crate::run_workspace::{RunWorkspace, prepare_run_workspace};
 use crate::runner_configuration::{
@@ -23,6 +25,7 @@ use crate::runner_configuration::{
 use crate::runner_server::RunnerServer;
 use crate::sandbox_choice::choose_sandbox;
 use crate::step_plan::{StepPlan, plan_assigned_step};
+use crate::task_files::TaskFiles;
 use crate::unfinished_work_saving::apply_unfinished_work;
 use crate::worktree_departure::leave_worktree;
 use crate::worktree_locks::WorktreeLocks;
@@ -32,6 +35,7 @@ pub struct AgentRunExecutor<S, P> {
     server: Arc<S>,
     pusher: Arc<P>,
     sandboxes: Vec<AgentSandbox>,
+    hidden_folders: HiddenFolders,
     worktree_roots: WorktreeRoots,
     clone_source: CloneSource,
     cancellation_check_interval: Duration,
@@ -56,6 +60,7 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
             server,
             pusher: Arc::new(pusher),
             sandboxes: configuration.sandboxes.clone(),
+            hidden_folders: configuration.hidden_folders.clone(),
             worktree_roots: configuration.worktree_roots.clone(),
             clone_source: configuration.clone_source.clone(),
             cancellation_check_interval: configuration
@@ -78,6 +83,15 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
             .ok_or(RunError::PlaceNotOffered)?
             .clone();
         let step = plan_assigned_step(assignment)?;
+        let repository_access = RepositoryAccess::of_assignment(assignment);
+        if let Some(project) = &assignment.project {
+            for repository in &project.repositories {
+                repository_access
+                    .require(self.server.as_ref(), &repository.address)
+                    .await?;
+            }
+        }
+        let guard = start_run_guard(&sandbox, &self.hidden_folders).await?;
         let clone_locks = Arc::clone(&self.clone_locks);
         let prepared_workspace = prepare_run_workspace(
             assignment,
@@ -106,12 +120,16 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
             ..prepared_workspace
         };
 
+        let task_files = TaskFiles::of_workspace(&sandbox, &workspace);
         let context = RunContext {
             server: Arc::clone(&self.server),
             pusher: Arc::clone(&self.pusher),
             run_id: assignment.run.id,
+            repository_access,
             sandbox,
+            guard,
             workspace,
+            task_files: Arc::new(task_files),
             protected_files: assignment.protected_files.clone(),
             cancellation_check_interval: self.cancellation_check_interval,
             unfinished_work_save_interval: self.unfinished_work_save_interval,

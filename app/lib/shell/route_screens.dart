@@ -5,6 +5,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/screens/agon/agon_work_screen.dart';
 import 'package:agent_orchestration/screens/task_run/task_run_screen.dart';
 import 'package:agent_orchestration/screens/tasks/task_ready_screen.dart';
+import 'package:agent_orchestration/screens/terminals/runner_terminal_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -119,6 +120,14 @@ Widget buildRouteScreen({
       return buildRunnerDetailScreen(
         route: route,
         dependencies: dependencies,
+        navigation: navigation,
+      );
+    case RunnerTerminalRoute(:final DeviceId runnerId):
+      return RunnerTerminalScreen(
+        key: ValueKey<DeviceId>(runnerId),
+        runnerId: runnerId,
+        terminalRepository: dependencies.terminalRepository,
+        deviceRepository: dependencies.deviceRepository,
         navigation: navigation,
       );
     case PairingCodeRoute():

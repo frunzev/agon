@@ -34,7 +34,13 @@ abstract interface class WorkspaceRepository implements Listenable {
 
   AppServerGroup findAppServerGroup();
 
+  void refreshAppServerGroup();
+
   Future<AppServerGroup> startServerBackup();
 
   Future<AppServerGroup> stopServerBackup();
+
+  Future<AppServerGroup> requestServerBackup(DeviceId deviceId);
+
+  Future<AppServerGroup> withdrawServerBackup(DeviceId deviceId);
 }

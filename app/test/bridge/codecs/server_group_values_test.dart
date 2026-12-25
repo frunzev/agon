@@ -73,8 +73,10 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final Map<String, Object?> json = randomAppServersJson(random);
-      final String missing = pickOne(random, json.keys.toList());
-      json.remove(missing);
+      final List<String> requiredFields = json.keys
+          .where((String field) => field != 'requested_backups')
+          .toList();
+      json.remove(pickOne(random, requiredFields));
 
       expect(
         () => AppServersView.fromJson(json),

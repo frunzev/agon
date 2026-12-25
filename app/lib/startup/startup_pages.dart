@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_theme.dart';
-import 'package:agent_orchestration/theme/apply_layout_density.dart';
+import 'package:agent_orchestration/theme/themed_app.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
 
@@ -16,13 +15,8 @@ class StartupWaitingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: buildLightAppTheme(),
-      darkTheme: buildDarkAppTheme(),
-      themeAnimationStyle: AnimationStyle.noAnimation,
-      builder: applyLayoutDensity,
-      home: const Scaffold(body: Center(child: Text(_startingText))),
+    return const ThemedApp(
+      home: Scaffold(body: Center(child: Text(_startingText))),
     );
   }
 }
@@ -41,12 +35,7 @@ class StartupProblemPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: buildLightAppTheme(),
-      darkTheme: buildDarkAppTheme(),
-      themeAnimationStyle: AnimationStyle.noAnimation,
-      builder: applyLayoutDensity,
+    return ThemedApp(
       home: Scaffold(
         body: Padding(
           padding: const EdgeInsets.all(AppSpacing.space5),

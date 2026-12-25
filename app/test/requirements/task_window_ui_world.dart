@@ -5,15 +5,19 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/tool_activity.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/data/rules/agent_conversation.dart';
 import 'package:agent_orchestration/data/rules/agent_kind_label.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../screens/support/planned_refusal.dart';
+import '../screens/support/refusing_work_repositories.dart';
 import '../screens/task_run/support/run_page_header_pages.dart';
 import '../support/app_harness.dart';
 import '../support/run_copies.dart';
+import '../support/watched_terminals.dart';
 import 'live_task_world.dart';
 import 'workflows_ui_dependencies.dart';
 import 'workflows_ui_screens.dart';
@@ -27,7 +31,12 @@ final class TaskWindowUiWorld {
   final RecordingRunWindowOpener windowOpener = RecordingRunWindowOpener();
   final LiveTasks live = LiveTasks(buildGalleryDependencies());
   final List<LogLine> log = <LogLine>[];
+  final List<ChatMessage> chat = <ChatMessage>[];
   final Map<String, int> lineCountByPath = <String, int>{};
+  final PlannedRefusal messageRefusal = PlannedRefusal();
+  AgentKind agent = AgentKind.claudeCode;
+  List<String> slashCommands = const <String>[];
+  ({String title, String text})? askedQuestion;
   AppDependencies? workflowDependencies;
   StepStatus stepStatus = StepStatus.running;
   late AppDependencies dependencies;
@@ -45,7 +54,16 @@ final class TaskWindowUiWorld {
 
   Future<void> openTask(String title) async {
     openedTitle = title;
-    dependencies = workflowDependencies ?? _installTask(title);
+    final AppDependencies installed =
+        workflowDependencies ?? _installTask(title);
+    dependencies = replaceRepositories(
+      installed,
+      terminalRepository: WatchedTerminals(installed.terminalRepository),
+      chatRepository: RefusingChatRepository(
+        stored: installed.chatRepository,
+        refusal: messageRefusal,
+      ),
+    );
     navigation = await pumpApp(
       tester,
       size: desktopSize,
@@ -56,11 +74,18 @@ final class TaskWindowUiWorld {
   }
 
   AppDependencies _installTask(String title) {
-    final Task task = buildLiveTask(title: title, status: TaskStatus.running);
-    return live.install(
-      tasks: <Task>[task],
-      runs: <Run>[copyRunWithLog(buildLiveRun(task, stepStatus), log)],
+    final Task task = buildLiveTask(
+      title: title,
+      status: TaskStatus.running,
+      agent: agent,
     );
+    final Run loggedRun = copyRunWithLog(buildLiveRun(task, stepStatus), log);
+    final Run run = listSlashCommands(
+      run: copyRunWithChat(loggedRun, chat),
+      stepName: labelAgentKind(agent),
+      commands: slashCommands,
+    );
+    return live.install(tasks: <Task>[task], runs: <Run>[run]);
   }
 
   void addLine(String text, ToolActivity? toolActivity) {
@@ -93,6 +118,23 @@ final class TaskWindowUiWorld {
 
   void addOutput(String text) {
     addLine('', ToolOutput(callId: _callId, text: text));
+  }
+
+  void addFileDiff(FileDiff diff) {
+    final String callId = 'file-change-${log.length}';
+    addLine(
+      'Edited ${diff.path}',
+      ToolCall(
+        callId: callId,
+        toolName: 'Edit',
+        input: diff.path,
+        fileChanges: const <FileChange>[],
+      ),
+    );
+    addLine(
+      '',
+      ToolOutput(callId: callId, text: '', fileDiffs: <FileDiff>[diff]),
+    );
   }
 
   void showLatestLog() {

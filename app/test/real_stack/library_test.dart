@@ -6,6 +6,8 @@ import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
 import 'package:agent_orchestration/bridge/commands/library_commands.dart'
     as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/widgets/forms/switch_field.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/real_stack.dart';
@@ -21,7 +23,6 @@ const String _noSkillsTitle = 'No skills yet';
 const String _ruleTitle = 'Keep commits small';
 const String _ruleDetails = 'Small commits are easy to review.';
 const String _changedRuleDetails = 'One change per commit.';
-const String _ruleMarkdownLine = '- $_ruleTitle.';
 const String _skillName = 'release-notes';
 const String _skillSummary = 'Write release notes';
 const String _changedSkillSummary = 'Write notes for every release';
@@ -42,6 +43,12 @@ node.SkillContent _buildSkillContent({
     ),
     usage: node.SkillUsage.whenChosen,
     improvement: node.SkillImprovement.never,
+  );
+}
+
+Finder _findSwitch({required bool isOn}) {
+  return find.byWidgetPredicate(
+    (Widget widget) => widget is SwitchToggle && widget.value == isOn,
   );
 }
 
@@ -74,18 +81,16 @@ void main() {
           scope: siteScope,
         ),
       );
-      await waitUntilShown(tester, find.text(_ruleMarkdownLine));
-      expect(find.text(_ruleTitle), findsOneWidget);
+      await waitUntilShown(tester, find.text(_ruleTitle));
       expect(find.text(_ruleDetails), findsOneWidget);
-      expect(find.text('On'), findsOneWidget);
+      expect(_findSwitch(isOn: true), findsOneWidget);
 
       await executeOnNode(
         tester,
         stack: stack,
         command: node.SetRuleEnabledCommand(ruleId: rule.id, enabled: false),
       );
-      await waitUntilGone(tester, find.text(_ruleMarkdownLine));
-      expect(find.text('Off'), findsOneWidget);
+      await waitUntilShown(tester, _findSwitch(isOn: false));
 
       await openSectionItem(
         tester,

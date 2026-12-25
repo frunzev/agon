@@ -1,0 +1,161 @@
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
+use std::time::Duration;
+
+use orchestration_node::identity_store::{FileIdentityStore, IdentityStore};
+use orchestration_p2p::peer_endpoint::PeerEndpoint;
+use orchestration_p2p::peer_link::PeerLink;
+use serde_json::{Value, json};
+use tempfile::TempDir;
+use tokio::runtime::Runtime;
+
+use crate::node_runtime_properties::listening_peer::{
+    ListeningPeer, start_listening_peer,
+};
+use crate::node_runtime_properties::peer_publishing::publish_address_for;
+use crate::support::hardware_node::HardwareNode;
+use crate::support::paired_nodes::PairedNodes;
+use crate::support::runtime_configuration::RUNNER_OFF;
+use crate::support::test_device::{describe, read_text};
+use crate::support::test_server::TestServer;
+use crate::support::waiting::wait_for;
+
+const TERMINAL_LIMIT: Duration = Duration::from_secs(20);
+const IDENTITY_FILE_NAME: &str = "device-identity.key";
+
+static SHARED_DESK: OnceLock<Result<Mutex<TerminalDesk>, String>> =
+    OnceLock::new();
+
+type SharedScript = Arc<Mutex<TerminalScript>>;
+
+#[derive(Clone, Copy, Debug)]
+pub enum LinkEnding {
+    StayOpen,
+    Close,
+}
+
+#[derive(Clone, Debug)]
+pub struct TerminalScript {
+    pub frames: Vec<Vec<u8>>,
+    pub ending: LinkEnding,
+}
+
+#[derive(Debug)]
+pub struct TerminalDesk {
+    client: HardwareNode,
+    runner_id: String,
+    script: SharedScript,
+    _server: TestServer,
+    _client_data: TempDir,
+    _answering_runtime: Runtime,
+}
+
+impl TerminalDesk {
+    fn start() -> Result<Self, String> {
+        let PairedNodes {
+            server,
+            client,
+            client_data,
+            runner,
+            runner_data,
+            runner_id,
+        } = PairedNodes::start(json!(RUNNER_OFF))?;
+        drop(runner);
+        let identity_path = runner_data.path().join(IDENTITY_FILE_NAME);
+        let runner_store = FileIdentityStore::new(identity_path);
+        let runner_identity = runner_store.load_identity();
+        let runner_identity = runner_identity
+            .map_err(describe)?
+            .ok_or("the runner has no identity")?;
+
+        let ListeningPeer {
+            runtime,
+            endpoint,
+            address,
+        } = start_listening_peer()?;
+        publish_address_for(&server.address, &runner_identity, &address)?;
+        let script = Arc::new(Mutex::new(TerminalScript {
+            frames: Vec::new(),
+            ending: LinkEnding::Close,
+        }));
+        runtime.spawn(answer_every_link(endpoint, Arc::clone(&script)));
+        Ok(Self {
+            client,
+            runner_id,
+            script,
+            _server: server,
+            _client_data: client_data,
+            _answering_runtime: runtime,
+        })
+    }
+
+    pub fn open(&self, script: TerminalScript) -> Result<String, String> {
+        *lock_script(&self.script) = script;
+        let opened = self.client.run(&json!({
+            "command": "open_terminal",
+            "runner_id": self.runner_id,
+            "columns": 80,
+            "rows": 24,
+        }))?;
+        read_text(&opened, "/terminal_id")
+    }
+
+    pub fn wait_for_end(&self, terminal_id: &str) -> Result<Value, String> {
+        wait_for(TERMINAL_LIMIT, "the terminal to end", || {
+            let view = self.client.run(&json!({
+                "command": "read_terminal",
+                "terminal_id": terminal_id,
+                "seen_version": 0,
+            }))?;
+            Ok((view["is_open"] == false).then_some(view))
+        })
+    }
+
+    pub fn type_keys(
+        &self,
+        terminal_id: &str,
+        keys: &str,
+    ) -> Result<Value, String> {
+        self.client.run(&json!({
+            "command": "type_terminal",
+            "terminal_id": terminal_id,
+            "keys": keys,
+        }))
+    }
+}
+
+pub fn lock_shared_desk() -> Result<MutexGuard<'static, TerminalDesk>, String>
+{
+    let desk =
+        SHARED_DESK.get_or_init(|| TerminalDesk::start().map(Mutex::new));
+    let desk = desk.as_ref().map_err(Clone::clone)?;
+    Ok(desk.lock().unwrap_or_else(PoisonError::into_inner))
+}
+
+fn lock_script(script: &SharedScript) -> MutexGuard<'_, TerminalScript> {
+    script.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+async fn answer_every_link(endpoint: PeerEndpoint, script: SharedScript) {
+    let mut held_links = Vec::new();
+    while let Ok(link) = endpoint.accept().await {
+        let current_script = lock_script(&script).clone();
+        held_links.extend(follow_script(link, current_script).await);
+    }
+}
+
+async fn follow_script(
+    mut link: PeerLink,
+    script: TerminalScript,
+) -> Option<PeerLink> {
+    let _opening = link.receiver.receive_frame().await;
+    for frame in script.frames {
+        link.sender.send_frame(&frame).await.ok()?;
+    }
+    match script.ending {
+        LinkEnding::StayOpen => Some(link),
+        LinkEnding::Close => {
+            let _closed = link.sender.close().await;
+            None
+        }
+    }
+}

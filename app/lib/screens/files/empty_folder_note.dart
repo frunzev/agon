@@ -7,8 +7,7 @@ import 'package:agent_orchestration/theme/theme_context.dart';
 const String emptyBranchText = 'No files on this branch yet.';
 const String emptyFolderText = 'Empty folder';
 const String emptyFolderNoteKeySuffix = '/(empty)';
-const double _markerAndGapWidth =
-    AppBorders.selected + AppSizes.iconSmall + AppSpacing.space2;
+const double _markerAndGapWidth = (AppSizes.iconSmall + AppSpacing.space2) * 2;
 
 class EmptyFolderNote extends StatelessWidget {
   const EmptyFolderNote({

@@ -7,6 +7,7 @@ pub use orchestration_hub::worktree_roots::WorktreeRoots;
 use thiserror::Error;
 
 use crate::agent_sandbox::AgentSandbox;
+use crate::run_guard::HiddenFolders;
 
 const STANDARD_HEARTBEAT_INTERVAL: Duration = Duration::from_secs(15);
 const STANDARD_CLAIM_INTERVAL: Duration = Duration::from_secs(5);
@@ -32,6 +33,7 @@ pub struct RunnerConfiguration {
     pub slot_capacity: u32,
     pub link: RunnerLink,
     pub sandboxes: Vec<AgentSandbox>,
+    pub hidden_folders: HiddenFolders,
     pub worktree_roots: WorktreeRoots,
     pub clone_source: CloneSource,
     pub intervals: RunnerIntervals,
@@ -74,7 +76,11 @@ pub fn validate_configuration(
 
     let roots = &configuration.worktree_roots;
     ensure_absolute_folder(&roots.cache_root)?;
-    ensure_absolute_folder(&roots.worktrees_root)
+    ensure_absolute_folder(&roots.worktrees_root)?;
+
+    let hidden_folders = &configuration.hidden_folders;
+    ensure_absolute_folder(&hidden_folders.home)?;
+    ensure_absolute_folder(&hidden_folders.runner_data)
 }
 
 fn validate_intervals(

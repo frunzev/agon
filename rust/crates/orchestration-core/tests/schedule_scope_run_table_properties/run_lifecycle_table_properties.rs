@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use orchestration_core::run::{RunStatus, RunStep, StepStatus};
 use orchestration_core::run_lifecycle::{
     derive_run_status, is_run_finished, is_run_stopped, is_step_finished,
-    skip_unfinished_steps,
+    skip_unfinished_steps, waiting_step,
 };
 use proptest::prelude::*;
 use proptest::sample::Index;
@@ -44,16 +44,8 @@ fn read_shared_table() -> Result<SharedRunLifecycleTable, serde_json::Error> {
 
 fn build_step(position: usize, status: StepStatus) -> RunStep {
     RunStep {
-        name: format!("step {position}"),
-        agent_id: None,
-        runner: None,
         status,
-        started_at: None,
-        finished_at: None,
-        result: None,
-        outcome: None,
-        loop_source: None,
-        earlier_rounds: Vec::new(),
+        ..waiting_step(format!("step {position}"), None)
     }
 }
 

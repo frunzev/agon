@@ -26,7 +26,7 @@ class NoRunnerView extends StatelessWidget {
   final String repositoryPath;
   final DateTime now;
   final VoidCallback onTryAgain;
-  final VoidCallback onSeeRunners;
+  final VoidCallback? onSeeRunners;
 
   @override
   Widget build(BuildContext context) {
@@ -58,10 +58,11 @@ class NoRunnerView extends StatelessWidget {
               icon: AppIconKind.retry,
               onPressed: onTryAgain,
             ),
-            AppButton.secondary(
-              label: seeRunnersLabel,
-              onPressed: onSeeRunners,
-            ),
+            if (onSeeRunners != null)
+              AppButton.secondary(
+                label: seeRunnersLabel,
+                onPressed: onSeeRunners,
+              ),
           ],
         ),
       ],

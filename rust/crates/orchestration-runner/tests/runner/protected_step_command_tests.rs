@@ -33,6 +33,7 @@ fn sandbox_of(kind: SandboxKind) -> AgentSandbox {
 
 fn task_mounts() -> WorkspaceMounts {
     WorkspaceMounts {
+        project_folders: Vec::new(),
         task_folder: PathBuf::from(TASK_FOLDER),
         git_directories: Vec::new(),
         placeholder_mounts: Vec::new(),

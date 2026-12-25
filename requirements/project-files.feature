@@ -49,6 +49,20 @@ Feature: Project files
       When the user opens the files of "api"
       Then the app says the files are on "office-pc" and when it was seen
 
+  Rule: The file list is easy to scan
+
+    @ui
+    Scenario: Folders and files look different
+      Given the project "api" holds the folder "src" and the file "README.md"
+      When the user opens the files of "api"
+      Then "src" shows a folder icon and "README.md" shows a file icon
+
+    @ui
+    Scenario: The repository and branch choices share one line
+      Given Agon is to the right of the page
+      When the user opens the files of "api"
+      Then the repository and branch choices are on one line above the list
+
   Rule: Files of a folder on this computer open without a task first
 
     @runner @ui
@@ -98,6 +112,13 @@ Feature: Project files
       Given the tasks "Fix login" and "Write docs" are in the project "api"
       When the user opens either task
       Then the task offers "Files"
+
+    @ui
+    Scenario: A task in its own window opens its project's files there
+      Given the user has the task "Fix login" open in its own window
+      When the user taps "Open files" in that window
+      Then the window shows the files of "api"
+      And going back shows the task "Fix login" again
 
   Rule: A user can ask an agent to open a file beside the chat
 

@@ -11,7 +11,7 @@ use orchestration_hub::interactive_terminal::{
 };
 use orchestration_hub::process_supervisor::{ProcessExit, SupervisorError};
 use serde::Serialize;
-use tokio::sync::mpsc::UnboundedReceiver;
+use tokio::sync::mpsc::Receiver;
 
 use super::gemini_login_ending::stop_once_logged_in;
 use super::login_outcome::{LoginOutcome, decide_login_outcome};
@@ -24,6 +24,7 @@ use super::long_lived_tokens::hide_long_lived_tokens;
 use crate::agent_credentials::AgentCredentials;
 use crate::node_error::NodeError;
 
+const WAITING_OUTPUT_LIMIT: usize = 64 * 1024;
 const WORD_SEPARATOR: &str = " ";
 const STOPPED_PROBLEM: &str = "the login was stopped";
 
@@ -73,6 +74,7 @@ impl LoginSession {
         let terminal = start_interactive_terminal(
             &describe_login_command(words),
             LOGIN_TERMINAL_SIZE,
+            WAITING_OUTPUT_LIMIT,
         )?;
         let progress = Arc::new(Mutex::new(LoginProgress::default()));
         let follower = LoginFollower {
@@ -160,7 +162,7 @@ impl From<SupervisorError> for NodeError {
 impl LoginFollower {
     fn follow(
         self,
-        mut output: UnboundedReceiver<String>,
+        mut output: Receiver<String>,
         mut process: TerminalProcess,
     ) {
         while let Some(text) = output.blocking_recv() {

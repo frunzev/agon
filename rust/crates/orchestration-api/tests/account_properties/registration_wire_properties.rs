@@ -10,6 +10,7 @@ use crate::wire_checks::{
 };
 
 const KIND_FIELD: &str = "kind";
+const MACHINE_FINGERPRINT_FIELD: &str = "machine_fingerprint";
 
 fn create_account_request() -> impl Strategy<Value = CreateAccountRequest> {
     (
@@ -53,10 +54,13 @@ proptest! {
     }
 
     #[test]
-    fn test_device_registration_serde_property_only_the_kind_may_be_missing(
+    fn test_device_registration_serde_property_only_kind_and_fingerprint_may_miss(
         registration in device_registration(),
     ) {
-        check_required_fields(&registration, &[KIND_FIELD])?;
+        check_required_fields(
+            &registration,
+            &[KIND_FIELD, MACHINE_FINGERPRINT_FIELD],
+        )?;
     }
 
     #[test]

@@ -1,4 +1,5 @@
 pub(crate) mod address_strategies;
+mod agent_conversation_properties;
 mod changeable_step_properties;
 pub(crate) mod file_preview_strategies;
 mod log_line_wire_properties;
@@ -17,7 +18,6 @@ mod run_notes_properties;
 mod run_planning_properties;
 mod run_problem_properties;
 mod run_settling_properties;
-mod run_status_properties;
 mod runner_matching_properties;
 mod step_ending_properties;
 mod step_status_change_properties;

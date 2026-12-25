@@ -1,6 +1,10 @@
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/screens/chat/chat_composer.dart';
 import 'package:agent_orchestration/screens/chat/chat_message_views.dart';
+import 'package:agent_orchestration/screens/tasks/task_row.dart';
+import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/forms/composer_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -38,6 +42,45 @@ Future<void> _checkRunStopped(
 ) async {
   expect(world.openedTitle, captures.texts.single);
   expect(world.openedRun.status, RunStatus.cancelled);
+}
+
+Future<void> _checkTaskLine(
+  TaskWindowUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final [String line, String title] = captures.texts;
+  world.navigation.openSection(const SectionRoute(AppSection.tasks));
+  await pumpFrames(world.tester);
+
+  final TaskRow row = world.tester.widget(find.byType(TaskRow));
+  expect(row.listed.task.title, title);
+  expect(row.line, line);
+}
+
+Future<void> _waitForRunner(
+  TaskWindowUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  world.stepStatus = StepStatus.waiting;
+}
+
+Future<void> _tapInMessageBox(
+  TaskWindowUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final [String label, String title] = captures.texts;
+  await world.openTask(title);
+  expect(world.openedRun.status, RunStatus.queued);
+  await world.tester.tap(
+    find.descendant(
+      of: find.byType(ChatComposer),
+      matching: find.byTooltip(label),
+    ),
+  );
+  await pumpFrames(world.tester);
 }
 
 Future<void> _placeWorkingAgent(
@@ -98,6 +141,22 @@ const List<TaskWindowUiStep> taskWindowWorkSteps = <TaskWindowUiStep>[
   ),
   TaskWindowUiStep(
     pattern: 'the run of {string} stops',
+    handler: _checkRunStopped,
+  ),
+  TaskWindowUiStep(
+    pattern: 'the task list shows {string} for {string}',
+    handler: _checkTaskLine,
+  ),
+  TaskWindowUiStep(
+    pattern: 'the task {string} waits for a runner',
+    handler: _waitForRunner,
+  ),
+  TaskWindowUiStep(
+    pattern: 'the user taps {string} in the message box of {string}',
+    handler: _tapInMessageBox,
+  ),
+  TaskWindowUiStep(
+    pattern: 'the task {string} is stopped',
     handler: _checkRunStopped,
   ),
   TaskWindowUiStep(

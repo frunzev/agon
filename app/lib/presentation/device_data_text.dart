@@ -8,9 +8,6 @@ import 'package:agent_orchestration/presentation/time_phrases.dart';
 const Duration _copyFreshWithin = Duration(minutes: 1);
 const String _activeServerRole = 'App server';
 const String _backupServerRole = 'Backup server';
-const String _holdsDataText = 'Holds the data';
-const String _hasCopyText = 'Has a copy';
-const String _noCopyText = 'No copy';
 const String _upToDateText = 'Up to date';
 const String _unreachableServerText =
     "Not syncing: can't reach the app server";
@@ -44,27 +41,6 @@ String describeDeviceRole({
   };
 }
 
-String describeDeviceData({
-  required AppServerMember? serverMember,
-  required AppServerState serverState,
-  required DateTime now,
-}) {
-  if (serverMember == null) {
-    return _noCopyText;
-  }
-  switch (serverMember.standing) {
-    case ServerStanding.active:
-      return _holdsDataText;
-    case ServerStanding.backup:
-      final String copyState = describeBackupCopy(
-        copy: serverMember.copy,
-        serverState: serverState,
-        now: now,
-      );
-      return '$_hasCopyText · $copyState';
-  }
-}
-
 String describeBackupCopy({
   required BackupCopy? copy,
   required AppServerState serverState,
@@ -83,7 +59,31 @@ String describeBackupCopy({
     return 'Last copied ${copyAge.toLowerCase()}';
   }
 
-  final int changesBehind = copy.changesBehind;
+  return _describeChangesBehind(copy.changesBehind);
+}
+
+String describeBackupLag({
+  required BackupCopy? copy,
+  required AppServerState serverState,
+  required DateTime now,
+}) {
+  final String copyState = describeBackupCopy(
+    copy: copy,
+    serverState: serverState,
+    now: now,
+  );
+  if (copy == null || serverState == AppServerState.unreachable) {
+    return copyState;
+  }
+
+  final String changesBehind = _describeChangesBehind(copy.changesBehind);
+  if (copyState == changesBehind) {
+    return copyState;
+  }
+  return '$copyState, ${changesBehind.toLowerCase()}';
+}
+
+String _describeChangesBehind(int changesBehind) {
   if (changesBehind == 0) {
     return _upToDateText;
   }

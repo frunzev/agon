@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 use orchestration_api::routes::{
-    SERVER_GROUP, SERVER_GROUP_MEMBER, SERVER_GROUP_MEMBERS,
-    SERVER_GROUP_REPLICA,
+    SERVER_GROUP, SERVER_GROUP_BACKUP, SERVER_GROUP_MEMBER,
+    SERVER_GROUP_MEMBERS, SERVER_GROUP_REPLICA,
 };
 use orchestration_api::server_group::{
     JoinServerGroupRequest, ServerGroupView,
@@ -38,6 +38,31 @@ impl SignedServerClient<'_> {
         let path =
             fill_route(SERVER_GROUP_MEMBER, &[("device_id", &device_id.0)])?;
         let answer = self.submit_without_body(Method::DELETE, &path).await?;
+        decode_answer(&answer)
+    }
+
+    pub async fn request_server_backup(
+        &self,
+        device_id: &DeviceId,
+    ) -> Result<ServerGroupView, NodeError> {
+        self.change_server_backup(Method::PUT, device_id).await
+    }
+
+    pub async fn withdraw_server_backup(
+        &self,
+        device_id: &DeviceId,
+    ) -> Result<ServerGroupView, NodeError> {
+        self.change_server_backup(Method::DELETE, device_id).await
+    }
+
+    async fn change_server_backup(
+        &self,
+        method: Method,
+        device_id: &DeviceId,
+    ) -> Result<ServerGroupView, NodeError> {
+        let path =
+            fill_route(SERVER_GROUP_BACKUP, &[("device_id", &device_id.0)])?;
+        let answer = self.submit_without_body(method, &path).await?;
         decode_answer(&answer)
     }
 

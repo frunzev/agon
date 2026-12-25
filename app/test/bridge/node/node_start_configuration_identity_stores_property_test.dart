@@ -10,7 +10,7 @@ import 'support/random_start_configurations.dart';
 
 const int _firstSeed = 6275000;
 const String _rustKeychainName = 'keychain';
-const String _rustFileName = 'file';
+const String _rustHardwareOrFileName = 'hardware_or_file';
 const String _rustEncryptedFileName = 'encrypted_file';
 const String _keyField = 'key';
 const String _foreignCharacters = 'ABCDEFGHghxyz ٣\n-+';
@@ -32,11 +32,11 @@ const List<_PlainStoreRow> _plainStoreRows = <_PlainStoreRow>[
     rustName: _rustKeychainName,
   ),
   (
-    typeName: 'file_identity_store',
-    store: FileIdentityStore(),
-    construct: FileIdentityStore.new,
-    wireName: FileIdentityStore.wireName,
-    rustName: _rustFileName,
+    typeName: 'hardware_or_file_identity_store',
+    store: HardwareOrFileIdentityStore(),
+    construct: HardwareOrFileIdentityStore.new,
+    wireName: HardwareOrFileIdentityStore.wireName,
+    rustName: _rustHardwareOrFileName,
   ),
 ];
 
@@ -86,7 +86,7 @@ void _testPlainStoreRow(_PlainStoreRow row) {
   test('test_${row.typeName}_wire_name_property_is_unique', () {
     final List<String> wireNames = <String>[
       KeychainIdentityStore.wireName,
-      FileIdentityStore.wireName,
+      HardwareOrFileIdentityStore.wireName,
       EncryptedFileIdentityStore.wireName,
     ];
 
@@ -223,7 +223,7 @@ void main() {
   test('test_encrypted_file_identity_store_wire_name_property_is_unique', () {
     expect(<String>[
       KeychainIdentityStore.wireName,
-      FileIdentityStore.wireName,
+      HardwareOrFileIdentityStore.wireName,
     ], isNot(contains(EncryptedFileIdentityStore.wireName)));
   });
 }

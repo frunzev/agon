@@ -19,7 +19,7 @@ const Map<DeviceRole, (String, String)> _designedMacChoices =
     <DeviceRole, (String, String)>{
       DeviceRole.clientAndRunner: (
         'Client and runner',
-        'Use the app here and run tasks on this Mac too.',
+        'Use the app and run tasks on the same Mac.',
       ),
       DeviceRole.client: (
         'Client only',

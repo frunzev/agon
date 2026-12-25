@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/schedule_values.dart';
 import 'package:agent_orchestration/bridge/codecs/task_values.dart';
 import 'package:agent_orchestration/bridge/codecs/task_views.dart';
@@ -11,30 +10,21 @@ import '../../support/wire_encoded_schedules.dart';
 import '../../support/wire_encoded_tasks.dart';
 import 'codec_rows.dart';
 
-const List<ConstructorRow> taskConstructorRows = <ConstructorRow>[
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'task_summary',
-      buildJson: randomTaskSummaryJson,
-      decode: TaskSummary.fromJson,
-    ),
-    rebuild: _rebuildTaskSummary,
+const List<EncodableRow> taskConstructorRows = <EncodableRow>[
+  EncodableRow(
+    typeName: 'task_summary',
+    buildJson: randomTaskSummaryJson,
+    decode: TaskSummary.fromJson,
   ),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'task_view',
-      buildJson: randomTaskViewJson,
-      decode: TaskView.fromJson,
-    ),
-    rebuild: _rebuildTaskView,
+  EncodableRow(
+    typeName: 'task_view',
+    buildJson: randomTaskViewJson,
+    decode: TaskView.fromJson,
   ),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'job_view',
-      buildJson: randomJobViewJson,
-      decode: JobView.fromJson,
-    ),
-    rebuild: _rebuildJobView,
+  EncodableRow(
+    typeName: 'job_view',
+    buildJson: randomJobViewJson,
+    decode: JobView.fromJson,
   ),
 ];
 
@@ -132,36 +122,5 @@ Object? randomEveryWeekJson(Random random) {
     random: random,
     buildJson: randomScheduleJson,
     decode: decodeSchedule,
-  );
-}
-
-JsonEncodable _rebuildTaskSummary(JsonEncodable value) {
-  final TaskSummary summary = value as TaskSummary;
-  return TaskSummary(
-    toDo: summary.toDo,
-    running: summary.running,
-    waitingForApproval: summary.waitingForApproval,
-    failed: summary.failed,
-    done: summary.done,
-  );
-}
-
-JsonEncodable _rebuildTaskView(JsonEncodable value) {
-  final TaskView view = value as TaskView;
-  return TaskView(
-    task: view.task,
-    projectName: view.projectName,
-    latestRun: view.latestRun,
-  );
-}
-
-JsonEncodable _rebuildJobView(JsonEncodable value) {
-  final JobView view = value as JobView;
-  return JobView(
-    task: view.task,
-    projectName: view.projectName,
-    scheduleDescription: view.scheduleDescription,
-    nextRunAt: view.nextRunAt,
-    latestRun: view.latestRun,
   );
 }

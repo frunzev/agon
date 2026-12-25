@@ -16,6 +16,20 @@ Listenable watchListedTasks(AppDependencies dependencies) {
 }
 
 List<ListedTask> readListedTasks(AppDependencies dependencies) {
+  return _describeTasks(dependencies, dependencies.taskRepository.listTasks());
+}
+
+List<ListedTask> readListedTasksAndJobs(AppDependencies dependencies) {
+  return _describeTasks(dependencies, <Task>[
+    ...dependencies.taskRepository.listTasks(),
+    ...dependencies.jobRepository.listJobs(),
+  ]);
+}
+
+List<ListedTask> _describeTasks(
+  AppDependencies dependencies,
+  List<Task> tasks,
+) {
   final TaskRepository taskRepository = dependencies.taskRepository;
   final List<ApprovalRequest> approvals = dependencies.approvalRepository
       .listApprovals();
@@ -23,7 +37,7 @@ List<ListedTask> readListedTasks(AppDependencies dependencies) {
       .listOpenPersonSteps();
 
   return <ListedTask>[
-    for (final Task task in taskRepository.listTasks())
+    for (final Task task in tasks)
       describeListedTask(
         task: task,
         latestRun: taskRepository.listRuns(task.id).firstOrNull,

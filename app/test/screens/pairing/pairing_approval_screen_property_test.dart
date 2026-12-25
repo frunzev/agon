@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
-import 'package:agent_orchestration/presentation/device_text.dart';
 import 'package:agent_orchestration/screens/pairing.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:flutter/widgets.dart';
@@ -13,7 +12,6 @@ import '../../support/random_inputs.dart';
 import 'pairing_flow_harness.dart';
 import 'support/opened_approval_pages.dart';
 
-const String _noDeviceTitle = 'No device is waiting';
 const String _noDeviceSummary = 'Show a pairing code to add a device.';
 
 PairingApprovalScreen _buildScreen(AppDependencies dependencies, Key? key) {
@@ -26,14 +24,9 @@ PairingApprovalScreen _buildScreen(AppDependencies dependencies, Key? key) {
   );
 }
 
-void _expectRequestShown(PairingRequest request) {
-  expect(find.text('Approve ${request.deviceName}?'), findsWidgets);
-  expect(
-    find.text('It wants to join as ${describeRoleWithArticle(request.role)}.'),
-    findsOneWidget,
-  );
+void _expectRequestWithWords(PairingRequest request) {
+  expectRequestShown(request);
   expect(find.byType(FingerprintWords), findsOneWidget);
-  expect(find.text(_noDeviceTitle), findsNothing);
 }
 
 void main() {
@@ -90,7 +83,7 @@ void main() {
 
       await openApprovalShowing(tester, random, request: request);
 
-      _expectRequestShown(request);
+      _expectRequestWithWords(request);
     }
   });
 
@@ -153,7 +146,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       await openApprovalShowing(tester, random, request: null);
 
-      expect(find.text(_noDeviceTitle), findsWidgets);
+      expect(find.text(noDeviceTitle), findsWidgets);
       expect(find.text(_noDeviceSummary), findsOneWidget);
       expect(find.byType(FingerprintWords), findsNothing);
       expect(tester.takeException(), isNull);

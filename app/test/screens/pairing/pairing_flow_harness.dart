@@ -88,6 +88,7 @@ AppDependencies _shareClock(AppDependencies base, Clock clock) {
     deviceRepository: base.deviceRepository,
     pairingRepository: base.pairingRepository,
     fileRepository: base.fileRepository,
+    terminalRepository: base.terminalRepository,
     requirementReviewRepository: base.requirementReviewRepository,
     agonRepository: base.agonRepository,
     agonPlacementStore: base.agonPlacementStore,
@@ -95,6 +96,8 @@ AppDependencies _shareClock(AppDependencies base, Clock clock) {
     agonStage: base.agonStage,
     qrCodeScanner: base.qrCodeScanner,
     runnerPresence: base.runnerPresence,
+    appearanceSetting: base.appearanceSetting,
+    systemNotifications: base.systemNotifications,
   );
 }
 
@@ -127,6 +130,7 @@ PairingRequest randomPairingRequest(Random random) {
         pickOne(random, _fingerprintWords),
     ],
     link: pickOne(random, <RunnerLink?>[...RunnerLink.values, null]),
+    replacedDeviceName: random.nextBool() ? 'home-pc' : null,
   );
 }
 

@@ -12,6 +12,7 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/fact_list.dart';
+import 'package:agent_orchestration/widgets/lead_text.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 
@@ -46,12 +47,9 @@ class RuleDetailScreen extends ScopedLibraryScreen {
             onPressed: () => navigation.returnTo(_rulesRoute),
           ),
         ),
+        if (rule.details.isNotEmpty) LeadText(rule.details),
         FactList(
           facts: <Fact>[
-            Fact(
-              term: 'Details',
-              description: <TextSegment>[TextSegment(rule.details)],
-            ),
             Fact.chips(
               term: 'Applies to',
               chips: describeScopeChips(rule.scope, catalog),

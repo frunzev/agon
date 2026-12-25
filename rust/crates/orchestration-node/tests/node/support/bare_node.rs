@@ -1,3 +1,4 @@
+use orchestration_node::node_configuration::MachineIdentityChoice;
 use std::path::Path;
 
 use orchestration_node::commands::dispatch_command;
@@ -29,7 +30,8 @@ impl BareNode {
             .enable_all()
             .build()
             .map_err(describe)?;
-        let node = Node::open(&configuration).map_err(describe)?;
+        let node =
+            Node::open_on_hardware(&configuration, None).map_err(describe)?;
         Ok(Self {
             runtime,
             node,
@@ -58,5 +60,8 @@ pub fn configure_bare_node(
         peer_relay,
         app_server_port: DEFAULT_APP_SERVER_PORT,
         server_takeover_seconds: DEFAULT_TAKEOVER_SECONDS,
+        machine_identity: MachineIdentityChoice::Named(
+            data_directory.display().to_string(),
+        ),
     }
 }

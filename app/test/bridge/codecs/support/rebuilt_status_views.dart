@@ -18,5 +18,6 @@ StatusView rebuildStatusView(
     rendezvousProblem: rendezvousProblem,
     runnerSettings: status.runnerSettings,
     appServers: status.appServers,
+    offlineDevices: status.offlineDevices,
   );
 }

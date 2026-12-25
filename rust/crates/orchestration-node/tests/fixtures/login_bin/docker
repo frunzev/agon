@@ -19,7 +19,7 @@ while [ $# -gt 0 ]; do
       esac
       shift 2
       ;;
-    --mount | --workdir) shift 2 ;;
+    --label | --mount | --workdir) shift 2 ;;
     --rm) shift ;;
     *) break ;;
   esac

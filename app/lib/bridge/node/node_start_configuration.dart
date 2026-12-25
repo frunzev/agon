@@ -22,10 +22,10 @@ final class KeychainIdentityStore extends IdentityStoreSettings {
   Object? toJson() => wireName;
 }
 
-final class FileIdentityStore extends IdentityStoreSettings {
-  const FileIdentityStore();
+final class HardwareOrFileIdentityStore extends IdentityStoreSettings {
+  const HardwareOrFileIdentityStore();
 
-  static const String wireName = 'file';
+  static const String wireName = 'hardware_or_file';
 
   @override
   Object? toJson() => wireName;
@@ -73,6 +73,7 @@ final class NodeStartConfiguration implements JsonEncodable {
     required this.runner,
     required this.peerRelay,
     this.appServerPort,
+    this.machineName,
   }) {
     if (dataDirectory.trim().isEmpty) {
       throw ArgumentError.value(
@@ -97,6 +98,7 @@ final class NodeStartConfiguration implements JsonEncodable {
   final RunnerChoice runner;
   final PeerRelayChoice peerRelay;
   final int? appServerPort;
+  final String? machineName;
 
   @override
   JsonObject toJson() {
@@ -106,6 +108,15 @@ final class NodeStartConfiguration implements JsonEncodable {
       'runner': runner.toJson(),
       'peer_relay': peerRelay.toJson(),
       'app_server_port': ?appServerPort,
+      'machine_identity': ?_encodeMachineIdentity(),
     };
+  }
+
+  JsonObject? _encodeMachineIdentity() {
+    final String? name = machineName;
+    if (name == null) {
+      return null;
+    }
+    return <String, Object?>{'named': name};
   }
 }

@@ -10,8 +10,8 @@ import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
 import 'file_tree_row_inputs.dart';
 
-const double _edgeMarkerAndGap =
-    AppBorders.selected + AppSizes.iconSmall + AppSpacing.space2;
+const double _markerIconAndGaps =
+    (AppSizes.iconSmall + AppSpacing.space2) * 2;
 const int _shallowestDesignDepths = 6;
 
 FileTreeRow _rowAtDepth(int depth, FolderState state) {
@@ -27,7 +27,7 @@ FileTreeRow _rowAtDepth(int depth, FolderState state) {
 
 double _readIndent(WidgetTester tester, int depth) {
   final double nameLeft = tester.getTopLeft(findFileTreeRowName('n$depth')).dx;
-  return nameLeft - _edgeMarkerAndGap;
+  return nameLeft - _markerIconAndGaps;
 }
 
 void main() {
@@ -51,7 +51,7 @@ void main() {
       );
 
       for (int depth = 0; depth < _shallowestDesignDepths; depth += 1) {
-        final double expected = AppSpacing.space3 + depth * AppSpacing.space5;
+        final double expected = AppSpacing.space2 + depth * AppSpacing.space5;
         expect(_readIndent(tester, depth), closeTo(expected, 0.01));
       }
     }

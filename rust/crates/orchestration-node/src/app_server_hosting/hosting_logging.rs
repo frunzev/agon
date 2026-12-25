@@ -4,6 +4,8 @@ use crate::node_error::NodeError;
 
 pub(super) const BACKUP_CLEANUP_FAILURE: &str =
     "the unfinished app server backup was not removed";
+pub(super) const BACKUP_CHOICE_FAILURE: &str =
+    "the app server backup did not follow the choice of the account";
 pub(super) const WRITE_STOPPING_FAILURE: &str =
     "the stopped app server could not refuse writes";
 

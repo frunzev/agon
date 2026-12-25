@@ -252,10 +252,25 @@ proptest! {
     }
 
     #[test]
+    fn test_relate_path_to_task_folder_property_siblings_stay_whole(
+        task_folder in "/[a-z]{1,8}/[a-z]{1,8}",
+        name_ending in "[ ()&'a-z-][a-z0-9 -]{0,8}[a-z]",
+        file_name in "[a-z]{1,8}\\.[a-z]{1,4}",
+    ) {
+        let path = format!("{task_folder}{name_ending}/{file_name}");
+
+        let agent_events = read_edits(&task_folder, &path);
+
+        let description = read_first_description(&agent_events)?;
+        prop_assert_eq!(description, format!("Edited {path}"));
+    }
+
+    #[test]
     fn test_describe_file_path_property_shows_an_end_of_the_path(
         task_folder in any_task_folder(),
         file_path in "(/[a-zé中 ._-]{1,30}){1,8}",
     ) {
+        prop_assume!(file_path.trim().trim_end_matches('/') != task_folder);
         let agent_events = read_edits(&task_folder, file_path.trim());
 
         let description = read_first_description(&agent_events)?;

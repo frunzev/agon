@@ -2,6 +2,7 @@ use std::fs;
 
 use serde_json::{Value, json};
 
+use crate::support::kept_credential::read_kept_secret;
 use crate::support::login_runner::{
     ClaudePresence, LoginRunner, container_sandbox, find_text_in_folder,
     local_sandbox,
@@ -11,7 +12,6 @@ use crate::support::test_device::TestDevice;
 const SETUP_CODE: &str = "RealStack_Token-42xYz";
 const LONG_LIVED_TOKEN: &str = "sk-ant-oat01-RealStack_Token-42xYz";
 const TOKEN_VARIABLE: &str = "CLAUDE_CODE_OAUTH_TOKEN";
-const CREDENTIAL_FILE_NAME: &str = "agent-credential.key";
 const WORKTREES_FOLDER_NAME: &str = "worktrees";
 const RUNNER_UNAVAILABLE: &str = "this device cannot run tasks";
 
@@ -77,9 +77,8 @@ fn a_connected_token_reaches_the_container_and_nothing_else() {
     assert!(!recorded_bodies_contain(&nodes, LONG_LIVED_TOKEN));
     let worktrees = nodes.data.path().join(WORKTREES_FOLDER_NAME);
     assert_eq!(find_text_in_folder(&worktrees, LONG_LIVED_TOKEN), Ok(false));
-    let kept =
-        fs::read_to_string(nodes.data.path().join(CREDENTIAL_FILE_NAME));
-    assert!(kept.is_ok_and(|text| text.contains(LONG_LIVED_TOKEN)));
+    let kept_secret = read_kept_secret(nodes.data.path());
+    assert_eq!(kept_secret, Ok(LONG_LIVED_TOKEN.to_owned()));
 
     let forgotten =
         nodes.run(&json!({ "command": "forget_agent_credential" }));

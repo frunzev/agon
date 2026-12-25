@@ -89,7 +89,8 @@ fn describe_agent_event(agent_event: &AgentEvent) -> Option<AgentLogLine> {
             let session = shorten_readable_text(session)?;
             Some(normal_line(format!("{SESSION_PREFIX}{session}")))
         }
-        AgentEvent::AskedForApproval(_) => None,
+        AgentEvent::ListedSlashCommands(_)
+        | AgentEvent::AskedForApproval(_) => None,
     }
 }
 

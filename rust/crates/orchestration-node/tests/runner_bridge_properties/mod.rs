@@ -1,4 +1,3 @@
-mod agent_placing_properties;
 pub(crate) mod approval_desk;
 pub(crate) mod approval_forging_server;
 mod approval_waiting_properties;
@@ -14,11 +13,17 @@ mod peer_publishing_properties;
 mod peer_side_properties;
 mod peer_side_steps;
 mod place_offer_properties;
+mod repository_copy_properties;
 mod repository_reading_properties;
 pub(crate) mod runner_settings_samples;
 mod sandbox_description_properties;
 mod scripted_desk;
 mod scripted_runner;
+mod terminal_access_properties;
+mod terminal_answer_desk;
+mod terminal_connect_properties;
+#[cfg(unix)]
+mod terminal_request_properties;
 mod watch_lifecycle_properties;
 mod watch_link_properties;
 mod watch_message_properties;

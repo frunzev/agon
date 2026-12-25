@@ -3,26 +3,21 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use orchestration_api::catalog::ImproveSkillRequest;
 use orchestration_api::work::{
-    ClaimResponse, CreateApprovalRequest, ForgottenWork, HeartbeatRequest,
-    RunEvent, RunEventsRequest,
+    ClaimResponse, ForgottenWork, HeartbeatRequest, RunEvent, RunEventsRequest,
 };
-use orchestration_core::approval::ApprovalDecision;
 use orchestration_core::identifiers::{RunId, SkillId, WorkspaceId};
 use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
 use orchestration_core::run::{ChatAuthor, ChatMessage};
 use orchestration_core::run_lifecycle::is_run_stopped;
-use orchestration_runner::runner_server::{RunnerServer, ServerError};
 use orchestration_security::sealing::seal_text;
 use tokio::sync::mpsc::{
     UnboundedReceiver, UnboundedSender, unbounded_channel,
 };
 
-use super::approval_waiting::wait_for_decision;
-use super::file_readers::{check_file_reader, is_trusted_client};
+use super::file_readers::is_trusted_client;
 use crate::content_sealing::{
     open_chat_message, open_run_assignment, seal_run_event,
 };
-use crate::live_link_messages::RepositoryReference;
 use crate::node::Node;
 use crate::node_error::NodeError;
 use crate::peer_trust::find_devices_with_peer_key;
@@ -80,19 +75,11 @@ impl NodeRunnerServer {
         Ok(())
     }
 
-    pub(crate) async fn authorize_file_reader(
-        &self,
-        repository: &RepositoryReference,
-        reader_key: &[u8; ENDPOINT_PUBLIC_KEY_LENGTH],
-    ) -> Result<(), NodeError> {
-        let session = self.node.open_session()?;
-        let client = session.client();
-        let devices = client.list_devices().await?;
-        let projects = client.list_projects().await?;
-        check_file_reader(&devices, &projects, reader_key, repository)
+    pub(crate) fn node(&self) -> &Node {
+        &self.node
     }
 
-    async fn announce(
+    pub(super) async fn announce(
         &self,
         heartbeat: &HeartbeatRequest,
     ) -> Result<ForgottenWork, NodeError> {
@@ -109,7 +96,7 @@ impl NodeRunnerServer {
         Ok(forgotten_work)
     }
 
-    async fn claim(&self) -> Result<ClaimResponse, NodeError> {
+    pub(super) async fn claim(&self) -> Result<ClaimResponse, NodeError> {
         let session = self.node.open_session()?;
         let response = session.client().claim_run().await?;
         let Some(sealed_assignment) = response.assignment else {
@@ -126,7 +113,7 @@ impl NodeRunnerServer {
         })
     }
 
-    async fn post_sealed(
+    pub(super) async fn post_sealed(
         &self,
         run_id: RunId,
         events: &RunEventsRequest,
@@ -156,7 +143,7 @@ impl NodeRunnerServer {
         Ok(())
     }
 
-    async fn hand_over_sealed_improvement(
+    pub(super) async fn hand_over_sealed_improvement(
         &self,
         skill_id: SkillId,
         proposal: &ImproveSkillRequest,
@@ -172,7 +159,7 @@ impl NodeRunnerServer {
         client.improve_skill(skill_id, &sealed_proposal).await
     }
 
-    async fn read_opened_user_messages(
+    pub(super) async fn read_opened_user_messages(
         &self,
         run_id: RunId,
     ) -> Result<Vec<ChatMessage>, NodeError> {
@@ -189,7 +176,7 @@ impl NodeRunnerServer {
         Ok(user_messages)
     }
 
-    async fn read_whether_stopped(
+    pub(super) async fn read_whether_stopped(
         &self,
         run_id: RunId,
     ) -> Result<bool, NodeError> {
@@ -225,72 +212,4 @@ impl NodeRunnerServer {
 
 async fn refresh_known_logins(node: Arc<Node>) {
     node.known_logins().refresh_when_stale().await;
-}
-
-impl RunnerServer for NodeRunnerServer {
-    async fn send_heartbeat(
-        &self,
-        heartbeat: &HeartbeatRequest,
-    ) -> Result<ForgottenWork, ServerError> {
-        self.announce(heartbeat).await.map_err(ServerError::from)
-    }
-
-    async fn claim_next_run(&self) -> Result<ClaimResponse, ServerError> {
-        self.claim().await.map_err(ServerError::from)
-    }
-
-    async fn post_run_events(
-        &self,
-        run_id: RunId,
-        events: &RunEventsRequest,
-    ) -> Result<(), ServerError> {
-        self.post_sealed(run_id, events)
-            .await
-            .map_err(ServerError::from)
-    }
-
-    async fn request_approval_decision(
-        &self,
-        request: &CreateApprovalRequest,
-    ) -> Result<ApprovalDecision, ServerError> {
-        wait_for_decision(&self.node, request)
-            .await
-            .map_err(ServerError::from)
-    }
-
-    async fn propose_skill_improvement(
-        &self,
-        skill_id: SkillId,
-        proposal: &ImproveSkillRequest,
-    ) -> Result<(), ServerError> {
-        self.hand_over_sealed_improvement(skill_id, proposal)
-            .await
-            .map_err(ServerError::from)
-    }
-
-    async fn read_user_messages(
-        &self,
-        run_id: RunId,
-    ) -> Result<Vec<ChatMessage>, ServerError> {
-        self.read_opened_user_messages(run_id)
-            .await
-            .map_err(ServerError::from)
-    }
-
-    async fn is_run_stopped(
-        &self,
-        run_id: RunId,
-    ) -> Result<bool, ServerError> {
-        self.read_whether_stopped(run_id)
-            .await
-            .map_err(ServerError::from)
-    }
-}
-
-impl From<NodeError> for ServerError {
-    fn from(problem: NodeError) -> Self {
-        Self {
-            reason: problem.to_string(),
-        }
-    }
 }

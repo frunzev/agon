@@ -13,8 +13,9 @@ use sandbox_support::{
     any_hosts, any_inner_command, any_mounts, any_settings,
 };
 
-const CONTAINER_OPTION_FLAGS: [&str; 4] =
-    ["--rm", "--mount", "--workdir", "--env"];
+const CONTAINER_OPTION_FLAGS: [&str; 5] =
+    ["--rm", "--label", "--mount", "--workdir", "--env"];
+const TASK_FOLDER_LABEL: &str = "agents-orchestration.task-folder";
 
 fn expected_mount_values(mounts: &WorkspaceMounts) -> Vec<String> {
     let mut values = vec![format!(
@@ -34,7 +35,14 @@ fn expected_container_arguments(
     mounts: &WorkspaceMounts,
     hosts: &[String],
 ) -> Vec<String> {
-    let mut arguments = vec!["run".to_string(), "--rm".to_string()];
+    let label =
+        format!("{TASK_FOLDER_LABEL}={}", mounts.task_folder.display());
+    let mut arguments = vec![
+        "run".to_string(),
+        "--rm".to_string(),
+        "--label".to_string(),
+        label,
+    ];
     for mount in expected_mount_values(mounts) {
         arguments.push("--mount".to_string());
         arguments.push(mount);

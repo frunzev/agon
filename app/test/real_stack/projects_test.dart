@@ -39,7 +39,7 @@ void main() {
       );
       expect(find.text(_sitePath), findsOneWidget);
       expect(find.text('1 repo · 0 tasks'), findsOneWidget);
-      expect(find.text('Write'), findsOneWidget);
+      expect(find.text('Read and push'), findsOneWidget);
 
       await executeOnNode(
         tester,
@@ -56,7 +56,7 @@ void main() {
       await waitUntilShown(tester, find.text(_docsPath));
       expect(find.text(_sitePath), findsOneWidget);
       expect(find.text('2 repos · 0 tasks'), findsOneWidget);
-      expect(find.text('Read'), findsOneWidget);
+      expect(find.text('Read only'), findsOneWidget);
 
       await executeOnNode(
         tester,

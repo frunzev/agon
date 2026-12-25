@@ -1,21 +1,27 @@
 use std::collections::BTreeMap;
+use std::env;
 use std::path::Path;
 
-use crate::device_files::REPOSITORY_CACHE_DIRECTORY_NAME;
+use crate::device_files::{
+    REPOSITORY_CACHE_DIRECTORY_NAME, WORKTREES_DIRECTORY_NAME,
+};
 use crate::node_error::NodeError;
 use crate::runner_settings::{
     ContainerEngineChoice, RunnerSettings, SandboxSettings,
 };
 use orchestration_core::device::{RunnerLink, SandboxKind};
 use orchestration_hub::clone_source::CloneSource;
+use orchestration_hub::local_process_guard::GUARDS_LOCAL_PROCESSES;
 use orchestration_hub::sandbox::{ContainerEngine, ContainerSettings};
 use orchestration_runner::agent_sandbox::AgentSandbox;
+use orchestration_runner::run_guard::HiddenFolders;
 use orchestration_runner::runner_configuration::{
     RunnerConfiguration, RunnerIntervals, WorktreeRoots,
     validate_configuration,
 };
 
-const WORKTREES_FOLDER_NAME: &str = "worktrees";
+use super::host_detection::DEFAULT_ALLOWED_HOSTS;
+
 const RUNNER_LINK: RunnerLink = RunnerLink::Direct;
 
 pub fn build_runner_configuration(
@@ -32,13 +38,17 @@ pub fn build_runner_configuration(
     }
     let worktree_roots = WorktreeRoots {
         cache_root: data_directory.join(REPOSITORY_CACHE_DIRECTORY_NAME),
-        worktrees_root: data_directory.join(WORKTREES_FOLDER_NAME),
+        worktrees_root: data_directory.join(WORKTREES_DIRECTORY_NAME),
     };
     let configuration = RunnerConfiguration {
         labels: settings.labels.clone(),
         slot_capacity: settings.slot_capacity,
         link: RUNNER_LINK,
         sandboxes,
+        hidden_folders: HiddenFolders {
+            home: env::home_dir().ok_or(NodeError::NoHomeFolder)?,
+            runner_data: data_directory.to_path_buf(),
+        },
         worktree_roots,
         clone_source: describe_clone_source(settings)?,
         intervals: RunnerIntervals::standard(),
@@ -85,7 +95,7 @@ pub(super) fn describe_sandbox(
         SandboxSettings::LocalProcess => AgentSandbox {
             kind: SandboxKind::LocalProcess,
             container: unused_container(),
-            allowed_hosts: Vec::new(),
+            allowed_hosts: list_local_process_hosts(),
             environment: agent_environment,
         },
         SandboxSettings::Container {
@@ -102,6 +112,13 @@ pub(super) fn describe_sandbox(
             environment: agent_environment,
         },
     }
+}
+
+fn list_local_process_hosts() -> Vec<String> {
+    if !GUARDS_LOCAL_PROCESSES {
+        return Vec::new();
+    }
+    DEFAULT_ALLOWED_HOSTS.map(str::to_owned).to_vec()
 }
 
 fn unused_container() -> ContainerSettings {

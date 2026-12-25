@@ -9,6 +9,7 @@ use crate::concurrent_task_steps::TASK_STEPS;
 use crate::fleet_text::describe;
 use crate::runner_death_steps::DEATH_STEPS;
 use crate::runner_pairing_steps::PAIRING_STEPS;
+use crate::runner_restart_steps::RESTART_STEPS;
 use crate::runners_world::RunnersWorld;
 use crate::saved_data_steps::SAVED_DATA_STEPS;
 
@@ -46,8 +47,13 @@ pub fn captured(
 }
 
 pub fn list_runner_steps() -> Vec<StepDefinition<RunnersWorld>> {
-    let step_tables =
-        [PAIRING_STEPS, TASK_STEPS, SAVED_DATA_STEPS, DEATH_STEPS];
+    let step_tables = [
+        PAIRING_STEPS,
+        TASK_STEPS,
+        SAVED_DATA_STEPS,
+        DEATH_STEPS,
+        RESTART_STEPS,
+    ];
     let mut steps = Vec::new();
     for step_table in step_tables {
         for step in step_table {

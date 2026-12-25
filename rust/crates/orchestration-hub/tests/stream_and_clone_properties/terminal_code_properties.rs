@@ -45,6 +45,9 @@ fn read_event_texts(agent_event: &AgentEvent) -> Vec<&str> {
         AgentEvent::ToolAnswered(tool_answer) => {
             vec![tool_answer.output.text.as_str()]
         }
+        AgentEvent::ListedSlashCommands(commands) => {
+            commands.iter().map(String::as_str).collect()
+        }
         AgentEvent::Finished | AgentEvent::AskedForApproval(_) => Vec::new(),
     }
 }

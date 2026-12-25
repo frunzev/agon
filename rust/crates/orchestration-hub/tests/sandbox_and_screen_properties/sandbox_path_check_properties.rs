@@ -84,6 +84,7 @@ fn inject(
 
 fn mounts_with_git(git_directory: PathBuf) -> WorkspaceMounts {
     WorkspaceMounts {
+        project_folders: Vec::new(),
         task_folder: PathBuf::from("/task"),
         git_directories: vec![git_directory],
         placeholder_mounts: Vec::new(),
@@ -185,6 +186,7 @@ proptest! {
     ) {
         let task_folder = path_from_names(&task_names);
         let mounts = WorkspaceMounts {
+            project_folders: Vec::new(),
             task_folder: task_folder.clone(),
             git_directories: Vec::new(),
             placeholder_mounts: Vec::new(),

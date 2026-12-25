@@ -4,6 +4,7 @@ import 'package:agent_orchestration/bridge/node/node_start_configuration.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 
 import '../../../support/random_inputs.dart';
+import '../../support/no_runner.dart';
 import '../../support/random_account_json.dart';
 import 'peer_relay_choices.dart';
 
@@ -20,7 +21,7 @@ String randomIdentityKeyOfLength(Random random, int length) {
 IdentityStoreSettings randomIdentityStore(Random random) {
   final List<IdentityStoreSettings> stores = <IdentityStoreSettings>[
     const KeychainIdentityStore(),
-    const FileIdentityStore(),
+    const HardwareOrFileIdentityStore(),
     EncryptedFileIdentityStore(
       key: randomIdentityKeyOfLength(random, identityKeyHexadecimalLength),
     ),

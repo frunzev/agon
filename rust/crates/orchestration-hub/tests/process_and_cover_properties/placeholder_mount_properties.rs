@@ -72,6 +72,7 @@ fn covering(task_folder: &Path, covered_paths: &[PathBuf]) -> WorkspaceMounts {
         });
     }
     WorkspaceMounts {
+        project_folders: Vec::new(),
         task_folder: task_folder.to_path_buf(),
         git_directories: Vec::new(),
         placeholder_mounts,

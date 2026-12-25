@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/data/models/diff_line.dart';
 import 'package:agent_orchestration/data/models/tool_activity.dart';
 import 'package:agent_orchestration/data/rules/document_line_diff.dart';
+import 'package:agent_orchestration/data/rules/shown_file_change.dart';
 import 'package:agent_orchestration/presentation/file_change_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,50 +12,64 @@ import '../data/models/support/random_tool_activities.dart'
 import '../support/random_inputs.dart';
 
 void main() {
-  test('test_count_changed_lines_property_kinds_add_up_to_all_lines', () {
-    final Random random = seededRandom(1142001);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final FileChange change = randomFileChange(random);
-      final List<DiffLine> lines = compareDocumentLines(
-        change.oldText,
-        change.newText,
-      );
+  test(
+    'test_shown_file_change_property_counts_match_the_whole_difference',
+    () {
+      final Random random = seededRandom(1142001);
+      for (int i = 0; i < propertyIterations; i += 1) {
+        final FileChange edit = randomFileChange(random);
+        final Map<DiffLineChange, int> counts = <DiffLineChange, int>{};
+        for (final DiffLine line in compareDocumentLines(
+          edit.oldText,
+          edit.newText,
+        )) {
+          counts[line.change] = (counts[line.change] ?? 0) + 1;
+        }
 
-      int total = 0;
-      for (final DiffLineChange kind in DiffLineChange.values) {
-        total += countChangedLines(lines, kind);
+        final ShownFileChange change = ShownFileChange.fromEdit(edit);
+
+        expect(change.addedCount, counts[DiffLineChange.added] ?? 0);
+        expect(change.removedCount, counts[DiffLineChange.removed] ?? 0);
       }
-
-      expect(total, lines.length);
-    }
-  });
+    },
+  );
 
   test('test_describe_file_change_property_names_the_file_and_counts', () {
     final Random random = seededRandom(1142002);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final FileChange change = randomFileChange(random);
-      final List<DiffLine> lines = compareDocumentLines(
-        change.oldText,
-        change.newText,
-      );
-      final int addedCount = countChangedLines(lines, DiffLineChange.added);
-      final int removedCount = countChangedLines(
-        lines,
-        DiffLineChange.removed,
+      final FileChange edit = randomFileChange(random);
+      final FileDiffKind kind = pickOne(random, FileDiffKind.values);
+      final ShownFileChange change = ShownFileChange(
+        path: edit.path,
+        kind: kind,
+        lines: ShownFileChange.fromEdit(edit).lines,
       );
 
       final String description = describeFileChange(
         change: change,
-        lines: lines,
+        shownPath: edit.path,
       );
 
-      final String verb = change.oldText.isEmpty ? 'Created' : 'Updated';
-      expect(description, startsWith('$verb ${change.path}'));
-      final String counts = description.substring(
-        '$verb ${change.path}'.length,
+      final String verb = switch (kind) {
+        FileDiffKind.created => 'Created',
+        FileDiffKind.updated => 'Updated',
+        FileDiffKind.deleted => 'Deleted',
+      };
+      final String named = '$verb ${edit.path}';
+      expect(description, startsWith(named));
+      final String counts = description.substring(named.length);
+      if (kind == FileDiffKind.deleted) {
+        expect(counts, isEmpty);
+        continue;
+      }
+      expect(
+        counts.contains('${change.addedCount} added'),
+        change.addedCount > 0,
       );
-      expect(counts.contains('$addedCount added'), addedCount > 0);
-      expect(counts.contains('$removedCount removed'), removedCount > 0);
+      expect(
+        counts.contains('${change.removedCount} removed'),
+        change.removedCount > 0,
+      );
     }
   });
 

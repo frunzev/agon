@@ -1,28 +1,8 @@
-import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/forms/select_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
-
-Future<AppNavigation> openFiles(
-  WidgetTester tester, {
-  required Size size,
-  required ProjectFilesRoute route,
-  AppDependencies? dependencies,
-}) async {
-  final AppNavigation navigation = await pumpApp(
-    tester,
-    size: size,
-    route: route,
-    dependencies: dependencies ?? buildGalleryDependencies(),
-  );
-  await pumpFrames(tester);
-  return navigation;
-}
 
 Finder findPicker(String label) {
   return find.byWidgetPredicate(

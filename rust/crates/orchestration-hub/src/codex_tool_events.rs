@@ -81,6 +81,7 @@ pub(crate) fn answer_tool_call(
     let read_output = ToolOutput {
         call_id: call_id.to_owned(),
         text: output_text,
+        file_diffs: Vec::new(),
     };
     AgentEvent::ToolAnswered(ToolAnswer {
         output: fit_tool_output(read_output, task_folder),
@@ -129,6 +130,8 @@ pub(crate) fn change_files(
         let call = fit_tool_call(read_call, task_folder);
         events.push(AgentEvent::UsedTool(ToolUse { description, call }));
     }
+    let answer_text = String::new();
+    events.push(answer_tool_call(call_id, answer_text, status, task_folder));
     events
 }
 

@@ -1,9 +1,11 @@
 import 'package:agent_orchestration/agon/agon_stage.dart';
 import 'package:agent_orchestration/background/runner_presence.dart';
+import 'package:agent_orchestration/background/system_notifications.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/agent_choice_store.dart';
 import 'package:agent_orchestration/data/agon_placement_store.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/data/appearance_setting.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/qr_code_scanner.dart';
@@ -30,7 +32,9 @@ NodeDependencies buildNodeDependencies({
   required WorkspaceChoiceStore workspaceChoiceStore,
   required AgonPlacementStore agonPlacementStore,
   required AgentChoiceStore agentChoiceStore,
+  required AppearanceSetting appearanceSetting,
   required RunnerPresence? runnerPresence,
+  required SystemNotifications? systemNotifications,
 }) {
   final NodeBackedWorkspaceRepository workspaceRepository =
       NodeBackedWorkspaceRepository(
@@ -135,15 +139,18 @@ NodeDependencies buildNodeDependencies({
       runnerLabels: _labelsOfAClientOnlyNode,
     ),
     fileRepository: NodeBackedFileRepository(channel: channel),
+    terminalRepository: NodeBackedTerminalRepository(channel: channel),
     requirementReviewRepository: NodeBackedRequirementReviewRepository(
       channel: channel,
     ),
     agonRepository: agonRepository,
     agonPlacementStore: agonPlacementStore,
     agentChoiceStore: agentChoiceStore,
+    appearanceSetting: appearanceSetting,
     agonStage: AgonStage(),
     qrCodeScanner: qrCodeScanner,
     runnerPresence: runnerPresence,
+    systemNotifications: systemNotifications,
   );
   final NodeSynchronization synchronization = NodeSynchronization(
     channel: channel,

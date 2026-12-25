@@ -173,6 +173,7 @@ proptest! {
         prop_assert_eq!(read_started_flag(&checked), Some(true));
         prop_assert_eq!(after.commit_count, "1");
         prop_assert_eq!(&checked["default_branch"], STARTED_BRANCH);
+        check_every_file_committed(&guarded.chosen, &files)?;
     }
 
     #[test]

@@ -11,6 +11,7 @@ import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/fact_list.dart';
+import 'package:agent_orchestration/widgets/lead_text.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 
@@ -39,7 +40,6 @@ class JobDetailScreen extends StatelessWidget {
     final Task task = taskRepository.findTask(jobId);
     final List<Run> runs = taskRepository.listRuns(jobId);
     final List<ItemField> fields = workFieldWriter.describeWork(
-      details: task.details,
       projectId: task.projectId,
       doer: task.doer,
       runsOn: task.runsOn,
@@ -65,6 +65,7 @@ class JobDetailScreen extends StatelessWidget {
               ),
           ],
         ),
+        if (task.details.isNotEmpty) LeadText(task.details),
         FactList(
           facts: <Fact>[
             for (final ItemField field in fields)

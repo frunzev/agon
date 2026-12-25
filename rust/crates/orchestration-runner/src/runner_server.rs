@@ -1,7 +1,7 @@
 use orchestration_api::catalog::ImproveSkillRequest;
 use orchestration_api::work::{
     ClaimResponse, CreateApprovalRequest, ForgottenWork, HeartbeatRequest,
-    RunEventsRequest,
+    RepositoryAccessRequest, RunEventsRequest,
 };
 use orchestration_core::approval::ApprovalDecision;
 use orchestration_core::identifiers::{RunId, SkillId};
@@ -23,6 +23,12 @@ pub trait RunnerServer: Send + Sync + 'static {
     fn claim_next_run(
         &self,
     ) -> impl Future<Output = Result<ClaimResponse, ServerError>> + Send;
+
+    fn check_repository_access(
+        &self,
+        run_id: RunId,
+        request: &RepositoryAccessRequest,
+    ) -> impl Future<Output = Result<(), ServerError>> + Send;
 
     fn post_run_events(
         &self,

@@ -48,8 +48,6 @@ ScopeCatalog _collectCatalog(AppDependencies dependencies) {
   );
 }
 
-void _ignoreShowAllDevices() {}
-
 Widget _buildAllDevices(
   AppDependencies dependencies,
   AppNavigation navigation,
@@ -78,7 +76,6 @@ Widget _buildWorkspaceDevices(
     runnerRepository: dependencies.runnerRepository,
     clock: dependencies.clock,
     navigation: navigation,
-    onShowAllDevices: _ignoreShowAllDevices,
   );
 }
 
@@ -120,7 +117,6 @@ void _expectWorkspaceDevicesFields(
   _expectSame(section.deviceRepository, dependencies.deviceRepository);
   _expectSame(section.runnerRepository, dependencies.runnerRepository);
   _expectSame(section.clock, dependencies.clock);
-  expect(section.onShowAllDevices, _ignoreShowAllDevices);
 }
 
 void _expectDevicesScreenFields(Widget widget, AppDependencies dependencies) {

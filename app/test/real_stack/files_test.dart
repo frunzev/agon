@@ -9,7 +9,7 @@ import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
 import 'package:agent_orchestration/screens/files/path_breadcrumb.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/form_finders.dart';
+import 'support/branch_picker_finding.dart';
 import 'support/local_project_files.dart';
 import 'support/real_stack.dart';
 import 'support/runner_device.dart';
@@ -137,7 +137,7 @@ void main() {
         tester,
         find.textContaining(runnerDeviceName, findRichText: true),
       );
-      await tapWhenShown(tester, findFieldText('Branch', _defaultBranch));
+      await tapWhenShown(tester, findBranchPicker(_defaultBranch));
       await tapWhenShown(tester, find.text(taskBranch).last);
       await waitUntilShown(tester, find.text(_agentChangeName));
       await tapWhenShown(tester, find.text(_sourceFolder));

@@ -1,4 +1,5 @@
 use std::future::pending;
+use std::net::TcpListener as StandardTcpListener;
 use std::path::Path;
 use std::sync::Arc;
 use std::thread::JoinHandle;
@@ -13,7 +14,10 @@ use tempfile::TempDir;
 use tokio::sync::oneshot;
 
 use crate::fleet_text::describe;
-use crate::thread_serving::{bind_on_loopback, spawn_serving_thread};
+use crate::thread_serving::{
+    ADDRESS_SCHEME, BoundListener, ServingThread, bind_listener,
+    bind_on_loopback, spawn_serving_thread,
+};
 
 const SERVER_NAME: &str = "fleet server";
 
@@ -37,21 +41,8 @@ impl FleetServer {
         let bound = bind_on_loopback()?;
 
         let data_directory = TempDir::new().map_err(describe)?;
-        let settings = ServerSettings {
-            data_directory: data_directory.path().to_path_buf(),
-            public_address: bound.address.clone(),
-            long_poll_timeout: EVENTS_LONG_POLL_TIMEOUT,
-            timings: FLEET_TIMINGS,
-        };
-        let server = Server::open(settings, clock).map_err(describe)?;
-        let server: SharedServer = Arc::new(server);
-
-        let served_server = Arc::clone(&server);
-        let serving = spawn_serving_thread(
-            bound.listener,
-            |listener| serve_app_server(listener, served_server, pending()),
-            SERVER_NAME,
-        );
+        let server = open_server(data_directory.path(), &bound, clock)?;
+        let serving = serve(bound.listener, &server);
         Ok(Self {
             address: bound.address,
             server,
@@ -59,6 +50,32 @@ impl FleetServer {
             serving_thread: Some(serving.thread),
             data_directory,
         })
+    }
+
+    pub fn restart(&mut self, clock: Arc<dyn Clock>) -> Result<(), String> {
+        self.stop();
+        let listen_address = self
+            .address
+            .strip_prefix(ADDRESS_SCHEME)
+            .ok_or("the server address has no scheme")?;
+        let bound = BoundListener {
+            listener: bind_listener(listen_address)?,
+            address: self.address.clone(),
+        };
+        self.server = open_server(self.data_directory.path(), &bound, clock)?;
+        let serving = serve(bound.listener, &self.server);
+        self.shutdown = Some(serving.shutdown);
+        self.serving_thread = Some(serving.thread);
+        Ok(())
+    }
+
+    fn stop(&mut self) {
+        if let Some(shutdown) = self.shutdown.take() {
+            let _already_stopped = shutdown.send(());
+        }
+        if let Some(serving_thread) = self.serving_thread.take() {
+            let _serving_outcome = serving_thread.join();
+        }
     }
 
     pub fn read_setup_code(&self) -> Result<String, String> {
@@ -75,13 +92,35 @@ impl FleetServer {
     }
 }
 
+fn open_server(
+    data_directory: &Path,
+    bound: &BoundListener,
+    clock: Arc<dyn Clock>,
+) -> Result<SharedServer, String> {
+    let settings = ServerSettings {
+        data_directory: data_directory.to_path_buf(),
+        public_address: bound.address.clone(),
+        long_poll_timeout: EVENTS_LONG_POLL_TIMEOUT,
+        timings: FLEET_TIMINGS,
+    };
+    let server = Server::open(settings, clock).map_err(describe)?;
+    Ok(Arc::new(server))
+}
+
+fn serve(
+    listener: StandardTcpListener,
+    server: &SharedServer,
+) -> ServingThread {
+    let served_server = Arc::clone(server);
+    spawn_serving_thread(
+        listener,
+        |listener| serve_app_server(listener, served_server, pending()),
+        SERVER_NAME,
+    )
+}
+
 impl Drop for FleetServer {
     fn drop(&mut self) {
-        if let Some(shutdown) = self.shutdown.take() {
-            let _already_stopped = shutdown.send(());
-        }
-        if let Some(serving_thread) = self.serving_thread.take() {
-            let _serving_outcome = serving_thread.join();
-        }
+        self.stop();
     }
 }

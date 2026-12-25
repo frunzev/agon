@@ -50,6 +50,13 @@ Feature: Backups
       Then the settings list "desktop" and "mini" as backups
       And each backup shows how many changes it is behind
 
+    @ui
+    Scenario: The shown backup state keeps up by itself
+      Given "desktop" keeps a backup that is 9 changes behind
+      And the user opened the app server settings
+      When the backup on "desktop" catches up
+      Then "desktop" soon shows "Backup · Up to date"
+
   Rule: A user chooses which machines keep backups
 
     @server
@@ -78,3 +85,12 @@ Feature: Backups
       When the user opens the app server settings
       Then "desktop" and "mini" each have a backup switch
       And "office-pc" has no backup switch
+
+    @ui
+    Scenario: Each machine is listed once with its backup state
+      Given "laptop" hosts the app server
+      And "desktop" keeps a backup of the app server
+      When the user opens the app server settings on "desktop"
+      Then "laptop" shows only "Active server"
+      And "desktop" shows "This device · Backup · Up to date"
+      And the switch of "desktop" turns its backup off

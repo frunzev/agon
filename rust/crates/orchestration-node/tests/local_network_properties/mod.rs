@@ -4,7 +4,7 @@ mod announcement_watching;
 mod announcing;
 pub(crate) mod counting_peer_server;
 mod crowded_link_properties;
-mod link_message_samples;
+pub(crate) mod link_message_samples;
 mod link_refusal_properties;
 mod link_round_trip_properties;
 mod new_device_search;

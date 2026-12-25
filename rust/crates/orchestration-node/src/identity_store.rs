@@ -1,26 +1,29 @@
+#[cfg(target_os = "macos")]
+mod apple_secure_enclave;
 mod encrypted_file_identity_store;
 mod file_identity_store;
+mod hardware_sealed_store;
 mod keychain_identity_store;
+mod opened_store;
 mod platform_keychain;
 mod secret_file_paths;
 mod secret_files;
 mod secret_slots;
+mod secure_hardware;
+mod upgraded_store;
 
 use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::peer_addresses::PeerSecret;
 use thiserror::Error;
 use zeroize::Zeroizing;
 
-use crate::device_files::DeviceFiles;
-use crate::node_configuration::IdentityStoreChoice;
-use crate::node_error::NodeError;
-
 pub use encrypted_file_identity_store::EncryptedFileIdentityStore;
 pub use file_identity_store::FileIdentityStore;
 pub use keychain_identity_store::KeychainIdentityStore;
+pub(crate) use opened_store::{KeyProtection, open_identity_store};
+pub use secure_hardware::{SecureHardware, detect_secure_hardware};
 
 pub const PEER_SECRET_LENGTH: usize = 32;
-const KEYCHAIN_SERVICE_NAME: &str = "agents-orchestration";
 
 #[derive(Debug, Error)]
 pub enum IdentityStoreError {
@@ -38,6 +41,8 @@ pub enum IdentityStoreError {
     InvalidStoreKey,
     #[error("the identity store cannot be opened with this key")]
     WrongStoreKey,
+    #[error("the secure hardware of this device failed: {0}")]
+    SecureHardware(String),
     #[error("the identity could not be encrypted")]
     SealingFailed,
 }
@@ -91,31 +96,4 @@ fn read_stored_peer_secret(
         .try_into()
         .map_err(|_| IdentityStoreError::DamagedPeerSecret)?;
     Ok(Zeroizing::new(secret))
-}
-
-pub(crate) fn open_identity_store(
-    choice: &IdentityStoreChoice,
-    device_files: &DeviceFiles,
-) -> Result<Box<dyn IdentityStore>, NodeError> {
-    match choice {
-        IdentityStoreChoice::Keychain => {
-            let store =
-                KeychainIdentityStore::open_platform(KEYCHAIN_SERVICE_NAME)?;
-            Ok(Box::new(store))
-        }
-        IdentityStoreChoice::File => {
-            let identity_path = device_files.identity_path();
-            Ok(Box::new(FileIdentityStore::new(identity_path)))
-        }
-        IdentityStoreChoice::EncryptedFile { key } => {
-            let key_bytes = Zeroizing::new(
-                hex::decode(key)
-                    .map_err(|_| IdentityStoreError::InvalidStoreKey)?,
-            );
-            let identity_path = device_files.sealed_identity_path();
-            let store =
-                EncryptedFileIdentityStore::new(identity_path, &key_bytes)?;
-            Ok(Box::new(store))
-        }
-    }
 }

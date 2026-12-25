@@ -67,6 +67,7 @@ fn tool_answer(call_id: &str, text: &str, has_failed: bool) -> AgentEvent {
         output: ToolOutput {
             call_id: call_id.to_owned(),
             text: text.to_owned(),
+            file_diffs: Vec::new(),
         },
         has_failed,
     })

@@ -9,6 +9,7 @@ const Map<String, String> _ongoingVerbs = <String, String>{
   'Changed': 'Changing',
   'Deleted': 'Deleting',
   'Read': 'Reading',
+  'Opened': 'Opening',
   'Listed': 'Listing',
   'Searched': 'Searching',
   'Looked': 'Looking',

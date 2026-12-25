@@ -5,13 +5,15 @@ import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
 
 enum LineChange {
-  unchanged('  '),
-  added('+ '),
-  removed('- ');
+  unchanged(' '),
+  added('+'),
+  removed('-');
 
-  LineChange(this.marker);
+  LineChange(this.sign);
 
-  final String marker;
+  final String sign;
+
+  String get marker => '$sign ';
 
   Color backgroundIn(AppColors colors) {
     return switch (this) {

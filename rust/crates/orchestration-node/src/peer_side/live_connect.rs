@@ -53,7 +53,9 @@ async fn open_watch(
         RunnerMessage::Refused { reason } => {
             Err(NodeError::LinkRefused(reason))
         }
-        RunnerMessage::Events { .. } | RunnerMessage::Answered { .. } => Err(
+        RunnerMessage::Events { .. }
+        | RunnerMessage::Answered { .. }
+        | RunnerMessage::TerminalText { .. } => Err(
             NodeError::MalformedLinkMessage(EVENTS_BEFORE_ANSWER.to_owned()),
         ),
     }

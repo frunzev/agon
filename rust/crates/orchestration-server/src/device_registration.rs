@@ -6,6 +6,7 @@ use orchestration_core::naming::validate_name;
 use orchestration_security::identity::{KEY_LENGTH, device_id_for};
 
 use crate::error::ServerError;
+use crate::machine_registrations::require_valid_fingerprint;
 use crate::stored_state::StoredState;
 
 pub fn register_device(
@@ -14,6 +15,7 @@ pub fn register_device(
     now: DateTime<Utc>,
 ) -> Result<Device, ServerError> {
     validate_name(&registration.name)?;
+    require_valid_fingerprint(registration.machine_fingerprint.as_deref())?;
     let has_valid_keys = registration.signing_public_key.len() == KEY_LENGTH
         && registration.sealing_public_key.len() == KEY_LENGTH;
     if !has_valid_keys {
@@ -36,6 +38,7 @@ pub fn register_device(
         approved_by,
         last_seen: now,
         revoked: false,
+        machine_fingerprint: registration.machine_fingerprint.clone(),
     })
 }
 

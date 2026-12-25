@@ -46,6 +46,10 @@ Map<String, Object?> randomStatusViewJson(Random random) {
     'rendezvous_problem': randomOptional(random, randomText),
     'runner_settings': randomOptional(random, randomRunnerSettingsJson),
     'app_servers': randomAppServersJson(random),
+    'offline_devices': randomListOf(
+      random,
+      randomDeviceIdText,
+    ).toSet().toList(),
   };
 }
 
@@ -69,6 +73,7 @@ Map<String, Object?> randomAppServersJson(Random random) {
     'servers': randomListOf(random, randomAppServerJson),
     'this_device': pickOne(random, nodeThisDeviceStandings),
     'can_keep_backup': random.nextBool(),
+    'requested_backups': randomListOf(random, randomDeviceIdText),
   };
 }
 
@@ -118,6 +123,7 @@ Map<String, Object?> randomJoiningDeviceJson(Random random) {
     'key_kind': pickOne(random, nodeHardwareKeyKinds),
     'sealing_public_key': randomBytes(random),
     'fingerprint_words': randomTexts(random),
+    'replaces': randomOptional(random, randomText),
   };
 }
 

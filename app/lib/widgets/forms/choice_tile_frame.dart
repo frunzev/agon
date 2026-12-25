@@ -43,7 +43,6 @@ class ChoiceTileFrame extends StatelessWidget {
         onTap: onPressed,
         mouseCursor: WidgetStateMouseCursor.clickable,
         borderRadius: corners,
-        hoverColor: context.colors.sunken,
         child: Padding(
           padding: const EdgeInsets.all(_tilePadding),
           child: Row(

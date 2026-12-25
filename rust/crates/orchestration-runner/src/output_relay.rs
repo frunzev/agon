@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use chrono::Utc;
 use orchestration_core::identifiers::RunId;
 use orchestration_core::secret_hiding::hide_secrets;
@@ -9,9 +11,12 @@ use orchestration_hub::agent_output::AgentOutputReader;
 use tokio::sync::mpsc::UnboundedReceiver;
 
 use crate::agent_transcript::AgentTranscript;
+use crate::file_change_recording::{FilesOfCalls, attach_file_diffs};
+use crate::file_opening::open_requested_files;
 use crate::line_events::describe_relayed_events;
 use crate::run_events::{message_delivered, post_run_events};
 use crate::runner_server::{RunnerServer, ServerError};
+use crate::task_files::TaskFiles;
 use crate::user_message_watch::NewUserMessages;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -26,6 +31,8 @@ pub struct RelayedOutput {
     reader: AgentOutputReader,
     pub(crate) transcript: AgentTranscript,
     has_ended_turn: bool,
+    task_files: Option<Arc<TaskFiles>>,
+    files_of_calls: FilesOfCalls,
 }
 
 impl RelayedOutput {
@@ -38,6 +45,15 @@ impl RelayedOutput {
                 ..AgentTranscript::default()
             },
             has_ended_turn: false,
+            task_files: None,
+            files_of_calls: FilesOfCalls::new(),
+        }
+    }
+
+    pub(crate) fn working_on(self, task_files: Arc<TaskFiles>) -> Self {
+        Self {
+            task_files: Some(task_files),
+            ..self
         }
     }
 
@@ -113,12 +129,21 @@ pub(crate) async fn relay_line<S: RunnerServer>(
     line: &str,
 ) -> Result<RelayedOutput, ServerError> {
     let shown_line = hide_secrets(line);
-    let (reader, agent_events) = relayed.reader.read_line(&shown_line);
+    let (reader, read_events) = relayed.reader.read_line(&shown_line);
+    let mut files_of_calls = relayed.files_of_calls;
+    let agent_events = match &relayed.task_files {
+        Some(task_files) => {
+            let events = open_requested_files(task_files, read_events);
+            attach_file_diffs(task_files, &mut files_of_calls, events).await
+        }
+        None => read_events,
+    };
     let agent_log_lines = describe_agent_log_lines(&shown_line, &agent_events);
     let run_events = describe_relayed_events(
         step_name,
         agent_log_lines,
         &agent_events,
+        relayed.transcript.answered_messages,
         Utc::now(),
     );
     post_run_events(server, run_id, run_events).await?;
@@ -130,6 +155,8 @@ pub(crate) async fn relay_line<S: RunnerServer>(
         reader,
         transcript,
         has_ended_turn,
+        task_files: relayed.task_files,
+        files_of_calls,
     })
 }
 
@@ -139,7 +166,11 @@ async fn relay_end_of_output<S: RunnerServer>(
     step_name: &str,
     relayed: RelayedOutput,
 ) -> Result<AgentTranscript, ServerError> {
-    let agent_events = relayed.reader.read_end_of_output();
+    let read_events = relayed.reader.read_end_of_output();
+    let agent_events = match &relayed.task_files {
+        Some(task_files) => open_requested_files(task_files, read_events),
+        None => read_events,
+    };
     if agent_events.is_empty() {
         return Ok(relayed.transcript);
     }
@@ -149,6 +180,7 @@ async fn relay_end_of_output<S: RunnerServer>(
         step_name,
         agent_log_lines,
         &agent_events,
+        relayed.transcript.answered_messages,
         Utc::now(),
     );
     post_run_events(server, run_id, run_events).await?;

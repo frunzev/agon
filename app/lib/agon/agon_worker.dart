@@ -2,6 +2,7 @@ import 'package:agent_orchestration/agon/agon_command.dart';
 import 'package:agent_orchestration/agon/agon_command_list.dart';
 import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/agon/agon_item_lookup.dart';
+import 'package:agent_orchestration/agon/agon_local_times.dart';
 import 'package:agent_orchestration/agon/agon_note.dart';
 import 'package:agent_orchestration/agon/agon_stage.dart';
 import 'package:agent_orchestration/agon/agon_task_view.dart';
@@ -95,7 +96,11 @@ final class AgonWorker {
     switch (command) {
       case LookUpCommand():
         final Object? reply = await dependencies.agonRepository.lookUp(action);
-        return _report(action, null, reply);
+        final Object? localReply = showTimesInLocalTime(
+          reply,
+          utcOffset: dependencies.clock.now().timeZoneOffset,
+        );
+        return _report(action, null, localReply);
       case OpenItemCommand():
         return _openItem(action);
       case ShowTasksCommand():

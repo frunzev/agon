@@ -24,3 +24,5 @@ mod name_checks;
 mod paired_view_properties;
 mod refused_device_properties;
 pub(crate) mod shape_checks;
+mod terminal_handler_properties;
+mod terminal_shapes;

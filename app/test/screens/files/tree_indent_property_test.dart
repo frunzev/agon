@@ -59,7 +59,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final int depth = _randomDepth(random);
       final double wideEnough =
-          (AppSpacing.space3 + (depth + 1) * AppSpacing.space5) /
+          (AppSpacing.space2 + (depth + 1) * AppSpacing.space5) /
           _largestIndentShare;
 
       final double indent = describeTreeIndent(
@@ -71,7 +71,7 @@ void main() {
         rowWidth: wideEnough,
       );
 
-      expect(indent, AppSpacing.space3 + depth * AppSpacing.space5);
+      expect(indent, AppSpacing.space2 + depth * AppSpacing.space5);
       expect(deeperIndent - indent, AppSpacing.space5);
     }
   });

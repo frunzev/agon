@@ -21,6 +21,11 @@ pub enum NodeError {
     Security(#[from] SecurityError),
     #[error(transparent)]
     IdentityStore(#[from] IdentityStoreError),
+    #[error(
+        "this device has secure hardware, so it cannot pair with its key \
+         in a plain file"
+    )]
+    PlainFileKeyRefused,
     #[error("could not use the data directory: {0}")]
     Storage(#[from] std::io::Error),
     #[error("could not encode or decode JSON: {0}")]
@@ -173,8 +178,30 @@ pub enum NodeError {
     RepositoryOutsideProject(String),
     #[error("the runner could not read the repository: {0}")]
     RepositoryRead(String),
+    #[error("{0} is a hidden file, so it is not shown")]
+    HiddenFile(String),
+    #[error("this computer has no home folder")]
+    NoHomeFolder,
     #[error("the runner refused to show the files: {0}")]
     FilesRefused(String),
+    #[error(
+        "the device is not a trusted client of every workspace of this runner"
+    )]
+    UntrustedTerminalClient,
+    #[error("the runner opened no terminal: {0}")]
+    TerminalRefused(String),
+    #[error("this runner already has {0} open terminals, so close one first")]
+    TooManyTerminals(usize),
+    #[error("the folder of this task no longer exists on the runner")]
+    TaskFolderGone,
+    #[error("the shell did not start: {0}")]
+    ShellNotStarted(String),
+    #[error("a terminal has 1 to 1000 columns and rows")]
+    InvalidTerminalSize,
+    #[error("the typed text is too long for one step")]
+    TypedTextTooLong,
+    #[error("the terminal is closed")]
+    NoOpenTerminal,
     #[error("this device cannot host the app server")]
     HostingUnavailable,
     #[error("the app server cannot listen on port {port}: {problem}")]

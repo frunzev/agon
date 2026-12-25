@@ -18,6 +18,24 @@ bool _haveSameFileChanges(List<FileChange> first, List<FileChange> second) {
   return true;
 }
 
+bool _isSameFileDiff(FileDiff first, FileDiff second) {
+  return first.path == second.path &&
+      first.kind == second.kind &&
+      first.patch == second.patch;
+}
+
+bool _isSameToolOutput(ToolOutput first, ToolOutput second) {
+  if (first.fileDiffs.length != second.fileDiffs.length) {
+    return false;
+  }
+  for (int index = 0; index < first.fileDiffs.length; index += 1) {
+    if (!_isSameFileDiff(first.fileDiffs[index], second.fileDiffs[index])) {
+      return false;
+    }
+  }
+  return first.callId == second.callId && first.text == second.text;
+}
+
 bool _isSameToolCall(ToolCall first, ToolCall second) {
   return first.callId == second.callId &&
       first.toolName == second.toolName &&
@@ -30,7 +48,7 @@ bool isSameToolActivity(ToolActivity? first, ToolActivity? second) {
     return _isSameToolCall(first, second);
   }
   if (first is ToolOutput && second is ToolOutput) {
-    return first.callId == second.callId && first.text == second.text;
+    return _isSameToolOutput(first, second);
   }
   return first == null && second == null;
 }

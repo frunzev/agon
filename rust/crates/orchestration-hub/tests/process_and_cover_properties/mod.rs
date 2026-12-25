@@ -4,6 +4,7 @@ pub(crate) mod clone_name_support;
 mod codex_failed_patch_properties;
 mod command_run_checks;
 pub(crate) mod cover_support;
+mod egress_proxy_properties;
 mod group_existence_properties;
 mod group_killer_properties;
 mod group_leader_properties;

@@ -25,7 +25,6 @@ pub struct FleetRunner {
     pub data: TempDir,
     pub home: TempDir,
     pub labels: Vec<String>,
-    pub pairing_replies: Vec<Value>,
     pub process: Option<RunnerProcess>,
 }
 
@@ -44,13 +43,20 @@ impl FleetRunner {
 }
 
 #[derive(Debug)]
+pub struct StartedMachine {
+    pub name: String,
+    pub folders: MachineFolders,
+    pub labels: Vec<String>,
+    pub process: RunnerProcess,
+}
+
+#[derive(Debug)]
 pub struct PendingJoin {
     pub name: String,
     pub folders: MachineFolders,
     pub labels: Vec<String>,
     pub process: RunnerProcess,
     pub session: Value,
-    pub pairing_replies: Vec<Value>,
 }
 
 impl PendingJoin {

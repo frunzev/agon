@@ -4,7 +4,6 @@ import 'package:agent_orchestration/bridge/codecs/account_values.dart';
 import 'package:agent_orchestration/bridge/codecs/device_values.dart';
 import 'package:agent_orchestration/bridge/commands/account_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_lifecycle.dart';
-import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../data/node_backed/support/host_account_harness.dart'
@@ -12,6 +11,7 @@ import '../data/node_backed/support/host_account_harness.dart'
 import '../support/random_inputs.dart';
 import 'support/host_node_rig.dart';
 import 'support/local_orchestration_server.dart';
+import 'support/no_runner.dart';
 import 'support/test_side_node_commands.dart';
 
 const String _deviceName = 'laptop';

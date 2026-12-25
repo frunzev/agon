@@ -48,6 +48,7 @@ pub async fn pair_machine(
         last_seen: paired_at,
         revoked: false,
         peer_address: Some(signed_address),
+        machine_fingerprint: None,
     };
     Ok(PairedMachine {
         endpoint: Arc::new(endpoint),

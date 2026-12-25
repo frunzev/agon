@@ -1,6 +1,7 @@
 mod expression_differential_properties;
 mod expression_glob_properties;
 mod expression_place_properties;
+mod home_spelling_properties;
 pub(crate) mod hook_running;
 mod hook_shape_properties;
 mod path_spelling;
@@ -15,5 +16,6 @@ mod requested_field_properties;
 mod run_activity_properties;
 mod safe_path_properties;
 mod settings_properties;
+mod task_worktree_file_properties;
 mod terminal_child_properties;
 mod terminal_stop_properties;

@@ -12,6 +12,7 @@ class RunConversationView extends StatelessWidget {
     required this.step,
     required this.conversation,
     required this.runnerName,
+    required this.onFileOpened,
     this.closing = const <Widget>[],
     super.key,
   });
@@ -20,11 +21,13 @@ class RunConversationView extends StatelessWidget {
   final RunStep step;
   final Conversation conversation;
   final String runnerName;
+  final ValueChanged<String> onFileOpened;
   final List<Widget> closing;
 
   @override
   Widget build(BuildContext context) {
     return ConversationView(
+      run: run,
       entries: buildStepConversation(
         run: run,
         step: step,
@@ -37,6 +40,7 @@ class RunConversationView extends StatelessWidget {
         step: step,
         conversation: conversation,
       ),
+      onFileOpened: onFileOpened,
       closing: closing,
     );
   }

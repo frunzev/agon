@@ -6,6 +6,7 @@ use orchestration_hub::agent_command::{
     ClaudeControlCommand, build_agent_command, build_claude_control_command,
 };
 use orchestration_hub::command_specification::CommandSpecification;
+use orchestration_hub::local_process_guard::GUARDS_LOCAL_PROCESSES;
 use proptest::prelude::*;
 
 pub const ALL_AGENTS: [AgentKind; 3] = [
@@ -107,7 +108,8 @@ pub fn expected_permission_flags(
     agent: AgentKind,
     sandbox: SandboxKind,
 ) -> Vec<String> {
-    let is_isolated = sandbox != SandboxKind::LocalProcess;
+    let is_guarded_codex = agent == AgentKind::Codex && GUARDS_LOCAL_PROCESSES;
+    let is_isolated = sandbox != SandboxKind::LocalProcess || is_guarded_codex;
     let flags: &[&str] = match (agent, is_isolated) {
         (AgentKind::ClaudeCode, true) => &["--dangerously-skip-permissions"],
         (AgentKind::ClaudeCode, false) => &["--permission-mode", "auto"],

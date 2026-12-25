@@ -13,9 +13,9 @@ use serde_json::json;
 use crate::agent_streams::codex_lines::{completed_line, file_change_item};
 use crate::agent_streams::gemini_lines::tool_use_line;
 use crate::agent_streams::stream_support::{
-    any_relative_path, describe_agent_log, normal_line, read_agent_events,
-    read_container_events, strip_log_tool_details, strip_tool_calls,
-    used_tool,
+    FINISHED_TOOL_TEXT, any_relative_path, describe_agent_log, normal_line,
+    read_agent_events, read_container_events, strip_log_tool_details,
+    strip_tool_calls, used_tool,
 };
 
 const MAXIMUM_DETAIL_CHARACTERS: usize = 100;
@@ -151,8 +151,12 @@ proptest! {
         let log_lines =
             describe_agent_log(agent, Path::new(&task_folder), &lines);
 
-        let expected = normal_line(&format!("Edited {relative_path}"));
-        prop_assert_eq!(strip_log_tool_details(log_lines), vec![expected]);
+        let mut expected =
+            vec![normal_line(&format!("Edited {relative_path}"))];
+        if agent == AgentKind::Codex {
+            expected.push(normal_line(FINISHED_TOOL_TEXT));
+        }
+        prop_assert_eq!(strip_log_tool_details(log_lines), expected);
     }
 
     #[test]
@@ -165,6 +169,7 @@ proptest! {
         ],
     ) {
         let mounts = WorkspaceMounts {
+            project_folders: Vec::new(),
             task_folder: PathBuf::from(&task_folder),
             git_directories: Vec::new(),
             placeholder_mounts: Vec::new(),

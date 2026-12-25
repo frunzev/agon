@@ -18,6 +18,8 @@ enum ClaudeStreamEvent {
     System {
         subtype: Option<String>,
         session_id: Option<String>,
+        #[serde(default)]
+        slash_commands: Vec<String>,
     },
     Assistant {
         message: ClaudeMessage,
@@ -69,7 +71,12 @@ pub(crate) fn parse_claude_line(
         ClaudeStreamEvent::System {
             subtype,
             session_id,
-        } => describe_system_event(subtype.as_deref(), session_id),
+            slash_commands,
+        } => describe_system_event(
+            subtype.as_deref(),
+            session_id,
+            slash_commands,
+        ),
         ClaudeStreamEvent::Assistant { message } => {
             describe_message(&message, task_folder)
         }
@@ -88,11 +95,16 @@ pub(crate) fn parse_claude_line(
 fn describe_system_event(
     subtype: Option<&str>,
     session_id: Option<String>,
+    slash_commands: Vec<String>,
 ) -> Vec<AgentEvent> {
     let session = session_id.filter(|session| !session.trim().is_empty());
     match (subtype, session) {
         (Some(INITIALIZED_SUBTYPE), Some(session)) => {
-            vec![AgentEvent::SessionStarted(session)]
+            let mut events = vec![AgentEvent::SessionStarted(session)];
+            if !slash_commands.is_empty() {
+                events.push(AgentEvent::ListedSlashCommands(slash_commands));
+            }
+            events
         }
         _ => Vec::new(),
     }

@@ -123,6 +123,7 @@ fn plan_event(
                 is_error: dice.flip(),
                 waiting_to_send: dice.flip(),
                 choice: None,
+                read_at: None,
             },
         },
         EventKind::Session => RunEvent::SessionStarted {

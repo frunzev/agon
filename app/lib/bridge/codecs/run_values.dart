@@ -35,6 +35,11 @@ RunStep decodeRunStep(Object? json) {
       'earlier_rounds',
       decodeEarlierRound,
     ),
+    slashCommands: readListFieldWhenPresent(
+      fields,
+      'slash_commands',
+      decodeText,
+    ),
   );
 }
 
@@ -50,6 +55,7 @@ JsonObject encodeRunStep(RunStep step) {
     'outcome': step.outcome,
     'loop_source': step.loopSource,
     'earlier_rounds': encodeEach(step.earlierRounds, encodeEarlierRound),
+    'slash_commands': step.slashCommands,
   };
 }
 

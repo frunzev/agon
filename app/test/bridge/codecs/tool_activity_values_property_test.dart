@@ -27,7 +27,7 @@ const WireFields _toolCallFields = WireFields(
 const WireFields _toolOutputFields = WireFields(
   requiredFields: <String>['call_id', 'text'],
   optionalFields: <String>[],
-  defaultedListFields: <String>[],
+  defaultedListFields: <String>['file_diffs'],
 );
 
 void main() {
@@ -192,6 +192,9 @@ void main() {
       expect(encodeToolOutput(output), <String, Object?>{
         'call_id': output.callId,
         'text': output.text,
+        'file_diffs': <JsonObject>[
+          for (final FileDiff diff in output.fileDiffs) encodeFileDiff(diff),
+        ],
       });
     }
   });

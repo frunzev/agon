@@ -9,8 +9,8 @@ use crate::wire_checks::{
     check_required_fields, check_round_trip, check_snake_case_keys,
 };
 
-const JOINING_DEVICE_OPTIONAL_FIELDS: [&str; 3] =
-    ["kind", "joiner_nonce", "approver_nonce"];
+const JOINING_DEVICE_OPTIONAL_FIELDS: [&str; 4] =
+    ["kind", "joiner_nonce", "approver_nonce", "replaces"];
 
 fn pairing_session() -> impl Strategy<Value = PairingSessionCreated> {
     (text(), timestamp(), timestamp()).prop_map(
@@ -131,7 +131,7 @@ proptest! {
     }
 
     #[test]
-    fn test_joining_device_serde_property_only_kind_and_nonces_may_miss(
+    fn test_joining_device_serde_property_only_added_fields_may_miss(
         joining in joining_device(),
     ) {
         check_required_fields(&joining, &JOINING_DEVICE_OPTIONAL_FIELDS)?;

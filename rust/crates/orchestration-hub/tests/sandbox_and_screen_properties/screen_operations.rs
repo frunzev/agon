@@ -1,4 +1,4 @@
-use orchestration_hub::terminal_screen::{TerminalScreen, TerminalSize};
+use orchestration_core::terminal_screen::{TerminalScreen, TerminalSize};
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::select;
@@ -158,13 +158,20 @@ pub fn expect_reference_match(
     Ok(())
 }
 
-pub fn show_on_reference(
+pub fn apply_to_reference(
     size: TerminalSize,
     operations: &[ScreenOperation],
-) -> Vec<String> {
+) -> ReferenceScreen {
     let mut reference = ReferenceScreen::new(size);
     for operation in operations {
         reference.apply(*operation);
     }
-    reference.lines()
+    reference
+}
+
+pub fn show_on_reference(
+    size: TerminalSize,
+    operations: &[ScreenOperation],
+) -> Vec<String> {
+    apply_to_reference(size, operations).lines()
 }

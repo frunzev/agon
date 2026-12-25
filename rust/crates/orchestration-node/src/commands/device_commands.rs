@@ -1,10 +1,12 @@
-use orchestration_api::accounts::{RevokeDeviceRequest, revocation_statement};
+use orchestration_api::accounts::{
+    ChangeDeviceRoleRequest, RevokeDeviceRequest, revocation_statement,
+};
 use orchestration_api::catalog::{
     AddWorkspaceDeviceRequest, ChangeWorkspaceApprovalPolicyRequest,
     CreateWorkspaceRequest,
 };
 use orchestration_core::approval::ApprovalPolicy;
-use orchestration_core::device::Device;
+use orchestration_core::device::{Device, DeviceRole};
 use orchestration_core::identifiers::{DeviceId, WorkspaceId, generate_uuid};
 use orchestration_core::naming::validate_name;
 use orchestration_core::workspace::{Project, Workspace};
@@ -18,9 +20,10 @@ use crate::node::{DeviceSession, Node};
 use crate::node_error::NodeError;
 use crate::peer_trust::trusted_peer_address;
 
-pub(super) const DEVICE_COMMAND_NAMES: [&str; 8] = [
+pub(super) const DEVICE_COMMAND_NAMES: [&str; 9] = [
     "list_devices",
     "revoke_device",
+    "change_device_role",
     "list_workspaces",
     "create_workspace",
     "change_workspace_approval_policy",
@@ -35,6 +38,10 @@ pub(super) enum DeviceCommand {
     ListDevices {},
     RevokeDevice {
         device_id: DeviceId,
+    },
+    ChangeDeviceRole {
+        device_id: DeviceId,
+        role: DeviceRole,
     },
     ListWorkspaces {},
     CreateWorkspace {
@@ -88,6 +95,14 @@ pub(super) async fn handle_device_command(
                 approval_signature: session.identity.sign(&statement),
             };
             client.revoke_device(&device_id, &request).await?;
+            Ok(Value::Null)
+        }
+        DeviceCommand::ChangeDeviceRole { device_id, role } => {
+            let request = ChangeDeviceRoleRequest { role };
+            client.change_device_role(&device_id, &request).await?;
+            if device_id == session.identity.device_id() {
+                node.refresh_saved_account(&session).await?;
+            }
             Ok(Value::Null)
         }
         DeviceCommand::ListWorkspaces {} => {

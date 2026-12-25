@@ -8,6 +8,7 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::json;
 
+use crate::agent_io_properties::log_support::build_tool_answer;
 use crate::json_texts::join_words;
 use crate::tool_detail_properties::tool_detail_support::{
     UNKNOWN_TOOL_FAILURE, any_call_id, any_plain_text,
@@ -48,12 +49,7 @@ fn any_tool_use() -> impl Strategy<Value = ToolUse> {
 }
 
 fn any_tool_answer() -> impl Strategy<Value = ToolAnswer> {
-    (any_call_id(), any::<String>(), any::<bool>()).prop_map(
-        |(call_id, text, has_failed)| ToolAnswer {
-            output: ToolOutput { call_id, text },
-            has_failed,
-        },
-    )
+    (any_call_id(), any::<String>(), any::<bool>()).prop_map(build_tool_answer)
 }
 
 fn any_agent_event() -> impl Strategy<Value = AgentEvent> {
@@ -128,7 +124,8 @@ proptest! {
             text.push_str(word);
             text.push_str(line_break);
         }
-        let output = ToolOutput { call_id: "toolu_1".to_owned(), text };
+        let output = ToolOutput { call_id: "toolu_1".to_owned(), text,file_diffs: Vec::new(),
+};
         let event = AgentEvent::ToolAnswered(ToolAnswer {
             output,
             has_failed,
@@ -152,7 +149,8 @@ proptest! {
         blank in "[ \n\t]{0,5}",
         call_id in any_call_id(),
     ) {
-        let output = ToolOutput { call_id, text: blank };
+        let output = ToolOutput { call_id, text: blank,file_diffs: Vec::new(),
+};
         let event = AgentEvent::ToolAnswered(ToolAnswer {
             output: output.clone(),
             has_failed: true,
@@ -176,7 +174,8 @@ proptest! {
         has_failed in any::<bool>(),
     ) {
         let text = json!({field: value}).to_string();
-        let output = ToolOutput { call_id: "toolu_1".to_owned(), text };
+        let output = ToolOutput { call_id: "toolu_1".to_owned(), text,file_diffs: Vec::new(),
+};
         let event = AgentEvent::ToolAnswered(ToolAnswer {
             output: output.clone(),
             has_failed,
@@ -262,7 +261,8 @@ proptest! {
                 tool_output: Some(ToolOutput {
                     call_id,
                     text: output.clone(),
-                }),
+                file_diffs: Vec::new(),
+}),
             },
         ];
         prop_assert_eq!(log_lines, expected);

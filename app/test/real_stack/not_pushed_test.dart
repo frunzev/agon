@@ -5,7 +5,7 @@ import 'package:agent_orchestration/presentation/kept_branch_text.dart';
 import 'package:agent_orchestration/screens/shared/open_files_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/form_finders.dart';
+import 'support/branch_picker_finding.dart';
 import 'support/real_stack.dart';
 import 'support/runner_device.dart';
 import 'support/runner_stacks.dart';
@@ -73,7 +73,7 @@ void main() {
         find.byTooltip(openFilesLabel),
         expected: findPageTitle('Files'),
       );
-      await waitUntilShown(tester, findFieldText('Branch', taskBranch));
+      await waitUntilShown(tester, findBranchPicker(taskBranch));
       await waitUntilShown(tester, find.text(_agentChangeName));
       final List<String> pushed = await askNode(
         tester,

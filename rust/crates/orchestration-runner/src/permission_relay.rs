@@ -5,6 +5,9 @@ use orchestration_hub::claude_control::{
     ClaudeControlLine, ToolPermissionRequest, read_control_line,
     write_permission_answer,
 };
+use orchestration_hub::claude_questions::{
+    read_claude_questions, write_question_answers,
+};
 use orchestration_hub::requested_action::describe_requested_action;
 use orchestration_hub::workspace_mounts::locate_task_folder_seen_by_agent;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
@@ -16,6 +19,7 @@ use crate::live_input::LiveInput;
 use crate::output_relay::{
     RelayEnding, RelayedOutput, relay_line, stop_for_new_messages,
 };
+use crate::question_asking::{QuestionOutcome, ask_the_person};
 use crate::run_context::RunContext;
 use crate::run_error::RunError;
 use crate::run_events::{
@@ -86,6 +90,31 @@ pub(crate) async fn relay_answering_permissions<
 
         match read_control_line(&line) {
             ClaudeControlLine::PermissionRequest(request) => {
+                let questions = read_claude_questions(&request);
+                if !questions.is_empty() {
+                    let answered_before = relayed.transcript.answered_messages;
+                    let outcome = ask_the_person(
+                        context,
+                        &step.name,
+                        &questions,
+                        answered_before,
+                    )
+                    .await?;
+                    let QuestionOutcome::Answered(given) = outcome else {
+                        return Ok(RelayEnding::Cancelled);
+                    };
+                    let answers =
+                        write_question_answers(&request, &given.answers);
+                    live_input.send(answers)?;
+                    relayed = relayed.having_answered(given.answered_messages);
+                    new_user_messages.set(wait_for_new_user_messages(
+                        server,
+                        run_id,
+                        given.answered_messages,
+                        check_interval,
+                    ));
+                    continue;
+                }
                 let outcome =
                     answer_permission(context, step, &request, &live_input)
                         .await?;

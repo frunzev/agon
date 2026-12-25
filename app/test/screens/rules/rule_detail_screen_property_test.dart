@@ -212,7 +212,6 @@ void main() {
       final _DetailPage page = await _openRandomRule(tester, random);
 
       for (final String term in <String>[
-        'Details',
         'Applies to',
         'Status',
         'Added',

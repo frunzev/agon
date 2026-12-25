@@ -32,6 +32,12 @@ impl RunnerState {
         *lock(&self.settings_in_effect) = Some(settings);
     }
 
+    #[cfg(feature = "runner")]
+    pub(crate) fn forget_settings(&self) {
+        *lock(&self.settings_in_effect) = None;
+        lock(&self.checked_offers).clear();
+    }
+
     #[must_use]
     pub fn checked_offers(&self) -> Vec<PlaceOffer> {
         lock(&self.checked_offers).clone()

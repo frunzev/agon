@@ -4,7 +4,6 @@ import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/presentation/device_data_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -202,80 +201,5 @@ void main() {
     }
 
     expect(serverRoles.length, ServerStanding.values.length);
-  });
-
-  test('test_describe_device_data_property_plain_text_for_every_state', () {
-    final Random random = seededRandom(97226);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final String text = describeDeviceData(
-        serverMember: _randomOptionalMember(random),
-        serverState: pickOne(random, AppServerState.values),
-        now: galleryNow,
-      );
-
-      _expectPlainText(text);
-    }
-  });
-
-  test('test_describe_device_data_property_active_ignores_copy_and_state', () {
-    final Random random = seededRandom(97227);
-    final String reference = describeDeviceData(
-      serverMember: const AppServerMember(
-        deviceId: DeviceId('server'),
-        standing: ServerStanding.active,
-        copy: null,
-      ),
-      serverState: AppServerState.online,
-      now: galleryNow,
-    );
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final AppServerMember active = AppServerMember(
-        deviceId: DeviceId(randomDeviceIdText(random)),
-        standing: ServerStanding.active,
-        copy: _randomOptionalCopy(random),
-      );
-
-      final String text = describeDeviceData(
-        serverMember: active,
-        serverState: pickOne(random, AppServerState.values),
-        now: galleryNow.add(Duration(minutes: random.nextInt(9000))),
-      );
-
-      expect(text, reference);
-    }
-  });
-
-  test('test_describe_device_data_property_backup_names_copy_then_state', () {
-    final Random random = seededRandom(97228);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final AppServerMember backup = AppServerMember(
-        deviceId: DeviceId(randomDeviceIdText(random)),
-        standing: ServerStanding.backup,
-        copy: _randomOptionalCopy(random),
-      );
-      final AppServerState serverState = pickOne(
-        random,
-        AppServerState.values,
-      );
-
-      final String text = describeDeviceData(
-        serverMember: backup,
-        serverState: serverState,
-        now: galleryNow,
-      );
-
-      final List<String> parts = text.split(' · ');
-      expect(parts.length, 2, reason: text);
-      expect(parts.first, 'Has a copy');
-      final String copyState = describeBackupCopy(
-        copy: backup.copy,
-        serverState: serverState,
-        now: galleryNow,
-      );
-      expect(parts.last, copyState);
-    }
   });
 }

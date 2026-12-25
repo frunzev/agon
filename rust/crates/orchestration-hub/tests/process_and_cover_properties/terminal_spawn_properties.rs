@@ -1,11 +1,12 @@
 use std::collections::BTreeMap;
 
+use orchestration_core::terminal_screen::TerminalSize;
 use orchestration_hub::command_specification::CommandSpecification;
 use orchestration_hub::interactive_terminal::start_interactive_terminal;
 use orchestration_hub::process_supervisor::{SupervisorError, start_process};
-use orchestration_hub::terminal_screen::TerminalSize;
 use proptest::prelude::*;
 
+const WAITING_OUTPUT_LIMIT: usize = 64;
 const MISSING_PROGRAM_FOLDER: &str = "/nonexistent";
 const SPAWN_CASES: u32 = 8;
 const SMALL_SIZE: TerminalSize = TerminalSize {
@@ -42,7 +43,7 @@ proptest! {
 
         let piped = read_refused_program(start_process(&command))?;
         let interactive = read_refused_program(start_interactive_terminal(
-            &command, SMALL_SIZE,
+            &command, SMALL_SIZE, WAITING_OUTPUT_LIMIT,
         ))?;
 
         prop_assert_eq!(&piped, &command.program);

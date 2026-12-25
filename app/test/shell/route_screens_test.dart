@@ -38,6 +38,7 @@ void main() {
       const SkillDetailRoute(GallerySkillIds.iosRelease),
       const RuleDetailRoute(RuleId('rule-never-push-to-main')),
       const RunnerDetailRoute(GalleryDeviceIds.gpuBox),
+      const RunnerTerminalRoute(GalleryDeviceIds.gpuBox),
       const PairingCodeRoute(),
       const PairingApprovalRoute(),
       const SetupRoleRoute(),

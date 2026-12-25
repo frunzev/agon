@@ -36,13 +36,15 @@ fn review_row_workflow() -> Workflow {
     branching_workflow(&steps, &connections)
 }
 
-async fn free_every_slot(
+async fn report_busy_slots(
     test: &TestServer,
     runners: &[&DeviceIdentity],
     slots_per_runner: u32,
+    working_index: Option<usize>,
 ) {
-    for runner in runners {
-        let heartbeat = heartbeat_with(&[], slots_per_runner, 0);
+    for (runner_index, runner) in runners.iter().enumerate() {
+        let slots_busy = u32::from(working_index == Some(runner_index));
+        let heartbeat = heartbeat_with(&[], slots_per_runner, slots_busy);
         send_heartbeat(test, runner, &heartbeat).await;
     }
 }
@@ -69,7 +71,7 @@ proptest! {
                 started.runners.iter().collect();
             runners.sort_by_key(|runner| runner.device_id());
             claim_and_finish(&test, runners[0], "implement", None).await;
-            free_every_slot(&test, &runners, slots_per_runner).await;
+            report_busy_slots(&test, &runners, slots_per_runner, None).await;
             let mut claimed = Vec::new();
             for round in 0..REVIEWER_COUNT {
                 let runner_index = round % runners.len();
@@ -84,7 +86,14 @@ proptest! {
                 let runner = runners[*runner_index];
                 finish_claimed_step(&test, runner, assignment, None).await;
             }
-            free_every_slot(&test, &runners, slots_per_runner).await;
+            let working_index = Some(last_index);
+            report_busy_slots(
+                &test,
+                &runners,
+                slots_per_runner,
+                working_index,
+            )
+            .await;
             let ship_before_join = claim_step(&test, runners[0]).await;
             let last_runner = runners[last_index];
             finish_claimed_step(&test, last_runner, &last_review, None).await;

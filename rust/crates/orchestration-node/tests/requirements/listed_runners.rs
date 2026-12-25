@@ -20,6 +20,15 @@ fn is_runner_online(fleet: &Fleet, device_id: &str) -> Result<bool, String> {
     }))
 }
 
+pub fn wait_for_runner_offline(
+    fleet: &Fleet,
+    device_id: &str,
+) -> Result<(), String> {
+    wait_for(CLAIM_LIMIT, "the runner to be offline", || {
+        Ok((!is_runner_online(fleet, device_id)?).then_some(()))
+    })
+}
+
 pub fn wait_for_runner_online(
     fleet: &Fleet,
     device_id: &str,

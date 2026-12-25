@@ -29,6 +29,13 @@ Feature: Tasks
       When the agent of "Fix login" asks for an approval
       Then "Fix login" is listed under "Needs you"
 
+    @ui
+    Scenario: Task titles stay readable beside Agon
+      Given the task "Fix login" waits for an approval
+      And the user keeps Agon to the right of the page
+      When the user opens the tasks
+      Then the title "Fix login" shows on one line
+
   Rule: A user finds and groups tasks by asking Agon
 
     @ui

@@ -2,6 +2,7 @@ import 'package:agent_orchestration/data/fakes/fake_file_repository.dart';
 import 'package:agent_orchestration/data/gallery/gallery_file_texts.dart';
 import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
+import 'package:agent_orchestration/data/gallery/gallery_run_logs.dart';
 import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 
@@ -88,6 +89,7 @@ final List<FakeRepositoryFile> galleryRepositoryFiles =
         ),
       ),
       _appText('ios/Podfile', 702, galleryPodText),
+      _appText(galleryReleaseLanePath, 344, galleryReleaseLaneText),
       _appText('src/auth/login.ts', 2150, galleryLoginText),
       _appText('src/auth/redirect.ts', 940, galleryRedirectText),
       _appText('src/auth/session.ts', 3891, gallerySessionText),

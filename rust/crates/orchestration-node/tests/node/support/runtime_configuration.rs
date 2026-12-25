@@ -11,6 +11,7 @@ pub fn configure_runtime_node(
 ) -> Value {
     json!({
         "data_directory": data_directory,
+        "machine_identity": { "named": data_directory },
         "identity_store": FILE_IDENTITY_STORE,
         "peer_relay": peer_relay,
         "runner": RUNNER_OFF,

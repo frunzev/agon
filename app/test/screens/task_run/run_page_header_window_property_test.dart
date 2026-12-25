@@ -66,7 +66,12 @@ void main() {
       final List<String> labels = <String>[
         for (final AppIconButton button in buttons) button.label,
       ];
-      expect(labels, <String>[openFilesLabel, openInNewWindowLabel]);
+      expect(labels, <String>[
+        openFilesLabel,
+        if (labels.contains(changedFilesLabel)) changedFilesLabel,
+        if (labels.contains(taskTerminalLabel)) taskTerminalLabel,
+        openInNewWindowLabel,
+      ]);
     }
   });
 

@@ -35,6 +35,7 @@ fn describe_tool_result(block: &Value, task_folder: &str) -> AgentEvent {
     let read_output = ToolOutput {
         call_id: call_id.to_owned(),
         text: read_result_text(block.get(CONTENT_FIELD)),
+        file_diffs: Vec::new(),
     };
     let is_error = block.get(IS_ERROR_FIELD).and_then(Value::as_bool);
 

@@ -10,13 +10,13 @@ use crate::agent_streams::codex_lines::{
     turn_failed_line,
 };
 use crate::agent_streams::stream_support::{
-    LoggedCommand, UNKNOWN_AGENT_ERROR, UNKNOWN_FAILURE_REASON, answered_tool,
-    any_relative_path, any_tool_detail, describe_container_log,
-    expect_command_log, expect_given_text, normal_line, read_container_events,
-    shows_no_raw_line, strip_tool_calls, used_tool,
+    FINISHED_TOOL_TEXT, LoggedCommand, UNKNOWN_AGENT_ERROR,
+    UNKNOWN_FAILURE_REASON, answered_tool, any_relative_path, any_tool_detail,
+    describe_container_log, expect_command_log, expect_given_text,
+    normal_line, read_container_events, shows_no_raw_line, strip_tool_calls,
+    used_tool,
 };
 
-const FINISHED_TOOL_TEXT: &str = "the tool finished";
 const SHELLS: [&str; 4] = ["bash", "/bin/bash", "/bin/zsh", "sh"];
 const QUOTES: [&str; 3] = ["'", "\"", ""];
 const READ_CODEX_EVENT_TYPES: [&str; 5] = [

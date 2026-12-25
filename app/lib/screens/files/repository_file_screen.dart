@@ -8,10 +8,10 @@ import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/data/repository/file_repository.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
-import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/screens/files/branch_choice.dart';
 import 'package:agent_orchestration/screens/files/file_content_view.dart';
 import 'package:agent_orchestration/screens/files/file_pickers.dart';
+import 'package:agent_orchestration/screens/files/file_reading.dart';
 import 'package:agent_orchestration/screens/files/file_text.dart';
 import 'package:agent_orchestration/screens/files/file_tree_controller.dart';
 import 'package:agent_orchestration/screens/files/file_tree_view.dart';
@@ -79,22 +79,17 @@ class _RepositoryFileScreenState extends State<RepositoryFileScreen> {
   }
 
   Future<void> _readFile() async {
-    try {
-      final RepositoryFile file = await widget.fileRepository.readFile(
+    final FileReading reading = await explainFileReading(
+      widget.fileRepository.readFile(
         location: widget.route.location,
         path: widget.route.path,
-      );
-      if (mounted) {
-        setState(() => _file = file);
-      }
-    } on Object catch (problem) {
-      final String? explanation = describeProblemForPeople(problem);
-      if (explanation == null) {
-        rethrow;
-      }
-      if (mounted) {
-        setState(() => _problem = explanation);
-      }
+      ),
+    );
+    if (mounted) {
+      setState(() {
+        _file = reading.file;
+        _problem = reading.problem;
+      });
     }
   }
 
@@ -168,6 +163,7 @@ class _RepositoryFileScreenState extends State<RepositoryFileScreen> {
           ],
         ),
         if (problem != null) FilesProblem(text: problem),
+        if (LayoutSize.of(context).isLarge) _buildPickers(),
         _buildBody(repositoryPath, file),
       ],
     );
@@ -181,30 +177,32 @@ class _RepositoryFileScreenState extends State<RepositoryFileScreen> {
       return content;
     }
 
-    return SplitLayout(start: _buildTreeSection(), end: content);
+    return SplitLayout(
+      start: FileTreeView(
+        controller: _tree,
+        currentPath: widget.route.path,
+        onOpenFile: _openFile,
+      ),
+      end: content,
+    );
   }
 
-  Widget _buildTreeSection() {
+  Widget _buildPickers() {
     final RepositoryFileRoute route = widget.route;
     final Project project = widget.projectRepository.findProject(
       route.filesRoute.projectId,
     );
 
-    return FileTreeSection(
-      repositoryPicker: RepositoryPicker(
+    return FilePickers(
+      repository: RepositoryPicker(
         repositories: project.repositories,
         chosenAddress: route.filesRoute.repositoryAddress,
         onChosen: _chooseRepository,
       ),
-      branchPicker: BranchPicker(
+      branch: BranchPicker(
         entries: buildBranchEntries(route.source),
         chosenBranch: route.branch,
         onChosen: _chooseBranch,
-      ),
-      treeView: FileTreeView(
-        controller: _tree,
-        currentPath: route.path,
-        onOpenFile: _openFile,
       ),
     );
   }

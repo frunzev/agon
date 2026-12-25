@@ -148,11 +148,11 @@ void main() {
       final PageHeader header = tester.widget<PageHeader>(
         find.byType(PageHeader),
       );
-      final CodeBlock code = tester.widget<CodeBlock>(find.byType(CodeBlock));
+      final WrappedCodeBlock code = tester.widget<WrappedCodeBlock>(
+        find.byType(WrappedCodeBlock),
+      );
       expect(_joinSegments(header.summary), summary);
-      expect(<String>[
-        for (final CodeBlockLine line in code.lines) line.text,
-      ], instructions.split('\n'));
+      expect(code.text, instructions);
       expect(find.text('Changed by you'), findsWidgets);
     }
   });
@@ -200,21 +200,16 @@ void main() {
   });
 
   testWidgets('test_skill_detail_screen_build_page_property_instructions_'
-      'show_line_by_line', (WidgetTester tester) async {
+      'show_whole', (WidgetTester tester) async {
     final Random random = seededRandom(1121408);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final SkillDetailPage page = await _openRandomDetail(tester, random);
 
-      final CodeBlock code = tester.widget<CodeBlock>(find.byType(CodeBlock));
-      final List<String> shown = <String>[
-        for (final CodeBlockLine line in code.lines) line.text,
-      ];
-      expect(shown.join('\n'), page.skill.instructions);
-      final int lineBreakCount = '\n'
-          .allMatches(page.skill.instructions)
-          .length;
-      expect(shown, hasLength(lineBreakCount + 1));
+      final WrappedCodeBlock code = tester.widget<WrappedCodeBlock>(
+        find.byType(WrappedCodeBlock),
+      );
+      expect(code.text, page.skill.instructions);
     }
   });
 

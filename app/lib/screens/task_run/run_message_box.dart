@@ -17,6 +17,7 @@ import 'package:agent_orchestration/screens/chat/chat_composer.dart';
 import 'package:agent_orchestration/screens/chat/message_box_room.dart';
 import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
+import 'package:agent_orchestration/screens/shared/submit_refusal.dart';
 import 'package:agent_orchestration/screens/task_run/message_box_note.dart';
 import 'package:agent_orchestration/screens/task_run/message_steps.dart';
 import 'package:agent_orchestration/screens/task_run/step_choices.dart';
@@ -58,14 +59,16 @@ class _RunMessageBoxState extends State<RunMessageBox> {
   @override
   Widget build(BuildContext context) {
     final RunStep recipient = _findRecipient();
-    final bool isWorking = recipient.status == StepStatus.running;
+    final bool canStop =
+        recipient.status == StepStatus.running ||
+        widget.run.status == RunStatus.queued;
     final DateTime? linkLostAt = widget.dependencies.chatRepository
         .findConversation(widget.run.id)
         .linkLostAt;
 
     return ChatComposer(
       agentName: recipient.name,
-      idleHint: _describeHint(recipient),
+      hint: _describeHint(recipient),
       notes: <Widget>[
         if (widget.shownStep.name != recipient.name)
           MessageBoxNote(
@@ -80,7 +83,10 @@ class _RunMessageBoxState extends State<RunMessageBox> {
       ],
       settings: _buildSettings(context, recipient),
       onSend: widget.onAnswer ?? _sendMessage,
-      onStop: isWorking ? () => unawaited(_stop()) : null,
+      slashCommands: widget.onAnswer == null
+          ? recipient.slashCommands
+          : const <String>[],
+      onStop: canStop ? () => unawaited(_stop()) : null,
     );
   }
 
@@ -97,6 +103,9 @@ class _RunMessageBoxState extends State<RunMessageBox> {
     }
     if (widget.run.status == RunStatus.failed) {
       return 'Tell ${recipient.name} what to do differently, then retry';
+    }
+    if (widget.run.status == RunStatus.queued) {
+      return 'Message ${recipient.name}';
     }
     return null;
   }
@@ -167,11 +176,9 @@ class _RunMessageBoxState extends State<RunMessageBox> {
     setState(() => _pickedChoice = picked);
   }
 
-  Future<ActionOutcome> _sendMessage(String text) async {
+  Future<SubmitRefusal?> _sendMessage(String text) async {
     final RunStep recipient = _findRecipient();
-    final ActionOutcome outcome = await runShowingRefusal(
-      context: context,
-      title: widget.task.title,
+    final SubmitRefusal? refusal = await catchRefusal(
       actionLabel: sendMessageLabel,
       action: () => widget.dependencies.chatRepository.sendMessage(
         widget.run.id,
@@ -179,11 +186,11 @@ class _RunMessageBoxState extends State<RunMessageBox> {
         choice: _pickedChoice,
       ),
     );
-    if (outcome == ActionOutcome.done && mounted) {
+    if (refusal == null && mounted) {
       setState(() => _pickedChoice = null);
       widget.onStepChosen(recipient.name);
     }
-    return outcome;
+    return refusal;
   }
 
   Future<void> _stop() {

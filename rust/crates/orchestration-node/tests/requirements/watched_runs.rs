@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use orchestration_core::device::RunnerLink;
 use orchestration_core::identifiers::RunId;
 use orchestration_core::peer_address::PeerAddress;
@@ -8,6 +10,7 @@ use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use serde_json::{Value, json};
 use tokio::time::timeout;
 
+use crate::agent_starts::wait_for_start_under;
 use crate::fleet::Fleet;
 use crate::fleet_text::describe;
 use crate::fleet_work::{
@@ -33,6 +36,17 @@ impl WatchedRun {
     pub fn read_run_id(&self) -> Result<RunId, String> {
         let run_id = Value::String(self.run_id.clone());
         serde_json::from_value(run_id).map_err(describe)
+    }
+
+    pub fn wait_for_task_folder(
+        &self,
+        fleet: &Fleet,
+    ) -> Result<PathBuf, String> {
+        let runner_data = fleet.runner_data_folder(&self.runner_name)?;
+        let agent_key = &self.step.agent_key;
+        let records = fleet.records_folder();
+        let start = wait_for_start_under(records, agent_key, &runner_data)?;
+        start.folder.canonicalize().map_err(describe)
     }
 
     pub fn watch_command(&self) -> Value {

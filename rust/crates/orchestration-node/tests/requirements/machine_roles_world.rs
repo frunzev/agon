@@ -6,8 +6,9 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use crate::fleet::Fleet;
+use crate::fleet_machines::FleetRunner;
 use crate::fleet_on_demand::FleetOnDemand;
-use crate::fleet_text::describe;
+use crate::fleet_text::{describe, read_text};
 use crate::fleet_work::{
     PlannedStep, find_step, show_run, start_workflow_task,
     wait_for_step_running_on,
@@ -45,6 +46,9 @@ pub struct MachineRolesWorld {
     pub setup_process: Option<SetupProcess>,
     pub finished_setup: Option<FinishedSetup>,
     pub claim_outcome: Option<Result<Value, String>>,
+    pub role_change_outcome: Option<Result<Value, String>>,
+    pub pairing_refusal: Option<String>,
+    pub lost_registration: Option<FleetRunner>,
     next_agent_number: u32,
     is_observing: bool,
 }
@@ -86,6 +90,18 @@ impl MachineRolesWorld {
             }
         }
         Err(format!("{machine_name} is not paired"))
+    }
+
+    pub fn listed_device_id_of(
+        &mut self,
+        device_name: &str,
+    ) -> Result<String, String> {
+        for listed in self.list_devices()? {
+            if listed["device"]["name"] == device_name {
+                return read_text(&listed, "/device/id");
+            }
+        }
+        Err(format!("{device_name} is not listed"))
     }
 
     pub fn device_id_of(&mut self, name: &str) -> Result<String, String> {

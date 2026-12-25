@@ -52,6 +52,20 @@ Feature: Agent choice
       Then the server refuses the task
       And no task is saved
 
+  Rule: The choices of a message box stay on one line
+
+    @ui
+    Scenario: A narrow message box keeps its choices on one line
+      Given Agon is to the right of the page
+      When the message box offers an agent, a model, an effort and a runner
+      Then all of them are on the line of the send button
+
+    @ui
+    Scenario: Choices that do not fit can be scrolled to
+      Given the chosen model has a name wider than the message box
+      When the user scrolls the choices sideways
+      Then the user can open the runner choice
+
   Rule: A user chooses which runner does the work
 
     @ui

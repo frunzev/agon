@@ -1,4 +1,3 @@
-mod agent_kind_label_tests;
 mod agent_place_tests;
 mod agents_markdown_tests;
 mod approval_levels_tests;
@@ -10,7 +9,6 @@ mod document_diff_tests;
 mod drawn_step_overlap;
 mod entity_strategies;
 mod fan_out_join_tests;
-mod fork_layout_tests;
 mod local_folder_tests;
 mod naming_tests;
 mod new_folder_name_tests;
@@ -42,11 +40,8 @@ mod task_summary_tests;
 mod workflow_document_tests;
 mod workflow_graph_tests;
 mod workflow_layout_tests;
-mod workflow_loop_tests;
 mod workflow_strategies;
 
-#[path = "../rule_samples/all_weekdays.rs"]
-mod all_weekdays;
 #[path = "../core_rules_properties/mod.rs"]
 mod core_rules_properties;
 #[path = "../rule_samples/everywhere_rule.rs"]

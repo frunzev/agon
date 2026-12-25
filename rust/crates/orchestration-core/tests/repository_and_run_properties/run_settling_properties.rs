@@ -1,7 +1,8 @@
 use chrono::{DateTime, Utc};
-use orchestration_core::identifiers::WorkflowAgentId;
 use orchestration_core::run::{Run, RunStatus, RunStep, StepStatus};
-use orchestration_core::run_lifecycle::{derive_run_status, is_run_finished};
+use orchestration_core::run_lifecycle::{
+    derive_run_status, is_run_finished, waiting_step,
+};
 use orchestration_core::run_routing::{
     is_step_claimable, settle_waiting_steps,
 };
@@ -37,26 +38,11 @@ fn is_person_step(workflow: &Workflow, step: &RunStep) -> bool {
     agent.is_some_and(|agent| agent.step_kind == StepKind::Person)
 }
 
-fn outside_step(name: &str, agent_id: Option<WorkflowAgentId>) -> RunStep {
-    RunStep {
-        name: name.to_owned(),
-        agent_id,
-        runner: None,
-        status: StepStatus::Waiting,
-        started_at: None,
-        finished_at: None,
-        result: None,
-        outcome: None,
-        loop_source: None,
-        earlier_rounds: Vec::new(),
-    }
-}
-
 fn with_outside_steps(run: &Run) -> Run {
     let unknown_agent = Some(agent_identifier(UNKNOWN_AGENT_NUMBER));
     let mut steps = run.steps.clone();
-    steps.push(outside_step("outside-none", None));
-    steps.push(outside_step("outside-unknown", unknown_agent));
+    steps.push(waiting_step("outside-none".to_owned(), None));
+    steps.push(waiting_step("outside-unknown".to_owned(), unknown_agent));
     Run {
         steps,
         ..run.clone()

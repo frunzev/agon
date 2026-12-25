@@ -31,7 +31,6 @@ final class WorkFieldWriter {
   final DeviceRepository deviceRepository;
 
   List<ItemField> describeWork({
-    required String details,
     required ProjectId? projectId,
     required TaskDoer doer,
     required RunnerTarget runsOn,
@@ -39,7 +38,8 @@ final class WorkFieldWriter {
     required Schedule? schedule,
   }) {
     return <ItemField>[
-      ItemField(label: 'Details', text: details),
+      if (schedule != null)
+        ItemField(label: 'Repeats', text: describeSchedule(schedule)),
       if (projectId != null)
         ItemField(
           label: 'Project',
@@ -57,8 +57,6 @@ final class WorkFieldWriter {
         label: 'Agents run in',
         text: describeAgentPlaceTitle(agentPlace),
       ),
-      if (schedule != null)
-        ItemField(label: 'Repeats', text: describeSchedule(schedule)),
     ];
   }
 

@@ -1,8 +1,8 @@
-use std::collections::BTreeSet;
 use std::net::TcpListener;
 
 use orchestration_requirements::step_pattern::StepCaptures;
 
+use crate::chip_machines::ChipMachine;
 use crate::fleet::Fleet;
 use crate::fleet_on_demand::FleetOnDemand;
 use crate::fleet_work::PlannedStep;
@@ -33,8 +33,7 @@ pub struct PrintedSecret {
 #[derive(Debug, Default)]
 pub struct SecureWorld {
     fleet: FleetOnDemand,
-    pub machines_with_secure_hardware: BTreeSet<String>,
-    pub paired_runner: Option<String>,
+    pub chip_machine: Option<ChipMachine>,
     pub fresh_runner: Option<String>,
     pub sandbox_probe: Option<SandboxProbe>,
     pub github_token: Option<String>,

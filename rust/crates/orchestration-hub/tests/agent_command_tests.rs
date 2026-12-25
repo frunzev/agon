@@ -7,8 +7,11 @@ use orchestration_hub::agent_command::{
     AgentCommandError, build_agent_command,
 };
 use orchestration_hub::command_specification::CommandSpecification;
+use orchestration_hub::local_process_guard::GUARDS_LOCAL_PROCESSES;
 use proptest::prelude::*;
 
+const CODEX_FULL_ACCESS_FLAG: &str =
+    "--dangerously-bypass-approvals-and-sandbox";
 const SHELL_PROGRAMS: [&str; 5] = ["sh", "bash", "zsh", "cmd", "powershell"];
 
 fn any_agent() -> impl Strategy<Value = AgentKind> {
@@ -92,15 +95,12 @@ proptest! {
         session in proptest::option::of(any_session()),
     ) {
         let mut arguments =
-            to_strings(
-                &[
-                    "exec",
-                    "--json",
-                    "--skip-git-repo-check",
-                    "--sandbox",
-                    "workspace-write",
-                ],
-            );
+            to_strings(&["exec", "--json", "--skip-git-repo-check"]);
+        if GUARDS_LOCAL_PROCESSES {
+            arguments.push(CODEX_FULL_ACCESS_FLAG.to_owned());
+        } else {
+            arguments.extend(to_strings(&["--sandbox", "workspace-write"]));
+        }
         if let Some(session) = &session {
             arguments.extend(to_strings(&["resume", session]));
         }

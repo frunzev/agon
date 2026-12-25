@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use orchestration_api::work::{ForgottenWork, HeartbeatRequest};
 use orchestration_core::agent_place::find_sandbox_place;
 use orchestration_core::identifiers::TaskId;
@@ -16,7 +18,7 @@ pub fn describe_heartbeat(
     held_tasks: Vec<TaskId>,
 ) -> HeartbeatRequest {
     let mut offers = Vec::new();
-    let mut allowed_hosts = Vec::new();
+    let mut allowed_hosts = BTreeSet::new();
     for sandbox in &configuration.sandboxes {
         offers.extend(find_sandbox_place(sandbox.kind));
         allowed_hosts.extend(sandbox.allowed_hosts.iter().cloned());
@@ -29,7 +31,7 @@ pub fn describe_heartbeat(
         link: configuration.link,
         offers,
         agents: Vec::new(),
-        allowed_hosts,
+        allowed_hosts: allowed_hosts.into_iter().collect(),
         cached_repositories,
         held_tasks,
     }

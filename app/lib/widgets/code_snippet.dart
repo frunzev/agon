@@ -1,19 +1,21 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:agent_orchestration/widgets/change_counts.dart';
+import 'package:agent_orchestration/widgets/clickable.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
+import 'package:agent_orchestration/widgets/headed_panel.dart';
 
 const String copyCodeLabel = 'Copy';
-const double _numberColumnWidth = 32;
+const int _fewestNumberCharacters = 3;
 
 final class SnippetLine {
   const SnippetLine({
@@ -34,6 +36,7 @@ class CodeSnippet extends StatelessWidget {
     required this.copiedText,
     this.addedCount = 0,
     this.removedCount = 0,
+    this.onNamePressed,
     super.key,
   });
 
@@ -42,79 +45,48 @@ class CodeSnippet extends StatelessWidget {
   final String copiedText;
   final int addedCount;
   final int removedCount;
+  final VoidCallback? onNamePressed;
 
   @override
   Widget build(BuildContext context) {
-    final AppColors colors = context.colors;
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: colors.raised,
-        border: Border.all(color: colors.line),
-        borderRadius: BorderRadius.circular(AppRadii.panel),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[_buildHead(context), _buildLines(context)],
-      ),
-    );
-  }
-
-  Widget _buildHead(BuildContext context) {
-    final AppColors colors = context.colors;
-    return Container(
-      constraints: const BoxConstraints(
-        minHeight: AppSizes.controlHeightCompact,
-      ),
-      padding: const EdgeInsets.only(
-        left: AppSpacing.space4,
-        right: AppSpacing.space1,
-      ),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: colors.line)),
-      ),
-      child: Row(
-        spacing: AppSpacing.space2,
-        children: <Widget>[
-          const AppIcon(AppIconKind.file, size: AppIconSize.small),
-          Expanded(child: _buildNameAndCounts(context)),
-          AppButton.quiet(label: copyCodeLabel, onPressed: _copy),
-        ],
-      ),
+    return HeadedPanel(
+      icon: AppIconKind.file,
+      title: _buildNameAndCounts(context),
+      actions: <Widget>[
+        AppButton.quiet(label: copyCodeLabel, onPressed: _copy),
+      ],
+      body: _buildLines(context),
     );
   }
 
   Widget _buildNameAndCounts(BuildContext context) {
-    final AppColors colors = context.colors;
-    final TextStyle style = context.textStyles.small.merge(
-      AppTextStyles.monospace,
-    );
     return Row(
       spacing: AppSpacing.space2,
       children: <Widget>[
-        Flexible(
-          child: Text(
-            name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: style,
-          ),
-        ),
-        if (addedCount > 0)
-          Text(
-            '+$addedCount',
-            style: style.copyWith(color: colors.codeString),
-          ),
-        if (removedCount > 0)
-          Text('−$removedCount', style: style.copyWith(color: colors.danger)),
+        Flexible(child: _buildName(context)),
+        ChangeCounts(addedCount: addedCount, removedCount: removedCount),
       ],
     );
   }
 
-  Widget _buildLines(BuildContext context) {
-    final bool hasNumbers = lines.any(
-      (SnippetLine line) => line.number != null,
+  Widget _buildName(BuildContext context) {
+    final Text nameText = Text(
+      name,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: context.textStyles.small.merge(AppTextStyles.monospace),
     );
+    if (onNamePressed == null) {
+      return nameText;
+    }
+    return Semantics(
+      link: true,
+      child: Clickable(onTap: onNamePressed, child: nameText),
+    );
+  }
+
+  Widget _buildLines(BuildContext context) {
+    final int? numberWidth = _measureNumbers();
     return ConstrainedBox(
       constraints: const BoxConstraints(maxHeight: AppSizes.logMaximumHeight),
       child: SingleChildScrollView(
@@ -128,13 +100,7 @@ class CodeSnippet extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.space4,
                 ),
-                child: Row(
-                  children: <Widget>[
-                    if (hasNumbers) _buildNumber(context, line.number),
-                    Text(line.change.marker),
-                    Text.rich(TextSpan(children: line.spans)),
-                  ],
-                ),
+                child: _buildLine(context, line, numberWidth),
               ),
           ],
         ),
@@ -142,15 +108,27 @@ class CodeSnippet extends StatelessWidget {
     );
   }
 
-  Widget _buildNumber(BuildContext context, int? number) {
-    return Container(
-      width: _numberColumnWidth,
-      padding: const EdgeInsets.only(right: AppSpacing.space3),
-      child: Text(
-        '${number ?? ''}',
-        textAlign: TextAlign.end,
-        style: TextStyle(color: context.colors.inkMuted),
-      ),
+  int? _measureNumbers() {
+    int? widest;
+    for (final SnippetLine line in lines) {
+      final int? number = line.number;
+      if (number != null) {
+        widest = max(widest ?? _fewestNumberCharacters, '$number'.length);
+      }
+    }
+    return widest;
+  }
+
+  Widget _buildLine(BuildContext context, SnippetLine line, int? numberWidth) {
+    final TextStyle mutedStyle = TextStyle(color: context.colors.inkMuted);
+    return Row(
+      spacing: AppSpacing.space3,
+      children: <Widget>[
+        if (numberWidth != null)
+          Text('${line.number ?? ''}'.padLeft(numberWidth), style: mutedStyle),
+        Text(line.change.sign, style: mutedStyle),
+        Text.rich(TextSpan(children: line.spans)),
+      ],
     );
   }
 

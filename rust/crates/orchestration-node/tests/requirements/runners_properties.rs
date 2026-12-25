@@ -158,6 +158,18 @@ proptest! {
     }
 
     #[test]
+    fn test_restart_runner_property_goes_on_with_its_lost_step(
+        values in distinct_values(RUNNER_TASK_STEP),
+    ) {
+        let outcome = run_varied_scenario(
+            "A runner that restarts goes on with its lost step",
+            &["office-pc", "Fix login", "Test"],
+            &values,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
     fn test_waiting_work_property_goes_to_a_later_runner(
         values in distinct_values(TWO_RUNNERS_TASK_STEP),
     ) {

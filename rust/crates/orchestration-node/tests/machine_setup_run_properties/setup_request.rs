@@ -2,7 +2,7 @@ use std::fs;
 use std::time::Duration;
 
 use proptest::prelude::*;
-use serde_json::Value;
+use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use crate::rendezvous_pairing_properties::approver_desk::{
@@ -40,7 +40,9 @@ pub fn write_setup_arguments(
     code: &str,
 ) -> Result<Vec<String>, String> {
     let data_folder = data_directory.path();
-    let configuration = configure_runtime_node(data_folder, RELAY_DISABLED);
+    let mut configuration =
+        configure_runtime_node(data_folder, RELAY_DISABLED);
+    configuration["identity_store"] = json!("hardware_or_file");
     let configuration_path = data_folder.join(CONFIGURATION_FILE_NAME);
     fs::write(&configuration_path, configuration.to_string())
         .map_err(describe)?;

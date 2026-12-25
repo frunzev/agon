@@ -1,9 +1,27 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/pairing.dart';
+import 'package:agent_orchestration/presentation/device_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../pairing_flow_harness.dart';
+
+const String noDeviceTitle = 'No device is waiting';
+
+void expectRequestShown(PairingRequest request) {
+  expect(find.text('Approve ${request.deviceName}?'), findsWidgets);
+  expect(
+    find.textContaining(
+      'It wants to join as ${describeRoleWithArticle(request.role)}.',
+    ),
+    findsOneWidget,
+  );
+  expect(
+    find.textContaining('It is the same device'),
+    request.replacedDeviceName == null ? findsNothing : findsOneWidget,
+  );
+  expect(find.text(noDeviceTitle), findsNothing);
+}
 
 Future<PairingPage> openApprovalOfRandomRequest(
   WidgetTester tester,

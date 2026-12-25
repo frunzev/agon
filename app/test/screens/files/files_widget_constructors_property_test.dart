@@ -96,27 +96,6 @@ _Construction _constructFilesProblem(Random random, Key key) {
   );
 }
 
-_Construction _constructFileTreeSection(Random random, Key key) {
-  const Widget repositoryPicker = Text('repository');
-  final Widget? branchPicker = random.nextBool() ? const Text('branch') : null;
-  final Widget? treeView = random.nextBool() ? const Text('tree') : null;
-  final FileTreeSection section = FileTreeSection(
-    key: key,
-    repositoryPicker: repositoryPicker,
-    branchPicker: branchPicker,
-    treeView: treeView,
-  );
-  return (
-    widget: section,
-    given: <Object?>[repositoryPicker, branchPicker, treeView],
-    kept: <Object?>[
-      section.repositoryPicker,
-      section.branchPicker,
-      section.treeView,
-    ],
-  );
-}
-
 _Construction _constructImagePreview(Random random, Key key) {
   final String name = randomHostileFileName(random);
   final ImagePreview preview = ImagePreview(
@@ -189,7 +168,6 @@ final List<_ConstructorCase> _constructorCases = <_ConstructorCase>[
   (type: 'file_tree_view', construct: _constructFileTreeView),
   (type: 'file_tree_row', construct: _constructFileTreeRow),
   (type: 'files_problem', construct: _constructFilesProblem),
-  (type: 'file_tree_section', construct: _constructFileTreeSection),
   (type: 'image_preview', construct: _constructImagePreview),
   (type: 'markdown_view', construct: _constructMarkdownView),
   (type: 'no_runner_view', construct: _constructNoRunnerView),

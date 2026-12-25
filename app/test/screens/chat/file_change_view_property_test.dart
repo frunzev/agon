@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/data/models/diff_line.dart';
 import 'package:agent_orchestration/data/models/tool_activity.dart';
 import 'package:agent_orchestration/data/rules/document_line_diff.dart';
+import 'package:agent_orchestration/data/rules/shown_file_change.dart';
 import 'package:agent_orchestration/screens/chat/file_change_view.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_palettes.dart';
@@ -17,6 +18,14 @@ Finder _findLineReading(String lineText) {
   return find.byWidgetPredicate(
     (Widget widget) =>
         widget is RichText && widget.text.toPlainText() == lineText,
+  );
+}
+
+FileChangeView _viewChange(FileChange change) {
+  return FileChangeView(
+    change: ShownFileChange.fromEdit(change),
+    shownPath: change.path,
+    onFileOpened: null,
   );
 }
 
@@ -44,7 +53,7 @@ void main() {
         final double width = await pumpAtRandomWidth(
           tester,
           random,
-          FileChangeView(change: change),
+          _viewChange(change),
         );
 
         final String shown = readShownText(tester);
@@ -81,7 +90,7 @@ void main() {
         newText: '$kept\n$added',
       );
 
-      await pumpAtRandomWidth(tester, random, FileChangeView(change: change));
+      await pumpAtRandomWidth(tester, random, _viewChange(change));
 
       expect(_findRowTint(tester, kept), AppColors.transparent);
       expect(_findRowTint(tester, removed), lightAppColors.dangerTint);
@@ -105,7 +114,7 @@ void main() {
         newText: lines.join('\n'),
       );
 
-      await pumpAtRandomWidth(tester, random, FileChangeView(change: change));
+      await pumpAtRandomWidth(tester, random, _viewChange(change));
 
       for (final String line in lines) {
         expect(_findRowTint(tester, line), lightAppColors.addedTint);

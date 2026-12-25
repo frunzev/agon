@@ -147,6 +147,10 @@ fn replace_task(
         created_at: existing.created_at,
         ..task.clone()
     };
+    let has_new_schedule = existing.schedule != replaced.schedule;
+    if has_new_schedule {
+        state.job_marks.insert(task_id, now);
+    }
     state.tasks.insert(task_id, replaced.clone());
     let kind = describe_task_kind(&replaced);
     let event_text = format!("Changed {kind} {}", replaced.title);

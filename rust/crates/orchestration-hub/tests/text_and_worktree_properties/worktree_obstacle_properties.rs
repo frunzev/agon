@@ -172,6 +172,11 @@ proptest! {
         let real_task_folder =
             plan.task_folder.canonicalize().map_err(to_case_error)?;
         prop_assert_eq!(&prepared.mounts.task_folder, &real_task_folder);
+        for project_folder in &prepared.mounts.project_folders {
+            prop_assert!(real_task_folder.join(project_folder).is_dir());
+        }
+        let folder_count = prepared.mounts.project_folders.len();
+        prop_assert_eq!(folder_count, plan.repositories.len());
         let all_mounts = prepared
             .mounts
             .git_directories

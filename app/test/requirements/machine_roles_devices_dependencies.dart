@@ -1,0 +1,105 @@
+import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/data/fakes.dart';
+import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
+import 'package:agent_orchestration/data/gallery/gallery_pairing.dart';
+import 'package:agent_orchestration/data/models/device.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/pairing.dart';
+import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/models/workspace.dart';
+
+import '../support/app_harness.dart';
+import 'machine_roles_ui_world.dart';
+
+DeviceId identifyListedDevice(String name) => DeviceId('listed-$name');
+
+Device _buildDevice(ListedDevice listed, List<Workspace> workspaces) {
+  return Device(
+    id: identifyListedDevice(listed.name),
+    name: listed.name,
+    role: listed.role,
+    kind: DeviceKind.computer,
+    keyKind: HardwareKeyKind.secureEnclave,
+    signingPublicKey: const <int>[],
+    sealingPublicKey: const <int>[],
+    workspaces: <WorkspaceId>[
+      for (final Workspace workspace in workspaces)
+        if (listed.workspaceNames.contains(workspace.name)) workspace.id,
+    ],
+    pairedAt: galleryNow,
+    approvedBy: null,
+    lastSeen: galleryNow,
+    revoked: false,
+  );
+}
+
+Runner _buildRunner(String name, BusySlots slots) {
+  return Runner(
+    deviceId: identifyListedDevice(name),
+    labels: const <String>[],
+    slotsTotal: slots.total,
+    slotsBusy: slots.busy,
+    link: RunnerLink.direct,
+    online: true,
+    acceptingNewRuns: true,
+    offers: const <AgentPlace>[defaultAgentPlace],
+    allowedHosts: const <String>[],
+  );
+}
+
+PairingRequest? _buildRequest(String? replacedDeviceName) {
+  if (replacedDeviceName == null) {
+    return null;
+  }
+  return PairingRequest(
+    deviceName: replacedDeviceName,
+    role: DeviceRole.runner,
+    keyKind: HardwareKeyKind.secureEnclave,
+    codeUsed: galleryPairingSession.code,
+    fingerprintWords: const <String>['maple', 'orbit', 'cedar', 'lantern'],
+    link: RunnerLink.localNetwork,
+    replacedDeviceName: replacedDeviceName,
+  );
+}
+
+AppDependencies buildDevicesPageDependencies({
+  required List<ListedDevice> listedDevices,
+  required String thisDeviceName,
+  required String? replacedDeviceName,
+}) {
+  final AppDependencies base = buildGalleryDependencies();
+  final List<Workspace> workspaces = base.workspaceRepository.listWorkspaces();
+  final FakeDeviceRepository devices = FakeDeviceRepository(
+    devices: <Device>[
+      for (final ListedDevice listed in listedDevices)
+        _buildDevice(listed, workspaces),
+    ],
+    currentDeviceId: identifyListedDevice(thisDeviceName),
+    peerAddressProblem: null,
+    gitlessFolderPaths: const <String>{},
+  );
+
+  return replaceRepositories(
+    base,
+    deviceRepository: devices,
+    runnerRepository: FakeRunnerRepository(
+      runners: <Runner>[
+        for (final ListedDevice listed in listedDevices)
+          if (listed.slots case final BusySlots slots)
+            _buildRunner(listed.name, slots),
+      ],
+      deviceRepository: devices,
+      workspaceRepository: base.workspaceRepository,
+      thisDeviceOffers: null,
+      thisRunnerProblem: null,
+    ),
+    pairingRepository: FakePairingRepository(
+      session: galleryPairingSession,
+      request: _buildRequest(replacedDeviceName),
+      clock: base.clock,
+      deviceRepository: devices,
+      joinOutcome: galleryPairingOutcome,
+      startedPairingRendezvousProblem: null,
+    ),
+  );
+}

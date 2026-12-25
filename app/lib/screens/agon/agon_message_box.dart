@@ -69,7 +69,7 @@ class AgonMessageBox extends StatelessWidget {
         AgonActivityLine(activity: dependencies.agonStage.activity),
         ChatComposer(
           agentName: productName,
-          idleHint: _idleHint,
+          hint: isWorking ? null : _idleHint,
           focusNode: navigation.agonMessageFocus,
           messageController: navigation.agonMessage,
           contextRow: _buildContextRow(context),

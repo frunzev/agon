@@ -88,8 +88,9 @@ List<ItemField> _readTaskFields(
 
   return <ItemField>[
     ItemField(label: 'Title', text: work.title),
+    if (work.details.isNotEmpty)
+      ItemField(label: 'Details', text: work.details),
     ...writer.describeWork(
-      details: work.details,
       projectId: work.projectId,
       doer: work.doer,
       runsOn: work.runsOn,

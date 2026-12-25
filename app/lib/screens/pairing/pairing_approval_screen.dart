@@ -9,7 +9,6 @@ import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
-import 'package:agent_orchestration/presentation/device_text.dart';
 import 'package:agent_orchestration/presentation/pairing_text.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/screens/pairing.dart';
@@ -94,11 +93,7 @@ class _PairingApprovalScreenState extends State<PairingApprovalScreen> {
         PageHeader(
           title: pageTitle,
           backLink: backLink,
-          summary: <TextSegment>[
-            TextSegment(
-              'It wants to join as ${describeRoleWithArticle(request.role)}.',
-            ),
-          ],
+          summary: <TextSegment>[TextSegment(describeJoinRequest(request))],
         ),
         buildPairingLinkRoute(
           startName: request.deviceName,

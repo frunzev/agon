@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/models/appearance.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:flutter/material.dart';
@@ -37,6 +38,7 @@ void main() {
       tester: tester,
       section: AppSection.tasks,
     );
+    await world.rememberAppearance(Appearance.sameAsDevice);
     await world.openApp(SectionRoute(world.section));
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {

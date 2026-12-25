@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use chrono::{DateTime, Utc};
 use orchestration_api::server_group::ServerGroupView;
 use orchestration_core::device::{Device, DeviceRole};
@@ -33,6 +35,7 @@ pub struct AppServersView {
     pub servers: Vec<AppServerView>,
     pub this_device: ThisDeviceStanding,
     pub can_keep_backup: bool,
+    pub requested_backups: BTreeSet<DeviceId>,
 }
 
 #[must_use]
@@ -54,6 +57,7 @@ pub fn describe_app_servers(
             servers: Vec::new(),
             this_device: ThisDeviceStanding::None,
             can_keep_backup: false,
+            requested_backups: BTreeSet::new(),
         };
     };
     let mut servers = Vec::new();
@@ -78,6 +82,7 @@ pub fn describe_app_servers(
         servers,
         this_device,
         can_keep_backup: can_host && own_device.role != DeviceRole::Runner,
+        requested_backups: BTreeSet::new(),
     }
 }
 
@@ -98,6 +103,7 @@ pub fn describe_fresh_app_servers(
     }
     AppServersView {
         servers,
+        requested_backups: fresh_view.requested_backups.clone(),
         ..view_without_copies
     }
 }

@@ -46,6 +46,8 @@ abstract final class AppSizes {
   static const double listActionColumnMinimumWidth = 96;
   static const double tagInputFieldMinimumWidth = 128;
   static const double factColumnMinimumWidth = 128;
+  static const double factTermWidth = 144;
+  static const double sideBySideFactMinimumWidth = 352;
 
   static double controlHeightFor(LayoutDensity layoutDensity) {
     if (layoutDensity.isTouch) {

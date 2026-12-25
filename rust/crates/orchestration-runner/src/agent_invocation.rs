@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use orchestration_hub::agent_command::ClaudeControlCommand;
 use orchestration_hub::agent_output::AgentOutputReader;
 use orchestration_hub::command_specification::CommandSpecification;
@@ -33,22 +35,27 @@ pub(crate) async fn invoke_agent<S: RunnerServer, P: BranchPusher>(
     session: Option<&str>,
     answered_messages: usize,
 ) -> Result<AgentEnding, RunError> {
-    let step_command = build_step_command(
+    let mounts = &context.workspace.mounts;
+    let built_command = build_step_command(
         &context.sandbox,
-        &context.workspace.mounts,
+        mounts,
         &step.choice,
         step.approval_policy,
         &context.protected_files,
         prompt,
         session,
     )?;
-    let task_folder = locate_task_folder_seen_by_agent(
-        context.sandbox.kind,
-        &context.workspace.mounts,
-    );
+    let step_command = match &context.guard {
+        Some(guard) => guard.protect(built_command, mounts)?,
+        None => built_command,
+    };
+    let task_folder =
+        locate_task_folder_seen_by_agent(context.sandbox.kind, mounts);
     let output_reader =
         AgentOutputReader::new(step.choice.agent, &task_folder);
-    let relayed = RelayedOutput::new(output_reader, answered_messages);
+    let task_files = Arc::clone(&context.task_files);
+    let relayed = RelayedOutput::new(output_reader, answered_messages)
+        .working_on(task_files);
 
     match step_command {
         StepCommand::PromptInArguments(command) => {

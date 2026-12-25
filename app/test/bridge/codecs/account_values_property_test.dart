@@ -63,7 +63,11 @@ const List<WireCodec> _accountCodecs = <WireCodec>[
     seed: 49150,
     buildJson: randomStatusViewJson,
     decode: StatusView.fromJson,
-    requiredFields: <String>{'server_reachable', 'app_servers'},
+    requiredFields: <String>{
+      'server_reachable',
+      'app_servers',
+      'offline_devices',
+    },
     optionalFields: <String>{
       'server_address',
       'hosted_server_address',

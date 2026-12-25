@@ -79,16 +79,16 @@ Future<_QuestionScene> _openQuestionPage(
   return question;
 }
 
-OpenPersonStep? _findExpectedQuestion(_QuestionScene question) {
+List<OpenPersonStep> _listExpectedQuestions(_QuestionScene question) {
   if (!isRunActive(question.scene.run)) {
-    return null;
+    return const <OpenPersonStep>[];
   }
-  return question.own.firstOrNull;
+  return question.own;
 }
 
 void main() {
   testWidgets(
-    'test_task_run_screen_build_decisions_property_asks_one_question_at_a_time',
+    'test_task_run_screen_build_decisions_property_asks_every_question',
     (WidgetTester tester) async {
       final Random random = seededRandom(115701);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -96,7 +96,6 @@ void main() {
           tester,
           random,
         );
-        final OpenPersonStep? expected = _findExpectedQuestion(question);
         final List<String> shownTitles = <String>[
           for (final DecisionCard card in tester.widgetList<DecisionCard>(
             find.byType(DecisionCard),
@@ -104,7 +103,10 @@ void main() {
             card.title,
         ];
 
-        expect(shownTitles, <String>[?expected?.question]);
+        expect(shownTitles, <String>[
+          for (final OpenPersonStep asked in _listExpectedQuestions(question))
+            asked.question,
+        ]);
         expect(find.text(questionText), findsNothing);
         expect(tester.takeException(), isNull);
       }
@@ -120,11 +122,6 @@ void main() {
           tester,
           random,
         );
-        final OpenPersonStep? expected = _findExpectedQuestion(question);
-        if (expected == null) {
-          continue;
-        }
-
         final List<String> shownChoices = <String>[
           for (final AppButton button in tester.widgetList<AppButton>(
             find.descendant(
@@ -136,7 +133,12 @@ void main() {
         ];
         expect(
           shownChoices,
-          expected.choices.map(capitalizeFirstLetter).toList(),
+          <String>[
+            for (final OpenPersonStep asked in _listExpectedQuestions(
+              question,
+            ))
+              ...asked.choices.map(capitalizeFirstLetter),
+          ],
         );
       }
     },
@@ -151,11 +153,13 @@ void main() {
           tester,
           random,
         );
-        if (_findExpectedQuestion(question) == null) {
+        if (_listExpectedQuestions(question).isEmpty) {
           continue;
         }
 
-        final Rect card = tester.getRect(find.byType(DecisionCard));
+        final Rect card = tester.getRect(
+          find.byType(DecisionCard).last,
+        );
         final Rect box = tester.getRect(find.byType(RunMessageBox));
         expect(card.bottom, lessThanOrEqualTo(box.top));
       }

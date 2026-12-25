@@ -31,18 +31,29 @@ String describeTaskLine({
   }
   final ApprovalRequest? approval = listed.approval;
   if (approval != null) {
-    return describeApprovalTitle(approval.action, workflows);
+    return _describeWaitingAction(listed.task, approval.action, workflows);
   }
 
   final Run? run = listed.latestRun;
   return switch (listed.task.status) {
-    TaskStatus.toDo => _notStartedText,
+    TaskStatus.toDo => run == null ? _notStartedText : _stoppedText,
     TaskStatus.waitingForApproval => _waitingForApprovalText,
     TaskStatus.failed => _describeFailure(run),
     TaskStatus.running => _describeWorkPlace(run, deviceNames),
     TaskStatus.done =>
       listed.keptBranches.isEmpty ? _finishedText : _notPushedText,
   };
+}
+
+String _describeWaitingAction(
+  Task task,
+  ApprovalAction action,
+  List<Workflow> workflows,
+) {
+  if (action is PushCommitsAction) {
+    return describePushWish(taskTitle: task.title, branch: action.branch);
+  }
+  return describeApprovalTitle(action, workflows);
 }
 
 String _describeFailure(Run? run) {

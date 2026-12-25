@@ -75,7 +75,7 @@ fn revoke(
         .ok_or(ServerError::Forbidden("the revoking device is not trusted"))?;
     let target = state
         .devices
-        .get_mut(target_id)
+        .get(target_id)
         .ok_or(ServerError::NotFound("the device"))?;
     if target.revoked {
         return Err(ServerError::Conflict(
@@ -91,11 +91,21 @@ fn revoke(
         ServerError::Forbidden("the revocation approval does not verify")
     })?;
 
-    target.revoked = true;
-    let revoked = target.clone();
-    state.workspace_keys.remove(target_id);
-    state.runners.remove(target_id);
-    remove_revoked_member(state, target_id);
+    let revoked = Device {
+        revoked: true,
+        ..target.clone()
+    };
+    withdraw_trust(state, target_id);
     let event_text = format!("Revoked {}", revoked.name);
     Ok(Change::recorded(revoked, ChangeTopic::Devices, event_text))
+}
+
+pub fn withdraw_trust(state: &mut StoredState, device_id: &DeviceId) {
+    if let Some(device) = state.devices.get_mut(device_id) {
+        device.revoked = true;
+    }
+    state.workspace_keys.remove(device_id);
+    state.runners.remove(device_id);
+    state.offline_devices.remove(device_id);
+    remove_revoked_member(state, device_id);
 }

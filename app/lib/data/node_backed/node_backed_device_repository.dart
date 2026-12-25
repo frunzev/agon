@@ -33,6 +33,7 @@ final class NodeBackedDeviceRepository extends ChangeNotifier
   List<Device> _devices = const <Device>[];
   DeviceId? _thisDeviceId;
   String? _peerAddressProblem;
+  Set<DeviceId> _offlineDeviceIds = const <DeviceId>{};
 
   @override
   List<Device> listDevices() => _devices;
@@ -53,6 +54,9 @@ final class NodeBackedDeviceRepository extends ChangeNotifier
 
   @override
   String? findPeerAddressProblem() => _peerAddressProblem;
+
+  @override
+  Set<DeviceId> listOfflineDeviceIds() => _offlineDeviceIds;
 
   @override
   Future<CheckedFolder> checkLocalFolder(String path) async {
@@ -113,6 +117,9 @@ final class NodeBackedDeviceRepository extends ChangeNotifier
     _devices = List<Device>.unmodifiable(devices);
     _thisDeviceId = thisDeviceId;
     _peerAddressProblem = status.peer?.problem;
+    if (status.serverReachable) {
+      _offlineDeviceIds = Set<DeviceId>.unmodifiable(status.offlineDevices);
+    }
     notifyListeners();
   }
 
@@ -128,6 +135,15 @@ final class NodeBackedDeviceRepository extends ChangeNotifier
     await executeNodeCommand(
       _channel,
       RevokeDeviceCommand(deviceId: deviceId),
+    );
+    return await _reloadDevice(deviceId);
+  }
+
+  @override
+  Future<Device> changeDeviceRole(DeviceId deviceId, DeviceRole role) async {
+    await executeNodeCommand(
+      _channel,
+      ChangeDeviceRoleCommand(deviceId: deviceId, role: role),
     );
     return await _reloadDevice(deviceId);
   }

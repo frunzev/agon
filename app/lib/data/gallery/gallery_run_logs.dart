@@ -40,6 +40,18 @@ const String _releaseLaneEditInput =
     '  "new_string": "lane :release do\\n  sync_code_signing(…)"\n'
     '}';
 
+const String _releaseLanePatch =
+    '@@ -12,6 +12,8 @@\n'
+    ' lane :release do\n'
+    '+  sync_code_signing(type: "appstore", readonly: true)\n'
+    '   build_app(\n'
+    '     scheme: "App",\n'
+    '-    export_method: "app-store"\n'
+    '+    export_method: "app-store",\n'
+    '+    codesigning_identity: "Apple Distribution"\n'
+    '   )\n'
+    ' end\n';
+
 const String _failedArchiveOutput =
     'note: Using codesigning identity override: Apple Distribution\n'
     'error: No signing certificate "Apple Distribution" found: No '
@@ -163,6 +175,13 @@ final List<LogLine> galleryRunningRunLog = List<LogLine>.unmodifiable(
       toolActivity: const ToolOutput(
         callId: _signingEditCallId,
         text: 'The file $galleryReleaseLanePath has been updated.',
+        fileDiffs: <FileDiff>[
+          FileDiff(
+            path: 'app/$galleryReleaseLanePath',
+            kind: FileDiffKind.updated,
+            patch: _releaseLanePatch,
+          ),
+        ],
       ),
     ),
     _buildToolLine(

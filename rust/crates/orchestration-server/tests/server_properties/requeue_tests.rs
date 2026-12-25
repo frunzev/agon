@@ -91,6 +91,14 @@ fn snapshot(test: &TestServer) -> StoredState {
     test.server.snapshot_state().expect("the state is readable")
 }
 
+fn count_steps_held_by(test: &TestServer, runner_id: &DeviceId) -> u32 {
+    let mut held_count = 0;
+    for (_run_id, holder) in held_steps(&snapshot(test)) {
+        held_count += u32::from(holder == *runner_id);
+    }
+    held_count
+}
+
 fn perform_action(
     test: &TestServer,
     setup: &RequeueSetup,
@@ -100,7 +108,8 @@ fn perform_action(
     match action {
         Action::Heartbeat(position) => {
             let runner = &setup.runners[position];
-            let heartbeat = heartbeat_with(&[], SLOTS_PER_RUNNER, 0);
+            let slots_busy = count_steps_held_by(test, &runner.device_id());
+            let heartbeat = heartbeat_with(&[], SLOTS_PER_RUNNER, slots_busy);
             let path = "/runners/heartbeat";
             let response = block_on(test.post(runner, path, &heartbeat));
             if response.status == StatusCode::OK {

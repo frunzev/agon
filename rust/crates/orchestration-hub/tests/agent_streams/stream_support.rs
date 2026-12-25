@@ -10,6 +10,7 @@ use proptest::prelude::*;
 
 use crate::json_texts::reads_as_json;
 
+pub const FINISHED_TOOL_TEXT: &str = "the tool finished";
 pub const UNKNOWN_TOOL_FAILURE: &str = "the tool failed";
 pub const UNKNOWN_AGENT_ERROR: &str = "the agent reported an error";
 pub const UNKNOWN_FAILURE_REASON: &str = "the agent stopped with an error";
@@ -151,14 +152,27 @@ pub fn answered_tool(
         output: ToolOutput {
             call_id: call_id.to_owned(),
             text: text.to_owned(),
+            file_diffs: Vec::new(),
         },
         has_failed,
     })
 }
 
+fn is_quiet_answer(agent_event: &AgentEvent) -> bool {
+    match agent_event {
+        AgentEvent::ToolAnswered(answer) => {
+            answer.output.text.is_empty() && !answer.has_failed
+        }
+        _ => false,
+    }
+}
+
 pub fn strip_tool_calls(agent_events: Vec<AgentEvent>) -> Vec<AgentEvent> {
     let mut stripped_events = Vec::new();
     for agent_event in agent_events {
+        if is_quiet_answer(&agent_event) {
+            continue;
+        }
         let stripped_event = match agent_event {
             AgentEvent::UsedTool(tool_use) => used_tool(&tool_use.description),
             other_event => other_event,

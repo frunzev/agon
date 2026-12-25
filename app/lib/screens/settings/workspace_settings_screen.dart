@@ -80,6 +80,8 @@ class _WorkspaceSettingsScreenState extends State<WorkspaceSettingsScreen> {
           ),
         if (_selectedTab == SettingsTab.server && startAtLoginPresence != null)
           StartAtLoginSection(runnerPresence: startAtLoginPresence),
+        if (_selectedTab == SettingsTab.server)
+          AppearanceSection(setting: widget.dependencies.appearanceSetting),
       ],
     );
   }
@@ -106,6 +108,7 @@ class _WorkspaceSettingsScreenState extends State<WorkspaceSettingsScreen> {
         return AppServerSection(
           workspaceRepository: widget.dependencies.workspaceRepository,
           deviceRepository: widget.dependencies.deviceRepository,
+          clock: widget.dependencies.clock,
         );
       case SettingsTab.commands:
         return WorkspaceApprovalPolicySection(

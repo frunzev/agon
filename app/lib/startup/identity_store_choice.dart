@@ -50,7 +50,7 @@ Future<IdentityStoreSettings> chooseIdentityStore({
 }) async {
   final bool isPhone = _phoneSystems.contains(operatingSystem);
   if (!isPhone && buildMode == AppBuildMode.debug) {
-    return const FileIdentityStore();
+    return const HardwareOrFileIdentityStore();
   }
   if (!isPhone) {
     return const KeychainIdentityStore();

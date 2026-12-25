@@ -5,6 +5,7 @@ import 'package:agent_orchestration/windows/window_channel.dart';
 
 const String openNewWindowMethod = 'openNewWindow';
 const String reopenMethod = 'reopen';
+const String showStartingWindowMethod = 'showStartingWindow';
 
 void answerWindowMenu(MethodCall call, {required AppWindowList windowList}) {
   switch (call.method) {
@@ -12,6 +13,8 @@ void answerWindowMenu(MethodCall call, {required AppWindowList windowList}) {
       windowList.openSectionWindow();
     case reopenMethod:
       windowList.reopen();
+    case showStartingWindowMethod:
+      windowList.showStartingWindow();
     default:
       throw MissingPluginException('No window menu item ${call.method}');
   }

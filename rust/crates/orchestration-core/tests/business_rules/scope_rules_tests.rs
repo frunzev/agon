@@ -3,6 +3,7 @@ use orchestration_core::scope::{ProjectScope, Scope, WorkspaceScope};
 use orchestration_core::scope_rules::{applies_to, workspace_scope_includes};
 use proptest::collection::vec;
 use proptest::prelude::*;
+use serde_json::{Value, json};
 use uuid::Uuid;
 
 use crate::entity_strategies::{
@@ -35,7 +36,28 @@ fn is_project_listed(
     }
 }
 
+fn to_json(written_scope: &Scope) -> Result<Value, TestCaseError> {
+    serde_json::to_value(written_scope)
+        .map_err(|error| TestCaseError::fail(error.to_string()))
+}
+
 proptest! {
+    #[test]
+    fn test_scope_everywhere_property_is_the_only_scope_written_as_all(
+        any_scope in scope(),
+    ) {
+        let everywhere_written = to_json(&Scope::everywhere())?;
+        let any_written = to_json(&any_scope)?;
+
+        let expected = json!({
+            "workspaces": { "kind": "all_workspaces" },
+            "projects": { "kind": "all_projects" },
+        });
+        prop_assert_eq!(&everywhere_written, &expected);
+        let is_everywhere = any_scope == Scope::everywhere();
+        prop_assert_eq!(any_written == expected, is_everywhere);
+    }
+
     #[test]
     fn test_workspace_scope_includes_property_matches_listed_workspaces(
         workspace_scope in workspace_scope(),

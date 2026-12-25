@@ -80,7 +80,8 @@ proptest! {
             output: ToolOutput {
                 call_id: RESULT_TOOL_ID.to_owned(),
                 text: keep_printed_characters(text),
-            },
+            file_diffs: Vec::new(),
+},
             has_failed,
         });
         prop_assert_eq!(agent_events, vec![expected]);

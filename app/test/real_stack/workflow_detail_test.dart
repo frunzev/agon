@@ -2,8 +2,10 @@ import 'package:agent_orchestration/bridge/codecs/task_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/task_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
 import 'package:agent_orchestration/screens/task_run/task_run_screen.dart';
+import 'package:agent_orchestration/screens/workflows/workflow_detail_screen.dart';
 import 'package:agent_orchestration/screens/workflows/workflow_quick_start.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:agent_orchestration/widgets/code_block.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/real_stack.dart';
@@ -68,6 +70,11 @@ void main() {
       for (final String agentName in listed.agentNames) {
         expect(find.text(agentName), findsWidgets);
       }
+      await tapAndWait(
+        tester,
+        find.text(showSourceLabel),
+        expected: find.byType(CodeBlock),
+      );
       expect(readShownCodeLines(tester), splitDocument(listed.document));
       await stack.close(tester);
     },

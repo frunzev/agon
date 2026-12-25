@@ -1,11 +1,13 @@
 use orchestration_api::work::{RepositoryPatch, RunAssignment, RunEvent};
 use orchestration_core::run::{
-    ChatMessage, EarlierStepRound, LogLine, Run, RunStep,
+    AgentQuestion, ChatMessage, EarlierStepRound, LogLine, Run, RunStep,
 };
 use orchestration_security::sealing::{WorkspaceKey, seal_text};
 
 use super::sealed_catalog::{open_rule, open_skill, open_task, open_workflow};
-use super::sealed_log_lines::convert_log_line_texts;
+use super::sealed_log_lines::{
+    TextConversion, convert_log_line_texts, convert_texts,
+};
 use super::workspace_keyring::WorkspaceKeyring;
 use crate::node_error::NodeError;
 
@@ -59,7 +61,7 @@ pub fn open_run(
     }
     let mut opened_steps = Vec::new();
     for step in &run.steps {
-        opened_steps.push(open_step_result(keyring, step)?);
+        opened_steps.push(open_step(keyring, step)?);
     }
     Ok(Run {
         steps: opened_steps,
@@ -69,10 +71,15 @@ pub fn open_run(
     })
 }
 
-fn open_step_result(
+fn open_step(
     keyring: &WorkspaceKeyring,
     step: &RunStep,
 ) -> Result<RunStep, NodeError> {
+    let open = |text: &str| Ok(keyring.open_text(text)?);
+    let question = match &step.question {
+        Some(question) => Some(convert_question_texts(question, &open)?),
+        None => None,
+    };
     let mut opened_rounds = Vec::new();
     for round in &step.earlier_rounds {
         opened_rounds.push(EarlierStepRound {
@@ -83,7 +90,20 @@ fn open_step_result(
     Ok(RunStep {
         result: open_optional_text(keyring, step.result.as_ref())?,
         earlier_rounds: opened_rounds,
+        slash_commands: convert_texts(&step.slash_commands, &open)?,
+        question,
         ..step.clone()
+    })
+}
+
+fn convert_question_texts(
+    question: &AgentQuestion,
+    convert_text: &TextConversion,
+) -> Result<AgentQuestion, NodeError> {
+    Ok(AgentQuestion {
+        text: convert_text(&question.text)?,
+        choices: convert_texts(&question.choices, convert_text)?,
+        asked_at: question.asked_at,
     })
 }
 
@@ -101,6 +121,7 @@ pub fn seal_run_event(
     workspace_key: &WorkspaceKey,
     event: &RunEvent,
 ) -> Result<RunEvent, NodeError> {
+    let seal = |text: &str| Ok(seal_text(workspace_key, text)?);
     let sealed_event = match event {
         RunEvent::LogAppended { line } => RunEvent::LogAppended {
             line: seal_log_line(workspace_key, line)?,
@@ -123,6 +144,20 @@ pub fn seal_run_event(
                 changes: seal_patches(workspace_key, changes)?,
             }
         }
+        RunEvent::SlashCommandsListed {
+            step_name,
+            commands,
+        } => RunEvent::SlashCommandsListed {
+            step_name: step_name.clone(),
+            commands: convert_texts(commands, &seal)?,
+        },
+        RunEvent::QuestionAsked {
+            step_name,
+            question,
+        } => RunEvent::QuestionAsked {
+            step_name: step_name.clone(),
+            question: convert_question_texts(question, &seal)?,
+        },
         other_event => other_event.clone(),
     };
     Ok(sealed_event)
@@ -185,5 +220,6 @@ pub fn open_run_assignment(
         follow_up: assignment.follow_up,
         protected_files: assignment.protected_files.clone(),
         unfinished_work: open_patches(keyring, &assignment.unfinished_work)?,
+        run_token: assignment.run_token.clone(),
     })
 }

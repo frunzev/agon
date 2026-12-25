@@ -186,6 +186,15 @@ final class RunnerDetailRoute extends AppRoute {
   String get identity => deviceId.value;
 }
 
+final class RunnerTerminalRoute extends AppRoute {
+  const RunnerTerminalRoute(this.runnerId) : super(AppSection.devices);
+
+  final DeviceId runnerId;
+
+  @override
+  String get identity => runnerId.value;
+}
+
 final class PairingCodeRoute extends AppRoute {
   const PairingCodeRoute() : super(AppSection.devices);
 }

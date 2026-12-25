@@ -13,6 +13,7 @@ pub enum FieldValue {
     Policy,
     Decision,
     Action,
+    Count,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -24,6 +25,7 @@ pub struct CommandShape {
 const SAMPLE_IDENTIFIER: &str = "00000000-0000-0000-0000-0000000000a1";
 const SAMPLE_DEVICE_IDENTIFIER: &str = "device-sample";
 const SAMPLE_TEXT: &str = "sample";
+const SAMPLE_COUNT: u16 = 80;
 const MISTYPED_NUMBER: i64 = 7;
 
 pub const AGENT_LOGIN_SHAPES: [CommandShape; 7] = [
@@ -200,12 +202,15 @@ impl FieldValue {
             Self::Policy => json!("ask_before_risky_actions"),
             Self::Decision => json!("approved"),
             Self::Action => json!({ "kind": "deploy", "target": "staging" }),
+            Self::Count => json!(SAMPLE_COUNT),
         }
     }
 
     pub fn build_mistyped(self) -> Value {
         match self {
-            Self::Identifier | Self::OptionalIdentifier => json!(SAMPLE_TEXT),
+            Self::Identifier | Self::OptionalIdentifier | Self::Count => {
+                json!(SAMPLE_TEXT)
+            }
             Self::Places => json!("local_process"),
             Self::Action => json!({ "kind": SAMPLE_TEXT }),
             _ => json!(MISTYPED_NUMBER),

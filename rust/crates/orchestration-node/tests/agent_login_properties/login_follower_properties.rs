@@ -6,10 +6,11 @@ use serde_json::Value;
 use crate::agent_login_properties::login_steps::{
     API_KEY_NAME, CONTAINER_PLACE, CREDENTIAL_KIND_FIELD, ENTER_KEY,
     FINISHED_STATE, LOCAL_PLACE, LOGIN_CASES, RUNNING_STATE, TOKEN_START,
-    any_login_code, any_place, fail_container_login, finish_login,
-    read_kept_secret, read_login, read_status_field, save_api_key,
-    start_login_to_prompt, start_nodes, stop_login, type_keys,
+    any_login_code, any_place, fail_container_login, finish_login, read_login,
+    read_status_field, save_api_key, start_login_to_prompt, start_nodes,
+    stop_login, type_keys,
 };
+use crate::support::kept_credential::read_kept_secret;
 use crate::support::login_runner::LoginRunner;
 use crate::support::test_device::fail;
 
@@ -111,7 +112,7 @@ proptest! {
 
         finish_login(&nodes, CONTAINER_PLACE, &code)?;
 
-        let kept_secret = read_kept_secret(&nodes).map_err(fail)?;
+        let kept_secret = read_kept_secret(nodes.data.path()).map_err(fail)?;
         prop_assert_eq!(kept_secret, format!("{TOKEN_START}{code}"));
     }
 
@@ -166,7 +167,7 @@ proptest! {
 
         let credential = read_status_field(&nodes, CREDENTIAL_KIND_FIELD)?;
         prop_assert_eq!(credential, API_KEY_NAME);
-        prop_assert_eq!(read_kept_secret(&nodes).map_err(fail)?, API_KEY);
+        prop_assert_eq!(read_kept_secret(nodes.data.path()).map_err(fail)?, API_KEY);
     }
 
     #[test]
@@ -182,7 +183,7 @@ proptest! {
             let credential = read_status_field(&nodes, CREDENTIAL_KIND_FIELD)?;
             prop_assert_eq!(credential, API_KEY_NAME);
         }
-        prop_assert_eq!(read_kept_secret(&nodes).map_err(fail)?, API_KEY);
+        prop_assert_eq!(read_kept_secret(nodes.data.path()).map_err(fail)?, API_KEY);
     }
 
     #[test]

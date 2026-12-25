@@ -10,15 +10,17 @@ import 'package:agent_orchestration/screens/files/files_page_parts.dart';
 import 'package:agent_orchestration/screens/files/repository_file_paths.dart';
 import 'package:agent_orchestration/screens/files/tree_indent.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
+import 'package:agent_orchestration/widgets/lists/list_panel.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
-import 'package:agent_orchestration/widgets/lists/row_divider.dart';
 
 const String _rootFolder = '';
 const double _expandedTurns = 0.25;
 const double _collapsedTurns = 0;
+const BorderRadius _rowCorners = BorderRadius.all(
+  Radius.circular(AppRadii.control),
+);
 
 sealed class _TreeLine {
   const _TreeLine({required this.depth});
@@ -65,15 +67,17 @@ class FileTreeView extends StatelessWidget {
     _collectLines(_rootFolder, 0, lines);
     final String? problem = controller.problem;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        if (problem != null) FilesProblem(text: problem),
-        for (final _TreeLine line in lines) ...<Widget>[
-          const RowDivider(),
-          _buildLine(line),
-        ],
-      ],
+    return ListPanel(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.space1),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            if (problem != null) FilesProblem(text: problem),
+            for (final _TreeLine line in lines) _buildLine(line),
+          ],
+        ),
+      ),
     );
   }
 
@@ -184,27 +188,34 @@ class FileTreeRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         mouseCursor: WidgetStateMouseCursor.clickable,
+        borderRadius: _rowCorners,
         child: Container(
           constraints: BoxConstraints(minHeight: controlHeight),
-          decoration: buildRowDecoration(emphasis, context.colors),
+          decoration: BoxDecoration(
+            color: emphasis == RowEmphasis.current
+                ? context.colors.actionTint
+                : null,
+            borderRadius: _rowCorners,
+          ),
           padding: EdgeInsets.fromLTRB(
             indent,
+            AppSpacing.space1,
             AppSpacing.space2,
-            AppSpacing.space3,
-            AppSpacing.space2,
+            AppSpacing.space1,
           ),
           child: Row(
             children: <Widget>[
               _buildMarker(context),
               const SizedBox(width: AppSpacing.space2),
-              Expanded(
-                child: Text(
-                  name,
-                  style: context.textStyles.body.merge(
-                    AppTextStyles.monospace,
-                  ),
-                ),
+              AppIcon(
+                folderState == FolderState.notAFolder
+                    ? AppIconKind.file
+                    : AppIconKind.project,
+                size: AppIconSize.small,
+                color: context.colors.inkMuted,
               ),
+              const SizedBox(width: AppSpacing.space2),
+              Expanded(child: Text(name, style: context.textStyles.body)),
               if (fileSize != null) const SizedBox(width: AppSpacing.space2),
               if (fileSize != null)
                 Text(

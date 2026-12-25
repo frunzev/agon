@@ -1,7 +1,5 @@
-use std::fs;
 use std::io::{Read, Write};
 use std::net::TcpStream;
-use std::path::Path;
 
 use chrono::{DateTime, Utc};
 use orchestration_security::identity::DeviceIdentity;
@@ -18,7 +16,6 @@ pub const NEXT_RUN_PATH: &str = "/runners/claim";
 pub const READING_METHOD: &str = "GET";
 pub const CLAIMING_METHOD: &str = "POST";
 const ADDRESS_SCHEME: &str = "http://";
-const IDENTITY_FILE_NAME: &str = "device-identity.key";
 const ANSWER_SEPARATOR: &str = "\r\n\r\n";
 const SUCCESS_STATUSES: std::ops::Range<u16> = 200..300;
 
@@ -39,14 +36,6 @@ impl CallAnswer {
     pub fn is_refused(&self) -> bool {
         !SUCCESS_STATUSES.contains(&self.status)
     }
-}
-
-pub fn read_device_identity(
-    data_folder: &Path,
-) -> Result<DeviceIdentity, String> {
-    let secret =
-        fs::read(data_folder.join(IDENTITY_FILE_NAME)).map_err(describe)?;
-    DeviceIdentity::from_secret_bytes(&secret).map_err(describe)
 }
 
 pub fn sign_call(

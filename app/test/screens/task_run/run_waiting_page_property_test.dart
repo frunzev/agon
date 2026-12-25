@@ -10,14 +10,13 @@ import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/rules/place_offers.dart';
-import 'package:agent_orchestration/screens/task_run/no_place_state.dart';
 import 'package:agent_orchestration/screens/task_run/run_message_box.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import '../../support/run_copies.dart';
+import 'support/no_place_checks.dart';
 import 'support/run_page_retry_harness.dart';
 import 'support/task_run_screen_scenes.dart';
 
@@ -113,15 +112,11 @@ void main() {
 
       await _openScene(tester, random, scene);
 
-      final bool isWaiting = isWaitingForPlace(
+      expectNoPlaceShownWhenDue(
+        tester,
         run: scene.run,
-        place: scene.task.agentPlace,
+        task: scene.task,
         runners: scene.runners,
-      );
-      expect(tester.takeException(), isNull);
-      expect(
-        find.byType(NoPlaceState),
-        isWaiting ? findsOneWidget : findsNothing,
       );
     }
   });

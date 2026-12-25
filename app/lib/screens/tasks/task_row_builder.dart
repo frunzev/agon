@@ -12,6 +12,7 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/task_groups.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/project_names.dart';
+import 'package:agent_orchestration/screens/approvals/approval_dialog.dart';
 import 'package:agent_orchestration/screens/approvals/approval_review.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/tasks/task_agent.dart';
@@ -19,6 +20,7 @@ import 'package:agent_orchestration/screens/tasks/task_line_text.dart';
 import 'package:agent_orchestration/screens/tasks/task_page.dart';
 import 'package:agent_orchestration/screens/tasks/task_row.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
+import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 
 const String approveTaskLabel = 'Approve';
@@ -71,10 +73,7 @@ final class TaskRowBuilder {
     }
     final ApprovalRequest? approval = listed.approval;
     if (approval != null) {
-      return AppButton.primary(
-        label: approveTaskLabel,
-        onPressed: () => unawaited(_approve(context, approval)),
-      );
+      return _buildDecisionButtons(context, approval);
     }
     final Run? run = listed.latestRun;
     if (run != null && listed.task.status == TaskStatus.failed) {
@@ -86,13 +85,40 @@ final class TaskRowBuilder {
     return Text(describeTaskAge(listed, dependencies.clock.now()));
   }
 
+  Widget _buildDecisionButtons(
+    BuildContext context,
+    ApprovalRequest approval,
+  ) {
+    return Wrap(
+      alignment: WrapAlignment.end,
+      spacing: AppSpacing.space2,
+      runSpacing: AppSpacing.space2,
+      children: <Widget>[
+        AppButton.secondary(
+          label: denyDecisionLabel,
+          onPressed: () =>
+              unawaited(_decide(context, approval, ApprovalDecision.denied)),
+        ),
+        AppButton.primary(
+          label: approveTaskLabel,
+          onPressed: () =>
+              unawaited(_decide(context, approval, ApprovalDecision.approved)),
+        ),
+      ],
+    );
+  }
+
   void _openTask(Task task) {
     navigation.openRoute(
       findTaskPage(task: task, taskRepository: dependencies.taskRepository),
     );
   }
 
-  Future<void> _approve(BuildContext context, ApprovalRequest approval) {
+  Future<void> _decide(
+    BuildContext context,
+    ApprovalRequest approval,
+    ApprovalDecision decision,
+  ) {
     return ApprovalReview(
       approvalRepository: dependencies.approvalRepository,
       workflowRepository: dependencies.workflowRepository,
@@ -101,7 +127,7 @@ final class TaskRowBuilder {
     ).decide(
       rootContext: Navigator.of(context, rootNavigator: true).context,
       request: approval,
-      decision: ApprovalDecision.approved,
+      decision: decision,
     );
   }
 

@@ -1,22 +1,17 @@
 use chrono::{DateTime, TimeDelta, Utc};
-use orchestration_api::updates::ChangeTopic;
 use orchestration_core::device::RunnerTarget;
 use orchestration_core::identifiers::{DeviceId, RunId};
 use orchestration_core::run::RunStep;
-use orchestration_core::run_lifecycle::{
-    derive_run_status, is_run_finished, is_step_finished,
-};
+use orchestration_core::run_lifecycle::{is_run_finished, is_step_finished};
 
 use crate::change::Change;
 use crate::claims::target_for_step;
 use crate::error::ServerError;
 use crate::request_ledger::Presence;
-use crate::run_changes::requeue_step;
-use crate::run_starts::{describe_run, find_run_workflow, sync_task_status};
+use crate::run_starts::find_run_workflow;
 use crate::server::Server;
+use crate::step_release::release_steps;
 use crate::stored_state::{RunRecord, StoredState};
-
-const EVENT_TEXT_SEPARATOR: &str = "; ";
 
 #[derive(Debug)]
 struct RunnerWatch {
@@ -148,31 +143,9 @@ fn release_abandoned_steps(
         return Ok(Change::unchanged(0));
     }
 
-    let mut released_steps = Vec::new();
-    for step in &record.run.steps {
-        if step_names.contains(&step.name) {
-            released_steps.push(requeue_step(step));
-            record.pinned_steps.remove(&step.name);
-        } else {
-            released_steps.push(step.clone());
-        }
-    }
-    record.run.status = derive_run_status(&released_steps);
-    record.run.steps = released_steps;
-    record.run.agent_session = None;
-
-    let run_label = describe_run(state, &record.run);
-    let task_id = record.run.task_id;
-    state.runs.insert(run_id, record);
-    sync_task_status(state, task_id);
-
-    let mut event_texts = Vec::new();
     for step_name in &step_names {
-        event_texts.push(format!(
-            "Put step {step_name} of {run_label} back to the queue"
-        ));
+        record.pinned_steps.remove(step_name);
     }
-    let event_text = event_texts.join(EVENT_TEXT_SEPARATOR);
-    let topic = ChangeTopic::Run { run_id };
-    Ok(Change::recorded(step_names.len(), topic, event_text))
+    record.run.agent_session = None;
+    Ok(release_steps(state, record, &step_names))
 }

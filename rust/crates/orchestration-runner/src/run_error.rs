@@ -1,3 +1,4 @@
+use orchestration_hub::local_process_guard::GuardProblem;
 use orchestration_hub::process_supervisor::SupervisorError;
 use orchestration_hub::worktree_plan::WorktreeProblem;
 use orchestration_hub::worktrees::WorktreeError;
@@ -46,6 +47,10 @@ pub(crate) enum RunError {
     AgentInputClosed,
     #[error("could not continue the unfinished work: {0}")]
     UnfinishedWork(#[from] UnfinishedWorkError),
+    #[error(transparent)]
+    Guard(#[from] GuardProblem),
+    #[error("could not limit which sites the agent reaches: {0}")]
+    NetworkNotLimited(std::io::Error),
     #[error("could not hide the files agents can't read: {0}")]
     ProtectedFilesNotHidden(std::io::Error),
 }

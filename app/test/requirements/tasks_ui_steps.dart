@@ -11,6 +11,7 @@ import 'gherkin/feature_model.dart';
 import 'gherkin/scenario_running.dart';
 import 'gherkin/step_pattern.dart';
 import 'live_task_world.dart';
+import 'tasks_beside_agon_steps.dart';
 import 'tasks_ui_world.dart';
 
 typedef TasksUiStep = StepDefinition<TasksUiWorld>;
@@ -198,6 +199,7 @@ Future<void> _groupByProject(
 
 List<TasksUiStep> listTasksSteps() {
   return <TasksUiStep>[
+    ...tasksBesideAgonSteps,
     for (final String state in scenarioTaskStates.keys)
       TasksUiStep(
         pattern: 'the task {string} $state',

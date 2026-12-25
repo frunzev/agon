@@ -24,6 +24,7 @@ fn runner_events_update_session_branch_link_and_chat() {
             is_error: false,
             waiting_to_send: false,
             choice: None,
+            read_at: None,
         };
         let events = vec![
             RunEvent::WorktreeCreated {
@@ -158,6 +159,7 @@ fn client_chat_messages_reach_the_runner() {
             is_error: false,
             waiting_to_send: true,
             choice: None,
+            read_at: None,
         };
         let messages_path = format!("{}/messages", run_path(&claimed.run));
         let request = SendChatMessageRequest { message };

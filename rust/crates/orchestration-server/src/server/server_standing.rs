@@ -116,6 +116,8 @@ impl Server {
             standing: self.standing(),
             revision: state.revision,
             copies,
+            offline_devices: state.offline_devices.clone(),
+            requested_backups: state.requested_backups.clone(),
         })
     }
 

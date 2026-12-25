@@ -1,3 +1,4 @@
+use orchestration_node::node_configuration::NodeConfiguration;
 use orchestration_node::node_runtime::NodeRuntime;
 use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
@@ -134,12 +135,14 @@ fn set_server_address(
     let data_folder = TempDir::new().map_err(describe)?;
     let configuration = json!({
         "data_directory": data_folder.path(),
+        "machine_identity": { "named": data_folder.path() },
         "identity_store": "file",
         "peer_relay": "disabled",
         "runner": "off",
     });
-    let device =
-        NodeRuntime::start(&configuration.to_string()).map_err(describe)?;
+    let device = NodeConfiguration::from_json(&configuration.to_string())
+        .and_then(|choices| NodeRuntime::start_on_hardware(&choices, None))
+        .map_err(describe)?;
     let join = json!({
         "command": "join_with_code",
         "server_address": captured(captures, 0)?,

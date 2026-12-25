@@ -89,6 +89,13 @@ Feature: Runners
       And the runner "home-pc" comes online later
       Then "home-pc" continues the step "Test" of the task "Fix login"
 
+    @server @runner
+    Scenario: A runner that restarts goes on with its lost step
+      Given "office-pc" runs the step "Test" of the task "Fix login"
+      When "office-pc" stops and starts again within a few seconds
+      Then "office-pc" continues the step "Test" of the task "Fix login"
+      And the task never shows a step that no runner works on
+
     @ui
     Scenario: The app shows the dead runner and where work went on
       Given the runners "office-pc" and "home-pc" are paired

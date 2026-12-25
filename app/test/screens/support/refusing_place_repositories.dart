@@ -157,10 +157,23 @@ final class RefusingWorkspaceRepository implements WorkspaceRepository {
   AppServerGroup findAppServerGroup() => stored.findAppServerGroup();
 
   @override
+  void refreshAppServerGroup() => stored.refreshAppServerGroup();
+
+  @override
   Future<AppServerGroup> startServerBackup() => stored.startServerBackup();
 
   @override
   Future<AppServerGroup> stopServerBackup() => stored.stopServerBackup();
+
+  @override
+  Future<AppServerGroup> requestServerBackup(DeviceId deviceId) {
+    return stored.requestServerBackup(deviceId);
+  }
+
+  @override
+  Future<AppServerGroup> withdrawServerBackup(DeviceId deviceId) {
+    return stored.withdrawServerBackup(deviceId);
+  }
 }
 
 final class RefusingDeviceRepository implements DeviceRepository {
@@ -188,6 +201,14 @@ final class RefusingDeviceRepository implements DeviceRepository {
 
   @override
   String? findPeerAddressProblem() => stored.findPeerAddressProblem();
+
+  @override
+  Set<DeviceId> listOfflineDeviceIds() => stored.listOfflineDeviceIds();
+
+  @override
+  Future<Device> changeDeviceRole(DeviceId deviceId, DeviceRole role) {
+    return refusal.refuseOr(() => stored.changeDeviceRole(deviceId, role));
+  }
 
   @override
   Future<CheckedFolder> checkLocalFolder(String path) {

@@ -7,11 +7,13 @@ mod approvals;
 mod audit_log;
 mod authentication;
 mod backup_guard;
+mod backup_requests;
 mod change;
 mod claims;
 mod clock;
 mod command_line;
 mod device_registration;
+mod device_role_changes;
 mod devices;
 mod error;
 mod events;
@@ -19,6 +21,9 @@ mod extractors;
 mod follow_ups;
 mod forgotten_work;
 mod logging;
+mod lost_steps;
+mod machine_outages;
+mod machine_registrations;
 mod member_workspaces;
 mod memberships;
 mod message_choices;
@@ -41,6 +46,7 @@ mod rules;
 mod run_changes;
 mod run_events;
 mod run_starts;
+mod run_tokens;
 mod runners;
 mod runs;
 mod scheduler;
@@ -54,6 +60,7 @@ mod setup_code;
 mod skill_deletion;
 mod skill_improvements;
 mod skills;
+mod step_release;
 mod stored_state;
 mod stored_state_decoding;
 mod task_deletion;
@@ -75,6 +82,7 @@ pub use clock::{Clock, SystemClock};
 pub use command_line::{CommandLine, CommandLineError, parse_command_line};
 pub use error::ServerError;
 pub use logging::{log_listening, log_setup_code, log_startup_failure};
+pub use machine_outages::report_machine_outages;
 pub use persistence::StateStorage;
 pub use router::build_router;
 pub use scheduler::{find_due_jobs, run_scheduler, start_due_jobs};
@@ -86,6 +94,6 @@ pub use settings::{
     ServerTimings,
 };
 pub use stored_state::{
-    JoinOutcome, JoinRecord, PairingRecord, RunRecord, StoredState,
-    WorkflowRecord,
+    JoinOutcome, JoinRecord, PairingRecord, RunRecord, StoredRunToken,
+    StoredState, WorkflowRecord,
 };

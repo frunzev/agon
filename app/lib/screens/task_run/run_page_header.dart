@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/models/run.dart';
@@ -20,6 +22,8 @@ import 'package:agent_orchestration/windows/run_window_opener.dart';
 
 const SectionRoute _tasksRoute = SectionRoute(AppSection.tasks);
 const String openInNewWindowLabel = 'New window';
+const String taskTerminalLabel = 'Terminal';
+const String changedFilesLabel = 'Changed files';
 
 class RunPageHeader extends StatelessWidget {
   const RunPageHeader({
@@ -28,6 +32,8 @@ class RunPageHeader extends StatelessWidget {
     required this.state,
     required this.summary,
     required this.filesRoute,
+    required this.onTerminalOpened,
+    required this.onChangesOpened,
     required this.taskRepository,
     required this.navigation,
     required this.runWindowOpener,
@@ -39,6 +45,8 @@ class RunPageHeader extends StatelessWidget {
   final StatusLabel state;
   final String summary;
   final ProjectFilesRoute? filesRoute;
+  final VoidCallback? onTerminalOpened;
+  final VoidCallback? onChangesOpened;
   final TaskRepository taskRepository;
   final AppNavigation navigation;
   final RunWindowOpener? runWindowOpener;
@@ -54,6 +62,14 @@ class RunPageHeader extends StatelessWidget {
       actions: <Widget>[
         if (route != null)
           OpenFilesButton(filesRoute: route, navigation: navigation),
+        if (onChangesOpened != null)
+          ChangedFilesButton(onPressed: onChangesOpened),
+        if (onTerminalOpened != null)
+          AppIconButton.secondary(
+            label: taskTerminalLabel,
+            icon: AppIconKind.terminal,
+            onPressed: onTerminalOpened,
+          ),
         ?_buildNewWindowAction(),
         ?buildRetryButton(
           context: context,
@@ -78,12 +94,27 @@ class RunPageHeader extends StatelessWidget {
   }
 
   void _moveToNewWindow(RunWindowOpener opener) {
-    opener.openRunWindow(runId: run.id, title: task.title);
     _returnToTasks();
+    Timer.run(() => opener.openRunWindow(runId: run.id, title: task.title));
   }
 
   void _returnToTasks() {
     navigation.returnTo(_tasksRoute);
+  }
+}
+
+class ChangedFilesButton extends StatelessWidget {
+  const ChangedFilesButton({required this.onPressed, super.key});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppIconButton.secondary(
+      label: changedFilesLabel,
+      icon: AppIconKind.edit,
+      onPressed: onPressed,
+    );
   }
 }
 

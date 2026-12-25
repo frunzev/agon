@@ -128,6 +128,7 @@ impl ProxiedNode {
         let data_directory = TempDir::new().map_err(describe)?;
         let configuration = json!({
             "data_directory": data_directory.path(),
+            "machine_identity": { "named": data_directory.path() },
             "identity_store": "file",
             "peer_relay": { "custom": LOCAL_RELAY_ADDRESS },
             "runner": "off",

@@ -193,7 +193,11 @@ fn plan_workflow_steps(
     Ok(steps)
 }
 
-fn waiting_step(name: String, agent_id: Option<WorkflowAgentId>) -> RunStep {
+#[must_use]
+pub fn waiting_step(
+    name: String,
+    agent_id: Option<WorkflowAgentId>,
+) -> RunStep {
     RunStep {
         name,
         agent_id,
@@ -205,6 +209,8 @@ fn waiting_step(name: String, agent_id: Option<WorkflowAgentId>) -> RunStep {
         outcome: None,
         loop_source: None,
         earlier_rounds: Vec::new(),
+        slash_commands: Vec::new(),
+        question: None,
     }
 }
 
@@ -225,6 +231,7 @@ fn change_step_status(
         status,
         started_at,
         finished_at,
+        question: None,
         ..step.clone()
     }
 }
@@ -243,6 +250,7 @@ pub fn skip_unfinished_steps(
         settled_steps.push(RunStep {
             status: StepStatus::Skipped,
             finished_at: Some(at),
+            question: None,
             ..step.clone()
         });
     }

@@ -6,7 +6,6 @@ import 'package:agent_orchestration/bridge/commands/node_command.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/bridge/node/node_lifecycle.dart';
-import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/startup/forgotten_device_problem.dart';
@@ -16,6 +15,7 @@ import '../data/node_backed/support/host_account_harness.dart'
     show findHostLibrarySkipReason;
 import '../support/random_inputs.dart';
 import 'support/host_node_rig.dart';
+import 'support/no_runner.dart';
 
 const String _noAccountMessage = 'this device has no account yet';
 const int _askedCommandCount = 6;

@@ -124,7 +124,9 @@ fn has_only_meaningful_text(events: &[AgentEvent]) -> bool {
             let output_length = tool_answer.output.text.chars().count();
             output_length <= MAXIMUM_OUTPUT_CHARACTERS
         }
-        AgentEvent::Finished | AgentEvent::AskedForApproval(_) => true,
+        AgentEvent::Finished
+        | AgentEvent::AskedForApproval(_)
+        | AgentEvent::ListedSlashCommands(_) => true,
     })
 }
 

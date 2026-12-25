@@ -135,26 +135,4 @@ void main() {
       expect(branch.left - repository.right, closeTo(AppSpacing.space1, 0.01));
     }
   });
-
-  testWidgets('test_build_columns_property_pickers_share_one_row', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(100208);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final double width = _randomPickersWidth(random);
-      await pumpSizedFilePickers(
-        tester,
-        width: width,
-        repositoryWidth: random.nextDouble() * width * 2,
-      );
-      final Rect branch = tester.getRect(find.byKey(branchPickerKey));
-
-      expect(branch.right, lessThanOrEqualTo(width + 0.01));
-      expect(
-        tester.getRect(find.byKey(repositoryPickerKey)).right,
-        lessThanOrEqualTo(branch.left - AppSpacing.space1 + 0.01),
-      );
-    }
-  });
 }

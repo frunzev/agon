@@ -54,7 +54,7 @@ void main() {
           'github.com',
         ]),
       ),
-      'api.anthropic.com through the hub, github.com read-only',
+      'api.anthropic.com, github.com read-only',
     );
   });
 

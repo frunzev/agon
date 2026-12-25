@@ -13,7 +13,7 @@ import 'task_codec_rows.dart';
 import 'workflow_codec_rows.dart';
 import 'workspace_codec_rows.dart';
 
-const List<ConstructorRow> allConstructorRows = <ConstructorRow>[
+const List<EncodableRow> allConstructorRows = <EncodableRow>[
   ...accountConstructorRows,
   ...approvalConstructorRows,
   ...catalogConstructorRows,
@@ -43,9 +43,5 @@ const List<EncodableRow> encodableOnlyRows = <EncodableRow>[
 ];
 
 List<EncodableRow> listEveryEncodableRow() {
-  final List<EncodableRow> rows = <EncodableRow>[...encodableOnlyRows];
-  for (final ConstructorRow constructorRow in allConstructorRows) {
-    rows.add(constructorRow.encodable);
-  }
-  return rows;
+  return <EncodableRow>[...encodableOnlyRows, ...allConstructorRows];
 }

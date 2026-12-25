@@ -1,11 +1,6 @@
 use crate::checked_links::{AttackerProbe, CheckedConnection, ImpostorProbe};
+use crate::chip_machines::ChipMachine;
 use crate::watched_runs::{WatchOutcome, WatchedRun};
-
-#[derive(Debug)]
-pub struct PairingAttempt {
-    pub machine_name: String,
-    pub outcome: Result<(), String>,
-}
 
 #[derive(Debug, Default)]
 pub struct TrustState {
@@ -14,8 +9,9 @@ pub struct TrustState {
     pub attacker_probe: Option<AttackerProbe>,
     pub watched_run: Option<WatchedRun>,
     pub watch_outcome: Option<WatchOutcome>,
-    pub plain_file_machine: Option<String>,
-    pub pairing_attempt: Option<PairingAttempt>,
+    pub machine_with_chip: Option<String>,
+    pub asking_machine: Option<ChipMachine>,
+    pub pairing_outcome: Option<Result<(), String>>,
 }
 
 impl TrustState {

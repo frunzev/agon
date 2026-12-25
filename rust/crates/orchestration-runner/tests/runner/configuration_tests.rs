@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -12,6 +12,7 @@ use orchestration_runner::agent_run_executor::AgentRunExecutor;
 use orchestration_runner::agent_sandbox::AgentSandbox;
 use orchestration_runner::branch_pusher::GitBranchPusher;
 use orchestration_runner::heartbeat::describe_heartbeat;
+use orchestration_runner::run_guard::HiddenFolders;
 use orchestration_runner::runner_configuration::{
     ConfigurationProblem, RunnerConfiguration, RunnerIntervals, WorktreeRoots,
     validate_configuration,
@@ -87,6 +88,10 @@ fn any_configuration() -> impl Strategy<Value = RunnerConfiguration> {
                 },
                 clone_source: CloneSource::standard(),
                 intervals,
+                hidden_folders: HiddenFolders {
+                    home: PathBuf::from(CACHE_ROOT),
+                    runner_data: PathBuf::from(WORKTREES_ROOT),
+                },
             }
         })
 }
@@ -264,13 +269,14 @@ proptest! {
         prop_assert!(heartbeat.slots_busy <= heartbeat.slots_total);
         prop_assert_eq!(heartbeat.link, configuration.link);
         let mut offers = Vec::new();
-        let mut allowed_hosts = Vec::new();
+        let mut allowed_hosts = BTreeSet::new();
         for sandbox in &configuration.sandboxes {
             offers.extend(find_sandbox_place(sandbox.kind));
             allowed_hosts.extend(sandbox.allowed_hosts.iter().cloned());
         }
         prop_assert_eq!(&heartbeat.offers, &offers);
-        prop_assert_eq!(&heartbeat.allowed_hosts, &allowed_hosts);
+        let sorted_hosts: Vec<String> = allowed_hosts.into_iter().collect();
+        prop_assert_eq!(&heartbeat.allowed_hosts, &sorted_hosts);
         prop_assert_eq!(heartbeat.cached_repositories, cached_repositories);
         prop_assert_eq!(heartbeat.held_tasks, held_tasks);
     }

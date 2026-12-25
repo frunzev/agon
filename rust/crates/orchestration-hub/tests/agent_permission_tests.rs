@@ -8,6 +8,7 @@ use orchestration_hub::agent_command::{
 };
 use orchestration_hub::claude_control::write_user_message;
 use orchestration_hub::command_specification::CommandSpecification;
+use orchestration_hub::local_process_guard::GUARDS_LOCAL_PROCESSES;
 use proptest::prelude::*;
 
 const FULL_ACCESS_FLAGS: [&str; 3] = [
@@ -96,6 +97,7 @@ proptest! {
         agent in any_agent(),
         prompt in any_prompt(),
     ) {
+        prop_assume!(agent != AgentKind::Codex || !GUARDS_LOCAL_PROCESSES);
         let command = build_fresh_command(agent, &prompt, SandboxKind::LocalProcess)?;
 
         let expected = local_flag(agent);
@@ -156,8 +158,6 @@ proptest! {
             "--output-format",
             "stream-json",
             "--verbose",
-            "--disallowedTools",
-            "AskUserQuestion",
             "--permission-prompt-tool",
             "stdio",
             "--permission-mode",

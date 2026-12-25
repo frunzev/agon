@@ -12,6 +12,7 @@ use crate::command_reply::render_error_reply;
 #[cfg(feature = "runner")]
 use crate::command_reply::render_node_error_reply;
 use crate::commands::dispatch_command;
+use crate::identity_store::{SecureHardware, detect_secure_hardware};
 use crate::node::Node;
 use crate::node_configuration::NodeConfiguration;
 use crate::node_error::NodeError;
@@ -41,6 +42,13 @@ impl NodeRuntime {
     pub fn start_configured(
         configuration: &NodeConfiguration,
     ) -> Result<Self, NodeError> {
+        Self::start_on_hardware(configuration, detect_secure_hardware())
+    }
+
+    pub fn start_on_hardware(
+        configuration: &NodeConfiguration,
+        hardware: Option<Arc<dyn SecureHardware>>,
+    ) -> Result<Self, NodeError> {
         #[cfg(not(feature = "runner"))]
         if matches!(configuration.runner, Some(RunnerChoice::Given(_))) {
             return Err(NodeError::RunnerUnavailable);
@@ -54,7 +62,7 @@ impl NodeRuntime {
             .enable_all()
             .build()
             .map_err(NodeError::RuntimeNotStarted)?;
-        let node = Arc::new(Node::open(configuration)?);
+        let node = Arc::new(Node::open_on_hardware(configuration, hardware)?);
         #[cfg(feature = "app-server")]
         restart_off_the_calling_thread(&runtime, &node)?;
         #[cfg(not(feature = "app-server"))]

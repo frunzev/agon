@@ -67,6 +67,7 @@ RunStep _moveStep(
     outcome: step.outcome,
     loopSource: step.loopSource,
     earlierRounds: step.earlierRounds,
+    slashCommands: step.slashCommands,
   );
 }
 
@@ -159,6 +160,7 @@ RunStep _recordResult(RunStep step, String result, String? outcome) {
     outcome: outcome,
     loopSource: step.loopSource,
     earlierRounds: step.earlierRounds,
+    slashCommands: step.slashCommands,
   );
 }
 

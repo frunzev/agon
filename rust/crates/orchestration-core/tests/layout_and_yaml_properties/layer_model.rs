@@ -79,10 +79,3 @@ pub fn find_vertical(
     let found = workflow.agents.iter().find(|agent| agent.id == agent_id);
     found.map(|agent| agent.position.vertical)
 }
-
-pub fn list_distinct_rows(workflow: &Workflow) -> Vec<f64> {
-    let mut verticals = list_verticals(workflow);
-    verticals.sort_by(f64::total_cmp);
-    verticals.dedup_by(|first, second| first.total_cmp(second).is_eq());
-    verticals
-}

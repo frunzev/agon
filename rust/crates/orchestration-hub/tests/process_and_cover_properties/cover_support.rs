@@ -53,8 +53,7 @@ pub fn make_task_tree(
 pub fn mounts_for(task_folder: &Path) -> WorkspaceMounts {
     WorkspaceMounts {
         task_folder: task_folder.to_path_buf(),
-        git_directories: Vec::new(),
-        placeholder_mounts: Vec::new(),
+        ..WorkspaceMounts::default()
     }
 }
 

@@ -68,6 +68,7 @@ fn local_wrapping(
         working_directory: None,
     };
     let mounts = WorkspaceMounts {
+        project_folders: Vec::new(),
         task_folder,
         git_directories: Vec::new(),
         placeholder_mounts: Vec::new(),

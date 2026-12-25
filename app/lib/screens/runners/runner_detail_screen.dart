@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/agent_login_repository.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/job_repository.dart';
@@ -27,6 +28,7 @@ import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/screens/runners.dart';
 import 'package:agent_orchestration/screens/settings/start_at_login_section.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
+import 'package:agent_orchestration/screens/terminals/terminal_offer.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
@@ -90,10 +92,10 @@ class RunnerDetailScreen extends StatelessWidget {
   Widget _buildPage(BuildContext context, Widget? _) {
     final Runner runner = runnerRepository.findRunner(deviceId);
     final Device device = deviceRepository.findDevice(deviceId);
-    final RunnerReach reach = findRunnerReach(
-      runner,
-      workspaceRepository.findAppServerStatus().state,
-    );
+    final AppServerState serverState = workspaceRepository
+        .findAppServerStatus()
+        .state;
+    final RunnerReach reach = findRunnerReach(runner, serverState);
     final String lastSeen = describeLastSeen(device.lastSeen, clock.now());
     final Device thisDevice = deviceRepository.currentDevice();
     final bool isThisDevice = device.id == thisDevice.id;
@@ -102,6 +104,11 @@ class RunnerDetailScreen extends StatelessWidget {
         : null;
     final bool isRunnerOnlyHome =
         isThisDevice && roleShowsOnlyRunnerStatus(thisDevice.role);
+    final bool canOpenTerminal = offersTerminal(
+      runner: runner,
+      thisDevice: thisDevice,
+      serverState: serverState,
+    );
     final RunnerPresence? startAtLoginPresence = isRunnerOnlyHome
         ? runnerPresence
         : null;
@@ -122,7 +129,16 @@ class RunnerDetailScreen extends StatelessWidget {
               ),
             ),
           ],
-          actions: <Widget>[_buildPauseButton(context, runner, device.name)],
+          actions: <Widget>[
+            if (canOpenTerminal)
+              AppButton.secondary(
+                label: openTerminalLabel,
+                icon: AppIconKind.terminal,
+                onPressed: () =>
+                    navigation.openRoute(RunnerTerminalRoute(deviceId)),
+              ),
+            _buildPauseButton(context, runner, device.name),
+          ],
         ),
         SplitLayout(
           start: PageSection(

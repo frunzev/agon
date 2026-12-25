@@ -26,5 +26,6 @@ AppServerGroup mapAppServerGroupFromNode(node.AppServersView view) {
     members: members,
     thisDeviceStanding: view.thisDevice,
     canKeepBackup: view.canKeepBackup,
+    requestedBackups: view.requestedBackups.toSet(),
   );
 }

@@ -1,56 +1,50 @@
 use std::fs;
 use std::path::Path;
+use std::sync::Arc;
 
 use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
-use serde_json::{Value, json};
+use serde_json::json;
 
+use crate::chip_machines::{ChipMachine, HARDWARE_OR_FILE, TestChip};
 use crate::fleet_text::describe;
+use crate::link_steps::require_name;
 use crate::runners_steps::captured;
-use crate::secure_world::{SecureWorld, pair_named_runner};
-use crate::watched_runs::{find_device_id, find_listed_device};
+use crate::secure_world::SecureWorld;
 
 const SECURE_HARDWARE_KEY_KINDS: [&str; 3] =
     ["secure_enclave", "tpm", "strong_box"];
-const SECRET_FILE_ENDINGS: [&str; 2] = [".key", ".sealed"];
+const SECRET_FILE_ENDINGS: [&str; 3] = [".key", ".sealed", ".handle"];
 const PRIVATE_KEY_MARK: &str = "PRIVATE KEY";
 
-fn note_secure_hardware(
+fn start_machine_with_chip(
     world: &mut SecureWorld,
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let machine_name = captured(captures, 0)?;
-    world.machines_with_secure_hardware.insert(machine_name);
-    world.fleet().map(|_fleet| ())
-}
-
-fn pair_runner(
-    world: &mut SecureWorld,
-    captures: &StepCaptures,
-    _table: &DataTable,
-) -> Result<(), String> {
-    world.paired_runner = Some(pair_named_runner(world, captures)?);
+    let name = captured(captures, 0)?;
+    let machine =
+        ChipMachine::start(&name, HARDWARE_OR_FILE, Some(Arc::new(TestChip)))?;
+    world.chip_machine = Some(machine);
     Ok(())
 }
 
-fn paired_runner_name(world: &SecureWorld) -> Result<String, String> {
-    let paired = world.paired_runner.clone();
-    paired.ok_or_else(|| "no runner was paired".to_owned())
+fn take_chip_machine(world: &mut SecureWorld) -> Result<ChipMachine, String> {
+    let machine = world.chip_machine.take();
+    machine.ok_or_else(|| "no machine has secure hardware".to_owned())
 }
 
-fn read_listed_key_kind(
+fn pair_machine(
     world: &mut SecureWorld,
-    runner_name: &str,
-) -> Result<String, String> {
-    let fleet = world.fleet()?;
-    let device_id = find_device_id(fleet, runner_name)?;
-    let device = find_listed_device(fleet, "id", &device_id)?
-        .ok_or_else(|| format!("{runner_name} is not listed"))?;
-    let key_kind = device["key_kind"].as_str();
-    let key_kind = key_kind.ok_or_else(|| format!("{runner_name} has no key"));
-    Ok(key_kind?.to_owned())
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let mut machine = take_chip_machine(world)?;
+    require_name(&captured(captures, 0)?, &machine.name)?;
+    machine.pair(world.fleet()?)?;
+    world.chip_machine = Some(machine);
+    Ok(())
 }
 
 fn check_key_in_secure_hardware(
@@ -58,17 +52,15 @@ fn check_key_in_secure_hardware(
     _captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let runner_name = paired_runner_name(world)?;
-    if !world.machines_with_secure_hardware.contains(&runner_name) {
-        return Err(format!("{runner_name} was given no secure hardware"));
-    }
-    let key_kind = read_listed_key_kind(world, &runner_name)?;
+    let machine = take_chip_machine(world)?;
+    let key_kind = machine.read_key_kind(world.fleet()?)?;
     if !SECURE_HARDWARE_KEY_KINDS.contains(&key_kind.as_str()) {
-        return Err(format!(
-            "{runner_name} was paired with a {key_kind} key, not one made \
-             in secure hardware"
-        ));
+        return Err(format!("the machine was paired with a {key_kind} key"));
     }
+    if machine.plain_key_path().exists() {
+        return Err("the machine keeps its key in a plain file".to_owned());
+    }
+    world.chip_machine = Some(machine);
     Ok(())
 }
 
@@ -103,33 +95,21 @@ fn describe_secret_marks(secret_path: &str) -> Result<Vec<String>, String> {
     ])
 }
 
-fn collect_shown_replies(
-    world: &mut SecureWorld,
-    runner_name: &str,
-) -> Result<Vec<String>, String> {
-    let fleet = world.fleet()?;
-    let status = json!({ "command": "status" });
-    let shown_status = fleet.run_on_machine(runner_name, &status)?;
-    let runner = fleet.runner(runner_name)?;
-    let mut shown_replies: Vec<Value> = runner.pairing_replies.clone();
-    shown_replies.push(shown_status);
-    let mut shown_texts = Vec::new();
-    for reply in shown_replies {
-        shown_texts.push(reply.to_string());
-    }
-    Ok(shown_texts)
-}
-
 fn check_no_key_file_shown(
     world: &mut SecureWorld,
     _captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let runner_name = paired_runner_name(world)?;
-    let shown_texts = collect_shown_replies(world, &runner_name)?;
-    let data_folder = world.fleet()?.runner_data_folder(&runner_name)?;
+    let machine = take_chip_machine(world)?;
+    let mut shown_texts = Vec::new();
+    for reply in &machine.pairing_replies {
+        shown_texts.push(reply.to_string());
+    }
+    let status = machine.run(&json!({ "command": "status" }))?;
+    shown_texts.push(status.to_string());
+
     let mut secret_marks = vec![PRIVATE_KEY_MARK.to_owned()];
-    for secret_path in list_secret_files(&data_folder)? {
+    for secret_path in list_secret_files(machine.data_folder())? {
         secret_marks.extend(describe_secret_marks(&secret_path)?);
     }
     for shown_text in &shown_texts {
@@ -145,11 +125,11 @@ fn check_no_key_file_shown(
 pub const KEY_KEEPING_STEPS: &[StepDefinition<SecureWorld>] = &[
     StepDefinition {
         pattern: "the runner {string} has secure hardware",
-        handler: note_secure_hardware,
+        handler: start_machine_with_chip,
     },
     StepDefinition {
         pattern: "the runner {string} is paired",
-        handler: pair_runner,
+        handler: pair_machine,
     },
     StepDefinition {
         pattern: "its key was made by the app in secure hardware",

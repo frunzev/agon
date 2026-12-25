@@ -2,16 +2,17 @@ use std::collections::BTreeMap;
 use std::thread;
 use std::time::{Duration, Instant};
 
+use orchestration_core::terminal_screen::TerminalSize;
 use orchestration_hub::command_specification::CommandSpecification;
 use orchestration_hub::interactive_terminal::{
     InteractiveTerminal, start_interactive_terminal,
 };
 use orchestration_hub::process_supervisor::ProcessExit;
-use orchestration_hub::terminal_screen::TerminalSize;
 use proptest::prelude::*;
 
 pub use crate::shell_support::shell_command;
 
+const WAITING_OUTPUT_LIMIT: usize = 64;
 pub const TERMINAL_CASES: u32 = 8;
 
 const OUTPUT_LIMIT: Duration = Duration::from_secs(10);
@@ -26,14 +27,14 @@ pub fn start_script(
     arguments: &[String],
 ) -> Result<InteractiveTerminal, TestCaseError> {
     let command = shell_command(script, arguments, BTreeMap::new(), None);
-    start_interactive_terminal(&command, TERMINAL_SIZE)
+    start_interactive_terminal(&command, TERMINAL_SIZE, WAITING_OUTPUT_LIMIT)
         .map_err(|problem| TestCaseError::fail(problem.to_string()))
 }
 
 pub fn start_command(
     command: &CommandSpecification,
 ) -> Result<InteractiveTerminal, TestCaseError> {
-    start_interactive_terminal(command, TERMINAL_SIZE)
+    start_interactive_terminal(command, TERMINAL_SIZE, WAITING_OUTPUT_LIMIT)
         .map_err(|problem| TestCaseError::fail(problem.to_string()))
 }
 

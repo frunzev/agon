@@ -6,7 +6,7 @@ use chrono::DateTime;
 use orchestration_api::catalog::ImproveSkillRequest;
 use orchestration_api::work::{
     ClaimResponse, CreateApprovalRequest, ForgottenWork, HeartbeatRequest,
-    RunAssignment, RunEvent, RunEventsRequest,
+    RepositoryAccessRequest, RunAssignment, RunEvent, RunEventsRequest,
 };
 use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::approval::ApprovalDecision;
@@ -95,6 +95,7 @@ impl FakeServer {
                 is_error: false,
                 waiting_to_send: true,
                 choice: None,
+                read_at: None,
             });
         }
         Self {
@@ -227,6 +228,14 @@ impl RunnerServer for FakeServer {
         ready(accepted.map(|()| ClaimResponse {
             assignment: hold(&self.state).queued_assignments.pop_front(),
         }))
+    }
+
+    fn check_repository_access(
+        &self,
+        _run_id: RunId,
+        _request: &RepositoryAccessRequest,
+    ) -> impl Future<Output = Result<(), ServerError>> + Send {
+        ready(Ok(()))
     }
 
     fn post_run_events(

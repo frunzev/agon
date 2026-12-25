@@ -22,5 +22,6 @@ pub enum AgentEvent {
     Finished,
     Failed(String),
     SessionStarted(String),
+    ListedSlashCommands(Vec<String>),
     AskedForApproval(ApprovalAction),
 }

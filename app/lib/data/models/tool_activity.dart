@@ -1,3 +1,5 @@
+import 'package:agent_orchestration/data/models/wire_named.dart';
+
 sealed class ToolActivity {
   const ToolActivity({required this.callId});
 
@@ -29,8 +31,38 @@ final class ToolCall extends ToolActivity {
   final List<FileChange> fileChanges;
 }
 
+enum FileDiffKind implements WireNamed {
+  created('created'),
+  updated('updated'),
+  deleted('deleted');
+
+  FileDiffKind(this.wireName);
+
+  @override
+  final String wireName;
+
+  static FileDiffKind decode(Object? json) => decodeWireName(values, json);
+}
+
+final class FileDiff {
+  const FileDiff({
+    required this.path,
+    required this.kind,
+    required this.patch,
+  });
+
+  final String path;
+  final FileDiffKind kind;
+  final String patch;
+}
+
 final class ToolOutput extends ToolActivity {
-  const ToolOutput({required super.callId, required this.text});
+  const ToolOutput({
+    required super.callId,
+    required this.text,
+    this.fileDiffs = const <FileDiff>[],
+  });
 
   final String text;
+  final List<FileDiff> fileDiffs;
 }

@@ -1,13 +1,16 @@
 use orchestration_api::work::RunAssignment;
 use orchestration_core::library::Skill;
-use orchestration_core::run::{Run, RunStep};
+use orchestration_core::run::{ChatAuthor, Run, RunStep};
 
 use crate::earlier_rounds_prompt::describe_earlier_rounds;
+use crate::file_opening::compose_open_file_request;
+use crate::step_opening::count_answered_messages;
 use crate::step_outcome::compose_outcome_request;
 use crate::step_plan::StepPlan;
 use crate::step_prompt::{UpstreamResult, compose_step_prompt};
 
 const SECTION_SEPARATOR: &str = "\n\n";
+const UNREAD_MESSAGES_HEADING: &str = "## Messages from the person";
 
 #[must_use]
 pub fn compose_assignment_prompt(
@@ -28,10 +31,35 @@ pub fn compose_assignment_prompt(
     if let Some(earlier_rounds) = describe_own_earlier_rounds(step, run) {
         sections.push(earlier_rounds);
     }
+    if !repository_folders.is_empty() {
+        sections.push(compose_open_file_request());
+    }
+    let unread_messages = list_unread_messages(assignment);
+    if !unread_messages.is_empty() {
+        sections.push(UNREAD_MESSAGES_HEADING.to_owned());
+        sections.extend(unread_messages);
+    }
     if !step.outcome_choices.is_empty() {
         sections.push(compose_outcome_request(&step.outcome_choices));
     }
     sections.join(SECTION_SEPARATOR)
+}
+
+fn list_unread_messages(assignment: &RunAssignment) -> Vec<String> {
+    let answered_messages = count_answered_messages(assignment);
+    let user_messages = assignment
+        .run
+        .chat
+        .iter()
+        .filter(|message| message.author == ChatAuthor::You)
+        .take(answered_messages);
+    let mut unread_messages = Vec::new();
+    for message in user_messages {
+        if message.read_at.is_none() {
+            unread_messages.push(message.text.clone());
+        }
+    }
+    unread_messages
 }
 
 fn describe_own_earlier_rounds(step: &StepPlan, run: &Run) -> Option<String> {

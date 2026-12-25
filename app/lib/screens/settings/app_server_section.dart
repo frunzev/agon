@@ -1,18 +1,20 @@
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 
+import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
+import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
+import 'package:agent_orchestration/data/rules/device_roles.dart';
 import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/presentation/device_data_text.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/server_group_text.dart';
-import 'package:agent_orchestration/screens/settings/change_progress.dart';
-import 'package:agent_orchestration/widgets/forms/switch_field.dart';
+import 'package:agent_orchestration/screens/settings/machine_backup_switch.dart';
+import 'package:agent_orchestration/screens/settings/periodic_refresh.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
@@ -21,9 +23,6 @@ import 'package:agent_orchestration/widgets/page_section.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 
 const String _sectionTitle = 'App server';
-const String _standaloneServerText =
-    'Relays messages and keeps the run queue. It sees only encrypted data.';
-const String _keepBackupLabel = 'Keep a backup of the server';
 
 StatusLabel buildAppServerStatusLabel(AppServerState state) {
   switch (state) {
@@ -42,144 +41,166 @@ StatusLabel buildAppServerStatusLabel(AppServerState state) {
   }
 }
 
-class AppServerSection extends StatefulWidget {
+class AppServerSection extends StatelessWidget {
   const AppServerSection({
     required this.workspaceRepository,
     required this.deviceRepository,
+    required this.clock,
     super.key,
   });
 
   final WorkspaceRepository workspaceRepository;
   final DeviceRepository deviceRepository;
-
-  @override
-  State<AppServerSection> createState() => _AppServerSectionState();
-}
-
-class _AppServerSectionState extends State<AppServerSection> {
-  ChangeProgress _backupProgress = ChangeProgress.idle;
+  final Clock clock;
 
   @override
   Widget build(BuildContext context) {
-    final AppServerStatus server = widget.workspaceRepository
-        .findAppServerStatus();
-    final AppServerGroup group = widget.workspaceRepository
-        .findAppServerGroup();
+    final AppServerStatus server = workspaceRepository.findAppServerStatus();
+    final AppServerGroup group = workspaceRepository.findAppServerGroup();
 
-    return PageSection(
-      title: _sectionTitle,
-      children: <Widget>[
-        ResponsiveList.plain(rows: _buildRows(server, group)),
-      ],
+    return PeriodicRefresh(
+      onRefresh: workspaceRepository.refreshAppServerGroup,
+      child: PageSection(
+        title: _sectionTitle,
+        children: <Widget>[
+          ResponsiveList.plain(rows: _buildRows(server, group)),
+        ],
+      ),
     );
   }
 
   List<ListRowData> _buildRows(AppServerStatus server, AppServerGroup group) {
     if (group.members.isEmpty) {
-      return <ListRowData>[_buildStandaloneRow(server)];
+      return <ListRowData>[
+        _buildServerRow(
+          title: describeServerHost(server.address),
+          description: activeServerText,
+          end: buildAppServerStatusLabel(server.state),
+        ),
+      ];
     }
 
-    final DeviceNames deviceNames = DeviceNames(
-      widget.deviceRepository.listDevices(),
-    );
-    final DeviceId currentDeviceId = widget.deviceRepository
-        .currentDevice()
-        .id;
-    final List<AppServerMember> members = orderAppServerMembers(group.members);
+    final List<Device> devices = deviceRepository.listDevices();
+    final DeviceNames deviceNames = DeviceNames(devices);
 
     return <ListRowData>[
-      for (final AppServerMember member in members)
+      for (final AppServerMember member in orderAppServerMembers(
+        group.members,
+      ))
         _buildMemberRow(
           member: member,
           deviceName: deviceNames.describeDevice(member.deviceId),
-          description: describeAppServerMember(
-            member,
-            currentDeviceId: currentDeviceId,
-          ),
           serverState: server.state,
         ),
-      if (group.canKeepBackup) _buildBackupToggleRow(group),
+      for (final Device device in devices)
+        if (_canTurnBackupOn(device, group))
+          _buildMachineWithoutBackupRow(device, group),
     ];
-  }
-
-  ListRowData _buildStandaloneRow(AppServerStatus server) {
-    return ListRowData(
-      main: ListRowMain.monospace(
-        title: describeServerHost(server.address),
-        subtitle: const <TextSegment>[TextSegment(_standaloneServerText)],
-      ),
-      end: buildAppServerStatusLabel(server.state),
-    );
   }
 
   ListRowData _buildMemberRow({
     required AppServerMember member,
     required String deviceName,
-    required String description,
     required AppServerState serverState,
   }) {
-    final bool isActive = member.standing == ServerStanding.active;
+    final String devicePrefix = _describeDevicePrefix(member.deviceId);
+    if (member.standing == ServerStanding.active) {
+      return _buildServerRow(
+        title: deviceName,
+        description: '$devicePrefix$activeServerText',
+        end: buildAppServerStatusLabel(serverState),
+      );
+    }
 
+    final String copyState = describeBackupLag(
+      copy: member.copy,
+      serverState: serverState,
+      now: clock.now(),
+    );
+    return _buildServerRow(
+      title: deviceName,
+      description: '$devicePrefix${describeServerBackup(copyState)}',
+      end: _buildMachineSwitch(
+        deviceId: member.deviceId,
+        deviceName: deviceName,
+        isOn: true,
+      ),
+    );
+  }
+
+  bool _canTurnBackupOn(Device device, AppServerGroup group) {
+    final AppServerMember? member = findAppServerMember(
+      group: group,
+      deviceId: device.id,
+    );
+    if (member != null) {
+      return false;
+    }
+    if (_isThisDevice(device.id)) {
+      return group.canKeepBackup;
+    }
+    return canDeviceKeepServerBackup(device);
+  }
+
+  ListRowData _buildMachineWithoutBackupRow(
+    Device device,
+    AppServerGroup group,
+  ) {
+    final bool isBackupRequested = group.requestedBackups.contains(device.id);
+    final String backupState = describeMachineWithoutBackup(
+      isBackupRequested: isBackupRequested,
+    );
+    return _buildServerRow(
+      title: device.name,
+      description: '${_describeDevicePrefix(device.id)}$backupState',
+      end: _buildMachineSwitch(
+        deviceId: device.id,
+        deviceName: device.name,
+        isOn: isBackupRequested,
+      ),
+    );
+  }
+
+  Widget _buildMachineSwitch({
+    required DeviceId deviceId,
+    required String deviceName,
+    required bool isOn,
+  }) {
+    if (_isThisDevice(deviceId)) {
+      return MachineBackupSwitch(
+        deviceName: deviceName,
+        isOn: isOn,
+        onTurnedOn: workspaceRepository.startServerBackup,
+        onTurnedOff: workspaceRepository.stopServerBackup,
+      );
+    }
+    return MachineBackupSwitch(
+      deviceName: deviceName,
+      isOn: isOn,
+      onTurnedOn: () => workspaceRepository.requestServerBackup(deviceId),
+      onTurnedOff: () => workspaceRepository.withdrawServerBackup(deviceId),
+    );
+  }
+
+  ListRowData _buildServerRow({
+    required String title,
+    required String description,
+    required Widget end,
+  }) {
     return ListRowData(
       main: ListRowMain.monospace(
-        title: deviceName,
+        title: title,
         subtitle: <TextSegment>[TextSegment(description)],
       ),
-      end: isActive ? buildAppServerStatusLabel(serverState) : null,
+      end: end,
     );
   }
 
-  ListRowData _buildBackupToggleRow(AppServerGroup group) {
-    final ThisDeviceStanding standing = group.thisDeviceStanding;
-    final String hint =
-        _backupProgress.problem ?? describeServerBackupHint(standing);
-
-    return ListRowData(
-      main: ListRowMain(
-        title: _keepBackupLabel,
-        subtitle: <TextSegment>[TextSegment(hint)],
-      ),
-      end: SwitchToggle(
-        semanticLabel: _keepBackupLabel,
-        value: standing != ThisDeviceStanding.none,
-        onChanged: _chooseBackupSwitchHandler(standing),
-      ),
-    );
+  String _describeDevicePrefix(DeviceId deviceId) {
+    return _isThisDevice(deviceId) ? thisDevicePrefix : '';
   }
 
-  ValueChanged<bool>? _chooseBackupSwitchHandler(ThisDeviceStanding standing) {
-    if (_backupProgress.isChanging) {
-      return null;
-    }
-
-    return switch (standing) {
-      ThisDeviceStanding.active => null,
-      ThisDeviceStanding.backup => _turnServerBackupOff,
-      ThisDeviceStanding.none => _turnServerBackupOn,
-    };
-  }
-
-  void _turnServerBackupOn(bool _) {
-    unawaited(
-      trackChangeProgress(
-        change: widget.workspaceRepository.startServerBackup,
-        showProgress: _showBackupProgress,
-      ),
-    );
-  }
-
-  void _turnServerBackupOff(bool _) {
-    unawaited(
-      trackChangeProgress(
-        change: widget.workspaceRepository.stopServerBackup,
-        showProgress: _showBackupProgress,
-      ),
-    );
-  }
-
-  void _showBackupProgress(ChangeProgress progress) {
-    if (mounted) {
-      setState(() => _backupProgress = progress);
-    }
+  bool _isThisDevice(DeviceId deviceId) {
+    return deviceId == deviceRepository.currentDevice().id;
   }
 }

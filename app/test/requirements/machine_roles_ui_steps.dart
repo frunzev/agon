@@ -18,6 +18,8 @@ import 'gherkin/requirement_files.dart';
 import 'gherkin/scenario_running.dart';
 import 'gherkin/step_pattern.dart';
 import 'gherkin/tag_selection.dart';
+import 'machine_roles_change_steps.dart';
+import 'machine_roles_devices_steps.dart';
 import 'machine_roles_ui_dependencies.dart';
 import 'machine_roles_ui_world.dart';
 
@@ -42,6 +44,8 @@ Scenario findMachineRolesUiScenario(String scenarioName) {
 
 List<MachineRolesUiStep> listMachineRolesUiSteps() {
   return const <MachineRolesUiStep>[
+    ...machineRolesChangeSteps,
+    ...machineRolesDevicesSteps,
     MachineRolesUiStep(
       pattern: 'the app was just installed on {string}',
       handler: _installOnComputer,

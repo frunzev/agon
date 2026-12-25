@@ -9,6 +9,7 @@ class AppDelegate: FlutterAppDelegate {
   private var runnerPresence: RunnerPresenceChannel?
   private var windowChannel: WindowChannel?
   private var folderChannel: FolderChannel?
+  private var systemNotifications: SystemNotificationChannel?
 
   override func applicationDidFinishLaunching(_ notification: Notification) {
     let windows = WindowChannel(messenger: engine.binaryMessenger)
@@ -19,7 +20,13 @@ class AppDelegate: FlutterAppDelegate {
       menuBarItem: MenuBarItem(onOpen: windows.reopen),
       loginItem: LoginItem()
     )
+    let notifications = SystemNotificationChannel(
+      messenger: engine.binaryMessenger,
+      onOpen: windows.showStartingWindow
+    )
+    systemNotifications = notifications
     engine.run(withEntrypoint: nil)
+    notifications.reportForegroundAfterChange()
     RegisterGeneratedPlugins(registry: engine)
   }
 

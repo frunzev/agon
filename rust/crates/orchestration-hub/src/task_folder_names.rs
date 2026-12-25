@@ -11,6 +11,23 @@ pub fn read_task_id(folder_name: &str) -> Option<TaskId> {
         .or_else(|| read_ending_task_id(strip_run_number(folder_name)))
 }
 
+#[must_use]
+pub fn is_folder_of_run(
+    folder_name: &str,
+    task_id: TaskId,
+    run_number: u32,
+) -> bool {
+    let named_run = read_run_number(folder_name);
+    read_task_id(folder_name) == Some(task_id)
+        && named_run.is_none_or(|number| number == run_number)
+}
+
+fn read_run_number(folder_name: &str) -> Option<u32> {
+    let (_task_part, run_number) =
+        folder_name.rsplit_once(RUN_NUMBER_MARKER)?;
+    run_number.parse().ok()
+}
+
 fn read_ending_task_id(task_part: &str) -> Option<TaskId> {
     let (_readable_part, identifier_text) =
         task_part.rsplit_once(NAME_PART_SEPARATOR)?;

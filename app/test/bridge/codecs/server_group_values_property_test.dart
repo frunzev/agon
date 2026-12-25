@@ -58,6 +58,7 @@ const List<WireCodec> _serverGroupCodecs = <WireCodec>[
     decode: AppServersView.fromJson,
     requiredFields: <String>{'servers', 'this_device', 'can_keep_backup'},
     optionalFields: <String>{},
+    defaultedListFields: <String>{'requested_backups'},
   ),
 ];
 

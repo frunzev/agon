@@ -16,6 +16,7 @@ import 'package:agent_orchestration/screens/agon/agon_places.dart';
 import 'package:agent_orchestration/screens/agon/agon_writing_bar.dart';
 import 'package:agent_orchestration/screens/chat/message_box_room.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
+import 'package:agent_orchestration/screens/shared/submit_refusal.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/stage_frame.dart';
@@ -244,20 +245,29 @@ class _AgonHostState extends State<AgonHost> {
   }
 
   void _sendIdea(String idea) {
-    unawaited(_send(idea));
+    unawaited(
+      runShowingRefusal(
+        context: context,
+        title: productName,
+        actionLabel: sendMessageLabel,
+        action: () => _sendToAgon(idea),
+      ),
+    );
   }
 
-  Future<ActionOutcome> _send(String text) {
-    widget.navigation.openAgon();
-    return runShowingRefusal(
-      context: context,
-      title: productName,
+  Future<SubmitRefusal?> _send(String text) {
+    return catchRefusal(
       actionLabel: sendMessageLabel,
-      action: () => widget.session.sendUserMessage(
-        text,
-        choice: _settings.choice,
-        runnerOfNewChat: _settings.runsOn,
-      ),
+      action: () => _sendToAgon(text),
+    );
+  }
+
+  Future<void> _sendToAgon(String text) {
+    widget.navigation.openAgon();
+    return widget.session.sendUserMessage(
+      text,
+      choice: _settings.choice,
+      runnerOfNewChat: _settings.runsOn,
     );
   }
 

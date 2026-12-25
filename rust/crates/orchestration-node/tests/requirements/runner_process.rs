@@ -11,10 +11,13 @@ const HOST_PROGRAM: &str = env!("CARGO_BIN_EXE_orchestration_node_host");
 const RECORDS_VARIABLE: &str = "AGENT_RECORDS";
 const SEARCH_PATH_VARIABLE: &str = "PATH";
 const HOME_VARIABLE: &str = "HOME";
+const SHELL_VARIABLE: &str = "SHELL";
+const SHELL_PROGRAM: &str = "/bin/sh";
 pub const STANDARD_RUNNER_LABEL: &str = "mac";
 
 #[derive(Clone, Copy, Debug)]
 pub struct RunnerFolders<'folders> {
+    pub identity: &'folders Path,
     pub runner_data: &'folders Path,
     pub home: &'folders Path,
     pub origin_root: &'folders Path,
@@ -41,6 +44,7 @@ impl RunnerProcess {
             .stdout(Stdio::piped())
             .env(SEARCH_PATH_VARIABLE, search_path)
             .env(HOME_VARIABLE, folders.home)
+            .env(SHELL_VARIABLE, SHELL_PROGRAM)
             .env(RECORDS_VARIABLE, folders.records);
         let mut child = host.spawn().map_err(describe)?;
 
@@ -93,7 +97,8 @@ fn describe_runner_start(
         format!("file://{}/{{address}}", folders.origin_root.display());
     json!({
         "data_directory": folders.runner_data,
-        "identity_store": "file",
+        "machine_identity": { "named": folders.identity },
+        "identity_store": "hardware_or_file",
         "peer_relay": "disabled",
         "runner": {
             "labels": labels,

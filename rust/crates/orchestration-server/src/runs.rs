@@ -20,6 +20,7 @@ use crate::run_starts::{
     refuse_retrying_older_run, refuse_second_active_run, start_run,
     sync_task_status,
 };
+use crate::run_tokens::withdraw_ended_tokens;
 use crate::server::SharedServer;
 use crate::stored_state::{RunRecord, StoredState};
 use crate::tasks::require_task_access;
@@ -225,9 +226,10 @@ fn retry_stored_run(
 
 pub fn store_changed_run(
     state: &mut StoredState,
-    changed: RunRecord,
+    mut changed: RunRecord,
     event_prefix: &str,
 ) -> Change<Run> {
+    withdraw_ended_tokens(&mut changed);
     let run = changed.run.clone();
     let run_id = run.id;
     state.runs.insert(run_id, changed);

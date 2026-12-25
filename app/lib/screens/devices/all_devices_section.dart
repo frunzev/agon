@@ -6,7 +6,6 @@ import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
@@ -16,30 +15,27 @@ import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
 import 'package:agent_orchestration/presentation/pairing_text.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
-import 'package:agent_orchestration/screens/devices/device_lead.dart';
+import 'package:agent_orchestration/screens/devices/change_device_role_dialog.dart';
+import 'package:agent_orchestration/screens/devices/device_row.dart';
 import 'package:agent_orchestration/screens/devices/revoke_device_dialog.dart';
-import 'package:agent_orchestration/screens/devices/workspace_devices_section.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
-import 'package:agent_orchestration/screens/shared/muted_note.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_dialog.dart';
+import 'package:agent_orchestration/widgets/app_icon_button.dart';
 import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
-import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
-import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
 
-const String _sharedDevicesNote =
-    'Shared by all your workspaces. Pair once, revoke once. Clients and '
-    'runners keep no copy of the workspace data.';
+const String allDevicesTitle = 'All your devices';
 const List<String> _columnLabels = <String>[
   'Device',
   'Role',
-  'Data',
+  'Used in',
   'Status',
   '',
 ];
@@ -68,9 +64,6 @@ class AllDevicesSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppServerGroup serverGroup = workspaceRepository
         .findAppServerGroup();
-    final AppServerState serverState = workspaceRepository
-        .findAppServerStatus()
-        .state;
 
     return PageSection(
       title: allDevicesTitle,
@@ -82,13 +75,11 @@ class AllDevicesSection extends StatelessWidget {
         ),
       ],
       children: <Widget>[
-        const MutedNote(_sharedDevicesNote),
         ResponsiveList(
           columns: buildColumnsWithAction(_columnLabels),
           rows: <ListRowData>[
             for (final Device device in deviceRepository.listDevices())
-              if (!device.revoked)
-                _buildRow(context, device, serverGroup, serverState),
+              if (!device.revoked) _buildRow(context, device, serverGroup),
           ],
         ),
       ],
@@ -118,10 +109,8 @@ class AllDevicesSection extends StatelessWidget {
     BuildContext context,
     Device device,
     AppServerGroup serverGroup,
-    AppServerState serverState,
   ) {
     final DeviceId thisDeviceId = deviceRepository.currentDevice().id;
-    final DateTime now = clock.now();
     final AppServerMember? serverMember = findAppServerMember(
       group: serverGroup,
       deviceId: device.id,
@@ -131,65 +120,76 @@ class AllDevicesSection extends StatelessWidget {
       catalog,
     );
     final bool isThisDevice = device.id == thisDeviceId;
+    final ItemAction roleChange = ItemAction(
+      label: changeDeviceRoleLabel,
+      onSelected: () => unawaited(_changeRole(context, device)),
+    );
+    final bool offersRoleChange = device.kind == DeviceKind.computer;
     final ItemAction revocation = ItemAction(
       label: _revokeLabel,
       onSelected: () =>
           unawaited(_reviewRevoke(context, device, workspaceNames)),
     );
 
-    return ListRowData(
-      key: ValueKey<DeviceId>(device.id),
-      lead: buildDeviceLead(device.kind),
-      main: ListRowMain.monospace(
-        title: device.name,
-        subtitle: <TextSegment>[
-          TextSegment(
-            _describeDeviceLine(device, thisDeviceId, workspaceNames),
-          ),
-        ],
-      ),
-      meta: <Widget>[
-        Text(
-          describeDeviceRole(role: device.role, serverMember: serverMember),
-        ),
-        Text(
-          describeDeviceData(
-            serverMember: serverMember,
-            serverState: serverState,
-            now: now,
-          ),
-        ),
+    return buildDeviceRow(
+      device: device,
+      thisDeviceId: thisDeviceId,
+      serverMember: serverMember,
+      onTap: null,
+      metaAfterRole: <Widget>[
+        Text(workspaceNames),
         Text(
           describeDevicePresence(
             device: device,
             thisDeviceId: thisDeviceId,
-            now: now,
+            now: clock.now(),
           ),
         ),
       ],
-      end: isThisDevice
-          ? null
-          : AppButton.secondary(
+      end: Wrap(
+        alignment: WrapAlignment.end,
+        spacing: AppSpacing.space2,
+        runSpacing: AppSpacing.space2,
+        children: <Widget>[
+          if (offersRoleChange)
+            AppIconButton.quiet(
+              label: roleChange.label,
+              icon: AppIconKind.edit,
+              onPressed: roleChange.onSelected,
+            ),
+          if (!isThisDevice)
+            AppButton.secondary(
               label: revocation.label,
               onPressed: revocation.onSelected,
             ),
-      menuActions: <ItemAction>[if (!isThisDevice) revocation],
+        ],
+      ),
+      menuActions: <ItemAction>[
+        if (offersRoleChange) roleChange,
+        if (!isThisDevice) revocation,
+      ],
     );
   }
 
-  String _describeDeviceLine(
-    Device device,
-    DeviceId thisDeviceId,
-    String workspaceNames,
-  ) {
-    final String kindLine = describeDeviceKindLine(
-      device: device,
-      thisDeviceId: thisDeviceId,
+  Future<void> _changeRole(BuildContext context, Device device) async {
+    final BuildContext rootContext = Navigator.of(
+      context,
+      rootNavigator: true,
+    ).context;
+    final DeviceRole? role = await showAppDialog<DeviceRole>(
+      context: context,
+      builder: (BuildContext _) => ChangeDeviceRoleDialog(device: device),
     );
-    if (workspaceNames.isEmpty) {
-      return kindLine;
+    if (role == null || !rootContext.mounted) {
+      return;
     }
-    return '$kindLine · $workspaceNames';
+
+    await runShowingRefusal(
+      context: rootContext,
+      title: device.name,
+      actionLabel: changeDeviceRoleLabel,
+      action: () => deviceRepository.changeDeviceRole(device.id, role),
+    );
   }
 
   Future<void> _reviewRevoke(

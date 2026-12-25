@@ -1,0 +1,160 @@
+use orchestration_requirements::feature_model::DataTable;
+use orchestration_requirements::requirement_files::load_requirement_feature;
+use orchestration_requirements::scenario_running::{
+    StepDefinition, run_tagged_scenarios,
+};
+use orchestration_requirements::step_pattern::StepCaptures;
+use serde_json::json;
+
+use crate::approval_setting_steps::APPROVAL_SETTING_STEPS;
+use crate::approvals_world::{
+    APPROVED, ApprovalsWorld, describe_decision, wait_for_approval_of,
+};
+use crate::bound_features::{RUNNER_TAG, SERVER_TAG};
+use crate::client_decision_steps::CLIENT_DECISION_STEPS;
+use crate::fleet_text::describe;
+use crate::machine_communication_steps::join_step_tables;
+use crate::push_steps::PUSH_STEPS;
+use crate::runners_steps::captured;
+
+pub const APPROVALS_FEATURE: &str = "approvals.feature";
+const DENIED: &str = "denied";
+
+fn wait_to_run_command(
+    world: &mut ApprovalsWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let title = captured(captures, 0)?;
+    world.start_asking_agent(&title)?;
+    world.run_command(&title, &captured(captures, 1)?)?;
+    let run_id = world.agents.run_id(&title)?;
+    let approval_id = wait_for_approval_of(world.agents.fleet()?, &run_id)?;
+    world.approval_id = Some(approval_id);
+    Ok(())
+}
+
+fn decide_as_user(
+    world: &mut ApprovalsWorld,
+    decision: &str,
+) -> Result<(), String> {
+    let command = describe_decision(&world.approval_id()?, decision);
+    world.agents.fleet()?.run(&command)?;
+    Ok(())
+}
+
+fn approve(
+    world: &mut ApprovalsWorld,
+    _captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    decide_as_user(world, APPROVED)
+}
+
+fn deny(
+    world: &mut ApprovalsWorld,
+    _captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    decide_as_user(world, DENIED)
+}
+
+pub fn check_command_ran(
+    world: &mut ApprovalsWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let title = world.last_title()?;
+    world.wait_until_command_ran(&title, &captured(captures, 0)?)
+}
+
+fn check_agent_was_told(
+    world: &mut ApprovalsWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let title = world.last_title()?;
+    let expected = json!({ "denied": captured(captures, 0)? });
+    world.agents.wait_until_heard(&title, &expected)
+}
+
+fn check_goes_on_working(
+    world: &mut ApprovalsWorld,
+    _captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let title = world.last_title()?;
+    world.agents.check_goes_on_working(&title)
+}
+
+fn check_command_did_not_run(
+    world: &mut ApprovalsWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let title = world.last_title()?;
+    world.agents.check_goes_on_working(&title)?;
+    let command = captured(captures, 0)?;
+    if !world.holds_target_folder(&title, &command)? {
+        return Err(format!("{command} ran without permission"));
+    }
+    Ok(())
+}
+
+const DECISION_STEPS: &[StepDefinition<ApprovalsWorld>] = &[
+    StepDefinition {
+        pattern: "the agent of {string} waits to run {string}",
+        handler: wait_to_run_command,
+    },
+    StepDefinition {
+        pattern: "the user approves it",
+        handler: approve,
+    },
+    StepDefinition {
+        pattern: "the user denies it",
+        handler: deny,
+    },
+    StepDefinition {
+        pattern: "the agent runs {string}",
+        handler: check_command_ran,
+    },
+    StepDefinition {
+        pattern: "the agent is told {string}",
+        handler: check_agent_was_told,
+    },
+    StepDefinition {
+        pattern: "the agent keeps working",
+        handler: check_goes_on_working,
+    },
+    StepDefinition {
+        pattern: "{string} does not run",
+        handler: check_command_did_not_run,
+    },
+];
+
+pub fn list_approval_steps() -> Vec<StepDefinition<ApprovalsWorld>> {
+    join_step_tables(&[
+        DECISION_STEPS,
+        CLIENT_DECISION_STEPS,
+        APPROVAL_SETTING_STEPS,
+        PUSH_STEPS,
+    ])
+}
+
+fn run_approval_scenarios(tag: &str) -> Result<(), String> {
+    let feature =
+        load_requirement_feature(APPROVALS_FEATURE).map_err(describe)?;
+    let steps = list_approval_steps();
+    run_tagged_scenarios(&feature, tag, &steps, ApprovalsWorld::default)
+        .map_err(describe)
+}
+
+#[test]
+fn approvals_server_scenarios_pass() -> Result<(), String> {
+    run_approval_scenarios(SERVER_TAG)
+}
+
+#[test]
+fn approvals_runner_scenarios_pass() -> Result<(), String> {
+    run_approval_scenarios(RUNNER_TAG)
+}

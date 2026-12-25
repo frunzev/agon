@@ -2,6 +2,7 @@ use std::path::Path;
 use std::thread;
 use std::time::Duration;
 
+use orchestration_node::node_configuration::NodeConfiguration;
 use orchestration_node::node_runtime::NodeRuntime;
 use proptest::prelude::*;
 use serde_json::{Value, json};
@@ -121,7 +122,8 @@ fn runner_settings_with_a_relative_data_directory_stop_the_start() {
         "runner": runner_settings(1),
     });
 
-    let started = NodeRuntime::start(&configuration.to_string());
+    let started = NodeConfiguration::from_json(&configuration.to_string())
+        .and_then(|choices| NodeRuntime::start_on_hardware(&choices, None));
 
     assert!(started.is_err());
     assert!(!Path::new(RELATIVE_DATA_DIRECTORY).exists());

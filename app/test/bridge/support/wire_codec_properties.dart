@@ -21,6 +21,7 @@ final class WireCodec {
     required this.decode,
     required this.requiredFields,
     required this.optionalFields,
+    this.defaultedListFields = const <String>{},
   });
 
   final String typeName;
@@ -29,12 +30,13 @@ final class WireCodec {
   final NodeValueDecoder decode;
   final Set<String> requiredFields;
   final Set<String> optionalFields;
+  final Set<String> defaultedListFields;
 
   WireFields get fields {
     return WireFields(
       requiredFields: requiredFields.toList(),
       optionalFields: optionalFields.toList(),
-      defaultedListFields: const <String>[],
+      defaultedListFields: defaultedListFields.toList(),
     );
   }
 }

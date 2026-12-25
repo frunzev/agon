@@ -1,16 +1,9 @@
-use chrono::{DateTime, TimeDelta, Utc};
-use orchestration_api::server_group::{ReplicaCopy, ServerGroupView};
-use orchestration_core::device::{
-    Device, DeviceKind, DeviceRole, HardwareKeyKind,
-};
+use std::collections::BTreeSet;
+
+use orchestration_api::server_group::ServerGroupView;
+use orchestration_core::device::DeviceRole;
 use orchestration_core::identifiers::DeviceId;
-use orchestration_core::peer_address::{
-    ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
-};
-use orchestration_core::server_group::{
-    AuditSigners, ServerGroup, ServerMember, ServerMembership, ServerStanding,
-    ServerTerm,
-};
+use orchestration_core::server_group::{ServerGroup, ServerStanding};
 use orchestration_node::views::{
     AppServersView, CopyView, ThisDeviceStanding, count_changes_behind,
     describe_app_servers, describe_fresh_app_servers,
@@ -18,74 +11,9 @@ use orchestration_node::views::{
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
+use crate::app_server_view_fixtures::{copy_of, device_with, group_of};
+
 const MOST_MEMBERS: usize = 4;
-
-fn member_hosted_by(position: usize) -> ServerMember {
-    let endpoint_public_key = [0; ENDPOINT_PUBLIC_KEY_LENGTH];
-    let offset = i64::try_from(position).unwrap_or_default();
-    ServerMember {
-        membership: ServerMembership {
-            device_id: DeviceId(format!("device-{position}")),
-            server_id: DeviceId(format!("server-{position}")),
-            server_signing_public_key: Vec::new(),
-            endpoint_public_key,
-            joined_at: DateTime::<Utc>::UNIX_EPOCH
-                + TimeDelta::seconds(offset),
-            signature: Vec::new(),
-        },
-        address: PeerAddress {
-            endpoint_public_key,
-            direct_addresses: Vec::new(),
-            relay_url: None,
-        },
-    }
-}
-
-fn group_of(member_count: usize, active_position: usize) -> ServerGroup {
-    let members: Vec<ServerMember> =
-        (0..member_count).map(member_hosted_by).collect();
-    let active = &members[active_position % member_count].membership;
-    ServerGroup {
-        term: Some(ServerTerm {
-            number: 1,
-            server_id: active.server_id.clone(),
-            claimed_by: active.device_id.clone(),
-            signature: Vec::new(),
-        }),
-        members,
-        audit_signers: AuditSigners::new(),
-    }
-}
-
-fn device_with(device_id: DeviceId, role: DeviceRole) -> Device {
-    Device {
-        id: device_id,
-        name: "air-laptop".to_owned(),
-        role,
-        kind: DeviceKind::Computer,
-        key_kind: HardwareKeyKind::Software,
-        signing_public_key: Vec::new(),
-        sealing_public_key: Vec::new(),
-        workspaces: Vec::new(),
-        paired_at: DateTime::<Utc>::UNIX_EPOCH,
-        approved_by: None,
-        last_seen: DateTime::<Utc>::UNIX_EPOCH,
-        revoked: false,
-        peer_address: None,
-    }
-}
-
-fn copy_of(
-    position: usize,
-    verified_revision: u64,
-    seconds: i64,
-) -> ReplicaCopy {
-    ReplicaCopy {
-        device_id: DeviceId(format!("device-{position}")),
-        verified_revision,
-        verified_at: DateTime::<Utc>::UNIX_EPOCH + TimeDelta::seconds(seconds),
-    }
-}
 
 fn server_row(device_id: &str, standing: &str, copy: &Value) -> Value {
     json!({ "device_id": device_id, "standing": standing, "copy": copy })
@@ -102,6 +30,7 @@ fn assert_encoded_servers(
         "servers": expected_servers,
         "this_device": expected_standing,
         "can_keep_backup": true,
+        "requested_backups": [],
     });
     assert_eq!(encoded, expected);
 }
@@ -201,6 +130,8 @@ proptest! {
             standing: ServerStanding::Active,
             revision,
             copies,
+            offline_devices: BTreeSet::new(),
+            requested_backups: BTreeSet::new(),
         };
 
         let view = describe_fresh_app_servers(&fresh_view, Some(&device));
@@ -242,6 +173,8 @@ proptest! {
             standing: ServerStanding::Backup,
             revision: u64::MAX,
             copies,
+            offline_devices: BTreeSet::new(),
+            requested_backups: BTreeSet::new(),
         };
 
         let view = describe_fresh_app_servers(&fresh_view, Some(&device));
@@ -278,6 +211,8 @@ fn test_describe_fresh_app_servers_property_writes_the_copy_field_shape() {
         standing: ServerStanding::Active,
         revision: 10,
         copies: vec![copy_of(0, 9, 0), copy_of(1, 7, 90)],
+        offline_devices: BTreeSet::new(),
+        requested_backups: BTreeSet::new(),
     };
 
     let view = describe_fresh_app_servers(&fresh_view, Some(&device));

@@ -80,7 +80,8 @@ impl LaptopWithFolder {
 fn start_laptop(data: &Path, records: &Path) -> Result<NodeProcess, String> {
     let configuration = json!({
         "data_directory": data,
-        "identity_store": "file",
+        "machine_identity": { "named": data },
+        "identity_store": "hardware_or_file",
         "peer_relay": RELAY_DISABLED,
         "runner": {
             "labels": ["mac"],

@@ -23,7 +23,9 @@ use crate::memberships::is_workspace_member;
 use crate::run_starts::{
     describe_run, describe_run_detail, find_run_workflow,
 };
+use crate::run_tokens::issue_run_token;
 use crate::runners::{PresenceWatch, present_runners};
+use crate::runs::find_run;
 use crate::server::SharedServer;
 use crate::stored_state::{RunRecord, StoredState};
 use crate::task_places::{find_task_project, find_task_workspace};
@@ -184,6 +186,7 @@ fn assign_step(
     step_name: &str,
     runner_id: &DeviceId,
 ) -> Result<RunAssignment, ServerError> {
+    let project = find_run_project(state, run_id)?.cloned();
     let record = state
         .runs
         .get_mut(&run_id)
@@ -195,10 +198,27 @@ fn assign_step(
     }
     record.pinned_steps.remove(step_name);
     let follow_up = record.follow_ups.get(step_name).copied();
+    let run_token = issue_run_token(record, step_name, project.as_ref())?;
     if let Some(runner) = state.runners.get_mut(runner_id) {
         runner.slots_busy = runner.slots_busy.saturating_add(1);
     }
-    build_assignment(state, run_id, step_name, follow_up)
+    let assignment = build_assignment(state, run_id, step_name, follow_up)?;
+    Ok(RunAssignment {
+        run_token: Some(run_token),
+        ..assignment
+    })
+}
+
+fn find_run_project(
+    state: &StoredState,
+    run_id: RunId,
+) -> Result<Option<&Project>, ServerError> {
+    let record = find_run(state, run_id)?;
+    let task = state
+        .tasks
+        .get(&record.run.task_id)
+        .ok_or(ServerError::NotFound("the task"))?;
+    find_task_project(state, task)
 }
 
 fn build_assignment(
@@ -242,6 +262,7 @@ fn build_assignment(
             .get(step_name)
             .cloned()
             .unwrap_or_default(),
+        run_token: None,
     })
 }
 

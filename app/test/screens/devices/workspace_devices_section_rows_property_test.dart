@@ -6,7 +6,6 @@ import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
-import 'package:agent_orchestration/presentation/agent_place_text.dart';
 import 'package:agent_orchestration/presentation/device_data_text.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
 import 'package:agent_orchestration/presentation/runner_text.dart';
@@ -85,15 +84,10 @@ Future<void> _checkEveryMemberRow(
 }
 
 void _expectDeviceLine(_MemberRow memberRow) {
-  final String kindLine = memberRow.isThisDevice
-      ? 'This device · ${memberRow.device.kind.label}'
-      : memberRow.device.kind.label;
-  final Runner? runner = memberRow.runner;
-  if (runner == null) {
-    memberRow.expectShows(kindLine);
-    return;
-  }
-  memberRow.expectShows('$kindLine · ${describeRunnerOffers(runner.offers)}');
+  expect(
+    findTextInRow(memberRow.row, thisDeviceLabel),
+    memberRow.isThisDevice ? findsOneWidget : findsNothing,
+  );
 }
 
 void _expectRole(_MemberRow memberRow) {
@@ -259,7 +253,13 @@ void main() {
         );
         final String busyText =
             '${runner.slotsBusy} of ${runner.slotsTotal} busy';
-        final Finder busy = findTextInRow(memberRow.row, busyText);
+        final Finder busy = find.descendant(
+          of: memberRow.row,
+          matching: find.byWidgetPredicate(
+            (Widget widget) =>
+                widget is Semantics && widget.properties.label == busyText,
+          ),
+        );
         final bool isReachable = reach == RunnerReach.reachable;
         expect(busy, isReachable ? findsOneWidget : findsNothing);
       },

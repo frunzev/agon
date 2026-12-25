@@ -117,6 +117,7 @@ pub(crate) fn parse_gemini_line(line: &str, task_folder: &str) -> GeminiLine {
             let read_output = ToolOutput {
                 call_id: tool_id,
                 text: choose_answer_text(&status, output, error),
+                file_diffs: Vec::new(),
             };
             let tool_answer = ToolAnswer {
                 output: fit_tool_output(read_output, task_folder),

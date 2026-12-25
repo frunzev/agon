@@ -9,16 +9,26 @@ use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::{Value, json};
 
 use crate::bound_features::{CLI_TAG, RUNNER_TAG, SERVER_TAG};
+use crate::device_registration_steps::REGISTRATION_STEPS;
 use crate::fleet_text::describe;
 use crate::listed_runners::wait_for_runner_online;
 use crate::machine_roles_world::{MachineRolesWorld, convert_role_word};
 use crate::machine_setup_steps::SETUP_STEPS;
+use crate::role_change_steps::ROLE_CHANGE_STEPS;
 use crate::runners_steps::captured;
 
 pub const MACHINE_ROLES_FEATURE: &str = "machine-roles.feature";
 const ACCOUNT_FILE_NAME: &str = "account.json";
 const CLAIMED_ROLE: &str = "client";
 const CLIENT_ONLY_REFUSAL: &str = "only a client device";
+
+pub fn observe_named_machine(
+    world: &mut MachineRolesWorld,
+    captures: &StepCaptures,
+) -> Result<String, String> {
+    world.start_observing();
+    captured(captures, 0)
+}
 
 fn install_app(
     world: &mut MachineRolesWorld,
@@ -90,8 +100,7 @@ fn claim_to_be_client(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    world.start_observing();
-    let machine_name = captured(captures, 0)?;
+    let machine_name = observe_named_machine(world, captures)?;
     let fleet = world.fleet()?;
     let account_path = fleet
         .runner_data_folder(&machine_name)?
@@ -186,8 +195,14 @@ pub const ROLE_STEPS: &[StepDefinition<MachineRolesWorld>] = &[
 ];
 
 pub fn list_machine_role_steps() -> Vec<StepDefinition<MachineRolesWorld>> {
+    let step_tables = [
+        ROLE_STEPS,
+        SETUP_STEPS,
+        ROLE_CHANGE_STEPS,
+        REGISTRATION_STEPS,
+    ];
     let mut steps = Vec::new();
-    for step_table in [ROLE_STEPS, SETUP_STEPS] {
+    for step_table in step_tables {
         for step in step_table {
             steps.push(StepDefinition {
                 pattern: step.pattern,

@@ -28,7 +28,8 @@ fn find_free_port() -> Result<u16, TestCaseError> {
 fn hosting_configuration(data_directory: &TempDir, port: u16) -> Value {
     json!({
         "data_directory": data_directory.path(),
-        "identity_store": "file",
+        "machine_identity": { "named": data_directory.path() },
+        "identity_store": "hardware_or_file",
         "peer_relay": "disabled",
         "runner": "off",
         "app_server_port": port,

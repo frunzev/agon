@@ -27,7 +27,6 @@ import 'package:agent_orchestration/widgets/page_section.dart';
 import 'package:agent_orchestration/widgets/split_layout.dart';
 
 const SectionRoute _skillsRoute = SectionRoute(AppSection.skills);
-const String _instructionLineBreak = '\n';
 
 class SkillDetailScreen extends ScopedLibraryScreen {
   const SkillDetailScreen({
@@ -67,9 +66,6 @@ class SkillDetailScreen extends ScopedLibraryScreen {
       workflows: workflows,
       jobs: jobRepository.listJobs(),
       tasks: taskRepository.listTasks(),
-    );
-    final List<String> instructionLines = skill.instructions.split(
-      _instructionLineBreak,
     );
 
     return AppPage(
@@ -112,14 +108,7 @@ class SkillDetailScreen extends ScopedLibraryScreen {
           ),
           end: PageSection(
             title: 'Instructions',
-            children: <Widget>[
-              CodeBlock(
-                lines: <CodeBlockLine>[
-                  for (final String line in instructionLines)
-                    CodeBlockLine(line),
-                ],
-              ),
-            ],
+            children: <Widget>[WrappedCodeBlock(text: skill.instructions)],
           ),
         ),
         SplitLayout(

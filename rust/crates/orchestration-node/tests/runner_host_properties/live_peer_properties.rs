@@ -20,7 +20,7 @@ const MOST_SILENT_LINKS: usize = 3;
 const MOST_GARBAGE_BYTES: usize = 64;
 const MALFORMED_START: &str = "the live link message could not be read: ";
 const CHAT_FIRST_REASON: &str = "the live link message could not be read: \
-     the first message must ask to watch a run or to see files";
+     the first message must ask to watch a run, for files or a terminal";
 
 fn unclaimed_watch(number: u128) -> ClientMessage {
     ClientMessage::Watch {

@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/pairing.dart';
-import 'package:agent_orchestration/presentation/device_text.dart';
 import 'package:agent_orchestration/screens/pairing.dart';
 import 'package:agent_orchestration/widgets/fact_list.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
@@ -15,8 +14,6 @@ import 'pairing_flow_harness.dart';
 import 'scripted_pairing_repository.dart';
 import 'support/opened_approval_pages.dart';
 
-const String _noDeviceTitle = 'No device is waiting';
-
 String _readFactText(WidgetTester tester, String term) {
   final FactRow row = tester.widget<FactRow>(find.byType(FactRow));
   final Fact fact = row.facts.singleWhere((Fact fact) => fact.term == term);
@@ -28,15 +25,6 @@ String _readFactText(WidgetTester tester, String term) {
 }
 
 bool _isMonospace(TextSegment segment) => segment.face == TextFace.monospace;
-
-void _expectRequestShown(PairingRequest request) {
-  expect(find.text('Approve ${request.deviceName}?'), findsWidgets);
-  expect(
-    find.text('It wants to join as ${describeRoleWithArticle(request.role)}.'),
-    findsOneWidget,
-  );
-  expect(find.text(_noDeviceTitle), findsNothing);
-}
 
 void main() {
   testWidgets('test_build_request_facts_property_role_key_and_code_read_'
@@ -103,7 +91,7 @@ void main() {
 
       page.pairing.arrive(request);
       await pumpFrames(tester);
-      _expectRequestShown(request);
+      expectRequestShown(request);
 
       if (random.nextBool()) {
         page.pairing.passTime(pairingLifetime);
@@ -111,7 +99,7 @@ void main() {
         page.pairing.closeElsewhere();
       }
       await pumpFrames(tester);
-      expect(find.text(_noDeviceTitle), findsWidgets);
+      expect(find.text(noDeviceTitle), findsWidgets);
       expect(find.text('Approve'), findsNothing);
     }
   });
@@ -132,7 +120,7 @@ void main() {
       page.pairing.arrive(second);
       await pumpFrames(tester);
 
-      _expectRequestShown(second);
+      expectRequestShown(second);
       expect(_readFactText(tester, 'Role'), second.role.label);
       final FingerprintWords words = tester.widget(
         find.byType(FingerprintWords),

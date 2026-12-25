@@ -2,9 +2,9 @@ use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::Path;
 
+use orchestration_core::terminal_screen::TerminalSize;
 use orchestration_hub::interactive_terminal::start_interactive_terminal;
 use orchestration_hub::process_supervisor::{SupervisorError, start_process};
-use orchestration_hub::terminal_screen::TerminalSize;
 use proptest::prelude::*;
 
 use crate::process_and_cover_properties::command_run_checks::{
@@ -17,6 +17,7 @@ use crate::process_and_cover_properties::target_folders::{
     create_target_folder, fail_with,
 };
 
+const WAITING_OUTPUT_LIMIT: usize = 64;
 const FOLDER_CASES: u32 = 6;
 const TERMINAL_SIZE: TerminalSize = TerminalSize {
     columns: 80,
@@ -28,7 +29,11 @@ fn refuses_to_start_in(folder: &Path) -> CaseOutcome {
     let shown_folder = folder.display().to_string();
 
     let piped_by_terminal = start_process(&command);
-    let interactive = start_interactive_terminal(&command, TERMINAL_SIZE);
+    let interactive = start_interactive_terminal(
+        &command,
+        TERMINAL_SIZE,
+        WAITING_OUTPUT_LIMIT,
+    );
 
     let Err(SupervisorError::StartProcess { reason, .. }) = piped_by_terminal
     else {

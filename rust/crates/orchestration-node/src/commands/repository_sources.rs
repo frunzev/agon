@@ -127,10 +127,10 @@ fn find_own_copy(
 ) -> Result<Option<RepositoryHolder>, NodeError> {
     let device_files = search.node.device_files();
     let cache_root = device_files.repository_cache_directory();
-    if !holds_own_copy(&cache_root, address)? {
+    let this_device_id = &search.session.account.device.id;
+    if !holds_own_copy(&cache_root, this_device_id, address)? {
         return Ok(None);
     }
-    let this_device_id = &search.session.account.device.id;
     let this_device = find_runner_device(search.devices, this_device_id)?;
     Ok(Some(RepositoryHolder {
         device_id: this_device.id.clone(),

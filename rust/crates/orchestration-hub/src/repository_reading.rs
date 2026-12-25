@@ -1,5 +1,3 @@
-use std::io;
-use std::num::ParseIntError;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -8,15 +6,15 @@ use orchestration_core::repository_files::{
     RepositoryFile, order_repository_entries,
 };
 use orchestration_core::repository_paths::{
-    RepositoryPathProblem, normalize_file_path, normalize_folder_path,
-    split_file_path,
+    normalize_file_path, normalize_folder_path, split_file_path,
 };
-use thiserror::Error;
 
 use crate::branch_names::TASK_BRANCH_PREFIX;
 use crate::file_previews::{
     MAXIMUM_IMAGE_PREVIEW_BYTES, describe_file_preview,
 };
+pub use crate::repository_read_error::RepositoryReadError;
+use crate::task_worktree_files::{find_listed_worktree, read_worktree_file};
 use crate::tree_records::{TreeRecord, parse_tree_record};
 use crate::workspace_mounts::GIT_DIRECTORY_NAME;
 
@@ -28,6 +26,8 @@ const SWITCHED_OFF: &str = "0";
 const LOCAL_BRANCHES: &str = "refs/heads/";
 const REMOTE_BRANCHES: &str = "refs/remotes/origin/";
 const REMOTE_HEAD: &str = "HEAD";
+const CLONE_BRANCH_PLACES: [&str; 2] = [REMOTE_BRANCHES, LOCAL_BRANCHES];
+const FOLDER_BRANCH_PLACES: [&str; 2] = [LOCAL_BRANCHES, REMOTE_BRANCHES];
 const BRANCH_LISTING: [&str; 6] = [
     "for-each-ref",
     "--sort=refname",
@@ -37,48 +37,42 @@ const BRANCH_LISTING: [&str; 6] = [
     "refs/remotes/origin",
 ];
 const TREE_LISTING: [&str; 3] = ["ls-tree", "--long", "-z"];
+const WORKTREE_LISTING: [&str; 3] = ["worktree", "list", "--porcelain"];
 const BLOB_READING: [&str; 2] = ["cat-file", "blob"];
 const TREE_PATH_SEPARATOR: char = ':';
 const RECORD_SEPARATOR: u8 = b'\0';
 const LINE_SEPARATOR: u8 = b'\n';
 const ARGUMENT_SEPARATOR: &str = " ";
 
-#[derive(Debug, Error)]
-pub enum RepositoryReadError {
-    #[error(transparent)]
-    Path(#[from] RepositoryPathProblem),
-    #[error("this runner has no copy of the repository")]
-    NoCopy,
-    #[error("the branch {0} is not on this runner")]
-    UnknownBranch(String),
-    #[error("{0:?} is not a folder on this branch")]
-    NotAFolder(String),
-    #[error("{0} is not on this branch")]
-    NotFound(String),
-    #[error("{0} is a folder, not a file")]
-    NotAFile(String),
-    #[error("could not start git: {0}")]
-    StartGit(#[source] io::Error),
-    #[error("git {arguments} failed: {output}")]
-    GitFailed { arguments: String, output: String },
-    #[error("git gave an answer that cannot be read: {0}")]
-    UnreadableAnswer(String),
-    #[error("git gave a file size that cannot be read: {0}")]
-    UnreadableSize(#[from] ParseIntError),
-}
-
 #[derive(Debug)]
 pub struct RepositoryReader {
     git_directory: PathBuf,
+    branch_places: [&'static str; 2],
 }
 
 impl RepositoryReader {
     pub fn open(cached_clone: &Path) -> Result<Self, RepositoryReadError> {
-        let git_directory = cached_clone.join(GIT_DIRECTORY_NAME);
-        if !git_directory.is_dir() {
+        Self::open_with_places(cached_clone, CLONE_BRANCH_PLACES)
+    }
+
+    pub fn open_own_folder(
+        folder: &Path,
+    ) -> Result<Self, RepositoryReadError> {
+        Self::open_with_places(folder, FOLDER_BRANCH_PLACES)
+    }
+
+    fn open_with_places(
+        folder: &Path,
+        branch_places: [&'static str; 2],
+    ) -> Result<Self, RepositoryReadError> {
+        let git_directory = folder.join(GIT_DIRECTORY_NAME);
+        if !is_real_directory(&git_directory) {
             return Err(RepositoryReadError::NoCopy);
         }
-        Ok(Self { git_directory })
+        Ok(Self {
+            git_directory,
+            branch_places,
+        })
     }
 
     pub fn list_branches(
@@ -120,6 +114,9 @@ impl RepositoryReader {
         path: &str,
     ) -> Result<RepositoryFile, RepositoryReadError> {
         let path = normalize_file_path(path)?;
+        if let Some(worktree) = self.find_task_worktree(branch)? {
+            return read_worktree_file(&worktree, &path);
+        }
         let reference = self.find_branch_reference(branch)?;
         let (folder, name) = split_file_path(&path);
         let records = match self.read_tree(&reference, folder) {
@@ -158,6 +155,18 @@ impl RepositoryReader {
         })
     }
 
+    fn find_task_worktree(
+        &self,
+        branch: &str,
+    ) -> Result<Option<PathBuf>, RepositoryReadError> {
+        if !branch.starts_with(TASK_BRANCH_PREFIX) {
+            return Ok(None);
+        }
+        let listing = self.run_git_with(&WORKTREE_LISTING)?;
+        let listing = String::from_utf8_lossy(&listing);
+        Ok(find_listed_worktree(&listing, branch))
+    }
+
     fn list_references(&self) -> Result<Vec<String>, RepositoryReadError> {
         let listing = self.run_git_with(&BRANCH_LISTING)?;
         let mut references = Vec::new();
@@ -171,15 +180,14 @@ impl RepositoryReader {
         &self,
         branch: &str,
     ) -> Result<String, RepositoryReadError> {
-        let local = format!("{LOCAL_BRANCHES}{branch}");
-        let remote = format!("{REMOTE_BRANCHES}{branch}");
-        let candidates = if branch.starts_with(TASK_BRANCH_PREFIX) {
-            [local, remote]
+        let places = if branch.starts_with(TASK_BRANCH_PREFIX) {
+            FOLDER_BRANCH_PLACES
         } else {
-            [remote, local]
+            self.branch_places
         };
         let references = self.list_references()?;
-        candidates
+        places
+            .map(|place| format!("{place}{branch}"))
             .into_iter()
             .find(|candidate| {
                 let is_listed_branch = name_branch(candidate).is_some();
@@ -247,6 +255,12 @@ impl RepositoryReader {
             output: String::from_utf8_lossy(&output.stderr).trim().to_owned(),
         })
     }
+}
+
+#[must_use]
+pub fn is_real_directory(path: &Path) -> bool {
+    path.symlink_metadata()
+        .is_ok_and(|metadata| metadata.is_dir())
 }
 
 fn name_branch(reference: &str) -> Option<&str> {

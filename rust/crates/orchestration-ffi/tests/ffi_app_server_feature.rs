@@ -31,7 +31,8 @@ fn try_to_host(workspace_name: &str) -> Result<HostingAttempt, TestCaseError> {
         .map_err(|error| TestCaseError::fail(error.to_string()))?;
     let started = start_with(&json!({
         "data_directory": data_directory.path(),
-        "identity_store": "file",
+        "machine_identity": { "named": data_directory.path() },
+        "identity_store": "hardware_or_file",
         "peer_relay": "disabled",
         "runner": "off",
     }));

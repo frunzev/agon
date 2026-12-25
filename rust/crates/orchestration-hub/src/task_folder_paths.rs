@@ -39,6 +39,30 @@ pub fn relate_to_task_folder(text: &str, task_folder: &str) -> String {
     related_text
 }
 
+#[must_use]
+pub(crate) fn relate_path_to_task_folder(
+    path: &str,
+    task_folder: &str,
+) -> String {
+    let folder = task_folder.trim_end_matches(PATH_SEPARATOR);
+    let Some(path_after) = path.strip_prefix(folder) else {
+        return path.to_owned();
+    };
+    let path_inside = path_after.trim_start_matches(PATH_SEPARATOR);
+    let is_other_folder =
+        !path_after.is_empty() && path_inside.len() == path_after.len();
+    if folder.is_empty()
+        || is_other_folder
+        || !stays_inside_the_folder(path_inside)
+    {
+        return path.to_owned();
+    }
+    if path_inside.is_empty() {
+        return TASK_FOLDER_ITSELF.to_owned();
+    }
+    path_inside.to_owned()
+}
+
 fn is_whole_folder_name(text_before: &str, text_after: &str) -> bool {
     let previous_character = text_before.chars().next_back();
     let next_character = text_after.chars().next();

@@ -2,12 +2,12 @@ use std::collections::BTreeMap;
 use std::error::Error;
 use std::time::{Duration, Instant};
 
+use orchestration_core::terminal_screen::{TerminalScreen, TerminalSize};
 use orchestration_hub::command_specification::CommandSpecification;
 use orchestration_hub::interactive_terminal::{
     InteractiveTerminal, start_interactive_terminal,
 };
 use orchestration_hub::process_supervisor::{ProcessExit, SupervisorError};
-use orchestration_hub::terminal_screen::{TerminalScreen, TerminalSize};
 use orchestration_hub::utf8_chunks::drain_complete_text;
 use proptest::prelude::*;
 
@@ -16,6 +16,7 @@ use crate::shell_support::shell_command;
 #[path = "shell_support/mod.rs"]
 mod shell_support;
 
+const WAITING_OUTPUT_LIMIT: usize = 64;
 type TestResult = Result<(), Box<dyn Error>>;
 
 const OUTPUT_LIMIT: Duration = Duration::from_secs(10);
@@ -85,6 +86,7 @@ fn typed_keys_reach_the_program_like_in_a_terminal() -> TestResult {
     let mut terminal = start_interactive_terminal(
         &plain_shell_command(script, &[]),
         TERMINAL_SIZE,
+        WAITING_OUTPUT_LIMIT,
     )?;
     let mut screen = TerminalScreen::new(TERMINAL_SIZE);
 
@@ -103,6 +105,7 @@ fn stopping_ends_a_program_that_waits() -> TestResult {
     let mut terminal = start_interactive_terminal(
         &plain_shell_command("sleep 30", &[]),
         TERMINAL_SIZE,
+        WAITING_OUTPUT_LIMIT,
     )?;
 
     terminal.stopper.stop()?;
@@ -118,6 +121,7 @@ fn the_exit_code_is_reported() -> TestResult {
     let mut terminal = start_interactive_terminal(
         &plain_shell_command("exit 3", &[]),
         TERMINAL_SIZE,
+        WAITING_OUTPUT_LIMIT,
     )?;
 
     let _output = read_to_end(&mut terminal);
@@ -132,6 +136,7 @@ fn the_program_sees_the_requested_terminal_size() -> TestResult {
     let mut terminal = start_interactive_terminal(
         &plain_shell_command("stty size", &[]),
         TERMINAL_SIZE,
+        WAITING_OUTPUT_LIMIT,
     )?;
 
     let output = read_to_end(&mut terminal);
@@ -149,7 +154,11 @@ fn a_missing_program_cannot_start() {
         working_directory: None,
     };
 
-    let started = start_interactive_terminal(&command, TERMINAL_SIZE);
+    let started = start_interactive_terminal(
+        &command,
+        TERMINAL_SIZE,
+        WAITING_OUTPUT_LIMIT,
+    );
 
     assert!(matches!(started, Err(SupervisorError::StartProcess { .. })));
 }
@@ -163,7 +172,11 @@ proptest! {
     ) {
         let arguments = std::slice::from_ref(&text);
         let command = plain_shell_command("printf '%s' \"$1\"", arguments);
-        let started = start_interactive_terminal(&command, TERMINAL_SIZE);
+        let started = start_interactive_terminal(
+            &command,
+            TERMINAL_SIZE,
+            WAITING_OUTPUT_LIMIT,
+        );
         let Ok(mut terminal) = started else {
             return Err(TestCaseError::fail(format!("{started:?}")));
         };

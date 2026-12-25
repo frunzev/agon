@@ -83,7 +83,8 @@ fn reset_for_round(step: &RunStep, round_start: &RoundStart<'_>) -> RunStep {
         step.status,
         StepStatus::Running | StepStatus::WaitingForApproval
     );
-    if is_busy || !round_start.reset_agents.contains(&agent_id) {
+    let is_asking = step.question.is_some();
+    if is_busy || is_asking || !round_start.reset_agents.contains(&agent_id) {
         return step.clone();
     }
 

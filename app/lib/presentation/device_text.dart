@@ -8,7 +8,7 @@ import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 
 const Duration _presentWithin = Duration(minutes: 1);
-const String _thisDeviceLabel = 'This device';
+const String thisDeviceLabel = 'This device';
 const String _workspaceSeparator = ', ';
 const int _countdownFieldWidth = 2;
 
@@ -33,7 +33,7 @@ String describeDevicePresence({
   }
 
   final String timeSinceSeen = describeTimeSince(device.lastSeen, now);
-  return 'Last seen ${timeSinceSeen.toLowerCase()}';
+  return 'Seen ${timeSinceSeen.toLowerCase()}';
 }
 
 String describeRoleWithArticle(DeviceRole role) {
@@ -66,16 +66,6 @@ String describeTrayName(TargetPlatform platform) {
     case TargetPlatform.fuchsia:
       return 'tray';
   }
-}
-
-String describeDeviceKindLine({
-  required Device device,
-  required DeviceId thisDeviceId,
-}) {
-  if (device.id == thisDeviceId) {
-    return '$_thisDeviceLabel · ${device.kind.label}';
-  }
-  return device.kind.label;
 }
 
 String describeDevicePairing(Device device, DeviceNames deviceNames) {

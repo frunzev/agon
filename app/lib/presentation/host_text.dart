@@ -41,8 +41,6 @@ List<TextSegment> describeReachableHosts(List<String> hosts) {
     segments.add(TextSegment.monospace(host));
     if (_repositoryHosts.contains(host)) {
       segments.add(const TextSegment(' read-only'));
-    } else {
-      segments.add(const TextSegment(' through the hub'));
     }
   }
 

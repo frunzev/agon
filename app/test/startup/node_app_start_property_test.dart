@@ -4,7 +4,6 @@ import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/startup/first_setup_route.dart';
 import 'package:agent_orchestration/startup/hosting_problem.dart';
@@ -14,20 +13,16 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../bridge/support/hostile_texts.dart';
 import '../bridge/support/random_account_json.dart';
-import '../bridge/support/random_catalog_json.dart';
 import '../bridge/support/scripted_node_transport.dart';
 import '../bridge/support/wire_json_edits.dart';
 import '../data/node_backed/support/node_dependencies_building.dart';
 import '../support/fixed_qr_code_scanner.dart';
-import '../support/memory_device_role_store.dart';
 import '../support/random_inputs.dart';
 import '../support/recording_runner_presence.dart';
 
 const String _hostingProblemField = 'hosting_problem';
 const String _hostingProblemKindField = 'hosting_problem_kind';
 const String _accountField = 'account';
-const String _deviceField = 'device';
-const String _roleField = 'role';
 const int _startIterations = 40;
 
 final class _ScriptedStart {
@@ -35,12 +30,10 @@ final class _ScriptedStart {
     : transport = ScriptedNodeTransport(
         answer: (String _) => encodeSuccessReply(statusJson),
       ),
-      runnerPresence = RecordedRunnerPresence(isStartAtLoginChosen: true),
-      roleStore = MemoryDeviceRoleStore();
+      runnerPresence = RecordedRunnerPresence(isStartAtLoginChosen: true);
 
   final ScriptedNodeTransport transport;
   final RecordedRunnerPresence runnerPresence;
-  final MemoryDeviceRoleStore roleStore;
 
   Future<StartedApp> start() {
     final NodeCommandChannel channel = NodeCommandChannel(
@@ -54,7 +47,6 @@ final class _ScriptedStart {
     return startAppOnNode(
       channel: channel,
       nodeDependencies: nodeDependencies,
-      roleStore: roleStore,
     );
   }
 }
@@ -77,25 +69,6 @@ JsonObject _statusWithoutHostingProblem(Random random) {
     return removeWireField(withoutAccount, _hostingProblemField);
   }
   return replaceWireField(withoutAccount, _hostingProblemField, null);
-}
-
-JsonObject _statusWithAccountRole(Random random, DeviceRole role) {
-  final JsonObject device = replaceWireField(
-    randomDeviceJson(random),
-    _roleField,
-    role.wireName,
-  );
-  final JsonObject account = replaceWireField(
-    randomAccountSummaryJson(random),
-    _deviceField,
-    device,
-  );
-  final JsonObject withAccount = replaceWireField(
-    randomStatusViewJson(random),
-    _accountField,
-    account,
-  );
-  return replaceWireField(withAccount, _hostingProblemField, null);
 }
 
 JsonObject _statusWithKind(
@@ -161,7 +134,6 @@ void main() {
 
       expect(scripted.transport.exchanges, hasLength(1));
       expect(scripted.runnerPresence.isUntouched, isTrue);
-      expect(scripted.roleStore.rememberedRole, isNull);
     }
   });
 
@@ -181,21 +153,6 @@ void main() {
         chooseFirstSetupRoute(defaultTargetPlatform),
       );
       expect(scripted.transport.exchanges, hasLength(1));
-    }
-  });
-
-  test('test_start_app_on_node_property_remembers_the_account_role', () async {
-    final Random random = seededRandom(95214);
-
-    for (int i = 0; i < _startIterations; i += 1) {
-      final DeviceRole role = pickOne(random, DeviceRole.values);
-      final _ScriptedStart scripted = _ScriptedStart(
-        statusJson: _statusWithAccountRole(random, role),
-      );
-
-      await _readStartProblem(scripted);
-
-      expect(scripted.roleStore.rememberedRole, role);
     }
   });
 

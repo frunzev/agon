@@ -1,23 +1,21 @@
-import 'package:agent_orchestration/data/models/diff_line.dart';
 import 'package:agent_orchestration/data/models/tool_activity.dart';
-
-int countChangedLines(List<DiffLine> lines, DiffLineChange change) {
-  return lines.where((DiffLine line) => line.change == change).length;
-}
+import 'package:agent_orchestration/data/rules/shown_file_change.dart';
 
 String describeFileChange({
-  required FileChange change,
-  required List<DiffLine> lines,
+  required ShownFileChange change,
+  required String shownPath,
 }) {
-  final int addedCount = countChangedLines(lines, DiffLineChange.added);
-  final int removedCount = countChangedLines(lines, DiffLineChange.removed);
-  final String verb = change.oldText.isEmpty ? 'Created' : 'Updated';
+  final String verb = switch (change.kind) {
+    FileDiffKind.created => 'Created',
+    FileDiffKind.updated => 'Updated',
+    FileDiffKind.deleted => 'Deleted',
+  };
   final String counts = <String>[
-    if (addedCount > 0) '$addedCount added',
-    if (removedCount > 0) '$removedCount removed',
+    if (change.addedCount > 0) '${change.addedCount} added',
+    if (change.removedCount > 0) '${change.removedCount} removed',
   ].join(', ');
-  if (counts.isEmpty) {
-    return '$verb ${change.path}';
+  if (counts.isEmpty || change.kind == FileDiffKind.deleted) {
+    return '$verb $shownPath';
   }
-  return '$verb ${change.path}: $counts';
+  return '$verb $shownPath: $counts';
 }

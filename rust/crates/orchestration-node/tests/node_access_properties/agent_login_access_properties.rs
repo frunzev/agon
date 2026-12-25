@@ -8,11 +8,12 @@ use tempfile::TempDir;
 use crate::agent_login_properties::login_steps::{
     API_KEY_NAME, CONTAINER_PLACE, CREDENTIAL_KIND_FIELD, FINISHED_STATE,
     LOGIN_CASES, RUNNING_STATE, TOKEN_START, any_login_code, any_place,
-    finish_login, read_kept_secret, read_login, read_status_field,
-    save_api_key, start_login_to_prompt, start_nodes, stop_login,
+    finish_login, read_login, read_status_field, save_api_key,
+    start_login_to_prompt, start_nodes, stop_login,
 };
 use crate::node_access_properties::access_node::{ACCESS_CASES, open_node};
 use crate::support::entity_strategies::secret_text_strategy;
+use crate::support::kept_credential::read_kept_secret;
 use crate::support::test_device::fail;
 
 const LONG_LIVED_TOKEN_NAME: &str = "long_lived_token";
@@ -93,7 +94,7 @@ proptest! {
 
         let credential = read_status_field(&nodes, CREDENTIAL_KIND_FIELD)?;
         prop_assert_eq!(credential, LONG_LIVED_TOKEN_NAME);
-        let kept_secret = read_kept_secret(&nodes).map_err(fail)?;
+        let kept_secret = read_kept_secret(nodes.data.path()).map_err(fail)?;
         prop_assert!(kept_secret.starts_with(TOKEN_START), "{kept_secret}");
     }
 
@@ -111,7 +112,7 @@ proptest! {
         prop_assert_eq!(saved_kind, API_KEY_NAME);
         let credential = read_status_field(&nodes, CREDENTIAL_KIND_FIELD)?;
         prop_assert_eq!(credential, LONG_LIVED_TOKEN_NAME);
-        let kept_secret = read_kept_secret(&nodes).map_err(fail)?;
+        let kept_secret = read_kept_secret(nodes.data.path()).map_err(fail)?;
         prop_assert_ne!(kept_secret, api_key);
     }
 

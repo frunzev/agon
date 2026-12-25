@@ -1,5 +1,6 @@
 pub mod agent_catalog;
 pub mod agent_choice;
+pub mod agent_conversation;
 pub mod agent_kind_label;
 pub mod agent_place;
 pub mod agents_markdown;
@@ -42,6 +43,8 @@ pub mod step_outcomes;
 pub mod step_results;
 pub mod task;
 pub mod task_summary;
+pub mod terminal_screen;
+pub mod terminal_sequences;
 pub mod tool_activity;
 pub mod turn_choice;
 mod wildcard_matching;

@@ -22,6 +22,7 @@ import '../support/arriving_approval_repository.dart';
 import '../support/run_copies.dart';
 
 const ProjectId _scenarioProject = GalleryProjectIds.acmeApp;
+final String _defaultAgentStep = labelAgentKind(AgentKind.claudeCode);
 
 final class ArrivingPersonStepRepository extends ChangeNotifier
     implements PersonStepRepository {
@@ -53,6 +54,7 @@ Task buildLiveTask({
   required String title,
   required TaskStatus status,
   ProjectId projectId = _scenarioProject,
+  AgentKind agent = AgentKind.claudeCode,
 }) {
   return Task.fromDraft(
     id: TaskId('task-$title'),
@@ -60,7 +62,7 @@ Task buildLiveTask({
       title: title,
       details: 'Do what the title says',
       projectId: projectId,
-      doer: const OneAgentDoer(AgentKind.claudeCode),
+      doer: OneAgentDoer(agent),
       runsOn: const AnyFreeRunner(),
       agentPlace: AgentPlace.localProcess,
       skills: const <SkillId>[],
@@ -100,13 +102,18 @@ Run buildLiveRun(Task task, StepStatus stepStatus) {
 
 RunId identifyLiveRun(String title) => RunId('run-$title');
 
-OpenPersonStep buildLiveQuestion(String title) {
+OpenPersonStep buildLiveQuestion(
+  String title, {
+  String? stepName,
+  String question = 'Which branch should it use?',
+  List<String> choices = const <String>['main', 'release'],
+}) {
   return OpenPersonStep(
     runId: identifyLiveRun(title),
     taskId: TaskId('task-$title'),
-    stepName: labelAgentKind(AgentKind.claudeCode),
-    question: 'Which branch should it use?',
-    choices: const <String>['main', 'release'],
+    stepName: stepName ?? _defaultAgentStep,
+    question: question,
+    choices: choices,
     askedAt: galleryNow,
   );
 }

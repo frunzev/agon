@@ -5,6 +5,7 @@ mod configuration_building;
 mod credential_passing;
 mod file_host;
 mod file_readers;
+mod hidden_files;
 mod host_detection;
 mod image_check;
 mod live_host;
@@ -12,9 +13,13 @@ mod node_runner_server;
 mod offer_checks;
 mod own_copy_reading;
 mod prepared_runner;
+mod repository_copies;
 mod run_watchers;
 mod runner_handle;
 mod runner_launcher;
+mod runner_server_calls;
+mod terminal_access;
+mod terminal_host;
 mod transient_retry;
 mod watched_events;
 
@@ -25,6 +30,7 @@ pub use credential_passing::{
     choose_container_credential, pass_agent_credential,
 };
 pub use file_readers::{check_file_reader, check_reader_access};
+pub use hidden_files::HiddenFiles;
 pub(crate) use host_detection::is_program_on_path;
 pub use host_detection::{
     HostFacts, detect_container_sandbox, detect_runner_settings,
@@ -36,7 +42,10 @@ pub use image_check::{
 pub use node_runner_server::NodeRunnerServer;
 pub use offer_checks::check_offers;
 pub(crate) use own_copy_reading::{holds_own_copy, read_own_copy};
+pub use repository_copies::RepositoryCopies;
 pub(crate) use runner_launcher::RunnerLauncher;
+pub use terminal_access::{check_terminal_client, check_terminal_peer};
+pub(crate) use terminal_host::open_own_shell;
 pub use transient_retry::{
     FIRST_RETRY_DELAY, LONGEST_RETRY_DELAY, is_transient_failure,
     next_retry_delay, retry_transient,

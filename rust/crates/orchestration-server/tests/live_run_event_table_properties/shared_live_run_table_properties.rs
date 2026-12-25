@@ -39,6 +39,9 @@ fn name_event_kind(event: &RunEvent) -> &'static str {
         RunEvent::Failed { .. } => "failed",
         RunEvent::StepResultRecorded { .. } => "step_result_recorded",
         RunEvent::UnfinishedWorkSaved { .. } => "unfinished_work_saved",
+        RunEvent::MessagesRead { .. } => "messages_read",
+        RunEvent::SlashCommandsListed { .. } => "slash_commands_listed",
+        RunEvent::QuestionAsked { .. } => "question_asked",
         RunEvent::Finished => "finished",
     }
 }

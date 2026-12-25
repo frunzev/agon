@@ -2,6 +2,7 @@ import 'account_command_shapes.dart';
 import 'agent_catalog_command_shapes.dart';
 import 'agent_login_command_shapes.dart';
 import 'agon_command_shapes.dart';
+import 'backup_request_command_shapes.dart';
 import 'catalog_command_shapes.dart';
 import 'command_shape.dart';
 import 'deletion_command_shapes.dart';
@@ -11,6 +12,7 @@ import 'library_edit_command_shapes.dart';
 import 'person_step_command_shapes.dart';
 import 'protected_files_command_shapes.dart';
 import 'requirement_review_command_shapes.dart';
+import 'terminal_command_shapes.dart';
 import 'work_command_shapes.dart';
 import 'workflow_command_shapes.dart';
 import 'workspace_setting_command_shapes.dart';
@@ -30,7 +32,9 @@ const List<CommandShape> allCommandShapes = <CommandShape>[
   ...personStepCommandShapes,
   ...protectedFilesCommandShapes,
   ...requirementReviewCommandShapes,
+  ...terminalCommandShapes,
   ...workspaceSettingCommandShapes,
+  ...backupRequestCommandShapes,
 ];
 
 const List<String> nodeCommandNames = <String>[
@@ -106,6 +110,12 @@ const List<String> nodeCommandNames = <String>[
   'list_repository_branches',
   'list_repository_files',
   'read_repository_file',
+  'open_terminal',
+  'open_task_terminal',
+  'read_terminal',
+  'type_terminal',
+  'resize_terminal',
+  'close_terminal',
   'delete_project',
   'delete_workflow',
   'delete_task',
@@ -123,4 +133,6 @@ const List<String> nodeCommandNames = <String>[
   'list_person_steps',
   'answer_person_step',
   'change_workspace_approval_policy',
+  'request_server_backup',
+  'withdraw_server_backup',
 ];

@@ -3,7 +3,8 @@ use std::path::Path;
 use std::thread;
 
 use portable_pty::{
-    Child, CommandBuilder, ExitStatus, PtySize, SlavePty, native_pty_system,
+    Child, CommandBuilder, ExitStatus, PtyPair, PtySize, SlavePty,
+    native_pty_system,
 };
 use thiserror::Error;
 use tokio::sync::mpsc::{
@@ -29,6 +30,8 @@ pub enum SupervisorError {
     OpenTerminal(String),
     #[error("could not connect to the input and output of the process")]
     OpenPipes,
+    #[error("could not resize the terminal: {0}")]
+    ResizeTerminal(String),
     #[error("could not read the terminal output: {0}")]
     ReadOutput(String),
     #[error("could not start {program}: {reason}")]
@@ -51,13 +54,7 @@ pub struct RunningProcess {
 pub fn start_process(
     command: &CommandSpecification,
 ) -> Result<RunningProcess, SupervisorError> {
-    let terminal = native_pty_system().openpty(PtySize::default()).map_err(
-        |problem| SupervisorError::OpenTerminal(problem.to_string()),
-    )?;
-    let reader = terminal
-        .master
-        .try_clone_reader()
-        .map_err(|problem| SupervisorError::ReadOutput(problem.to_string()))?;
+    let (terminal, reader) = open_terminal(PtySize::default())?;
     let child = spawn_terminal_command(&*terminal.slave, command)?;
 
     let (sender, output_lines) = unbounded_channel();
@@ -92,6 +89,19 @@ impl RunningProcess {
         self.has_ended = true;
         Ok(describe_exit_status(&status))
     }
+}
+
+pub(crate) fn open_terminal(
+    size: PtySize,
+) -> Result<(PtyPair, Box<dyn Read + Send>), SupervisorError> {
+    let terminal = native_pty_system().openpty(size).map_err(|problem| {
+        SupervisorError::OpenTerminal(problem.to_string())
+    })?;
+    let reader = terminal
+        .master
+        .try_clone_reader()
+        .map_err(|problem| SupervisorError::ReadOutput(problem.to_string()))?;
+    Ok((terminal, reader))
 }
 
 pub(crate) fn spawn_terminal_command(

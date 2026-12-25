@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
+import 'package:agent_orchestration/data/fakes/fake_server_backups.dart';
 import 'package:agent_orchestration/data/fakes/fake_workspace_contents.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
@@ -18,13 +19,6 @@ import 'package:agent_orchestration/data/rules/trimmed_names.dart';
 const String _workspaceKind = 'workspace';
 const String _createdWorkspacePrefix = 'created-workspace-';
 const String _lastWorkspaceProblem = 'The last workspace cannot be deleted.';
-const String _notClientProblem =
-    'only a client device can keep a backup of the app server';
-const String _noActiveServerProblem = 'the app server keeps no backups';
-const String _alreadyHostingProblem =
-    'this device already keeps the app server';
-const String _activeServerProblem = 'this device is the active app server';
-const String _notKeepingProblem = 'this device keeps no app server';
 
 String _identifyWorkspace(Workspace workspace) => workspace.id.value;
 
@@ -62,6 +56,7 @@ final class FakeWorkspaceRepository extends ChangeNotifier
   AppServerGroup _appServerGroup;
   int _createdWorkspaceCount = 0;
   FakeWorkspaceContents? linkedContents;
+  AppServerGroup? groupFoundByRefresh;
 
   @override
   List<Workspace> listWorkspaces() => _workspaces;
@@ -204,63 +199,48 @@ final class FakeWorkspaceRepository extends ChangeNotifier
   AppServerGroup findAppServerGroup() => _appServerGroup;
 
   @override
-  Future<AppServerGroup> startServerBackup() async {
-    if (!_appServerGroup.canKeepBackup) {
-      throw PeopleFacingRefusal(_notClientProblem);
-    }
-    if (_appServerGroup.thisDeviceStanding != ThisDeviceStanding.none) {
-      throw PeopleFacingRefusal(_alreadyHostingProblem);
-    }
-    if (!_hasActiveServer()) {
-      throw PeopleFacingRefusal(_noActiveServerProblem);
-    }
+  void refreshAppServerGroup() {
+    _storeAppServerGroup(groupFoundByRefresh ?? _appServerGroup);
+  }
 
-    final AppServerMember thisBackup = AppServerMember(
-      deviceId: _currentDeviceId,
-      standing: ServerStanding.backup,
-      copy: null,
-    );
-    return _replaceAppServerGroup(
-      members: <AppServerMember>[..._appServerGroup.members, thisBackup],
-      thisDeviceStanding: ThisDeviceStanding.backup,
+  @override
+  Future<AppServerGroup> startServerBackup() async {
+    return _storeAppServerGroup(
+      startBackupOnThisDevice(
+        group: _appServerGroup,
+        currentDeviceId: _currentDeviceId,
+      ),
     );
   }
 
   @override
   Future<AppServerGroup> stopServerBackup() async {
-    if (_appServerGroup.thisDeviceStanding == ThisDeviceStanding.active) {
-      throw PeopleFacingRefusal(_activeServerProblem);
-    }
-    if (_appServerGroup.thisDeviceStanding == ThisDeviceStanding.none) {
-      throw PeopleFacingRefusal(_notKeepingProblem);
-    }
-
-    return _replaceAppServerGroup(
-      members: <AppServerMember>[
-        for (final AppServerMember member in _appServerGroup.members)
-          if (member.deviceId != _currentDeviceId) member,
-      ],
-      thisDeviceStanding: ThisDeviceStanding.none,
+    return _storeAppServerGroup(
+      stopBackupOnThisDevice(
+        group: _appServerGroup,
+        currentDeviceId: _currentDeviceId,
+      ),
     );
   }
 
-  AppServerGroup _replaceAppServerGroup({
-    required List<AppServerMember> members,
-    required ThisDeviceStanding thisDeviceStanding,
-  }) {
-    _appServerGroup = AppServerGroup(
-      members: members,
-      thisDeviceStanding: thisDeviceStanding,
-      canKeepBackup: _appServerGroup.canKeepBackup,
+  @override
+  Future<AppServerGroup> requestServerBackup(DeviceId deviceId) async {
+    return _storeAppServerGroup(
+      startBackupOnMachine(group: _appServerGroup, deviceId: deviceId),
     );
+  }
+
+  @override
+  Future<AppServerGroup> withdrawServerBackup(DeviceId deviceId) async {
+    return _storeAppServerGroup(
+      stopBackupOnMachine(group: _appServerGroup, deviceId: deviceId),
+    );
+  }
+
+  AppServerGroup _storeAppServerGroup(AppServerGroup changed) {
+    _appServerGroup = changed;
     notifyListeners();
-    return _appServerGroup;
-  }
-
-  bool _hasActiveServer() {
-    return _appServerGroup.members.any(
-      (AppServerMember member) => member.standing == ServerStanding.active,
-    );
+    return changed;
   }
 
   WorkspaceId _claimCreatedWorkspaceId() {

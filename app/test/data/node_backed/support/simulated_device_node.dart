@@ -209,6 +209,7 @@ final class SimulatedDeviceNode {
       },
       'runner_settings': runnerSettings,
       'app_servers': describeStandaloneServer(),
+      'offline_devices': const <Object?>[],
     };
   }
 }

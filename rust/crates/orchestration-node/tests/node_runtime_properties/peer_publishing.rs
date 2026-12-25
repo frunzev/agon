@@ -49,6 +49,7 @@ pub fn publish_address_for(
         ServerClient::connect(&parsed_address, &dialer).map_err(describe)?;
     let request = PublishPeerAddressRequest {
         address: sign_peer_address(identity, address, Utc::now()),
+        machine_fingerprint: None,
     };
     let signed_client = client.signed(identity);
     let publishing = signed_client.publish_peer_address(&request);

@@ -9,7 +9,6 @@ import '../bridge/support/node_json_primitives.dart';
 import '../support/random_inputs.dart';
 
 const int _mostMembers = 7;
-const String _thisDevicePrefix = 'This device · ';
 
 AppServerMember _randomMember(Random random, ServerStanding standing) {
   return AppServerMember(
@@ -33,6 +32,23 @@ List<AppServerMember> _randomMembers(Random random) {
 }
 
 void main() {
+  test('test_order_app_server_members_property_actives_first_stable', () {
+    final Random random = seededRandom(94600);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final List<AppServerMember> members = _randomMembers(random);
+
+      final List<AppServerMember> ordered = orderAppServerMembers(members);
+
+      expect(ordered, <AppServerMember>[
+        for (final AppServerMember member in members)
+          if (member.standing == ServerStanding.active) member,
+        for (final AppServerMember member in members)
+          if (member.standing == ServerStanding.backup) member,
+      ]);
+    }
+  });
+
   test('test_order_app_server_members_property_ordering_is_idempotent', () {
     final Random random = seededRandom(94601);
 
@@ -88,111 +104,27 @@ void main() {
     }
   });
 
-  test('test_describe_app_server_member_property_never_shows_device_id', () {
+  test('test_describe_server_backup_property_ends_with_the_copy_state', () {
     final Random random = seededRandom(94604);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final AppServerMember member = _randomMember(
-        random,
-        pickOne(random, ServerStanding.values),
-      );
-      final DeviceId currentDeviceId = random.nextBool()
-          ? member.deviceId
-          : DeviceId(randomDeviceIdText(random));
+      final String copyState = randomText(random);
 
-      final String text = describeAppServerMember(
-        member,
-        currentDeviceId: currentDeviceId,
-      );
+      final String text = describeServerBackup(copyState);
 
-      expect(text, isNot(contains(member.deviceId.value)));
-      expect(text, isNot(contains(currentDeviceId.value)));
-      expect(text, endsWith('.'));
+      expect(text, 'Backup · $copyState');
     }
   });
 
-  test('test_describe_app_server_member_property_standing_names_role', () {
-    final Random random = seededRandom(94605);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final ServerStanding standing = pickOne(random, ServerStanding.values);
-      final AppServerMember member = _randomMember(random, standing);
-
-      final String text = describeAppServerMember(
-        member,
-        currentDeviceId: DeviceId(randomDeviceIdText(random)),
-      );
-
-      final bool isActive = standing == ServerStanding.active;
-      expect(text.startsWith('Active server'), isActive);
-      expect(text.startsWith('Backup'), !isActive);
-    }
-  });
-
-  test('test_describe_app_server_member_property_prefix_only_adds_device', () {
-    final Random random = seededRandom(94606);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final AppServerMember member = _randomMember(
-        random,
-        pickOne(random, ServerStanding.values),
-      );
-      final String otherDeviceText = describeAppServerMember(
-        member,
-        currentDeviceId: DeviceId(randomDeviceIdText(random)),
-      );
-
-      final String ownText = describeAppServerMember(
-        member,
-        currentDeviceId: member.deviceId,
-      );
-
-      expect(ownText, '$_thisDevicePrefix$otherDeviceText');
-      expect(otherDeviceText, isNot(startsWith(_thisDevicePrefix)));
-    }
-  });
-
-  test(
-    'test_describe_server_backup_hint_property_every_standing_sentence',
-    () {
-      for (final ThisDeviceStanding standing in ThisDeviceStanding.values) {
-        final String hint = describeServerBackupHint(standing);
-
-        expect(hint, startsWith('This computer '));
-        expect(hint, endsWith('.'));
-        expect(hint, isNot(contains('Standing')));
-        expect(hint, isNot(contains(ThisDeviceStanding.none.name)));
-      }
-    },
-  );
-
-  test('test_describe_server_backup_hint_property_only_active_differs', () {
-    final String activeHint = describeServerBackupHint(
-      ThisDeviceStanding.active,
+  test('test_describe_machine_without_backup_property_shows_a_request', () {
+    final String requested = describeMachineWithoutBackup(
+      isBackupRequested: true,
     );
-    final String backupHint = describeServerBackupHint(
-      ThisDeviceStanding.backup,
+    final String unrequested = describeMachineWithoutBackup(
+      isBackupRequested: false,
     );
 
-    expect(describeServerBackupHint(ThisDeviceStanding.none), backupHint);
-    expect(activeHint, isNot(backupHint));
-    expect(activeHint, contains('active server'));
-    expect(backupHint, contains('live copy'));
-  });
-
-  test('test_describe_server_backup_hint_property_stable_across_calls', () {
-    final Random random = seededRandom(94609);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final ThisDeviceStanding standing = pickOne(
-        random,
-        ThisDeviceStanding.values,
-      );
-
-      expect(
-        describeServerBackupHint(standing),
-        describeServerBackupHint(standing),
-      );
-    }
+    expect(requested, startsWith('Backup · '));
+    expect(unrequested, 'No backup');
   });
 }

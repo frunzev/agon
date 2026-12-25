@@ -1,4 +1,4 @@
-use orchestration_hub::terminal_screen::{
+use orchestration_core::terminal_screen::{
     MAXIMUM_KEPT_LINES, TerminalScreen, TerminalSize,
 };
 use proptest::prelude::*;

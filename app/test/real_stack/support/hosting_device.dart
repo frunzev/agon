@@ -10,7 +10,6 @@ import 'package:agent_orchestration/bridge/native/native_node_transport.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/bridge/node/node_lifecycle.dart';
 import 'package:agent_orchestration/bridge/node/node_start_configuration.dart';
-import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
@@ -22,10 +21,10 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../bridge/node/support/peer_relay_choices.dart';
 import '../../bridge/support/host_node_files.dart';
 import '../../bridge/support/local_orchestration_server.dart';
+import '../../bridge/support/no_runner.dart';
 import '../../data/node_backed/support/node_dependencies_building.dart';
 import '../../support/app_harness.dart';
 import '../../support/fixed_qr_code_scanner.dart';
-import '../../support/memory_device_role_store.dart';
 import '../../support/widget_harness.dart';
 import 'counting_node_transport.dart';
 import 'real_stack.dart';
@@ -63,7 +62,7 @@ final class HostingDevice {
       transport: transport,
       configuration: NodeStartConfiguration(
         dataDirectory: '${workingDirectory.path}/node',
-        identityStore: const FileIdentityStore(),
+        identityStore: const HardwareOrFileIdentityStore(),
         runner: const NoRunner(),
         peerRelay: const DisabledPeerRelay(),
         appServerPort: appServerPort,
@@ -82,7 +81,6 @@ final class HostingDevice {
     return await startAppOnNode(
       channel: channel,
       nodeDependencies: nodeDependencies,
-      roleStore: MemoryDeviceRoleStore(),
     );
   }
 

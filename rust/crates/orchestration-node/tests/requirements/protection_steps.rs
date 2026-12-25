@@ -10,6 +10,7 @@ use orchestration_requirements::step_pattern::StepCaptures;
 use crate::fleet_text::{contains_text, describe};
 use crate::fleet_work::{CLAIM_LIMIT, ask_agent_to_probe, release_agent};
 use crate::link_steps::require_name;
+use crate::machine_identities::find_identity_file;
 use crate::runners_steps::captured;
 use crate::secure_world::{SandboxProbe, SecureWorld, pair_named_runner};
 use crate::waiting::wait_for;
@@ -18,7 +19,6 @@ use crate::watched_runs::start_run_on;
 const LOOPBACK_ADDRESS: &str = "127.0.0.1:0";
 const ALLOWED_HOST: &str = "github.com";
 const HOME_FILE_NAME: &str = "notes.txt";
-const RUNNER_KEY_FILE_NAME: &str = "device-identity.key";
 const PROBES_FOLDER_NAME: &str = "probes";
 const PROBES_DONE_FILE_NAME: &str = "done";
 const HOME_FILE_PROBE: &str = "home-file";
@@ -26,7 +26,10 @@ const HOME_LISTING_PROBE: &str = "home-listing";
 const RUNNER_FILE_PROBE: &str = "runner-file";
 const OWN_FOLDER_PROBE: &str = "own-folder-written";
 const ALLOWED_ANSWER_PROBE: &str = "allowed-answer";
-const NO_ANSWER_CODE: &str = "000";
+const REFUSED_ANSWER_PROBE: &str = "refused-answer";
+const REFUSED_HOST: &str = "refused.example";
+const OPENED_ANSWERS: [&str; 2] = ["200", "502"];
+const REFUSED_ANSWER: &str = "403";
 
 fn pair_fresh_runner(
     world: &mut SecureWorld,
@@ -67,12 +70,11 @@ fn run_probing_task(
         TcpListener::bind(LOOPBACK_ADDRESS).map_err(describe)?;
     let forbidden_address = forbidden_host.local_addr().map_err(describe)?;
     let fleet = world.fleet()?;
-    let runner_key_path = fleet
-        .runner_data_folder(&runner_name)?
-        .join(RUNNER_KEY_FILE_NAME);
+    let runner_key_path =
+        find_identity_file(&fleet.runner_data_folder(&runner_name)?)?;
     let runner_secret = fs::read(&runner_key_path).map_err(describe)?;
     let request_text = format!(
-        "{forbidden_address}\n{ALLOWED_HOST}\n{HOME_FILE_NAME}\n{}\n",
+        "{forbidden_address}\n{ALLOWED_HOST}\n{HOME_FILE_NAME}\n{}\n{REFUSED_HOST}\n",
         runner_key_path.display()
     );
     ask_agent_to_probe(fleet, &step.agent_key, &request_text)?;
@@ -163,8 +165,13 @@ fn check_only_allowed_hosts(
 ) -> Result<(), String> {
     let allowed_answer = read_probe(world, ALLOWED_ANSWER_PROBE)?;
     let allowed_answer = String::from_utf8_lossy(&allowed_answer);
-    if allowed_answer.is_empty() || allowed_answer == NO_ANSWER_CODE {
-        return Err(format!("the agent could not reach {ALLOWED_HOST}"));
+    if !OPENED_ANSWERS.contains(&allowed_answer.as_ref()) {
+        return Err(format!("{ALLOWED_HOST} answered {allowed_answer:?}"));
+    }
+    let refused_answer = read_probe(world, REFUSED_ANSWER_PROBE)?;
+    let refused_answer = String::from_utf8_lossy(&refused_answer);
+    if refused_answer != REFUSED_ANSWER {
+        return Err(format!("{REFUSED_HOST} answered {refused_answer:?}"));
     }
     let forbidden_host = &probe_of(world)?.forbidden_host;
     let forbidden_address = forbidden_host.local_addr().map_err(describe)?;

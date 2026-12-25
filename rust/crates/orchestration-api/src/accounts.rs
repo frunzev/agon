@@ -17,6 +17,8 @@ pub struct DeviceRegistration {
     pub key_kind: HardwareKeyKind,
     pub signing_public_key: Vec<u8>,
     pub sealing_public_key: Vec<u8>,
+    #[serde(default)]
+    pub machine_fingerprint: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -83,6 +85,8 @@ pub struct JoiningDevice {
     pub sealing_public_key: Vec<u8>,
     pub joiner_nonce: Option<Vec<u8>>,
     pub approver_nonce: Option<Vec<u8>>,
+    #[serde(default)]
+    pub replaces: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -116,6 +120,13 @@ pub enum JoinStatus {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PublishPeerAddressRequest {
     pub address: SignedPeerAddress,
+    #[serde(default)]
+    pub machine_fingerprint: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ChangeDeviceRoleRequest {
+    pub role: DeviceRole,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

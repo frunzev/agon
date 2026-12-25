@@ -20,28 +20,29 @@ const PATH_TIDYING_FUNCTION: &str = concat!(
     r#"path = substr(path, 1, RSTART) "/" substr(path, RSTART + RLENGTH); "#,
     r#"return path } "#,
 );
-const HOME_NAMING_FUNCTION: &str = concat!(
-    r#"function name_home(rest) { line = ""; "#,
+const PLACE_NAMING_FUNCTION: &str = concat!(
+    r#"function name_place(rest, old_name, new_name) { line = ""; "#,
     r#"while (home_folder != "" && "#,
-    r#"(at = index(tolower(rest), lower_home_folder)) > 0) { "#,
+    r#"(at = index(tolower(rest), tolower(old_name))) > 0) { "#,
     r#"line = line substr(rest, 1, at - 1); "#,
     r#"before = substr(line, length(line), 1); "#,
-    r#"after = substr(rest, at + length(home_folder), 1); "#,
-    r#"is_home = before !~ name_character && before != "/" "#,
+    r#"after = substr(rest, at + length(old_name), 1); "#,
+    r#"is_place = before !~ name_character && before != "/" "#,
     r#"&& after !~ name_character; "#,
-    r#"if (is_home) line = line "~"; "#,
-    r#"else line = line substr(rest, at, length(home_folder)); "#,
-    r#"rest = substr(rest, at + length(home_folder)) } "#,
+    r#"if (is_place) line = line new_name; "#,
+    r#"else line = line substr(rest, at, length(old_name)); "#,
+    r#"rest = substr(rest, at + length(old_name)) } "#,
     r#"return line rest } "#,
 );
 const PATH_PRINTING_FUNCTION: &str = concat!(
     r#"function print_path(field) { "#,
     r#"sub(/^"[a-z_]*"[ \t]*:[ \t]*/, "", field); "#,
-    r#"path = tidy(field); print path; print name_home(path) } "#,
+    r#"path = tidy(field); print path; "#,
+    r#"full_path = tidy(name_place(path, "~", home_folder)); "#,
+    r#"print full_path; print name_place(full_path, home_folder, "~") } "#,
 );
 const HOME_NAMING_PROGRAM: &str = concat!(
     r#"BEGIN { home_folder = tidy(home); sub(/\/$/, "", home_folder); "#,
-    r#"lower_home_folder = tolower(home_folder); "#,
     r#"name_character = "[" name_characters "]" } "#,
     r#"/^"tool_name"/ { tool = $0; next } "#,
     r#"/^"pattern"/ { patterns[++pattern_count] = $0; next } "#,
@@ -49,8 +50,10 @@ const HOME_NAMING_PROGRAM: &str = concat!(
     r#"END { if (tool ~ /"Glob"$/) for (i = 1; i <= pattern_count; i++) "#,
     r#"print_path(patterns[i]) }"#,
 );
-const HOME_VARIABLE_NAMING_SCRIPT: &str =
-    r"sed 's#\$[{]\{0,1\}HOME[}]\{0,1\}/#~/#g'";
+const HOME_VARIABLE_NAMING_SCRIPT: &str = concat!(
+    r"sed 's#\$HOME\([^A-Za-z0-9_]\)#~\1#g; ",
+    r#"s#\$[{]HOME[}]#~#g; s#~\\"/#~/#g'"#,
+);
 const PIPE: &str = " | ";
 const LINE_BREAK: &str = "\n";
 const SUCCESSFUL_EXIT: &str = "exit 0";
@@ -67,7 +70,7 @@ pub fn write_protected_files_hook(protected: &ProtectedFiles) -> String {
         "awk -v home=\"$HOME\" -v name_characters={} '{}{}{}{}'",
         shell_words::quote(NAME_CHARACTERS),
         PATH_TIDYING_FUNCTION,
-        HOME_NAMING_FUNCTION,
+        PLACE_NAMING_FUNCTION,
         PATH_PRINTING_FUNCTION,
         HOME_NAMING_PROGRAM,
     );
@@ -80,8 +83,8 @@ pub fn write_protected_files_hook(protected: &ProtectedFiles) -> String {
 
     let checking_pipeline = [
         fields_reading.as_str(),
-        path_naming.as_str(),
         HOME_VARIABLE_NAMING_SCRIPT,
+        path_naming.as_str(),
         protected_matching.as_str(),
     ]
     .join(PIPE);

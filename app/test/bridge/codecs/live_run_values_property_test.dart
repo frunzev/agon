@@ -37,6 +37,12 @@ bool _isRunFailed(RunEvent event) => event is RunFailed;
 
 bool _isStepResultRecorded(RunEvent event) => event is StepResultRecorded;
 
+bool _isMessagesRead(RunEvent event) => event is MessagesRead;
+
+bool _isSlashCommandsListed(RunEvent event) => event is SlashCommandsListed;
+
+bool _isQuestionAsked(RunEvent event) => event is QuestionAsked;
+
 bool _isRunFinished(RunEvent event) => event is RunFinished;
 
 const List<_RunEventFamily> _families = <_RunEventFamily>[
@@ -79,6 +85,22 @@ const List<_RunEventFamily> _families = <_RunEventFamily>[
     'step_result_recorded',
     _isStepResultRecorded,
     <String>{_kindField, 'step_name', 'result', 'outcome'},
+  ),
+  _RunEventFamily('messages_read', 'messages_read', _isMessagesRead, <String>{
+    _kindField,
+    'count',
+  }),
+  _RunEventFamily(
+    'slash_commands_listed',
+    'slash_commands_listed',
+    _isSlashCommandsListed,
+    <String>{_kindField, 'step_name', 'commands'},
+  ),
+  _RunEventFamily(
+    'question_asked',
+    'question_asked',
+    _isQuestionAsked,
+    <String>{_kindField, 'step_name', 'question'},
   ),
   _RunEventFamily('run_finished', 'finished', _isRunFinished, <String>{
     _kindField,

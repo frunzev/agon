@@ -61,6 +61,7 @@ pub fn registration_for(
         key_kind: HardwareKeyKind::Software,
         signing_public_key: public_identity.signing_public_key,
         sealing_public_key: public_identity.sealing_public_key,
+        machine_fingerprint: None,
     }
 }
 

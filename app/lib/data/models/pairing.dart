@@ -21,6 +21,7 @@ final class PairingRequest {
     required this.codeUsed,
     required List<String> fingerprintWords,
     required this.link,
+    required this.replacedDeviceName,
   }) : fingerprintWords = List<String>.unmodifiable(fingerprintWords);
 
   final String deviceName;
@@ -29,6 +30,7 @@ final class PairingRequest {
   final String codeUsed;
   final List<String> fingerprintWords;
   final RunnerLink? link;
+  final String? replacedDeviceName;
 }
 
 final class WaitingJoin {

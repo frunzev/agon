@@ -93,11 +93,11 @@ class RulesScreen extends ScopedLibraryScreen {
       lead: const RowLead(icon: AppIconKind.rules, tone: RowLeadTone.muted),
       main: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.space1,
         children: <Widget>[
           Text(rule.title, style: context.textStyles.bodyBold),
-          const SizedBox(height: AppSpacing.space1),
-          Text(rule.details, style: context.textStyles.smallMuted),
-          if (chips.isNotEmpty) const SizedBox(height: AppSpacing.space1),
+          if (rule.details.isNotEmpty)
+            Text(rule.details, style: context.textStyles.smallMuted),
           if (chips.isNotEmpty) ChipList(chips),
         ],
       ),

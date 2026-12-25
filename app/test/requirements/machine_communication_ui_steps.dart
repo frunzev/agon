@@ -95,6 +95,7 @@ Future<List<String>> _readApproverWords(
     codeUsed: galleryPairingSession.code,
     fingerprintWords: world.transcriptWords,
     link: null,
+    replacedDeviceName: null,
   );
   await openApprovalPage(
     world.tester,

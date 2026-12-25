@@ -1,4 +1,7 @@
+import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/data/appearance_setting.dart';
 import 'package:agent_orchestration/data/fakes.dart';
+import 'package:agent_orchestration/data/models/appearance.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -16,7 +19,14 @@ final class AppearanceUiWorld {
 
   final WidgetTester tester;
   final AppSection section;
+  final FakeAppearanceStore appearanceStore = FakeAppearanceStore();
+  AppDependencies dependencies = buildGalleryDependencies();
   late AppNavigation navigation;
+  late Brightness shownBrightness;
+  late AppRoute itemPage;
+  Size windowSize = desktopSize;
+  int pointedFillsBefore = 0;
+  int pointedFillsAfter = 0;
   List<ShownText> shownTexts = const <ShownText>[];
   List<String> hints = const <String>[];
 
@@ -26,13 +36,21 @@ final class AppearanceUiWorld {
     await pumpFrames(tester);
   }
 
+  Future<void> rememberAppearance(Appearance appearance) {
+    return appearanceStore.saveAppearance(appearance);
+  }
+
   Future<void> openApp(AppRoute route, {Size size = desktopSize}) async {
     await tester.pumpWidget(const SizedBox.shrink());
+    dependencies = replaceRepositories(
+      dependencies,
+      appearanceSetting: await AppearanceSetting.load(appearanceStore),
+    );
     navigation = await pumpApp(
       tester,
       size: size,
       route: route,
-      dependencies: buildGalleryDependencies(),
+      dependencies: dependencies,
     );
   }
 

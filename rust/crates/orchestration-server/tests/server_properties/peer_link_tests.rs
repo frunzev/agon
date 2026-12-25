@@ -53,7 +53,8 @@ proptest! {
             let runner = pair_office_runner(&test, &account).await;
             let address = sample_address(key, port);
             let signed = sign_peer_address(&runner, &address, test.now());
-            let request = PublishPeerAddressRequest { address: signed };
+            let request = PublishPeerAddressRequest { address: signed,machine_fingerprint: None,
+};
             let path = PEER_ADDRESS_PATH;
             let published = test.put(&runner, path, &request).await;
             let devices: Vec<Device> =
@@ -82,7 +83,8 @@ proptest! {
             let mut signed =
                 sign_peer_address(&account.owner, &address, test.now());
             signed.signature = forged_signature;
-            let request = PublishPeerAddressRequest { address: signed };
+            let request = PublishPeerAddressRequest { address: signed,machine_fingerprint: None,
+};
             let published =
                 test.put(&account.owner, PEER_ADDRESS_PATH, &request).await;
             let devices: Vec<Device> =
@@ -107,7 +109,10 @@ fn a_device_cannot_publish_an_address_signed_by_another_device() {
         let runner = pair_office_runner(&test, &account).await;
         let address = sample_address([5; 32], 4000);
         let signed = sign_peer_address(&account.owner, &address, test.now());
-        let request = PublishPeerAddressRequest { address: signed };
+        let request = PublishPeerAddressRequest {
+            address: signed,
+            machine_fingerprint: None,
+        };
         test.put(&runner, PEER_ADDRESS_PATH, &request).await.status
     });
 

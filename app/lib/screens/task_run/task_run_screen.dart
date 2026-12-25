@@ -4,43 +4,34 @@ import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/listed_tasks.dart';
-import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
-import 'package:agent_orchestration/data/rules/place_offers.dart';
+import 'package:agent_orchestration/data/rules/run_files.dart';
 import 'package:agent_orchestration/data/rules/task_groups.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/doer_text.dart';
-import 'package:agent_orchestration/presentation/project_names.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/shared/agent_login_pointer.dart';
 import 'package:agent_orchestration/screens/shared/live_run_watch.dart';
+import 'package:agent_orchestration/screens/shared/submit_refusal.dart';
 import 'package:agent_orchestration/screens/shared/task_files_route.dart';
-import 'package:agent_orchestration/screens/task_run/no_place_state.dart';
-import 'package:agent_orchestration/screens/task_run/not_pushed_banner.dart';
+import 'package:agent_orchestration/screens/task_run/chat_beside_panel.dart';
 import 'package:agent_orchestration/screens/task_run/run_chat_layout.dart';
-import 'package:agent_orchestration/screens/task_run/run_conversation_view.dart';
+import 'package:agent_orchestration/screens/task_run/run_conversation_pane.dart';
 import 'package:agent_orchestration/screens/task_run/run_decisions.dart';
 import 'package:agent_orchestration/screens/task_run/run_failure_banner.dart';
 import 'package:agent_orchestration/screens/task_run/run_message_box.dart';
-import 'package:agent_orchestration/screens/task_run/run_page_header.dart';
-import 'package:agent_orchestration/screens/task_run/run_retry_button.dart';
-import 'package:agent_orchestration/screens/task_run/run_state_label.dart';
-import 'package:agent_orchestration/screens/task_run/run_summary.dart';
+import 'package:agent_orchestration/screens/task_run/run_header.dart';
+import 'package:agent_orchestration/screens/task_run/run_side_panel.dart';
 import 'package:agent_orchestration/screens/task_run/shown_step.dart';
-import 'package:agent_orchestration/screens/task_run/step_activity.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/widgets/status_label.dart';
 import 'package:agent_orchestration/windows/run_window_opener.dart';
 
 const String _answerActionLabel = 'Answer';
-const SectionRoute _devicesRoute = SectionRoute(AppSection.devices);
 
 class TaskRunScreen extends StatefulWidget {
   const TaskRunScreen({
@@ -71,6 +62,9 @@ class TaskRunScreen extends StatefulWidget {
 
 class _TaskRunScreenState extends State<TaskRunScreen> {
   String? _chosenStepName;
+  RunPanelContent? _panelContent;
+  DateTime? _handledOpeningAt;
+  PanelSide _panelSide = PanelSide.right;
 
   @override
   Widget build(BuildContext context) {
@@ -116,11 +110,33 @@ class _TaskRunScreenState extends State<TaskRunScreen> {
 
     return RunChatLayout(
       topItems: <Widget>[
-        _buildHeader(context, run, listed, workflow),
+        RunHeader(
+          run: run,
+          listed: listed,
+          workflow: workflow,
+          shownStep: shownStep,
+          dependencies: dependencies,
+          navigation: widget.navigation,
+          runWindowOpener: widget.runWindowOpener,
+          windowActions: widget.windowActions,
+          onPanelOpened: _showPanel,
+        ),
         if (failure != null) _buildFailureBanner(failure),
       ],
-      conversation: _buildConversation(run, listed, shownStep),
-      decisions: _buildDecisions(context, listed),
+      conversation: RunConversationPane(
+        run: run,
+        listed: listed,
+        shownStep: shownStep,
+        dependencies: dependencies,
+        navigation: widget.navigation,
+        onFileOpened: _openFile,
+      ),
+      decisions: buildRunDecisions(
+        context: context,
+        run: run,
+        dependencies: dependencies,
+        onAnswered: _answerWithButton,
+      ),
       messageBox: RunMessageBox(
         run: run,
         task: task,
@@ -128,65 +144,71 @@ class _TaskRunScreenState extends State<TaskRunScreen> {
         shownStep: shownStep,
         onAnswer: question == null
             ? null
-            : (String answer) => _answer(task, question, answer),
+            : (String answer) => _answerInMessageBox(question, answer),
         dependencies: dependencies,
         onStepChosen: _showStep,
+      ),
+      sidePanel: _buildSidePanel(run, task, shownStep),
+    );
+  }
+
+  SidePanel? _buildSidePanel(Run run, Task task, RunStep shownStep) {
+    final RunPanelContent? content = _choosePanelContent(run);
+    if (content == null) {
+      return null;
+    }
+    final AppDependencies dependencies = widget.dependencies;
+    return SidePanel(
+      side: _panelSide,
+      content: RunSidePanel(
+        content: content,
+        side: _panelSide,
+        run: run,
+        shownStep: shownStep,
+        project: findTaskProject(
+          task: task,
+          projectRepository: dependencies.projectRepository,
+        ),
+        dependencies: dependencies,
+        onFileOpened: _openFile,
+        onMoved: _movePanel,
+        onClosed: () => _showPanel(null),
       ),
     );
   }
 
-  Widget _buildHeader(
-    BuildContext context,
-    Run run,
-    ListedTask listed,
-    Workflow? workflow,
-  ) {
-    final AppDependencies dependencies = widget.dependencies;
-    final Task task = listed.task;
-    final StatusLabel state = buildRunStateLabel(
-      run: run,
-      listed: listed,
-      runners: dependencies.runnerRepository.listRunners(),
-    );
-    final List<Widget>? windowActions = widget.windowActions;
-    if (windowActions != null) {
-      return RunWindowHeader(
-        title: task.title,
-        state: state,
-        actions: <Widget>[
-          ?buildRetryButton(
-            context: context,
-            run: run,
-            task: task,
-            taskRepository: dependencies.taskRepository,
-          ),
-          ...windowActions,
-        ],
-      );
+  RunPanelContent? _choosePanelContent(Run run) {
+    final OpenedFile? openedFile = findLatestOpenedFile(run);
+    final bool isNewlyOpened =
+        openedFile != null && openedFile.openedAt != _handledOpeningAt;
+    if (!isNewlyOpened) {
+      return _panelContent;
     }
-
-    return RunPageHeader(
-      run: run,
-      task: task,
-      state: state,
-      summary: describeRunSummary(
-        run: run,
-        workflow: workflow,
-        projectName: describeProjectName(
-          projectRepository: dependencies.projectRepository,
-          projectId: task.projectId,
-        ),
-        now: dependencies.clock.now(),
-      ),
-      filesRoute: findTaskFilesRoute(
-        run: run,
-        task: task,
-        projectRepository: dependencies.projectRepository,
-      ),
-      taskRepository: dependencies.taskRepository,
-      navigation: widget.navigation,
-      runWindowOpener: widget.runWindowOpener,
+    return FileContent(
+      taskPath: openedFile.path,
+      openedAt: openedFile.openedAt,
     );
+  }
+
+  void _openFile(String taskPath) {
+    _showPanel(
+      FileContent(
+        taskPath: taskPath,
+        openedAt: widget.dependencies.clock.now(),
+      ),
+    );
+  }
+
+  void _showPanel(RunPanelContent? content) {
+    final Run run = widget.dependencies.taskRepository.findRun(widget.runId);
+    setState(() {
+      _panelContent = content;
+      _handledOpeningAt = findLatestOpenedFile(run)?.openedAt;
+    });
+  }
+
+  void _movePanel() {
+    setState(() => _panelSide = _panelSide.opposite);
   }
 
   Widget _buildFailureBanner(RunFailure failure) {
@@ -204,82 +226,32 @@ class _TaskRunScreenState extends State<TaskRunScreen> {
     );
   }
 
-  Widget _buildConversation(Run run, ListedTask listed, RunStep shownStep) {
-    final AppDependencies dependencies = widget.dependencies;
-    final DeviceNames deviceNames = DeviceNames(
-      dependencies.deviceRepository.listDevices(),
-    );
-    return RunConversationView(
-      run: run,
-      step: shownStep,
-      conversation: dependencies.chatRepository.findConversation(run.id),
-      runnerName: describeStepRunnerName(
-        step: shownStep,
-        deviceNames: deviceNames,
+  void _answerWithButton(OpenPersonStep question, String answer) {
+    unawaited(
+      runShowingRefusal(
+        context: context,
+        title: question.question,
+        actionLabel: _answerActionLabel,
+        action: () => _answer(question, answer),
       ),
-      closing: <Widget>[
-        if (_isMissingPlace(run, listed.task))
-          NoPlaceState(
-            place: listed.task.agentPlace,
-            onOpenDevices: _offerDevices(),
-          ),
-        if (listed.keptBranches.isNotEmpty)
-          NotPushedBanner(
-            keptBranches: listed.keptBranches,
-            deviceNames: deviceNames,
-          ),
-      ],
     );
   }
 
-  bool _isMissingPlace(Run run, Task task) {
-    return isWaitingForPlace(
-      run: run,
-      place: task.agentPlace,
-      runners: widget.dependencies.runnerRepository.listRunners(),
-    );
-  }
-
-  VoidCallback? _offerDevices() {
-    if (!widget.navigation.canOpen(_devicesRoute)) {
-      return null;
-    }
-    return () => widget.navigation.openRoute(_devicesRoute);
-  }
-
-  List<Widget> _buildDecisions(BuildContext context, ListedTask listed) {
-    final ApprovalRequest? approval = listed.approval;
-    final OpenPersonStep? question = listed.question;
-    return <Widget>[
-      if (approval != null)
-        buildApprovalDecision(
-          context: context,
-          request: approval,
-          dependencies: widget.dependencies,
-        ),
-      if (question != null)
-        buildQuestionDecision(
-          question: question,
-          onAnswered: (String answer) =>
-              unawaited(_answer(listed.task, question, answer)),
-        ),
-    ];
-  }
-
-  Future<ActionOutcome> _answer(
-    Task task,
+  Future<SubmitRefusal?> _answerInMessageBox(
     OpenPersonStep question,
     String answer,
   ) {
-    return runShowingRefusal(
-      context: context,
-      title: task.title,
+    return catchRefusal(
       actionLabel: _answerActionLabel,
-      action: () => widget.dependencies.personStepRepository.answerPersonStep(
-        runId: question.runId,
-        stepName: question.stepName,
-        answer: answer,
-      ),
+      action: () => _answer(question, answer),
+    );
+  }
+
+  Future<void> _answer(OpenPersonStep question, String answer) {
+    return widget.dependencies.personStepRepository.answerPersonStep(
+      runId: question.runId,
+      stepName: question.stepName,
+      answer: answer,
     );
   }
 

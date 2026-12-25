@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/presentation/device_data_text.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
+import 'package:agent_orchestration/screens/devices/change_device_role_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
@@ -16,11 +17,6 @@ import 'support/random_devices_page.dart';
 
 const String _revokeLabel = 'Revoke';
 const String _pairLabel = 'Pair a device';
-const String _thisDevicePrefix = 'This device · ';
-const String _partSeparator = ' · ';
-const String _sharedNote =
-    'Shared by all your workspaces. Pair once, revoke once. Clients and '
-    'runners keep no copy of the workspace data.';
 
 final class _DeviceRow {
   const _DeviceRow({
@@ -56,18 +52,11 @@ List<Device> _listLiveDevices(AppDependencies dependencies) {
   ];
 }
 
-String _describeLineByModel(Device device, DeviceId thisDeviceId) {
-  final String kindLine = device.id == thisDeviceId
-      ? '$_thisDevicePrefix${device.kind.label}'
-      : device.kind.label;
-  final List<String> names = <String>[
+String _describeWorkspacesByModel(Device device) {
+  return <String>[
     for (final Workspace workspace in galleryWorkspaces)
       if (device.workspaces.contains(workspace.id)) workspace.name,
-  ];
-  if (names.isEmpty) {
-    return kindLine;
-  }
-  return '$kindLine$_partSeparator${names.join(', ')}';
+  ].join(', ');
 }
 
 _DeviceRow _buildDeviceRow(AppDependencies dependencies, Device device) {
@@ -141,7 +130,7 @@ void main() {
     }
   });
 
-  testWidgets('test_all_devices_section_build_property_heading_and_note', (
+  testWidgets('test_all_devices_section_build_property_heading_and_pairing', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(73303);
@@ -157,7 +146,6 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(section, findsOneWidget);
       expect(findTextInRow(section, _pairLabel), findsOneWidget);
-      expect(findTextInRow(section, _sharedNote), findsOneWidget);
     }
   });
 
@@ -172,29 +160,6 @@ void main() {
           describeDeviceRole(
             role: deviceRow.device.role,
             serverMember: deviceRow.serverMember,
-          ),
-        );
-      },
-    );
-  });
-
-  testWidgets('test_build_row_property_data_follows_server_copy', (
-    WidgetTester tester,
-  ) async {
-    await _checkEveryDeviceRow(
-      tester,
-      seed: 73305,
-      check: (_DeviceRow deviceRow) {
-        final AppServerState serverState = deviceRow
-            .dependencies
-            .workspaceRepository
-            .findAppServerStatus()
-            .state;
-        deviceRow.expectShows(
-          describeDeviceData(
-            serverMember: deviceRow.serverMember,
-            serverState: serverState,
-            now: deviceRow.dependencies.clock.now(),
           ),
         );
       },
@@ -225,22 +190,19 @@ void main() {
     );
   });
 
-  testWidgets(
-    'test_describe_device_line_property_kind_then_known_workspaces',
-    (WidgetTester tester) async {
-      await _checkEveryDeviceRow(
-        tester,
-        seed: 73307,
-        check: (_DeviceRow deviceRow) {
-          deviceRow.expectShows(
-            _describeLineByModel(deviceRow.device, deviceRow.thisDeviceId),
-          );
-        },
-      );
-    },
-  );
+  testWidgets('test_build_row_property_names_the_workspaces_it_is_used_in', (
+    WidgetTester tester,
+  ) async {
+    await _checkEveryDeviceRow(
+      tester,
+      seed: 73307,
+      check: (_DeviceRow deviceRow) {
+        deviceRow.expectShows(_describeWorkspacesByModel(deviceRow.device));
+      },
+    );
+  });
 
-  testWidgets('test_describe_device_line_property_only_this_device_says_so', (
+  testWidgets('test_build_row_property_only_this_device_says_so', (
     WidgetTester tester,
   ) async {
     await _checkEveryDeviceRow(
@@ -249,29 +211,29 @@ void main() {
       check: (_DeviceRow deviceRow) {
         final bool isThisDevice =
             deviceRow.device.id == deviceRow.thisDeviceId;
-        final Finder thisDeviceLine = find.descendant(
-          of: deviceRow.row,
-          matching: find.textContaining(_thisDevicePrefix),
+        expect(
+          findTextInRow(deviceRow.row, thisDeviceLabel),
+          isThisDevice ? findsOneWidget : findsNothing,
         );
-        expect(thisDeviceLine, isThisDevice ? findsOneWidget : findsNothing);
       },
     );
   });
 
-  testWidgets('test_describe_device_line_property_no_empty_parts', (
+  testWidgets('test_build_row_property_only_computers_change_their_role', (
     WidgetTester tester,
   ) async {
     await _checkEveryDeviceRow(
       tester,
       seed: 73309,
       check: (_DeviceRow deviceRow) {
-        final String line = _describeLineByModel(
-          deviceRow.device,
-          deviceRow.thisDeviceId,
+        final bool isComputer = deviceRow.device.kind == DeviceKind.computer;
+        expect(
+          find.descendant(
+            of: deviceRow.row,
+            matching: find.byTooltip(changeDeviceRoleLabel),
+          ),
+          isComputer ? findsOneWidget : findsNothing,
         );
-        deviceRow.expectShows(line);
-        expect(line.endsWith(_partSeparator), isFalse);
-        expect(line.split(_partSeparator), everyElement(isNotEmpty));
       },
     );
   });

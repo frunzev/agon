@@ -20,7 +20,7 @@ const List<String> _tabLabels = <String>[
 
 const Map<String, List<String>> _partsOfTab = <String, List<String>>{
   'Agents': <String>['Claude Code', 'Added'],
-  'Server': <String>['App server', 'Keep a backup of the server'],
+  'Server': <String>['App server', 'Active server'],
   'Commands': <String>['Ask me'],
   'Hidden files': <String>['Reset to defaults'],
 };

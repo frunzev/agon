@@ -1,6 +1,7 @@
 use std::future::pending;
 use std::sync::Arc;
 
+use orchestration_node::node_configuration::NodeConfiguration;
 use orchestration_node::node_configuration::PeerRelayChoice;
 use orchestration_node::node_runtime::NodeRuntime;
 use orchestration_server::{SystemClock, serve_app_server};
@@ -116,7 +117,8 @@ impl RuntimeDevice {
         let data_directory = TempDir::new().map_err(describe)?;
         let configuration =
             configure_runtime_node(data_directory.path(), RELAY_DISABLED);
-        let runtime = NodeRuntime::start(&configuration.to_string())
+        let runtime = NodeConfiguration::from_json(&configuration.to_string())
+            .and_then(|choices| NodeRuntime::start_on_hardware(&choices, None))
             .map_err(describe)?;
         let device = Self {
             runtime,

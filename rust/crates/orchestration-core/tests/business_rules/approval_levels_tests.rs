@@ -35,6 +35,7 @@ proptest! {
     #[test]
     fn test_resolve_approval_policy_property_a_step_choice_always_wins(
         step in approval_policy(),
+        task in approval_choice(),
         project in approval_choice(),
         workspace in approval_policy(),
     ) {
@@ -42,9 +43,26 @@ proptest! {
             step: Some(step),
             project,
             workspace,
-        };
+        task,
+};
 
         prop_assert_eq!(resolve_approval_policy(levels), step);
+    }
+
+    #[test]
+    fn test_resolve_approval_policy_property_a_task_choice_wins_over_project(
+        task in approval_policy(),
+        project in approval_choice(),
+        workspace in approval_policy(),
+    ) {
+        let levels = ApprovalLevels {
+            step: None,
+            task: Some(task),
+            project,
+            workspace,
+        };
+
+        prop_assert_eq!(resolve_approval_policy(levels), task);
     }
 
     #[test]
@@ -56,7 +74,8 @@ proptest! {
             step: None,
             project: Some(project),
             workspace,
-        };
+        task: None,
+};
 
         prop_assert_eq!(resolve_approval_policy(levels), project);
     }
@@ -69,7 +88,8 @@ proptest! {
             step: None,
             project: None,
             workspace,
-        };
+        task: None,
+};
 
         prop_assert_eq!(resolve_approval_policy(levels), workspace);
     }
@@ -77,14 +97,15 @@ proptest! {
     #[test]
     fn test_resolve_approval_policy_property_result_is_one_of_the_levels(
         step in approval_choice(),
+        task in approval_choice(),
         project in approval_choice(),
         workspace in approval_policy(),
     ) {
-        let levels = ApprovalLevels { step, project, workspace };
+        let levels = ApprovalLevels { step, task, project, workspace };
 
         let resolved = resolve_approval_policy(levels);
 
-        let chosen_levels = [step, project, Some(workspace)];
+        let chosen_levels = [step, task, project, Some(workspace)];
         prop_assert!(chosen_levels.contains(&Some(resolved)));
     }
 
@@ -97,7 +118,8 @@ proptest! {
             step,
             project,
             workspace: ApprovalPolicy::default(),
-        };
+        task: None,
+};
 
         let resolved = resolve_approval_policy(levels);
 

@@ -49,10 +49,13 @@ List<ChatMessage> _buildBuildFixMessages(String lastAgentText) {
       'Apple Distribution certificate. I can switch the release settings '
       'to the CI signing profile from the vault.',
     ),
-    _message(
-      galleryToday(14, 7),
-      ChatAuthor.you,
-      'Do that, then push to the release branch.',
+    ChatMessage(
+      at: galleryToday(14, 7),
+      author: ChatAuthor.you,
+      text: 'Do that, then push to the release branch.',
+      isError: false,
+      waitingToSend: false,
+      readAt: galleryToday(14, 7, 2),
     ),
     _toolStep(
       galleryToday(14, 7, 10),

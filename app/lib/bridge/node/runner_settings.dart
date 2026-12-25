@@ -67,7 +67,7 @@ final class ContainerSandbox extends SandboxSettings {
   }
 }
 
-sealed class RunnerChoice implements JsonEncodable {
+abstract class RunnerChoice implements JsonEncodable {
   const RunnerChoice();
 }
 
@@ -76,15 +76,6 @@ final class DetectedRunnerSettings extends RunnerChoice {
 
   @override
   Object? toJson() => null;
-}
-
-final class NoRunner extends RunnerChoice {
-  const NoRunner();
-
-  static const String wireName = 'off';
-
-  @override
-  Object? toJson() => wireName;
 }
 
 final class RunnerSettings extends RunnerChoice {

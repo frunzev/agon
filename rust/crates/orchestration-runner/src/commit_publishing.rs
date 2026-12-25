@@ -65,7 +65,11 @@ async fn carry_out_push<S: RunnerServer, P: BranchPusher>(
         PushDecision::PushNow => {
             push_checkout(context, pushing.checkout).await?;
             let branch = &context.workspace.branch;
-            let note = describe_automatic_push(pushing.commit_count, branch);
+            let note = describe_automatic_push(
+                pushing.commit_count,
+                branch,
+                &pushing.checkout.repository.address,
+            );
             log_push(context, step, &note).await?;
             Ok(Publishing::Completed)
         }
@@ -90,7 +94,11 @@ async fn ask_then_push<S: RunnerServer, P: BranchPusher>(
         ApprovalDecision::Approved => {
             push_checkout(context, pushing.checkout).await?;
             let branch = &context.workspace.branch;
-            let note = describe_push(pushing.commit_count, branch);
+            let note = describe_push(
+                pushing.commit_count,
+                branch,
+                &pushing.checkout.repository.address,
+            );
             log_push(context, step, &note).await?;
         }
         ApprovalDecision::Denied => {
@@ -115,6 +123,10 @@ async fn push_checkout<S: RunnerServer, P: BranchPusher>(
     context: &RunContext<S, P>,
     checkout: &RepositoryCheckout,
 ) -> Result<(), RunError> {
+    context
+        .repository_access
+        .require(context.server.as_ref(), &checkout.repository.address)
+        .await?;
     let branch = &context.workspace.branch;
     context
         .pusher

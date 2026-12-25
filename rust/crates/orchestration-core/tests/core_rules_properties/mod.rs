@@ -24,4 +24,6 @@ mod protected_pattern_properties;
 mod requirement_review_properties;
 mod secret_hiding_properties;
 mod step_agent_choice_properties;
+mod terminal_sequence_properties;
+mod terminal_sequence_support;
 mod workflow_loop_properties;

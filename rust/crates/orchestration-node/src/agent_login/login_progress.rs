@@ -1,7 +1,7 @@
 use std::fmt;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use orchestration_hub::terminal_screen::{TerminalScreen, TerminalSize};
+use orchestration_core::terminal_screen::{TerminalScreen, TerminalSize};
 use zeroize::Zeroizing;
 
 use super::long_lived_tokens::find_long_lived_token;

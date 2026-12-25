@@ -3,12 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:agent_orchestration/data/rules/task_groups.dart';
 import 'package:agent_orchestration/screens/tasks/task_state_icon.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
 
 const double _agentWidth = 176;
 const double _projectWidth = 96;
-const double _endWidth = 104;
+const double _endWidth = 176;
+const double _wideRowMinimumWidth = 760;
+const double _narrowEndShare = 0.5;
 const EdgeInsets _rowPadding = EdgeInsets.symmetric(
   horizontal: AppSpacing.space4,
   vertical: AppSpacing.space3,
@@ -37,22 +38,33 @@ class TaskRow extends StatelessWidget {
     return InkWell(
       onTap: onOpened,
       mouseCursor: WidgetStateMouseCursor.clickable,
-      hoverColor: context.colors.sunken,
       child: Padding(
         padding: _rowPadding,
         child: DefaultTextStyle.merge(
           style: context.textStyles.smallMuted,
-          child: Row(
-            spacing: AppSpacing.space3,
-            children: <Widget>[
-              buildTaskStateIcon(listed),
-              Expanded(child: _buildText(context)),
-              if (LayoutSize.of(context).isLarge) ..._buildWideCells(),
-              _buildEnd(context),
-            ],
-          ),
+          child: LayoutBuilder(builder: _buildCells),
         ),
       ),
+    );
+  }
+
+  Widget _buildCells(BuildContext context, BoxConstraints constraints) {
+    final bool isWide = constraints.maxWidth >= _wideRowMinimumWidth;
+    return Row(
+      spacing: AppSpacing.space3,
+      children: <Widget>[
+        buildTaskStateIcon(listed),
+        Expanded(child: _buildText(context)),
+        if (isWide)
+          ..._buildWideCells()
+        else
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: constraints.maxWidth * _narrowEndShare,
+            ),
+            child: end,
+          ),
+      ],
     );
   }
 
@@ -74,16 +86,10 @@ class TaskRow extends StatelessWidget {
         width: _projectWidth,
         child: Text(projectName, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
+      SizedBox(
+        width: _endWidth,
+        child: Align(alignment: Alignment.centerRight, child: end),
+      ),
     ];
-  }
-
-  Widget _buildEnd(BuildContext context) {
-    if (!LayoutSize.of(context).isLarge) {
-      return end;
-    }
-    return SizedBox(
-      width: _endWidth,
-      child: Align(alignment: Alignment.centerRight, child: end),
-    );
   }
 }

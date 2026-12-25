@@ -1,12 +1,14 @@
 import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/models/runner_terminal.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/agent_kind_label.dart';
 import 'package:agent_orchestration/presentation/message_box_notes.dart';
 import 'package:agent_orchestration/screens/chat/chat_composer.dart';
 import 'package:agent_orchestration/screens/chat/conversation_view.dart';
 import 'package:agent_orchestration/screens/task_run/run_message_box.dart';
+import 'package:agent_orchestration/screens/terminals/terminal_panel.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/lists/stacked_list_row.dart';
 import 'package:flutter/widgets.dart';
@@ -14,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/message_box_menus.dart';
+import '../support/watched_terminals.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/scenario_running.dart';
 import 'gherkin/step_pattern.dart';
@@ -183,6 +186,25 @@ Future<void> _checkOpenedFiles(
   expect((route as ProjectFilesRoute).branch, world.openedRun.worktreeBranch);
 }
 
+Future<void> _checkOpenedTerminal(
+  TaskWindowUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final WatchedTerminals terminals =
+      world.dependencies.terminalRepository as WatchedTerminals;
+  final Run run = world.openedRun;
+  expect(
+    terminals.openTerminals.single.place,
+    TerminalPlace.taskFolder(
+      runnerId: run.steps.single.runner!,
+      runId: run.id,
+    ),
+  );
+  expect(find.byType(TerminalPanel), findsOneWidget);
+  expect(find.byType(ConversationView), findsOneWidget);
+}
+
 Future<void> _checkOpenedWindow(
   TaskWindowUiWorld world,
   StepCaptures captures,
@@ -249,6 +271,10 @@ const List<TaskWindowUiStep> taskWindowPageSteps = <TaskWindowUiStep>[
   TaskWindowUiStep(
     pattern: 'the app opens the files of its branch',
     handler: _checkOpenedFiles,
+  ),
+  TaskWindowUiStep(
+    pattern: 'the app opens a terminal in its folder beside the chat',
+    handler: _checkOpenedTerminal,
   ),
   TaskWindowUiStep(
     pattern: 'the app opens the task in a window of its own',

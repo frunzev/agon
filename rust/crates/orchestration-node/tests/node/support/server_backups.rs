@@ -3,15 +3,15 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
+use super::client_pairing::{JoiningClient, pair_joining_client};
 use super::hosting_steps::{pick_free_port, read_status};
-use super::test_device::{TestDevice, describe, read_text};
+use super::test_device::{TestDevice, describe};
 use super::waiting::wait_for;
 
 pub const TAKEOVER_SECONDS: u64 = 3;
 const STEADY_TAKEOVER_SECONDS: u64 = 3600;
 pub const SYNC_LIMIT: Duration = Duration::from_secs(90);
 const STATE_FILE_PATH: &str = "hosted-app-server/state.json";
-const CLIENT_ROLE: &str = "client";
 
 pub fn start_backup_ready_to_take_over() -> Result<TestDevice, String> {
     TestDevice::start_keeping(pick_free_port()?, TAKEOVER_SECONDS)
@@ -49,29 +49,16 @@ pub fn pair_client_at(
     workspace_id: &str,
     device_name: &str,
 ) -> Result<(), String> {
-    let session = hosting.run(&json!({ "command": "start_pairing" }))?;
-    joining.run(&json!({
-        "command": "join_with_code",
-        "server_address": server_address,
-        "code": read_text(&session, "/display_code")?,
-        "device_name": device_name,
-        "role": CLIENT_ROLE,
-    }))?;
-    hosting.run(&json!({
-        "command": "pairing_request",
-        "code": session["code"],
-    }))?;
-    joining.run(&json!({ "command": "join_status" }))?;
-    hosting.run(&json!({
-        "command": "approve_pairing",
-        "code": session["code"],
-        "workspace_ids": [workspace_id],
-    }))?;
-    let status = joining.run(&json!({ "command": "join_status" }))?;
-    if status["state"] != "approved" {
-        return Err(format!("the join ended as {status}"));
-    }
-    Ok(())
+    let client = JoiningClient {
+        name: device_name,
+        server_address,
+        workspace_id,
+    };
+    pair_joining_client(
+        &|command| hosting.run(command),
+        &|command| joining.run(command),
+        &client,
+    )
 }
 
 pub fn read_app_servers(device: &TestDevice) -> Result<Value, String> {

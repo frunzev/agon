@@ -42,16 +42,38 @@ JsonObject encodeToolCall(ToolCall call) {
   };
 }
 
+FileDiff decodeFileDiff(Object? json) {
+  final JsonObject fields = decodeObject(json);
+  return FileDiff(
+    path: readField(fields, 'path', decodeText),
+    kind: readField(fields, 'kind', FileDiffKind.decode),
+    patch: readField(fields, 'patch', decodeText),
+  );
+}
+
+JsonObject encodeFileDiff(FileDiff diff) {
+  return <String, Object?>{
+    'path': diff.path,
+    'kind': diff.kind.wireName,
+    'patch': diff.patch,
+  };
+}
+
 ToolOutput decodeToolOutput(Object? json) {
   final JsonObject fields = decodeObject(json);
   return ToolOutput(
     callId: readField(fields, 'call_id', decodeText),
     text: readField(fields, 'text', decodeText),
+    fileDiffs: readListFieldWhenPresent(fields, 'file_diffs', decodeFileDiff),
   );
 }
 
 JsonObject encodeToolOutput(ToolOutput output) {
-  return <String, Object?>{'call_id': output.callId, 'text': output.text};
+  return <String, Object?>{
+    'call_id': output.callId,
+    'text': output.text,
+    'file_diffs': encodeEach(output.fileDiffs, encodeFileDiff),
+  };
 }
 
 ToolActivity? readToolActivity(JsonObject fields) {

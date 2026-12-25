@@ -42,6 +42,7 @@ struct JoiningDeviceScreen {
     key_kind: HardwareKeyKind,
     sealing_public_key: Vec<u8>,
     fingerprint_words: Vec<String>,
+    replaces: Option<String>,
 }
 
 struct OpenedPairingRequest {
@@ -250,5 +251,6 @@ fn describe_joining(
         key_kind: joining.key_kind,
         sealing_public_key: transcript.joiner.sealing_public_key.clone(),
         fingerprint_words: list_fingerprint_words(transcript),
+        replaces: joining.replaces.clone(),
     }
 }

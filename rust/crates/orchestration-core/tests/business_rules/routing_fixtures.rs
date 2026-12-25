@@ -1,5 +1,6 @@
 use chrono::DateTime;
 use orchestration_core::run::{Run, RunStep, StepStatus};
+use orchestration_core::run_lifecycle::waiting_step;
 use orchestration_core::run_routing::advance_after_step;
 use orchestration_core::workflow::{
     AgentConnection, CanvasPosition, StepKind, Workflow, WorkflowAgent,
@@ -50,18 +51,7 @@ pub fn routing_workflow(
 pub fn fresh_run(workflow: &Workflow) -> Run {
     let mut steps = Vec::new();
     for agent in &workflow.agents {
-        steps.push(RunStep {
-            name: agent.name.clone(),
-            agent_id: Some(agent.id),
-            runner: None,
-            status: StepStatus::Waiting,
-            started_at: None,
-            finished_at: None,
-            result: None,
-            outcome: None,
-            loop_source: None,
-            earlier_rounds: Vec::new(),
-        });
+        steps.push(waiting_step(agent.name.clone(), Some(agent.id)));
     }
     run_with_steps(steps)
 }

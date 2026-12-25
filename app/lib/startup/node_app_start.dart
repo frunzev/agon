@@ -3,12 +3,16 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/background/platform_runner_presence.dart';
+import 'package:agent_orchestration/background/platform_system_notifications.dart';
 import 'package:agent_orchestration/background/runner_presence.dart';
+import 'package:agent_orchestration/background/runner_role_follower.dart';
+import 'package:agent_orchestration/background/system_notifications.dart';
 import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
 import 'package:agent_orchestration/bridge/commands/account_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/data/appearance_setting.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
@@ -16,16 +20,15 @@ import 'package:agent_orchestration/scanning/camera_qr_code_scanner.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
-import 'package:agent_orchestration/startup/device_role_store.dart';
+import 'package:agent_orchestration/shell/notice_tracker.dart';
+import 'package:agent_orchestration/shell/system_notice_sender.dart';
 import 'package:agent_orchestration/startup/first_setup_route.dart';
 import 'package:agent_orchestration/startup/hosting_problem.dart';
 import 'package:agent_orchestration/startup/local_node_start.dart';
-import 'package:agent_orchestration/startup/runner_choice_for_role.dart';
 import 'package:agent_orchestration/startup/running_node.dart';
 import 'package:agent_orchestration/storage.dart';
-
-const SharedPreferencesDeviceRoleStore _deviceRoleStore =
-    SharedPreferencesDeviceRoleStore();
+import 'package:agent_orchestration/windows/several_windows_support.dart';
+import 'package:agent_orchestration/windows/title_bar_appearance.dart';
 
 final class StartedApp {
   const StartedApp({
@@ -40,7 +43,14 @@ final class StartedApp {
 }
 
 Future<StartedApp> startNodeApp() async {
-  final NodeCommandChannel channel = await _startLocalNodeForRememberedRole();
+  final AppearanceSetting appearanceSetting = await AppearanceSetting.load(
+    const SharedPreferencesAppearanceStore(),
+  );
+  if (supportsSeveralWindows(defaultTargetPlatform)) {
+    TitleBarAppearance(appearanceSetting).start();
+  }
+
+  final NodeCommandChannel channel = await _startNode();
   final NodeDependencies nodeDependencies = buildNodeDependencies(
     channel: channel,
     clock: const SystemClock(),
@@ -48,19 +58,21 @@ Future<StartedApp> startNodeApp() async {
     workspaceChoiceStore: const SharedPreferencesWorkspaceChoiceStore(),
     agonPlacementStore: const SharedPreferencesAgonPlacementStore(),
     agentChoiceStore: const SharedPreferencesAgentChoiceStore(),
+    appearanceSetting: appearanceSetting,
     runnerPresence: buildPlatformRunnerPresence(defaultTargetPlatform),
+    systemNotifications: findPlatformSystemNotifications(
+      defaultTargetPlatform,
+    ),
   );
   return await startAppOnNode(
     channel: channel,
     nodeDependencies: nodeDependencies,
-    roleStore: _deviceRoleStore,
   );
 }
 
 Future<StartedApp> startAppOnNode({
   required NodeCommandChannel channel,
   required NodeDependencies nodeDependencies,
-  required DeviceRoleStore roleStore,
 }) async {
   final RunnerPresence? runnerPresence = nodeDependencies.app.runnerPresence;
 
@@ -82,21 +94,38 @@ Future<StartedApp> startAppOnNode({
       runnerPresence: runnerPresence,
     );
   }
-  await roleStore.rememberRole(account.device.role);
   await _keepRunnerPresence(runnerPresence: runnerPresence, account: account);
-  await nodeDependencies.synchronization.start();
+  await _synchronize(nodeDependencies);
+  final AppNavigation navigation = AppNavigation(
+    initialRoute: const SectionRoute(AppSection.tasks),
+  );
+  _startSystemNotices(nodeDependencies.app, navigation);
   return StartedApp(
     dependencies: nodeDependencies.app,
-    navigation: AppNavigation(
-      initialRoute: const SectionRoute(AppSection.tasks),
-    ),
+    navigation: navigation,
     runningNode: _buildRunningNode(channel, nodeDependencies),
   );
 }
 
+void _startSystemNotices(
+  AppDependencies dependencies,
+  AppNavigation navigation,
+) {
+  final SystemNotifications? notifications = dependencies.systemNotifications;
+  if (notifications == null) {
+    return;
+  }
+
+  final SystemNoticeSender sender = SystemNoticeSender(
+    notifications: notifications,
+    tracker: NoticeTracker(dependencies),
+    navigation: navigation,
+  );
+  sender.start();
+}
+
 Future<StartedApp> startNodeAppAsNewDevice() async {
-  await _deviceRoleStore.forgetRole();
-  final NodeCommandChannel channel = await _startLocalNodeForRememberedRole();
+  final NodeCommandChannel channel = await _startNode();
   await executeNodeCommand(channel, const ForgetThisDeviceCommand());
 
   final RunnerPresence? runnerPresence = buildPlatformRunnerPresence(
@@ -108,11 +137,22 @@ Future<StartedApp> startNodeAppAsNewDevice() async {
   return await startNodeApp();
 }
 
-Future<NodeCommandChannel> _startLocalNodeForRememberedRole() async {
-  final DeviceRole? rememberedRole = await _deviceRoleStore
-      .readRememberedRole();
-  final RunnerChoice runner = chooseRunnerForRole(rememberedRole);
-  return await startLocalNode(runner: runner);
+Future<NodeCommandChannel> _startNode() {
+  return startLocalNode(runner: const DetectedRunnerSettings());
+}
+
+Future<void> _synchronize(NodeDependencies nodeDependencies) async {
+  await nodeDependencies.synchronization.start();
+
+  final RunnerPresence? runnerPresence = nodeDependencies.app.runnerPresence;
+  if (runnerPresence == null) {
+    return;
+  }
+  final RunnerRoleFollower follower = RunnerRoleFollower(
+    runnerPresence: runnerPresence,
+    deviceRepository: nodeDependencies.app.deviceRepository,
+  );
+  follower.start();
 }
 
 RunningNode _buildRunningNode(
@@ -156,7 +196,7 @@ StartedApp _startSetup({
 
   unawaited(
     accountArrival.then(
-      (node.AccountSummary _) => nodeDependencies.synchronization.start(),
+      (node.AccountSummary _) => _synchronize(nodeDependencies),
     ),
   );
   unawaited(
@@ -167,6 +207,7 @@ StartedApp _startSetup({
       ),
     ),
   );
+  _startSystemNotices(nodeDependencies.app, navigation);
   return StartedApp(
     dependencies: nodeDependencies.app,
     navigation: navigation,

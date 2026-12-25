@@ -4,8 +4,10 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/screens/devices/change_device_role_dialog.dart';
 import 'package:agent_orchestration/screens/devices/revoke_device_dialog.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
+import 'package:agent_orchestration/screens/terminals/terminal_offer.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
@@ -47,6 +49,20 @@ bool _hasRunner(AppDependencies dependencies, DeviceId deviceId) {
   return false;
 }
 
+bool _hasTerminal(AppDependencies dependencies, DeviceId deviceId) {
+  return dependencies.runnerRepository.listRunners().any(
+    (Runner runner) =>
+        runner.deviceId == deviceId &&
+        offersTerminal(
+          runner: runner,
+          thisDevice: dependencies.deviceRepository.currentDevice(),
+          serverState: dependencies.workspaceRepository
+              .findAppServerStatus()
+              .state,
+        ),
+  );
+}
+
 bool _isThisDevice(AppDependencies dependencies, DeviceId deviceId) {
   return dependencies.deviceRepository.currentDevice().id == deviceId;
 }
@@ -57,15 +73,19 @@ List<String> _expectedMemberLabels(
 ) {
   return <String>[
     if (_hasRunner(dependencies, deviceId)) _openLabel,
+    if (_hasTerminal(dependencies, deviceId)) openTerminalLabel,
     if (!_isThisDevice(dependencies, deviceId)) _removeLabel,
   ];
 }
 
 List<String> _expectedAllDevicesLabels(
   AppDependencies dependencies,
-  DeviceId deviceId,
+  Device device,
 ) {
-  return <String>[if (!_isThisDevice(dependencies, deviceId)) _revokeLabel];
+  return <String>[
+    if (device.kind == DeviceKind.computer) changeDeviceRoleLabel,
+    if (!_isThisDevice(dependencies, device.id)) _revokeLabel,
+  ];
 }
 
 List<Device> _listLiveDevices(AppDependencies dependencies) {
@@ -168,6 +188,9 @@ void main() {
       if (label == _openLabel) {
         expect(page.navigation.currentRoute, RunnerDetailRoute(device.id));
         expect(membersAfter, membersBefore);
+      } else if (label == openTerminalLabel) {
+        expect(page.navigation.currentRoute, RunnerTerminalRoute(device.id));
+        expect(membersAfter, membersBefore);
       } else if (find.byType(ActionRefusalDialog).evaluate().isEmpty) {
         expect(membersAfter, membersBefore.difference(<DeviceId>{device.id}));
       } else {
@@ -191,7 +214,7 @@ void main() {
         );
         expect(
           readActionLabels(row),
-          _expectedAllDevicesLabels(page.dependencies, device.id),
+          _expectedAllDevicesLabels(page.dependencies, device),
         );
       }
     }

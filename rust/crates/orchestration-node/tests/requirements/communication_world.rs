@@ -9,8 +9,9 @@ use crate::fleet::{Fleet, WORKSPACE_NAME};
 use crate::fleet_machines::PendingJoin;
 use crate::fleet_text::describe;
 use crate::fleet_work::PlannedStep;
+use crate::machine_identities::read_device_identity;
 use crate::shifted_clock::ShiftedClock;
-use crate::signed_calls::{CallAnswer, SignedCall, read_device_identity};
+use crate::signed_calls::{CallAnswer, SignedCall};
 
 const DEFAULT_CLIENT_NAME: &str = "laptop";
 const WORK_STEP_NAME: &str = "work";

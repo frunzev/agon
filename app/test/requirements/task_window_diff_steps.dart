@@ -138,10 +138,7 @@ Future<void> _checkAddedLines(
   );
   expect(greenRows, findsNWidgets(count));
   expect(
-    find.descendant(
-      of: greenRows,
-      matching: find.text('${captures.texts.single} '),
-    ),
+    find.descendant(of: greenRows, matching: find.text(captures.texts.single)),
     findsNWidgets(count),
   );
 }

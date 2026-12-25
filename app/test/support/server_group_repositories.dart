@@ -9,22 +9,11 @@ import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
-import 'package:agent_orchestration/widgets/forms/switch_field.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import 'app_harness.dart';
 
 typedef ServerBackupChange = Future<AppServerGroup> Function();
-
-const String keepBackupLabel = 'Keep a backup of the server';
-
-Finder findServerBackupToggle() {
-  return find.byWidgetPredicate(
-    (Widget widget) =>
-        widget is SwitchToggle && widget.semanticLabel == keepBackupLabel,
-  );
-}
 
 FakeWorkspaceRepository buildServerGroupRepository(AppServerGroup group) {
   return FakeWorkspaceRepository(
@@ -55,13 +44,6 @@ AppDependencies buildDependenciesWithServerDown() {
       currentDeviceId: GalleryDeviceIds.airLaptop,
       clock: FixedClock(galleryNow),
     ),
-  );
-}
-
-AppDependencies buildDependenciesWithServerGroup(AppServerGroup group) {
-  return replaceRepositories(
-    buildGalleryDependencies(),
-    workspaceRepository: buildServerGroupRepository(group),
   );
 }
 
@@ -142,6 +124,9 @@ final class ScriptedServerBackupRepository implements WorkspaceRepository {
   AppServerGroup findAppServerGroup() => _inner.findAppServerGroup();
 
   @override
+  void refreshAppServerGroup() => _inner.refreshAppServerGroup();
+
+  @override
   Future<AppServerGroup> startServerBackup() {
     startCount += 1;
     return _startBackup();
@@ -149,4 +134,14 @@ final class ScriptedServerBackupRepository implements WorkspaceRepository {
 
   @override
   Future<AppServerGroup> stopServerBackup() => _inner.stopServerBackup();
+
+  @override
+  Future<AppServerGroup> requestServerBackup(DeviceId deviceId) {
+    return _inner.requestServerBackup(deviceId);
+  }
+
+  @override
+  Future<AppServerGroup> withdrawServerBackup(DeviceId deviceId) {
+    return _inner.withdrawServerBackup(deviceId);
+  }
 }

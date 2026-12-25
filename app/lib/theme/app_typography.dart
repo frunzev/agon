@@ -18,6 +18,7 @@ abstract final class AppFontSizes {
   static const double caption = 12;
   static const double small = 14;
   static const double body = 16;
+  static const double inputBeforeDensity = 52 / 3;
   static const double heading = 20;
   static const double title = 28;
   static const double hero = 40;

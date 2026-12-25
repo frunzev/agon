@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/background/runner_presence.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
+import 'package:agent_orchestration/data/appearance_setting.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
@@ -41,5 +42,7 @@ NodeDependencies buildDependenciesWith(
     qrCodeScanner: collaborators.qrCodeScanner,
     workspaceChoiceStore: MemoryWorkspaceChoiceStore(chosenWorkspaceId: null),
     runnerPresence: collaborators.runnerPresence,
+    appearanceSetting: AppearanceSetting(FakeAppearanceStore()),
+    systemNotifications: null,
   );
 }

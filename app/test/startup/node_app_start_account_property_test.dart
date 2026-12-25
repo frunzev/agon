@@ -20,7 +20,6 @@ import '../bridge/support/wire_json_edits.dart';
 import '../data/node_backed/support/node_dependencies_building.dart';
 import '../data/node_backed/support/simulated_server_group.dart';
 import '../support/fixed_qr_code_scanner.dart';
-import '../support/memory_device_role_store.dart';
 import '../support/random_inputs.dart';
 import '../support/recording_runner_presence.dart';
 
@@ -33,6 +32,29 @@ final class _EmptyAccountNode {
   JsonObject? account;
   final List<String> receivedCommands = <String>[];
 
+  JsonObject? _describeDevice() {
+    final JsonObject? knownAccount = account;
+    if (knownAccount == null) {
+      return null;
+    }
+    return decodeObject(knownAccount['device']);
+  }
+
+  List<Object?> _listDevices() {
+    final JsonObject? device = _describeDevice();
+    if (device == null) {
+      return const <Object?>[];
+    }
+    return <Object?>[
+      <String, Object?>{
+        'device': device,
+        'is_this_device': true,
+        'workspace_names': const <Object?>[],
+        'peer_address_verified': true,
+      },
+    ];
+  }
+
   String answer(String inputJson) {
     final JsonObject command = decodeObject(jsonDecode(inputJson));
     final String name = readField(command, 'command', decodeText);
@@ -42,10 +64,11 @@ final class _EmptyAccountNode {
       'status' => <String, Object?>{
         'server_address': null,
         'server_reachable': false,
-        'device_id': null,
+        'device_id': _describeDevice()?['id'],
         'account': account,
         'pending_join': null,
         'app_servers': describeStandaloneServer(),
+        'offline_devices': const <Object?>[],
       },
       'poll_events' => <String, Object?>{
         'changes': const <Object?>[],
@@ -75,6 +98,7 @@ final class _EmptyAccountNode {
         'this_device_settings': null,
         'this_device_offers': null,
       },
+      'list_devices' => _listDevices(),
       'agent_catalog' => const <String, Object?>{'agents': <Object?>[]},
       _ => name.startsWith(_listCommandPrefix) ? const <Object?>[] : null,
     });
@@ -120,7 +144,6 @@ void main() {
       final StartedApp started = await startAppOnNode(
         channel: channel,
         nodeDependencies: nodeDependencies,
-        roleStore: MemoryDeviceRoleStore(),
       );
       await nodeDependencies.synchronization.stop();
 
@@ -153,7 +176,6 @@ void main() {
       final StartedApp started = await startAppOnNode(
         channel: channel,
         nodeDependencies: nodeDependencies,
-        roleStore: MemoryDeviceRoleStore(),
       );
       expect(simulated.receivedCommands, isNot(contains('list_devices')));
 

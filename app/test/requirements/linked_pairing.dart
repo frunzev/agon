@@ -137,6 +137,7 @@ final class LinkedPairing {
       codeUsed: code,
       fingerprintWords: _linkedFingerprintWords,
       link: null,
+      replacedDeviceName: null,
     );
   }
 }

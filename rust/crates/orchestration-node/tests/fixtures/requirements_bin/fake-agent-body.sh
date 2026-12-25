@@ -37,6 +37,7 @@ probe_sandbox() {
   allowed=$(sed -n 2p "$work/probe-request")
   home_file=$(sed -n 3p "$work/probe-request")
   runner_file=$(sed -n 4p "$work/probe-request")
+  refused=$(sed -n 5p "$work/probe-request")
   cat "$HOME/$home_file" > "$probes/home-file" 2> /dev/null
   ls -A "$HOME" > "$probes/home-listing" 2> /dev/null
   cat "$runner_file" > "$probes/runner-file" 2> /dev/null
@@ -46,8 +47,10 @@ probe_sandbox() {
   fi
   curl --noproxy '*' -s -m 3 "http://$forbidden/" > /dev/null 2>&1
   curl -s -m 3 "http://$forbidden/" > /dev/null 2>&1
-  curl -s -m 20 -o /dev/null -w '%{http_code}' "https://$allowed/" \
+  curl -s -m 20 -o /dev/null -w '%{http_connect}' "https://$allowed/" \
     > "$probes/allowed-answer" 2> /dev/null
+  curl -s -m 20 -o /dev/null -w '%{http_connect}' "https://$refused/" \
+    > "$probes/refused-answer" 2> /dev/null
   : > "$probes/done"
 }
 

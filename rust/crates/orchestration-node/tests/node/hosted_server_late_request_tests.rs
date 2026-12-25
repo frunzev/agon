@@ -42,7 +42,10 @@ impl HeldRequest {
             return Err("the hosted address is not a peer address".to_owned());
         };
         let published = sign_peer_address(identity, peer_address, Utc::now());
-        let request = PublishPeerAddressRequest { address: published };
+        let request = PublishPeerAddressRequest {
+            address: published,
+            machine_fingerprint: None,
+        };
         let body = serde_json::to_vec(&request).map_err(describe)?;
         let signature = sign_request(
             identity,

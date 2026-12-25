@@ -1,44 +1,31 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart';
 
 import '../../support/random_work_json.dart';
 import '../../support/wire_encoded_workflows.dart';
 import 'codec_rows.dart';
 
-const List<ConstructorRow> workflowConstructorRows = <ConstructorRow>[
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'diff_line',
-      buildJson: randomDiffLineJson,
-      decode: DiffLine.fromJson,
-    ),
-    rebuild: _rebuildDiffLine,
+const List<EncodableRow> workflowConstructorRows = <EncodableRow>[
+  EncodableRow(
+    typeName: 'diff_line',
+    buildJson: randomDiffLineJson,
+    decode: DiffLine.fromJson,
   ),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'draft_status',
-      buildJson: randomDraftStatusJson,
-      decode: DraftStatus.fromJson,
-    ),
-    rebuild: _rebuildDraftStatus,
+  EncodableRow(
+    typeName: 'draft_status',
+    buildJson: randomDraftStatusJson,
+    decode: DraftStatus.fromJson,
   ),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'draft_working',
-      buildJson: randomDraftWorkingJson,
-      decode: DraftStatus.fromJson,
-    ),
-    rebuild: _rebuildDraftStatus,
+  EncodableRow(
+    typeName: 'draft_working',
+    buildJson: randomDraftWorkingJson,
+    decode: DraftStatus.fromJson,
   ),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'draft_done',
-      buildJson: randomDraftDoneJson,
-      decode: DraftStatus.fromJson,
-    ),
-    rebuild: _rebuildDraftStatus,
+  EncodableRow(
+    typeName: 'draft_done',
+    buildJson: randomDraftDoneJson,
+    decode: DraftStatus.fromJson,
   ),
 ];
 
@@ -89,17 +76,4 @@ Object? randomDraftDoneJson(Random random) {
     buildJson: randomDraftStatusJson,
     decode: DraftStatus.fromJson,
   );
-}
-
-JsonEncodable _rebuildDiffLine(JsonEncodable value) {
-  final DiffLine line = value as DiffLine;
-  return DiffLine(change: line.change, text: line.text);
-}
-
-JsonEncodable _rebuildDraftStatus(JsonEncodable value) {
-  final DraftStatus status = value as DraftStatus;
-  return switch (status) {
-    DraftWorking() => const DraftWorking(),
-    DraftDone(:final WorkflowView workflow) => DraftDone(workflow: workflow),
-  };
 }

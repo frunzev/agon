@@ -1,3 +1,4 @@
+import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/app_color_sets.dart';
 import '../support/color_contrast.dart';
 import '../support/shown_text_colors.dart';
+import 'appearance_ui_world.dart';
 
 void expectShownIn(Brightness brightness, {required String place}) {
   final AppColors colors = appColorsFor(brightness);
@@ -30,5 +32,16 @@ void expectReadable(List<ShownText> shownTexts) {
       greaterThanOrEqualTo(leastTextContrast),
       reason: '"${shown.words}" ${shown.color} on ${shown.background}',
     );
+  }
+}
+
+Future<void> checkEverySection(
+  AppearanceUiWorld world,
+  Brightness brightness,
+) async {
+  world.shownBrightness = brightness;
+  for (final AppSection section in AppSection.values) {
+    await world.openSection(section);
+    expectShownIn(brightness, place: section.label);
   }
 }

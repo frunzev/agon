@@ -3,6 +3,9 @@ use axum::extract::State;
 use chrono::{DateTime, Utc};
 use orchestration_api::updates::ChangeTopic;
 use orchestration_api::work::{RepositoryPatch, RunEvent, RunEventsRequest};
+use orchestration_core::agent_conversation::{
+    ask_question, list_slash_commands, mark_messages_read,
+};
 use orchestration_core::identifiers::{DeviceId, RunId};
 use orchestration_core::run::{Run, RunFailure, StepStatus};
 use orchestration_core::run_lifecycle::{apply_step_status, is_step_finished};
@@ -19,6 +22,7 @@ use crate::follow_ups::append_chat_message;
 use crate::run_starts::{
     describe_run, describe_run_detail, find_run_workflow, sync_task_status,
 };
+use crate::run_tokens::withdraw_ended_tokens;
 use crate::runs::{find_run, holds_step};
 use crate::server::SharedServer;
 use crate::stored_state::{RunRecord, StoredState};
@@ -67,6 +71,7 @@ fn record_run_events(
             )?;
         }
     }
+    withdraw_ended_tokens(&mut changed);
     let run = changed.run.clone();
     state.runs.insert(run_id, changed);
 
@@ -113,6 +118,24 @@ fn apply_run_event(
         RunEvent::SessionStarted { session } => {
             run.agent_session = Some(session.clone());
             run
+        }
+        RunEvent::MessagesRead { count } => {
+            run.chat = mark_messages_read(&run.chat, *count, now);
+            run
+        }
+        RunEvent::SlashCommandsListed {
+            step_name,
+            commands,
+        } => {
+            require_held_step(&run, step_name, runner_id)?;
+            list_slash_commands(&run, step_name, commands)
+        }
+        RunEvent::QuestionAsked {
+            step_name,
+            question,
+        } => {
+            require_held_step(&run, step_name, runner_id)?;
+            ask_question(&run, step_name, question, now)?
         }
         RunEvent::WorktreeCreated { branch } => {
             run.worktree_branch = Some(branch.clone());
@@ -235,6 +258,10 @@ fn describe_event(event: &RunEvent, run_label: &str) -> Option<String> {
             let verb = describe_step_status(*status);
             Some(format!("{verb} step {step_name} in {run_label}"))
         }
+        RunEvent::QuestionAsked { step_name, .. } => {
+            let verb = describe_step_status(StepStatus::WaitingForPerson);
+            Some(format!("{verb} step {step_name} in {run_label}"))
+        }
         RunEvent::Failed { failure } => {
             Some(format!("Failed step {} in {run_label}", failure.step_name))
         }
@@ -243,6 +270,8 @@ fn describe_event(event: &RunEvent, run_label: &str) -> Option<String> {
         | RunEvent::StepResultRecorded { .. }
         | RunEvent::ChatAppended { .. }
         | RunEvent::SessionStarted { .. }
+        | RunEvent::MessagesRead { .. }
+        | RunEvent::SlashCommandsListed { .. }
         | RunEvent::WorktreeCreated { .. }
         | RunEvent::LinkChanged { .. }
         | RunEvent::UnfinishedWorkSaved { .. } => None,

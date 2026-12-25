@@ -1,9 +1,13 @@
 use serde_json::json;
 
 use crate::fleet::Fleet;
-use crate::fleet_machines::{FleetRunner, MachineFolders, PendingJoin};
+use crate::fleet_machines::{
+    FleetRunner, MachineFolders, PendingJoin, StartedMachine,
+};
 use crate::fleet_text::read_text;
-use crate::runner_process::{RunnerProcess, STANDARD_RUNNER_LABEL};
+use crate::runner_process::{
+    RunnerFolders, RunnerProcess, STANDARD_RUNNER_LABEL,
+};
 
 const RUNNER_ROLE: &str = "runner";
 
@@ -64,31 +68,71 @@ impl Fleet {
         labels: &[String],
     ) -> Result<PendingJoin, String> {
         let folders = MachineFolders::create()?;
-        let mut process = RunnerProcess::start(
+        let process = RunnerProcess::start(
             self.describe_folders(folders.data.path(), folders.home.path()),
             labels,
         )?;
+        let machine = StartedMachine {
+            name: name.to_owned(),
+            folders,
+            labels: labels.to_vec(),
+            process,
+        };
+        self.ask_to_join(machine, role)
+    }
+
+    pub fn start_joining_again(
+        &self,
+        name: &str,
+        role: &str,
+        earlier: &FleetRunner,
+    ) -> Result<PendingJoin, String> {
+        let folders = MachineFolders::create()?;
+        let reinstalled_folders = RunnerFolders {
+            identity: earlier.data.path(),
+            ..self.describe_folders(folders.data.path(), folders.home.path())
+        };
+        let process =
+            RunnerProcess::start(reinstalled_folders, &earlier.labels)?;
+        let machine = StartedMachine {
+            name: name.to_owned(),
+            folders,
+            labels: earlier.labels.clone(),
+            process,
+        };
+        self.ask_to_join(machine, role)
+    }
+
+    fn ask_to_join(
+        &self,
+        machine: StartedMachine,
+        role: &str,
+    ) -> Result<PendingJoin, String> {
+        let StartedMachine {
+            name,
+            folders,
+            labels,
+            mut process,
+        } = machine;
         let session = self.start_pairing_session()?;
-        let joining = process.run(&json!({
+        process.run(&json!({
             "command": "join_with_code",
             "server_address": self.server.address,
             "code": read_text(&session, "/display_code")?,
             "device_name": name,
             "role": role,
         }))?;
-        let request = self.run(&json!({
+        self.run(&json!({
             "command": "pairing_request",
             "code": session["code"],
         }))?;
-        let status = process.run(&json!({ "command": "join_status" }))?;
-        let pairing_replies = vec![session.clone(), joining, request, status];
+        process.run(&json!({ "command": "join_status" }))?;
         Ok(PendingJoin {
-            name: name.to_owned(),
+            name,
             folders,
-            labels: labels.to_vec(),
+            labels,
             process,
             session,
-            pairing_replies,
         })
     }
 
@@ -103,9 +147,8 @@ impl Fleet {
             labels,
             mut process,
             session,
-            mut pairing_replies,
         } = pending;
-        let approval = self.run(&json!({
+        self.run(&json!({
             "command": "approve_pairing",
             "code": session["code"],
             "workspace_ids": [workspace_id],
@@ -115,13 +158,11 @@ impl Fleet {
             return Err(format!("the join of {name} ended as {status}"));
         }
         let device_id = read_text(&status, "/device/id")?;
-        pairing_replies.extend([approval, status]);
         let runner = FleetRunner {
             device_id,
             data: folders.data,
             home: folders.home,
             labels,
-            pairing_replies,
             process: Some(process),
         };
         self.runners.insert(name, runner);

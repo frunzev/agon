@@ -10,6 +10,7 @@ class MessageComposerBar extends StatefulWidget {
     required this.sendButton,
     this.contextRow,
     this.notes = const <Widget>[],
+    this.problemNote,
     this.settings = const <Widget>[],
     super.key,
   });
@@ -18,6 +19,7 @@ class MessageComposerBar extends StatefulWidget {
   final Widget sendButton;
   final Widget? contextRow;
   final List<Widget> notes;
+  final Widget? problemNote;
   final List<Widget> settings;
 
   @override
@@ -71,10 +73,16 @@ class _MessageComposerBarState extends State<MessageComposerBar> {
                 ),
               ),
               ...widget.notes,
+              ?widget.problemNote,
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: <Widget>[
-                  Expanded(child: Wrap(children: widget.settings)),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(children: widget.settings),
+                    ),
+                  ),
                   const SizedBox(width: AppSpacing.space2),
                   widget.sendButton,
                 ],
@@ -87,6 +95,9 @@ class _MessageComposerBarState extends State<MessageComposerBar> {
   }
 
   Color _chooseBorderColor(AppColors colors) {
+    if (widget.problemNote != null) {
+      return colors.danger;
+    }
     if (_isWriting) {
       return colors.action;
     }

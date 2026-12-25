@@ -1,38 +1,74 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
-import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
+import 'package:agent_orchestration/data/models/device.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/rules/device_roles.dart';
+import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
+import 'package:agent_orchestration/presentation/device_names.dart';
+import 'package:agent_orchestration/presentation/server_group_text.dart';
+import 'package:agent_orchestration/screens/settings/machine_backup_switch.dart';
+import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/screens/settings/app_server_section.dart';
-import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../../support/runner_pages.dart';
-import '../../support/server_group_repositories.dart';
-import '../../support/widget_harness.dart';
 import '../support/app_server_section_harness.dart';
 
 const String _sectionTitle = 'App server';
+const String _hiddenPassword = 'hunter2';
 
-ScriptedServerBackupRepository _buildRefusingBackups(String refusal) {
-  return ScriptedServerBackupRepository(
-    inner: buildServerGroupRepository(galleryAppServerGroup),
-    startBackup: () async => throw PeopleFacingRefusal(refusal),
-  );
+final List<Device> _devices = buildRunnerDevices(peerAddressProblem: null)
+    .listDevices();
+final DeviceNames _deviceNames = DeviceNames(_devices);
+
+List<String> _readRowTitles(WidgetTester tester) {
+  return <String>[
+    for (final ListRowMain row in tester.widgetList<ListRowMain>(
+      find.byType(ListRowMain),
+    ))
+      row.title,
+  ];
 }
 
-Future<void> _pumpSections(WidgetTester tester, List<Widget> sections) {
-  return pumpScrollableAtWidth(
-    tester,
-    width: desktopWidth,
-    child: Column(children: sections),
-  );
+Set<DeviceId> _listMemberIds(AppServerGroup group) {
+  return <DeviceId>{
+    for (final AppServerMember member in group.members) member.deviceId,
+  };
+}
+
+Set<String> _describeListedMachines(AppServerGroup group) {
+  final Set<DeviceId> listedIds = _listMemberIds(group);
+  for (final Device device in _devices) {
+    final bool isAble = device.id == thisServerDeviceId
+        ? group.canKeepBackup
+        : canDeviceKeepServerBackup(device);
+    if (isAble) {
+      listedIds.add(device.id);
+    }
+  }
+  return <String>{
+    for (final DeviceId deviceId in listedIds)
+      _deviceNames.describeDevice(deviceId),
+  };
+}
+
+Future<FakeWorkspaceRepository> _pumpGroupWithMembers(
+  WidgetTester tester,
+  Random random,
+) async {
+  while (true) {
+    final FakeWorkspaceRepository workspaces =
+        await pumpRandomAppServerSection(tester, random);
+    if (workspaces.findAppServerGroup().members.isNotEmpty) {
+      return workspaces;
+    }
+  }
 }
 
 void main() {
@@ -60,153 +96,157 @@ void main() {
     }
   });
 
-  test(
-    'test_build_app_server_status_label_property_same_state_same_label',
-    () {
-      final Random random = seededRandom(109101);
+  testWidgets('test_app_server_section_build_property_each_machine_once', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(109101);
 
-      for (int i = 0; i < propertyIterations; i += 1) {
-        final AppServerState state = pickOne(random, AppServerState.values);
-        final StatusLabel first = buildAppServerStatusLabel(state);
-        final StatusLabel second = buildAppServerStatusLabel(state);
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final FakeWorkspaceRepository workspaces = await _pumpGroupWithMembers(
+        tester,
+        random,
+      );
+      final AppServerGroup group = workspaces.findAppServerGroup();
 
-        expect(second.text, first.text);
-        expect(second.tone, first.tone);
-        expect(second.icon, first.icon);
-      }
-    },
-  );
+      final List<String> titles = _readRowTitles(tester);
+      expect(readAppServerTexts(tester).first, _sectionTitle);
+      expect(titles.toSet(), hasLength(titles.length));
+      expect(titles.toSet(), _describeListedMachines(group));
+      expect(titles.take(group.members.length), <String>[
+        for (final AppServerMember member in orderAppServerMembers(
+          group.members,
+        ))
+          _deviceNames.describeDevice(member.deviceId),
+      ]);
+    }
+  });
 
-  test('test_app_server_section_constructor_property_keeps_repositories', () {
+  testWidgets('test_app_server_section_build_property_active_has_no_switch', (
+    WidgetTester tester,
+  ) async {
     final Random random = seededRandom(109102);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final FakeWorkspaceRepository workspaces = buildServerWorkspaces(
-        group: randomAppServerGroup(random),
-        status: randomAppServerStatus(random),
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final FakeWorkspaceRepository workspaces = await _pumpGroupWithMembers(
+        tester,
+        random,
       );
+      final AppServerGroup group = workspaces.findAppServerGroup();
 
-      final AppServerSection section = buildAppServerSection(workspaces);
-
-      expect(section.workspaceRepository, same(workspaces));
-      expect(section.deviceRepository, isA<FakeDeviceRepository>());
-      expect(section.key, isNull);
+      int activeCount = 0;
+      for (final AppServerMember member in group.members) {
+        final String name = _deviceNames.describeDevice(member.deviceId);
+        final bool isActive = member.standing == ServerStanding.active;
+        activeCount += isActive ? 1 : 0;
+        expect(
+          findBackupSwitchOf(name),
+          isActive ? findsNothing : findsOneWidget,
+        );
+      }
+      expect(find.byType(StatusLabel), findsNWidgets(activeCount));
     }
   });
 
-  test('test_app_server_section_constructor_property_reads_nothing_yet', () {
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final ScriptedServerBackupRepository backups = _buildRefusingBackups(
-        'refused $i',
+  testWidgets('test_app_server_section_build_property_switch_shows_choice', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(109103);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final FakeWorkspaceRepository workspaces = await _pumpGroupWithMembers(
+        tester,
+        random,
       );
+      final AppServerGroup group = workspaces.findAppServerGroup();
+      final Set<String> chosenNames = <String>{
+        for (final AppServerMember member in group.members)
+          _deviceNames.describeDevice(member.deviceId),
+        for (final DeviceId deviceId in group.requestedBackups)
+          _deviceNames.describeDevice(deviceId),
+      };
 
-      buildAppServerSection(backups);
-
-      expect(backups.startCount, 0);
+      for (final MachineBackupSwitch machine
+          in tester.widgetList<MachineBackupSwitch>(
+            find.byType(MachineBackupSwitch),
+          )) {
+        expect(machine.isOn, chosenNames.contains(machine.deviceName));
+      }
     }
   });
 
-  test('test_app_server_section_constructor_property_keeps_the_key', () {
+  testWidgets('test_app_server_section_build_property_this_device_marked', (
+    WidgetTester tester,
+  ) async {
     final Random random = seededRandom(109104);
 
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Key key = ValueKey<int>(random.nextInt(1 << 30));
-      final AppServerSection section = AppServerSection(
-        workspaceRepository: _buildRefusingBackups('refused'),
-        deviceRepository: buildRunnerDevices(peerAddressProblem: null),
-        key: key,
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final FakeWorkspaceRepository workspaces = await _pumpGroupWithMembers(
+        tester,
+        random,
       );
+      final AppServerGroup group = workspaces.findAppServerGroup();
 
-      expect(section.key, key);
+      final int markedCount = readAppServerTexts(tester)
+          .where((String text) => text.startsWith(thisDevicePrefix))
+          .length;
+      final bool isListed =
+          group.canKeepBackup ||
+          group.thisDeviceStanding != ThisDeviceStanding.none;
+      expect(markedCount, isListed ? 1 : 0);
     }
   });
 
-  testWidgets('test_app_server_section_create_state_property_own_problem', (
-    WidgetTester tester,
-  ) async {
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final String refusal = 'no backups here $i';
-      await _pumpSections(tester, <Widget>[
-        buildAppServerSection(_buildRefusingBackups(refusal)),
-        buildAppServerSection(_buildRefusingBackups(refusal)),
-      ]);
-
-      await tapServerBackupToggle(tester, findServerBackupToggle().first);
-
-      expect(find.text(refusal), findsOneWidget);
-    }
-  });
-
-  testWidgets('test_app_server_section_create_state_property_rebuild_keeps', (
-    WidgetTester tester,
-  ) async {
-    final ScriptedServerBackupRepository backups = _buildRefusingBackups(
-      'kept refusal',
-    );
-    await _pumpSections(tester, <Widget>[buildAppServerSection(backups)]);
-    await tapServerBackupToggle(tester, findServerBackupToggle());
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await _pumpSections(tester, <Widget>[buildAppServerSection(backups)]);
-
-      expect(find.text('kept refusal'), findsOneWidget);
-    }
-  });
-
-  testWidgets('test_app_server_section_create_state_property_new_key_resets', (
-    WidgetTester tester,
-  ) async {
-    final ScriptedServerBackupRepository backups = _buildRefusingBackups(
-      'forgotten refusal',
-    );
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await _pumpSections(tester, <Widget>[
-        wrapInKeyedSection(ValueKey<int>(i), backups),
-      ]);
-      expect(find.text('forgotten refusal'), findsNothing);
-
-      await tapServerBackupToggle(tester, findServerBackupToggle());
-      expect(find.text('forgotten refusal'), findsOneWidget);
-    }
-  });
-
-  testWidgets('test_app_server_section_build_property_titled_at_any_width', (
+  testWidgets('test_app_server_section_build_property_switch_flips_one', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(109105);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await pumpRandomAppServerSection(tester, random);
+      final AppServerGroup group = AppServerGroup(
+        members: const <AppServerMember>[
+          AppServerMember(
+            deviceId: DeviceId('some-server'),
+            standing: ServerStanding.active,
+            copy: null,
+          ),
+        ],
+        thisDeviceStanding: ThisDeviceStanding.none,
+        canKeepBackup: true,
+      );
+      final FakeWorkspaceRepository workspaces = buildServerWorkspaces(
+        group: group,
+        status: randomAppServerStatus(random),
+      );
+      await pumpAppServerSection(tester, random, workspaces);
+      final Device device = pickOne(random, <Device>[
+        for (final Device candidate in _devices)
+          if (canDeviceKeepServerBackup(candidate)) candidate,
+      ]);
+      final Finder machineSwitch = findBackupSwitchOf(device.name);
 
-      expect(readAppServerTexts(tester).first, _sectionTitle);
-      expect(find.byType(ResponsiveList), findsOneWidget);
+      await tester.ensureVisible(machineSwitch);
+      await tester.tap(machineSwitch);
+      await tester.pumpAndSettle();
+      final AppServerGroup turnedOn = workspaces.findAppServerGroup();
+      await tester.ensureVisible(machineSwitch);
+      await tester.tap(machineSwitch);
+      await tester.pumpAndSettle();
+
+      expect(_listMemberIds(turnedOn), <DeviceId>{
+        ..._listMemberIds(group),
+        device.id,
+      });
+      expect(
+        _listMemberIds(workspaces.findAppServerGroup()),
+        _listMemberIds(group),
+      );
     }
   });
 
-  testWidgets('test_app_server_section_build_property_counts_the_rows', (
+  testWidgets('test_app_server_section_build_property_standalone_is_one_row', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(109106);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FakeWorkspaceRepository workspaces =
-          await pumpRandomAppServerSection(tester, random);
-      final AppServerGroup group = workspaces.findAppServerGroup();
-
-      final ResponsiveList list = tester.widget(find.byType(ResponsiveList));
-      final int toggleRows = group.canKeepBackup ? 1 : 0;
-      final int expected = group.members.isEmpty
-          ? 1
-          : group.members.length + toggleRows;
-      expect(list.rows, hasLength(expected));
-    }
-  });
-
-  testWidgets('test_app_server_section_build_property_rebuild_reads_again', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(109107);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final AppServerStatus status = randomAppServerStatus(random);
@@ -214,23 +254,25 @@ void main() {
         group: AppServerGroup(
           members: const <AppServerMember>[],
           thisDeviceStanding: ThisDeviceStanding.none,
-          canKeepBackup: false,
+          canKeepBackup: random.nextBool(),
         ),
-        status: AppServerStatus(
-          address: status.address,
-          state: AppServerState.unreachable,
-          lastConnectedAt: status.lastConnectedAt,
-          retryInterval: status.retryInterval,
-        ),
+        status: status,
       );
       await pumpAppServerSection(tester, random, workspaces);
-      expect(find.text('Unreachable'), findsOneWidget);
+
+      expect(_readRowTitles(tester), <String>[
+        describeServerHost(status.address),
+      ]);
+      expect(find.byType(MachineBackupSwitch), findsNothing);
+      final StatusLabel label = tester.widget(find.byType(StatusLabel));
+      expect(label.text, buildAppServerStatusLabel(status.state).text);
+      for (final String text in readAppServerTexts(tester)) {
+        expect(text, isNot(contains(_hiddenPassword)));
+      }
 
       await workspaces.retryAppServer();
-      await pumpAppServerSection(tester, random, workspaces);
-
+      await tester.pump();
       expect(find.text('Online'), findsOneWidget);
-      expect(find.text('Unreachable'), findsNothing);
     }
   });
 }

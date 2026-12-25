@@ -1,94 +1,75 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/bridge/codecs/device_values.dart';
-import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/live_run_values.dart';
-import 'package:agent_orchestration/bridge/codecs/run_chat_values.dart';
-import 'package:agent_orchestration/bridge/codecs/run_values.dart';
 
 import '../../support/random_live_json.dart';
 import 'codec_rows.dart';
 
-const List<ConstructorRow> liveRunConstructorRows = <ConstructorRow>[
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'run_event',
-      buildJson: randomRunEventJson,
-      decode: RunEvent.fromJson,
-    ),
-    rebuild: _rebuildRunEvent,
+const List<EncodableRow> liveRunConstructorRows = <EncodableRow>[
+  EncodableRow(
+    typeName: 'run_event',
+    buildJson: randomRunEventJson,
+    decode: RunEvent.fromJson,
   ),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'step_status_changed',
-      buildJson: randomStepStatusChangedJson,
-      decode: RunEvent.fromJson,
-    ),
-    rebuild: _rebuildRunEvent,
+  EncodableRow(
+    typeName: 'step_status_changed',
+    buildJson: randomStepStatusChangedJson,
+    decode: RunEvent.fromJson,
   ),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'log_appended',
-      buildJson: randomLogAppendedJson,
-      decode: RunEvent.fromJson,
-    ),
-    rebuild: _rebuildRunEvent,
+  EncodableRow(
+    typeName: 'log_appended',
+    buildJson: randomLogAppendedJson,
+    decode: RunEvent.fromJson,
   ),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'chat_appended',
-      buildJson: randomChatAppendedJson,
-      decode: RunEvent.fromJson,
-    ),
-    rebuild: _rebuildRunEvent,
+  EncodableRow(
+    typeName: 'chat_appended',
+    buildJson: randomChatAppendedJson,
+    decode: RunEvent.fromJson,
   ),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'session_started',
-      buildJson: randomSessionStartedJson,
-      decode: RunEvent.fromJson,
-    ),
-    rebuild: _rebuildRunEvent,
+  EncodableRow(
+    typeName: 'session_started',
+    buildJson: randomSessionStartedJson,
+    decode: RunEvent.fromJson,
   ),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'worktree_created',
-      buildJson: randomWorktreeCreatedJson,
-      decode: RunEvent.fromJson,
-    ),
-    rebuild: _rebuildRunEvent,
+  EncodableRow(
+    typeName: 'worktree_created',
+    buildJson: randomWorktreeCreatedJson,
+    decode: RunEvent.fromJson,
   ),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'link_changed',
-      buildJson: randomLinkChangedJson,
-      decode: RunEvent.fromJson,
-    ),
-    rebuild: _rebuildRunEvent,
+  EncodableRow(
+    typeName: 'link_changed',
+    buildJson: randomLinkChangedJson,
+    decode: RunEvent.fromJson,
   ),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'run_failed',
-      buildJson: randomRunFailedJson,
-      decode: RunEvent.fromJson,
-    ),
-    rebuild: _rebuildRunEvent,
+  EncodableRow(
+    typeName: 'run_failed',
+    buildJson: randomRunFailedJson,
+    decode: RunEvent.fromJson,
   ),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'step_result_recorded',
-      buildJson: randomStepResultRecordedJson,
-      decode: RunEvent.fromJson,
-    ),
-    rebuild: _rebuildRunEvent,
+  EncodableRow(
+    typeName: 'step_result_recorded',
+    buildJson: randomStepResultRecordedJson,
+    decode: RunEvent.fromJson,
   ),
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'run_finished',
-      buildJson: randomRunFinishedJson,
-      decode: RunEvent.fromJson,
-    ),
-    rebuild: _rebuildRunEvent,
+  EncodableRow(
+    typeName: 'messages_read',
+    buildJson: randomMessagesReadJson,
+    decode: RunEvent.fromJson,
+  ),
+  EncodableRow(
+    typeName: 'slash_commands_listed',
+    buildJson: randomSlashCommandsListedJson,
+    decode: RunEvent.fromJson,
+  ),
+  EncodableRow(
+    typeName: 'question_asked',
+    buildJson: randomQuestionAskedJson,
+    decode: RunEvent.fromJson,
+  ),
+  EncodableRow(
+    typeName: 'run_finished',
+    buildJson: randomRunFinishedJson,
+    decode: RunEvent.fromJson,
   ),
 ];
 
@@ -132,6 +113,18 @@ Object? randomStepResultRecordedJson(Random random) {
   return _randomRunEventJsonOfKind<StepResultRecorded>(random);
 }
 
+Object? randomMessagesReadJson(Random random) {
+  return _randomRunEventJsonOfKind<MessagesRead>(random);
+}
+
+Object? randomSlashCommandsListedJson(Random random) {
+  return _randomRunEventJsonOfKind<SlashCommandsListed>(random);
+}
+
+Object? randomQuestionAskedJson(Random random) {
+  return _randomRunEventJsonOfKind<QuestionAsked>(random);
+}
+
 Object? randomRunFinishedJson(Random random) {
   return _randomRunEventJsonOfKind<RunFinished>(random);
 }
@@ -142,25 +135,4 @@ Object? _randomRunEventJsonOfKind<Kind extends RunEvent>(Random random) {
     buildJson: randomRunEventJson,
     decode: RunEvent.fromJson,
   );
-}
-
-JsonEncodable _rebuildRunEvent(JsonEncodable value) {
-  final RunEvent event = value as RunEvent;
-  return switch (event) {
-    StepStatusChanged(:final String stepName, :final StepStatus status) =>
-      StepStatusChanged(stepName: stepName, status: status),
-    LogAppended(:final LogLine line) => LogAppended(line: line),
-    ChatAppended(:final ChatMessage message) => ChatAppended(message: message),
-    SessionStarted(:final String session) => SessionStarted(session: session),
-    WorktreeCreated(:final String branch) => WorktreeCreated(branch: branch),
-    LinkChanged(:final RunnerLink link) => LinkChanged(link: link),
-    RunFailed(:final RunFailure failure) => RunFailed(failure: failure),
-    StepResultRecorded(
-      :final String stepName,
-      :final String result,
-      :final String? outcome,
-    ) =>
-      StepResultRecorded(stepName: stepName, result: result, outcome: outcome),
-    RunFinished() => const RunFinished(),
-  };
 }

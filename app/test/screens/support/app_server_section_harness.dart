@@ -10,14 +10,13 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/screens/settings/app_server_section.dart';
-import 'package:agent_orchestration/widgets/forms/switch_field.dart';
+import 'package:agent_orchestration/screens/settings/machine_backup_switch.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/node_json_primitives.dart';
 import '../../support/random_inputs.dart';
 import '../../support/runner_pages.dart';
-import '../../support/server_group_repositories.dart';
 import 'runner_settings_screen_checks.dart';
 
 const DeviceId thisServerDeviceId = thisRunnerDeviceId;
@@ -64,6 +63,10 @@ AppServerGroup randomAppServerGroup(Random random) {
     members: members,
     thisDeviceStanding: standing,
     canKeepBackup: members.isNotEmpty && random.nextBool(),
+    requestedBackups: <DeviceId>{
+      for (final DeviceId deviceId in _otherServerDeviceIds)
+        if (random.nextBool()) deviceId,
+    },
   );
 }
 
@@ -98,10 +101,16 @@ FakeWorkspaceRepository buildServerWorkspaces({
   );
 }
 
-AppServerSection buildAppServerSection(WorkspaceRepository workspaces) {
-  return AppServerSection(
-    workspaceRepository: workspaces,
-    deviceRepository: buildRunnerDevices(peerAddressProblem: null),
+Widget buildAppServerSection(WorkspaceRepository workspaces) {
+  return ListenableBuilder(
+    listenable: workspaces,
+    builder: (BuildContext _, Widget? _) {
+      return AppServerSection(
+        workspaceRepository: workspaces,
+        deviceRepository: buildRunnerDevices(peerAddressProblem: null),
+        clock: FixedClock(galleryNow),
+      );
+    },
   );
 }
 
@@ -129,16 +138,9 @@ List<String> readAppServerTexts(WidgetTester tester) {
   return readShownTexts(tester, find.byType(AppServerSection));
 }
 
-Widget wrapInKeyedSection(Key key, WorkspaceRepository workspaces) {
-  return KeyedSubtree(key: key, child: buildAppServerSection(workspaces));
-}
-
-SwitchToggle readServerBackupToggle(WidgetTester tester) {
-  return tester.widget<SwitchToggle>(findServerBackupToggle());
-}
-
-Future<void> tapServerBackupToggle(WidgetTester tester, Finder toggle) async {
-  await tester.tap(toggle);
-  await tester.pump();
-  await tester.pump();
+Finder findBackupSwitchOf(String deviceName) {
+  return find.byWidgetPredicate(
+    (Widget widget) =>
+        widget is MachineBackupSwitch && widget.deviceName == deviceName,
+  );
 }

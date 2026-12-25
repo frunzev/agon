@@ -4,8 +4,12 @@ import FlutterMacOS
 private let channelName = "agent_orchestration/windows"
 private let openNewWindowMethod = "openNewWindow"
 private let reopenMethod = "reopen"
+private let showStartingWindowMethod = "showStartingWindow"
 private let keepOnTopMethod = "keepOnTop"
 private let stopKeepingOnTopMethod = "stopKeepingOnTop"
+private let showAppearanceMethod = "showAppearance"
+private let darkAppearance = "dark"
+private let lightAppearance = "light"
 private let windowArgument = "window"
 private let unknownWindowCode = "unknown_window"
 private let unknownWindowMessage = "No open window matches this address"
@@ -32,6 +36,11 @@ final class WindowChannel {
     channel.invokeMethod(reopenMethod, arguments: nil)
   }
 
+  func showStartingWindow() {
+    NSApp.activate(ignoringOtherApps: true)
+    channel.invokeMethod(showStartingWindowMethod, arguments: nil)
+  }
+
   private func handle(
     _ call: FlutterMethodCall,
     result: @escaping FlutterResult
@@ -41,8 +50,22 @@ final class WindowChannel {
       place(call, at: .floating, result: result)
     case stopKeepingOnTopMethod:
       place(call, at: .normal, result: result)
+    case showAppearanceMethod:
+      NSApp.appearance = findAppearance(named: call.arguments as? String)
+      result(nil)
     default:
       result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private func findAppearance(named name: String?) -> NSAppearance? {
+    switch name {
+    case darkAppearance:
+      return NSAppearance(named: .darkAqua)
+    case lightAppearance:
+      return NSAppearance(named: .aqua)
+    default:
+      return nil
     }
   }
 

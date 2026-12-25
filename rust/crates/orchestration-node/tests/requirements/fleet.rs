@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use orchestration_node::node_configuration::NodeConfiguration;
 use orchestration_node::node_runtime::NodeRuntime;
 use orchestration_server::{Clock, SystemClock};
 use serde_json::{Value, json};
@@ -47,11 +48,13 @@ impl Fleet {
         let client_data = TempDir::new().map_err(describe)?;
         let configuration = json!({
             "data_directory": client_data.path(),
+            "machine_identity": { "named": client_data.path() },
             "identity_store": "file",
             "peer_relay": "disabled",
             "runner": "off",
         });
-        let client = NodeRuntime::start(&configuration.to_string())
+        let client = NodeConfiguration::from_json(&configuration.to_string())
+            .and_then(|choices| NodeRuntime::start_on_hardware(&choices, None))
             .map_err(describe)?;
         let account = run_on(
             &client,
@@ -105,6 +108,7 @@ impl Fleet {
         home: &'folders Path,
     ) -> RunnerFolders<'folders> {
         RunnerFolders {
+            identity: runner_data,
             runner_data,
             home,
             origin_root: self.origin_root.path(),
@@ -113,12 +117,18 @@ impl Fleet {
     }
 
     pub fn restart_machine(&mut self, name: &str) -> Result<(), String> {
-        let runner = self.runner(name)?;
-        let folders =
-            self.describe_folders(runner.data.path(), runner.home.path());
-        let process = RunnerProcess::start(folders, &runner.labels)?;
+        let process = self.start_process_of(self.runner(name)?)?;
         self.runner_mut(name)?.process = Some(process);
         Ok(())
+    }
+
+    pub fn start_process_of(
+        &self,
+        runner: &FleetRunner,
+    ) -> Result<RunnerProcess, String> {
+        let folders =
+            self.describe_folders(runner.data.path(), runner.home.path());
+        RunnerProcess::start(folders, &runner.labels)
     }
 
     pub fn run_on_machine(
@@ -159,6 +169,10 @@ impl Fleet {
 
     pub fn records_folder(&self) -> &Path {
         self.records.path()
+    }
+
+    pub fn origin_folder(&self, address: &str) -> PathBuf {
+        self.origin_root.path().join(address)
     }
 
     pub fn client_data_folder(&self) -> &Path {

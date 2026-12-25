@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 
+import 'package:agent_orchestration/screens/task_run/chat_beside_panel.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/theme/page_metrics.dart';
@@ -17,22 +18,27 @@ class RunChatLayout extends StatelessWidget {
     required this.decisions,
     required this.messageBox,
     super.key,
+    this.sidePanel,
   });
 
   final List<Widget> topItems;
   final Widget conversation;
   final List<Widget> decisions;
   final Widget messageBox;
+  final SidePanel? sidePanel;
 
   @override
   Widget build(BuildContext context) {
+    final LayoutSize layoutSize = LayoutSize.of(context);
+    final bool usesWholeWidth = sidePanel != null && layoutSize.isLarge;
     return Padding(
-      padding: pagePaddingFor(LayoutSize.of(context))
-          .copyWith(bottom: AppSpacing.space3),
+      padding: pagePaddingFor(layoutSize).copyWith(bottom: AppSpacing.space3),
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppSizes.chatWidth),
+          constraints: BoxConstraints(
+            maxWidth: usesWholeWidth ? double.infinity : AppSizes.chatWidth,
+          ),
           child: LayoutBuilder(builder: _buildFittedPage),
         ),
       ),
@@ -48,6 +54,20 @@ class RunChatLayout extends StatelessWidget {
           children: topItems,
         ),
         const SizedBox(height: AppSpacing.space4),
+        Expanded(
+          child: ChatBesidePanel(
+            chat: _buildChatWithMessageBox(),
+            sidePanel: sidePanel,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildChatWithMessageBox() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
         Expanded(child: LayoutBuilder(builder: _buildChat)),
         const SizedBox(height: AppSpacing.space3),
         messageBox,

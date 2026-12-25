@@ -1,20 +1,16 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart';
 
 import '../../support/random_catalog_json.dart';
 import '../../support/wire_encoded_scopes.dart';
 import 'codec_rows.dart';
 
-const List<ConstructorRow> workspaceConstructorRows = <ConstructorRow>[
-  ConstructorRow(
-    encodable: EncodableRow(
-      typeName: 'repository',
-      buildJson: randomRepositoryJson,
-      decode: Repository.fromJson,
-    ),
-    rebuild: _rebuildRepository,
+const List<EncodableRow> workspaceConstructorRows = <EncodableRow>[
+  EncodableRow(
+    typeName: 'repository',
+    buildJson: randomRepositoryJson,
+    decode: Repository.fromJson,
   ),
 ];
 
@@ -95,14 +91,5 @@ Object? randomOnlyProjectsJson(Random random) {
     random: random,
     buildJson: randomProjectScopeJson,
     decode: decodeProjectScope,
-  );
-}
-
-JsonEncodable _rebuildRepository(JsonEncodable value) {
-  final Repository repository = value as Repository;
-  return Repository(
-    address: repository.address,
-    defaultBranch: repository.defaultBranch,
-    agentAccess: repository.agentAccess,
   );
 }

@@ -107,6 +107,7 @@ RunStep _requeueStep(RunStep step) {
     outcome: step.outcome,
     loopSource: step.loopSource,
     earlierRounds: step.earlierRounds,
+    slashCommands: step.slashCommands,
   );
 }
 

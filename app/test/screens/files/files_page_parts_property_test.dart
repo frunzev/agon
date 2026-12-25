@@ -5,7 +5,7 @@ import 'package:agent_orchestration/screens/files/files_page_parts.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
@@ -14,28 +14,9 @@ import '../support/runner_settings_screen_checks.dart';
 
 const String _designTitle = 'Files';
 const String _designSummary = 'Read only';
-const Key _repositoryKey = ValueKey<String>('repository picker');
-const Key _branchKey = ValueKey<String>('branch picker');
-const Key _treeKey = ValueKey<String>('tree');
 
 String _randomLongText(Random random) {
   return randomHostileText(random) * (1 + random.nextInt(30));
-}
-
-FileTreeSection _randomSection(Random random) {
-  return FileTreeSection(
-    repositoryPicker: const SizedBox(
-      key: _repositoryKey,
-      height: 40,
-      child: Text('acme/app'),
-    ),
-    branchPicker: random.nextBool()
-        ? const SizedBox(key: _branchKey, height: 40, child: Text('main'))
-        : null,
-    treeView: random.nextBool()
-        ? const SizedBox(key: _treeKey, height: 120, child: Text('tree'))
-        : null,
-  );
 }
 
 void main() {
@@ -45,7 +26,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final PageHeader header = buildFilesPageHeader(
-        projectName: randomHostileText(random),
+        backLabel: randomHostileText(random),
         runnerName: null,
         onBack: () {},
       );
@@ -65,7 +46,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final String runnerName = randomHostileText(random);
       final PageHeader header = buildFilesPageHeader(
-        projectName: randomHostileText(random),
+        backLabel: randomHostileText(random),
         runnerName: runnerName,
         onBack: () {},
       );
@@ -76,21 +57,21 @@ void main() {
   });
 
   test('test_build_files_page_header_property_back_link_names_the_'
-      'project', () {
+      'page_before', () {
     final Random random = seededRandom(100442);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final String projectName = randomHostileText(random);
+      final String backLabel = randomHostileText(random);
       int backs = 0;
 
       final PageHeader header = buildFilesPageHeader(
-        projectName: projectName,
+        backLabel: backLabel,
         runnerName: null,
         onBack: () => backs += 1,
       );
       header.backLink!.onPressed();
 
-      expect(header.backLink!.label, projectName);
+      expect(header.backLink!.label, backLabel);
       expect(backs, 1);
     }
   });
@@ -100,19 +81,19 @@ void main() {
     final Random random = seededRandom(100443);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final String projectName = 'p${_randomLongText(random)}';
+      final String backLabel = 'p${_randomLongText(random)}';
       int backs = 0;
 
       await pumpAtRandomWidth(
         tester,
         random,
         buildFilesPageHeader(
-          projectName: projectName,
+          backLabel: backLabel,
           runnerName: null,
           onBack: () => backs += 1,
         ),
       );
-      await tester.tap(find.text(projectName));
+      await tester.tap(find.text(backLabel));
       await tester.pump();
 
       expect(find.text(_designTitle), findsOneWidget);
@@ -168,40 +149,6 @@ void main() {
       final Rect area = tester.getRect(find.text(problem));
       expect(area.left, greaterThanOrEqualTo(0));
       expect(area.right, lessThanOrEqualTo(width + 0.5));
-    }
-  });
-
-  testWidgets('test_file_tree_section_build_property_shows_the_given_'
-      'parts_only', (WidgetTester tester) async {
-    final Random random = seededRandom(100448);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FileTreeSection section = _randomSection(random);
-
-      await pumpAtRandomWidth(tester, random, section);
-
-      expect(find.byKey(_repositoryKey), findsOneWidget);
-      final bool hasBranch = section.branchPicker != null;
-      final bool hasTree = section.treeView != null;
-      expect(find.byKey(_branchKey), hasBranch ? findsOne : findsNothing);
-      expect(find.byKey(_treeKey), hasTree ? findsOne : findsNothing);
-    }
-  });
-
-  testWidgets('test_file_tree_section_build_property_pickers_then_'
-      'tree', (WidgetTester tester) async {
-    final Random random = seededRandom(100449);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final FileTreeSection section = _randomSection(random);
-
-      await pumpAtRandomWidth(tester, random, section);
-
-      final Rect picker = tester.getRect(find.byKey(_repositoryKey));
-      if (section.treeView != null) {
-        final Rect tree = tester.getRect(find.byKey(_treeKey));
-        expect(picker.bottom, lessThanOrEqualTo(tree.top));
-      }
     }
   });
 }

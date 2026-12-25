@@ -1,5 +1,5 @@
+use orchestration_core::terminal_screen::{TerminalScreen, TerminalSize};
 use orchestration_hub::agent_log::describe_agent_log_lines;
-use orchestration_hub::terminal_screen::{TerminalScreen, TerminalSize};
 use proptest::prelude::*;
 
 pub const WIDE_SIZE: TerminalSize = TerminalSize {

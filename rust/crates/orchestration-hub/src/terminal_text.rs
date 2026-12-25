@@ -1,4 +1,4 @@
-use crate::terminal_sequences::{SequenceReader, TerminalAction};
+use orchestration_core::terminal_sequences::{SequenceReader, TerminalAction};
 
 #[must_use]
 pub(crate) fn strip_terminal_control_sequences(line: &str) -> String {

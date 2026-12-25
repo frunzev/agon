@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_node::device_files::AppServerRecord;
+use orchestration_node::node_configuration::NodeConfiguration;
 use orchestration_node::node_runtime::NodeRuntime;
 use orchestration_node::server_address::ServerAddress;
 use proptest::prelude::*;
@@ -30,11 +31,13 @@ fn start_with_relay(
 ) -> Result<NodeRuntime, String> {
     let configuration = json!({
         "data_directory": data_directory.path(),
+        "machine_identity": { "named": data_directory.path() },
         "identity_store": "file",
         "peer_relay": peer_relay,
         "runner": "off",
     });
-    NodeRuntime::start(&configuration.to_string())
+    NodeConfiguration::from_json(&configuration.to_string())
+        .and_then(|choices| NodeRuntime::start_on_hardware(&choices, None))
         .map_err(|problem| problem.to_string())
 }
 

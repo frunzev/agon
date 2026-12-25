@@ -1,8 +1,9 @@
 use orchestration_api::work::RunEvent;
-use orchestration_core::identifiers::{ProjectId, RunId};
+use orchestration_core::identifiers::{ProjectId, RunId, TaskId};
 use orchestration_core::repository_files::{
     RepositoryBranches, RepositoryEntry, RepositoryFile,
 };
+use orchestration_core::terminal_screen::TerminalSize;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
@@ -11,9 +12,36 @@ use crate::node_error::NodeError;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ClientMessage {
-    Watch { run_id: RunId },
-    Chat { text: String },
-    Browse { request: FileRequest },
+    Watch {
+        run_id: RunId,
+    },
+    Chat {
+        text: String,
+    },
+    Browse {
+        request: FileRequest,
+    },
+    OpenTerminal {
+        place: TerminalPlace,
+        size: TerminalSize,
+    },
+    Terminal {
+        request: TerminalRequest,
+    },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum TerminalPlace {
+    HomeFolder,
+    TaskFolder { task_id: TaskId, run_number: u32 },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum TerminalRequest {
+    TypeKeys { keys: String },
+    Resize { size: TerminalSize },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -47,6 +75,7 @@ pub enum RunnerMessage {
     Refused { reason: String },
     Events { events: Vec<RunEvent> },
     Answered { answer: FileAnswer },
+    TerminalText { text: String },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

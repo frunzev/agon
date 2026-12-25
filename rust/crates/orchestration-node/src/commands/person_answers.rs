@@ -23,8 +23,17 @@ pub(super) async fn list_open_person_steps(
     let mut opened_steps = Vec::new();
     for open_step in session.client().list_person_steps().await? {
         let question = session.keyring.open_text(&open_step.question)?;
+        let mut choices = Vec::new();
+        for choice in &open_step.choices {
+            choices.push(if open_step.is_agent_question {
+                session.keyring.open_text(choice)?
+            } else {
+                choice.clone()
+            });
+        }
         opened_steps.push(OpenPersonStep {
             question,
+            choices,
             ..open_step
         });
     }
@@ -54,7 +63,11 @@ pub(super) async fn answer_person_step(
         });
     };
 
-    let choice = choose_answer(answer, &open_step.choices)?;
+    let choice = if open_step.is_agent_question {
+        None
+    } else {
+        choose_answer(answer, &open_step.choices)?
+    };
     let workspace_key = session.keyring.key_for(open_step.workspace_id)?;
     let request = AnswerPersonStepRequest {
         answer: seal_text(workspace_key, answer)?,

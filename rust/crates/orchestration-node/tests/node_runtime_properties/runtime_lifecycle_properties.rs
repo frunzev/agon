@@ -1,3 +1,4 @@
+use orchestration_node::node_configuration::MachineIdentityChoice;
 use std::fs;
 use std::net::{Ipv4Addr, TcpListener};
 use std::time::{Duration, Instant};
@@ -30,6 +31,9 @@ fn configure_folder(data_directory: &TempDir, port: u16) -> NodeConfiguration {
         peer_relay: PeerRelayChoice::Disabled,
         app_server_port: port,
         server_takeover_seconds: DEFAULT_TAKEOVER_SECONDS,
+        machine_identity: MachineIdentityChoice::Named(
+            data_directory.path().display().to_string(),
+        ),
     }
 }
 
@@ -60,12 +64,13 @@ proptest! {
         let data_directory = TempDir::new().map_err(fail)?;
         let mut configuration = json!({
             "data_directory": data_directory.path(),
+            "machine_identity": { "named": data_directory.path() },
             "identity_store": "file",
             "peer_relay": "disabled",
         });
         configuration[&stray_name] = json!(stray_value);
 
-        let started = NodeRuntime::start(&configuration.to_string());
+        let started = NodeConfiguration::from_json(&configuration.to_string()).and_then(|choices| NodeRuntime::start_on_hardware(&choices, None));
 
         let problem = started.err().map(|problem| problem.to_string());
         let problem = problem.unwrap_or_default();
@@ -105,7 +110,7 @@ proptest! {
             configure_folder(&folder.data_directory, folder.port);
 
         let first = if is_configured_first {
-            NodeRuntime::start_configured(&configuration).map_err(fail)?
+            NodeRuntime::start_on_hardware(&configuration, None).map_err(fail)?
         } else {
             folder.start()?
         };
@@ -114,7 +119,7 @@ proptest! {
         let second = if is_configured_first {
             folder.start()?
         } else {
-            NodeRuntime::start_configured(&configuration).map_err(fail)?
+            NodeRuntime::start_on_hardware(&configuration, None).map_err(fail)?
         };
         let second_status = read_status_on(&second).map_err(fail)?;
 
@@ -135,7 +140,7 @@ proptest! {
         let mut configuration = configure_folder(&data_directory, 0);
         configuration.data_directory = file_path.clone();
 
-        let started = NodeRuntime::start_configured(&configuration);
+        let started = NodeRuntime::start_on_hardware(&configuration, None);
 
         prop_assert!(started.is_err());
         let kept_text = fs::read_to_string(&file_path).map_err(fail)?;
@@ -152,7 +157,7 @@ proptest! {
 
         let mut device_ids = Vec::new();
         for _ in 0..restart_count {
-            let runtime = NodeRuntime::start_configured(&configuration)
+            let runtime = NodeRuntime::start_on_hardware(&configuration, None)
                 .map_err(fail)?;
             let status = read_status_on(&runtime).map_err(fail)?;
             device_ids.push(status["device_id"].clone());

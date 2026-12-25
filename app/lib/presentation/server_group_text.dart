@@ -1,16 +1,11 @@
 import 'package:agent_orchestration/data/models/app_server_group.dart';
-import 'package:agent_orchestration/data/models/identifiers.dart';
 
-const String _activeServerText =
-    'Active server · relays messages and keeps the run queue. It sees only '
-    'encrypted data.';
-const String _backupServerText =
-    'Backup · keeps a live copy and takes over when the active server is '
-    'off.';
-const String _thisDevicePrefix = 'This device · ';
-const String _keepBackupHint =
-    'This computer keeps a live copy and takes over when the server is off.';
-const String _activeServerHint = 'This computer is the active server.';
+const String activeServerText = 'Active server';
+const String thisDevicePrefix = 'This device · ';
+const String _backupPrefix = 'Backup · ';
+const String _requestedBackupText =
+    'Backup · Starts when the device is online';
+const String _noBackupText = 'No backup';
 
 List<AppServerMember> orderAppServerMembers(List<AppServerMember> members) {
   final List<AppServerMember> activeMembers = <AppServerMember>[];
@@ -30,25 +25,13 @@ List<AppServerMember> orderAppServerMembers(List<AppServerMember> members) {
   ]);
 }
 
-String describeAppServerMember(
-  AppServerMember member, {
-  required DeviceId currentDeviceId,
-}) {
-  final String standingText = switch (member.standing) {
-    ServerStanding.active => _activeServerText,
-    ServerStanding.backup => _backupServerText,
-  };
-
-  if (member.deviceId == currentDeviceId) {
-    return '$_thisDevicePrefix$standingText';
-  }
-  return standingText;
+String describeServerBackup(String copyState) {
+  return '$_backupPrefix$copyState';
 }
 
-String describeServerBackupHint(ThisDeviceStanding standing) {
-  return switch (standing) {
-    ThisDeviceStanding.active => _activeServerHint,
-    ThisDeviceStanding.backup => _keepBackupHint,
-    ThisDeviceStanding.none => _keepBackupHint,
-  };
+String describeMachineWithoutBackup({required bool isBackupRequested}) {
+  if (isBackupRequested) {
+    return _requestedBackupText;
+  }
+  return _noBackupText;
 }

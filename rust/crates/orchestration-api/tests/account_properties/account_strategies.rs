@@ -85,6 +85,7 @@ pub fn device_registration() -> impl Strategy<Value = DeviceRegistration> {
                 key_kind,
                 signing_public_key: signing,
                 sealing_public_key: sealing,
+                machine_fingerprint: None,
             }
         })
 }
@@ -105,6 +106,7 @@ pub fn joining_device() -> impl Strategy<Value = JoiningDevice> {
                 sealing_public_key: registration.sealing_public_key,
                 joiner_nonce,
                 approver_nonce,
+                replaces: None,
             }
         })
 }
@@ -181,6 +183,7 @@ fn device() -> impl Strategy<Value = Device> {
                 last_seen,
                 revoked,
                 peer_address,
+                machine_fingerprint: None,
             },
         )
 }

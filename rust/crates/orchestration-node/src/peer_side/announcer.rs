@@ -45,6 +45,7 @@ async fn announce_when_changed(node: &Node, peer_side: &PeerSide) {
         sign_peer_address(&session.identity, &address, Utc::now());
     let request = PublishPeerAddressRequest {
         address: signed_address,
+        machine_fingerprint: node.machine_fingerprint(),
     };
     match session.client().publish_peer_address(&request).await {
         Ok(()) => {

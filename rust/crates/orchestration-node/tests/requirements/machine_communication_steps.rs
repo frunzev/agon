@@ -5,7 +5,7 @@ use orchestration_requirements::scenario_running::{
 };
 
 use crate::agent_trust_steps::AGENT_TRUST_STEPS;
-use crate::bound_features::{RUNNER_TAG, SERVER_TAG, keep_built_scenarios};
+use crate::bound_features::{RUNNER_TAG, SERVER_TAG};
 use crate::checked_link_steps::CHECKED_LINK_STEPS;
 use crate::communication_world::CommunicationWorld;
 use crate::fleet_text::describe;
@@ -13,6 +13,7 @@ use crate::link_relay_steps::RELAY_STEPS;
 use crate::link_steps::LINK_STEPS;
 use crate::link_tamper_steps::TAMPER_STEPS;
 use crate::link_world::LinkWorld;
+use crate::machine_key_steps::MACHINE_KEY_STEPS;
 use crate::network_task_steps::NETWORK_TASK_STEPS;
 use crate::run_reading_steps::RUN_READING_STEPS;
 use crate::runner_network_steps::RUNNER_NETWORK_STEPS;
@@ -53,14 +54,13 @@ pub fn list_runner_steps() -> Vec<StepDefinition<LinkWorld>> {
         RUNNER_NETWORK_STEPS,
         CHECKED_LINK_STEPS,
         WATCH_TRUST_STEPS,
+        MACHINE_KEY_STEPS,
         RUN_READING_STEPS,
     ])
 }
 
 pub fn load_bound_feature() -> Result<Feature, String> {
-    let feature = load_requirement_feature(MACHINE_COMMUNICATION_FEATURE)
-        .map_err(describe)?;
-    Ok(keep_built_scenarios(MACHINE_COMMUNICATION_FEATURE, feature))
+    load_requirement_feature(MACHINE_COMMUNICATION_FEATURE).map_err(describe)
 }
 
 #[test]

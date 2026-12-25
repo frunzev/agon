@@ -7,7 +7,6 @@ import 'package:agent_orchestration/screens/setup.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
-import 'package:agent_orchestration/widgets/inline_link.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -112,7 +111,6 @@ void main() {
       );
       final int expectedButtons = role == DeviceRole.runner ? 0 : 1;
       expect(serverButton, findsNWidgets(expectedButtons), reason: '$role');
-      expect(find.byType(InlineLink), findsNothing, reason: '$role');
     }
   }, variant: _onMac);
 

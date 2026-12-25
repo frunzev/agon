@@ -3,6 +3,7 @@ resolver = "3"
 members = [
   "crates/orchestration-core",
   "crates/orchestration-api",
+  "crates/orchestration-secure-enclave",
   "crates/orchestration-security",
   "crates/orchestration-p2p",
   "crates/orchestration-hub",

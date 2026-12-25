@@ -48,7 +48,8 @@ final class RunnerDevice {
     final RunnerNodeProcess node = await RunnerNodeProcess.start(
       configuration: <String, Object?>{
         'data_directory': '${workingDirectory.path}/runner',
-        'identity_store': 'file',
+        'machine_identity': <String, Object?>{'named': deviceName},
+        'identity_store': 'hardware_or_file',
         'peer_relay': 'disabled',
         'app_server_port': appServerPort,
         'runner': <String, Object?>{

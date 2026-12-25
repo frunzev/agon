@@ -44,7 +44,7 @@ fn runner_with_label(label: &str) -> Value {
     json!({ "kind": "runner_with_labels", "labels": [label] })
 }
 
-fn allow_every_agent_kind(fleet: &Fleet) -> Result<(), String> {
+pub fn allow_every_agent_kind(fleet: &Fleet) -> Result<(), String> {
     fleet.run(&json!({
         "command": "set_protected_files",
         "workspace_id": fleet.workspace_id,

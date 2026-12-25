@@ -104,8 +104,10 @@ proptest! {
 
         prop_assert_eq!(first_failure, vec![tool_failure(&first_changes)]);
         prop_assert_eq!(second_failure, vec![tool_failure(&second_changes)]);
-        prop_assert_eq!(completed.len(), first_changes.len());
-        let lists_edits = completed
+        let (answer, edits) = completed.split_last().expect("an answer");
+        prop_assert!(matches!(answer, AgentEvent::ToolAnswered(_)));
+        prop_assert_eq!(edits.len(), first_changes.len());
+        let lists_edits = edits
             .iter()
             .all(|agent_event| matches!(agent_event, AgentEvent::UsedTool(_)));
         prop_assert!(lists_edits);

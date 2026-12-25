@@ -130,6 +130,10 @@ void main() {
         describeShownPlace(RunnerDetailRoute(device.id), dependencies),
         device.name,
       );
+      expect(
+        describeShownPlace(RunnerTerminalRoute(device.id), dependencies),
+        'the terminal on ${device.name}',
+      );
     }
   });
 

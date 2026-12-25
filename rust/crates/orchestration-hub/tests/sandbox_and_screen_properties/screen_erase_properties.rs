@@ -1,4 +1,6 @@
-use orchestration_hub::terminal_screen::{MAXIMUM_KEPT_LINES, TerminalScreen};
+use orchestration_core::terminal_screen::{
+    MAXIMUM_KEPT_LINES, TerminalScreen,
+};
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::select;

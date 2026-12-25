@@ -1,5 +1,3 @@
-use std::fs;
-
 use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
 use serde_json::{Value, json};
@@ -7,7 +5,7 @@ use serde_json::{Value, json};
 use crate::support::login_runner::{
     ClaudePresence, LoginRunner, local_sandbox,
 };
-use crate::support::test_device::{describe, fail};
+use crate::support::test_device::fail;
 
 pub const CONTAINER_PLACE: &str = "container";
 pub const LOCAL_PLACE: &str = "local_process";
@@ -17,7 +15,6 @@ pub const TOKEN_START: &str = "sk-ant-oat01-";
 pub const RUNNING_STATE: &str = "running";
 pub const FINISHED_STATE: &str = "finished";
 pub const FAILED_STATE: &str = "failed";
-pub const CREDENTIAL_FILE_NAME: &str = "agent-credential.key";
 pub const CREDENTIAL_KIND_FIELD: &str = "container_credential";
 pub const CLAUDE_LOGIN_FIELD: &str = "claude_login";
 pub const API_KEY_NAME: &str = "api_key";
@@ -103,14 +100,6 @@ pub fn fail_container_login(
         return Err(TestCaseError::fail(format!("not a failure: {ending}")));
     }
     Ok(ending)
-}
-
-pub fn read_kept_secret(nodes: &LoginRunner) -> Result<String, String> {
-    let credential_path = nodes.data.path().join(CREDENTIAL_FILE_NAME);
-    let kept_text = fs::read_to_string(credential_path).map_err(describe)?;
-    let kept: Value = serde_json::from_str(&kept_text).map_err(describe)?;
-    let secret = kept["secret"].as_str().ok_or("the secret is missing")?;
-    Ok(secret.to_owned())
 }
 
 pub fn expected_command(place: &str) -> &'static str {

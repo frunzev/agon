@@ -18,7 +18,8 @@ pub struct BuildBox {
 pub fn configure_build_box(data_directory: &Path) -> Value {
     json!({
         "data_directory": data_directory,
-        "identity_store": "file",
+        "machine_identity": { "named": data_directory },
+        "identity_store": "hardware_or_file",
         "peer_relay": "disabled",
     })
 }

@@ -8,6 +8,7 @@ use std::time::Duration;
 use orchestration_api::server_group::ServerGroupView;
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_core::server_group::ServerStanding;
+use orchestration_node::node_configuration::NodeConfiguration;
 use orchestration_node::node_error::NodeError;
 use orchestration_node::node_runtime::NodeRuntime;
 use orchestration_node::server_address::ServerAddress;
@@ -149,6 +150,7 @@ pub fn read_own_group(
 pub fn hosting_configuration(data_directory: &Path, port: u16) -> Value {
     json!({
         "data_directory": data_directory,
+        "machine_identity": { "named": data_directory },
         "identity_store": FILE_IDENTITY_STORE,
         "peer_relay": RELAY_DISABLED,
         "runner": RUNNER_OFF,
@@ -177,7 +179,9 @@ pub fn stop_and_keep_data(device: TestDevice) -> TempDir {
 }
 
 pub fn start_node_with(configuration: &Value) -> Result<NodeRuntime, String> {
-    NodeRuntime::start(&configuration.to_string()).map_err(describe)
+    NodeConfiguration::from_json(&configuration.to_string())
+        .and_then(|choices| NodeRuntime::start_on_hardware(&choices, None))
+        .map_err(describe)
 }
 
 pub fn describe_current_address(

@@ -29,7 +29,7 @@ const WireFields _runStepFields = WireFields(
     'outcome',
     'loop_source',
   ],
-  defaultedListFields: <String>['earlier_rounds'],
+  defaultedListFields: <String>['earlier_rounds', 'slash_commands'],
 );
 
 List<EarlierRound> _randomEarlierRounds(Random random) {

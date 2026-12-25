@@ -37,7 +37,7 @@ final class HostNodeRig {
       transport: transport,
       configuration: NodeStartConfiguration(
         dataDirectory: '${_workingDirectory.path}/node',
-        identityStore: const FileIdentityStore(),
+        identityStore: const HardwareOrFileIdentityStore(),
         peerRelay: const DisabledPeerRelay(),
         runner: runner,
       ),

@@ -187,6 +187,7 @@ proptest! {
     ) {
         let task_folder = PathBuf::from(folder);
         let mounts = WorkspaceMounts {
+            project_folders: Vec::new(),
             task_folder: task_folder.clone(),
             git_directories: Vec::new(),
             placeholder_mounts: Vec::new(),

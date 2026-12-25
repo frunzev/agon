@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 use orchestration_api::accounts::{
-    AccountView, ApprovePairingRequest, CreateAccountRequest,
-    PairingCommitment, PairingNonce, PairingRequestView,
+    AccountView, ApprovePairingRequest, ChangeDeviceRoleRequest,
+    CreateAccountRequest, PairingCommitment, PairingNonce, PairingRequestView,
     PairingSessionCreated, PublishPeerAddressRequest, RevokeDeviceRequest,
 };
 use orchestration_api::catalog::{
@@ -10,8 +10,8 @@ use orchestration_api::catalog::{
     CreateWorkspaceRequest,
 };
 use orchestration_api::routes::{
-    ACCOUNTS, AUDIT, DEVICE_PEER_ADDRESS, DEVICE_REVOKE, DEVICES, EVENTS,
-    PAIRING_APPROVE, PAIRING_APPROVER_NONCE, PAIRING_CANCEL,
+    ACCOUNTS, AUDIT, DEVICE_PEER_ADDRESS, DEVICE_REVOKE, DEVICE_ROLE, DEVICES,
+    EVENTS, PAIRING_APPROVE, PAIRING_APPROVER_NONCE, PAIRING_CANCEL,
     PAIRING_COMMITMENT, PAIRING_REJECT, PAIRING_SESSION, PAIRING_SESSIONS,
     WORKSPACE_APPROVAL_POLICY, WORKSPACE_DEVICE, WORKSPACE_DEVICES,
     WORKSPACES,
@@ -114,6 +114,15 @@ impl SignedServerClient<'_> {
     ) -> Result<(), NodeError> {
         let path = fill_route(DEVICE_REVOKE, &[("device_id", &device_id.0)])?;
         self.submit(Method::POST, &path, request).await
+    }
+
+    pub async fn change_device_role(
+        &self,
+        device_id: &DeviceId,
+        request: &ChangeDeviceRoleRequest,
+    ) -> Result<(), NodeError> {
+        let path = fill_route(DEVICE_ROLE, &[("device_id", &device_id.0)])?;
+        self.submit(Method::PUT, &path, request).await
     }
 
     pub async fn list_workspaces(&self) -> Result<Vec<Workspace>, NodeError> {

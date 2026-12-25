@@ -44,7 +44,8 @@ pub struct FinishedSetup {
 fn write_configuration(data_folder: &Path) -> Result<String, String> {
     let configuration = json!({
         "data_directory": data_folder,
-        "identity_store": "file",
+        "machine_identity": { "named": data_folder },
+        "identity_store": "hardware_or_file",
         "peer_relay": "disabled",
         "runner": {
             "labels": [RUNNER_LABEL],

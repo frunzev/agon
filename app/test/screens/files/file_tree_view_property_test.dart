@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:agent_orchestration/screens/files/file_tree_controller.dart';
 import 'package:agent_orchestration/screens/files/file_tree_view.dart';
-import 'package:agent_orchestration/widgets/lists/row_divider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -141,22 +140,6 @@ void main() {
       final Rect firstRow = tester.getRect(find.byType(FileTreeRow).first);
       expect(problem.bottom, lessThanOrEqualTo(firstRow.top));
       refused.controller.dispose();
-    }
-  });
-
-  testWidgets('test_build_tree_property_a_line_sits_above_each_row', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(100486);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final PumpedFileTree pumped = await pumpRandomFileTree(tester, random);
-
-      expect(
-        find.byType(RowDivider),
-        findsAtLeastNWidgets(find.byType(FileTreeRow).evaluate().length),
-      );
-      pumped.controller.dispose();
     }
   });
 }

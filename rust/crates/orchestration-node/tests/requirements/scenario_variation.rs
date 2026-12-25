@@ -2,9 +2,15 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use orchestration_requirements::feature_model::{Feature, Scenario};
 use orchestration_requirements::literal_variation::vary_scenario_literals;
+use orchestration_requirements::scenario_running::{
+    StepDefinition, run_scenario,
+};
 use proptest::prelude::*;
 
 use crate::fleet_text::describe;
+
+pub const TITLE_PATTERN: &str = "[A-Z][a-z]{3,8} [a-z]{3,8}";
+pub const ONE_TITLE: &[&str] = &[TITLE_PATTERN];
 
 pub fn find_named_scenario(
     feature: Feature,
@@ -32,6 +38,13 @@ pub fn vary_named_scenario(
     }
     let scenario = find_named_scenario(feature, scenario_name)?;
     vary_scenario_literals(&scenario, &replacement_map).map_err(describe)
+}
+
+pub fn run_varied_steps<World: Default>(
+    scenario: &Scenario,
+    steps: &[StepDefinition<World>],
+) -> Result<(), String> {
+    run_scenario(scenario, steps, &mut World::default()).map_err(describe)
 }
 
 fn are_distinct(values: &[String]) -> bool {

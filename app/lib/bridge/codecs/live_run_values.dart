@@ -1,3 +1,4 @@
+import 'package:agent_orchestration/bridge/codecs/agent_question_values.dart';
 import 'package:agent_orchestration/bridge/codecs/device_values.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/run_chat_values.dart';
@@ -22,6 +23,17 @@ sealed class RunEvent implements JsonEncodable {
       ),
       ChatAppended.kind => ChatAppended(
         message: readField(fields, 'message', decodeChatMessage),
+      ),
+      MessagesRead.kind => MessagesRead(
+        count: readField(fields, 'count', decodeCount),
+      ),
+      SlashCommandsListed.kind => SlashCommandsListed(
+        stepName: readField(fields, _stepNameField, decodeText),
+        commands: readListField(fields, 'commands', decodeText),
+      ),
+      QuestionAsked.kind => QuestionAsked(
+        stepName: readField(fields, _stepNameField, decodeText),
+        question: readField(fields, 'question', decodeAgentQuestion),
       ),
       SessionStarted.kind => SessionStarted(
         session: readField(fields, 'session', decodeText),
@@ -89,6 +101,55 @@ final class ChatAppended extends RunEvent {
     return <String, Object?>{
       _kindField: kind,
       'message': encodeChatMessage(message),
+    };
+  }
+}
+
+final class MessagesRead extends RunEvent {
+  const MessagesRead({required this.count});
+
+  static const String kind = 'messages_read';
+
+  final int count;
+
+  @override
+  JsonObject toJson() {
+    return <String, Object?>{_kindField: kind, 'count': count};
+  }
+}
+
+final class SlashCommandsListed extends RunEvent {
+  const SlashCommandsListed({required this.stepName, required this.commands});
+
+  static const String kind = 'slash_commands_listed';
+
+  final String stepName;
+  final List<String> commands;
+
+  @override
+  JsonObject toJson() {
+    return <String, Object?>{
+      _kindField: kind,
+      _stepNameField: stepName,
+      'commands': commands,
+    };
+  }
+}
+
+final class QuestionAsked extends RunEvent {
+  const QuestionAsked({required this.stepName, required this.question});
+
+  static const String kind = 'question_asked';
+
+  final String stepName;
+  final AgentQuestion question;
+
+  @override
+  JsonObject toJson() {
+    return <String, Object?>{
+      _kindField: kind,
+      _stepNameField: stepName,
+      'question': encodeAgentQuestion(question),
     };
   }
 }

@@ -13,30 +13,26 @@ import 'package:agent_orchestration/data/repository/runner_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/device_runners.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/presentation/agent_place_text.dart';
 import 'package:agent_orchestration/presentation/device_data_text.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
 import 'package:agent_orchestration/presentation/runner_text.dart';
 import 'package:agent_orchestration/screens/devices/add_workspace_device_dialog.dart';
-import 'package:agent_orchestration/screens/devices/device_lead.dart';
+import 'package:agent_orchestration/screens/devices/device_row.dart';
 import 'package:agent_orchestration/screens/runners.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/shared/item_actions.dart';
+import 'package:agent_orchestration/screens/terminals/terminal_offer.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
-import 'package:agent_orchestration/widgets/inline_link.dart';
+import 'package:agent_orchestration/widgets/app_icon_button.dart';
 import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
-import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
-import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
 import 'package:agent_orchestration/widgets/slots_indicator.dart';
 
-const String allDevicesTitle = 'All your devices';
 const String _noSlotsText = '—';
 const List<String> _memberColumnLabels = <String>[
   'Device',
@@ -66,7 +62,6 @@ class WorkspaceDevicesSection extends StatelessWidget {
     required this.runnerRepository,
     required this.clock,
     required this.navigation,
-    required this.onShowAllDevices,
     super.key,
   });
 
@@ -75,7 +70,6 @@ class WorkspaceDevicesSection extends StatelessWidget {
   final RunnerRepository runnerRepository;
   final Clock clock;
   final AppNavigation navigation;
-  final VoidCallback onShowAllDevices;
 
   @override
   Widget build(BuildContext context) {
@@ -95,7 +89,6 @@ class WorkspaceDevicesSection extends StatelessWidget {
         ),
       ],
       children: <Widget>[
-        _buildRemovalNote(context, workspace.name),
         ResponsiveList(
           columns: buildColumnsWithAction(_memberColumnLabels),
           rows: <ListRowData>[
@@ -104,34 +97,6 @@ class WorkspaceDevicesSection extends StatelessWidget {
           ],
         ),
       ],
-    );
-  }
-
-  Widget _buildRemovalNote(BuildContext context, String workspaceName) {
-    final Widget note = Text.rich(
-      TextSpan(
-        children: <InlineSpan>[
-          TextSpan(
-            text:
-                'Removing a device here only takes it out of $workspaceName. '
-                'To cut it off everywhere, revoke it in ',
-          ),
-          WidgetSpan(
-            alignment: PlaceholderAlignment.baseline,
-            baseline: TextBaseline.alphabetic,
-            child: InlineLink(
-              label: allDevicesTitle,
-              onPressed: onShowAllDevices,
-            ),
-          ),
-          const TextSpan(text: '.'),
-        ],
-      ),
-    );
-
-    return DefaultTextStyle.merge(
-      style: context.textStyles.bodyMuted,
-      child: note,
     );
   }
 
@@ -149,15 +114,9 @@ class WorkspaceDevicesSection extends StatelessWidget {
       runners: runnerRepository.listRunners(),
       deviceId: device.id,
     );
-    final String kindLine = describeDeviceKindLine(
-      device: device,
-      thisDeviceId: thisDeviceId,
-    );
-    final String deviceLine = runner == null
-        ? kindLine
-        : '$kindLine · ${describeRunnerOffers(runner.offers)}';
     final bool isThisDevice = device.id == thisDeviceId;
     final RunnerDetailRoute runnerPage = RunnerDetailRoute(device.id);
+    final ItemAction? terminalOpening = _offerTerminal(runner);
     final ItemAction removal = ItemAction(
       label: _removeDeviceLabel,
       onSelected: () => unawaited(
@@ -165,25 +124,15 @@ class WorkspaceDevicesSection extends StatelessWidget {
       ),
     );
 
-    return ListRowData(
-      key: ValueKey<DeviceId>(device.id),
-      lead: buildDeviceLead(device.kind),
-      main: ListRowMain.monospace(
-        title: device.name,
-        subtitle: <TextSegment>[TextSegment(deviceLine)],
+    return buildDeviceRow(
+      device: device,
+      thisDeviceId: thisDeviceId,
+      serverMember: serverMember,
+      metaAfterRole: _buildRunnerMeta(device, thisDeviceId, runner),
+      end: _buildRowActions(
+        terminalOpening: terminalOpening,
+        removal: isThisDevice ? null : removal,
       ),
-      meta: <Widget>[
-        Text(
-          describeDeviceRole(role: device.role, serverMember: serverMember),
-        ),
-        ..._buildRunnerMeta(device, thisDeviceId, runner),
-      ],
-      end: isThisDevice
-          ? null
-          : AppButton.quiet(
-              label: removal.label,
-              onPressed: removal.onSelected,
-            ),
       onTap: runner == null ? null : () => navigation.openRoute(runnerPage),
       menuActions: <ItemAction>[
         if (runner != null)
@@ -192,7 +141,49 @@ class WorkspaceDevicesSection extends StatelessWidget {
             navigation: navigation,
             route: runnerPage,
           ),
+        ?terminalOpening,
         if (!isThisDevice) removal,
+      ],
+    );
+  }
+
+  ItemAction? _offerTerminal(Runner? runner) {
+    if (runner == null) {
+      return null;
+    }
+    final bool isOffered = offersTerminal(
+      runner: runner,
+      thisDevice: deviceRepository.currentDevice(),
+      serverState: workspaceRepository.findAppServerStatus().state,
+    );
+    if (!isOffered) {
+      return null;
+    }
+    return buildRouteAction(
+      label: openTerminalLabel,
+      navigation: navigation,
+      route: RunnerTerminalRoute(runner.deviceId),
+    );
+  }
+
+  Widget? _buildRowActions({
+    required ItemAction? terminalOpening,
+    required ItemAction? removal,
+  }) {
+    if (terminalOpening == null && removal == null) {
+      return null;
+    }
+    return Wrap(
+      alignment: WrapAlignment.end,
+      children: <Widget>[
+        if (terminalOpening != null)
+          AppIconButton.quiet(
+            label: terminalOpening.label,
+            icon: AppIconKind.terminal,
+            onPressed: terminalOpening.onSelected,
+          ),
+        if (removal != null)
+          AppButton.quiet(label: removal.label, onPressed: removal.onSelected),
       ],
     );
   }

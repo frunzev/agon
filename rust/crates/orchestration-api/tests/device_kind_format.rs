@@ -29,6 +29,7 @@ fn device_of_kind(name: String, kind: DeviceKind) -> Device {
         last_seen: DateTime::<Utc>::UNIX_EPOCH,
         revoked: false,
         peer_address: None,
+        machine_fingerprint: None,
     }
 }
 
@@ -40,6 +41,7 @@ fn registration_of_kind(name: String, kind: DeviceKind) -> DeviceRegistration {
         key_kind: HardwareKeyKind::Software,
         signing_public_key: vec![1, 2, 3],
         sealing_public_key: vec![4, 5, 6],
+        machine_fingerprint: None,
     }
 }
 
@@ -120,7 +122,8 @@ proptest! {
             sealing_public_key: vec![4, 5, 6],
             joiner_nonce: None,
             approver_nonce: None,
-        };
+        replaces: None,
+};
         let encoded =
             serde_json::to_string(&joining).expect("the device encodes");
         let decoded: JoiningDevice =

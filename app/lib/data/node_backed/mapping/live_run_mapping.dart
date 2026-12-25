@@ -1,6 +1,7 @@
 import 'package:agent_orchestration/bridge/codecs/live_run_values.dart'
     as node;
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/rules/agent_conversation.dart';
 import 'package:agent_orchestration/data/rules/run_follow_ups.dart';
 import 'package:agent_orchestration/data/rules/run_reports.dart';
 import 'package:agent_orchestration/data/rules/run_step_progress.dart';
@@ -105,6 +106,23 @@ Run applyLiveRunView({
           progress = _wakeForMessage(progress, chatMessage);
           chat = <ChatMessage>[...chat, chatMessage];
         }
+      case node.MessagesRead(:final int count):
+        chat = markMessagesRead(chat: chat, readCount: count, at: at);
+      case node.SlashCommandsListed():
+        progress = listSlashCommands(
+          run: progress,
+          stepName: event.stepName,
+          commands: event.commands,
+        );
+      case node.QuestionAsked(:final String stepName):
+        progress = _changeStepStatus(
+          progress,
+          node.StepStatusChanged(
+            stepName: stepName,
+            status: StepStatus.waitingForPerson,
+          ),
+          at,
+        );
       case node.SessionStarted(:final String session):
         agentSession = session;
       case node.WorktreeCreated(:final String branch):

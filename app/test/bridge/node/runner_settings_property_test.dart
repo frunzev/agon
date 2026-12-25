@@ -217,7 +217,7 @@ void main() {
 
       final NodeStartConfiguration configuration = NodeStartConfiguration(
         dataDirectory: _sampleDataDirectory,
-        identityStore: const FileIdentityStore(),
+        identityStore: const HardwareOrFileIdentityStore(),
         runner: fromNode,
         peerRelay: pickOne(random, peerRelayChoices),
       );

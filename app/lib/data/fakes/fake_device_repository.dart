@@ -62,6 +62,9 @@ final class FakeDeviceRepository extends ChangeNotifier
   String? findPeerAddressProblem() => _peerAddressProblem;
 
   @override
+  Set<DeviceId> listOfflineDeviceIds() => const <DeviceId>{};
+
+  @override
   Future<CheckedFolder> checkLocalFolder(String path) async {
     final String folderPath = _requireFolderPath(path);
     final bool hasStartedGit = _gitlessFolderPaths.contains(folderPath);
@@ -138,6 +141,11 @@ final class FakeDeviceRepository extends ChangeNotifier
     }
 
     return _storeDevice(device.asRevoked());
+  }
+
+  @override
+  Future<Device> changeDeviceRole(DeviceId deviceId, DeviceRole role) async {
+    return _storeDevice(findDevice(deviceId).withRole(role));
   }
 
   @override

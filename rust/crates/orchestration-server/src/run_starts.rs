@@ -59,6 +59,7 @@ pub fn start_run(
         follow_ups: BTreeMap::new(),
         started_workflow: workflow.cloned(),
         unfinished_work: BTreeMap::new(),
+        run_tokens: BTreeMap::new(),
     };
     state.runs.insert(run.id, record);
     sync_task_status(state, task_id);

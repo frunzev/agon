@@ -3,6 +3,7 @@ use orchestration_hub::keep_awake::KeepAwakeError;
 use tokio::task::JoinError;
 use tracing::warn;
 
+use crate::git_command::GitError;
 use crate::leftover_cleanup::LeftoverError;
 use crate::runner_server::ServerError;
 
@@ -61,6 +62,10 @@ pub(crate) fn log_leftover_removal_failure(problem: &LeftoverError) {
 
 pub(crate) fn log_task_folder_removal_failure(problem: &std::io::Error) {
     warn!(%problem, "could not remove the folder of a finished draft");
+}
+
+pub(crate) fn log_file_comparison_failure(problem: &GitError) {
+    warn!(%problem, "could not compare the versions of a changed file");
 }
 
 pub(crate) fn log_skill_proposal_failure(

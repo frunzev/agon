@@ -68,7 +68,9 @@ final class AppServersView implements JsonEncodable {
     required List<AppServerView> servers,
     required this.thisDevice,
     required this.canKeepBackup,
-  }) : servers = List<AppServerView>.unmodifiable(servers);
+    List<DeviceId> requestedBackups = const <DeviceId>[],
+  }) : servers = List<AppServerView>.unmodifiable(servers),
+       requestedBackups = List<DeviceId>.unmodifiable(requestedBackups);
 
   factory AppServersView.fromJson(Object? json) {
     final JsonObject fields = decodeObject(json);
@@ -76,12 +78,18 @@ final class AppServersView implements JsonEncodable {
       servers: readListField(fields, 'servers', AppServerView.fromJson),
       thisDevice: readField(fields, 'this_device', ThisDeviceStanding.decode),
       canKeepBackup: readField(fields, 'can_keep_backup', decodeFlag),
+      requestedBackups: readListFieldWhenPresent(
+        fields,
+        'requested_backups',
+        decodeDeviceId,
+      ),
     );
   }
 
   final List<AppServerView> servers;
   final ThisDeviceStanding thisDevice;
   final bool canKeepBackup;
+  final List<DeviceId> requestedBackups;
 
   @override
   JsonObject toJson() {
@@ -89,6 +97,9 @@ final class AppServersView implements JsonEncodable {
       'servers': encodeList(servers),
       'this_device': thisDevice.wireName,
       'can_keep_backup': canKeepBackup,
+      'requested_backups': <String>[
+        for (final DeviceId deviceId in requestedBackups) deviceId.value,
+      ],
     };
   }
 }

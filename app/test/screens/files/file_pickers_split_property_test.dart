@@ -80,7 +80,7 @@ void main() {
     }
   });
 
-  testWidgets('test_build_columns_property_branch_fits_beside_it', (
+  testWidgets('test_build_property_branch_sits_beside_or_below', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(1051302);
@@ -96,7 +96,9 @@ void main() {
       final Rect repository = tester.getRect(find.byType(RepositoryPicker));
 
       expect(branch.right, lessThanOrEqualTo(width + _tolerance));
-      expect(repository.right, lessThanOrEqualTo(branch.left + _tolerance));
+      final bool isBeside = repository.right <= branch.left + _tolerance;
+      final bool isBelow = repository.bottom <= branch.top + _tolerance;
+      expect(isBeside || isBelow, isTrue, reason: 'width $width');
     }
   });
 

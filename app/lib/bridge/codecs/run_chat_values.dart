@@ -36,6 +36,7 @@ ChatMessage decodeChatMessage(Object? json) {
     isError: readField(fields, 'is_error', decodeFlag),
     waitingToSend: readField(fields, 'waiting_to_send', decodeFlag),
     choice: readChoiceField(fields),
+    readAt: readOptionalField(fields, 'read_at', decodeMoment),
   );
 }
 
@@ -46,6 +47,7 @@ JsonObject encodeChatMessage(ChatMessage message) {
     'text': message.text,
     'is_error': message.isError,
     'waiting_to_send': message.waitingToSend,
+    'read_at': encodeOptionalMoment(message.readAt),
     ...writeChoiceField(message.choice),
   };
 }

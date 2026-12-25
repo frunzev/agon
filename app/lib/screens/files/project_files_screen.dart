@@ -24,6 +24,8 @@ import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/split_layout.dart';
 
 const String _rootFolder = '';
+const String _taskLabel = 'Task';
+const SectionRoute _devicesRoute = SectionRoute(AppSection.devices);
 
 class ProjectFilesScreen extends StatefulWidget {
   const ProjectFilesScreen({
@@ -191,14 +193,26 @@ class _ProjectFilesScreenState extends State<ProjectFilesScreen> {
     return AppPage(
       children: <Widget>[
         buildFilesPageHeader(
-          projectName: project.name,
+          backLabel: _canOpenProject(project) ? project.name : _taskLabel,
           runnerName: source is FilesFromRunner ? source.runnerName : null,
-          onBack: () => widget.navigation.returnTo(ProjectRoute(project.id)),
+          onBack: () => _goBack(project),
         ),
         if (problem != null) FilesProblem(text: problem),
         ..._buildBody(project),
       ],
     );
+  }
+
+  bool _canOpenProject(Project project) {
+    return widget.navigation.canOpen(ProjectRoute(project.id));
+  }
+
+  void _goBack(Project project) {
+    if (_canOpenProject(project)) {
+      widget.navigation.returnTo(ProjectRoute(project.id));
+    } else {
+      widget.navigation.closeRoute();
+    }
   }
 
   List<Widget> _buildBody(Project project) {
@@ -224,51 +238,52 @@ class _ProjectFilesScreenState extends State<ProjectFilesScreen> {
             ),
             now: widget.clock.now(),
             onTryAgain: _tryAgain,
-            onSeeRunners: () => widget.navigation.openRoute(
-              const SectionRoute(AppSection.devices),
-            ),
+            onSeeRunners: widget.navigation.canOpen(_devicesRoute)
+                ? () => widget.navigation.openRoute(_devicesRoute)
+                : null,
           ),
         ];
       case FilesFromRunner():
-        return <Widget>[_buildBrowser(source, repositoryPicker)];
+        final FileTreeController? tree = _tree;
+        return <Widget>[
+          FilePickers(
+            repository: repositoryPicker,
+            branch: _buildBranchPicker(source),
+          ),
+          if (tree != null) _buildBrowser(source, tree),
+        ];
     }
   }
 
-  Widget _buildBrowser(FilesFromRunner source, Widget repositoryPicker) {
+  Widget? _buildBranchPicker(FilesFromRunner source) {
     final String? branch = _branch;
-    final FileTreeController? tree = _tree;
-    final Widget treeSection = FileTreeSection(
-      repositoryPicker: repositoryPicker,
-      branchPicker: branch == null
-          ? null
-          : BranchPicker(
-              entries: buildBranchEntries(source),
-              chosenBranch: branch,
-              onChosen: (String chosen) => _chooseBranch(source, chosen),
-            ),
-      treeView: tree == null
-          ? null
-          : FileTreeView(
-              controller: tree,
-              currentPath: null,
-              onOpenFile: (String path) =>
-                  _openFile(source, tree.location.branch, path),
-            ),
+    if (branch == null) {
+      return null;
+    }
+    return BranchPicker(
+      entries: buildBranchEntries(source),
+      chosenBranch: branch,
+      onChosen: (String chosen) => _chooseBranch(source, chosen),
+    );
+  }
+
+  Widget _buildBrowser(FilesFromRunner source, FileTreeController tree) {
+    final Widget treeView = FileTreeView(
+      controller: tree,
+      currentPath: null,
+      onOpenFile: (String path) =>
+          _openFile(source, tree.location.branch, path),
     );
     if (!LayoutSize.of(context).isLarge) {
-      return treeSection;
+      return treeView;
     }
 
     return SplitLayout(
-      start: treeSection,
-      end: tree == null
-          ? const SizedBox.shrink()
-          : ReadmeColumn(
-              tree: tree,
-              repositoryPath: describeRepositoryPath(
-                widget.route.repositoryAddress,
-              ),
-            ),
+      start: treeView,
+      end: ReadmeColumn(
+        tree: tree,
+        repositoryPath: describeRepositoryPath(widget.route.repositoryAddress),
+      ),
     );
   }
 }

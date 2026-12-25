@@ -76,6 +76,10 @@ String describePushTitle(PushCommitsAction action) {
   return 'Push $commitCount to ${action.branch}';
 }
 
+String describePushWish({required String taskTitle, required String branch}) {
+  return '$taskTitle wants to push to $branch';
+}
+
 String describeApprovalTitle(ApprovalAction action, List<Workflow> workflows) {
   switch (action) {
     case PushCommitsAction():

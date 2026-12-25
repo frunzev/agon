@@ -22,7 +22,15 @@ const WHOLE_STATE_REVISION: u64 = 0;
 const FIRST_COPY_MARGIN: Duration = Duration::from_secs(5);
 
 pub(crate) async fn start_server_backup(node: &Node) -> Result<(), NodeError> {
+    let _backup_change = node.lock_backup_changes().await;
     let session = node.open_session()?;
+    copy_app_server(node, &session).await
+}
+
+pub(super) async fn copy_app_server(
+    node: &Node,
+    session: &DeviceSession,
+) -> Result<(), NodeError> {
     if session.account.device.role == DeviceRole::Runner {
         return Err(NodeError::BackupNeedsClient);
     }
@@ -49,21 +57,22 @@ pub(crate) async fn start_server_backup(node: &Node) -> Result<(), NodeError> {
     let server_key = server_identity.public_identity().signing_public_key;
     let member = sign_own_member(&session.identity, &endpoint, server_key);
     let copied =
-        join_and_copy(&session, member, &leader_id, &server_directory).await;
+        join_and_copy(session, member, &leader_id, &server_directory).await;
     if let Err(problem) = copied {
         endpoint.close().await;
-        abandon_backup(node, &session).await;
+        abandon_backup(node, session).await;
         return Err(problem);
     }
     let serving = serve_backup(node, listener, endpoint, &record);
     if let Err(problem) = serving {
-        abandon_backup(node, &session).await;
+        abandon_backup(node, session).await;
         return Err(problem);
     }
     Ok(())
 }
 
 pub(crate) async fn stop_server_backup(node: &Node) -> Result<(), NodeError> {
+    let _backup_change = node.lock_backup_changes().await;
     let session = node.open_session()?;
     let standing = node
         .lock_hosted_app_server()

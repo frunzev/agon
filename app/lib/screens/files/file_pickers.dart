@@ -24,12 +24,10 @@ class FilePickers extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Widget? branchPicker = branch;
-    return Row(
+    return Wrap(
       spacing: AppSpacing.space1,
-      children: <Widget>[
-        Flexible(child: repository),
-        if (branchPicker != null) Flexible(child: branchPicker),
-      ],
+      runSpacing: AppSpacing.space1,
+      children: <Widget>[repository, ?branchPicker],
     );
   }
 }

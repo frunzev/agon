@@ -1,13 +1,13 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
-import 'package:agent_orchestration/bridge/codecs/catalog_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/server_group_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
 import 'package:agent_orchestration/bridge/commands/account_commands.dart';
+import 'package:agent_orchestration/bridge/commands/backup_request_commands.dart';
 import 'package:agent_orchestration/bridge/commands/deletion_commands.dart';
 import 'package:agent_orchestration/bridge/commands/device_commands.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
@@ -21,6 +21,7 @@ import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/node_backed/identifier_order.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
+import 'package:agent_orchestration/data/node_backed/workspace_loading.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
@@ -63,7 +64,10 @@ final class NodeBackedWorkspaceRepository extends ChangeNotifier
       _channel,
       const StatusCommand(),
     );
-    final List<Workspace> workspaces = await _loadWorkspaces(status);
+    final List<Workspace> workspaces = await loadWorkspacesFromNode(
+      channel: _channel,
+      status: status,
+    );
     final WorkspaceId? rememberedWorkspaceId = await _choiceStore
         .readChosenWorkspaceId();
     if (!_fetches.acceptIfNewest(fetch)) {
@@ -248,6 +252,9 @@ final class NodeBackedWorkspaceRepository extends ChangeNotifier
   }
 
   @override
+  void refreshAppServerGroup() => startBackgroundNodeWork(load);
+
+  @override
   Future<AppServerGroup> startServerBackup() {
     return _changeServerBackup(const StartServerBackupCommand());
   }
@@ -255,6 +262,18 @@ final class NodeBackedWorkspaceRepository extends ChangeNotifier
   @override
   Future<AppServerGroup> stopServerBackup() {
     return _changeServerBackup(const StopServerBackupCommand());
+  }
+
+  @override
+  Future<AppServerGroup> requestServerBackup(DeviceId deviceId) {
+    return _changeServerBackup(RequestServerBackupCommand(deviceId: deviceId));
+  }
+
+  @override
+  Future<AppServerGroup> withdrawServerBackup(DeviceId deviceId) {
+    return _changeServerBackup(
+      WithdrawServerBackupCommand(deviceId: deviceId),
+    );
   }
 
   Future<AppServerGroup> _changeServerBackup(
@@ -271,20 +290,5 @@ final class NodeBackedWorkspaceRepository extends ChangeNotifier
     _appServerGroup = group;
     notifyListeners();
     return group;
-  }
-
-  Future<List<Workspace>> _loadWorkspaces(node.StatusView status) async {
-    if (status.account == null) {
-      return const <Workspace>[];
-    }
-
-    final List<node.WorkspaceView> views = await executeNodeCommand(
-      _channel,
-      const ListWorkspacesCommand(),
-    );
-    return List<Workspace>.unmodifiable(<Workspace>[
-      for (final node.WorkspaceView view in views)
-        mapWorkspaceFromNode(view.workspace),
-    ]);
   }
 }

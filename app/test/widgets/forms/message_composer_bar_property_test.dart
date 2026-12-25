@@ -43,9 +43,15 @@ void main() {
       expect(contextBox.bottom, lessThanOrEqualTo(fieldBox.top));
       expect(fieldBox.bottom, lessThanOrEqualTo(buttonBox.top));
       expect(buttonBox.right, lessThan(barBox.right));
+      final Rect settingsBox = tester.getRect(
+        find.descendant(
+          of: find.byType(MessageComposerBar),
+          matching: find.byType(SingleChildScrollView),
+        ),
+      );
+      expect(settingsBox.right, lessThan(buttonBox.left));
       for (int setting = 0; setting < settingCount; setting += 1) {
         final Rect settingBox = tester.getRect(find.text('Setting $setting'));
-        expect(settingBox.right, lessThan(buttonBox.left));
         expect(settingBox.top, greaterThanOrEqualTo(fieldBox.bottom));
         expect(settingBox.bottom, lessThan(barBox.bottom));
       }

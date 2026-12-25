@@ -2,9 +2,11 @@ import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/tool_activity.dart';
+import 'package:agent_orchestration/data/rules/run_files.dart';
 import 'package:agent_orchestration/presentation/step_round_text.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/screens/chat/chat_message_views.dart';
+import 'package:agent_orchestration/screens/chat/entry_file_changes.dart';
 import 'package:agent_orchestration/screens/chat/file_change_view.dart';
 import 'package:agent_orchestration/screens/chat/reading_position_physics.dart';
 import 'package:agent_orchestration/screens/chat/tool_step_view.dart';
@@ -20,18 +22,22 @@ import 'package:agent_orchestration/widgets/log_block.dart';
 
 class ConversationView extends StatelessWidget {
   const ConversationView({
+    required this.run,
     required this.entries,
     required this.step,
     required this.runnerName,
     required this.currentAction,
+    required this.onFileOpened,
     this.closing = const <Widget>[],
     super.key,
   });
 
+  final Run run;
   final List<StepConversationEntry> entries;
   final RunStep step;
   final String runnerName;
   final String? currentAction;
+  final ValueChanged<String> onFileOpened;
   final List<Widget> closing;
 
   @override
@@ -112,18 +118,27 @@ class ConversationView extends StatelessWidget {
         speaker: step.name,
         text: entry.speech,
         cursor: CursorVisibility.hidden,
+        textStyle: buildRunMessageStyle(context),
       ),
       PersonMessageEntry() => UserMessageView(
         message: entry.message,
         runnerName: runnerName,
         availableWidth: availableWidth,
+        textStyle: buildRunMessageStyle(context),
       ),
       EarlierRoundEntry() => _buildEarlierRound(context, entry),
       RunNoteEntry() => Text(
         '${formatClockTime(entry.at)} · ${entry.note.text}',
         style: context.textStyles.bodyMuted,
       ),
-      ToolCallEntry() when !isFoldedWork(entry) => _buildFileChanges(entry),
+      ToolCallEntry() when !isFoldedWork(entry) => _buildFileChanges(
+        entry,
+        entry.answer,
+      ),
+      LoneToolOutputEntry() when !isFoldedWork(entry) => _buildFileChanges(
+        entry,
+        entry.answer,
+      ),
       PlainLogEntry() ||
       ToolCallEntry() ||
       LoneToolOutputEntry() ||
@@ -141,17 +156,33 @@ class ConversationView extends StatelessWidget {
     );
   }
 
-  Widget _buildFileChanges(ToolCallEntry entry) {
-    final ToolAnswer? answer = entry.answer;
+  Widget _buildFileChanges(StepConversationEntry entry, ToolAnswer? answer) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.space3,
       children: <Widget>[
-        for (final FileChange change in entry.call.fileChanges)
-          FileChangeView(change: change),
+        for (final EntryFileChange fileChange in listFileChanges(entry))
+          _buildFileChange(fileChange),
         if (answer != null && answer.line.isError)
           ToolStepView(line: answer.line),
       ],
+    );
+  }
+
+  Widget _buildFileChange(EntryFileChange fileChange) {
+    final String? taskPath = fileChange.taskPath;
+    if (taskPath == null) {
+      return FileChangeView(
+        change: fileChange.change,
+        shownPath: fileChange.change.path,
+        onFileOpened: null,
+      );
+    }
+    final bool isDeleted = fileChange.change.kind == FileDiffKind.deleted;
+    return FileChangeView(
+      change: fileChange.change,
+      shownPath: shortenTaskPath(run: run, path: taskPath),
+      onFileOpened: isDeleted ? null : () => onFileOpened(taskPath),
     );
   }
 

@@ -45,8 +45,11 @@ fn any_tool_call() -> impl Strategy<Value = ToolCall> {
 }
 
 fn any_tool_output() -> impl Strategy<Value = ToolOutput> {
-    (any::<String>(), any::<String>())
-        .prop_map(|(call_id, text)| ToolOutput { call_id, text })
+    (any::<String>(), any::<String>()).prop_map(|(call_id, text)| ToolOutput {
+        call_id,
+        text,
+        file_diffs: Vec::new(),
+    })
 }
 
 fn any_tool_detail() -> impl Strategy<Value = ToolDetail> {

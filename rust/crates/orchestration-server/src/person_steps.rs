@@ -2,7 +2,8 @@ use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, Utc};
 use orchestration_api::work::{AnswerPersonStepRequest, OpenPersonStep};
-use orchestration_core::identifiers::{DeviceId, RunId};
+use orchestration_core::agent_conversation::answer_question;
+use orchestration_core::identifiers::{DeviceId, RunId, WorkspaceId};
 use orchestration_core::run::{Run, RunStep, StepStatus};
 use orchestration_core::run_lifecycle::{RunProblem, is_run_finished};
 use orchestration_core::run_routing::advance_after_step;
@@ -84,14 +85,18 @@ fn list_open_steps(
         let Ok(workspace_id) = find_task_workspace(state, task) else {
             continue;
         };
-        let Some(workflow) = find_run_workflow(state, record) else {
-            continue;
-        };
         if !is_workspace_member(state, caller_id, workspace_id) {
             continue;
         }
+        open_steps.extend(list_agent_questions(run, workspace_id));
+        let Some(workflow) = find_run_workflow(state, record) else {
+            continue;
+        };
         for step in &run.steps {
-            if step.status != StepStatus::WaitingForPerson {
+            let is_open_person_step = step.status
+                == StepStatus::WaitingForPerson
+                && step.question.is_none();
+            if !is_open_person_step {
                 continue;
             }
             let Some(agent_id) = step.agent_id else {
@@ -108,11 +113,35 @@ fn list_open_steps(
                 question: agent.task.clone(),
                 choices: list_step_choices(workflow, agent_id),
                 asked_at: step.started_at,
+                is_agent_question: false,
             });
         }
     }
     open_steps.sort_by_key(|open_step| open_step.asked_at);
     open_steps
+}
+
+fn list_agent_questions(
+    run: &Run,
+    workspace_id: WorkspaceId,
+) -> Vec<OpenPersonStep> {
+    let mut questions = Vec::new();
+    for step in &run.steps {
+        let Some(question) = &step.question else {
+            continue;
+        };
+        questions.push(OpenPersonStep {
+            run_id: run.id,
+            task_id: run.task_id,
+            workspace_id,
+            step_name: step.name.clone(),
+            question: question.text.clone(),
+            choices: question.choices.clone(),
+            asked_at: Some(question.asked_at),
+            is_agent_question: true,
+        });
+    }
+    questions
 }
 
 fn record_person_answer(
@@ -130,8 +159,6 @@ fn record_person_answer(
     if is_run_finished(record.run.status) {
         return Err(RunProblem::RunAlreadyFinished.into());
     }
-    let workflow = find_run_workflow(state, record)
-        .ok_or_else(|| ServerError::Conflict(NO_WORKFLOW.to_owned()))?;
     let step = record
         .run
         .steps
@@ -142,6 +169,20 @@ fn record_person_answer(
         return Err(ServerError::Conflict(NOT_WAITING.to_owned()));
     }
 
+    let event_prefix = format!("Answered step {} in", answer.step_name);
+    if step.question.is_some() {
+        let answer_text = &answer.request.answer;
+        let answered =
+            answer_question(&record.run, &step.name, answer_text, now)?;
+        let changed = RunRecord {
+            run: answered,
+            ..record.clone()
+        };
+        return Ok(store_changed_run(state, changed, &event_prefix));
+    }
+
+    let workflow = find_run_workflow(state, record)
+        .ok_or_else(|| ServerError::Conflict(NO_WORKFLOW.to_owned()))?;
     let outcome = choose_outcome(workflow, step, answer.request)?;
     let answered = answer_step(
         &record.run,
@@ -156,7 +197,6 @@ fn record_person_answer(
         run: advanced,
         ..record.clone()
     };
-    let event_prefix = format!("Answered step {} in", answer.step_name);
     Ok(store_changed_run(state, changed, &event_prefix))
 }
 

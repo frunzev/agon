@@ -68,6 +68,7 @@ pub fn admit_member(
     }
     let device_name = trusted_client(state, caller)?.name.clone();
     check_member(state, member)?;
+    state.requested_backups.remove(caller);
     let owner_of_server = state
         .server_group
         .find_member(&member.membership.server_id)
@@ -112,6 +113,13 @@ pub fn remove_member(
             "a device can only remove its own app server",
         ));
     }
+    drop_member(state, device_id)
+}
+
+pub fn drop_member(
+    state: &mut StoredState,
+    device_id: &DeviceId,
+) -> Result<Change<ServerGroup>, ServerError> {
     let member = state
         .server_group
         .find_member_of_device(device_id)
@@ -127,6 +135,7 @@ pub fn remove_member(
     group
         .members
         .retain(|kept| &kept.membership.device_id != device_id);
+
     let event_text =
         format!("{device_name} no longer keeps a backup of the app server");
     Ok(Change::recorded(
@@ -137,6 +146,7 @@ pub fn remove_member(
 }
 
 pub fn remove_revoked_member(state: &mut StoredState, device_id: &DeviceId) {
+    state.requested_backups.remove(device_id);
     let active_server_id = state.server_group.active_server_id().cloned();
     state.server_group.members.retain(|kept| {
         let is_revoked_device = &kept.membership.device_id == device_id;
@@ -215,7 +225,7 @@ fn add_audit_signer(group: &mut ServerGroup, member: &ServerMember) {
     );
 }
 
-fn trusted_client<'state>(
+pub fn trusted_client<'state>(
     state: &'state StoredState,
     device_id: &DeviceId,
 ) -> Result<&'state Device, ServerError> {

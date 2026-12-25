@@ -3,19 +3,17 @@ use std::io::{Read, Write};
 use std::thread;
 use std::time::Duration;
 
-use portable_pty::{PtySize, native_pty_system};
-use tokio::sync::mpsc::{
-    UnboundedReceiver, UnboundedSender, unbounded_channel,
-};
+use orchestration_core::terminal_screen::TerminalSize;
+use portable_pty::{MasterPty, PtySize};
+use tokio::sync::mpsc::{Receiver, Sender, channel};
 
 use crate::command_specification::CommandSpecification;
 use crate::process_supervisor::{
-    ProcessExit, SupervisorError, spawn_terminal_command,
+    ProcessExit, SupervisorError, open_terminal, spawn_terminal_command,
 };
 use crate::terminal_child::{
     SharedTerminalChild, TerminalChild, lock_terminal_child,
 };
-use crate::terminal_screen::TerminalSize;
 use crate::utf8_chunks::drain_complete_text;
 
 const READ_BUFFER_LENGTH: usize = 4096;
@@ -23,14 +21,19 @@ const EXIT_CHECK_PAUSE: Duration = Duration::from_millis(20);
 
 #[derive(Debug)]
 pub struct InteractiveTerminal {
-    pub output: UnboundedReceiver<String>,
+    pub output: Receiver<String>,
     pub keyboard: TerminalKeyboard,
+    pub resizer: TerminalResizer,
     pub stopper: TerminalStopper,
     pub process: TerminalProcess,
 }
 
 pub struct TerminalKeyboard {
     writer: Box<dyn Write + Send>,
+}
+
+pub struct TerminalResizer {
+    master: Box<dyn MasterPty + Send>,
 }
 
 #[derive(Clone)]
@@ -45,34 +48,23 @@ pub struct TerminalProcess {
 pub fn start_interactive_terminal(
     command: &CommandSpecification,
     size: TerminalSize,
+    waiting_output_limit: usize,
 ) -> Result<InteractiveTerminal, SupervisorError> {
-    let terminal_size = PtySize {
-        rows: size.rows,
-        cols: size.columns,
-        pixel_width: 0,
-        pixel_height: 0,
-    };
-    let terminal =
-        native_pty_system()
-            .openpty(terminal_size)
-            .map_err(|problem| {
-                SupervisorError::OpenTerminal(problem.to_string())
-            })?;
-    let reader = terminal
-        .master
-        .try_clone_reader()
-        .map_err(|problem| SupervisorError::ReadOutput(problem.to_string()))?;
+    let (terminal, reader) = open_terminal(describe_size(size))?;
     let writer = terminal.master.take_writer().map_err(|problem| {
         SupervisorError::OpenTerminal(problem.to_string())
     })?;
     let child = spawn_terminal_command(&*terminal.slave, command)?;
 
-    let (sender, output) = unbounded_channel();
+    let (sender, output) = channel(waiting_output_limit);
     thread::spawn(move || forward_output_text(reader, &sender));
     let shared_child = TerminalChild::share(child);
     Ok(InteractiveTerminal {
         output,
         keyboard: TerminalKeyboard { writer },
+        resizer: TerminalResizer {
+            master: terminal.master,
+        },
         stopper: TerminalStopper {
             child: SharedTerminalChild::clone(&shared_child),
         },
@@ -88,6 +80,14 @@ impl TerminalKeyboard {
             .write_all(keys.as_bytes())
             .map_err(SupervisorError::WriteInput)?;
         self.writer.flush().map_err(SupervisorError::WriteInput)
+    }
+}
+
+impl TerminalResizer {
+    pub fn resize(&self, size: TerminalSize) -> Result<(), SupervisorError> {
+        self.master.resize(describe_size(size)).map_err(|problem| {
+            SupervisorError::ResizeTerminal(problem.to_string())
+        })
     }
 }
 
@@ -120,6 +120,14 @@ impl fmt::Debug for TerminalKeyboard {
     }
 }
 
+impl fmt::Debug for TerminalResizer {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("TerminalResizer")
+            .finish_non_exhaustive()
+    }
+}
+
 impl fmt::Debug for TerminalStopper {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter
@@ -136,9 +144,18 @@ impl fmt::Debug for TerminalProcess {
     }
 }
 
+fn describe_size(size: TerminalSize) -> PtySize {
+    PtySize {
+        rows: size.rows,
+        cols: size.columns,
+        pixel_width: 0,
+        pixel_height: 0,
+    }
+}
+
 fn forward_output_text(
     mut reader: Box<dyn Read + Send>,
-    sender: &UnboundedSender<String>,
+    sender: &Sender<String>,
 ) {
     let mut buffer = [0_u8; READ_BUFFER_LENGTH];
     let mut pending = Vec::new();
@@ -148,12 +165,12 @@ fn forward_output_text(
         pending.extend_from_slice(&buffer[..read_count]);
         let text = drain_complete_text(&mut pending);
         if !text.is_empty() {
-            let _output_is_closed = sender.send(text);
+            let _output_is_closed = sender.blocking_send(text);
         }
     }
 
     if !pending.is_empty() {
         let cut_text = String::from_utf8_lossy(&pending).into_owned();
-        let _output_is_closed = sender.send(cut_text);
+        let _output_is_closed = sender.blocking_send(cut_text);
     }
 }

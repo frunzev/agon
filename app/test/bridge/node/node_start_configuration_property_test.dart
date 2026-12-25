@@ -2,11 +2,11 @@ import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/node/node_start_configuration.dart';
-import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../support/hostile_texts.dart';
+import '../support/no_runner.dart';
 import '../support/wire_json_edits.dart';
 import 'support/peer_relay_choices.dart';
 import 'support/random_start_configurations.dart';
@@ -54,7 +54,7 @@ int _randomPortOutsideRange(Random random) {
 NodeStartConfiguration _buildConfigurationIn(String folder) {
   return NodeStartConfiguration(
     dataDirectory: folder,
-    identityStore: const FileIdentityStore(),
+    identityStore: const HardwareOrFileIdentityStore(),
     runner: const NoRunner(),
     peerRelay: const DisabledPeerRelay(),
   );

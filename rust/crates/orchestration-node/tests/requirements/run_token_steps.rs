@@ -1,9 +1,8 @@
 use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
-use serde_json::Value;
+use orchestration_server::StoredRunToken;
 
-use crate::fleet_text::describe;
 use crate::fleet_work::{release_agent, wait_for_step_status};
 use crate::git_origin::LOCAL_REPOSITORY_ADDRESS;
 use crate::runners_steps::captured;
@@ -11,7 +10,6 @@ use crate::secure_world::SecureWorld;
 use crate::stored_runs::read_stored_run;
 use crate::watched_runs::{WatchedRun, start_run_on};
 
-const TOKEN_KEY_PART: &str = "token";
 const DONE_STATUS: &str = "done";
 
 fn start_run(
@@ -33,48 +31,12 @@ fn token_run(world: &SecureWorld) -> Result<WatchedRun, String> {
     watched.ok_or_else(|| "no run was started".to_owned())
 }
 
-fn find_token_part(stored: &Value) -> Option<Value> {
-    match stored {
-        Value::Object(fields) => {
-            for (name, field) in fields {
-                if name.contains(TOKEN_KEY_PART) && !field.is_null() {
-                    return Some(field.clone());
-                }
-                if let Some(found) = find_token_part(field) {
-                    return Some(found);
-                }
-            }
-            None
-        }
-        Value::Array(entries) => entries.iter().find_map(find_token_part),
-        _ => None,
-    }
-}
-
 fn read_run_token(
     world: &mut SecureWorld,
-    run_id: &str,
-) -> Result<Option<Value>, String> {
-    let stored_run = read_stored_run(&world.fleet()?.server, run_id)?;
-    let stored_run = serde_json::to_value(stored_run).map_err(describe)?;
-    Ok(find_token_part(&stored_run))
-}
-
-fn collect_texts(token: &Value, texts: &mut Vec<String>) {
-    match token {
-        Value::String(text) => texts.push(text.clone()),
-        Value::Array(entries) => {
-            for entry in entries {
-                collect_texts(entry, texts);
-            }
-        }
-        Value::Object(fields) => {
-            for field in fields.values() {
-                collect_texts(field, texts);
-            }
-        }
-        _ => {}
-    }
+    watched: &WatchedRun,
+) -> Result<Option<StoredRunToken>, String> {
+    let stored_run = read_stored_run(&world.fleet()?.server, &watched.run_id)?;
+    Ok(stored_run.run_tokens.get(&watched.step.name).cloned())
 }
 
 fn check_token_scope(
@@ -83,15 +45,10 @@ fn check_token_scope(
     _table: &DataTable,
 ) -> Result<(), String> {
     let watched = token_run(world)?;
-    let token = read_run_token(world, &watched.run_id)?;
+    let token = read_run_token(world, &watched)?;
     let token = token.ok_or("the app server gave the run no token")?;
-    let mut token_texts = Vec::new();
-    collect_texts(&token, &mut token_texts);
-    let names_project_repository = token_texts
-        .iter()
-        .any(|text| text == LOCAL_REPOSITORY_ADDRESS);
-    if !names_project_repository {
-        return Err(format!("the run token opens {token_texts:?}"));
+    if token.repositories != [LOCAL_REPOSITORY_ADDRESS] {
+        return Err(format!("the token opens {:?}", token.repositories));
     }
     Ok(())
 }
@@ -102,7 +59,7 @@ fn check_token_ends(
     _table: &DataTable,
 ) -> Result<(), String> {
     let watched = token_run(world)?;
-    if read_run_token(world, &watched.run_id)?.is_none() {
+    if read_run_token(world, &watched)?.is_none() {
         return Err("the run has no token to stop".to_owned());
     }
     let fleet = world.fleet()?;
@@ -113,10 +70,10 @@ fn check_token_ends(
         &watched.step.name,
         DONE_STATUS,
     )?;
-    match read_run_token(world, &watched.run_id)? {
-        Some(token) => Err(format!("the ended run still holds {token}")),
-        None => Ok(()),
+    if read_run_token(world, &watched)?.is_some() {
+        return Err("the ended run still holds its token".to_owned());
     }
+    Ok(())
 }
 
 pub const RUN_TOKEN_STEPS: &[StepDefinition<SecureWorld>] = &[

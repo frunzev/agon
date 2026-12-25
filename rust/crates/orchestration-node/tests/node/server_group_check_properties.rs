@@ -2,6 +2,7 @@ use orchestration_core::identifiers::DeviceId;
 use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
 use orchestration_core::server_group::ServerGroup;
 use orchestration_node::node::Node;
+use orchestration_node::node_configuration::MachineIdentityChoice;
 use orchestration_node::node_configuration::{
     DEFAULT_APP_SERVER_PORT, DEFAULT_TAKEOVER_SECONDS, IdentityStoreChoice,
     NodeConfiguration, PeerRelayChoice,
@@ -35,8 +36,11 @@ fn open_node(data_directory: &TempDir) -> Result<Node, NodeError> {
         peer_relay: PeerRelayChoice::Disabled,
         app_server_port: DEFAULT_APP_SERVER_PORT,
         server_takeover_seconds: DEFAULT_TAKEOVER_SECONDS,
+        machine_identity: MachineIdentityChoice::Named(
+            data_directory.path().display().to_string(),
+        ),
     };
-    Node::open(&configuration)
+    Node::open_on_hardware(&configuration, None)
 }
 
 fn offered_group_strategy() -> impl Strategy<Value = ServerGroup> {

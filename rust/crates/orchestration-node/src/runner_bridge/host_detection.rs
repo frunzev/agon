@@ -22,11 +22,18 @@ const FEWEST_SLOTS: u32 = 1;
 const DEFAULT_CONTAINER_IMAGE: &str = "agents-orchestration-runner:latest";
 #[cfg(unix)]
 const ANY_EXECUTE_BITS: u32 = 0o111;
-const DEFAULT_ALLOWED_HOSTS: [&str; 4] = [
+pub(super) const DEFAULT_ALLOWED_HOSTS: [&str; 11] = [
     "api.anthropic.com",
     "api.openai.com",
     "generativelanguage.googleapis.com",
     "github.com",
+    "claude.ai",
+    "platform.claude.com",
+    "console.anthropic.com",
+    "chatgpt.com",
+    "auth.openai.com",
+    "oauth2.googleapis.com",
+    "cloudcode-pa.googleapis.com",
 ];
 
 #[derive(Clone, Debug, PartialEq, Eq)]

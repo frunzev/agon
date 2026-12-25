@@ -19,7 +19,7 @@ const String effortMenuLabel = 'Effort';
 const String runnerMenuLabel = 'Runner';
 const String runsOnFieldLabel = 'Runs on';
 const String notAddedAgentText = 'Not added';
-const String defaultEffortText = 'Default effort';
+const String defaultEffortText = 'Default';
 
 Monogram buildAgentMonogram(AgentKind agent) {
   return Monogram(switch (agent) {

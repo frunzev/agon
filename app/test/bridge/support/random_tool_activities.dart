@@ -26,6 +26,21 @@ ToolCall randomToolCall(Random random) {
   );
 }
 
+FileDiff _randomFileDiff(Random random) {
+  return FileDiff(
+    path: randomText(random),
+    kind: pickOne(random, FileDiffKind.values),
+    patch: randomText(random),
+  );
+}
+
 ToolOutput randomToolOutput(Random random) {
-  return ToolOutput(callId: randomText(random), text: randomText(random));
+  final int fileDiffCount = random.nextInt(_largestFileChangeCount);
+  return ToolOutput(
+    callId: randomText(random),
+    text: randomText(random),
+    fileDiffs: <FileDiff>[
+      for (int i = 0; i < fileDiffCount; i += 1) _randomFileDiff(random),
+    ],
+  );
 }

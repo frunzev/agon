@@ -5,6 +5,7 @@ use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::RunnerTarget;
 use orchestration_core::identifiers::{WorkflowAgentId, WorkflowId};
 use orchestration_core::run::{RunStep, StepStatus};
+use orchestration_core::run_lifecycle::waiting_step;
 use orchestration_core::scope::WorkspaceScope;
 use orchestration_core::workflow::{
     AgentConnection, CanvasPosition, StepKind, Workflow, WorkflowAgent,
@@ -182,16 +183,8 @@ pub fn run_steps() -> impl Strategy<Value = Vec<RunStep>> {
         let mut steps = Vec::new();
         for (index, status) in statuses.into_iter().enumerate() {
             steps.push(RunStep {
-                name: format!("step-{index}"),
-                agent_id: None,
-                runner: None,
                 status,
-                started_at: None,
-                finished_at: None,
-                result: None,
-                outcome: None,
-                loop_source: None,
-                earlier_rounds: Vec::new(),
+                ..waiting_step(format!("step-{index}"), None)
             });
         }
         steps

@@ -34,6 +34,15 @@ Future<void> _readFile(
   world.addCall('Read ${captures.texts.last}', input: captures.texts.last);
 }
 
+Future<void> _searchFolder(
+  TaskWindowUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final [String _, String searchedText, String folder] = captures.texts;
+  world.addCall('Searched $folder for $searchedText', input: searchedText);
+}
+
 Future<void> _checkCurrentAction(
   TaskWindowUiWorld world,
   StepCaptures captures,
@@ -188,6 +197,11 @@ const List<TaskWindowUiStep> taskWindowLogSteps = <TaskWindowUiStep>[
   TaskWindowUiStep(
     pattern: 'the agent of {string} made the tool call Bash {string}',
     handler: _runCommand,
+  ),
+  TaskWindowUiStep(
+    pattern:
+        'the agent of {string} made the tool call Grep {string} in {string}',
+    handler: _searchFolder,
   ),
   TaskWindowUiStep(
     pattern: 'the log shows the line {string}',

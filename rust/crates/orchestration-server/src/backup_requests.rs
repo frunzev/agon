@@ -1,0 +1,60 @@
+use orchestration_api::updates::ChangeTopic;
+use orchestration_core::device::DeviceKind;
+use orchestration_core::identifiers::DeviceId;
+use orchestration_core::server_group::ServerGroup;
+
+use crate::change::Change;
+use crate::device_registration::name_device;
+use crate::error::ServerError;
+use crate::server_group_changes::{drop_member, trusted_client};
+use crate::stored_state::StoredState;
+
+pub fn request_backup(
+    state: &mut StoredState,
+    device_id: &DeviceId,
+) -> Result<Change<ServerGroup>, ServerError> {
+    if state.server_group.term.is_none() {
+        return Err(ServerError::Conflict(
+            "the app server keeps no backups".to_owned(),
+        ));
+    }
+    let device = trusted_client(state, device_id)?;
+    if device.kind != DeviceKind::Computer {
+        return Err(ServerError::Forbidden(
+            "only a computer can keep a backup of the app server",
+        ));
+    }
+    let event_text =
+        format!("Asked {} to keep a backup of the app server", device.name);
+
+    let group = state.server_group.clone();
+    let is_member = group.find_member_of_device(device_id).is_some();
+    if is_member || state.requested_backups.contains(device_id) {
+        return Ok(Change::unchanged(group));
+    }
+    state.requested_backups.insert(device_id.clone());
+    Ok(Change::recorded(
+        group,
+        ChangeTopic::ServerGroup,
+        event_text,
+    ))
+}
+
+pub fn withdraw_backup(
+    state: &mut StoredState,
+    device_id: &DeviceId,
+) -> Result<Change<ServerGroup>, ServerError> {
+    let was_only_requested = state.requested_backups.remove(device_id);
+    if !was_only_requested {
+        return drop_member(state, device_id);
+    }
+
+    let device_name = name_device(state, device_id);
+    let event_text =
+        format!("{device_name} will not keep a backup of the app server");
+    Ok(Change::recorded(
+        state.server_group.clone(),
+        ChangeTopic::ServerGroup,
+        event_text,
+    ))
+}

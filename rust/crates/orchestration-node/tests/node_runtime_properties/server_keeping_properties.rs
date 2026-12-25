@@ -3,6 +3,7 @@ use std::thread;
 use std::time::Duration;
 
 use orchestration_core::peer_address::PeerAddress;
+use orchestration_node::node_configuration::NodeConfiguration;
 use orchestration_node::node_runtime::NodeRuntime;
 use proptest::prelude::*;
 use serde_json::{Value, json};
@@ -28,13 +29,16 @@ fn start_keeping_runtime(
 ) -> Result<NodeRuntime, TestCaseError> {
     let configuration = json!({
         "data_directory": folder.data_directory.path(),
+        "machine_identity": { "named": folder.data_directory.path() },
         "identity_store": "file",
         "peer_relay": "disabled",
         "runner": "off",
         "app_server_port": folder.port,
         "server_takeover_seconds": takeover_seconds,
     });
-    NodeRuntime::start(&configuration.to_string()).map_err(fail)
+    NodeConfiguration::from_json(&configuration.to_string())
+        .and_then(|choices| NodeRuntime::start_on_hardware(&choices, None))
+        .map_err(fail)
 }
 
 fn read_status_after_pause(

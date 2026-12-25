@@ -10,6 +10,11 @@ bool roleRunsTasks(DeviceRole role) {
   }
 }
 
+bool canDeviceKeepServerBackup(Device device) {
+  final bool isComputer = device.kind == DeviceKind.computer;
+  return isComputer && device.role != DeviceRole.runner && !device.revoked;
+}
+
 bool roleShowsOnlyRunnerStatus(DeviceRole role) {
   return role == DeviceRole.runner;
 }

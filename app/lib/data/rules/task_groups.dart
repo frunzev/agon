@@ -44,25 +44,23 @@ final class ListedTask {
   }
 }
 
-ApprovalRequest? _findPendingApproval(
+List<ApprovalRequest> listPendingApprovals(
   Run run,
   List<ApprovalRequest> approvals,
 ) {
-  for (final ApprovalRequest approval in approvals) {
-    if (approval.isPending && approval.runId == run.id) {
-      return approval;
-    }
-  }
-  return null;
+  return <ApprovalRequest>[
+    if (isRunActive(run))
+      for (final ApprovalRequest approval in approvals)
+        if (approval.isPending && approval.runId == run.id) approval,
+  ];
 }
 
-OpenPersonStep? _findQuestion(Run run, List<OpenPersonStep> openSteps) {
-  for (final OpenPersonStep openStep in openSteps) {
-    if (openStep.runId == run.id) {
-      return openStep;
-    }
-  }
-  return null;
+List<OpenPersonStep> listQuestions(Run run, List<OpenPersonStep> openSteps) {
+  return <OpenPersonStep>[
+    if (isRunActive(run))
+      for (final OpenPersonStep openStep in openSteps)
+        if (openStep.runId == run.id) openStep,
+  ];
 }
 
 ListedTask describeListedTask({
@@ -81,12 +79,11 @@ ListedTask describeListedTask({
     );
   }
 
-  final bool isActive = isRunActive(latestRun);
   return ListedTask(
     task: task,
     latestRun: latestRun,
-    approval: isActive ? _findPendingApproval(latestRun, approvals) : null,
-    question: isActive ? _findQuestion(latestRun, openSteps) : null,
+    approval: listPendingApprovals(latestRun, approvals).firstOrNull,
+    question: listQuestions(latestRun, openSteps).firstOrNull,
     keptBranches: findKeptBranches(run: latestRun, approvals: approvals),
   );
 }

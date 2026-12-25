@@ -71,6 +71,7 @@ async fn streams_events_from_a_fake_claude_agent_in_its_workspace()
         SandboxKind::LocalProcess,
     )?;
     let mounts = WorkspaceMounts {
+        project_folders: Vec::new(),
         task_folder: workspace.path().to_path_buf(),
         git_directories: Vec::new(),
         placeholder_mounts: Vec::new(),
@@ -95,6 +96,8 @@ async fn streams_events_from_a_fake_claude_agent_in_its_workspace()
     }
     let mut expected = vec![AgentEvent::Said("Checking the workspace".into())];
     expected.extend(expected_claude_stream_events());
+    let slash_commands = vec!["compact".to_owned(), "review".to_owned()];
+    expected.insert(2, AgentEvent::ListedSlashCommands(slash_commands));
     assert_eq!(events, expected);
     assert_eq!(exit, ProcessExit::Succeeded);
     Ok(())

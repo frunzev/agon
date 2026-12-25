@@ -49,7 +49,7 @@ enum SelectLook {
       SelectLook.field ||
       SelectLook.soft ||
       SelectLook.filter => colors.softFillHovered,
-      SelectLook.quiet => colors.sunken,
+      SelectLook.quiet => colors.pointedFill,
     };
   }
 

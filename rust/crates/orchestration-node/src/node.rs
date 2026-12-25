@@ -2,17 +2,18 @@ mod account_updates;
 mod agent_login_access;
 mod app_server_access;
 mod hosting_problem_access;
+mod identity_access;
+mod terminal_access;
 
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, RwLock};
+use std::sync::{Arc, Mutex, OnceLock, RwLock};
+#[cfg(feature = "app-server")]
+use std::sync::{MutexGuard, PoisonError};
 #[cfg(feature = "app-server")]
 use std::time::Duration;
 
 use orchestration_api::accounts::AccountView;
 use orchestration_core::agent_place::AgentPlace;
 use orchestration_security::identity::DeviceIdentity;
-use orchestration_security::peer_addresses::{
-    PeerSecret, generate_peer_secret,
-};
 
 use crate::agent_credentials::AgentCredentials;
 #[cfg(feature = "runner")]
@@ -24,7 +25,11 @@ use crate::code_rendezvous::PublishedCodes;
 use crate::content_sealing::WorkspaceKeyring;
 use crate::device_files::DeviceFiles;
 use crate::hosting_problem::{HostingProblem, describe_failed_start};
-use crate::identity_store::{IdentityStore, open_identity_store};
+use crate::identity_store::{
+    IdentityStore, KeyProtection, SecureHardware, detect_secure_hardware,
+    open_identity_store,
+};
+use crate::machine_identity::find_machine_fingerprint;
 use crate::node_configuration::{NodeConfiguration, PeerRelayChoice};
 use crate::node_error::NodeError;
 use crate::peer_side::PeerSide;
@@ -33,6 +38,7 @@ use crate::runner_state::RunnerState;
 #[cfg(feature = "app-server")]
 use crate::server_address::ServerAddress;
 use crate::server_client::{PeerDialer, ServerClient, SignedServerClient};
+use crate::terminals::NodeTerminals;
 use app_server_access::connect_recorded_server;
 
 type CachedIdentity = Option<Arc<DeviceIdentity>>;
@@ -55,6 +61,7 @@ impl DeviceSession {
 #[derive(Debug)]
 pub struct Node {
     identity_store: Arc<dyn IdentityStore>,
+    key_protection: KeyProtection,
     agent_credentials: Arc<AgentCredentials>,
     #[cfg(feature = "runner")]
     agent_login_desk: AgentLoginDesk,
@@ -66,25 +73,39 @@ pub struct Node {
     app_server: RwLock<Option<ServerClient>>,
     server_dialer: Arc<PeerDialer>,
     peer_relay: PeerRelayChoice,
+    machine_fingerprint: Option<String>,
     published_codes: Arc<PublishedCodes>,
     approver_pairings: ApproverPairings,
     peer_side: OnceLock<Arc<PeerSide>>,
     runner_state: RunnerState,
+    terminals: NodeTerminals,
     #[cfg(feature = "app-server")]
     app_server_port: u16,
     #[cfg(feature = "app-server")]
     takeover_after: Duration,
     #[cfg(feature = "app-server")]
     hosted_app_server: Mutex<Option<HostedAppServer>>,
+    #[cfg(feature = "app-server")]
+    backup_changes: tokio::sync::Mutex<()>,
     hosting_problem: Mutex<Option<HostingProblem>>,
 }
 
 impl Node {
     pub fn open(configuration: &NodeConfiguration) -> Result<Self, NodeError> {
+        Self::open_on_hardware(configuration, detect_secure_hardware())
+    }
+
+    pub fn open_on_hardware(
+        configuration: &NodeConfiguration,
+        hardware: Option<Arc<dyn SecureHardware>>,
+    ) -> Result<Self, NodeError> {
         let device_files = DeviceFiles::open(&configuration.data_directory)?;
-        let identity_store: Arc<dyn IdentityStore> = Arc::from(
-            open_identity_store(&configuration.identity_store, &device_files)?,
-        );
+        let opened_store = open_identity_store(
+            &configuration.identity_store,
+            &device_files,
+            hardware,
+        )?;
+        let identity_store = opened_store.secrets;
         let runner_state = RunnerState::new(device_files.load_agent_offers()?);
         let agent_credentials =
             Arc::new(AgentCredentials::open(Arc::clone(&identity_store))?);
@@ -98,6 +119,7 @@ impl Node {
         };
         Ok(Self {
             identity_store,
+            key_protection: opened_store.key_protection,
             agent_credentials,
             #[cfg(feature = "runner")]
             agent_login_desk: AgentLoginDesk::default(),
@@ -109,10 +131,14 @@ impl Node {
             app_server: RwLock::new(app_server),
             server_dialer,
             peer_relay: configuration.peer_relay.clone(),
+            machine_fingerprint: find_machine_fingerprint(
+                &configuration.machine_identity,
+            ),
             published_codes: Arc::default(),
             approver_pairings: ApproverPairings::default(),
             peer_side: OnceLock::new(),
             runner_state,
+            terminals: NodeTerminals::default(),
             #[cfg(feature = "app-server")]
             app_server_port: configuration.app_server_port,
             #[cfg(feature = "app-server")]
@@ -121,6 +147,8 @@ impl Node {
             ),
             #[cfg(feature = "app-server")]
             hosted_app_server: Mutex::new(None),
+            #[cfg(feature = "app-server")]
+            backup_changes: tokio::sync::Mutex::new(()),
             hosting_problem: Mutex::new(hosting_problem),
         })
     }
@@ -128,15 +156,6 @@ impl Node {
     #[must_use]
     pub fn device_files(&self) -> &DeviceFiles {
         &self.device_files
-    }
-
-    pub fn forget_identity(&self) -> Result<(), NodeError> {
-        let mut cached_identity = self.lock_identity();
-        self.identity_store
-            .forget_identity()
-            .map_err(NodeError::IdentityNotForgotten)?;
-        *cached_identity = None;
-        Ok(())
     }
 
     pub fn forget_device_records(&self) -> Result<(), NodeError> {
@@ -161,6 +180,10 @@ impl Node {
         &self.peer_relay
     }
 
+    pub(crate) fn machine_fingerprint(&self) -> Option<String> {
+        self.machine_fingerprint.clone()
+    }
+
     pub(crate) fn crosses_networks(&self) -> bool {
         self.peer_relay != PeerRelayChoice::Disabled
     }
@@ -171,25 +194,6 @@ impl Node {
 
     pub(crate) fn approver_pairings(&self) -> &ApproverPairings {
         &self.approver_pairings
-    }
-
-    pub fn find_identity(&self) -> Result<CachedIdentity, NodeError> {
-        let mut cached_identity = self.lock_identity();
-        self.load_into_cache(&mut cached_identity)
-    }
-
-    pub fn find_or_create_identity(
-        &self,
-    ) -> Result<Arc<DeviceIdentity>, NodeError> {
-        let mut cached_identity = self.lock_identity();
-        if let Some(identity) = self.load_into_cache(&mut cached_identity)? {
-            return Ok(identity);
-        }
-        let identity = DeviceIdentity::generate()?;
-        self.identity_store.save_identity(&identity)?;
-        let shared_identity = Arc::new(identity);
-        *cached_identity = Some(Arc::clone(&shared_identity));
-        Ok(shared_identity)
     }
 
     pub fn open_session(&self) -> Result<DeviceSession, NodeError> {
@@ -208,15 +212,6 @@ impl Node {
             keyring,
             server: self.app_server()?,
         })
-    }
-
-    pub fn find_or_create_peer_secret(&self) -> Result<PeerSecret, NodeError> {
-        if let Some(peer_secret) = self.identity_store.load_peer_secret()? {
-            return Ok(peer_secret);
-        }
-        let peer_secret = generate_peer_secret()?;
-        self.identity_store.save_peer_secret(&peer_secret)?;
-        Ok(peer_secret)
     }
 
     pub(crate) fn attach_peer_side(&self, peer_side: Arc<PeerSide>) {
@@ -268,27 +263,17 @@ impl Node {
     }
 
     #[cfg(feature = "app-server")]
+    pub(crate) async fn lock_backup_changes(
+        &self,
+    ) -> tokio::sync::MutexGuard<'_, ()> {
+        self.backup_changes.lock().await
+    }
+
+    #[cfg(feature = "app-server")]
     pub(crate) fn lock_hosted_app_server(
         &self,
     ) -> MutexGuard<'_, Option<HostedAppServer>> {
         self.hosted_app_server
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-    }
-
-    fn load_into_cache(
-        &self,
-        cached_identity: &mut CachedIdentity,
-    ) -> Result<CachedIdentity, NodeError> {
-        if cached_identity.is_none() {
-            let stored_identity = self.identity_store.load_identity()?;
-            *cached_identity = stored_identity.map(Arc::new);
-        }
-        Ok(cached_identity.clone())
-    }
-
-    fn lock_identity(&self) -> MutexGuard<'_, CachedIdentity> {
-        self.cached_identity
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
     }

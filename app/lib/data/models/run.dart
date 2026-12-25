@@ -49,7 +49,9 @@ final class RunStep {
     required this.outcome,
     required this.loopSource,
     required List<EarlierRound> earlierRounds,
-  }) : earlierRounds = List<EarlierRound>.unmodifiable(earlierRounds);
+    List<String> slashCommands = const <String>[],
+  }) : earlierRounds = List<EarlierRound>.unmodifiable(earlierRounds),
+       slashCommands = List<String>.unmodifiable(slashCommands);
 
   final String name;
   final WorkflowAgentId? agentId;
@@ -61,6 +63,23 @@ final class RunStep {
   final String? outcome;
   final String? loopSource;
   final List<EarlierRound> earlierRounds;
+  final List<String> slashCommands;
+
+  RunStep withSlashCommands(List<String> nextCommands) {
+    return RunStep(
+      name: name,
+      agentId: agentId,
+      runner: runner,
+      status: status,
+      startedAt: startedAt,
+      finishedAt: finishedAt,
+      result: result,
+      outcome: outcome,
+      loopSource: loopSource,
+      earlierRounds: earlierRounds,
+      slashCommands: nextCommands,
+    );
+  }
 }
 
 final class RunNote {
@@ -123,6 +142,7 @@ final class ChatMessage {
     required this.isError,
     required this.waitingToSend,
     this.choice,
+    this.readAt,
   });
 
   final DateTime at;
@@ -131,6 +151,7 @@ final class ChatMessage {
   final bool isError;
   final bool waitingToSend;
   final AgentChoice? choice;
+  final DateTime? readAt;
 
   ChatMessage withText(String newText) {
     return ChatMessage(
@@ -140,6 +161,19 @@ final class ChatMessage {
       isError: isError,
       waitingToSend: waitingToSend,
       choice: choice,
+      readAt: readAt,
+    );
+  }
+
+  ChatMessage withReadAt(DateTime moment) {
+    return ChatMessage(
+      at: at,
+      author: author,
+      text: text,
+      isError: isError,
+      waitingToSend: waitingToSend,
+      choice: choice,
+      readAt: moment,
     );
   }
 }

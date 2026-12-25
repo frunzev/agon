@@ -75,6 +75,7 @@ impl RunnerLauncher {
         };
         if !can_run_tasks(account.device.role) {
             self.stop(runtime);
+            node.runner_state().forget_settings();
             return Ok(());
         }
 

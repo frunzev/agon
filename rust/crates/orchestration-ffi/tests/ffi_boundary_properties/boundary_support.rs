@@ -27,7 +27,8 @@ pub fn take_the_node() -> MutexGuard<'static, ()> {
 pub fn node_configuration(data_directory: &TempDir) -> Value {
     json!({
         "data_directory": data_directory.path(),
-        "identity_store": "file",
+        "machine_identity": { "named": data_directory.path() },
+        "identity_store": "hardware_or_file",
         "peer_relay": "disabled",
         "runner": "off",
     })

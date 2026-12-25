@@ -1,0 +1,59 @@
+import 'dart:math';
+
+import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/repository/runner_repository.dart';
+import 'package:flutter/foundation.dart';
+
+import 'random_devices_page.dart';
+
+final class ListedRunnerRepository extends ChangeNotifier
+    implements RunnerRepository {
+  ListedRunnerRepository(this.runners);
+
+  final List<Runner> runners;
+
+  @override
+  List<Runner> listRunners() => runners;
+
+  @override
+  Runner findRunner(DeviceId deviceId) {
+    return runners.firstWhere((Runner runner) => runner.deviceId == deviceId);
+  }
+
+  @override
+  Future<Runner> pauseRunner(DeviceId deviceId) {
+    throw UnsupportedError('This listing cannot pause runners');
+  }
+
+  @override
+  Future<Runner> resumeRunner(DeviceId deviceId) {
+    throw UnsupportedError('This listing cannot resume runners');
+  }
+
+  @override
+  List<PlaceOffer>? findThisDeviceOffers() => null;
+
+  @override
+  String? findThisRunnerProblem() => null;
+
+  @override
+  Future<void> chooseAgentOffers(List<AgentPlace> offers) {
+    throw UnsupportedError('This listing cannot choose offers');
+  }
+}
+
+Runner randomOnlineRunnerOn(Random random, DeviceId deviceId) {
+  final Runner template = randomRunnerOn(random, deviceId);
+  return Runner(
+    deviceId: deviceId,
+    labels: template.labels,
+    slotsTotal: template.slotsTotal,
+    slotsBusy: template.slotsBusy,
+    link: RunnerLink.relay,
+    online: true,
+    acceptingNewRuns: template.acceptingNewRuns,
+    offers: template.offers,
+    allowedHosts: template.allowedHosts,
+  );
+}

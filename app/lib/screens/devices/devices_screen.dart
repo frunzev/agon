@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/device.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
@@ -110,14 +111,18 @@ class DevicesScreen extends StatelessWidget {
     final AppServerState serverState = workspaceRepository
         .findAppServerStatus()
         .state;
-    return <Device>[
+    final Set<DeviceId> offeringDeviceIds = <DeviceId>{
       for (final Runner runner in runnerRepository.listRunners())
         if (offersTerminal(
           runner: runner,
           thisDevice: thisDevice,
           serverState: serverState,
         ))
-          deviceRepository.findDevice(runner.deviceId),
+          runner.deviceId,
+    };
+    return <Device>[
+      for (final Device device in deviceRepository.listDevices())
+        if (offeringDeviceIds.contains(device.id)) device,
     ];
   }
 }

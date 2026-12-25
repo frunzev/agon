@@ -9,7 +9,6 @@ import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
-import 'package:agent_orchestration/data/repository/runner_repository.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/presentation/runner_text.dart';
 import 'package:agent_orchestration/screens/devices/runner_notices.dart';
@@ -19,62 +18,12 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/random_inputs.dart';
 import '../../support/unknown_device_names.dart';
 import '../support/random_page_windows.dart';
+import 'support/listed_runner_repository.dart';
 import 'support/random_devices_page.dart';
 
 const String _serverDownTitle = "Can't reach the app server";
 const String _serverAddress = 'relay.example';
 const Duration _retryInterval = Duration(seconds: 5);
-
-final class _ListedRunnerRepository extends ChangeNotifier
-    implements RunnerRepository {
-  _ListedRunnerRepository(this.runners);
-
-  final List<Runner> runners;
-
-  @override
-  List<Runner> listRunners() => runners;
-
-  @override
-  Runner findRunner(DeviceId deviceId) {
-    return runners.firstWhere((Runner runner) => runner.deviceId == deviceId);
-  }
-
-  @override
-  Future<Runner> pauseRunner(DeviceId deviceId) {
-    throw UnsupportedError('Runner notices never pause runners');
-  }
-
-  @override
-  Future<Runner> resumeRunner(DeviceId deviceId) {
-    throw UnsupportedError('Runner notices never resume runners');
-  }
-
-  @override
-  List<PlaceOffer>? findThisDeviceOffers() => null;
-
-  @override
-  String? findThisRunnerProblem() => null;
-
-  @override
-  Future<void> chooseAgentOffers(List<AgentPlace> offers) {
-    throw UnsupportedError('Runner notices never choose offers');
-  }
-}
-
-Runner _waitingRunnerOn(Random random, DeviceId deviceId) {
-  final Runner template = randomRunnerOn(random, deviceId);
-  return Runner(
-    deviceId: deviceId,
-    labels: template.labels,
-    slotsTotal: template.slotsTotal,
-    slotsBusy: template.slotsBusy,
-    link: RunnerLink.relay,
-    online: true,
-    acceptingNewRuns: template.acceptingNewRuns,
-    offers: template.offers,
-    allowedHosts: template.allowedHosts,
-  );
-}
 
 RunnerNotices _buildNotices({
   required List<Device> devices,
@@ -82,7 +31,7 @@ RunnerNotices _buildNotices({
 }) {
   final DeviceId thisDeviceId = devices.first.id;
   return RunnerNotices(
-    runnerRepository: _ListedRunnerRepository(runners),
+    runnerRepository: ListedRunnerRepository(runners),
     deviceRepository: FakeDeviceRepository(
       devices: devices,
       currentDeviceId: thisDeviceId,
@@ -131,7 +80,7 @@ Future<UnknownDeviceNames> _pumpUnknownWaitingRunner(
   final UnknownDeviceNames unknown = randomUnknownDeviceNames(random);
   final RunnerNotices notices = _buildNotices(
     devices: randomPageDevices(random),
-    runners: <Runner>[_waitingRunnerOn(random, unknown.deviceId)],
+    runners: <Runner>[randomOnlineRunnerOn(random, unknown.deviceId)],
   );
 
   await _pumpNotices(tester, random, notices);
@@ -179,8 +128,8 @@ void main() {
       final RunnerNotices notices = _buildNotices(
         devices: devices,
         runners: <Runner>[
-          _waitingRunnerOn(random, known.id),
-          _waitingRunnerOn(random, unknown.deviceId),
+          randomOnlineRunnerOn(random, known.id),
+          randomOnlineRunnerOn(random, unknown.deviceId),
         ],
       );
 

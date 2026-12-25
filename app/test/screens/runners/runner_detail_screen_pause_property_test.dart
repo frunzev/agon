@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/shell/self_closing_notice.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -34,6 +35,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final RunnerDetailPage page = await openAnyRunnerPage(tester, random);
       final bool wasAccepting = page.findRunner().acceptingNewRuns;
+      await tester.pump(noticeTime);
 
       await tapButtonLabelled(
         tester,

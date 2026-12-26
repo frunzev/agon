@@ -1,12 +1,8 @@
-import 'dart:ui';
-
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/screens/workflow_builder.dart';
+import 'package:agent_orchestration/screens/workflow_builder/dashed_line.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-
-const double _dashLength = AppSpacing.space2;
-const double _dashGap = AppSpacing.space1;
 
 class DiagramEdgesPainter extends CustomPainter {
   const DiagramEdgesPainter({required this.edges, required this.color});
@@ -32,24 +28,13 @@ class DiagramEdgesPainter extends CustomPainter {
       case EdgeLine.solid:
         canvas.drawPath(path, stroke);
       case EdgeLine.dashed:
-        _paintDashes(canvas, path, stroke);
+        paintDashedLine(canvas, path, stroke);
     }
 
     if (route is LoopRoute) {
       final Paint fill = Paint();
       fill.color = color;
       canvas.drawPath(buildArrowhead(route), fill);
-    }
-  }
-
-  void _paintDashes(Canvas canvas, Path path, Paint stroke) {
-    for (final PathMetric metric in path.computeMetrics()) {
-      double distance = 0;
-      while (distance < metric.length) {
-        final Path dash = metric.extractPath(distance, distance + _dashLength);
-        canvas.drawPath(dash, stroke);
-        distance += _dashLength + _dashGap;
-      }
     }
   }
 

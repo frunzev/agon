@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/app.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
+import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/problem_messenger.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
 import 'package:agent_orchestration/startup/node_startup.dart';
@@ -60,9 +61,15 @@ class _AppWindowContentState extends State<AppWindowContent> {
           navigation: navigation,
           dependencies: started.dependencies,
           onTopSwitch: widget.window.nativeWindow,
+          onAgonChosen: () => _openAgonWindow(navigation),
           messengerKey: _messengerKey,
         );
     }
+  }
+
+  void _openAgonWindow(AppNavigation navigation) {
+    final TaskRunRoute runRoute = navigation.routes.first as TaskRunRoute;
+    widget.runWindowOpener.openAgonWindow(runRoute.runId);
   }
 
   Widget _buildMainApp(StartedApp started, AppNavigation navigation) {

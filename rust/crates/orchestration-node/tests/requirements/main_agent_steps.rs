@@ -16,6 +16,7 @@ use crate::main_agent_chat_steps::{
     CHAT_STEPS, ask_for_state, ask_what_is_running, tell_all_to_commit,
     tell_oauth,
 };
+use crate::main_agent_file_steps::MAIN_AGENT_FILE_STEPS;
 use crate::main_agent_item_steps::{
     ITEM_STEPS, ask_for_the_project, create_requested, delete_requested,
     edit_requested,
@@ -137,6 +138,7 @@ pub fn list_main_agent_steps() -> Vec<StepDefinition<MainAgentWorld>> {
         RUN_CHECK_STEPS,
         CHAT_STEPS,
         CHAT_CHECK_STEPS,
+        MAIN_AGENT_FILE_STEPS,
     ])
 }
 

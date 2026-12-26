@@ -38,10 +38,13 @@ final class AppNavigation extends ChangeNotifier {
   final FocusNode agonMessageFocus = FocusNode();
   final TextEditingController agonMessage = TextEditingController();
   bool _isAgonOpen = false;
+  AppRoute? _agonAskedRoute;
 
   List<AppRoute> get routes => _routes;
 
   bool get isAgonOpen => _isAgonOpen;
+
+  bool get isAgonAskedHere => _isAgonOpen && _agonAskedRoute == currentRoute;
 
   AppRoute get currentRoute => _routes.last;
 
@@ -51,6 +54,7 @@ final class AppNavigation extends ChangeNotifier {
   }
 
   void askAgon() {
+    _agonAskedRoute = currentRoute;
     openAgon();
     agonMessageFocus.requestFocus();
   }
@@ -69,6 +73,7 @@ final class AppNavigation extends ChangeNotifier {
 
   void closeAgon() {
     _isAgonOpen = false;
+    _agonAskedRoute = null;
     notifyListeners();
   }
 

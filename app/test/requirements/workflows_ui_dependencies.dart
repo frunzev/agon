@@ -51,10 +51,11 @@ Workflow buildScenarioWorkflow({
 FakeWorkflowRepository _buildWorkflowRepository({
   required AppDependencies base,
   required List<Workflow> workflows,
+  required List<WorkflowChange> changes,
 }) {
   return FakeWorkflowRepository(
     workflows: workflows,
-    changes: const <WorkflowChange>[],
+    changes: changes,
     clock: base.clock,
     currentDeviceId: base.deviceRepository.currentDevice().id,
     workspaceRepository: base.workspaceRepository,
@@ -64,6 +65,7 @@ FakeWorkflowRepository _buildWorkflowRepository({
 AppDependencies buildWorkflowBuilderDependencies({
   required List<String> runnerNames,
   required List<Workflow> workflows,
+  List<WorkflowChange> changes = const <WorkflowChange>[],
 }) {
   final AppDependencies base = buildRunnersUiDependencies(
     runners: <PairedRunner>[
@@ -78,6 +80,7 @@ AppDependencies buildWorkflowBuilderDependencies({
     workflowRepository: _buildWorkflowRepository(
       base: base,
       workflows: workflows,
+      changes: changes,
     ),
   );
 }

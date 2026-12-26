@@ -33,6 +33,7 @@ final class MachineRolesUiWorld {
   final WidgetTester tester;
   final List<ListedDevice> listedDevices = <ListedDevice>[];
   String? replacedDeviceName;
+  Duration sinceDevicesWereRead = Duration.zero;
   PairedMachine? _pairedMachine;
 
   PairedMachine get pairedMachine {

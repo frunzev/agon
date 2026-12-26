@@ -45,6 +45,7 @@ final class WorkflowView implements JsonEncodable {
     required this.changedAt,
     required this.changedBy,
     required this.changedByName,
+    required this.signedVersionRuns,
   }) : agentNames = List<String>.unmodifiable(agentNames),
        changes = List<DiffLine>.unmodifiable(changes);
 
@@ -64,6 +65,7 @@ final class WorkflowView implements JsonEncodable {
       changedAt: readOptionalField(fields, 'changed_at', decodeMoment),
       changedBy: readOptionalField(fields, 'changed_by', decodeDeviceId),
       changedByName: readOptionalField(fields, 'changed_by_name', decodeText),
+      signedVersionRuns: readField(fields, 'signed_version_runs', decodeFlag),
     );
   }
 
@@ -76,6 +78,7 @@ final class WorkflowView implements JsonEncodable {
   final DateTime? changedAt;
   final DeviceId? changedBy;
   final String? changedByName;
+  final bool signedVersionRuns;
 
   @override
   JsonObject toJson() {
@@ -89,6 +92,7 @@ final class WorkflowView implements JsonEncodable {
       'changed_at': encodeOptionalMoment(changedAt),
       'changed_by': changedBy?.value,
       'changed_by_name': changedByName,
+      'signed_version_runs': signedVersionRuns,
     };
   }
 }

@@ -11,6 +11,7 @@ use crate::runner_server::ServerError;
 use crate::step_command::StepCommandError;
 use crate::step_outcome::OutcomeProblem;
 use crate::step_plan::AssignmentProblem;
+use crate::time_limit::TimeLimitReached;
 use crate::unfinished_work::UnfinishedWorkError;
 
 #[derive(Debug, Error)]
@@ -51,6 +52,8 @@ pub(crate) enum RunError {
     Guard(#[from] GuardProblem),
     #[error("could not limit which sites the agent reaches: {0}")]
     NetworkNotLimited(std::io::Error),
+    #[error(transparent)]
+    TimeLimit(#[from] TimeLimitReached),
     #[error("could not hide the files agents can't read: {0}")]
     ProtectedFilesNotHidden(std::io::Error),
 }

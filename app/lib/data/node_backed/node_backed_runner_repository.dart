@@ -105,6 +105,12 @@ final class NodeBackedRunnerRepository extends ChangeNotifier
   }
 
   @override
+  Future<void> buildRunnerImage() async {
+    await executeNodeCommand(_channel, const BuildRunnerImageCommand());
+    await load();
+  }
+
+  @override
   void dispose() {
     _workspaceRepository.removeListener(_loadAfterWorkspaceChange);
     super.dispose();

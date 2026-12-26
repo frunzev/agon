@@ -4,7 +4,7 @@ use orchestration_api::work::{
     RepositoryAccessRequest, RunEventsRequest,
 };
 use orchestration_core::approval::ApprovalDecision;
-use orchestration_core::identifiers::{RunId, SkillId};
+use orchestration_core::identifiers::{AttachedFileId, RunId, SkillId};
 use orchestration_core::run::ChatMessage;
 use orchestration_runner::runner_server::{RunnerServer, ServerError};
 
@@ -71,6 +71,16 @@ impl RunnerServer for NodeRunnerServer {
         run_id: RunId,
     ) -> Result<Vec<ChatMessage>, ServerError> {
         self.read_opened_user_messages(run_id)
+            .await
+            .map_err(ServerError::from)
+    }
+
+    async fn read_attached_file(
+        &self,
+        run_id: RunId,
+        file_id: AttachedFileId,
+    ) -> Result<Vec<u8>, ServerError> {
+        self.read_opened_file(run_id, file_id)
             .await
             .map_err(ServerError::from)
     }

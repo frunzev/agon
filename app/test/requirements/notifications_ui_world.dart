@@ -1,4 +1,5 @@
 import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -26,6 +27,14 @@ const String _otherRunner = 'other-pc';
 const Duration _noticeTime = Duration(seconds: 8);
 const Duration _agentWorkTime = Duration(minutes: 5);
 
+Run _placeRunOn(Run run, DeviceId runnerId) {
+  return run.withProgress(
+    nextStatus: run.status,
+    nextSteps: <RunStep>[placeStepOnRunner(run.steps.single, runnerId)],
+    nextFinishedAt: null,
+  );
+}
+
 typedef NotificationsUiStep = StepDefinition<NotificationsUiWorld>;
 
 final class NotificationsUiWorld {
@@ -51,24 +60,29 @@ final class NotificationsUiWorld {
   Future<void> openJobs({
     String taskTitle = _otherTask,
     String runnerName = _otherRunner,
+    List<String> freeRunnerNames = const <String>[],
   }) async {
     final AppDependencies base = buildRunnersUiDependencies(
-      runners: <PairedRunner>[(name: runnerName, isOnline: true)],
+      runners: <PairedRunner>[
+        for (final String name in <String>[runnerName, ...freeRunnerNames])
+          (name: name, isOnline: true),
+      ],
       tasks: const <RunningTask>[],
     );
     final Task task = buildLiveTask(
       title: taskTitle,
       status: TaskStatus.running,
     );
+    final Run run = _placeRunOn(
+      buildLiveRun(task, StepStatus.running),
+      identifyScenarioRunnerDevice(runnerName),
+    );
     live = LiveTasks(base);
     _runners = StoppingRunnerRepository(base.runnerRepository.listRunners());
     _devices = StoppingDeviceRepository(base.deviceRepository);
     _appServer = StoppingAppServerRepository(base.workspaceRepository);
     _dependencies = replaceRepositories(
-      live.install(
-        tasks: <Task>[task],
-        runs: <Run>[buildLiveRun(task, StepStatus.running)],
-      ),
+      live.install(tasks: <Task>[task], runs: <Run>[run]),
       runnerRepository: _runners,
       deviceRepository: _devices,
       workspaceRepository: _appServer,

@@ -1,5 +1,5 @@
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/presentation/run_text.dart';
+import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 
 typedef _RoundSpan = ({DateTime? startedAt, DateTime? finishedAt});
 

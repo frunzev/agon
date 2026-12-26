@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/random_inputs.dart';
 
 const int _largestTaskCount = 4;
+const String _takeoverName = 'home-pc';
 const AppRoute _devicesPage = SectionRoute(AppSection.devices);
 const AppRoute _otherPage = SectionRoute(AppSection.tasks);
 
@@ -23,13 +24,16 @@ typedef _MachineNotices = ({
 _MachineNotices _buildNotices({
   required DeviceId machineId,
   required String machineName,
-  required int waitingTaskCount,
+  int movingTaskCount = 0,
+  int waitingTaskCount = 0,
 }) {
   return (
     runnerOut: RunnerOutNotice(
       runnerId: machineId,
       runnerName: machineName,
+      movingTaskCount: movingTaskCount,
       waitingTaskCount: waitingTaskCount,
+      takeoverName: _takeoverName,
     ),
     machineOut: MachineOutNotice(
       machineId: machineId,
@@ -88,7 +92,6 @@ void main() {
       final _MachineNotices notices = _buildNotices(
         machineId: DeviceId('machine-$i'),
         machineName: randomText(random),
-        waitingTaskCount: 0,
       );
       final MachineBackNotice machineBack = notices.machineBack;
       final AppRoute route = SectionRoute(pickOne(random, AppSection.values));
@@ -126,6 +129,27 @@ void main() {
     }
   });
 
+  test('test_runner_out_notice_body_property_says_where_work_continues', () {
+    final Random random = seededRandom(88485);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final int movingCount = 1 + random.nextInt(_largestTaskCount);
+      final int waitingCount = random.nextInt(_largestTaskCount);
+      final String body = _buildNotices(
+        machineId: DeviceId('machine-$i'),
+        machineName: randomText(random),
+        movingTaskCount: movingCount,
+        waitingTaskCount: waitingCount,
+      ).runnerOut.body;
+
+      final String moving = movingCount == 1
+          ? 'Its 1 task continues on $_takeoverName.'
+          : 'Its $movingCount tasks continue on $_takeoverName.';
+      expect(body, startsWith(moving));
+      expect(body.contains('until it is back'), waitingCount > 0);
+    }
+  });
+
   test('test_app_server_out_notice_property_leads_to_the_devices', () {
     final Random random = seededRandom(88484);
     const AppNotice notice = AppServerOutNotice();
@@ -139,7 +163,6 @@ void main() {
       final _MachineNotices notices = _buildNotices(
         machineId: DeviceId(randomText(random)),
         machineName: randomText(random),
-        waitingTaskCount: 0,
       );
 
       expect(

@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/step_kind.dart';
+import 'package:agent_orchestration/icons/app_icon.dart';
+import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
 import 'package:agent_orchestration/screens/workflow_builder/canvas_geometry.dart';
+import 'package:agent_orchestration/screens/workflow_builder/dashed_outline_painter.dart';
 import 'package:agent_orchestration/screens/workflow_builder/diagram_nodes.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
+import 'package:agent_orchestration/widgets/blinking_cursor.dart';
 import 'package:agent_orchestration/widgets/clickable.dart';
 
 const int _lineCount = 1;
@@ -24,9 +28,14 @@ class AgentNodeBox extends StatelessWidget {
     final Widget box = SizedBox(
       width: CanvasMetrics.nodeWidth,
       height: CanvasMetrics.nodeHeight,
-      child: DecoratedBox(
-        decoration: _buildOutline(context.colors),
-        child: _buildContent(context),
+      child: CustomPaint(
+        foregroundPainter: node.isBeingAdded
+            ? DashedOutlinePainter(color: context.colors.action)
+            : null,
+        child: DecoratedBox(
+          decoration: _buildOutline(context.colors),
+          child: _buildContent(context),
+        ),
       ),
     );
 
@@ -65,7 +74,9 @@ class AgentNodeBox extends StatelessWidget {
       spacing: AppSpacing.space2,
       children: <Widget>[
         if (agent != null) buildAgentMonogram(agent),
-        Expanded(
+        if (node.stepKind == StepKind.person)
+          const AppIcon(AppIconKind.person),
+        Flexible(
           child: Text(
             node.name,
             style: context.textStyles.bodyBold,
@@ -73,6 +84,7 @@ class AgentNodeBox extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ),
+        if (node.isBeingAdded) const BlinkingCursor(),
       ],
     );
   }
@@ -87,6 +99,11 @@ class AgentNodeBox extends StatelessWidget {
   }
 
   BoxDecoration _buildOutline(AppColors colors) {
+    final BorderRadius corners = BorderRadius.circular(AppRadii.panel);
+    if (node.isBeingAdded) {
+      return BoxDecoration(color: colors.actionTint, borderRadius: corners);
+    }
+
     final bool isPerson = node.stepKind == StepKind.person;
     final Color edge = isPerson ? colors.attention : colors.lineStrong;
 
@@ -95,7 +112,7 @@ class AgentNodeBox extends StatelessWidget {
       border: node.isSelected
           ? Border.all(color: colors.action, width: AppBorders.selected)
           : Border.all(color: edge),
-      borderRadius: BorderRadius.circular(AppRadii.panel),
+      borderRadius: corners,
     );
   }
 }

@@ -160,5 +160,18 @@ String describeChangeSummary({
   return parts.join(' ');
 }
 
-const String pendingChangeBlocksRunsText =
-    'Until then, runners cannot run it.';
+String describeRunsUntilSigned({
+  required WorkflowChange change,
+  required DateTime? signedAt,
+  required DateTime now,
+}) {
+  if (!change.signedVersionRuns) {
+    return 'Until then, runners cannot run it.';
+  }
+  if (signedAt == null) {
+    return 'Until then, runners keep using the signed version.';
+  }
+
+  final String since = lowercaseFirstLetter(describeTimeSince(signedAt, now));
+  return 'Until then, runners keep using the version signed $since.';
+}

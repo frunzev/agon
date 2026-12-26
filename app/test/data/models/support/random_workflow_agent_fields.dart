@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/models/step_limits.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 
 import '../../../bridge/support/hostile_texts.dart';
@@ -20,6 +21,7 @@ const int workflowAgentSkillsField = 6;
 const int workflowAgentUsesAutomaticSkillsField = 7;
 const int workflowAgentApprovalPolicyField = 8;
 const int workflowAgentPositionField = 9;
+const int workflowAgentLimitsField = 10;
 
 AgentKind? _randomOptionalKind(Random random) {
   if (random.nextBool()) {
@@ -35,6 +37,15 @@ CanvasPosition randomWorkflowAgentPosition(Random random) {
   );
 }
 
+StepLimits randomStepLimits(Random random) {
+  return StepLimits(
+    timeLimitSeconds: random.nextBool() ? null : random.nextInt(9),
+    allowedHosts: <String>[
+      for (int i = 0; i < random.nextInt(3); i += 1) randomHostileText(random),
+    ],
+  );
+}
+
 ModelFieldValues randomWorkflowAgentFields(Random random) {
   return <Object?>[
     WorkflowAgentId(randomHostileText(random)),
@@ -47,6 +58,7 @@ ModelFieldValues randomWorkflowAgentFields(Random random) {
     random.nextBool(),
     randomInheritableApprovalPolicy(random),
     randomWorkflowAgentPosition(random),
+    randomStepLimits(random),
   ];
 }
 
@@ -64,6 +76,7 @@ WorkflowAgent buildWorkflowAgent(ModelFieldValues fieldValues) {
     approvalPolicy:
         fieldValues[workflowAgentApprovalPolicyField] as ApprovalPolicy?,
     position: fieldValues[workflowAgentPositionField]! as CanvasPosition,
+    limits: fieldValues[workflowAgentLimitsField]! as StepLimits,
   );
 }
 
@@ -79,6 +92,7 @@ ModelFieldValues readWorkflowAgentFields(WorkflowAgent agent) {
     agent.usesAutomaticSkills,
     agent.approvalPolicy,
     agent.position,
+    agent.limits,
   ];
 }
 

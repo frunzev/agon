@@ -2,8 +2,11 @@ use std::collections::BTreeMap;
 
 use orchestration_core::agent_place::{AgentPlace, find_sandbox_place};
 use orchestration_core::device::SandboxKind;
+use orchestration_core::step_limits::StepLimits;
 use orchestration_runner::agent_sandbox::AgentSandbox;
-use orchestration_runner::sandbox_choice::choose_sandbox;
+use orchestration_runner::sandbox_choice::{
+    choose_sandbox, open_sandbox_for_step,
+};
 use proptest::collection::vec;
 use proptest::prelude::*;
 
@@ -60,5 +63,27 @@ proptest! {
         let chosen = choose_sandbox(&sandboxes, None);
 
         prop_assert_eq!(chosen, sandboxes.first());
+    }
+
+    #[test]
+    fn test_open_sandbox_for_step_property_only_adds_the_step_sites(
+        sandbox in any_sandbox(),
+        allowed_hosts in vec("[a-z]{1,8}\\.org", 0..3),
+    ) {
+        let limits = StepLimits {
+            time_limit_seconds: None,
+            allowed_hosts: allowed_hosts.clone(),
+        };
+
+        let opened = open_sandbox_for_step(&sandbox, &limits);
+
+        let expected_hosts =
+            [sandbox.allowed_hosts.clone(), allowed_hosts].concat();
+        prop_assert_eq!(&opened.allowed_hosts, &expected_hosts);
+        let closed_again = AgentSandbox {
+            allowed_hosts: sandbox.allowed_hosts.clone(),
+            ..opened
+        };
+        prop_assert_eq!(closed_again, sandbox);
     }
 }

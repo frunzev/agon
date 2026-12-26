@@ -100,7 +100,7 @@ async fn converse_with_agent<S: RunnerServer, P: BranchPusher>(
     let first_ending =
         open_agent_conversation(context, step, opening, answered_messages)
             .await?;
-    answer_user_messages(context, step, first_ending).await
+    answer_user_messages(context, step, opening, first_ending).await
 }
 
 async fn finish_step<S: RunnerServer, P: BranchPusher>(

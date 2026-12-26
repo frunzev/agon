@@ -176,7 +176,12 @@ void main() {
       }
 
       expect(_readSummary(tester), _describeExpectedChangeSummary(change));
-      expect(find.text(pendingChangeBlocksRunsText), findsOneWidget);
+      final String runsUntilSigned = describeRunsUntilSigned(
+        change: change,
+        signedAt: page.workflow.signature?.signedAt,
+        now: galleryNow,
+      );
+      expect(find.text(runsUntilSigned), findsOneWidget);
     }
   });
 

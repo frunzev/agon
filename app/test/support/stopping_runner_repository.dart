@@ -56,4 +56,7 @@ final class StoppingRunnerRepository extends ChangeNotifier
 
   @override
   Future<void> chooseAgentOffers(List<AgentPlace> offers) async {}
+
+  @override
+  Future<void> buildRunnerImage() async {}
 }

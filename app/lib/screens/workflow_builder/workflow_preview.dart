@@ -21,6 +21,7 @@ class WorkflowPreview extends StatelessWidget {
     required this.deviceNames,
     required this.catalog,
     this.selectedStepId,
+    this.addingStepId,
     this.onStepPressed,
     super.key,
   });
@@ -30,6 +31,7 @@ class WorkflowPreview extends StatelessWidget {
   final DeviceNames deviceNames;
   final AgentCatalog catalog;
   final WorkflowAgentId? selectedStepId;
+  final WorkflowAgentId? addingStepId;
   final ValueChanged<WorkflowAgentId>? onStepPressed;
 
   @override
@@ -60,6 +62,7 @@ class WorkflowPreview extends StatelessWidget {
               deviceNames: deviceNames,
               catalog: catalog,
               selectedStepId: selectedStepId,
+              addingStepId: addingStepId,
             ),
         ],
         edges: edges,

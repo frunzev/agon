@@ -23,6 +23,7 @@ const int _largestOfferCount = 6;
 const List<String> _nothingReplyCommandNames = <String>[
   'pause_runner',
   'choose_agent_offers',
+  'build_runner_image',
   'resume_runner',
 ];
 
@@ -41,6 +42,11 @@ const List<ModelledCommandRow> _runnerCommandRows = <ModelledCommandRow>[
     typeName: 'choose_agent_offers_command',
     commandName: 'choose_agent_offers',
     build: _buildChooseAgentOffers,
+  ),
+  ModelledCommandRow(
+    typeName: 'build_runner_image_command',
+    commandName: 'build_runner_image',
+    build: _buildBuildRunnerImage,
   ),
   ModelledCommandRow(
     typeName: 'resume_runner_command',
@@ -120,6 +126,15 @@ ModelledCommand _buildChooseAgentOffers(Random random) {
     givenFields: <Object?>[offers],
     keptFields: <Object?>[command.offers],
     expectedArguments: <String, Object?>{'offers': offerNames},
+  );
+}
+
+ModelledCommand _buildBuildRunnerImage(Random random) {
+  return (
+    command: const BuildRunnerImageCommand(),
+    givenFields: const <Object?>[],
+    keptFields: const <Object?>[],
+    expectedArguments: const <String, Object?>{},
   );
 }
 

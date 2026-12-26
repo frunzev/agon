@@ -20,6 +20,9 @@ const int _firstSeed = 9490090;
 final class _SilentRunWindowOpener implements RunWindowOpener {
   @override
   void openRunWindow({required RunId runId, required String title}) {}
+
+  @override
+  void openAgonWindow(RunId runId) {}
 }
 
 AgentOrchestrationApp _buildRandomApp(Random random, {Key? key}) {

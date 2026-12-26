@@ -93,6 +93,7 @@ WorkflowChange describeUnsignedEdit({
     differences: const <WorkflowDifference>[],
     signedDocument: signature.signedDocument,
     changedDocument: describeFakeWorkflowDocument(edited),
+    signedVersionRuns: true,
   );
 }
 

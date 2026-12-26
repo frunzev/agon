@@ -26,6 +26,8 @@ final class NoticeTracker extends ChangeNotifier {
     _dependencies.runnerRepository,
     _dependencies.deviceRepository,
     _dependencies.workspaceRepository,
+    _dependencies.workflowRepository,
+    _dependencies.projectRepository,
   ]);
   List<AppNotice> _notices = const <AppNotice>[];
 
@@ -70,6 +72,10 @@ final class NoticeTracker extends ChangeNotifier {
         outages: _outages,
         runners: runners,
         tasks: tasks,
+        workflows: _dependencies.workflowRepository.listWorkflows(),
+        projects: _dependencies.projectRepository.listProjects(
+          _dependencies.workspaceRepository.currentWorkspace().id,
+        ),
       ),
     ]);
   }

@@ -10,10 +10,6 @@ import 'main_agent_work_steps.dart';
 List<MainAgentUiStep> listMainAgentTalkSteps() {
   return <MainAgentUiStep>[
     const MainAgentUiStep(
-      pattern: 'the task {string} exists',
-      handler: saveScenarioTask,
-    ),
-    const MainAgentUiStep(
       pattern: 'the user tells Agon {string}',
       handler: tellAgonToOpen,
     ),

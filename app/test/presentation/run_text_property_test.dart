@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 

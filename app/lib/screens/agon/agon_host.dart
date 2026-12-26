@@ -11,10 +11,12 @@ import 'package:agent_orchestration/data/models/agon_placement.dart';
 import 'package:agent_orchestration/product_name.dart';
 import 'package:agent_orchestration/screens/agon/agon_frame.dart';
 import 'package:agent_orchestration/screens/agon/agon_message_box.dart';
+import 'package:agent_orchestration/screens/agon/agon_page_layout.dart';
 import 'package:agent_orchestration/screens/agon/agon_place_select.dart';
 import 'package:agent_orchestration/screens/agon/agon_places.dart';
 import 'package:agent_orchestration/screens/agon/agon_writing_bar.dart';
 import 'package:agent_orchestration/screens/chat/message_box_room.dart';
+import 'package:agent_orchestration/screens/chat/message_files.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/shared/submit_refusal.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -48,6 +50,9 @@ class _AgonHostState extends State<AgonHost> {
   late final AgonMessageSettings _settings = AgonMessageSettings(
     dependencies: widget.dependencies,
   );
+  late final MessageFiles _files = MessageFiles(
+    attachFile: widget.dependencies.chatRepository.attachFile,
+  );
   AgonPlacement _chosenPlacement = AgonPlacement.bottom;
 
   @override
@@ -60,6 +65,7 @@ class _AgonHostState extends State<AgonHost> {
   @override
   void dispose() {
     _settings.dispose();
+    _files.dispose();
     super.dispose();
   }
 
@@ -70,22 +76,22 @@ class _AgonHostState extends State<AgonHost> {
 
   Widget _buildLayout(BuildContext context, BoxConstraints limits) {
     final LayoutSize layoutSize = LayoutSize.of(context);
-    final AgonPlacement placement = fitPlacement(_chosenPlacement, layoutSize);
+    final AgonPlacement placement = _choosePlacementOnPage(layoutSize);
     final bool isOpen = widget.navigation.isAgonOpen;
     final bool isPopup = isOpen && placement == AgonPlacement.popup;
     final bool isPanel = isOpen && placement == AgonPlacement.panel;
     final double chatMaximumHeight = limits.maxHeight * _chatHeightShare;
 
-    final Widget page = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Expanded(child: widget.child),
-        AgonWritingBar(stage: widget.dependencies.agonStage),
-        if (!isPopup && !isPanel)
-          _buildDock(placement, layoutSize, chatMaximumHeight),
-        if (isPopup && layoutSize.isCompact)
-          _buildPopup(placement, layoutSize, chatMaximumHeight),
-      ],
+    final Widget page = AgonPageLayout(
+      page: widget.child,
+      writingBar: AgonWritingBar(stage: widget.dependencies.agonStage),
+      chat: switch ((isPopup, isPanel)) {
+        (false, false) => _buildDock(placement, layoutSize, chatMaximumHeight),
+        (true, _) when layoutSize.isCompact => AgonPopup(
+          child: _buildFittedFrame(placement, layoutSize, chatMaximumHeight),
+        ),
+        _ => null,
+      },
     );
     if (layoutSize.isCompact) {
       return page;
@@ -101,7 +107,13 @@ class _AgonHostState extends State<AgonHost> {
               children: <Widget>[
                 Positioned.fill(child: page),
                 if (isPopup)
-                  _buildPopup(placement, layoutSize, chatMaximumHeight),
+                  AgonPopup(
+                    child: _buildFittedFrame(
+                      placement,
+                      layoutSize,
+                      chatMaximumHeight,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -124,6 +136,17 @@ class _AgonHostState extends State<AgonHost> {
     );
   }
 
+  AgonPlacement _choosePlacementOnPage(LayoutSize layoutSize) {
+    final AgonPlacement fitting = fitPlacement(_chosenPlacement, layoutSize);
+    final AppNavigation navigation = widget.navigation;
+    final bool isAskedFromTask =
+        navigation.currentRoute is TaskRunRoute && navigation.isAgonAskedHere;
+    if (isAskedFromTask && fitting == AgonPlacement.bottom) {
+      return AgonPlacement.popup;
+    }
+    return fitting;
+  }
+
   Widget _buildDock(
     AgonPlacement placement,
     LayoutSize layoutSize,
@@ -143,16 +166,6 @@ class _AgonHostState extends State<AgonHost> {
         offstage: pageHasOwnBox,
         child: AgonDock(child: content),
       ),
-    );
-  }
-
-  Widget _buildPopup(
-    AgonPlacement placement,
-    LayoutSize layoutSize,
-    double chatMaximumHeight,
-  ) {
-    return AgonPopup(
-      child: _buildFittedFrame(placement, layoutSize, chatMaximumHeight),
     );
   }
 
@@ -195,6 +208,7 @@ class _AgonHostState extends State<AgonHost> {
       dependencies: widget.dependencies,
       navigation: widget.navigation,
       settings: _settings,
+      files: _files,
       room: room,
       placeSelect: placeSelect,
       onSend: _send,

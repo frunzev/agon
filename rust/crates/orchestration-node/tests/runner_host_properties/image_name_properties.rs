@@ -25,6 +25,7 @@ fn any_engine() -> impl Strategy<Value = ContainerEngineChoice> {
 
 fn engine_trouble() -> impl Strategy<Value = ImageProbeOutcome> {
     prop_oneof![
+        Just(ImageProbeOutcome::Missing),
         Just(ImageProbeOutcome::EngineStopped),
         "[a-z ]{1,20}".prop_map(ImageProbeOutcome::EngineFailed),
     ]
@@ -106,22 +107,6 @@ proptest! {
         let is_accepted_by_sandbox = ensure_valid_image(&image).is_ok();
         let is_accepted_by_check = problem.is_none();
         prop_assert_eq!(is_accepted_by_check, is_accepted_by_sandbox);
-    }
-
-    #[test]
-    fn test_describe_image_problem_property_a_missing_image_reads_alike(
-        image in VALID_IMAGE_PATTERN,
-    ) {
-        let missing = ImageProbeOutcome::Missing;
-
-        let (by_docker, _docker_programs) =
-            probe_and_record(ContainerEngineChoice::Docker, &image, &missing);
-        let (by_podman, _podman_programs) =
-            probe_and_record(ContainerEngineChoice::Podman, &image, &missing);
-
-        prop_assert_eq!(&by_docker, &by_podman);
-        let problem = by_docker.unwrap_or_default();
-        prop_assert!(problem.contains(&image), "{}", problem);
     }
 
     #[test]

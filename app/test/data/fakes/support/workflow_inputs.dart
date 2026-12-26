@@ -47,6 +47,7 @@ WorkflowChange buildSampleChange(WorkflowId workflowId) {
     differences: const <WorkflowDifference>[],
     signedDocument: sampleSignedDocument,
     changedDocument: sampleChangedDocument,
+    signedVersionRuns: true,
   );
 }
 

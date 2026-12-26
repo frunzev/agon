@@ -25,6 +25,7 @@ import 'simulated_work_node.dart' show WireRecord;
 
 const String listRunnersCommand = 'list_runners';
 const String chooseAgentOffersCommand = 'choose_agent_offers';
+const String _buildRunnerImageCommand = 'build_runner_image';
 const String rustNoOffersMessage =
     'a runner offers at least one place for agents to run';
 const String _localPlaceWireName = 'local_process';
@@ -62,6 +63,10 @@ final class ScopedRunnerNode {
     if (commandName == chooseAgentOffersCommand) {
       device.receivedCommands.add(commandName);
       return _chooseOffersLikeRust(command);
+    }
+    if (commandName == _buildRunnerImageCommand) {
+      device.receivedCommands.add(commandName);
+      return _buildImageLikeRust();
     }
 
     final String reply = device.answer(inputJson);
@@ -135,6 +140,18 @@ final class ScopedRunnerNode {
     ];
     device.runnerOffers = offers;
     device.runnerProblem = findRustBlockingProblem(offers);
+    return encodeSuccessReply(null);
+  }
+
+  String _buildImageLikeRust() {
+    if (device.runnerSettings == null) {
+      return encodeErrorReply(simulatedNotARunnerMessage);
+    }
+    device.runnerOffers = <WireRecord>[
+      for (final WireRecord offer in device.runnerOffers ?? <WireRecord>[])
+        <String, Object?>{'place': offer['place'], 'problem': null},
+    ];
+    device.runnerProblem = null;
     return encodeSuccessReply(null);
   }
 

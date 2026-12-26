@@ -9,6 +9,7 @@ mod agon_chat_commands;
 mod agon_prompt;
 mod approval_commands;
 mod approval_logging;
+mod attached_file_commands;
 mod backup_request_commands;
 mod code_joining;
 mod command_areas;
@@ -52,6 +53,7 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use crate::command_reply::render_reply;
+use crate::commands::attached_file_commands::handle_attached_file_command;
 use crate::commands::backup_request_commands::handle_backup_request_command;
 use crate::commands::command_areas::{
     CapabilityArea, CommandArea, find_command_area,
@@ -150,6 +152,7 @@ async fn run_command(
         CommandArea::AgentPlace => {
             let parsed = parse_command(&name, command)?;
             agent_place_commands::handle_agent_place_command(node, &parsed)
+                .await
         }
         CommandArea::Deletion => {
             let parsed = parse_command(&name, command)?;
@@ -166,6 +169,10 @@ async fn run_command(
         CommandArea::BackupRequest => {
             let parsed = parse_command(&name, command)?;
             handle_backup_request_command(node, parsed).await
+        }
+        CommandArea::AttachedFile => {
+            let parsed = parse_command(&name, command)?;
+            handle_attached_file_command(node, parsed).await
         }
     }
 }

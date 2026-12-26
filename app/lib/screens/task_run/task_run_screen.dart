@@ -40,13 +40,15 @@ class TaskRunScreen extends StatefulWidget {
     required this.navigation,
     required this.runWindowOpener,
     super.key,
-  }) : windowActions = null;
+  }) : windowActions = null,
+       onAgonChosen = null;
 
   const TaskRunScreen.inOwnWindow({
     required this.runId,
     required this.dependencies,
     required this.navigation,
     required List<Widget> this.windowActions,
+    required VoidCallback this.onAgonChosen,
     super.key,
   }) : runWindowOpener = null;
 
@@ -55,6 +57,7 @@ class TaskRunScreen extends StatefulWidget {
   final AppNavigation navigation;
   final RunWindowOpener? runWindowOpener;
   final List<Widget>? windowActions;
+  final VoidCallback? onAgonChosen;
 
   @override
   State<TaskRunScreen> createState() => _TaskRunScreenState();
@@ -147,6 +150,7 @@ class _TaskRunScreenState extends State<TaskRunScreen> {
             : (String answer) => _answerInMessageBox(question, answer),
         dependencies: dependencies,
         onStepChosen: _showStep,
+        onAgonChosen: widget.onAgonChosen ?? widget.navigation.askAgon,
       ),
       sidePanel: _buildSidePanel(run, task, shownStep),
     );

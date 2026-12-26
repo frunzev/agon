@@ -10,6 +10,8 @@ use crate::workflow_availability_steps::AVAILABILITY_STEPS;
 use crate::workflow_creation_steps::CREATION_STEPS;
 use crate::workflow_result_steps::RESULT_STEPS;
 use crate::workflow_runner_steps::RUNNER_CHOICE_STEPS;
+use crate::workflow_time_steps::TIME_STEPS;
+use crate::workflow_version_steps::VERSION_STEPS;
 use crate::workflows_world::WorkflowsWorld;
 
 pub const WORKFLOWS_FEATURE: &str = "workflows.feature";
@@ -20,6 +22,8 @@ pub fn list_workflow_steps() -> Vec<StepDefinition<WorkflowsWorld>> {
         AVAILABILITY_STEPS,
         RUNNER_CHOICE_STEPS,
         RESULT_STEPS,
+        TIME_STEPS,
+        VERSION_STEPS,
     ])
 }
 

@@ -73,25 +73,8 @@ void main() {
     }
   });
 
-  test('test_summarize_document_changes_property_ignores_line_order', () {
+  test('test_summarize_document_changes_property_counts_every_change', () {
     final Random random = seededRandom(74104);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<node.DiffLine> lines = randomNodeDiffLines(
-        random,
-        leastCount: 0,
-      );
-      final List<node.DiffLine> shuffled = List<node.DiffLine>.of(lines);
-      shuffled.shuffle(random);
-
-      expect(
-        summarizeDocumentChanges(shuffled),
-        summarizeDocumentChanges(lines),
-      );
-    }
-  });
-
-  test('test_summarize_document_changes_property_agrees_with_differences', () {
-    final Random random = seededRandom(74105);
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<node.DiffLine> lines = randomNodeDiffLines(
         random,
@@ -100,19 +83,34 @@ void main() {
       final List<WorkflowDifference> differences = listDocumentDifferences(
         lines,
       );
-      int addedCount = 0;
-      int removedCount = 0;
-      for (final WorkflowDifference difference in differences) {
-        if (difference.subject == addedSubject) {
-          addedCount += 1;
-        } else {
-          removedCount += 1;
-        }
+      final int otherCount = differences.length - 1;
+
+      final String summary = summarizeDocumentChanges(lines);
+
+      if (differences.isEmpty) {
+        expect(summary, 'Needs a new signature');
+        continue;
       }
+      expect(summary, startsWith(differences.first.subject));
+      expect(summary.contains('$otherCount more changes'), otherCount > 0);
+    }
+  });
+
+  test('test_summarize_document_changes_property_new_sites_come_first', () {
+    final Random random = seededRandom(74105);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final String site = 'site-${random.nextInt(1000)}.co';
+      final List<node.DiffLine> lines = <node.DiffLine>[
+        ...randomNodeDiffLines(random, leastCount: 0),
+        node.DiffLine(
+          change: node.DiffLineChange.added,
+          text: '    egress: ["$site"]',
+        ),
+      ];
 
       expect(
         summarizeDocumentChanges(lines),
-        'Lines added: $addedCount, removed: $removedCount',
+        'Adds $site to its network allowlist',
       );
     }
   });
@@ -121,18 +119,10 @@ void main() {
     final Random random = seededRandom(74106);
     for (int i = 0; i < propertyIterations; i += 1) {
       final _PaddedDocument document = _randomPaddedDocument(random);
-      final List<node.DiffLine> onlyUnchanged = _insertUnchangedLines(
-        random,
-        const <node.DiffLine>[],
-      );
 
       expect(
         summarizeDocumentChanges(document.padded),
         summarizeDocumentChanges(document.lines),
-      );
-      expect(
-        summarizeDocumentChanges(onlyUnchanged),
-        'Lines added: 0, removed: 0',
       );
     }
   });
@@ -166,6 +156,7 @@ void main() {
       expect(change.workflowId, view.workflow.id);
       expect(change.changedBy, view.changedBy);
       expect(change.changedAt, view.changedAt);
+      expect(change.signedVersionRuns, view.signedVersionRuns);
       expect(change.signedDocument, expectSignedDocument(view));
       expect(change.changedDocument, changedSide);
       expect(change.summary, summarizeDocumentChanges(view.changes));

@@ -67,6 +67,7 @@ WorkflowChange _randomChange(Random random) {
     differences: template.differences,
     signedDocument: template.signedDocument,
     changedDocument: template.changedDocument,
+    signedVersionRuns: template.signedVersionRuns,
   );
 }
 
@@ -128,6 +129,36 @@ void main() {
       ];
       expect(text, expectedParts.join(' '));
       expect(text, isNot(contains(_missingValueText)));
+    }
+  });
+
+  test('test_describe_runs_until_signed_property_never_promises_a_run', () {
+    final Random random = seededRandom(1220390);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final WorkflowChange template = _randomChange(random);
+      final WorkflowChange change = WorkflowChange(
+        workflowId: template.workflowId,
+        changedBy: template.changedBy,
+        changedAt: template.changedAt,
+        summary: template.summary,
+        differences: template.differences,
+        signedDocument: template.signedDocument,
+        changedDocument: template.changedDocument,
+        signedVersionRuns: random.nextBool(),
+      );
+      final DateTime? signedAt = _randomOptionalMoment(random);
+
+      final String shown = describeRunsUntilSigned(
+        change: change,
+        signedAt: signedAt,
+        now: galleryNow,
+      );
+
+      expect(shown.contains('cannot run'), !change.signedVersionRuns);
+      expect(shown, isNot(contains(_missingValueText)));
+      if (change.signedVersionRuns && signedAt != null) {
+        expect(shown, contains(_describeSince(signedAt)));
+      }
     }
   });
 }

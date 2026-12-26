@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/models/message_suggestion.dart';
 import 'package:agent_orchestration/data/rules/slash_commands.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -36,10 +37,13 @@ void main() {
       final List<String> commands = _randomCommands(random);
       final String typedText = _randomTypedStart(random);
 
-      final List<String> offered = findSlashCommands(
-        typedText: typedText,
-        commands: commands,
-      );
+      final List<String> offered = <String>[
+        for (final MessageSuggestion suggestion in findSlashCommands(
+          typedText: typedText,
+          commands: commands,
+        ))
+          suggestion.label,
+      ];
 
       final List<String> leftOut = <String>[
         for (final String command in commands)
@@ -68,6 +72,26 @@ void main() {
         ),
         findSlashCommands(typedText: typedText, commands: commands),
       );
+    }
+  });
+
+  test('test_find_slash_commands_property_details_known_commands_only', () {
+    final Random random = seededRandom(88034);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final String known = pickOne(random, knownCommandDetails.keys.toList());
+      final List<MessageSuggestion> offered = findSlashCommands(
+        typedText: '/',
+        commands: <String>[known, 'own-$known'],
+      );
+
+      expect(offered, <MessageSuggestion>[
+        MessageSuggestion(
+          label: '/$known',
+          detail: knownCommandDetails[known],
+        ),
+        MessageSuggestion(label: '/own-$known', detail: null),
+      ]);
     }
   });
 

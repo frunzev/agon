@@ -7,6 +7,7 @@ mod file_host;
 mod file_readers;
 mod hidden_files;
 mod host_detection;
+mod image_build;
 mod image_check;
 mod live_host;
 mod node_runner_server;
@@ -36,6 +37,8 @@ pub use host_detection::{
     HostFacts, detect_container_sandbox, detect_runner_settings,
     read_host_facts,
 };
+pub use image_build::build_local_image;
+pub(crate) use image_build::build_runner_image;
 pub use image_check::{
     ImageProbeOutcome, describe_image_problem, probe_local_image,
 };

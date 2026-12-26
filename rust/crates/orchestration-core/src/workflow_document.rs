@@ -3,6 +3,7 @@ use crate::approval::ApprovalPolicy;
 use crate::device::RunnerTarget;
 use crate::naming::validate_name;
 use crate::scope::WorkspaceScope;
+use crate::step_limits::{StepLimits, describe_time_limit};
 use crate::workflow::{AgentConnection, StepKind, Workflow, WorkflowAgent};
 use crate::workflow_graph::{
     agents_in_order, find_agent_by_id, upstream_agents,
@@ -92,6 +93,7 @@ fn render_agent_lines(
             render_approval_choice(agent.approval_policy)
         ),
     ]);
+    lines.extend(render_limits(&agent.limits));
     lines
 }
 
@@ -102,6 +104,18 @@ fn render_agent_options(agent: &WorkflowAgent) -> Vec<String> {
     }
     if let Some(effort) = agent.effort {
         lines.push(format!("    effort: {}", effort.name_for_programs()));
+    }
+    lines
+}
+
+fn render_limits(limits: &StepLimits) -> Vec<String> {
+    let mut lines = Vec::new();
+    if let Some(seconds) = limits.time_limit_seconds {
+        lines.push(format!("    timeout: {}", describe_time_limit(seconds)));
+    }
+    if !limits.allowed_hosts.is_empty() {
+        let hosts = render_yaml_list(&limits.allowed_hosts);
+        lines.push(format!("    egress: {hosts}"));
     }
     lines
 }

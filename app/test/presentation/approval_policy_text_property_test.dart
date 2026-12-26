@@ -8,6 +8,7 @@ import '../support/random_inputs.dart';
 import 'support/plain_shown_text.dart';
 
 const String _settingsDesignPage = 'settings-commands';
+const String _menuDesignPage = 'next/workflow-detail';
 const String _commandWord = 'command';
 const String _pushWord = 'push';
 
@@ -74,6 +75,19 @@ void main() {
       final String detail = describeApprovalPolicyDetail(policy);
 
       expect(settingsText, contains('$title $detail'));
+    }
+  });
+
+  test('test_describe_approval_policy_menu_detail_property_follows_its_'
+      'title_in_the_design', () {
+    final String menuText = readDesignPageText(_menuDesignPage);
+
+    for (final ApprovalPolicy policy in ApprovalPolicy.values) {
+      final String title = describeApprovalPolicyTitle(policy);
+      final String detail = describeApprovalPolicyMenuDetail(policy);
+
+      expectPlainLabel(detail);
+      expect(menuText, contains('$title $detail'));
     }
   });
 

@@ -7,6 +7,7 @@ use crate::waiting::wait_for;
 
 const AGENT_AUTHOR: &str = "agent";
 const WORK_SIGN: &str = "still at work";
+pub const FILES_HEADING: &str = "\n\nAttached files:\n";
 
 fn list_agent_texts(run: &Value) -> Vec<String> {
     let mut texts = Vec::new();
@@ -19,7 +20,31 @@ fn list_agent_texts(run: &Value) -> Vec<String> {
     texts
 }
 
+pub fn read_words(message: &str) -> &str {
+    match message.split_once(FILES_HEADING) {
+        Some((words, _files)) => words,
+        None => message,
+    }
+}
+
 impl TaskAgents {
+    pub fn wait_for_message(
+        &mut self,
+        title: &str,
+        text: &str,
+    ) -> Result<String, String> {
+        let description = format!("the agent of {title} to hear {text}");
+        wait_for(CLAIM_LIMIT, &description, || {
+            for heard in self.read_heard(title)? {
+                let message = heard["message"].as_str().unwrap_or_default();
+                if read_words(message) == text {
+                    return Ok(Some(message.to_owned()));
+                }
+            }
+            Ok(None)
+        })
+    }
+
     pub fn send_message(
         &mut self,
         title: &str,

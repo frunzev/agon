@@ -93,6 +93,7 @@ class DevicesScreen extends StatelessWidget {
         ),
         AllDevicesSection(
           deviceRepository: deviceRepository,
+          runnerRepository: runnerRepository,
           pairingRepository: pairingRepository,
           workspaceRepository: workspaceRepository,
           catalog: collectScopeCatalog(

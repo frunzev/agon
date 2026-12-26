@@ -59,10 +59,16 @@ pub const AGENT_LOGIN_SHAPES: [CommandShape; 7] = [
     },
 ];
 
-pub const AGENT_PLACE_SHAPES: [CommandShape; 1] = [CommandShape {
-    name: "choose_agent_offers",
-    fields: &[("offers", FieldValue::Places)],
-}];
+pub const AGENT_PLACE_SHAPES: [CommandShape; 2] = [
+    CommandShape {
+        name: "choose_agent_offers",
+        fields: &[("offers", FieldValue::Places)],
+    },
+    CommandShape {
+        name: "build_runner_image",
+        fields: &[],
+    },
+];
 
 pub const APPROVAL_SHAPES: [CommandShape; 3] = [
     CommandShape {

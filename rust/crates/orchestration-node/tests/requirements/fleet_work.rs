@@ -34,6 +34,7 @@ fn plan_any_runner_agent(step: &PlannedStep) -> WorkflowAgentPlan {
         agent_key: step.agent_key.clone(),
         kind: CLAUDE_CODE_KIND.to_owned(),
         runs_on: json!({ "kind": "any_free_runner" }),
+        limits: json!({}),
     }
 }
 

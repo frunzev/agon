@@ -33,6 +33,7 @@ Map<String, Object?> buildSimulatedWorkflowView(
     'changed_at': state == changedState ? simulatedMoment : null,
     'changed_by': state == changedState ? simulatedChangerId : null,
     'changed_by_name': null,
+    'signed_version_runs': workflow['signature'] != null,
   };
 }
 

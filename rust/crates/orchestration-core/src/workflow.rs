@@ -5,6 +5,7 @@ use crate::approval::ApprovalPolicy;
 use crate::device::RunnerTarget;
 use crate::identifiers::{DeviceId, SkillId, WorkflowAgentId, WorkflowId};
 use crate::scope::WorkspaceScope;
+use crate::step_limits::StepLimits;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -47,6 +48,8 @@ pub struct WorkflowAgent {
     pub uses_automatic_skills: bool,
     #[serde(default)]
     pub approval_policy: Option<ApprovalPolicy>,
+    #[serde(default)]
+    pub limits: StepLimits,
     pub position: CanvasPosition,
 }
 

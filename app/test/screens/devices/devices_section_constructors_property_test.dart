@@ -56,6 +56,7 @@ Widget _buildAllDevices(
   return AllDevicesSection(
     key: key,
     deviceRepository: dependencies.deviceRepository,
+    runnerRepository: dependencies.runnerRepository,
     pairingRepository: dependencies.pairingRepository,
     workspaceRepository: dependencies.workspaceRepository,
     catalog: _collectCatalog(dependencies),

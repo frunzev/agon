@@ -204,6 +204,75 @@ Feature: Task window
       And it still holds "also check the logout flow"
       And tapping "Try again" sends it again
 
+  Rule: A chat goes on after its agent lost it
+
+    @runner
+    Scenario: An agent that lost the chat starts again and knows it
+      Given the agent of "Fix login" is working
+      And the user wrote "use OAuth" in its chat box
+      And the agent read "use OAuth", finished and lost the chat
+      When the user writes "now add tests" in the chat box
+      Then the agent starts again with "use OAuth" and "now add tests"
+
+    @runner
+    Scenario: The user gets no error when the agent lost the chat
+      Given the agent of "Fix login" is working
+      And the user wrote "use OAuth" in its chat box
+      And the agent read "use OAuth", finished and lost the chat
+      When the user writes "now add tests" in the chat box
+      Then the task "Fix login" goes on without an error
+
+  Rule: The user can send files with a message
+
+    @runner
+    Scenario Outline: The agent can open a file the user sent
+      Given the agent of "Fix login" is working
+      When the user writes "see <file>" with the file "<file>" in the chat box
+      Then the agent of "Fix login" receives "see <file>"
+      And it can open "<file>" exactly as the user sent it
+
+      Examples:
+        | file           |
+        | login.ts       |
+        | screenshot.png |
+
+    @runner
+    Scenario: A sent file is not part of the changes of the task
+      Given the agent of "Fix login" is working
+      When the user writes "see notes" with the file "notes.txt" in the chat box
+      And the agent of "Fix login" finishes
+      Then the changes of "Fix login" do not hold "notes.txt"
+
+    @ui
+    Scenario: A chosen file waits in the message box until it is sent
+      Given the user has the task "Fix login" open
+      When the user adds the file "screenshot.png"
+      Then the message box holds the file "screenshot.png"
+      And nothing is sent yet
+
+    @ui
+    Scenario: A file added by mistake can be removed
+      Given the user has the task "Fix login" open
+      And the user added the files "login.ts" and "screenshot.png"
+      When the user removes the file "login.ts"
+      Then the message box holds only the file "screenshot.png"
+
+    @ui
+    Scenario: A sent message shows its files
+      Given the user has the task "Fix login" open
+      When the user adds the file "screenshot.png"
+      And the user writes "What is wrong here?" in the chat box
+      Then the chat shows "What is wrong here?" with the file "screenshot.png"
+      And the message box holds no file
+
+    @ui
+    Scenario: The app says why a file cannot be added
+      Given the user has the task "Fix login" open
+      And the file "recording.mov" is too large to send
+      When the user adds the file "recording.mov"
+      Then the message box says why "recording.mov" was not added
+      And the message box holds no file
+
   Rule: The chat shows everything the task waits for from the user
 
     @ui
@@ -255,3 +324,15 @@ Feature: Task window
       When the user types "/" in the chat box
       Then the app lists the slash commands Codex offers
       And the list has no command that only Claude Code offers
+
+    @ui
+    Scenario: The list says what a command does
+      Given the agent of "Fix login" offers the command "review"
+      When the user types "/" in the chat box
+      Then "/review" shows "Review the current changes"
+
+    @ui
+    Scenario: A command the app does not know shows only its name
+      Given the agent of "Fix login" offers the command "release-train"
+      When the user types "/" in the chat box
+      Then "/release-train" shows no description

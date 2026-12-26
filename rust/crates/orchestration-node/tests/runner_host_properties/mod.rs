@@ -5,6 +5,7 @@ pub(crate) mod engine_scripts;
 mod file_reader_claim_properties;
 mod host_fact_properties;
 mod host_label_properties;
+mod image_build_properties;
 mod image_name_properties;
 mod image_probe_properties;
 pub(crate) mod image_probe_samples;

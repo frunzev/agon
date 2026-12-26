@@ -12,6 +12,7 @@ class RunWindowApp extends StatelessWidget {
     required this.navigation,
     required this.dependencies,
     required this.onTopSwitch,
+    required this.onAgonChosen,
     required this.messengerKey,
     super.key,
   });
@@ -19,6 +20,7 @@ class RunWindowApp extends StatelessWidget {
   final AppNavigation navigation;
   final AppDependencies dependencies;
   final OnTopSwitch onTopSwitch;
+  final VoidCallback onAgonChosen;
   final MessengerKey messengerKey;
 
   @override
@@ -32,6 +34,7 @@ class RunWindowApp extends StatelessWidget {
             navigation: navigation,
             dependencies: dependencies,
             onTopSwitch: onTopSwitch,
+            onAgonChosen: onAgonChosen,
           ),
         ),
       ),

@@ -2,31 +2,35 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import 'package:agent_orchestration/agon/agon_answers.dart';
+import 'package:agent_orchestration/agon/agon_mentions.dart';
 import 'package:agent_orchestration/agon/agon_message_settings.dart';
 import 'package:agent_orchestration/agon/agon_shown_page.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/data/listed_tasks.dart';
 import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/agon_chat.dart';
-import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/product_name.dart';
 import 'package:agent_orchestration/screens/agon/agon_activity_line.dart';
 import 'package:agent_orchestration/screens/chat/chat_composer.dart';
 import 'package:agent_orchestration/screens/chat/message_box_room.dart';
 import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
+import 'package:agent_orchestration/screens/chat/message_files.dart';
 import 'package:agent_orchestration/screens/chat/runner_select.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/theme_context.dart';
+import 'package:agent_orchestration/widgets/context_chip.dart';
 
 const String _idleHint = 'Ask Agon to build, change or run something';
+const String _answerHint = 'Or write your answer';
 
 class AgonMessageBox extends StatelessWidget {
   const AgonMessageBox({
     required this.dependencies,
     required this.navigation,
     required this.settings,
+    required this.files,
     required this.room,
     required this.placeSelect,
     required this.onSend,
@@ -37,6 +41,7 @@ class AgonMessageBox extends StatelessWidget {
   final AppDependencies dependencies;
   final AppNavigation navigation;
   final AgonMessageSettings settings;
+  final MessageFiles files;
   final MessageBoxRoom room;
   final Widget? placeSelect;
   final MessageSending onSend;
@@ -53,14 +58,22 @@ class AgonMessageBox extends StatelessWidget {
         dependencies.agentCatalogRepository,
         dependencies.runnerRepository,
         dependencies.deviceRepository,
+        watchListedTasks(dependencies),
+        dependencies.jobRepository,
+        dependencies.projectRepository,
+        dependencies.workflowRepository,
+        dependencies.skillRepository,
+        dependencies.ruleRepository,
       ]),
       builder: _buildBox,
     );
   }
 
   Widget _buildBox(BuildContext context, Widget? _) {
-    final bool isWorking =
-        dependencies.agonRepository.chat?.turn == AgonTurn.working;
+    final AgonChat? chat = dependencies.agonRepository.chat;
+    final bool isWorking = chat?.turn == AgonTurn.working;
+    final bool isAsked = listOpenAnswers(chat).isNotEmpty;
+    final String idleHint = isAsked ? _answerHint : _idleHint;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -69,11 +82,13 @@ class AgonMessageBox extends StatelessWidget {
         AgonActivityLine(activity: dependencies.agonStage.activity),
         ChatComposer(
           agentName: productName,
-          hint: isWorking ? null : _idleHint,
+          hint: isWorking ? null : idleHint,
           focusNode: navigation.agonMessageFocus,
           messageController: navigation.agonMessage,
-          contextRow: _buildContextRow(context),
+          contextRow: _buildContextRow(),
           settings: _buildSettings(),
+          files: files,
+          mentionable: listAgonMentions(dependencies),
           onSend: onSend,
           onStop: isWorking ? onStop : null,
         ),
@@ -81,7 +96,7 @@ class AgonMessageBox extends StatelessWidget {
     );
   }
 
-  Widget _buildContextRow(BuildContext context) {
+  Widget _buildContextRow() {
     final String shownPlace = describeShownPlace(
       navigation.currentRoute,
       dependencies,
@@ -92,34 +107,9 @@ class AgonMessageBox extends StatelessWidget {
         Expanded(
           child: Align(
             alignment: Alignment.centerLeft,
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.space2,
-                vertical: AppSpacing.space1,
-              ),
-              decoration: BoxDecoration(
-                color: context.colors.sunken,
-                borderRadius: BorderRadius.circular(AppRadii.control),
-              ),
-              child: DefaultTextStyle.merge(
-                style: context.textStyles.caption.copyWith(
-                  color: context.colors.inkMuted,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: AppSpacing.space1,
-                  children: <Widget>[
-                    const AppIcon(AppIconKind.eye, size: AppIconSize.chevron),
-                    Flexible(
-                      child: Text(
-                        'Agon sees $shownPlace',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            child: ContextChip(
+              icon: AppIconKind.eye,
+              label: 'Agon sees $shownPlace',
             ),
           ),
         ),

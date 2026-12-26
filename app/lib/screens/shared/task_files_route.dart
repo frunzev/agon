@@ -3,7 +3,7 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
-import 'package:agent_orchestration/presentation/run_text.dart';
+import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 
 Project? findTaskProject({

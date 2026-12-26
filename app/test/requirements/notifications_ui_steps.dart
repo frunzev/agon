@@ -72,8 +72,41 @@ Future<void> _stopRunner(
   StepCaptures captures,
   DataTable table,
 ) async {
-  await world.openJobs(runnerName: captures.texts.single);
+  if (!world.isOpen) {
+    await world.openJobs(runnerName: captures.texts.single);
+  }
   await world.stopRunner(captures.texts.single);
+}
+
+Future<void> _workBesideFreeRunner(
+  NotificationsUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  await world.openJobs(
+    runnerName: captures.texts[0],
+    taskTitle: captures.texts[1],
+    freeRunnerNames: <String>[captures.texts[2]],
+  );
+}
+
+Future<void> _workAlone(
+  NotificationsUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  await world.openJobs(
+    runnerName: captures.texts[0],
+    taskTitle: captures.texts[1],
+  );
+}
+
+Future<void> _checkNoticeSays(
+  NotificationsUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  expect(world.findNotice(captures.texts.single), findsOneWidget);
 }
 
 Future<void> _checkRunnerNotice(
@@ -186,6 +219,18 @@ List<NotificationsUiStep> listNotificationsSteps() {
     NotificationsUiStep(
       pattern: 'the runner {string} stops answering',
       handler: _stopRunner,
+    ),
+    NotificationsUiStep(
+      pattern: '{string} works on {string} and {string} is free',
+      handler: _workBesideFreeRunner,
+    ),
+    NotificationsUiStep(
+      pattern: '{string} works on {string} and no other runner is paired',
+      handler: _workAlone,
+    ),
+    NotificationsUiStep(
+      pattern: 'the notice says {string}',
+      handler: _checkNoticeSays,
     ),
     NotificationsUiStep(
       pattern: 'the user closes the notice',

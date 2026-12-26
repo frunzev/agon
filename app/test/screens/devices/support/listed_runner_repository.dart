@@ -41,6 +41,11 @@ final class ListedRunnerRepository extends ChangeNotifier
   Future<void> chooseAgentOffers(List<AgentPlace> offers) {
     throw UnsupportedError('This listing cannot choose offers');
   }
+
+  @override
+  Future<void> buildRunnerImage() {
+    throw UnsupportedError('This listing cannot build images');
+  }
 }
 
 Runner randomOnlineRunnerOn(Random random, DeviceId deviceId) {

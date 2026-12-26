@@ -18,7 +18,13 @@ void main() {
     final Random random = seededRandom(1161907);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final DiagramNode node = await pumpRandomNodeBox(tester, random);
-      final Border border = readNodeOutline(tester).border! as Border;
+      final BoxBorder? outline = readNodeOutline(tester).border;
+      if (node.isBeingAdded) {
+        expect(outline, isNull);
+        continue;
+      }
+
+      final Border border = outline! as Border;
       final Color restingColor = node.stepKind == StepKind.person
           ? lightAppColors.attention
           : lightAppColors.lineStrong;
@@ -35,18 +41,19 @@ void main() {
     }
   });
 
-  testWidgets('test_build_outline_property_people_use_the_attention_tint', (
+  testWidgets('test_build_outline_property_the_tint_tells_the_kind', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(1161908);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final DiagramNode node = await pumpRandomNodeBox(tester, random);
 
+      final Color restingTint = node.stepKind == StepKind.person
+          ? lightAppColors.attentionTint
+          : lightAppColors.raised;
       expect(
         readNodeOutline(tester).color,
-        node.stepKind == StepKind.person
-            ? lightAppColors.attentionTint
-            : lightAppColors.raised,
+        node.isBeingAdded ? lightAppColors.actionTint : restingTint,
       );
     }
   });

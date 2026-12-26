@@ -13,6 +13,10 @@ String writeAgonReply(String speech, List<JsonObject> actions) {
   return '$speech\n```agon\n${jsonEncode(actions)}\n```';
 }
 
+String writeAgonQuestion(String question, List<String> answers) {
+  return '$question\n```answers\n${answers.join('\n')}\n```';
+}
+
 final class ScriptedAgon {
   ScriptedAgon({this.lookedUp});
 

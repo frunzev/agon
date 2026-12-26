@@ -8,6 +8,7 @@ use crate::node_error::NodeError;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 const CONTENT_TYPE_HEADER: &str = "content-type";
 const JSON_CONTENT_TYPE: &str = "application/json";
+const SEALED_CONTENT_TYPE: &str = "application/octet-stream";
 
 pub(super) type RequestHeader = (&'static str, String);
 
@@ -43,6 +44,23 @@ impl OutgoingRequest {
             body: serde_json::to_vec(body)?,
             timeout: REQUEST_TIMEOUT,
         })
+    }
+
+    pub(super) fn with_sealed_body(
+        method: Method,
+        path: &str,
+        sealed_body: Vec<u8>,
+    ) -> Self {
+        Self {
+            method,
+            path: path.to_owned(),
+            headers: vec![(
+                CONTENT_TYPE_HEADER,
+                SEALED_CONTENT_TYPE.to_owned(),
+            )],
+            body: sealed_body,
+            timeout: REQUEST_TIMEOUT,
+        }
     }
 
     pub(super) fn waiting_up_to(self, timeout: Duration) -> Self {

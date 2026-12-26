@@ -31,6 +31,7 @@ Future<void> openDevicesPageOn(
     dependencies: buildDevicesPageDependencies(
       listedDevices: world.listedDevices,
       thisDeviceName: deviceName,
+      sinceDevicesWereRead: world.sinceDevicesWereRead,
       replacedDeviceName: world.replacedDeviceName,
     ),
   );

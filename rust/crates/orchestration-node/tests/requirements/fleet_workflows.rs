@@ -12,6 +12,7 @@ pub struct WorkflowAgentPlan {
     pub agent_key: String,
     pub kind: String,
     pub runs_on: Value,
+    pub limits: Value,
 }
 
 #[derive(Clone, Debug)]
@@ -55,7 +56,7 @@ pub fn connect_in_order(agents: &[WorkflowAgentPlan]) -> Vec<Value> {
     connections
 }
 
-fn describe_agent(position: usize, agent: &WorkflowAgentPlan) -> Value {
+pub fn describe_agent(position: usize, agent: &WorkflowAgentPlan) -> Value {
     json!({
         "id": agent_id_for(&agent.agent_key),
         "name": agent.name,
@@ -65,6 +66,7 @@ fn describe_agent(position: usize, agent: &WorkflowAgentPlan) -> Value {
         "skills": [],
         "uses_automatic_skills": false,
         "approval_policy": "never_ask",
+        "limits": agent.limits,
         "position": { "horizontal": position, "vertical": 0.0 },
     })
 }
@@ -155,7 +157,7 @@ pub fn list_workflow_names(
     Ok(names)
 }
 
-fn find_saved_workflow(
+pub fn find_saved_workflow(
     fleet: &Fleet,
     workspace_id: &str,
     workflow_name: &str,
@@ -206,4 +208,17 @@ pub fn read_saved_step_links(
         links.push((from, to));
     }
     Ok(links)
+}
+
+pub fn save_workflow(
+    fleet: &Fleet,
+    workspace_id: &str,
+    workflow: &Value,
+) -> Result<(), String> {
+    fleet.run(&json!({
+        "command": "save_workflow",
+        "workspace_id": workspace_id,
+        "workflow": workflow,
+    }))?;
+    Ok(())
 }

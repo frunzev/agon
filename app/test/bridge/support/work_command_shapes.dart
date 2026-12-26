@@ -4,11 +4,13 @@ import 'package:agent_orchestration/bridge/codecs/approval_values.dart';
 import 'package:agent_orchestration/bridge/codecs/schedule_values.dart';
 import 'package:agent_orchestration/bridge/codecs/task_values.dart';
 import 'package:agent_orchestration/bridge/commands/approval_commands.dart';
+import 'package:agent_orchestration/bridge/commands/attached_file_commands.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
 import 'package:agent_orchestration/bridge/commands/run_commands.dart';
 import 'package:agent_orchestration/bridge/commands/runner_commands.dart';
 import 'package:agent_orchestration/bridge/commands/task_commands.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
+import 'package:agent_orchestration/data/models/attached_file.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 
 import '../../support/random_inputs.dart';
@@ -96,6 +98,13 @@ const List<CommandShape> workCommandShapes = <CommandShape>[
     encodeReply: encodeChatMessageReply,
   ),
   CommandShape(
+    commandName: 'attach_file',
+    argumentFields: <String>{'workspace_id', 'path'},
+    buildCommand: _buildAttachFile,
+    buildReplyJson: _randomAttachedFileJson,
+    encodeReply: _encodeAttachedFile,
+  ),
+  CommandShape(
     commandName: 'list_approvals',
     argumentFields: <String>{},
     buildCommand: _buildListApprovals,
@@ -134,6 +143,13 @@ const List<CommandShape> workCommandShapes = <CommandShape>[
     commandName: 'choose_agent_offers',
     argumentFields: <String>{'offers'},
     buildCommand: _buildChooseAgentOffers,
+    buildReplyJson: buildNoReply,
+    encodeReply: encodeNoReply,
+  ),
+  CommandShape(
+    commandName: 'build_runner_image',
+    argumentFields: <String>{},
+    buildCommand: _buildBuildRunnerImage,
     buildReplyJson: buildNoReply,
     encodeReply: encodeNoReply,
   ),
@@ -197,6 +213,25 @@ NodeCommand<Object?> _buildSendChatMessage(Random random) {
   );
 }
 
+NodeCommand<Object?> _buildAttachFile(Random random) {
+  return AttachFileCommand(
+    workspaceId: randomWorkspaceId(random),
+    path: randomText(random),
+  );
+}
+
+Object? _randomAttachedFileJson(Random random) {
+  return <String, Object?>{
+    'id': randomUuidText(random),
+    'name': randomText(random),
+  };
+}
+
+Object? _encodeAttachedFile(Object? reply) {
+  final AttachedFile file = reply! as AttachedFile;
+  return <String, Object?>{'id': file.id, 'name': file.name};
+}
+
 NodeCommand<Object?> _buildListApprovals(Random random) {
   return const ListApprovalsCommand();
 }
@@ -231,6 +266,10 @@ NodeCommand<Object?> _buildChooseAgentOffers(Random random) {
         if (random.nextBool()) place,
     ],
   );
+}
+
+NodeCommand<Object?> _buildBuildRunnerImage(Random random) {
+  return const BuildRunnerImageCommand();
 }
 
 NodeCommand<Object?> _buildResumeRunner(Random random) {

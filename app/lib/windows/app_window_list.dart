@@ -58,6 +58,14 @@ final class AppWindowList extends ChangeNotifier implements RunWindowOpener {
     _open(page: RunWindowPage(navigation), shape: shape);
   }
 
+  @override
+  void openAgonWindow(RunId runId) {
+    final AppNavigation navigation = AppNavigation(
+      initialRoute: TaskRunRoute(runId),
+    )..askAgon();
+    _open(page: SectionWindowPage(navigation), shape: mainWindowShape);
+  }
+
   void showStartingWindow() {
     for (final OpenAppWindow window in _windows) {
       if (window.page is StartingWindowPage) {

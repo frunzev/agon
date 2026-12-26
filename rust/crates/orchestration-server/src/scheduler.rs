@@ -6,10 +6,12 @@ use orchestration_core::server_group::ServerStanding;
 use orchestration_core::task::Task;
 
 use crate::abandoned_steps::requeue_abandoned_steps;
+use crate::attached_files::remove_old_attached_files;
 use crate::change::Change;
 use crate::error::ServerError;
 use crate::logging::{
-    log_outage_report_failure, log_requeue_failure, log_scheduler_failure,
+    log_file_removal_failure, log_outage_report_failure, log_requeue_failure,
+    log_scheduler_failure,
 };
 use crate::machine_outages::report_machine_outages;
 use crate::run_starts::start_run;
@@ -59,6 +61,9 @@ pub async fn run_scheduler(server: SharedServer) {
         }
         if let Err(problem) = report_machine_outages(&server, watching_since) {
             log_outage_report_failure(&problem);
+        }
+        if let Err(problem) = remove_old_attached_files(&server) {
+            log_file_removal_failure(&problem);
         }
     }
 }

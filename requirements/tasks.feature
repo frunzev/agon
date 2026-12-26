@@ -36,6 +36,13 @@ Feature: Tasks
       When the user opens the tasks
       Then the title "Fix login" shows on one line
 
+    @ui
+    Scenario: A new task's choices stay readable beside Agon
+      Given the task "Fix login" has not started
+      And the user keeps Agon to the right of the page
+      When the user opens the task "Fix login"
+      Then each choice under "How it runs" has its own line
+
   Rule: A user finds and groups tasks by asking Agon
 
     @ui

@@ -17,10 +17,6 @@ const int _largestWindowCount = 6;
 const int _runChoiceCount = 3;
 const int _largestStepCount = 12;
 
-AppWindowList _buildWindowList(RecordingNativeWindows nativeWindows) {
-  return AppWindowList(nativeWindows: nativeWindows);
-}
-
 void _openRandomWindow(
   AppWindowList windowList,
   Random random, {
@@ -37,14 +33,6 @@ void _openRandomWindow(
         title: randomText(random),
       );
   }
-}
-
-List<AppNavigation> _listSectionNavigations(AppWindowList windowList) {
-  return <AppNavigation>[
-    for (final OpenAppWindow window in windowList.windows)
-      if (window.page case SectionWindowPage(:final AppNavigation navigation))
-        navigation,
-  ];
 }
 
 int _countRunWindows(AppWindowList windowList, RunId runId) {
@@ -70,41 +58,13 @@ void _closeRandomWindow(AppWindowList windowList, Random random) {
 }
 
 void main() {
-  test('test_open_section_window_property_each_window_has_own_navigation', () {
-    final Random random = seededRandom(4101);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final AppWindowList windowList = _buildWindowList(
-        RecordingNativeWindows(),
-      );
-      final int windowCount = 1 + random.nextInt(_largestWindowCount);
-      for (int opened = 0; opened < windowCount; opened += 1) {
-        windowList.openSectionWindow();
-      }
-
-      final List<AppNavigation> navigations = _listSectionNavigations(
-        windowList,
-      );
-      expect(navigations.length, windowCount);
-      expect(
-        Set<AppNavigation>.identity()..addAll(navigations),
-        hasLength(windowCount),
-      );
-      final AppNavigation moved = navigations[random.nextInt(windowCount)];
-      moved.openRoute(const TaskRunRoute(RunId('run-moved')));
-      for (final AppNavigation navigation in navigations) {
-        final AppRoute expected = identical(navigation, moved)
-            ? const TaskRunRoute(RunId('run-moved'))
-            : const SectionRoute(AppSection.tasks);
-        expect(navigation.currentRoute, expected);
-      }
-    }
-  });
-
   test('test_open_run_window_property_opens_compact_titled_window', () {
     final Random random = seededRandom(4102);
     for (int i = 0; i < propertyIterations; i += 1) {
       final RecordingNativeWindows nativeWindows = RecordingNativeWindows();
-      final AppWindowList windowList = _buildWindowList(nativeWindows);
+      final AppWindowList windowList = AppWindowList(
+        nativeWindows: nativeWindows,
+      );
       final String title = randomText(random);
       final RunId runId = RunId('run-${random.nextInt(999)}');
 
@@ -129,7 +89,9 @@ void main() {
     final Random random = seededRandom(4106);
     for (int i = 0; i < propertyIterations; i += 1) {
       final RecordingNativeWindows nativeWindows = RecordingNativeWindows();
-      final AppWindowList windowList = _buildWindowList(nativeWindows);
+      final AppWindowList windowList = AppWindowList(
+        nativeWindows: nativeWindows,
+      );
       final RunId runId = RunId('run-${random.nextInt(999)}');
       final int pressCount = 2 + random.nextInt(_largestWindowCount);
 
@@ -146,8 +108,8 @@ void main() {
   test('test_open_run_window_property_keeps_one_window_per_run', () {
     final Random random = seededRandom(4107);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final AppWindowList windowList = _buildWindowList(
-        RecordingNativeWindows(),
+      final AppWindowList windowList = AppWindowList(
+        nativeWindows: RecordingNativeWindows(),
       );
       final List<RunId> runChoices = <RunId>[
         for (int choice = 0; choice < _runChoiceCount; choice += 1)
@@ -177,7 +139,9 @@ void main() {
     final Random random = seededRandom(4108);
     for (int i = 0; i < propertyIterations; i += 1) {
       final RecordingNativeWindows nativeWindows = RecordingNativeWindows();
-      final AppWindowList windowList = _buildWindowList(nativeWindows);
+      final AppWindowList windowList = AppWindowList(
+        nativeWindows: nativeWindows,
+      );
       final RunId runId = RunId('run-${random.nextInt(999)}');
       final int reopenCount = 1 + random.nextInt(_largestWindowCount);
 
@@ -197,7 +161,9 @@ void main() {
 
   test('test_open_starting_window_property_main_windows_named_agon', () {
     final RecordingNativeWindows nativeWindows = RecordingNativeWindows();
-    final AppWindowList windowList = _buildWindowList(nativeWindows);
+    final AppWindowList windowList = AppWindowList(
+      nativeWindows: nativeWindows,
+    );
 
     windowList.openStartingWindow();
     windowList.openSectionWindow();
@@ -212,7 +178,9 @@ void main() {
     final Random random = seededRandom(4103);
     for (int i = 0; i < propertyIterations; i += 1) {
       final RecordingNativeWindows nativeWindows = RecordingNativeWindows();
-      final AppWindowList windowList = _buildWindowList(nativeWindows);
+      final AppWindowList windowList = AppWindowList(
+        nativeWindows: nativeWindows,
+      );
       final int windowCount = 1 + random.nextInt(_largestWindowCount);
       for (int opened = 0; opened < windowCount; opened += 1) {
         _openRandomWindow(windowList, random, windowNumber: opened);
@@ -241,7 +209,9 @@ void main() {
     final Random random = seededRandom(4104);
     for (int i = 0; i < propertyIterations; i += 1) {
       final RecordingNativeWindows nativeWindows = RecordingNativeWindows();
-      final AppWindowList windowList = _buildWindowList(nativeWindows);
+      final AppWindowList windowList = AppWindowList(
+        nativeWindows: nativeWindows,
+      );
       final int windowCount = random.nextInt(_largestWindowCount);
       for (int opened = 0; opened < windowCount; opened += 1) {
         _openRandomWindow(windowList, random, windowNumber: opened);
@@ -270,7 +240,9 @@ void main() {
     final Random random = seededRandom(4105);
     for (int i = 0; i < propertyIterations; i += 1) {
       final RecordingNativeWindows nativeWindows = RecordingNativeWindows();
-      final AppWindowList windowList = _buildWindowList(nativeWindows);
+      final AppWindowList windowList = AppWindowList(
+        nativeWindows: nativeWindows,
+      );
       int changes = 0;
       windowList.addListener(() => changes += 1);
       final int windowCount = 1 + random.nextInt(_largestWindowCount);

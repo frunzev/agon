@@ -16,9 +16,10 @@ import 'package:agent_orchestration/presentation/message_box_notes.dart';
 import 'package:agent_orchestration/screens/chat/chat_composer.dart';
 import 'package:agent_orchestration/screens/chat/message_box_room.dart';
 import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
+import 'package:agent_orchestration/screens/chat/message_files.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/shared/submit_refusal.dart';
-import 'package:agent_orchestration/screens/task_run/message_box_note.dart';
+import 'package:agent_orchestration/screens/chat/message_box_note.dart';
 import 'package:agent_orchestration/screens/task_run/message_steps.dart';
 import 'package:agent_orchestration/screens/task_run/step_choices.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
@@ -38,6 +39,7 @@ class RunMessageBox extends StatefulWidget {
     required this.onAnswer,
     required this.dependencies,
     required this.onStepChosen,
+    required this.onAgonChosen,
     super.key,
   });
 
@@ -48,13 +50,23 @@ class RunMessageBox extends StatefulWidget {
   final MessageSending? onAnswer;
   final AppDependencies dependencies;
   final ValueChanged<String> onStepChosen;
+  final VoidCallback onAgonChosen;
 
   @override
   State<RunMessageBox> createState() => _RunMessageBoxState();
 }
 
 class _RunMessageBoxState extends State<RunMessageBox> {
+  late final MessageFiles _files = MessageFiles(
+    attachFile: widget.dependencies.chatRepository.attachFile,
+  );
   AgentChoice? _pickedChoice;
+
+  @override
+  void dispose() {
+    _files.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -81,6 +93,7 @@ class _RunMessageBoxState extends State<RunMessageBox> {
             text: describeLostLink(linkLostAt),
           ),
       ],
+      files: _files,
       settings: _buildSettings(context, recipient),
       onSend: widget.onAnswer ?? _sendMessage,
       slashCommands: widget.onAnswer == null
@@ -139,8 +152,16 @@ class _RunMessageBoxState extends State<RunMessageBox> {
         deviceNames: DeviceNames(dependencies.deviceRepository.listDevices()),
         now: dependencies.clock.now(),
       ),
-      onChanged: widget.onStepChosen,
+      onChanged: _chooseRecipient,
     );
+  }
+
+  void _chooseRecipient(String recipient) {
+    if (recipient == agonRecipient) {
+      widget.onAgonChosen();
+      return;
+    }
+    widget.onStepChosen(recipient);
   }
 
   List<Widget> _buildChoiceSelects(MessageBoxRoom room, RunStep recipient) {

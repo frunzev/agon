@@ -8,8 +8,6 @@ use orchestration_node::runner_settings::{
 };
 use proptest::prelude::*;
 
-const BUILD_HINT: &str = "run scripts/build-runner-image.sh";
-
 fn any_engine() -> impl Strategy<Value = ContainerEngineChoice> {
     prop_oneof![
         Just(ContainerEngineChoice::Docker),
@@ -68,7 +66,7 @@ proptest! {
     }
 
     #[test]
-    fn test_describe_image_problem_property_names_a_missing_image(
+    fn test_describe_image_problem_property_a_missing_image_names_the_way_out(
         engine in any_engine(),
         image in "[a-z][a-z0-9./-]{0,30}:[a-z0-9.]{1,10}",
     ) {
@@ -85,8 +83,11 @@ proptest! {
             },
         );
 
-        let expected =
-            format!("The runner image {image} is missing — {BUILD_HINT}");
+        let name = engine_name(engine);
+        let expected = format!(
+            "{name} is missing the image agents run in. Ask Agon to build \
+             it, or let agents run without {name}."
+        );
         prop_assert_eq!(problem, Some(expected));
         let expected_probe =
             Some((engine_program(engine).to_owned(), image.clone()));

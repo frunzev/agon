@@ -16,6 +16,18 @@ Feature: Notifications
       Then the app shows a notice that "office-pc" is out
 
     @ui
+    Scenario: The notice says where the work of a lost runner continues
+      Given "office-pc" works on "Fix login" and "home-pc" is free
+      When the runner "office-pc" stops answering
+      Then the notice says "Its 1 task continues on home-pc."
+
+    @ui
+    Scenario: The notice says when work waits for the lost runner
+      Given "office-pc" works on "Fix login" and no other runner is paired
+      When the runner "office-pc" stops answering
+      Then the notice says "1 task waits until it is back."
+
+    @ui
     Scenario: A closed notice does not come back
       Given the app shows a notice that "office-pc" is out
       When the user closes the notice

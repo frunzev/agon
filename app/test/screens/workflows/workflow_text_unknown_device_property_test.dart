@@ -39,6 +39,7 @@ WorkflowChange _changedBy(Random random, DeviceId changer) {
     differences: template.differences,
     signedDocument: template.signedDocument,
     changedDocument: template.changedDocument,
+    signedVersionRuns: template.signedVersionRuns,
   );
 }
 

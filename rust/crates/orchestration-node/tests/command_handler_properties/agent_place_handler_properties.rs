@@ -8,7 +8,7 @@ use crate::command_handler_properties::handler_desk::{
     shared_fresh_device,
 };
 use crate::support::fake_engine::{
-    EngineAnswers, EngineRunner, local_sandbox,
+    EngineAnswers, EngineRunner, container_sandbox, local_sandbox,
 };
 use crate::support::test_device::fail;
 use crate::support::waiting::wait_for;
@@ -76,6 +76,23 @@ proptest! {
 
         prop_assert_eq!(read_reply_problem(&reply), NOT_A_RUNNER_PROBLEM);
         prop_assert_eq!(read_error_kind(&reply), None);
+    }
+
+    #[test]
+    fn test_build_runner_image_property_only_a_runner_builds_it(
+        image_exit_code in 0_u8..=1,
+    ) {
+        let command = json!({ "command": "build_runner_image" });
+        let device = shared_fresh_device()?;
+        let reply = device.send(&command);
+        prop_assert_eq!(read_reply_problem(&reply), NOT_A_RUNNER_PROBLEM);
+
+        let answers = EngineAnswers { info_exit_code: 0, image_exit_code };
+        let runner =
+            EngineRunner::start(&container_sandbox(), answers).map_err(fail)?;
+        let built = runner.runner.run(&command);
+
+        prop_assert_eq!(built.is_ok(), image_exit_code == 0);
     }
 
     #[test]

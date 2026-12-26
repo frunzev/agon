@@ -57,6 +57,14 @@ List<MainAgentUiStep> listMainAgentWorkSteps() {
       handler: checkStepsAppearInOrder,
     ),
     const MainAgentUiStep(
+      pattern: 'the diagram marks {string} and later {string} as being added',
+      handler: checkStepsMarkedInOrder,
+    ),
+    const MainAgentUiStep(
+      pattern: 'no step is marked when Agon is done',
+      handler: checkNoStepMarkedAtTheEnd,
+    ),
+    const MainAgentUiStep(
       pattern: 'the user told Agon {string}',
       handler: tellAgonToBuild,
     ),

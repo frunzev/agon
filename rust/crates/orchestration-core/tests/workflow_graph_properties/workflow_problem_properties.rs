@@ -39,6 +39,16 @@ fn list_problems(
                 model: condition.to_owned(),
             },
         },
+        WorkflowProblem::LimitsWithoutAgent {
+            step_name: name.to_owned(),
+        },
+        WorkflowProblem::EmptyTimeLimit {
+            step_name: name.to_owned(),
+        },
+        WorkflowProblem::InvalidHost {
+            step_name: name.to_owned(),
+            host: condition.to_owned(),
+        },
         WorkflowProblem::UnknownConnectionEnd { agent_id },
         WorkflowProblem::SelfConnection { agent_id },
         WorkflowProblem::RepeatedConnection {
@@ -76,7 +86,12 @@ fn list_named_values(problem: &WorkflowProblem) -> Vec<String> {
         WorkflowProblem::InvalidStepName { name, problem } => {
             vec![format!("{name:?}"), problem.to_string()]
         }
-        WorkflowProblem::ChoiceWithoutAgent { step_name } => {
+        WorkflowProblem::InvalidHost { step_name, host } => {
+            vec![step_name.clone(), format!("{host:?}")]
+        }
+        WorkflowProblem::LimitsWithoutAgent { step_name }
+        | WorkflowProblem::EmptyTimeLimit { step_name }
+        | WorkflowProblem::ChoiceWithoutAgent { step_name } => {
             vec![step_name.clone()]
         }
         WorkflowProblem::InvalidAgentChoice { step_name, problem } => {

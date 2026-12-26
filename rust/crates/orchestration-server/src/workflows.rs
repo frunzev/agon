@@ -22,6 +22,9 @@ use crate::device_registration::signing_key_of;
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
 use crate::server::SharedServer;
+use crate::signing_requests::{
+    drop_signing_requests, refresh_signing_request,
+};
 use crate::stored_state::{StoredState, WorkflowRecord};
 use crate::workflow_listings::{ChangeStamp, describe_listing, stamp_change};
 use crate::workflow_signatures::read_signature_state;
@@ -80,7 +83,10 @@ pub async fn sign_workflow(
     let caller_id = &request.caller.device_id;
     let signature = &sign_request.signature;
     let workflow = server.apply(caller_id, |state, now| {
-        store_signature(state, workflow_id, caller_id, signature, now)
+        let signed =
+            store_signature(state, workflow_id, caller_id, signature, now)?;
+        drop_signing_requests(state, workflow_id);
+        Ok(signed)
     })?;
     Ok(Json(workflow))
 }
@@ -113,7 +119,9 @@ fn apply_stamped_change(
             at: now,
             by: caller_id,
         };
-        change(state, stamp)
+        let changed = change(state, stamp)?;
+        refresh_signing_request(state, changed.outcome.id, stamp);
+        Ok(changed)
     })
 }
 
@@ -122,12 +130,13 @@ pub fn signed_workflow(
     workflow_id: WorkflowId,
 ) -> Result<&Workflow, ServerError> {
     let record = find_workflow(state, workflow_id)?;
-    let current = &record.current;
-    let unsigned = describe_unsigned(current);
-    if read_signature_state(state, current) != SignatureState::Signed {
-        return Err(unsigned);
-    }
-    record.last_signed.as_ref().ok_or(unsigned)
+    record
+        .last_signed
+        .as_ref()
+        .filter(|signed| {
+            read_signature_state(state, signed) == SignatureState::Signed
+        })
+        .ok_or_else(|| describe_unsigned(&record.current))
 }
 
 fn describe_unsigned(workflow: &Workflow) -> ServerError {

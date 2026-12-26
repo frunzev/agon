@@ -18,6 +18,17 @@ int _countFrontRequests(RecordingNativeWindows nativeWindows) {
   return frontRequestCount;
 }
 
+void _openRandomWindows(AppWindowList windowList, Random random) {
+  final int windowCount = random.nextInt(_largestWindowCount);
+  for (int opened = 0; opened < windowCount; opened += 1) {
+    if (random.nextBool()) {
+      windowList.openStartingWindow();
+    } else {
+      windowList.openSectionWindow();
+    }
+  }
+}
+
 void main() {
   test('test_show_starting_window_property_opens_one_only_when_missing', () {
     final Random random = seededRandom(4111);
@@ -27,14 +38,7 @@ void main() {
       final AppWindowList windowList = AppWindowList(
         nativeWindows: nativeWindows,
       );
-      final int windowCount = random.nextInt(_largestWindowCount);
-      for (int opened = 0; opened < windowCount; opened += 1) {
-        if (random.nextBool()) {
-          windowList.openStartingWindow();
-        } else {
-          windowList.openSectionWindow();
-        }
-      }
+      _openRandomWindows(windowList, random);
       final List<OpenAppWindow> before = windowList.windows;
       final List<OpenAppWindow> startingWindows = <OpenAppWindow>[
         for (final OpenAppWindow window in before)
@@ -44,7 +48,7 @@ void main() {
       windowList.showStartingWindow();
 
       if (startingWindows.isEmpty) {
-        expect(windowList.windows, hasLength(windowCount + 1));
+        expect(windowList.windows, hasLength(before.length + 1));
         expect(windowList.windows.last.page, isA<StartingWindowPage>());
         expect(_countFrontRequests(nativeWindows), 0);
         continue;

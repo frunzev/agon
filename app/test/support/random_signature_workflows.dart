@@ -87,6 +87,7 @@ List<WorkflowChange> _listPendingChanges(
           differences: template.differences,
           signedDocument: template.signedDocument,
           changedDocument: template.changedDocument,
+          signedVersionRuns: template.signedVersionRuns,
         ),
   ];
 }

@@ -59,11 +59,9 @@ fn runner_runs_step_of_task(
     if world.is_observing() {
         return wait_for_labeled_step_on(world, &runner_name, &label, &title);
     }
-    world.pair_runner(&runner_name)?;
-    world.plan_step(&title, &label, None);
-    world.start_task(&title)?;
-    let step = world.step_for_label(&title, &label)?;
-    world.make_runner_take(&runner_name, &title, &step.name)
+    world
+        .start_step_on(&runner_name, &label, &title)
+        .map(|_step| ())
 }
 
 fn runner_continues_step_of_task(
@@ -190,11 +188,7 @@ fn tie_step_to_runner(
     let label = captured(captures, 0)?;
     let title = captured(captures, 1)?;
     let runner_name = captured(captures, 2)?;
-    world.pair_runner(&runner_name)?;
-    world.plan_step(&title, &label, None);
-    world.start_task(&title)?;
-    let step = world.step_for_label(&title, &label)?;
-    world.make_runner_take(&runner_name, &title, &step.name)?;
+    let step = world.start_step_on(&runner_name, &label, &title)?;
 
     let run_id = world.task(&title)?.run_id.clone();
     let device_id = world.device_id_of(&runner_name)?;

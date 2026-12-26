@@ -19,12 +19,14 @@ class RunWindowScreen extends StatelessWidget {
     required this.navigation,
     required this.dependencies,
     required this.onTopSwitch,
+    required this.onAgonChosen,
     super.key,
   });
 
   final AppNavigation navigation;
   final AppDependencies dependencies;
   final OnTopSwitch onTopSwitch;
+  final VoidCallback onAgonChosen;
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +78,7 @@ class RunWindowScreen extends StatelessWidget {
       runId: runRoute.runId,
       dependencies: dependencies,
       navigation: navigation,
+      onAgonChosen: onAgonChosen,
       windowActions: <Widget>[KeepOnTopButton(onTopSwitch: onTopSwitch)],
     );
   }

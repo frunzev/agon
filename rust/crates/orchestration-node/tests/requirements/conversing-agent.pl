@@ -282,6 +282,10 @@ write_text("$start.prompt", '>', "$prompt\n");
 write_text("$start.arguments", '>', join("\n", @arguments) . "\n");
 write_text("$start.status", '>', '');
 write_text("$start.folder", '>', `pwd`);
+if ($session ne '' && unlink "$work/lost") {
+    print STDERR "No conversation found with session ID: $session\n";
+    exit 1;
+}
 emit($announcements{$program}->("$key-$$"));
 if ($session ne '') {
     utf8::decode($prompt);

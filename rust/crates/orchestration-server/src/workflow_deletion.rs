@@ -3,7 +3,6 @@ use std::collections::BTreeSet;
 use axum::extract::State;
 use axum::http::StatusCode;
 use orchestration_api::updates::ChangeTopic;
-use orchestration_core::approval::{ApprovalAction, ApprovalRequest};
 use orchestration_core::identifiers::WorkflowId;
 use orchestration_core::task::{Task, TaskDoer};
 use uuid::Uuid;
@@ -11,10 +10,10 @@ use uuid::Uuid;
 use crate::authentication::SignedRequest;
 use crate::change::Change;
 use crate::error::ServerError;
-use crate::events::append_notification;
 use crate::extractors::PathValue;
 use crate::scope_cleanup::is_seen_in_no_workspace;
 use crate::server::SharedServer;
+use crate::signing_requests::{asks_to_sign, drop_signing_requests};
 use crate::stored_state::StoredState;
 
 pub async fn delete_workflow(
@@ -48,10 +47,7 @@ fn drop_workflow(
     }
 
     state.workflows.remove(&workflow_id);
-    state
-        .approvals
-        .retain(|_, approval| !asks_to_sign(approval, workflow_id));
-    append_notification(state, ChangeTopic::Approvals);
+    drop_signing_requests(state, workflow_id);
     let event_text = format!("Deleted workflow {workflow_name}");
     Ok(Change::recorded((), ChangeTopic::Workflows, event_text))
 }
@@ -92,14 +88,5 @@ fn uses_workflow(task: &Task, workflow_id: WorkflowId) -> bool {
             workflow_id: used_workflow_id,
         } => *used_workflow_id == workflow_id,
         TaskDoer::OneAgent(_) => false,
-    }
-}
-
-fn asks_to_sign(approval: &ApprovalRequest, workflow_id: WorkflowId) -> bool {
-    match &approval.action {
-        ApprovalAction::SignWorkflow {
-            workflow_id: signed_workflow_id,
-        } => *signed_workflow_id == workflow_id,
-        _ => false,
     }
 }

@@ -6,46 +6,6 @@ import 'package:agent_orchestration/presentation/time_phrases.dart';
 
 const int _fewestStepsWorthCounting = 2;
 
-const Set<StepStatus> _currentStepStatuses = <StepStatus>{
-  StepStatus.running,
-  StepStatus.waitingForApproval,
-  StepStatus.waitingForPerson,
-  StepStatus.failed,
-};
-
-RunStep findCurrentStep(Run run) {
-  if (run.steps.isEmpty) {
-    throw StateError('Run ${run.number} has no steps');
-  }
-
-  for (final RunStep step in run.steps) {
-    if (_currentStepStatuses.contains(step.status)) {
-      return step;
-    }
-  }
-
-  if (run.status == RunStatus.done) {
-    for (final RunStep step in run.steps.reversed) {
-      if (step.status != StepStatus.skipped) {
-        return step;
-      }
-    }
-  }
-
-  for (final RunStep step in run.steps) {
-    if (step.status == StepStatus.waiting) {
-      return step;
-    }
-  }
-
-  for (final RunStep step in run.steps) {
-    if (step.status != StepStatus.done) {
-      return step;
-    }
-  }
-  return run.steps.last;
-}
-
 String? describeStepProgress(Run run) {
   final bool showsProgress =
       isRunActive(run) || run.status == RunStatus.failed;

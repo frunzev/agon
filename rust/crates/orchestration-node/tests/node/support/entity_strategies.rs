@@ -16,6 +16,7 @@ use orchestration_core::run::{
     ChatAuthor, ChatMessage, LogLine, Run, RunStatus, RunStep, StepStatus,
 };
 use orchestration_core::scope::{Scope, WorkspaceScope};
+use orchestration_core::step_limits::StepLimits;
 use orchestration_core::task::{Task, TaskDoer, TaskPlace, TaskStatus};
 use orchestration_core::workflow::{
     AgentKind, CanvasPosition, StepKind, Workflow, WorkflowAgent,
@@ -95,6 +96,7 @@ pub fn sample_workflow(agent_tasks: &[String]) -> Workflow {
                 vertical: 0.0,
             },
             step_kind: StepKind::Agent,
+            limits: StepLimits::default(),
         });
     }
     Workflow {

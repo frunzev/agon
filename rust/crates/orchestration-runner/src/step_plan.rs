@@ -5,6 +5,7 @@ use orchestration_core::approval_levels::{
     ApprovalLevels, resolve_approval_policy,
 };
 use orchestration_core::identifiers::{SkillId, WorkflowAgentId, WorkflowId};
+use orchestration_core::step_limits::StepLimits;
 use orchestration_core::step_outcomes::list_step_choices;
 use orchestration_core::task::TaskDoer;
 use orchestration_core::workflow::{StepKind, Workflow, WorkflowAgent};
@@ -28,6 +29,7 @@ pub struct StepPlan {
     pub upstream_step_names: Vec<String>,
     pub outcome_choices: Vec<String>,
     pub loop_round_limit: Option<u32>,
+    pub limits: StepLimits,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
@@ -110,6 +112,7 @@ fn plan_one_agent_step(
         upstream_step_names: Vec::new(),
         outcome_choices: Vec::new(),
         loop_round_limit: None,
+        limits: StepLimits::default(),
     })
 }
 
@@ -161,6 +164,7 @@ fn plan_agent_step(
         upstream_step_names,
         outcome_choices: list_step_choices(workflow, agent.id),
         loop_round_limit: find_loop_round_limit(workflow, agent.id),
+        limits: agent.limits.clone(),
     })
 }
 

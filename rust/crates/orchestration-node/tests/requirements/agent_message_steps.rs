@@ -53,8 +53,9 @@ fn check_message_received(
     _table: &DataTable,
 ) -> Result<(), String> {
     let title = captured(captures, 0)?;
-    let expected = json!({ "message": captured(captures, 1)? });
-    world.agents.wait_until_heard(&title, &expected)
+    let text = captured(captures, 1)?;
+    world.agents.wait_for_message(&title, &text)?;
+    Ok(())
 }
 
 fn check_works_without_restart(

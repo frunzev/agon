@@ -131,3 +131,11 @@ Future<JsonObject?> switchRule(
   }
   return null;
 }
+
+Future<JsonObject?> buildRunnerImage(
+  AppDependencies dependencies,
+  JsonObject arguments,
+) async {
+  await dependencies.runnerRepository.buildRunnerImage();
+  return null;
+}

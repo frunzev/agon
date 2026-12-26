@@ -17,21 +17,23 @@ use orchestration_api::routes::{
     SERVER_GROUP_BACKUP, SERVER_GROUP_MEMBER, SERVER_GROUP_MEMBERS,
     SERVER_GROUP_REPLICA, SKILL, SKILL_IMPROVEMENTS, SKILL_UNDO, SKILLS, TASK,
     TASK_RUNS, TASKS, WORKFLOW, WORKFLOW_DISCARD, WORKFLOW_SIGNATURE,
-    WORKFLOWS, WORKSPACE, WORKSPACE_APPROVAL_POLICY, WORKSPACE_DEVICE,
-    WORKSPACE_DEVICES, WORKSPACE_PROTECTED_FILES, WORKSPACES,
+    WORKFLOWS, WORKSPACE, WORKSPACE_APPROVAL_POLICY, WORKSPACE_ATTACHED_FILE,
+    WORKSPACE_DEVICE, WORKSPACE_DEVICES, WORKSPACE_PROTECTED_FILES,
+    WORKSPACES,
 };
 
 use crate::backup_guard::refuse_on_backup;
 use crate::error::ServerError;
 use crate::server::SharedServer;
 use crate::{
-    accounts, approvals, audit_log, claims, device_role_changes, devices,
-    events, pairing_endings, pairing_exchange, pairing_joins,
-    pairing_sessions, peer_addresses, person_steps, project_deletion,
-    projects, requirement_reviews, rules, run_events, run_tokens, runners,
-    runs, server_group_routes, skill_deletion, skill_improvements, skills,
-    task_deletion, tasks, workflow_deletion, workflows, workspace_approvals,
-    workspace_deletion, workspace_protected_files, workspaces,
+    accounts, approvals, attached_files, audit_log, claims,
+    device_role_changes, devices, events, pairing_endings, pairing_exchange,
+    pairing_joins, pairing_sessions, peer_addresses, person_steps,
+    project_deletion, projects, requirement_reviews, rules, run_events,
+    run_tokens, runners, runs, server_group_routes, skill_deletion,
+    skill_improvements, skills, task_deletion, tasks, workflow_deletion,
+    workflows, workspace_approvals, workspace_deletion,
+    workspace_protected_files, workspaces,
 };
 
 pub fn build_router(server: SharedServer) -> Router {
@@ -111,6 +113,11 @@ fn account_routes() -> Router<SharedServer> {
         .route(
             WORKSPACE_DEVICE,
             delete(workspaces::remove_workspace_device),
+        )
+        .route(
+            WORKSPACE_ATTACHED_FILE,
+            put(attached_files::save_attached_file)
+                .get(attached_files::show_attached_file),
         )
         .route(
             WORKSPACE_PROTECTED_FILES,

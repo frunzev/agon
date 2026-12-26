@@ -17,10 +17,11 @@ import 'package:agent_orchestration/screens/chat/runner_select.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/shared/approval_policy_field.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 import 'package:agent_orchestration/widgets/forms/select_entry.dart';
 import 'package:agent_orchestration/widgets/forms/select_field.dart';
+
+const double _pairedFieldsMinimumWidth = 400;
 
 class TaskSettings extends StatelessWidget {
   const TaskSettings({
@@ -34,6 +35,10 @@ class TaskSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(builder: _buildFields);
+  }
+
+  Widget _buildFields(BuildContext context, BoxConstraints constraints) {
     final TaskDoer doer = task.doer;
     final List<Widget> fields = <Widget>[
       if (doer is OneAgentDoer) ..._buildAgentFields(context, doer),
@@ -48,17 +53,11 @@ class TaskSettings extends StatelessWidget {
       ),
     ];
 
-    if (LayoutSize.of(context).isCompact) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.space4,
-        children: fields,
-      );
-    }
+    final bool fitsPairs = constraints.maxWidth >= _pairedFieldsMinimumWidth;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.space4,
-      children: _pairFields(fields),
+      children: fitsPairs ? _pairFields(fields) : fields,
     );
   }
 

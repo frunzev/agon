@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:agent_orchestration/data/models/message_suggestion.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
@@ -8,29 +9,29 @@ import 'package:agent_orchestration/widgets/floating_panel_decoration.dart';
 const double _maximumHeight = 240;
 const double _middleOfView = 0.5;
 
-class SlashCommandList extends StatefulWidget {
-  const SlashCommandList({
-    required this.commands,
-    required this.selectedCommand,
+class SuggestionList extends StatefulWidget {
+  const SuggestionList({
+    required this.suggestions,
+    required this.selected,
     required this.onChosen,
     super.key,
   });
 
-  final List<String> commands;
-  final String selectedCommand;
-  final ValueChanged<String> onChosen;
+  final List<MessageSuggestion> suggestions;
+  final MessageSuggestion selected;
+  final ValueChanged<MessageSuggestion> onChosen;
 
   @override
-  State<SlashCommandList> createState() => _SlashCommandListState();
+  State<SuggestionList> createState() => _SuggestionListState();
 }
 
-class _SlashCommandListState extends State<SlashCommandList> {
+class _SuggestionListState extends State<SuggestionList> {
   final GlobalKey _selectedKey = GlobalKey();
 
   @override
-  void didUpdateWidget(SlashCommandList oldWidget) {
+  void didUpdateWidget(SuggestionList oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.selectedCommand != widget.selectedCommand) {
+    if (oldWidget.selected != widget.selected) {
       WidgetsBinding.instance.addPostFrameCallback(_revealSelected);
     }
   }
@@ -48,8 +49,8 @@ class _SlashCommandListState extends State<SlashCommandList> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              for (final String command in widget.commands)
-                _buildOption(context, command),
+              for (final MessageSuggestion suggestion in widget.suggestions)
+                _buildOption(context, suggestion),
             ],
           ),
         ),
@@ -57,14 +58,15 @@ class _SlashCommandListState extends State<SlashCommandList> {
     );
   }
 
-  Widget _buildOption(BuildContext context, String command) {
-    final bool isSelected = command == widget.selectedCommand;
+  Widget _buildOption(BuildContext context, MessageSuggestion suggestion) {
+    final bool isSelected = suggestion == widget.selected;
+    final String? detail = suggestion.detail;
     return Semantics(
-      key: isSelected ? _selectedKey : ValueKey<String>(command),
+      key: isSelected ? _selectedKey : ValueKey<MessageSuggestion>(suggestion),
       button: true,
       selected: isSelected,
       child: InkWell(
-        onTap: () => widget.onChosen(command),
+        onTap: () => widget.onChosen(suggestion),
         canRequestFocus: false,
         mouseCursor: WidgetStateMouseCursor.clickable,
         borderRadius: BorderRadius.circular(AppRadii.control),
@@ -81,7 +83,20 @@ class _SlashCommandListState extends State<SlashCommandList> {
             color: isSelected ? context.colors.actionTint : null,
             borderRadius: BorderRadius.circular(AppRadii.control),
           ),
-          child: Text(command, style: context.textStyles.body),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(suggestion.label, style: context.textStyles.body),
+              if (detail != null)
+                Text(
+                  detail,
+                  style: context.textStyles.caption.copyWith(
+                    color: context.colors.inkMuted,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

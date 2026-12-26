@@ -87,6 +87,7 @@ WorkflowChange _buildChangeWithDifferences(
     differences: differences,
     signedDocument: randomHostileText(random),
     changedDocument: randomHostileText(random),
+    signedVersionRuns: random.nextBool(),
   );
 }
 
@@ -220,6 +221,7 @@ void main() {
         randomRecordsOf(random, _randomDifference),
         randomHostileText(random),
         randomHostileText(random),
+        random.nextBool(),
       ],
       construct: (ModelFieldValues fieldValues) => WorkflowChange(
         workflowId: fieldValues[0]! as WorkflowId,
@@ -229,6 +231,7 @@ void main() {
         differences: fieldValues[4]! as List<WorkflowDifference>,
         signedDocument: fieldValues[5]! as String,
         changedDocument: fieldValues[6]! as String,
+        signedVersionRuns: fieldValues[7]! as bool,
       ),
       readFieldValues: (WorkflowChange change) => <Object?>[
         change.workflowId,
@@ -238,6 +241,7 @@ void main() {
         change.differences,
         change.signedDocument,
         change.changedDocument,
+        change.signedVersionRuns,
       ],
     ),
   );

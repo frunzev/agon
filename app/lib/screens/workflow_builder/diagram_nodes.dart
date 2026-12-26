@@ -7,6 +7,7 @@ import 'package:agent_orchestration/presentation/runner_target_text.dart';
 
 const String personKindText = 'You';
 const String personTargetText = 'Waits for your answer';
+const String addingStepText = 'Adding this step';
 const double _wideStepSpread = 2;
 
 final class DiagramNode {
@@ -19,6 +20,7 @@ final class DiagramNode {
     required this.targetText,
     required this.stepKind,
     required this.isSelected,
+    required this.isBeingAdded,
   });
 
   final WorkflowAgentId stepId;
@@ -29,6 +31,7 @@ final class DiagramNode {
   final String? targetText;
   final StepKind stepKind;
   final bool isSelected;
+  final bool isBeingAdded;
 }
 
 List<WorkflowAgent> spreadWideSteps(List<WorkflowAgent> steps) {
@@ -48,21 +51,27 @@ DiagramNode describeAgentNode({
   required DeviceNames deviceNames,
   required AgentCatalog catalog,
   required WorkflowAgentId? selectedStepId,
+  required WorkflowAgentId? addingStepId,
 }) {
   final bool isPerson = agent.stepKind == StepKind.person;
+  final bool isBeingAdded = agent.id == addingStepId;
+  final String targetText = isPerson
+      ? personTargetText
+      : describeRunnerTargetText(agent.runsOn, deviceNames);
+
+  final String personText = isBeingAdded ? personTargetText : personKindText;
 
   return DiagramNode(
     stepId: agent.id,
     position: agent.position,
     agent: isPerson ? null : agent.kind,
     kindText: isPerson
-        ? personKindText
+        ? personText
         : describeAgentChoice(choice: agent.choice, catalog: catalog),
     name: agent.name,
-    targetText: isPerson
-        ? personTargetText
-        : describeRunnerTargetText(agent.runsOn, deviceNames),
+    targetText: isBeingAdded ? addingStepText : targetText,
     stepKind: agent.stepKind,
     isSelected: agent.id == selectedStepId,
+    isBeingAdded: isBeingAdded,
   );
 }

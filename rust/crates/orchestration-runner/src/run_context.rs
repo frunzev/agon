@@ -10,6 +10,7 @@ use crate::repository_access::RepositoryAccess;
 use crate::run_guard::RunGuard;
 use crate::run_workspace::RunWorkspace;
 use crate::task_files::TaskFiles;
+use crate::time_limit::TimeLimit;
 
 pub(crate) struct RunContext<S, P> {
     pub(crate) server: Arc<S>,
@@ -17,6 +18,7 @@ pub(crate) struct RunContext<S, P> {
     pub(crate) run_id: RunId,
     pub(crate) repository_access: RepositoryAccess,
     pub(crate) sandbox: AgentSandbox,
+    pub(crate) time_limit: Option<TimeLimit>,
     pub(crate) guard: Option<RunGuard>,
     pub(crate) workspace: RunWorkspace,
     pub(crate) task_files: Arc<TaskFiles>,

@@ -1,6 +1,10 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/models/step_kind.dart';
+import 'package:agent_orchestration/icons/app_icon.dart';
+import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
+import 'package:agent_orchestration/widgets/blinking_cursor.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -61,6 +65,26 @@ void main() {
           node.kindText,
           ?node.targetText,
         ]),
+      );
+    }
+  });
+
+  testWidgets('test_build_name_property_marks_persons_and_the_new_step', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(1161918);
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final DiagramNode node = await pumpRandomNodeBox(tester, random);
+      final bool isPerson = node.stepKind == StepKind.person;
+      final Finder personIcon = find.byWidgetPredicate(
+        (Widget widget) =>
+            widget is AppIcon && widget.kind == AppIconKind.person,
+      );
+
+      expect(personIcon, isPerson ? findsOneWidget : findsNothing);
+      expect(
+        find.byType(BlinkingCursor),
+        node.isBeingAdded ? findsOneWidget : findsNothing,
       );
     }
   });

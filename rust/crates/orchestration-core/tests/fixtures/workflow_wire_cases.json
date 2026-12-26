@@ -20,6 +20,7 @@
         "skills": ["00000000-0000-0000-0000-000000000005"],
         "uses_automatic_skills": true,
         "approval_policy": "ask_before_risky_actions",
+        "limits": { "time_limit_seconds": 21600, "allowed_hosts": ["huggingface.co"] },
         "position": { "horizontal": 0.0, "vertical": 0.0 }
       },
       {
@@ -32,6 +33,7 @@
         "skills": [],
         "uses_automatic_skills": false,
         "approval_policy": null,
+        "limits": { "time_limit_seconds": null, "allowed_hosts": [] },
         "position": { "horizontal": 208.0, "vertical": 152.0 }
       },
       {
@@ -44,6 +46,7 @@
         "skills": [],
         "uses_automatic_skills": false,
         "approval_policy": "never_ask",
+        "limits": { "time_limit_seconds": null, "allowed_hosts": [] },
         "position": { "horizontal": 0.5, "vertical": 304.0 }
       },
       {
@@ -56,6 +59,7 @@
         "skills": [],
         "uses_automatic_skills": true,
         "approval_policy": null,
+        "limits": { "time_limit_seconds": null, "allowed_hosts": [] },
         "position": { "horizontal": -1.5, "vertical": 304.0 }
       }
     ],

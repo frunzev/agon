@@ -4,9 +4,11 @@ import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/rules/agon_messages.dart';
+import 'package:agent_orchestration/data/rules/attached_files.dart';
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/product_name.dart';
+import 'package:agent_orchestration/screens/chat/file_chips.dart';
 import 'package:agent_orchestration/screens/files/markdown_view.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
@@ -137,6 +139,9 @@ class UserMessageView extends StatelessWidget {
     final AppColors colors = context.colors;
     final String? agonMessage = readAgonMessage(message.text);
     final bool isFromAgon = agonMessage != null;
+    final MessageContent content = readAttachedFiles(
+      agonMessage ?? message.text,
+    );
     final double maximumWidth = min(
       AppSizes.measure,
       availableWidth * _userMessageWidthShare,
@@ -157,10 +162,12 @@ class UserMessageView extends StatelessWidget {
         spacing: AppSpacing.space1,
         children: <Widget>[
           if (isFromAgon) const _AgonAuthor(),
-          Text(
-            agonMessage ?? message.text,
-            style: textStyle ?? _buildMessageStyle(context),
-          ),
+          if (content.text.isNotEmpty)
+            Text(
+              content.text,
+              style: textStyle ?? _buildMessageStyle(context),
+            ),
+          if (content.files.isNotEmpty) FileChips(files: content.files),
         ],
       ),
     );

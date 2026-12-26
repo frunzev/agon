@@ -132,6 +132,20 @@ pub struct RunId(pub Uuid);
 )]
 pub struct ApprovalId(pub Uuid);
 
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Hash,
+    Serialize,
+    Deserialize,
+)]
+pub struct AttachedFileId(pub Uuid);
+
 #[must_use]
 pub fn generate_uuid() -> Uuid {
     Uuid::new_v4()

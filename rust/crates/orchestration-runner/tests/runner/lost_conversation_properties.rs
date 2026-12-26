@@ -1,0 +1,141 @@
+use orchestration_core::approval::ApprovalPolicy;
+use orchestration_core::run::{ChatAuthor, ChatMessage};
+use orchestration_runner::lost_conversation::retell_conversation;
+use orchestration_runner::run_executor::RunOutcome;
+use proptest::collection::vec;
+use proptest::prelude::*;
+
+use crate::approval_strategies::any_policy;
+use crate::assignments::{claude_assignment, follow_up_with};
+use crate::chat_messages::{any_chat_author, chat_message_by};
+use crate::event_queries::{chat_texts, failure_reasons};
+use crate::executor_support::{RUN_NUMBER, execute_with_git_pusher};
+use crate::fake_agent::{
+    local_configuration, prepare_agent_folders, read_calls, read_prompt,
+};
+use crate::fake_server::FakeServer;
+use crate::support::{TestResult, to_case_error};
+
+const TASK_PROMPT: &str = "Fix the login";
+const LOST_SESSION: &str = "lost-session";
+const EXECUTION_CASES: u32 = 4;
+const LONGEST_PROMPT: usize = 70_000;
+
+#[derive(Debug)]
+struct RestartedChat {
+    outcome: RunOutcome,
+    calls: Vec<String>,
+    prompt: String,
+    failures: Vec<String>,
+    replies: Vec<String>,
+}
+
+fn any_chat() -> impl Strategy<Value = Vec<ChatMessage>> {
+    vec(any_chat_author(), 0..8).prop_map(|authors| {
+        let mut chat = Vec::new();
+        for (number, author) in authors.into_iter().enumerate() {
+            chat.push(chat_message_by(author, &format!("message-{number}")));
+        }
+        chat
+    })
+}
+
+fn write_after_loss(
+    title: &str,
+    earlier: &str,
+    newest: &str,
+    policy: ApprovalPolicy,
+) -> TestResult<RestartedChat> {
+    let folders = prepare_agent_folders()?;
+    let configuration = local_configuration(&folders, 1)?;
+    let mut assignment = claude_assignment(RUN_NUMBER, title)?;
+    assignment.task.approval_policy = Some(policy);
+    assignment.run.agent_session = Some(LOST_SESSION.to_owned());
+    assignment.run.chat = vec![chat_message_by(ChatAuthor::You, earlier)];
+    assignment.follow_up = follow_up_with(Some(1));
+    let run_id = assignment.run.id;
+    let server = FakeServer::with_queue(Vec::new())
+        .with_user_messages(&[earlier, newest]);
+    let server = std::sync::Arc::new(server);
+
+    let runtime = tokio::runtime::Runtime::new()?;
+    let outcome = runtime.block_on(execute_with_git_pusher(
+        &server,
+        &configuration,
+        assignment,
+    ))?;
+
+    let events = server.events_of(run_id);
+    Ok(RestartedChat {
+        outcome,
+        calls: read_calls(&folders)?,
+        prompt: read_prompt(&folders, title)?,
+        failures: failure_reasons(&events),
+        replies: chat_texts(&events),
+    })
+}
+
+proptest! {
+    #[test]
+    fn test_retell_conversation_property_tells_all_answered_messages(
+        chat in any_chat(),
+        answered in 0_usize..8,
+    ) {
+        let retold = retell_conversation(TASK_PROMPT, &chat, answered);
+
+        prop_assert!(retold.starts_with(TASK_PROMPT));
+        let mut person_messages = 0;
+        let mut searched_from = 0;
+        for message in &chat {
+            person_messages += usize::from(message.author == ChatAuthor::You);
+            let is_told = message.author != ChatAuthor::Tool
+                && person_messages <= answered;
+            let found = retold[searched_from..].find(&message.text);
+            prop_assert_eq!(found.is_some(), is_told, "{}", retold);
+            searched_from += found.unwrap_or_default();
+        }
+    }
+
+    #[test]
+    fn test_retell_conversation_property_keeps_the_newest_that_fit(
+        lengths in vec(1_usize..30_000, 1..8),
+    ) {
+        let mut chat = Vec::new();
+        for (number, length) in lengths.iter().enumerate() {
+            let text = format!("message-{number}-{}", "x".repeat(*length));
+            chat.push(chat_message_by(ChatAuthor::Agent, &text));
+        }
+
+        let retold = retell_conversation(TASK_PROMPT, &chat, 0);
+
+        let newest = format!("message-{}-", chat.len() - 1);
+        prop_assert!(retold.len() < LONGEST_PROMPT);
+        prop_assert!(retold.contains(&newest));
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(EXECUTION_CASES))]
+
+    #[test]
+    fn test_answer_user_messages_property_a_lost_session_starts_again(
+        title in "[a-z]{4,12}",
+        earlier in "earlier-[a-z]{4,12}",
+        newest in "newest-[a-z]{4,12}",
+        policy in any_policy(),
+    ) {
+        let restarted = write_after_loss(&title, &earlier, &newest, policy)
+            .map_err(to_case_error)?;
+
+        let expected_calls = [
+            format!("{newest} {LOST_SESSION}"),
+            format!("{title} none"),
+        ];
+        prop_assert_eq!(restarted.outcome, RunOutcome::Finished);
+        prop_assert_eq!(restarted.calls, expected_calls);
+        prop_assert!(restarted.prompt.contains(&earlier));
+        prop_assert!(restarted.prompt.ends_with(&newest));
+        prop_assert!(restarted.failures.is_empty());
+        prop_assert_eq!(restarted.replies, [format!("finished {title}")]);
+    }
+}

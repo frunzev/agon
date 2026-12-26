@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/product_name.dart';
 import 'package:agent_orchestration/screens/chat/conversation_view.dart';
 import 'package:agent_orchestration/screens/task_run/run_message_box.dart';
 import 'package:agent_orchestration/screens/task_run/shown_step.dart';
@@ -49,6 +50,7 @@ void main() {
       );
       expect(listMenuOptions(tester), <String>[
         for (final RunStep shown in scene.run.steps) shown.name,
+        productName,
       ]);
       await tester.tap(findMenuOption(step.name));
       await pumpFrames(tester);

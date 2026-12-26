@@ -26,7 +26,10 @@ proptest! {
         let opening = choose_step_opening(&assignment, fresh_prompt.clone());
 
         let expected = match (answered, session) {
-            (Some(_), Some(session)) => StepOpening::ResumedSession(session),
+            (Some(_), Some(session)) => StepOpening::ResumedSession {
+                session,
+                retold_conversation: fresh_prompt,
+            },
             _ => StepOpening::FreshPrompt(fresh_prompt),
         };
         prop_assert_eq!(opening, expected);

@@ -13,7 +13,11 @@ import 'machine_roles_ui_world.dart';
 
 DeviceId identifyListedDevice(String name) => DeviceId('listed-$name');
 
-Device _buildDevice(ListedDevice listed, List<Workspace> workspaces) {
+Device _buildDevice(
+  ListedDevice listed,
+  List<Workspace> workspaces,
+  DateTime lastSeen,
+) {
   return Device(
     id: identifyListedDevice(listed.name),
     name: listed.name,
@@ -28,7 +32,7 @@ Device _buildDevice(ListedDevice listed, List<Workspace> workspaces) {
     ],
     pairedAt: galleryNow,
     approvedBy: null,
-    lastSeen: galleryNow,
+    lastSeen: lastSeen,
     revoked: false,
   );
 }
@@ -66,13 +70,15 @@ AppDependencies buildDevicesPageDependencies({
   required List<ListedDevice> listedDevices,
   required String thisDeviceName,
   required String? replacedDeviceName,
+  required Duration sinceDevicesWereRead,
 }) {
   final AppDependencies base = buildGalleryDependencies();
   final List<Workspace> workspaces = base.workspaceRepository.listWorkspaces();
+  final DateTime lastSeen = base.clock.now().subtract(sinceDevicesWereRead);
   final FakeDeviceRepository devices = FakeDeviceRepository(
     devices: <Device>[
       for (final ListedDevice listed in listedDevices)
-        _buildDevice(listed, workspaces),
+        _buildDevice(listed, workspaces, lastSeen),
     ],
     currentDeviceId: identifyListedDevice(thisDeviceName),
     peerAddressProblem: null,

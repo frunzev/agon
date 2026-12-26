@@ -1,0 +1,120 @@
+import 'dart:math';
+
+import 'package:agent_orchestration/data/models/approval.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/person_step.dart';
+import 'package:agent_orchestration/data/models/project.dart';
+import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/models/task.dart';
+import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/data/rules/runner_takeover.dart';
+import 'package:agent_orchestration/data/rules/task_groups.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../requirements/live_task_world.dart';
+import '../../support/gallery/gallery_identifiers.dart';
+import '../../support/random_inputs.dart';
+import '../../support/sample_runners.dart';
+
+const DeviceId _lostRunnerId = GalleryDeviceIds.officeServer;
+const int _mostTasks = 4;
+
+RunnerTarget _randomTarget(Random random) {
+  final Runner runner = randomRunner(random);
+  return pickOne(random, <RunnerTarget>[
+    const AnyFreeRunner(),
+    SpecificRunner(runner.deviceId),
+    RunnerWithLabels(runner.labels),
+  ]);
+}
+
+List<ListedTask> _randomTasksOnLostRunner(Random random) {
+  final List<ListedTask> tasks = <ListedTask>[];
+  for (int i = 0; i < random.nextInt(_mostTasks + 1); i += 1) {
+    final Task task = buildLiveTask(
+      title: 'Task $i',
+      status: TaskStatus.running,
+    );
+    tasks.add(
+      describeListedTask(
+        task: task,
+        latestRun: buildLiveRun(task, StepStatus.running),
+        approvals: const <ApprovalRequest>[],
+        openSteps: const <OpenPersonStep>[],
+      ),
+    );
+  }
+  return tasks;
+}
+
+void main() {
+  test('test_find_runner_takeover_property_every_task_moves_or_waits', () {
+    final Random random = seededRandom(88911);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final List<ListedTask> tasks = _randomTasksOnLostRunner(random);
+      final List<Runner> runners = randomRunners(random);
+
+      final RunnerTakeover takeover = findRunnerTakeover(
+        lostRunnerId: _lostRunnerId,
+        tasks: tasks,
+        runners: runners,
+        workflows: const <Workflow>[],
+        projects: const <Project>[],
+      );
+
+      final Set<DeviceId> onlineIds = <DeviceId>{
+        for (final Runner runner in runners)
+          if (runner.online) runner.deviceId,
+      };
+      expect(
+        takeover.movingTaskCount + takeover.waitingTaskCount,
+        tasks.length,
+      );
+      expect(takeover.takerIds, isNot(contains(_lostRunnerId)));
+      expect(onlineIds.containsAll(takeover.takerIds), isTrue);
+      expect(takeover.takerIds.isEmpty, takeover.movingTaskCount == 0);
+    }
+  });
+
+  test('test_can_take_step_property_only_ready_runners_that_fit', () {
+    final Random random = seededRandom(88912);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Runner runner = randomRunner(random);
+      final RunnerTarget target = _randomTarget(random);
+      final AgentPlace place = pickOne(random, AgentPlace.values);
+      final bool isReady =
+          runner.online &&
+          runner.acceptingNewRuns &&
+          runner.offers.contains(place);
+
+      final bool takesAny = canTakeStep(
+        runner: runner,
+        target: const AnyFreeRunner(),
+        place: place,
+      );
+      final bool takesOwn = canTakeStep(
+        runner: runner,
+        target: SpecificRunner(runner.deviceId),
+        place: place,
+      );
+      final bool takesOther = canTakeStep(
+        runner: runner,
+        target: const SpecificRunner(DeviceId('another-runner')),
+        place: place,
+      );
+      final bool takesTarget = canTakeStep(
+        runner: runner,
+        target: target,
+        place: place,
+      );
+
+      expect(takesAny, isReady);
+      expect(takesOwn, isReady);
+      expect(takesOther, isFalse);
+      expect(takesTarget && !takesAny, isFalse);
+    }
+  });
+}

@@ -127,6 +127,23 @@ void main() {
     }
   });
 
+  testWidgets('test_build_property_tool_use_is_not_told_as_speech', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(90403);
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final String toolUse = 'Read notes-${random.nextInt(1000)}.txt';
+
+      await _pumpChat(tester, AgonTurn.answered, <ChatMessage>[
+        _write(ChatAuthor.tool, toolUse),
+        _write(ChatAuthor.agent, 'It says hello.'),
+      ]);
+
+      expect(find.text(toolUse), findsNothing);
+      expect(find.text('Agon'), findsOneWidget);
+    }
+  });
+
   testWidgets('test_build_property_problems_items_and_answers_show', (
     WidgetTester tester,
   ) async {

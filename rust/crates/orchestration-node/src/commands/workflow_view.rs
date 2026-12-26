@@ -3,7 +3,9 @@ use orchestration_api::catalog::WorkflowListing;
 use orchestration_core::device::Device;
 use orchestration_core::document_diff::{DiffLine, diff_lines};
 use orchestration_core::identifiers::{DeviceId, WorkflowId};
-use orchestration_core::workflow::{SignatureState, Workflow};
+use orchestration_core::workflow::{
+    SignatureState, Workflow, WorkflowSignature,
+};
 use orchestration_core::workflow_document::render_workflow_document;
 use orchestration_core::workflow_graph::agents_in_order;
 use orchestration_security::documents::signature_state;
@@ -22,6 +24,7 @@ pub(super) struct WorkflowView {
     agent_names: Vec<String>,
     document: String,
     signature_state: SignatureState,
+    signed_version_runs: bool,
     changes: Vec<DiffLine>,
     signed_at: Option<DateTime<Utc>>,
     changed_at: Option<DateTime<Utc>>,
@@ -66,6 +69,7 @@ pub(super) fn build_workflow_view(
         workflow: opened_workflow,
         agent_names,
         signature_state: state,
+        signed_version_runs: does_signed_version_run(signature, devices),
         changes,
         signed_at: listing.signed_at,
         changed_at: listing.changed_at,
@@ -94,10 +98,30 @@ pub(super) fn read_signature_state(
 ) -> SignatureState {
     let sealed_document = render_workflow_document(stored_workflow);
     let signature = stored_workflow.signature.as_ref();
-    let signer_key = signature
-        .and_then(|signature| find_signer(devices, &signature.signed_by))
-        .map(|signer| signer.signing_public_key.as_slice());
-    signature_state(signature, &sealed_document, signer_key)
+    signature_state(
+        signature,
+        &sealed_document,
+        find_signer_key(signature, devices),
+    )
+}
+
+fn does_signed_version_run(
+    signature: Option<&WorkflowSignature>,
+    devices: &[Device],
+) -> bool {
+    signature.is_some_and(|signed| {
+        let signer_key = find_signer_key(signature, devices);
+        signature_state(signature, &signed.signed_document, signer_key)
+            == SignatureState::Signed
+    })
+}
+
+fn find_signer_key<'devices>(
+    signature: Option<&WorkflowSignature>,
+    devices: &'devices [Device],
+) -> Option<&'devices [u8]> {
+    let signer = find_signer(devices, &signature?.signed_by)?;
+    Some(signer.signing_public_key.as_slice())
 }
 
 fn find_signer<'devices>(

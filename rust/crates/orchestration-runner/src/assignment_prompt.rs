@@ -10,7 +10,7 @@ use crate::step_plan::StepPlan;
 use crate::step_prompt::{UpstreamResult, compose_step_prompt};
 
 const SECTION_SEPARATOR: &str = "\n\n";
-const UNREAD_MESSAGES_HEADING: &str = "## Messages from the person";
+pub(crate) const UNREAD_MESSAGES_HEADING: &str = "## Messages from the person";
 
 #[must_use]
 pub fn compose_assignment_prompt(

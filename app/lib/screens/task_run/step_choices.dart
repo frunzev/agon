@@ -1,29 +1,21 @@
 import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/run_step_agents.dart';
+import 'package:agent_orchestration/icons/app_icon.dart';
+import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/step_round_text.dart';
 import 'package:agent_orchestration/presentation/step_text.dart';
+import 'package:agent_orchestration/product_name.dart';
 import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
 import 'package:agent_orchestration/widgets/forms/select_entry.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 
+const String agonRecipient = '@agon';
 const String _separator = ' · ';
-
-RunnerTarget findStepTarget({
-  required RunStep step,
-  required Task task,
-  required Workflow? workflow,
-}) {
-  final WorkflowAgent? agent = findRunStepAgent(
-    step: step,
-    workflow: workflow,
-  );
-  return agent?.runsOn ?? task.runsOn;
-}
+const String _agonDetail = 'Runs everything in the app';
 
 String describeStepChoice({
   required RunStep step,
@@ -91,5 +83,13 @@ List<SelectEntry<String>> listStepEntries({
       ),
     );
   }
+  entries.add(
+    const SelectOption<String>(
+      value: agonRecipient,
+      label: productName,
+      detail: _agonDetail,
+      leading: AppIcon(AppIconKind.agon),
+    ),
+  );
   return entries;
 }

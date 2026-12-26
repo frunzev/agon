@@ -23,9 +23,10 @@ use crate::runner_configuration::{
     validate_configuration,
 };
 use crate::runner_server::RunnerServer;
-use crate::sandbox_choice::choose_sandbox;
+use crate::sandbox_choice::{choose_sandbox, open_sandbox_for_step};
 use crate::step_plan::{StepPlan, plan_assigned_step};
 use crate::task_files::TaskFiles;
+use crate::time_limit::start_time_limit;
 use crate::unfinished_work_saving::apply_unfinished_work;
 use crate::worktree_departure::leave_worktree;
 use crate::worktree_locks::WorktreeLocks;
@@ -79,10 +80,10 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
         assignment: &RunAssignment,
     ) -> Result<PreparedRun<S, P>, RunError> {
         let wanted_place = assignment.task.agent_place;
-        let sandbox = choose_sandbox(&self.sandboxes, wanted_place)
-            .ok_or(RunError::PlaceNotOffered)?
-            .clone();
+        let offered_sandbox = choose_sandbox(&self.sandboxes, wanted_place)
+            .ok_or(RunError::PlaceNotOffered)?;
         let step = plan_assigned_step(assignment)?;
+        let sandbox = open_sandbox_for_step(offered_sandbox, &step.limits);
         let repository_access = RepositoryAccess::of_assignment(assignment);
         if let Some(project) = &assignment.project {
             for repository in &project.repositories {
@@ -127,6 +128,7 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
             run_id: assignment.run.id,
             repository_access,
             sandbox,
+            time_limit: start_time_limit(&step.limits),
             guard,
             workspace,
             task_files: Arc::new(task_files),

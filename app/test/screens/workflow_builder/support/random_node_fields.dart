@@ -33,5 +33,6 @@ DiagramNode randomDiagramNode(Random random) {
     targetText: random.nextBool() ? null : _randomNodeText(random),
     stepKind: stepKind,
     isSelected: random.nextBool(),
+    isBeingAdded: random.nextBool(),
   );
 }

@@ -26,6 +26,7 @@ Future<AppNavigation> pumpRunWindow(
   required RunId runId,
   required AppDependencies dependencies,
   required OnTopSwitch onTopSwitch,
+  VoidCallback? onAgonChosen,
 }) async {
   final AppNavigation navigation = AppNavigation.limitedToRunPages(
     runId: runId,
@@ -37,6 +38,7 @@ Future<AppNavigation> pumpRunWindow(
       navigation: navigation,
       dependencies: dependencies,
       onTopSwitch: onTopSwitch,
+      onAgonChosen: onAgonChosen ?? () {},
       messengerKey: GlobalKey<ScaffoldMessengerState>(),
     ),
   );

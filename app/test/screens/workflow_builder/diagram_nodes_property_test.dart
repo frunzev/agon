@@ -22,12 +22,14 @@ DiagramNode _describe({
   required WorkflowAgent agent,
   required DeviceNames deviceNames,
   required WorkflowAgentId? selectedStepId,
+  WorkflowAgentId? addingStepId,
 }) {
   return describeAgentNode(
     agent: agent,
     deviceNames: deviceNames,
     catalog: galleryAgentCatalog,
     selectedStepId: selectedStepId,
+    addingStepId: addingStepId,
   );
 }
 
@@ -109,6 +111,30 @@ void main() {
         expect(node.stepId, agent.id);
         expect(node.position, same(agent.position));
         expect(node.name, agent.name);
+      }
+    }
+  });
+
+  test('test_describe_agent_node_property_only_the_new_step_is_marked', () {
+    final Random random = seededRandom(119305);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Workflow workflow = randomValidWorkflow(random);
+      if (workflow.agents.isEmpty) {
+        continue;
+      }
+      final WorkflowAgentId adding = pickOne(random, workflow.agents).id;
+
+      for (final WorkflowAgent agent in workflow.agents) {
+        final DiagramNode node = _describe(
+          agent: agent,
+          deviceNames: DeviceNames(galleryDevices),
+          selectedStepId: null,
+          addingStepId: adding,
+        );
+
+        expect(node.isBeingAdded, agent.id == adding);
+        expect(node.targetText == addingStepText, agent.id == adding);
       }
     }
   });

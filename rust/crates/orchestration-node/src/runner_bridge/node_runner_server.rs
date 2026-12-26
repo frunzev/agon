@@ -5,7 +5,9 @@ use orchestration_api::catalog::ImproveSkillRequest;
 use orchestration_api::work::{
     ClaimResponse, ForgottenWork, HeartbeatRequest, RunEvent, RunEventsRequest,
 };
-use orchestration_core::identifiers::{RunId, SkillId, WorkspaceId};
+use orchestration_core::identifiers::{
+    AttachedFileId, RunId, SkillId, WorkspaceId,
+};
 use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
 use orchestration_core::run::{ChatAuthor, ChatMessage};
 use orchestration_core::run_lifecycle::is_run_stopped;
@@ -15,6 +17,7 @@ use tokio::sync::mpsc::{
 };
 
 use super::file_readers::is_trusted_client;
+use super::transient_retry::retry_transient;
 use crate::content_sealing::{
     open_chat_message, open_run_assignment, seal_run_event,
 };
@@ -174,6 +177,22 @@ impl NodeRunnerServer {
             }
         }
         Ok(user_messages)
+    }
+
+    pub(super) async fn read_opened_file(
+        &self,
+        run_id: RunId,
+        file_id: AttachedFileId,
+    ) -> Result<Vec<u8>, NodeError> {
+        let workspace_id = self.find_claimed_workspace(run_id)?;
+        let session = self.node.open_session()?;
+        let client = session.client();
+        let sealed_contents = retry_transient(|| {
+            client.read_attached_file(workspace_id, file_id)
+        })
+        .await?;
+        let workspace_key = session.keyring.key_for(workspace_id)?;
+        Ok(workspace_key.decrypt(&sealed_contents)?)
     }
 
     pub(super) async fn read_whether_stopped(

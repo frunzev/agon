@@ -12,8 +12,8 @@ const String thisDeviceLabel = 'This device';
 const String _workspaceSeparator = ', ';
 const int _countdownFieldWidth = 2;
 
+const String onlineDeviceText = 'Online';
 const String _presentText = 'Now';
-const String _onlineText = 'Online';
 
 String describeLastSeen(DateTime lastSeen, DateTime now) {
   if (now.difference(lastSeen) < _presentWithin) {
@@ -29,7 +29,7 @@ String describeDevicePresence({
 }) {
   final bool isSeenNow = now.difference(device.lastSeen) < _presentWithin;
   if (device.id == thisDeviceId || isSeenNow) {
-    return _onlineText;
+    return onlineDeviceText;
   }
 
   final String timeSinceSeen = describeTimeSince(device.lastSeen, now);

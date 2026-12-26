@@ -161,3 +161,11 @@ Feature: Machine roles
       Given the device "mini" is used in the workspaces "acme" and "personal"
       When the user opens Devices
       Then "All your devices" shows "acme, personal" for "mini"
+
+    @ui
+    Scenario: Both lists of devices agree that a runner is online
+      Given the runner "mini" is online with 1 of 4 slots busy
+      And the list of devices was read 5 minutes ago
+      When the user opens Devices
+      Then the row of "mini" shows its name, its role, four slot squares with one filled and "Online"
+      And "All your devices" shows "Online" for "mini"

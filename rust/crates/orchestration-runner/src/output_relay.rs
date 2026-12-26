@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use chrono::Utc;
+use orchestration_api::work::RunEvent;
 use orchestration_core::identifiers::RunId;
 use orchestration_core::secret_hiding::hide_secrets;
 use orchestration_hub::agent_event::AgentEvent;
@@ -31,6 +32,7 @@ pub struct RelayedOutput {
     reader: AgentOutputReader,
     pub(crate) transcript: AgentTranscript,
     has_ended_turn: bool,
+    resumes_session: bool,
     task_files: Option<Arc<TaskFiles>>,
     files_of_calls: FilesOfCalls,
 }
@@ -45,6 +47,7 @@ impl RelayedOutput {
                 ..AgentTranscript::default()
             },
             has_ended_turn: false,
+            resumes_session: false,
             task_files: None,
             files_of_calls: FilesOfCalls::new(),
         }
@@ -53,6 +56,13 @@ impl RelayedOutput {
     pub(crate) fn working_on(self, task_files: Arc<TaskFiles>) -> Self {
         Self {
             task_files: Some(task_files),
+            ..self
+        }
+    }
+
+    pub(crate) fn resuming_session(self) -> Self {
+        Self {
+            resumes_session: true,
             ..self
         }
     }
@@ -139,22 +149,27 @@ pub(crate) async fn relay_line<S: RunnerServer>(
         None => read_events,
     };
     let agent_log_lines = describe_agent_log_lines(&shown_line, &agent_events);
-    let run_events = describe_relayed_events(
+    let mut run_events = describe_relayed_events(
         step_name,
         agent_log_lines,
         &agent_events,
         relayed.transcript.answered_messages,
         Utc::now(),
     );
+    let transcript = relayed.transcript.record(&agent_events);
+    let is_unopened = relayed.resumes_session && transcript.session.is_none();
+    if is_unopened {
+        run_events.retain(|event| !is_chat_message(event));
+    }
     post_run_events(server, run_id, run_events).await?;
 
-    let transcript = relayed.transcript.record(&agent_events);
     let has_ended_turn =
         relayed.has_ended_turn || reports_turn_end(&agent_events);
     Ok(RelayedOutput {
         reader,
         transcript,
         has_ended_turn,
+        resumes_session: relayed.resumes_session,
         task_files: relayed.task_files,
         files_of_calls,
     })
@@ -185,6 +200,10 @@ async fn relay_end_of_output<S: RunnerServer>(
     );
     post_run_events(server, run_id, run_events).await?;
     Ok(relayed.transcript.record(&agent_events))
+}
+
+fn is_chat_message(event: &RunEvent) -> bool {
+    matches!(event, RunEvent::ChatAppended { .. })
 }
 
 fn reports_turn_end(agent_events: &[AgentEvent]) -> bool {

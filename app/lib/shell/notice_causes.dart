@@ -1,13 +1,16 @@
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/place_offers.dart';
-import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
+import 'package:agent_orchestration/data/rules/runner_takeover.dart';
 import 'package:agent_orchestration/data/rules/task_groups.dart';
-import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/shell/app_notice.dart';
 import 'package:agent_orchestration/shell/machine_outages.dart';
+
+const String _anotherRunnerName = 'another runner';
 
 List<AppNotice> findWaitingTaskNotices(List<ListedTask> tasks) {
   final List<AppNotice> notices = <AppNotice>[];
@@ -40,6 +43,8 @@ List<AppNotice> findMachineNotices({
   required MachineOutages outages,
   required List<Runner> runners,
   required List<ListedTask> tasks,
+  required List<Workflow> workflows,
+  required List<Project> projects,
 }) {
   final Set<DeviceId> runnerIds = <DeviceId>{
     for (final Runner runner in runners) runner.deviceId,
@@ -49,10 +54,16 @@ List<AppNotice> findMachineNotices({
     for (final Device device in devices)
       if (outages.hasGoneOut(device.id))
         if (runnerIds.contains(device.id))
-          RunnerOutNotice(
-            runnerId: device.id,
-            runnerName: device.name,
-            waitingTaskCount: _countTasksOn(device.id, tasks),
+          _describeRunnerOut(
+            device: device,
+            takeover: findRunnerTakeover(
+              lostRunnerId: device.id,
+              tasks: tasks,
+              runners: runners,
+              workflows: workflows,
+              projects: projects,
+            ),
+            devices: devices,
           )
         else
           MachineOutNotice(machineId: device.id, machineName: device.name)
@@ -61,17 +72,22 @@ List<AppNotice> findMachineNotices({
   ];
 }
 
-int _countTasksOn(DeviceId runnerId, List<ListedTask> tasks) {
-  int count = 0;
-  for (final ListedTask listed in tasks) {
-    final Run? run = listed.latestRun;
-    final bool isOnRunner =
-        run != null &&
-        isRunActive(run) &&
-        findCurrentStep(run).runner == runnerId;
-    if (isOnRunner) {
-      count += 1;
-    }
-  }
-  return count;
+RunnerOutNotice _describeRunnerOut({
+  required Device device,
+  required RunnerTakeover takeover,
+  required List<Device> devices,
+}) {
+  final List<String> takerNames = <String>[
+    for (final Device other in devices)
+      if (takeover.takerIds.contains(other.id)) other.name,
+  ];
+  return RunnerOutNotice(
+    runnerId: device.id,
+    runnerName: device.name,
+    movingTaskCount: takeover.movingTaskCount,
+    waitingTaskCount: takeover.waitingTaskCount,
+    takeoverName: takerNames.length == 1
+        ? takerNames.single
+        : _anotherRunnerName,
+  );
 }

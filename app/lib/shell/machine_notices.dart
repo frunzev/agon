@@ -8,12 +8,16 @@ final class RunnerOutNotice extends AppNotice {
   const RunnerOutNotice({
     required this.runnerId,
     required this.runnerName,
+    required this.movingTaskCount,
     required this.waitingTaskCount,
+    required this.takeoverName,
   });
 
   final DeviceId runnerId;
   final String runnerName;
+  final int movingTaskCount;
   final int waitingTaskCount;
+  final String takeoverName;
 
   @override
   String get cause => 'outage of ${runnerId.value}';
@@ -32,9 +36,25 @@ final class RunnerOutNotice extends AppNotice {
 
   @override
   String get body {
-    if (waitingTaskCount == 0) {
+    final List<String> sentences = <String>[
+      if (movingTaskCount > 0) 'Its ${_describeMovingTasks()}',
+      if (waitingTaskCount > 0) _describeWaitingTasks(),
+    ];
+    if (sentences.isEmpty) {
       return 'It takes no tasks until it is back.';
     }
+    return sentences.join(' ');
+  }
+
+  String _describeMovingTasks() {
+    return describeCount(
+      movingTaskCount,
+      singular: 'task continues on $takeoverName.',
+      plural: 'tasks continue on $takeoverName.',
+    );
+  }
+
+  String _describeWaitingTasks() {
     return describeCount(
       waitingTaskCount,
       singular: 'task waits until it is back.',

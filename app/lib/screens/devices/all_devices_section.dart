@@ -6,8 +6,10 @@ import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
+import 'package:agent_orchestration/data/repository/runner_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_data_text.dart';
@@ -45,6 +47,7 @@ const String _revokeLabel = 'Revoke';
 class AllDevicesSection extends StatelessWidget {
   const AllDevicesSection({
     required this.deviceRepository,
+    required this.runnerRepository,
     required this.pairingRepository,
     required this.workspaceRepository,
     required this.catalog,
@@ -54,6 +57,7 @@ class AllDevicesSection extends StatelessWidget {
   });
 
   final DeviceRepository deviceRepository;
+  final RunnerRepository runnerRepository;
   final PairingRepository pairingRepository;
   final WorkspaceRepository workspaceRepository;
   final ScopeCatalog catalog;
@@ -138,13 +142,7 @@ class AllDevicesSection extends StatelessWidget {
       onTap: null,
       metaAfterRole: <Widget>[
         Text(workspaceNames),
-        Text(
-          describeDevicePresence(
-            device: device,
-            thisDeviceId: thisDeviceId,
-            now: clock.now(),
-          ),
-        ),
+        Text(_describePresence(device, thisDeviceId)),
       ],
       end: Wrap(
         alignment: WrapAlignment.end,
@@ -168,6 +166,19 @@ class AllDevicesSection extends StatelessWidget {
         if (offersRoleChange) roleChange,
         if (!isThisDevice) revocation,
       ],
+    );
+  }
+
+  String _describePresence(Device device, DeviceId thisDeviceId) {
+    for (final Runner runner in runnerRepository.listRunners()) {
+      if (runner.deviceId == device.id && runner.online) {
+        return onlineDeviceText;
+      }
+    }
+    return describeDevicePresence(
+      device: device,
+      thisDeviceId: thisDeviceId,
+      now: clock.now(),
     );
   }
 

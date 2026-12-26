@@ -5,6 +5,9 @@ import 'gherkin/feature_model.dart';
 import 'gherkin/requirement_files.dart';
 import 'gherkin/scenario_running.dart';
 import 'gherkin/tag_selection.dart';
+import 'main_agent_answer_steps.dart';
+import 'main_agent_image_steps.dart';
+import 'main_agent_mention_steps.dart';
 import 'main_agent_place_ui_steps.dart';
 import 'main_agent_talk_ui_steps.dart';
 import 'main_agent_ui_world.dart';
@@ -18,6 +21,9 @@ void main() {
         scenario: scenario,
         steps: <MainAgentUiStep>[
           ...listMainAgentTalkSteps(),
+          ...listMainAgentAnswerSteps(),
+          ...listMainAgentImageSteps(),
+          ...listMainAgentMentionSteps(),
           ...listMainAgentPlaceSteps(),
           ...listMainAgentWorkSteps(),
         ],

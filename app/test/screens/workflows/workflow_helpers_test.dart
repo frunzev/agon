@@ -53,7 +53,6 @@ void main() {
       ),
       'Changed 1 h ago on air-laptop',
     );
-    expect(pendingChangeBlocksRunsText, 'Until then, runners cannot run it.');
   });
 
   test('test_find_workflow_route_property_every_state_has_a_page', () {

@@ -1,3 +1,4 @@
+use orchestration_core::attached_files::shorten_placed_path;
 use serde_json::Value;
 
 use crate::json_fields::read_text_field;
@@ -100,7 +101,8 @@ pub(crate) fn describe_file_path(
 ) -> String {
     let path = read_first_line(given_path);
     let relative_path = relate_path_to_task_folder(path, task_folder);
-    shorten_keeping_the_end(&relative_path, MAXIMUM_DETAIL_CHARACTERS)
+    let readable_path = shorten_placed_path(&relative_path);
+    shorten_keeping_the_end(readable_path, MAXIMUM_DETAIL_CHARACTERS)
 }
 
 pub(crate) fn name_tool(tool_name: &str) -> String {

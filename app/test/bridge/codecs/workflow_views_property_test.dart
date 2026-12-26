@@ -45,6 +45,7 @@ const WireCodec _workflowViewCodec = WireCodec(
     'document',
     'signature_state',
     'changes',
+    'signed_version_runs',
   },
   optionalFields: <String>{
     'signed_at',
@@ -75,6 +76,7 @@ WorkflowView _rebuildView(
     changedAt: changedAt,
     changedBy: template.changedBy,
     changedByName: template.changedByName,
+    signedVersionRuns: template.signedVersionRuns,
   );
 }
 

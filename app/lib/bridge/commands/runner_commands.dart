@@ -58,6 +58,19 @@ final class ChooseAgentOffersCommand implements NodeCommand<void> {
   void decodeReply(Object? okValue) => decodeNothing(okValue);
 }
 
+final class BuildRunnerImageCommand implements NodeCommand<void> {
+  const BuildRunnerImageCommand();
+
+  @override
+  String get name => 'build_runner_image';
+
+  @override
+  JsonObject get arguments => <String, Object?>{};
+
+  @override
+  void decodeReply(Object? okValue) => decodeNothing(okValue);
+}
+
 final class ResumeRunnerCommand implements NodeCommand<void> {
   const ResumeRunnerCommand({required this.deviceId});
 

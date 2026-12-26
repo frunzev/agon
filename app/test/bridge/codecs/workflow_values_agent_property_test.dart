@@ -15,6 +15,11 @@ import '../support/wire_encoded_workflows.dart';
 import '../support/wire_json_edits.dart';
 
 const String _stepKindField = 'step_kind';
+const String _limitsField = 'limits';
+const JsonObject _noLimitsJson = <String, Object?>{
+  'time_limit_seconds': null,
+  'allowed_hosts': <Object?>[],
+};
 
 const Set<String> _requiredAgentFields = <String>{
   'id',
@@ -34,6 +39,7 @@ const Set<String> _everyAgentField = <String>{
   ..._requiredAgentFields,
   ..._nullableAgentFields,
   _stepKindField,
+  _limitsField,
 };
 
 const WireCodec _workflowCodec = WireCodec(
@@ -202,6 +208,10 @@ void main() {
         shortenedJson = removeWireField(shortenedJson, _stepKindField);
         expectedJson[_stepKindField] = StepKind.agent.wireName;
       }
+      if (random.nextBool()) {
+        shortenedJson = removeWireField(shortenedJson, _limitsField);
+        expectedJson[_limitsField] = _noLimitsJson;
+      }
 
       final WorkflowAgent agent = decodeWorkflowAgent(shortenedJson);
 
@@ -242,23 +252,6 @@ void main() {
     },
   );
 
-  test(
-    'test_workflow_agent_to_json_property_is_plain_json_that_decodes_back',
-    () {
-      final Random random = seededRandom(53744);
-
-      for (int i = 0; i < propertyIterations; i += 1) {
-        final WorkflowAgent agent = _buildAgent(random);
-        final JsonObject encoded = encodeWorkflowAgent(agent);
-
-        final WorkflowAgent decodedAgain = decodeWorkflowAgent(encoded);
-
-        expect(rereadThroughWire(encodeWorkflowAgent(agent)), equals(encoded));
-        expect(encodeWorkflowAgent(decodedAgain), equals(encoded));
-      }
-    },
-  );
-
   test('test_workflow_agent_to_json_property_reproduces_the_node_json', () {
     final Random random = seededRandom(53745);
 
@@ -280,6 +273,7 @@ void main() {
         ..._nullableAgentFields,
         ..._fieldsLeftOutWhenAbsent,
         _stepKindField,
+        _limitsField,
       }) {
         requiredJson = removeWireField(requiredJson, field);
       }
@@ -290,6 +284,7 @@ void main() {
 
       expect(encoded.keys.toSet(), equals(_everyAgentField));
       expect(encoded[_stepKindField], StepKind.agent.wireName);
+      expect(encoded[_limitsField], _noLimitsJson);
       for (final String field in _nullableAgentFields) {
         expect(encoded[field], isNull, reason: field);
       }

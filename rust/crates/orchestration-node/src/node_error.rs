@@ -49,6 +49,10 @@ pub enum NodeError {
     LocalFolder(#[from] LocalFolderProblem),
     #[error("the folder {0} does not exist or this app cannot open it")]
     FolderMissing(String),
+    #[error("the folder {0} cannot be sent, only files can")]
+    AttachedFolder(String),
+    #[error("the file {name} is larger than {limit} MB, so it cannot be sent")]
+    AttachedFileTooLarge { name: String, limit: u64 },
     #[error("the folder {0} already exists, so choose another name or place")]
     FolderExists(String),
     #[error("the folder {0} is not a git repository")]
@@ -139,6 +143,8 @@ pub enum NodeError {
     SkillProposalAsApproval,
     #[error("this device cannot run tasks")]
     RunnerUnavailable,
+    #[error("the image agents run in could not be built: {0}")]
+    ImageNotBuilt(String),
     #[error("a runner offers at least one place for agents to run")]
     NoAgentOffers,
     #[error("the token or API key cannot have spaces or line breaks")]

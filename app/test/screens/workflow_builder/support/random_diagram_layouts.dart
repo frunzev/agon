@@ -180,6 +180,7 @@ List<DiagramNode> describeSavedNodes(Workflow workflow) {
         deviceNames: DeviceNames(galleryDevices),
         catalog: galleryAgentCatalog,
         selectedStepId: null,
+        addingStepId: null,
       ),
   ];
 }

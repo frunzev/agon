@@ -79,6 +79,12 @@ if [ -n "$reads_input" ]; then
 fi
 name=$(name_prompt "$prompt")
 printf '%s %s\n' "$name" "$session" >> "$AGENT_RECORDS/calls.txt"
+case "$session" in
+  lost-*)
+    echo "No conversation found with session ID: $session" >&2
+    exit 1
+    ;;
+esac
 printf '%s %s %s\n' "$name" "$model" "$effort" >> "$AGENT_RECORDS/choices.txt"
 pwd -P >> "$AGENT_RECORDS/folders.txt"
 printf '%s' "$prompt" > "$AGENT_RECORDS/prompt-$name.txt"

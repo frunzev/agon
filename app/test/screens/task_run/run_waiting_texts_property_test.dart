@@ -9,7 +9,7 @@ import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/presentation/message_box_notes.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
-import 'package:agent_orchestration/screens/task_run/message_box_note.dart';
+import 'package:agent_orchestration/screens/chat/message_box_note.dart';
 import 'package:agent_orchestration/screens/task_run/no_place_state.dart';
 import 'package:agent_orchestration/screens/task_run/not_pushed_banner.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';

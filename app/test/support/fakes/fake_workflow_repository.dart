@@ -73,6 +73,10 @@ final class FakeWorkflowRepository extends ChangeNotifier
     return findWorkflowIn(_workflows, workflowId);
   }
 
+  Workflow? findSignedVersion(WorkflowId workflowId) {
+    return _signedVersions[workflowId];
+  }
+
   @override
   WorkflowChange? findPendingChange(WorkflowId workflowId) {
     return findChangeOfListed(
@@ -80,10 +84,6 @@ final class FakeWorkflowRepository extends ChangeNotifier
       listedWorkflows: listWorkflows(),
       workflowId: workflowId,
     );
-  }
-
-  WorkflowChange? findPendingChangeInAnyWorkspace(WorkflowId workflowId) {
-    return findChangeOf(_changes, workflowId);
   }
 
   @override

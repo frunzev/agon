@@ -1,5 +1,6 @@
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
+import 'package:agent_orchestration/data/models/attached_file.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -10,6 +11,7 @@ import 'package:agent_orchestration/data/rules/run_conversation.dart';
 import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
 import 'package:flutter/foundation.dart';
 
+import '../attached_file_samples.dart';
 import '../record_changes.dart';
 
 final class FakeChatRepository extends ChangeNotifier
@@ -25,6 +27,7 @@ final class FakeChatRepository extends ChangeNotifier
        _clock = clock;
 
   final Clock _clock;
+  int _attachedFileCount = 0;
   final TaskRepository _taskRepository;
   final Map<RunId, Conversation> _seededConversations;
   final Map<RunId, List<ChatMessage>> _sentMessages =
@@ -69,5 +72,13 @@ final class FakeChatRepository extends ChangeNotifier
     _sentMessages[runId] = <ChatMessage>[...?_sentMessages[runId], message];
     notifyListeners();
     return message;
+  }
+
+  @override
+  Future<AttachedFile> attachFile(String path) async {
+    return AttachedFile(
+      id: buildAttachedFileId(_attachedFileCount += 1),
+      name: path.split('/').last,
+    );
   }
 }

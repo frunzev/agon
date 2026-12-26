@@ -14,6 +14,10 @@ pub fn log_outage_report_failure(problem: &ServerError) {
     eprintln!("scheduler could not report machine outages: {problem}");
 }
 
+pub fn log_file_removal_failure(problem: &ServerError) {
+    eprintln!("scheduler could not remove old attached files: {problem}");
+}
+
 pub fn log_setup_code(setup_code: &str) {
     eprintln!("account setup code (shown once): {setup_code}");
 }

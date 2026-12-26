@@ -4,6 +4,7 @@ import 'package:agent_orchestration/bridge/codecs/identifier_codecs.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
+import 'package:agent_orchestration/data/models/step_limits.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 
 export 'package:agent_orchestration/data/models/workflow.dart'
@@ -28,6 +29,29 @@ JsonObject encodeCanvasPosition(CanvasPosition position) {
   return <String, Object?>{
     'horizontal': position.horizontal,
     'vertical': position.vertical,
+  };
+}
+
+StepLimits decodeStepLimits(Object? json) {
+  final JsonObject fields = decodeObject(json);
+  return StepLimits(
+    timeLimitSeconds: readOptionalField(
+      fields,
+      'time_limit_seconds',
+      decodeCount,
+    ),
+    allowedHosts: readListFieldWhenPresent(
+      fields,
+      'allowed_hosts',
+      decodeText,
+    ),
+  );
+}
+
+JsonObject encodeStepLimits(StepLimits limits) {
+  return <String, Object?>{
+    'time_limit_seconds': limits.timeLimitSeconds,
+    'allowed_hosts': limits.allowedHosts,
   };
 }
 
@@ -60,6 +84,9 @@ WorkflowAgent decodeWorkflowAgent(Object? json) {
     position: readField(fields, 'position', decodeCanvasPosition),
     model: readAgentModel(fields),
     effort: readAgentEffort(fields),
+    limits:
+        readOptionalField(fields, 'limits', decodeStepLimits) ??
+        const StepLimits.none(),
   );
 }
 
@@ -75,6 +102,7 @@ JsonObject encodeWorkflowAgent(WorkflowAgent agent) {
     'uses_automatic_skills': agent.usesAutomaticSkills,
     'approval_policy': agent.approvalPolicy?.wireName,
     'position': encodeCanvasPosition(agent.position),
+    'limits': encodeStepLimits(agent.limits),
     ...writeModelAndEffort(agent.model, agent.effort),
   };
 }

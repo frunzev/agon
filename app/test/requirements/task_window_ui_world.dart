@@ -34,6 +34,7 @@ final class TaskWindowUiWorld {
   final List<ChatMessage> chat = <ChatMessage>[];
   final Map<String, int> lineCountByPath = <String, int>{};
   final PlannedRefusal messageRefusal = PlannedRefusal();
+  final PlannedRefusal fileRefusal = PlannedRefusal();
   AgentKind agent = AgentKind.claudeCode;
   List<String> slashCommands = const <String>[];
   ({String title, String text})? askedQuestion;
@@ -62,6 +63,7 @@ final class TaskWindowUiWorld {
       chatRepository: RefusingChatRepository(
         stored: installed.chatRepository,
         refusal: messageRefusal,
+        fileRefusal: fileRefusal,
       ),
     );
     navigation = await pumpApp(

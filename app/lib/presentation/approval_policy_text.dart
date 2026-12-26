@@ -23,3 +23,11 @@ String describeApprovalPolicyDetail(ApprovalPolicy policy) {
       'Asks you before each command and each push.',
   };
 }
+
+String describeApprovalPolicyMenuDetail(ApprovalPolicy policy) {
+  return switch (policy) {
+    ApprovalPolicy.neverAsk => 'Runs commands and pushes without asking',
+    ApprovalPolicy.askBeforeRiskyActions =>
+      'Asks before each command and push',
+  };
+}

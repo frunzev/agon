@@ -7,6 +7,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/step_kind.dart';
+import 'package:agent_orchestration/data/models/step_limits.dart';
 
 export 'package:agent_orchestration/data/models/agent_kind.dart';
 export 'package:agent_orchestration/data/models/signature_state.dart';
@@ -53,6 +54,7 @@ final class WorkflowAgent {
     required this.position,
     this.model,
     this.effort,
+    this.limits = const StepLimits.none(),
   }) : skills = List<SkillId>.unmodifiable(skills);
 
   final WorkflowAgentId id;
@@ -67,6 +69,7 @@ final class WorkflowAgent {
   final CanvasPosition position;
   final String? model;
   final AgentEffort? effort;
+  final StepLimits limits;
 
   AgentChoice? get choice {
     final AgentKind? agent = kind;
@@ -101,6 +104,7 @@ final class WorkflowAgent {
       position: position,
       model: choice?.model,
       effort: choice?.effort,
+      limits: limits,
     );
   }
 
@@ -127,6 +131,7 @@ final class WorkflowAgent {
       position: position ?? this.position,
       model: keepsAgent ? model : null,
       effort: keepsAgent ? effort : null,
+      limits: limits,
     );
   }
 
@@ -144,7 +149,8 @@ final class WorkflowAgent {
         other.approvalPolicy == approvalPolicy &&
         other.position == position &&
         other.model == model &&
-        other.effort == effort;
+        other.effort == effort &&
+        other.limits == limits;
   }
 
   @override
@@ -161,6 +167,7 @@ final class WorkflowAgent {
     position,
     model,
     effort,
+    limits,
   );
 }
 

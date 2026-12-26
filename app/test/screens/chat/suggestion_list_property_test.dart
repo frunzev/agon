@@ -1,7 +1,8 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/models/message_suggestion.dart';
 import 'package:agent_orchestration/screens/chat/chat_composer.dart';
-import 'package:agent_orchestration/screens/chat/slash_command_list.dart';
+import 'package:agent_orchestration/screens/chat/suggestion_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,7 +26,7 @@ List<String> _randomCommandNames(Random random) {
 
 Finder _findSelectedOptions() {
   return find.descendant(
-    of: find.byType(SlashCommandList),
+    of: find.byType(SuggestionList),
     matching: find.byWidgetPredicate(
       (Widget widget) =>
           widget is Semantics && (widget.properties.selected ?? false),
@@ -38,14 +39,20 @@ Future<void> _pumpList(
   required double width,
   required List<String> commands,
   required String selectedCommand,
-  required ValueChanged<String> onChosen,
+  required ValueChanged<MessageSuggestion> onChosen,
 }) {
   return pumpScrollableAtWidth(
     tester,
     width: width,
-    child: SlashCommandList(
-      commands: commands,
-      selectedCommand: selectedCommand,
+    child: SuggestionList(
+      suggestions: <MessageSuggestion>[
+        for (final String command in commands)
+          MessageSuggestion(label: command, detail: 'About $command'),
+      ],
+      selected: MessageSuggestion(
+        label: selectedCommand,
+        detail: 'About $selectedCommand',
+      ),
       onChosen: onChosen,
     ),
   );
@@ -79,12 +86,13 @@ Future<_CommandScene> _pumpRandomCommands(
 
 String _readSelectedCommand(WidgetTester tester) {
   return tester
-      .widget<SlashCommandList>(find.byType(SlashCommandList))
-      .selectedCommand;
+      .widget<SuggestionList>(find.byType(SuggestionList))
+      .selected
+      .label;
 }
 
 void main() {
-  testWidgets('test_slash_command_list_property_reveals_the_selected_one', (
+  testWidgets('test_suggestion_list_property_reveals_the_selected_one', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(88401);
@@ -98,7 +106,7 @@ void main() {
       final List<String> commands = <String>[
         for (final String name in _randomCommandNames(random)) '/$name',
       ];
-      final List<String> chosen = <String>[];
+      final List<MessageSuggestion> chosen = <MessageSuggestion>[];
       await _pumpList(
         tester,
         width: width,
@@ -121,13 +129,14 @@ void main() {
         find.descendant(of: option, matching: find.text(selected)),
         findsOneWidget,
       );
-      final Rect list = tester.getRect(find.byType(SlashCommandList));
+      final Rect list = tester.getRect(find.byType(SuggestionList));
       final Rect shown = tester.getRect(option);
       expect(shown.top, greaterThanOrEqualTo(list.top - _pixelTolerance));
       expect(shown.bottom, lessThanOrEqualTo(list.bottom + _pixelTolerance));
 
       await tester.tap(find.text(selected));
-      expect(chosen, <String>[selected]);
+      expect(chosen.single.label, selected);
+      expect(find.text('About $selected'), findsOneWidget);
     }
   });
 
@@ -164,7 +173,7 @@ void main() {
 
       await pressEnter(tester);
       expect(readComposerText(tester), '$expected ');
-      expect(find.byType(SlashCommandList), findsNothing);
+      expect(find.byType(SuggestionList), findsNothing);
       expect(sends.sentMessages, isEmpty);
     }
   });

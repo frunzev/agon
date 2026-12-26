@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/presentation/run_text.dart';
+import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/screens/task_run/message_steps.dart';
 import 'package:flutter_test/flutter_test.dart';
 

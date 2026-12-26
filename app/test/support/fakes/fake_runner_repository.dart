@@ -103,6 +103,21 @@ final class FakeRunnerRepository extends ChangeNotifier
   }
 
   @override
+  Future<void> buildRunnerImage() async {
+    final List<PlaceOffer>? offers = _thisDeviceOffers;
+    if (offers == null) {
+      throw PeopleFacingRefusal(_notARunnerProblem);
+    }
+
+    _thisDeviceOffers = List<PlaceOffer>.unmodifiable(<PlaceOffer>[
+      for (final PlaceOffer offer in offers)
+        PlaceOffer(place: offer.place, problem: null),
+    ]);
+    _thisRunnerProblem = null;
+    notifyListeners();
+  }
+
+  @override
   void dispose() {
     _deviceRepository.removeListener(notifyListeners);
     _workspaceRepository.removeListener(notifyListeners);

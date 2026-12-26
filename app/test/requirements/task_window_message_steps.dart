@@ -1,10 +1,11 @@
 import 'package:agent_orchestration/data/models/agent_kind.dart';
+import 'package:agent_orchestration/data/models/message_suggestion.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/rules/agent_conversation.dart';
 import 'package:agent_orchestration/presentation/message_box_notes.dart';
 import 'package:agent_orchestration/screens/chat/chat_message_views.dart';
-import 'package:agent_orchestration/screens/chat/slash_command_list.dart';
+import 'package:agent_orchestration/screens/chat/suggestion_list.dart';
 import 'package:agent_orchestration/screens/chat/unsent_message_note.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -153,12 +154,14 @@ Future<void> _checkCodexCommands(
   StepCaptures captures,
   DataTable table,
 ) async {
-  final SlashCommandList list = world.tester.widget(
-    find.byType(SlashCommandList),
+  final SuggestionList list = world.tester.widget(find.byType(SuggestionList));
+  expect(
+    <String>[
+      for (final MessageSuggestion suggestion in list.suggestions)
+        suggestion.label,
+    ],
+    <String>[for (final String command in _codexCommands) '/$command'],
   );
-  expect(list.commands, <String>[
-    for (final String command in _codexCommands) '/$command',
-  ]);
 }
 
 Future<void> _checkNoClaudeCodeCommand(
@@ -167,6 +170,41 @@ Future<void> _checkNoClaudeCodeCommand(
   DataTable table,
 ) async {
   expect(find.text(_claudeCodeOnlyCommand), findsNothing);
+}
+
+Future<void> _offerCommand(
+  TaskWindowUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  world.slashCommands = <String>[captures.texts.last];
+}
+
+String? _readCommandDetail(TaskWindowUiWorld world, String command) {
+  final SuggestionList list = world.tester.widget(find.byType(SuggestionList));
+  return list.suggestions
+      .singleWhere(
+        (MessageSuggestion suggestion) => suggestion.label == command,
+      )
+      .detail;
+}
+
+Future<void> _checkCommandDetail(
+  TaskWindowUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final [String command, String detail] = captures.texts;
+  expect(_readCommandDetail(world, command), detail);
+  expect(find.text(detail), findsOneWidget);
+}
+
+Future<void> _checkNoCommandDetail(
+  TaskWindowUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  expect(_readCommandDetail(world, captures.texts.single), isNull);
 }
 
 const List<TaskWindowUiStep> taskWindowMessageSteps = <TaskWindowUiStep>[
@@ -217,5 +255,17 @@ const List<TaskWindowUiStep> taskWindowMessageSteps = <TaskWindowUiStep>[
   TaskWindowUiStep(
     pattern: 'the list has no command that only Claude Code offers',
     handler: _checkNoClaudeCodeCommand,
+  ),
+  TaskWindowUiStep(
+    pattern: 'the agent of {string} offers the command {string}',
+    handler: _offerCommand,
+  ),
+  TaskWindowUiStep(
+    pattern: '{string} shows {string}',
+    handler: _checkCommandDetail,
+  ),
+  TaskWindowUiStep(
+    pattern: '{string} shows no description',
+    handler: _checkNoCommandDetail,
   ),
 ];

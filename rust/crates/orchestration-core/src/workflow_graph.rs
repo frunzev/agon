@@ -10,6 +10,7 @@ use crate::connection_rules::{
 use crate::identifiers::WorkflowAgentId;
 use crate::naming::{NameProblem, validate_name};
 use crate::step_agent_choices::validate_step_agent_choices;
+use crate::step_limits::validate_step_limits;
 use crate::workflow::{AgentConnection, Workflow, WorkflowAgent};
 
 const EARLIEST_REMAINING_INDEX: usize = 0;
@@ -31,6 +32,12 @@ pub enum WorkflowProblem {
         step_name: String,
         problem: AgentChoiceProblem,
     },
+    #[error("the step {step_name} is for a person, so it takes no limits")]
+    LimitsWithoutAgent { step_name: String },
+    #[error("the time limit of the step {step_name} must be over 0 seconds")]
+    EmptyTimeLimit { step_name: String },
+    #[error("the step {step_name} cannot reach {host:?}: it is no host name")]
+    InvalidHost { step_name: String, host: String },
     #[error("a connection points to the unknown agent {}", .agent_id.0)]
     UnknownConnectionEnd { agent_id: WorkflowAgentId },
     #[error("agent {} is connected to itself", .agent_id.0)]
@@ -66,6 +73,7 @@ pub fn validate_workflow(workflow: &Workflow) -> Result<(), WorkflowProblem> {
     validate_unique_agents(&workflow.agents)?;
     validate_step_names(&workflow.agents)?;
     validate_step_agent_choices(&workflow.agents)?;
+    validate_step_limits(&workflow.agents)?;
     for connection in &workflow.connections {
         validate_connection(connection, &workflow.agents)?;
     }

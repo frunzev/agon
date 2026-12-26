@@ -62,6 +62,7 @@ fn test_discard_workflow_change_property_refuses_a_revoked_signers_version() {
             let after = require_view(prepared, &workflow_id).map_err(fail)?;
             prop_assert!(problem.contains(SIGN_AGAIN_WORD), "{problem}");
             prop_assert_eq!(&after["signature_state"], CHANGED_NOT_SIGNED);
+            prop_assert_eq!(&after["signed_version_runs"], false);
             prop_assert_eq!(after, before);
             Ok(())
         },

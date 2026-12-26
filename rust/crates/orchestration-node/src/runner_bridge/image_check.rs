@@ -11,7 +11,6 @@ const PODMAN_NAME: &str = "Podman";
 const INFO_SUBCOMMAND: &str = "info";
 const IMAGE_SUBCOMMAND: &str = "image";
 const INSPECT_SUBCOMMAND: &str = "inspect";
-const BUILD_HINT: &str = "run scripts/build-runner-image.sh";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ImageProbeOutcome {
@@ -35,7 +34,8 @@ pub fn describe_image_problem(
     match probe(name_engine_program(*engine), image) {
         ImageProbeOutcome::Present => None,
         ImageProbeOutcome::Missing => Some(format!(
-            "The runner image {image} is missing — {BUILD_HINT}"
+            "{engine_name} is missing the image agents run in. Ask Agon to \
+             build it, or let agents run without {engine_name}."
         )),
         ImageProbeOutcome::EngineStopped => Some(format!(
             "{engine_name} is not running — start {engine_name} and wait \
@@ -81,7 +81,9 @@ fn run_quietly(
         .map_err(|problem| problem.to_string())
 }
 
-fn name_engine_program(engine: ContainerEngineChoice) -> &'static str {
+pub(super) fn name_engine_program(
+    engine: ContainerEngineChoice,
+) -> &'static str {
     match engine {
         ContainerEngineChoice::Docker => DOCKER_PROGRAM,
         ContainerEngineChoice::Podman => PODMAN_PROGRAM,

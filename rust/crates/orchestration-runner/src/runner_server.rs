@@ -4,7 +4,7 @@ use orchestration_api::work::{
     RepositoryAccessRequest, RunEventsRequest,
 };
 use orchestration_core::approval::ApprovalDecision;
-use orchestration_core::identifiers::{RunId, SkillId};
+use orchestration_core::identifiers::{AttachedFileId, RunId, SkillId};
 use orchestration_core::run::ChatMessage;
 use thiserror::Error;
 
@@ -51,6 +51,12 @@ pub trait RunnerServer: Send + Sync + 'static {
         &self,
         run_id: RunId,
     ) -> impl Future<Output = Result<Vec<ChatMessage>, ServerError>> + Send;
+
+    fn read_attached_file(
+        &self,
+        run_id: RunId,
+        file_id: AttachedFileId,
+    ) -> impl Future<Output = Result<Vec<u8>, ServerError>> + Send;
 
     fn is_run_stopped(
         &self,

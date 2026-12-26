@@ -56,6 +56,7 @@ class AgonWorkScreen extends StatelessWidget {
             connections: work.drawnConnections,
             deviceNames: DeviceNames(deviceRepository.listDevices()),
             catalog: agentCatalogRepository.catalog,
+            addingStepId: stage.addingStepId,
           ),
           AgonItemKind.project ||
           AgonItemKind.skill ||

@@ -2,9 +2,11 @@ import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/bridge/codecs/run_chat_values.dart'
     as node;
+import 'package:agent_orchestration/bridge/commands/attached_file_commands.dart';
 import 'package:agent_orchestration/bridge/commands/run_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
+import 'package:agent_orchestration/data/models/attached_file.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -67,5 +69,16 @@ final class NodeBackedChatRepository implements ChatRepository {
     );
     await runLoggingNodeFailures(() => _runSource.refreshRun(runId));
     return sent;
+  }
+
+  @override
+  Future<AttachedFile> attachFile(String path) {
+    return executeNodeCommand(
+      _channel,
+      AttachFileCommand(
+        workspaceId: _workspaceRepository.currentWorkspace().id,
+        path: path,
+      ),
+    );
   }
 }

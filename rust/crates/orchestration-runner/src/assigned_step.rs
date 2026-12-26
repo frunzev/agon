@@ -35,7 +35,7 @@ pub(crate) async fn run_assigned_step<S: RunnerServer, P: BranchPusher>(
 
     match ending {
         AgentEnding::Succeeded(_) => RunOutcome::Finished,
-        AgentEnding::Failed(reason) => {
+        AgentEnding::Failed(reason) | AgentEnding::NeverStarted(reason) => {
             let server = context.server.as_ref();
             report_step_failure(server, context.run_id, &step.name, &reason)
                 .await;

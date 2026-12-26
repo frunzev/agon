@@ -17,4 +17,6 @@ abstract interface class RunnerRepository implements Listenable {
   String? findThisRunnerProblem();
 
   Future<void> chooseAgentOffers(List<AgentPlace> offers);
+
+  Future<void> buildRunnerImage();
 }

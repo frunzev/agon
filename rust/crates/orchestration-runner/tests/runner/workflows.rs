@@ -2,6 +2,7 @@ use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::RunnerTarget;
 use orchestration_core::identifiers::{WorkflowAgentId, WorkflowId};
 use orchestration_core::scope::WorkspaceScope;
+use orchestration_core::step_limits::StepLimits;
 use orchestration_core::workflow::{
     AgentConnection, AgentKind, CanvasPosition, StepKind, Workflow,
     WorkflowAgent,
@@ -96,6 +97,7 @@ pub fn build_workflow(shape: &WorkflowShape) -> Workflow {
                 vertical: f64::from(vertical),
             },
             step_kind: StepKind::Agent,
+            limits: StepLimits::default(),
         });
     }
 

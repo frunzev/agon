@@ -15,7 +15,7 @@ const EXECUTABLE_MODE: u32 = 0o755;
 const HEARTBEAT_PATH: &str = "/runners/heartbeat";
 const CLAIM_PATH: &str = "/runners/claim";
 const OLDER_PLACE_FILE_NAME: &str = "agent-place.json";
-pub const DEFAULT_IMAGE: &str = "agents-orchestration-runner:latest";
+const DEFAULT_IMAGE: &str = "agents-orchestration-runner:latest";
 
 #[derive(Clone, Copy, Debug)]
 pub struct EngineAnswers {

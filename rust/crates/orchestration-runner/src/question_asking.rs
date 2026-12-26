@@ -4,6 +4,7 @@ use orchestration_core::run::{AgentQuestion, StepStatus};
 use orchestration_core::secret_hiding::hide_secrets;
 use orchestration_hub::claude_questions::{AnswersByQuestion, ClaudeQuestion};
 
+use crate::attached_file_placing::place_files_of_messages;
 use crate::branch_pusher::BranchPusher;
 use crate::cancellation_watch::wait_until_cancelled;
 use crate::run_context::RunContext;
@@ -39,6 +40,7 @@ pub(crate) async fn ask_the_person<S: RunnerServer, P: BranchPusher>(
         let Some(answer) = answer else {
             return Ok(QuestionOutcome::Cancelled);
         };
+        let answer = place_files_of_messages(context, answer).await;
         answers.insert(question.text.clone(), answer.prompt);
         answered_messages = answer.answered_messages;
     }

@@ -9,13 +9,13 @@ use orchestration_api::work::{
 };
 use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::approval::ApprovalDecision;
-use orchestration_core::identifiers::{RunId, SkillId};
+use orchestration_core::identifiers::{AttachedFileId, RunId, SkillId};
 use orchestration_core::run::ChatMessage;
 use orchestration_runner::runner_server::{RunnerServer, ServerError};
 
 use crate::event_queries::{asked_questions, has_logged};
 use crate::person_messages::PersonMessages;
-use crate::server_refusals::{ServerCall, ServerRefusals};
+use crate::server_refusals::{ServerCall, ServerRefusals, refuse};
 use crate::support::hold;
 
 #[derive(Clone, Copy, Debug)]
@@ -47,6 +47,7 @@ pub struct FakeServer {
     cancellation_rule: CancellationRule,
     person_messages: PersonMessages,
     forgotten_work: ForgottenWork,
+    attached_file: Option<(AttachedFileId, Vec<u8>)>,
     is_refusing_skill_proposals: bool,
     refusals: ServerRefusals,
     state: Mutex<RecordedState>,
@@ -65,6 +66,7 @@ impl FakeServer {
             cancellation_rule: CancellationRule::Never,
             person_messages: PersonMessages::saying(&[]),
             forgotten_work: ForgottenWork::default(),
+            attached_file: None,
             is_refusing_skill_proposals: false,
             refusals: ServerRefusals::none(),
             state: Mutex::new(state),
@@ -125,6 +127,17 @@ impl FakeServer {
     pub fn forgetting(self, forgotten_work: ForgottenWork) -> Self {
         Self {
             forgotten_work,
+            ..self
+        }
+    }
+
+    pub fn holding_file(
+        self,
+        file_id: AttachedFileId,
+        contents: &[u8],
+    ) -> Self {
+        Self {
+            attached_file: Some((file_id, contents.to_vec())),
             ..self
         }
     }
@@ -261,6 +274,19 @@ impl RunnerServer for FakeServer {
             let events = self.events_of(run_id);
             self.person_messages.shown_after(&events)
         }))
+    }
+
+    fn read_attached_file(
+        &self,
+        _run_id: RunId,
+        file_id: AttachedFileId,
+    ) -> impl Future<Output = Result<Vec<u8>, ServerError>> + Send {
+        match &self.attached_file {
+            Some((held_id, contents)) if *held_id == file_id => {
+                ready(Ok(contents.clone()))
+            }
+            _ => ready(Err(refuse())),
+        }
     }
 
     fn is_run_stopped(

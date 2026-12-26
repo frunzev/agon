@@ -45,10 +45,8 @@ WorkflowInSignatureState _maybeDropAgents(
 
 _QuickStartChoice _describeChoice(WorkflowInSignatureState choice) {
   final bool hasAgents = choice.workflow.agents.isNotEmpty;
-  return (
-    workflow: choice.workflow,
-    isStartable: choice.isSigned && hasAgents,
-  );
+  final bool wasSignedOnce = choice.state != SignatureState.notSignedYet;
+  return (workflow: choice.workflow, isStartable: wasSignedOnce && hasAgents);
 }
 
 _QuickStartScene _buildScene(Random random) {

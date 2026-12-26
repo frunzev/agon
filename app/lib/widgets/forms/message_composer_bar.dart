@@ -9,6 +9,7 @@ class MessageComposerBar extends StatefulWidget {
     required this.messageField,
     required this.sendButton,
     this.contextRow,
+    this.addButton,
     this.notes = const <Widget>[],
     this.problemNote,
     this.settings = const <Widget>[],
@@ -18,6 +19,7 @@ class MessageComposerBar extends StatefulWidget {
   final Widget messageField;
   final Widget sendButton;
   final Widget? contextRow;
+  final Widget? addButton;
   final List<Widget> notes;
   final Widget? problemNote;
   final List<Widget> settings;
@@ -77,6 +79,7 @@ class _MessageComposerBarState extends State<MessageComposerBar> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: <Widget>[
+                  ?widget.addButton,
                   Expanded(
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,

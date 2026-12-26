@@ -45,7 +45,7 @@ class ApprovalPolicySelect extends StatelessWidget {
           SelectOption<ApprovalPolicy?>(
             value: policy,
             label: describeApprovalPolicyTitle(policy),
-            detail: describeApprovalPolicyDetail(policy),
+            detail: describeApprovalPolicyMenuDetail(policy),
           ),
       ],
       onChanged: onChanged,

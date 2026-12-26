@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:agent_orchestration/agon/agon_answers.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
 import 'package:agent_orchestration/data/models/agon_action.dart';
@@ -10,7 +11,8 @@ final RegExp _actionBlock = RegExp(
 );
 
 String readAgonSpeech(String reply) {
-  return reply.replaceAll(_actionBlock, '').trim();
+  final String withoutActions = reply.replaceAll(_actionBlock, '');
+  return withoutActions.replaceAll(answersBlock, '').trim();
 }
 
 List<AgonAction> readAgonActions(String reply) {

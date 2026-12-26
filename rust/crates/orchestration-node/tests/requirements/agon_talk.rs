@@ -1,5 +1,6 @@
 use serde_json::{Value, json};
 
+use crate::agent_runs::read_words;
 use crate::agent_starts::read_agent_starts;
 use crate::fleet::Fleet;
 use crate::fleet_text::{describe, read_text};
@@ -158,7 +159,8 @@ fn wait_for_answer_to(
 
 fn check_agent_read(fleet: &Fleet, message: &str) -> Result<(), String> {
     let starts = read_agent_starts(fleet.records_folder(), AGON_KEY)?;
-    if starts.iter().any(|start| start.prompt.contains(message)) {
+    let words = read_words(message);
+    if starts.iter().any(|start| start.prompt.contains(words)) {
         return Ok(());
     }
     Err(format!("no agent read {message:?}"))

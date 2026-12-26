@@ -7,7 +7,7 @@ use orchestration_api::work::{
     RepositoryAccessRequest, RunEvent, RunEventsRequest,
 };
 use orchestration_core::approval::ApprovalDecision;
-use orchestration_core::identifiers::{RunId, SkillId};
+use orchestration_core::identifiers::{AttachedFileId, RunId, SkillId};
 use orchestration_core::run::ChatMessage;
 use orchestration_runner::runner_server::{RunnerServer, ServerError};
 
@@ -95,6 +95,14 @@ impl RunnerServer for AccessCheckingServer {
         run_id: RunId,
     ) -> Result<Vec<ChatMessage>, ServerError> {
         self.recording.read_user_messages(run_id).await
+    }
+
+    async fn read_attached_file(
+        &self,
+        run_id: RunId,
+        file_id: AttachedFileId,
+    ) -> Result<Vec<u8>, ServerError> {
+        self.recording.read_attached_file(run_id, file_id).await
     }
 
     async fn is_run_stopped(

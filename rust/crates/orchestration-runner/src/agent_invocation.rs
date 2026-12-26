@@ -11,6 +11,7 @@ use orchestration_hub::workspace_mounts::locate_task_folder_seen_by_agent;
 use tokio::task::spawn_blocking;
 
 use crate::agent_transcript::AgentTranscript;
+use crate::attached_file_placing::place_attached_files;
 use crate::branch_pusher::BranchPusher;
 use crate::cancellation_watch::wait_until_cancelled;
 use crate::output_relay::{RelayEnding, RelayedOutput, relay_agent_output};
@@ -20,11 +21,13 @@ use crate::run_error::RunError;
 use crate::runner_server::RunnerServer;
 use crate::step_command::{StepCommand, build_step_command};
 use crate::step_plan::StepPlan;
+use crate::time_limit::finish_in_time;
 use crate::user_message_watch::wait_for_new_user_messages;
 
 pub(crate) enum AgentEnding {
     Succeeded(AgentTranscript),
     Failed(String),
+    NeverStarted(String),
     Cancelled,
 }
 
@@ -35,6 +38,7 @@ pub(crate) async fn invoke_agent<S: RunnerServer, P: BranchPusher>(
     session: Option<&str>,
     answered_messages: usize,
 ) -> Result<AgentEnding, RunError> {
+    let prompt = place_attached_files(context, prompt).await;
     let mounts = &context.workspace.mounts;
     let built_command = build_step_command(
         &context.sandbox,
@@ -42,7 +46,7 @@ pub(crate) async fn invoke_agent<S: RunnerServer, P: BranchPusher>(
         &step.choice,
         step.approval_policy,
         &context.protected_files,
-        prompt,
+        &prompt,
         session,
     )?;
     let step_command = match &context.guard {
@@ -56,6 +60,10 @@ pub(crate) async fn invoke_agent<S: RunnerServer, P: BranchPusher>(
     let task_files = Arc::clone(&context.task_files);
     let relayed = RelayedOutput::new(output_reader, answered_messages)
         .working_on(task_files);
+    let relayed = match session {
+        Some(_) => relayed.resuming_session(),
+        None => relayed,
+    };
 
     match step_command {
         StepCommand::PromptInArguments(command) => {
@@ -85,7 +93,7 @@ async fn run_deciding_by_flags<S: RunnerServer, P: BranchPusher>(
         answered_messages,
         check_interval,
     );
-    let relayed = relay_agent_output(
+    let relaying = relay_agent_output(
         server,
         run_id,
         &step.name,
@@ -93,9 +101,9 @@ async fn run_deciding_by_flags<S: RunnerServer, P: BranchPusher>(
         &mut process.output_lines,
         cancellation,
         new_user_messages,
-    )
-    .await
-    .map_err(RunError::from);
+    );
+    let relaying = Box::pin(async { relaying.await.map_err(RunError::from) });
+    let relayed = finish_in_time(context.time_limit.as_ref(), relaying).await;
     finish_agent(process, relayed).await
 }
 
@@ -109,15 +117,16 @@ async fn run_asking_the_person<S: RunnerServer, P: BranchPusher>(
         mut process,
         input_lines,
     } = start_piped_process(&control.command)?;
-    let relayed = relay_answering_permissions(
+    let relaying = relay_answering_permissions(
         context,
         step,
         relayed,
         &mut process.output_lines,
         input_lines,
         control.prompt_line,
-    )
-    .await;
+    );
+    let relayed =
+        finish_in_time(context.time_limit.as_ref(), Box::pin(relaying)).await;
     finish_agent(process, relayed).await
 }
 
@@ -167,6 +176,9 @@ fn fail_with_reason(
     fallback_reason: String,
 ) -> AgentEnding {
     let reason = transcript.failure_reason.unwrap_or(fallback_reason);
+    if transcript.session.is_none() {
+        return AgentEnding::NeverStarted(reason);
+    }
     AgentEnding::Failed(reason)
 }
 

@@ -4,6 +4,7 @@ use orchestration_core::run::ChatAuthor;
 use crate::agent_invocation::{AgentEnding, invoke_agent};
 use crate::agent_transcript::AgentTranscript;
 use crate::branch_pusher::BranchPusher;
+use crate::lost_conversation::retell_conversation;
 use crate::run_context::RunContext;
 use crate::run_error::RunError;
 use crate::runner_server::RunnerServer;
@@ -12,7 +13,10 @@ use crate::step_plan::StepPlan;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum StepOpening {
     FreshPrompt(String),
-    ResumedSession(String),
+    ResumedSession {
+        session: String,
+        retold_conversation: String,
+    },
 }
 
 #[must_use]
@@ -22,9 +26,14 @@ pub fn choose_step_opening(
 ) -> StepOpening {
     let kept_session = &assignment.run.agent_session;
     match (&assignment.follow_up, kept_session) {
-        (Some(_), Some(session)) => {
-            StepOpening::ResumedSession(session.clone())
-        }
+        (Some(_), Some(session)) => StepOpening::ResumedSession {
+            session: session.clone(),
+            retold_conversation: retell_conversation(
+                &fresh_prompt,
+                &assignment.run.chat,
+                count_answered_messages(assignment),
+            ),
+        },
         _ => StepOpening::FreshPrompt(fresh_prompt),
     }
 }
@@ -55,7 +64,7 @@ pub(crate) async fn open_agent_conversation<
         StepOpening::FreshPrompt(prompt) => {
             invoke_agent(context, step, prompt, None, answered_messages).await
         }
-        StepOpening::ResumedSession(session) => {
+        StepOpening::ResumedSession { session, .. } => {
             let transcript = AgentTranscript {
                 session: Some(session.clone()),
                 answered_messages,

@@ -7,6 +7,7 @@ use orchestration_core::identifiers::{
     ProjectId, WorkflowAgentId, WorkflowId,
 };
 use orchestration_core::scope::WorkspaceScope;
+use orchestration_core::step_limits::StepLimits;
 use orchestration_core::task::{Task, TaskDoer};
 use orchestration_core::workflow::{
     AgentConnection, AgentKind, CanvasPosition, StepKind, Workflow,
@@ -43,6 +44,7 @@ pub fn workflow_agent(name: &str, runs_on: RunnerTarget) -> WorkflowAgent {
             vertical: 0.0,
         },
         step_kind: StepKind::Agent,
+        limits: StepLimits::default(),
     }
 }
 

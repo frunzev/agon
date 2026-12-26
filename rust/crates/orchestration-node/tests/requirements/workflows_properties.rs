@@ -15,6 +15,7 @@ const FOUR_LABELS: &[&str] =
     &[LABEL_PATTERN, LABEL_PATTERN, LABEL_PATTERN, LABEL_PATTERN];
 const LABEL_TWO_WORKSPACES: &[&str] =
     &[LABEL_PATTERN, WORKSPACE_PATTERN, WORKSPACE_PATTERN];
+const THREE_LABELS: &[&str] = &[LABEL_PATTERN, LABEL_PATTERN, LABEL_PATTERN];
 const TWO_LABELS: &[&str] = &[LABEL_PATTERN, LABEL_PATTERN];
 
 fn run_varied_scenario(
@@ -81,6 +82,42 @@ proptest! {
             "A workflow whose steps loop back is refused",
             &["Test", "Build"],
             &values,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_signed_workflow_property_unsigned_steps_never_run(
+        values in distinct_values(THREE_LABELS),
+    ) {
+        let outcome = run_varied_scenario(
+            "A task started after a change runs the signed version",
+            &["Release", "Build", "Ship"],
+            &values,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_changed_workflow_property_waits_on_approvals(
+        values in distinct_values(THREE_LABELS),
+    ) {
+        let outcome = run_varied_scenario(
+            "Changing a signed workflow asks for the user's signature",
+            &["Release", "Build", "Ship"],
+            &values,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_step_limits_property_any_new_site_needs_a_signature(
+        site in "[a-z]{1,8}\\.[a-z]{2,4}",
+    ) {
+        let outcome = run_varied_scenario(
+            "A new site for a step waits for the user's signature",
+            &["huggingface.co"],
+            &[site],
         );
         prop_assert_eq!(outcome, Ok(()));
     }

@@ -1,4 +1,5 @@
 use axum::http::StatusCode;
+use orchestration_core::run::Run;
 use orchestration_core::workflow::Workflow;
 use proptest::prelude::*;
 
@@ -102,5 +103,33 @@ proptest! {
         });
 
         prop_assert_eq!(run_status, StatusCode::CONFLICT);
+    }
+
+    #[test]
+    fn test_signed_workflow_property_an_edited_workflow_runs_as_signed(
+        step_name in STEP_NAME_PATTERN,
+    ) {
+        prop_assume!(is_new_step_name(&step_name));
+        let test = TestServer::start();
+        let (signed, run) = block_on(async {
+            let account = create_account(&test).await;
+            let created = create_sample_workflow(&test, &account).await;
+            let signed = sign_as(&test, &account.owner, &created).await;
+            rename_second_step(&test, &account, &signed, &step_name).await;
+            let runs_path =
+                plan_workflow_task(&test, &account, signed.id).await;
+            let started = test.post_empty(&account.owner, &runs_path).await;
+            (signed, started.json::<Run>())
+        });
+
+        let mut signed_names = Vec::new();
+        for agent in &signed.agents {
+            signed_names.push(agent.name.clone());
+        }
+        let mut run_names = Vec::new();
+        for step in &run.steps {
+            run_names.push(step.name.clone());
+        }
+        prop_assert_eq!(run_names, signed_names);
     }
 }

@@ -5,6 +5,7 @@ use orchestration_core::library::{
     Skill, SkillImprovement, SkillSource, SkillUsage,
 };
 use orchestration_core::scope::{ProjectScope, Scope, WorkspaceScope};
+use orchestration_core::step_limits::StepLimits;
 use orchestration_core::workflow::AgentKind;
 use orchestration_runner::skill_selection::select_step_skills;
 use orchestration_runner::step_plan::StepPlan;
@@ -81,6 +82,7 @@ fn step_pinning(
         upstream_step_names: Vec::new(),
         outcome_choices: Vec::new(),
         loop_round_limit: None,
+        limits: StepLimits::default(),
     }
 }
 

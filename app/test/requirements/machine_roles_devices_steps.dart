@@ -24,6 +24,10 @@ const List<StepDefinition<MachineRolesUiWorld>> machineRolesDevicesSteps =
         handler: _listRunner,
       ),
       StepDefinition<MachineRolesUiWorld>(
+        pattern: 'the list of devices was read {int} minutes ago',
+        handler: _ageDeviceList,
+      ),
+      StepDefinition<MachineRolesUiWorld>(
         pattern: 'the user opens Devices',
         handler: _openDevices,
       ),
@@ -84,6 +88,14 @@ Future<void> _listRunner(
     role: DeviceRole.runner,
     slots: (busy: busy, total: total),
   );
+}
+
+Future<void> _ageDeviceList(
+  MachineRolesUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  world.sinceDevicesWereRead = Duration(minutes: captures.numbers.single);
 }
 
 Future<void> _openDevices(

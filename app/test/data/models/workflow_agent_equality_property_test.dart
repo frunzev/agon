@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/models/step_limits.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:flutter/foundation.dart';
 
@@ -43,6 +44,10 @@ WorkflowAgent _randomCloseAgent(Random random) {
     position: _pickMostlyFirst(random, <CanvasPosition>[
       CanvasPosition(horizontal: 0, vertical: 0),
       CanvasPosition(horizontal: 0, vertical: 1),
+    ]),
+    limits: _pickMostlyFirst(random, <StepLimits>[
+      const StepLimits.none(),
+      StepLimits(timeLimitSeconds: null, allowedHosts: const <String>['a.b']),
     ]),
   );
 }

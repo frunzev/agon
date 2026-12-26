@@ -20,14 +20,6 @@ Finder findInAgonChat(String text) {
   );
 }
 
-Future<void> saveScenarioTask(
-  MainAgentUiWorld world,
-  StepCaptures captures,
-  DataTable table,
-) async {
-  await world.saveItem(AgonItemKind.task, captures.texts.single);
-}
-
 Future<void> tellAgonToOpen(
   MainAgentUiWorld world,
   StepCaptures captures,

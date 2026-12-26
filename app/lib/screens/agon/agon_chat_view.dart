@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'package:agent_orchestration/agon/agon_answers.dart';
 import 'package:agent_orchestration/agon/agon_note.dart';
 import 'package:agent_orchestration/agon/agon_reply.dart';
 import 'package:agent_orchestration/agon/agon_shown_page.dart';
@@ -61,6 +62,7 @@ class AgonChatView extends StatelessWidget {
       return _buildIntroduction(context);
     }
 
+    final List<String> openAnswers = listOpenAnswers(chat);
     final List<Widget> views = <Widget>[
       for (final ChatMessage message in chat.messages)
         ?_buildMessage(message, limits.maxWidth),
@@ -70,6 +72,7 @@ class AgonChatView extends StatelessWidget {
           text: '',
           cursor: CursorVisibility.shown,
         ),
+      if (openAnswers.isNotEmpty) _buildChoices(openAnswers),
       if (chat.turn == AgonTurn.stopped)
         Text(_stoppedText, style: context.textStyles.bodyMuted),
     ];
@@ -96,23 +99,31 @@ class AgonChatView extends StatelessWidget {
         spacing: AppSpacing.space3,
         children: <Widget>[
           Text(_introduction, style: context.textStyles.bodyMuted),
-          Wrap(
-            spacing: AppSpacing.space2,
-            runSpacing: AppSpacing.space2,
-            children: <Widget>[
-              for (final String idea in _ideas)
-                AppButton.secondary(
-                  label: idea,
-                  onPressed: () => onIdeaChosen(idea),
-                ),
-            ],
-          ),
+          _buildChoices(_ideas),
         ],
       ),
     );
   }
 
+  Widget _buildChoices(List<String> choices) {
+    return Wrap(
+      spacing: AppSpacing.space2,
+      runSpacing: AppSpacing.space2,
+      children: <Widget>[
+        for (final String choice in choices)
+          AppButton.secondary(
+            label: choice,
+            onPressed: () => onIdeaChosen(choice),
+          ),
+      ],
+    );
+  }
+
   Widget? _buildMessage(ChatMessage message, double availableWidth) {
+    if (message.author == ChatAuthor.tool) {
+      return null;
+    }
+
     final AgonNote? note = readAgonNote(message.text);
     if (note != null) {
       return AgonNoteView(

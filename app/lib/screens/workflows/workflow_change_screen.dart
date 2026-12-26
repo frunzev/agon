@@ -9,6 +9,7 @@ import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
+import 'package:agent_orchestration/presentation/host_text.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/shared/muted_note.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
@@ -126,11 +127,19 @@ class _WorkflowChangeScreenState extends State<WorkflowChangeScreen> {
             ),
           ],
         ),
-        const NoticeBanner(
+        NoticeBanner(
           tone: BannerTone.attention,
           icon: AppIconKind.alert,
           title: "This version won't run until you sign it",
-          body: <Widget>[Text(pendingChangeBlocksRunsText)],
+          body: <Widget>[
+            Text(
+              describeRunsUntilSigned(
+                change: change,
+                signedAt: workflow.signature?.signedAt,
+                now: now,
+              ),
+            ),
+          ],
         ),
         SplitLayout(
           start: PageSection(
@@ -142,9 +151,7 @@ class _WorkflowChangeScreenState extends State<WorkflowChangeScreen> {
                       in change.differences)
                     Fact(
                       term: difference.subject,
-                      description: <TextSegment>[
-                        TextSegment(difference.change),
-                      ],
+                      description: segmentHostNames(difference.change),
                     ),
                 ],
               ),

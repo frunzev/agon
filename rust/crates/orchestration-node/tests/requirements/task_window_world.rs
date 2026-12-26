@@ -20,6 +20,7 @@ pub struct TaskWindowWorld {
     pub program: Option<String>,
     pub edited_path: Option<String>,
     pub slash_command: Option<String>,
+    pub sent_text: Option<String>,
 }
 
 impl TaskWindowWorld {

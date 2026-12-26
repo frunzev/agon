@@ -16,6 +16,13 @@ Map<String, Object?> randomCanvasPositionJson(Random random) {
   };
 }
 
+Map<String, Object?> randomStepLimitsJson(Random random) {
+  return <String, Object?>{
+    'time_limit_seconds': randomOptional(random, randomCount),
+    'allowed_hosts': randomTexts(random),
+  };
+}
+
 Map<String, Object?> randomWorkflowAgentJson(Random random) {
   return <String, Object?>{
     'id': randomUuidText(random),
@@ -28,6 +35,7 @@ Map<String, Object?> randomWorkflowAgentJson(Random random) {
     'uses_automatic_skills': random.nextBool(),
     'approval_policy': randomOptionalApprovalPolicyJson(random),
     'position': randomCanvasPositionJson(random),
+    'limits': randomStepLimitsJson(random),
     ...randomModelAndEffortJson(random),
   };
 }
@@ -77,6 +85,7 @@ Map<String, Object?> randomWorkflowViewJson(Random random) {
     'changed_at': randomOptional(random, randomMomentText),
     'changed_by': randomOptional(random, randomDeviceIdText),
     'changed_by_name': randomOptional(random, randomText),
+    'signed_version_runs': random.nextBool(),
   };
 }
 

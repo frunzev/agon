@@ -3,8 +3,8 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use crate::support::fake_engine::{
-    DEFAULT_IMAGE, EngineAnswers, EngineRunner, MISSING_IMAGE, READY_ENGINE,
-    STOPPED_ENGINE, container_sandbox,
+    EngineAnswers, EngineRunner, MISSING_IMAGE, READY_ENGINE, STOPPED_ENGINE,
+    container_sandbox,
 };
 use crate::support::waiting::wait_for;
 
@@ -27,10 +27,8 @@ fn a_missing_image_keeps_the_runner_from_claiming_and_says_why() {
     let status = started.read_status();
     let runners = started.list_runners();
 
-    let expected = format!(
-        "The runner image {DEFAULT_IMAGE} is missing — \
-         run scripts/build-runner-image.sh"
-    );
+    let expected = "Docker is missing the image agents run in. Ask Agon to build it, \
+         or let agents run without Docker.";
     assert_eq!(status["runner_problem"], json!(expected), "{status}");
     assert_eq!(status["runner_settings"]["sandbox"]["kind"], "container");
     assert_eq!(started.count_runner_requests(), 0);

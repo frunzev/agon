@@ -30,6 +30,9 @@ const double _largestTextScale = 2;
 final class _SilentRunWindowOpener implements RunWindowOpener {
   @override
   void openRunWindow({required RunId runId, required String title}) {}
+
+  @override
+  void openAgonWindow(RunId runId) {}
 }
 
 final class _PumpedApp {

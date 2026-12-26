@@ -7,6 +7,7 @@ use orchestration_core::identifiers::{WorkflowAgentId, WorkflowId};
 use orchestration_core::run::{RunStep, StepStatus};
 use orchestration_core::run_lifecycle::waiting_step;
 use orchestration_core::scope::WorkspaceScope;
+use orchestration_core::step_limits::StepLimits;
 use orchestration_core::workflow::{
     AgentConnection, CanvasPosition, StepKind, Workflow, WorkflowAgent,
 };
@@ -59,6 +60,7 @@ pub fn workflow_agent(
         approval_policy: Some(ApprovalPolicy::NeverAsk),
         position,
         step_kind: StepKind::Agent,
+        limits: StepLimits::default(),
     }
 }
 

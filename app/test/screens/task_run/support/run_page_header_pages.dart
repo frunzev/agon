@@ -40,6 +40,11 @@ final class RecordingRunWindowOpener implements RunWindowOpener {
   void openRunWindow({required RunId runId, required String title}) {
     openedRuns.add((runId, title));
   }
+
+  @override
+  void openAgonWindow(RunId runId) {
+    throw UnsupportedError('The page of a task keeps Agon in its window');
+  }
 }
 
 final class RunPageCase {

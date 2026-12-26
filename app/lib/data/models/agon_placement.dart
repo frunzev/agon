@@ -4,8 +4,8 @@ const String _formerPopupAndPanelName = 'both';
 
 enum AgonPlacement implements WireNamed {
   bottom('bottom', 'Bottom', 'Message box under the page'),
-  popup('popup', 'Popup', 'Chat over the page'),
-  panel('panel', 'Right', 'Chat to the right of the page');
+  popup('popup', 'Popup', 'Over the page'),
+  panel('panel', 'Right', 'To the right of the page');
 
   AgonPlacement(this.wireName, this.label, this.detail);
 

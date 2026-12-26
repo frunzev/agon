@@ -175,5 +175,6 @@ final List<WorkflowChange> galleryWorkflowChanges =
         ],
         signedDocument: trainRankerSignedDocument,
         changedDocument: trainRankerChangedDocument,
+        signedVersionRuns: true,
       ),
     ]);

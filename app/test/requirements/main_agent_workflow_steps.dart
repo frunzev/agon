@@ -1,6 +1,7 @@
 import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/screens/agon/agon_work_screen.dart';
+import 'package:agent_orchestration/screens/workflow_builder.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,6 +89,35 @@ Future<void> checkStepsAppearInOrder(
   );
   expect(findDiagramNode(first), findsOneWidget);
   await world.letAgonFinish();
+}
+
+Finder _findMark() => find.text(addingStepText);
+
+Finder _findMarkOn(String stepName) {
+  return find.descendant(of: findDiagramNode(stepName), matching: _findMark());
+}
+
+Future<void> checkStepsMarkedInOrder(
+  MainAgentUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  for (final String stepName in captures.texts) {
+    await world.pumpUntil(
+      () => _findMarkOn(stepName).evaluate().isNotEmpty,
+      awaited: 'the mark on the step $stepName',
+    );
+    expect(_findMark(), findsOneWidget);
+  }
+}
+
+Future<void> checkNoStepMarkedAtTheEnd(
+  MainAgentUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  await world.letAgonFinish();
+  expect(_findMark(), findsNothing);
 }
 
 Future<void> tellAgonToBuild(

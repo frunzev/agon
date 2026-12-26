@@ -23,6 +23,7 @@ pub(crate) mod lane_pairs;
 pub(crate) mod layout_reading;
 mod loop_stripping;
 mod shared_graph_table_properties;
+mod step_limit_properties;
 mod wire_reading;
 mod workflow_model_properties;
 mod workflow_problem_properties;

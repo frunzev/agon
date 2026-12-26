@@ -4,6 +4,7 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/presentation/device_data_text.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
@@ -37,6 +38,12 @@ final class _DeviceRow {
     return findAppServerMember(
       group: dependencies.workspaceRepository.findAppServerGroup(),
       deviceId: device.id,
+    );
+  }
+
+  bool get isOnlineRunner {
+    return dependencies.runnerRepository.listRunners().any(
+      (Runner runner) => runner.deviceId == device.id && runner.online,
     );
   }
 
@@ -176,11 +183,13 @@ void main() {
         final bool isThisDevice =
             deviceRow.device.id == deviceRow.thisDeviceId;
         deviceRow.expectShows(
-          describeDevicePresence(
-            device: deviceRow.device,
-            thisDeviceId: deviceRow.thisDeviceId,
-            now: deviceRow.dependencies.clock.now(),
-          ),
+          deviceRow.isOnlineRunner
+              ? onlineDeviceText
+              : describeDevicePresence(
+                  device: deviceRow.device,
+                  thisDeviceId: deviceRow.thisDeviceId,
+                  now: deviceRow.dependencies.clock.now(),
+                ),
         );
         expect(
           findTextInRow(deviceRow.row, _revokeLabel),

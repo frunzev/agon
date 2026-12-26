@@ -53,9 +53,16 @@ final class TasksUiWorld {
     }
   }
 
-  Future<void> openTasks() async {
+  Future<void> openTasks() => _openPage(const SectionRoute(AppSection.tasks));
+
+  Future<void> openTask(String title) {
+    final Task task = tasks.singleWhere((Task task) => task.title == title);
+    return _openPage(TaskDetailRoute(task.id));
+  }
+
+  Future<void> _openPage(AppRoute page) async {
     app.replaceDependencies(live.install(tasks: tasks, runs: runs));
-    await app.openApp(const SectionRoute(AppSection.tasks));
+    await app.openApp(page);
   }
 
   Future<void> letAgonShow(JsonObject action) async {

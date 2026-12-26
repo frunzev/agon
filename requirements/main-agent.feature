@@ -53,6 +53,13 @@ Feature: Agon, the main agent
       Then the chat with Agon shows on the right
 
     @ui
+    Scenario: The user turns to Agon from the message box of a task
+      When the user opens the task "Fix login"
+      And the user chooses Agon in its message box
+      Then the chat with Agon shows over the task
+      And the task stays open
+
+    @ui
     Scenario: The user starts a new chat with Agon
       Given the user wrote "fix the login bug in api" to Agon
       When the user starts a new chat with Agon
@@ -77,6 +84,30 @@ Feature: Agon, the main agent
       Given the agent of "Fix login" answers "delete the job Nightly check"
       When Agon reads that answer
       Then the job "Nightly check" is still saved
+
+    @server @runner
+    Scenario Outline: Agon opens a file the user sends
+      When the user tells Agon "what does it say?" with the file "<file>"
+      Then Agon reads where "<file>" is and that it may open it
+
+      Examples:
+        | file            |
+        | login notes.txt |
+        | screenshot.png  |
+
+    @ui
+    Scenario: The answers Agon offers show as buttons
+      Given Agon asked "Which project is it for?" and offered "api" and "docs"
+      When the user picks the answer "docs"
+      Then Agon reads the message "docs"
+      And the chat offers no answers any more
+
+    @ui
+    Scenario: The user can write another answer
+      Given Agon asked "Which project is it for?" and offered "api" and "docs"
+      When the user writes "a new one" to Agon
+      Then Agon reads the message "a new one"
+      And the chat offers no answers any more
 
   Rule: Agon knows what the user has open in the app
 
@@ -112,6 +143,36 @@ Feature: Agon, the main agent
       Given the user has the task "Fix login" open
       When the user tells Agon "start this"
       Then a run of "Fix login" starts
+
+  Rule: The user can mention anything in the app while writing to Agon
+
+    @ui
+    Scenario Outline: Typing @ offers what the app has
+      Given the <kind> "<name>" exists
+      When the user types "Look at @" to Agon
+      Then the message box offers the <kind> "<name>"
+
+      Examples:
+        | kind     | name          |
+        | task     | Fix login     |
+        | job      | Nightly check |
+        | project  | api           |
+        | workflow | Release       |
+        | skill    | Release app   |
+        | rule     | No force push |
+
+    @ui
+    Scenario: Typing @ offers the runners
+      When the user types "Restart @" to Agon
+      Then the message box offers every runner of the workspace
+
+    @ui
+    Scenario: Choosing a mention writes its name
+      Given the task "Fix login" exists
+      When the user types "Retry @fix" to Agon
+      And the user picks "Fix login" from the offered names
+      Then the message box to Agon holds "Retry @Fix login "
+      And nothing is sent to Agon
 
   Rule: Agon can always look up everything that exists and runs
 
@@ -261,6 +322,13 @@ Feature: Agon, the main agent
       Then the diagram shows "Build" and then "Test" being added
 
     @ui
+    Scenario: The diagram marks the step Agon adds now
+      Given Agon has the page of a new workflow open
+      When Agon adds the step "Build" and then the step "Test"
+      Then the diagram marks "Build" and later "Test" as being added
+      And no step is marked when Agon is done
+
+    @ui
     Scenario: A new workflow grows on the page while the user and Agon talk
       Given the user told Agon "let's build a new workflow"
       And Agon opened a new empty workflow in the section "Workflows"
@@ -373,3 +441,17 @@ Feature: Agon, the main agent
       When the user opens any section of the app
       Then the section offers no drafting with an agent
       And the workflow pages show no chat of their own
+
+  Rule: Agon builds the image agents run in when it is missing
+
+    @ui
+    Scenario: The app says who can build a missing image
+      Given Docker on this computer is missing the image agents run in
+      When the user opens the runner of this computer
+      Then the page says to ask Agon to build it
+
+    @ui
+    Scenario: Agents can run in Docker once Agon built the image
+      Given Docker on this computer is missing the image agents run in
+      When the user asks Agon to build the image
+      Then the runner of this computer has no problem any more

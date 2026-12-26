@@ -16,6 +16,7 @@ final class WorkflowChange {
     required List<WorkflowDifference> differences,
     required this.signedDocument,
     required this.changedDocument,
+    required this.signedVersionRuns,
   }) : differences = List<WorkflowDifference>.unmodifiable(differences);
 
   final WorkflowId workflowId;
@@ -25,4 +26,5 @@ final class WorkflowChange {
   final List<WorkflowDifference> differences;
   final String signedDocument;
   final String changedDocument;
+  final bool signedVersionRuns;
 }

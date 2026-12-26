@@ -5,9 +5,11 @@ import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
+import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
+import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/place_offers.dart';
 import 'package:agent_orchestration/data/rules/task_groups.dart';
 import 'package:agent_orchestration/shell/app_notice.dart';
@@ -50,6 +52,8 @@ void main() {
         outages: outages,
         runners: runners,
         tasks: const <ListedTask>[],
+        workflows: const <Workflow>[],
+        projects: const <Project>[],
       );
 
       final Set<DeviceId> outRunners = <DeviceId>{};

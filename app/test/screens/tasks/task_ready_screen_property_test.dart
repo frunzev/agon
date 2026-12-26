@@ -12,10 +12,12 @@ import 'package:agent_orchestration/presentation/agent_place_text.dart';
 import 'package:agent_orchestration/presentation/approval_policy_text.dart';
 import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
 import 'package:agent_orchestration/screens/jobs/job_detail_screen.dart';
+import 'package:agent_orchestration/screens/tasks/task_settings.dart';
 import 'package:agent_orchestration/screens/tasks/task_start.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -29,6 +31,8 @@ import '../../support/random_runnable_offers.dart';
 import '../../support/widget_harness.dart';
 import '../support/back_link_steps.dart';
 import '../support/refused_action_properties.dart';
+
+const double _readableChoiceWidth = 180;
 
 typedef _OpenedTask = ({
   AppDependencies dependencies,
@@ -141,6 +145,30 @@ void main() {
       expect(changed.approvalPolicy, policy);
       expect(changed.title, opened.task.title);
       expect(changed.details, opened.task.details);
+    }
+  });
+
+  testWidgets('test_task_settings_build_property_choices_stay_readable', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(210035);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      await _openReadyTask(tester, random, stoppedRunCount: 0);
+
+      final Finder settings = find.byType(TaskSettings);
+      final Finder choices = find.descendant(
+        of: settings,
+        matching: find.byType(FormFieldBlock),
+      );
+      final double leastWidth = min(
+        tester.getSize(settings).width,
+        _readableChoiceWidth,
+      );
+      expect(choices, findsWidgets);
+      for (final Element choice in choices.evaluate()) {
+        expect(choice.size!.width, greaterThanOrEqualTo(leastWidth));
+      }
     }
   });
 

@@ -7,6 +7,7 @@ import 'task_window_change_steps.dart';
 import 'task_window_decision_steps.dart';
 import 'task_window_diff_steps.dart';
 import 'task_window_log_steps.dart';
+import 'task_window_file_steps.dart';
 import 'task_window_message_steps.dart';
 import 'task_window_page_steps.dart';
 import 'task_window_ui_world.dart';
@@ -24,6 +25,7 @@ void main() {
           ...taskWindowDiffSteps,
           ...taskWindowWorkSteps,
           ...taskWindowChangeSteps,
+          ...taskWindowFileSteps,
           ...taskWindowMessageSteps,
           ...taskWindowDecisionSteps,
         ],

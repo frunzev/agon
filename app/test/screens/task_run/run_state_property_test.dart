@@ -15,6 +15,7 @@ import 'package:agent_orchestration/data/rules/run_step_progress.dart';
 import 'package:agent_orchestration/data/rules/task_groups.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/doer_text.dart';
+import 'package:agent_orchestration/product_name.dart';
 import 'package:agent_orchestration/screens/shared/task_files_route.dart';
 import 'package:agent_orchestration/screens/task_run/run_state_label.dart';
 import 'package:agent_orchestration/screens/task_run/step_activity.dart';
@@ -157,10 +158,16 @@ void main() {
           .toList();
       expect(
         options.map((SelectOption<String> option) => option.value),
-        run.steps.map((RunStep step) => step.name),
+        <String>[
+          for (final RunStep step in run.steps) step.name,
+          agonRecipient,
+        ],
       );
       for (final SelectOption<String> option in options) {
-        expect(option.label, option.value);
+        expect(
+          option.label,
+          option.value == agonRecipient ? productName : option.value,
+        );
         expect(option.detail, isNotEmpty);
       }
     }

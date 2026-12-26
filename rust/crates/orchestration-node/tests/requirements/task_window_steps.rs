@@ -9,10 +9,12 @@ use serde_json::json;
 use crate::agent_message_steps::AGENT_MESSAGE_STEPS;
 use crate::bound_features::RUNNER_TAG;
 use crate::fleet_text::describe;
+use crate::lost_chat_steps::LOST_CHAT_STEPS;
 use crate::machine_communication_steps::join_step_tables;
 use crate::runners_steps::captured;
 use crate::slash_command_steps::SLASH_COMMAND_STEPS;
 use crate::task_agents::find_repository_folder;
+use crate::task_window_file_steps::TASK_WINDOW_FILE_STEPS;
 use crate::task_window_world::TaskWindowWorld;
 
 pub const TASK_WINDOW_FEATURE: &str = "task-window.feature";
@@ -185,6 +187,8 @@ pub fn list_task_window_steps() -> Vec<StepDefinition<TaskWindowWorld>> {
         LIVE_CHANGE_STEPS,
         AGENT_MESSAGE_STEPS,
         SLASH_COMMAND_STEPS,
+        TASK_WINDOW_FILE_STEPS,
+        LOST_CHAT_STEPS,
     ])
 }
 

@@ -156,5 +156,6 @@ node.WorkflowView replaceViewChanges(
     changedAt: view.changedAt,
     changedBy: view.changedBy,
     changedByName: view.changedByName,
+    signedVersionRuns: view.signedVersionRuns,
   );
 }

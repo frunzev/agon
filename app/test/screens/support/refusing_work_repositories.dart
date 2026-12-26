@@ -1,5 +1,6 @@
 import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
+import 'package:agent_orchestration/data/models/attached_file.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -32,10 +33,15 @@ final class RefusingTaskRepository extends ForwardingTaskRepository {
 }
 
 final class RefusingChatRepository implements ChatRepository {
-  RefusingChatRepository({required this.stored, required this.refusal});
+  RefusingChatRepository({
+    required this.stored,
+    required this.refusal,
+    PlannedRefusal? fileRefusal,
+  }) : fileRefusal = fileRefusal ?? PlannedRefusal();
 
   final ChatRepository stored;
   final PlannedRefusal refusal;
+  final PlannedRefusal fileRefusal;
 
   @override
   void addListener(VoidCallback listener) => stored.addListener(listener);
@@ -59,6 +65,11 @@ final class RefusingChatRepository implements ChatRepository {
     return refusal.refuseOr(
       () => stored.sendMessage(runId, text, choice: choice),
     );
+  }
+
+  @override
+  Future<AttachedFile> attachFile(String path) {
+    return fileRefusal.refuseOr(() => stored.attachFile(path));
   }
 }
 
@@ -132,6 +143,11 @@ final class RefusingRunnerRepository implements RunnerRepository {
   @override
   Future<void> chooseAgentOffers(List<AgentPlace> offers) {
     return refusal.refuseOr(() => stored.chooseAgentOffers(offers));
+  }
+
+  @override
+  Future<void> buildRunnerImage() {
+    return refusal.refuseOr(stored.buildRunnerImage);
   }
 }
 

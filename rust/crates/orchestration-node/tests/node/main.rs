@@ -8,6 +8,7 @@ mod app_server_view_fixtures;
 mod app_server_view_properties;
 mod approval_flow_tests;
 mod approval_setting_command_tests;
+mod attached_file_command_properties;
 mod branching_flow_tests;
 mod catalog_change_flow_tests;
 mod catalog_command_tests;

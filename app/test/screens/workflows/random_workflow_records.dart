@@ -155,6 +155,7 @@ WorkflowChange randomChangeOf(Random random, Workflow workflow) {
     differences: randomDifferences(random),
     signedDocument: signedDocument,
     changedDocument: randomChangedDocument(random, signedDocument),
+    signedVersionRuns: random.nextBool(),
   );
 }
 

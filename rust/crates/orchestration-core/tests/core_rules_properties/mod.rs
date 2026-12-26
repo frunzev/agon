@@ -5,6 +5,7 @@ mod agent_kind_label_properties;
 mod agent_place_properties;
 mod agents_markdown_properties;
 mod approval_properties;
+mod attached_file_properties;
 mod condition_properties;
 mod document_diff_properties;
 mod identifier_properties;

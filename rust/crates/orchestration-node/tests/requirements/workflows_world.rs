@@ -97,6 +97,7 @@ impl WorkflowsWorld {
             agent_key: format!("{AGENT_KEY_PREFIX}{}", self.next_agent_number),
             kind: kind.to_owned(),
             runs_on,
+            limits: json!({}),
         }
     }
 
@@ -120,6 +121,14 @@ impl WorkflowsWorld {
         let created = CreatedWorkflow { id, agents };
         self.workflows.insert(label.to_owned(), created);
         Ok(())
+    }
+
+    pub fn sign_again(&mut self, label: &str) -> Result<(), String> {
+        let workflow = self.workflows.get(label);
+        let workflow_id = workflow
+            .map(|workflow| workflow.id.clone())
+            .ok_or_else(|| format!("the workflow {label} was never made"))?;
+        sign_workflow(self.fleet()?, &workflow_id)
     }
 
     pub fn start_run(&mut self, label: &str) -> Result<String, String> {

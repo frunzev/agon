@@ -13,6 +13,7 @@ use orchestration_hub::workspace_mounts::locate_task_folder_seen_by_agent;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 
 use crate::approval_asking::{ApprovalOutcome, ask_for_approval};
+use crate::attached_file_placing::place_files_of_messages;
 use crate::branch_pusher::BranchPusher;
 use crate::cancellation_watch::wait_until_cancelled;
 use crate::live_input::LiveInput;
@@ -73,7 +74,9 @@ pub(crate) async fn relay_answering_permissions<
                     return Ok(stopped.await?);
                 }
                 let answered_messages = new_messages.answered_messages;
-                live_input.interrupt(new_messages)?;
+                let placed_messages =
+                    place_files_of_messages(context, new_messages).await;
+                live_input.interrupt(placed_messages)?;
                 new_user_messages.set(wait_for_new_user_messages(
                     server,
                     run_id,

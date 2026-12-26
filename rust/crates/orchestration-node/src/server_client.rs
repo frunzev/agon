@@ -1,4 +1,5 @@
 mod account_routes;
+mod attached_file_routes;
 mod catalog_routes;
 mod deletion_routes;
 mod dialing_logging;

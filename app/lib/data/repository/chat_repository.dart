@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/data/models/agent_choice.dart';
+import 'package:agent_orchestration/data/models/attached_file.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -13,4 +14,6 @@ abstract interface class ChatRepository implements Listenable {
     String text, {
     AgentChoice? choice,
   });
+
+  Future<AttachedFile> attachFile(String path);
 }

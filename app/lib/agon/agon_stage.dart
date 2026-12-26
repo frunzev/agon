@@ -21,6 +21,7 @@ final class AgonStage extends ChangeNotifier {
   AgonWork? _work;
   String? _taskMessage;
   String? _activity;
+  WorkflowAgentId? _addingStepId;
   AgonTaskView? _taskView;
 
   AgonWork? get work => _work;
@@ -28,6 +29,8 @@ final class AgonStage extends ChangeNotifier {
   String? get taskMessage => _taskMessage;
 
   String? get activity => _activity;
+
+  WorkflowAgentId? get addingStepId => _addingStepId;
 
   AgonTaskView? get taskView => _taskView;
 
@@ -55,11 +58,13 @@ final class AgonStage extends ChangeNotifier {
     for (final WorkflowAgent step in work.steps) {
       if (shownSteps.add(step.id)) {
         _activity = 'Adding the step ${step.name}';
+        _addingStepId = step.id;
         _showPart(work, shownFields, shownSteps);
         await Future<void>.delayed(_addingAStep);
       }
     }
     _activity = null;
+    _addingStepId = null;
     _showWork(work);
   }
 

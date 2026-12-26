@@ -28,6 +28,7 @@ const Map<String, AgonCommand> agonCommands = <String, AgonCommand>{
   'list_skills': _lookUp,
   'list_rules': _lookUp,
   'list_runners': _lookUp,
+  'build_runner_image': ChangeCommand(buildRunnerImage),
   'list_devices': _lookUp,
   'agent_catalog': _lookUp,
   'check_local_folder': ChangeCommand(checkLocalFolder),

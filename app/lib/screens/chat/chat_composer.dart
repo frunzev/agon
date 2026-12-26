@@ -3,9 +3,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:agent_orchestration/data/models/attached_file.dart';
+import 'package:agent_orchestration/data/models/message_suggestion.dart';
+import 'package:agent_orchestration/data/rules/attached_files.dart';
+import 'package:agent_orchestration/data/rules/item_mentions.dart';
 import 'package:agent_orchestration/data/rules/slash_commands.dart';
+import 'package:agent_orchestration/data/rules/suggestion_choice.dart';
 import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
-import 'package:agent_orchestration/screens/chat/slash_command_list.dart';
+import 'package:agent_orchestration/screens/chat/message_file_views.dart';
+import 'package:agent_orchestration/screens/chat/message_files.dart';
+import 'package:agent_orchestration/screens/chat/suggestion_list.dart';
 import 'package:agent_orchestration/screens/chat/unsent_message_note.dart';
 import 'package:agent_orchestration/screens/shared/submit_refusal.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
@@ -29,9 +36,11 @@ class ChatComposer extends StatefulWidget {
     this.agentName = 'the agent',
     this.hint,
     this.contextRow,
+    this.files,
     this.notes = const <Widget>[],
     this.settings = const <Widget>[],
     this.slashCommands = const <String>[],
+    this.mentionable = const <MessageSuggestion>[],
     this.focusNode,
     this.messageController,
     super.key,
@@ -42,9 +51,11 @@ class ChatComposer extends StatefulWidget {
   final String agentName;
   final String? hint;
   final Widget? contextRow;
+  final MessageFiles? files;
   final List<Widget> notes;
   final List<Widget> settings;
   final List<String> slashCommands;
+  final List<MessageSuggestion> mentionable;
   final FocusNode? focusNode;
   final TextEditingController? messageController;
 
@@ -57,7 +68,7 @@ class _ChatComposerState extends State<ChatComposer> {
   final FocusNode _ownFocusNode = FocusNode();
   bool _isSending = false;
   SubmitRefusal? _refusal;
-  String? _chosenCommand;
+  MessageSuggestion? _pointedSuggestion;
 
   FocusNode get _messageFocusNode => widget.focusNode ?? _ownFocusNode;
 
@@ -82,20 +93,25 @@ class _ChatComposerState extends State<ChatComposer> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: _messageController,
+      listenable: Listenable.merge(<Listenable?>[
+        _messageController,
+        widget.files,
+      ]),
       builder: _buildWithSuggestions,
     );
   }
 
   Widget _buildWithSuggestions(BuildContext context, Widget? _) {
     final String typedText = _messageController.text;
-    final List<String> suggestions = findSlashCommands(
-      typedText: typedText,
-      commands: widget.slashCommands,
-    );
-    final String? selectedCommand = _findSelectedCommand(suggestions);
-    final bool isCompletingCommand =
-        selectedCommand != null && selectedCommand != typedText;
+    final List<MessageSuggestion> suggestions = <MessageSuggestion>[
+      ...findSlashCommands(
+        typedText: typedText,
+        commands: widget.slashCommands,
+      ),
+      ...findMentions(typedText: typedText, mentionable: widget.mentionable),
+    ];
+    final MessageSuggestion? selected = _findSelected(suggestions);
+    final bool isCompleting = selected != null && selected.label != typedText;
 
     return Focus(
       canRequestFocus: false,
@@ -107,17 +123,17 @@ class _ChatComposerState extends State<ChatComposer> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.space2,
         children: <Widget>[
-          if (selectedCommand != null)
-            SlashCommandList(
-              commands: suggestions,
-              selectedCommand: selectedCommand,
-              onChosen: _writeCommand,
+          if (selected != null)
+            SuggestionList(
+              suggestions: suggestions,
+              selected: selected,
+              onChosen: _writeSuggestion,
             ),
           KeyedSubtree(
             key: _boxKey,
             child: _buildBox(
-              isCompletingCommand
-                  ? () => _writeCommand(selectedCommand)
+              isCompleting
+                  ? () => _writeSuggestion(selected)
                   : _offerSending(),
             ),
           ),
@@ -128,8 +144,12 @@ class _ChatComposerState extends State<ChatComposer> {
 
   Widget _buildBox(VoidCallback? onEnter) {
     final SubmitRefusal? refusal = _refusal;
+    final MessageFiles? files = widget.files;
     return MessageComposerBar(
-      contextRow: widget.contextRow,
+      contextRow: files == null
+          ? widget.contextRow
+          : MessageContext(contextRow: widget.contextRow, files: files),
+      addButton: files == null ? null : AddFileButton(files: files),
       notes: widget.notes,
       problemNote: refusal == null
           ? null
@@ -160,53 +180,53 @@ class _ChatComposerState extends State<ChatComposer> {
     return 'Message ${widget.agentName}';
   }
 
-  String? _findSelectedCommand(List<String> suggestions) {
-    for (final String? command in <String?>[
-      _chosenCommand,
-      _messageController.text,
-    ]) {
-      if (suggestions.contains(command)) {
-        return command;
-      }
-    }
-    return suggestions.firstOrNull;
+  MessageSuggestion? _findSelected(List<MessageSuggestion> suggestions) {
+    return findSelectedSuggestion(
+      suggestions: suggestions,
+      pointed: _pointedSuggestion,
+      typedText: _messageController.text,
+    );
   }
 
   KeyEventResult _moveThroughSuggestions(
     KeyEvent event,
-    List<String> suggestions,
+    List<MessageSuggestion> suggestions,
   ) {
     final int? step = _suggestionSteps[event.logicalKey];
-    final String? selectedCommand = _findSelectedCommand(suggestions);
-    if (event is KeyUpEvent || step == null || selectedCommand == null) {
+    final MessageSuggestion? selected = _findSelected(suggestions);
+    if (event is KeyUpEvent || step == null || selected == null) {
       return KeyEventResult.ignored;
     }
 
-    final int position = suggestions.indexOf(selectedCommand) + step;
+    final int position = suggestions.indexOf(selected) + step;
     setState(() {
-      _chosenCommand = suggestions[position % suggestions.length];
+      _pointedSuggestion = suggestions[position % suggestions.length];
     });
     return KeyEventResult.handled;
   }
 
-  void _writeCommand(String command) {
-    final String message = '$command ';
+  void _writeSuggestion(MessageSuggestion suggestion) {
+    final String typedText = _messageController.text;
+    final bool isMention = widget.mentionable.contains(suggestion);
+    final String message = isMention
+        ? writeMention(typedText: typedText, name: suggestion.label)
+        : '${suggestion.label} ';
     _messageController.value = TextEditingValue(
       text: message,
       selection: TextSelection.collapsed(offset: message.length),
     );
     _messageFocusNode.requestFocus();
-    setState(() => _chosenCommand = null);
+    setState(() => _pointedSuggestion = null);
   }
 
   VoidCallback? _offerSending() {
-    return _isSending ? null : () => unawaited(_send());
+    final bool isAddingFiles = widget.files?.isAdding ?? false;
+    return _isSending || isAddingFiles ? null : () => unawaited(_send());
   }
 
   Widget _buildButton() {
     final VoidCallback? onStop = widget.onStop;
-    final bool hasText = _readTypedMessage().isNotEmpty;
-    if (hasText) {
+    if (_writeMessage().isNotEmpty) {
       return ComposerButton(
         kind: ComposerButtonKind.send,
         onPressed: _offerSending(),
@@ -223,8 +243,17 @@ class _ChatComposerState extends State<ChatComposer> {
 
   String _readTypedMessage() => trimUnicodeWhiteSpace(_messageController.text);
 
+  List<AttachedFile> _listFiles() =>
+      widget.files?.files ?? const <AttachedFile>[];
+
+  String _writeMessage() {
+    return writeAttachedFiles(text: _readTypedMessage(), files: _listFiles());
+  }
+
   Future<void> _send() async {
-    final String message = _readTypedMessage();
+    final String typedText = _readTypedMessage();
+    final List<AttachedFile> files = _listFiles();
+    final String message = _writeMessage();
     if (message.isEmpty) {
       return;
     }
@@ -247,7 +276,8 @@ class _ChatComposerState extends State<ChatComposer> {
       return;
     }
     if (refusal == null) {
-      _clearSentMessage(message);
+      _clearSentMessage(typedText);
+      widget.files?.forget(files);
     } else {
       setState(() => _refusal = refusal);
     }

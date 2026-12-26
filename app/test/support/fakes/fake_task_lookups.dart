@@ -75,18 +75,19 @@ Workflow? findStartableWorkflow(
   final Workflow workflow = workflowRepository.findWorkflowInAnyWorkspace(
     doer.workflowId,
   );
-  final WorkflowChange? unsignedChange = workflowRepository
-      .findPendingChangeInAnyWorkspace(workflow.id);
-  if (workflow.signature == null || unsignedChange != null) {
+  final Workflow? signedVersion = workflowRepository.findSignedVersion(
+    workflow.id,
+  );
+  if (signedVersion == null) {
     throw AppServerRefusal(
       status: _conflictStatus,
       reason: 'workflow ${workflow.name} is not signed',
     );
   }
 
-  final String? problem = describeWorkflowProblem(workflow);
+  final String? problem = describeWorkflowProblem(signedVersion);
   if (problem != null) {
     throw AppServerRefusal(status: _invalidStatus, reason: problem);
   }
-  return workflow;
+  return signedVersion;
 }

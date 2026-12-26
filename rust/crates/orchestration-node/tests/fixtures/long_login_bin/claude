@@ -4,7 +4,7 @@ if [ -z "$AGENT_RECORDS" ]; then
   exit 5
 fi
 if [ -f "$AGENT_RECORDS/login-ended" ]; then
-  echo "waiting for the browser"
+  yes "waiting for the browser" | head -c 40000
   exit 0
 fi
 yes "waiting for the browser" | head -c 1000000

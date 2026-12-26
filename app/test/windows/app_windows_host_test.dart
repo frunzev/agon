@@ -196,4 +196,28 @@ void main() {
       const SectionRoute(AppSection.tasks),
     );
   });
+
+  testWidgets('test_app_windows_host_property_agon_opens_beside_the_run', (
+    WidgetTester tester,
+  ) async {
+    final _HostedWindows hosted = await _pumpHost(tester);
+    hosted.windowList.openRunWindow(
+      runId: GalleryRunIds.release42,
+      title: 'release #42',
+    );
+    await pumpFrames(tester);
+
+    tester
+        .widget<RunWindowScreen>(find.byType(RunWindowScreen))
+        .onAgonChosen();
+    await pumpFrames(tester);
+
+    final AppNavigation navigation = _listNavigations(tester).last;
+    expect(hosted.windowList.windows.last.page, isA<SectionWindowPage>());
+    expect(
+      navigation.currentRoute,
+      const TaskRunRoute(GalleryRunIds.release42),
+    );
+    expect(navigation.isAgonAskedHere, isTrue);
+  });
 }

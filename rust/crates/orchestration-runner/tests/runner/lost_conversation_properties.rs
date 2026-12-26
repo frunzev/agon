@@ -8,6 +8,7 @@ use proptest::prelude::*;
 use crate::approval_strategies::any_policy;
 use crate::assignments::{claude_assignment, follow_up_with};
 use crate::chat_messages::{any_chat_author, chat_message_by};
+use crate::claude_runs::ClaudeScenario;
 use crate::event_queries::{chat_texts, failure_reasons};
 use crate::executor_support::{RUN_NUMBER, execute_with_git_pusher};
 use crate::fake_agent::{
@@ -18,6 +19,7 @@ use crate::support::{TestResult, to_case_error};
 
 const TASK_PROMPT: &str = "Fix the login";
 const LOST_SESSION: &str = "lost-session";
+const KNOWN_SESSION: &str = "known-session";
 const EXECUTION_CASES: u32 = 4;
 const LONGEST_PROMPT: usize = 70_000;
 
@@ -137,5 +139,32 @@ proptest! {
         prop_assert!(restarted.prompt.ends_with(&newest));
         prop_assert!(restarted.failures.is_empty());
         prop_assert_eq!(restarted.replies, [format!("finished {title}")]);
+    }
+
+    #[test]
+    fn test_answer_user_messages_property_a_started_session_is_not_retold(
+        name in "[a-z]{4,12}",
+        earlier in "earlier-[a-z]{4,12}",
+        policy in any_policy(),
+    ) {
+        let mut scenario = ClaudeScenario::in_project(&name, policy)
+            .map_err(to_case_error)?;
+        let run = &mut scenario.assignment.run;
+        run.agent_session = Some(KNOWN_SESSION.to_owned());
+        run.chat = vec![chat_message_by(ChatAuthor::You, &earlier)];
+        scenario.assignment.follow_up = follow_up_with(Some(1));
+        let newest = format!("{name}\nplease-break-midway");
+        let server = FakeServer::with_queue(Vec::new())
+            .with_user_messages(&[&earlier, &newest]);
+
+        let run = scenario.run_on(server).map_err(to_case_error)?;
+
+        let calls = read_calls(&scenario.folders).map_err(to_case_error)?;
+        prop_assert_eq!(run.outcome, RunOutcome::Failed);
+        prop_assert_eq!(calls, [format!("{name} {KNOWN_SESSION}")]);
+        prop_assert_eq!(
+            failure_reasons(&run.events),
+            ["the agent exited with code 3"]
+        );
     }
 }

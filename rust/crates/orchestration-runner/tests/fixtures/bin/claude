@@ -146,6 +146,10 @@ case "$prompt" in
       sleep 10
     fi
     ;;
+  *please-break-midway*)
+    say_session
+    exit 3
+    ;;
   *please-fail*)
     echo "the agent broke"
     exit 3

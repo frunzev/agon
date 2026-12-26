@@ -281,7 +281,9 @@ write_text("$start.program", '>', "$program\n");
 write_text("$start.prompt", '>', "$prompt\n");
 write_text("$start.arguments", '>', join("\n", @arguments) . "\n");
 write_text("$start.status", '>', '');
-write_text("$start.folder", '>', `pwd`);
+write_text("$start.unfinished", '>', `pwd`);
+rename("$start.unfinished", "$start.folder")
+    or die "cannot name $start.folder: $!";
 if ($session ne '' && unlink "$work/lost") {
     print STDERR "No conversation found with session ID: $session\n";
     exit 1;

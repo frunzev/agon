@@ -49,13 +49,14 @@ final class RecordingChatNode {
 
   final Random random;
   final List<JsonObject> commands = <JsonObject>[];
+  JsonObject? attachedFile;
 
   NodeCommandChannel get channel =>
       NodeCommandChannel(transport: ScriptedNodeTransport(answer: answer));
 
   String answer(String inputJson) {
     commands.add(decodeObject(jsonDecode(inputJson)));
-    return encodeSuccessReply(randomChatMessageJson(random));
+    return encodeSuccessReply(attachedFile ?? randomChatMessageJson(random));
   }
 }
 

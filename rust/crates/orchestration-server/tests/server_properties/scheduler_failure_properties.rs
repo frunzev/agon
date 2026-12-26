@@ -20,7 +20,7 @@ use crate::fixtures::{
     create_project, heartbeat_with, one_agent_task, save_task, send_heartbeat,
 };
 use crate::run_fixtures::start_claimed_run;
-use crate::saved_state::block_state_file;
+use crate::saved_state::{block_attached_files, block_state_file};
 use crate::test_client::{
     TEST_LONG_POLL_TIMEOUT, TEST_PUBLIC_ADDRESS, TestServer, block_on,
 };
@@ -146,5 +146,18 @@ proptest! {
 
         let state = test.server.snapshot_state()?;
         prop_assert!(state.offline_devices.is_empty());
+    }
+
+    #[test]
+    fn test_run_scheduler_property_unremovable_files_hold_back_no_job(
+        minute in 0..MINUTES_PER_HOUR,
+    ) {
+        let test = TestServer::start();
+        block_attached_files(&test);
+        let server = open_server_with_due_work(&test, minute);
+
+        prop_assert!(watch_scheduler(&server));
+
+        prop_assert_eq!(server.snapshot_state()?.runs.len(), 2);
     }
 }

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
+import 'package:agent_orchestration/data/models/attached_file.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -10,6 +11,7 @@ import 'package:agent_orchestration/data/rules/run_conversation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/random_run_json.dart';
+import '../../support/attached_file_samples.dart';
 import '../../support/random_inputs.dart';
 import 'support/chat_repository_rig.dart';
 
@@ -113,6 +115,32 @@ void main() {
 
       expect(second.messages, first.messages);
       expect(second.agentActivity, first.agentActivity);
+    }
+  });
+
+  test('test_attach_file_property_returns_the_file_the_node_kept', () async {
+    final Random random = seededRandom(76612);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final ChatRig fixture = buildChatRig(random);
+      final String path = '~/${randomText(random)}.png';
+      final AttachedFile kept = AttachedFile(
+        id: buildAttachedFileId(i),
+        name: randomText(random),
+      );
+      fixture.node.attachedFile = <String, Object?>{
+        'id': kept.id,
+        'name': kept.name,
+      };
+
+      final AttachedFile attached = await fixture.chat.attachFile(path);
+
+      expect(attached, kept);
+      expect(attached.hashCode, kept.hashCode);
+      expect(fixture.node.commands.single, <String, Object?>{
+        'command': 'attach_file',
+        'workspace_id': fixture.workspaces.currentWorkspace().id.value,
+        'path': path,
+      });
     }
   });
 }

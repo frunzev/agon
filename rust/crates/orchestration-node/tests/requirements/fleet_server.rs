@@ -18,13 +18,15 @@ use crate::thread_serving::{
     ADDRESS_SCHEME, BoundListener, ServingThread, bind_listener,
     bind_on_loopback, spawn_serving_thread,
 };
+use crate::waiting::wait_for;
 
 const SERVER_NAME: &str = "fleet server";
+const REBIND_LIMIT: Duration = Duration::from_secs(20);
 
 pub const FLEET_TIMINGS: ServerTimings = ServerTimings {
     scheduler_interval: Duration::from_secs(1),
     runner_presence_timeout: TimeDelta::seconds(10),
-    abandoned_step_timeout: TimeDelta::seconds(10),
+    abandoned_step_timeout: TimeDelta::seconds(30),
 };
 
 #[derive(Debug)]
@@ -58,8 +60,11 @@ impl FleetServer {
             .address
             .strip_prefix(ADDRESS_SCHEME)
             .ok_or("the server address has no scheme")?;
+        let listener = wait_for(REBIND_LIMIT, "the port to be free", || {
+            Ok(bind_listener(listen_address).ok())
+        })?;
         let bound = BoundListener {
-            listener: bind_listener(listen_address)?,
+            listener,
             address: self.address.clone(),
         };
         self.server = open_server(self.data_directory.path(), &bound, clock)?;

@@ -2,13 +2,14 @@ use axum::http::{Method, StatusCode};
 use chrono::{TimeDelta, Utc};
 use orchestration_core::device::{DeviceKind, DeviceRole};
 use orchestration_core::identifiers::WorkspaceId;
-use orchestration_server::remove_old_attached_files;
+use orchestration_server::{ServerError, remove_old_attached_files};
 use proptest::collection::vec;
 use proptest::prelude::*;
 use uuid::Uuid;
 
 use crate::device_role_fixtures::create_account_with_second;
 use crate::fixtures::{create_account, identity_from_seed};
+use crate::saved_state::block_attached_files;
 use crate::test_client::{TestServer, block_on};
 
 const SECOND_SEED: u8 = 73;
@@ -104,5 +105,25 @@ proptest! {
 
         prop_assert_eq!(early.status, StatusCode::OK);
         prop_assert_eq!(late.status, StatusCode::NOT_FOUND);
+    }
+
+    #[test]
+    fn test_save_attached_file_property_a_blocked_folder_is_told(
+        contents in vec(any::<u8>(), 0..500),
+        file_number in any::<u128>(),
+    ) {
+        let test = TestServer::start();
+        block_attached_files(&test);
+        let saved = block_on(async {
+            let account = create_account(&test).await;
+            let path = file_path(account.workspace_id, file_number);
+            test.send_signed(&account.owner, Method::PUT, &path, contents)
+                .await
+        });
+
+        let removal = remove_old_attached_files(&test.server);
+
+        prop_assert_eq!(saved.status, StatusCode::INTERNAL_SERVER_ERROR);
+        prop_assert!(matches!(removal, Err(ServerError::Storage(_))));
     }
 }

@@ -6,6 +6,7 @@ use orchestration_server::{StateStorage, StoredState};
 use crate::test_client::TestServer;
 
 const STATE_FILE_NAME: &str = "state.json";
+const ATTACHED_FILES_FOLDER_NAME: &str = "attached-files";
 
 pub fn read_state(test: &TestServer) -> StoredState {
     test.server.snapshot_state().expect("the state is readable")
@@ -16,6 +17,11 @@ pub fn block_state_file(test: &TestServer) -> PathBuf {
     fs::remove_file(&state_path).expect("the state file is removed");
     fs::create_dir(&state_path).expect("a folder takes its place");
     state_path
+}
+
+pub fn block_attached_files(test: &TestServer) {
+    let files_folder = test.directory.path().join(ATTACHED_FILES_FOLDER_NAME);
+    fs::write(files_folder, []).expect("a file takes the folder's place");
 }
 
 pub fn restart_after_change(

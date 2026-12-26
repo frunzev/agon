@@ -9,8 +9,9 @@ use tokio::io::{
 };
 use tokio::net::{TcpListener, TcpStream};
 use tokio::task::{JoinHandle, JoinSet};
-use tokio::time::sleep;
+use tokio::time::{sleep, timeout};
 
+const CONNECT_LIMIT: Duration = Duration::from_secs(10);
 const ACCEPT_RETRY_PAUSE: Duration = Duration::from_millis(50);
 const ANY_FREE_PORT: u16 = 0;
 const ENCRYPTED_WEB_PORT: &str = "443";
@@ -98,7 +99,8 @@ async fn serve_client(
     };
 
     let target = format!("{host}{PORT_SEPARATOR}{ENCRYPTED_WEB_PORT}");
-    let Ok(mut site) = TcpStream::connect(target).await else {
+    let connecting = timeout(CONNECT_LIMIT, TcpStream::connect(target));
+    let Ok(Ok(mut site)) = connecting.await else {
         return client.write_all(HOST_UNREACHABLE.as_bytes()).await;
     };
     client.write_all(TUNNEL_OPENED.as_bytes()).await?;

@@ -8,12 +8,14 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/data/rules/local_folder_address.dart';
 import 'package:agent_orchestration/data/rules/runner_takeover.dart';
 import 'package:agent_orchestration/data/rules/task_groups.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../requirements/live_task_world.dart';
 import '../../support/gallery/gallery_identifiers.dart';
+import '../../support/gallery/gallery_workspaces.dart';
 import '../../support/random_inputs.dart';
 import '../../support/sample_runners.dart';
 
@@ -29,12 +31,13 @@ RunnerTarget _randomTarget(Random random) {
   ]);
 }
 
-List<ListedTask> _randomTasksOnLostRunner(Random random) {
+List<ListedTask> _randomTasksOnLostRunner(Random random, ProjectId projectId) {
   final List<ListedTask> tasks = <ListedTask>[];
   for (int i = 0; i < random.nextInt(_mostTasks + 1); i += 1) {
     final Task task = buildLiveTask(
       title: 'Task $i',
       status: TaskStatus.running,
+      projectId: projectId,
     );
     tasks.add(
       describeListedTask(
@@ -53,7 +56,10 @@ void main() {
     final Random random = seededRandom(88911);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<ListedTask> tasks = _randomTasksOnLostRunner(random);
+      final List<ListedTask> tasks = _randomTasksOnLostRunner(
+        random,
+        GalleryProjectIds.acmeApp,
+      );
       final List<Runner> runners = randomRunners(random);
 
       final RunnerTakeover takeover = findRunnerTakeover(
@@ -75,6 +81,40 @@ void main() {
       expect(takeover.takerIds, isNot(contains(_lostRunnerId)));
       expect(onlineIds.containsAll(takeover.takerIds), isTrue);
       expect(takeover.takerIds.isEmpty, takeover.movingTaskCount == 0);
+    }
+  });
+
+  test('test_find_runner_takeover_property_folder_tasks_stay_with_it', () {
+    final Random random = seededRandom(88913);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final DeviceId holderId = randomRunner(random).deviceId;
+      final Project project = pickOne(random, galleryProjects)
+          .withRepositories(<Repository>[
+            Repository(
+              address: '$localAddressPrefix${holderId.value}:/work',
+              defaultBranch: 'main',
+              agentAccess: AgentAccess.readOnly,
+            ),
+          ]);
+      final List<ListedTask> tasks = _randomTasksOnLostRunner(
+        random,
+        project.id,
+      );
+
+      final RunnerTakeover takeover = findRunnerTakeover(
+        lostRunnerId: _lostRunnerId,
+        tasks: tasks,
+        runners: <Runner>[
+          ...randomRunners(random),
+          buildOnlineRunnerOn(holderId),
+        ],
+        workflows: const <Workflow>[],
+        projects: <Project>[project],
+      );
+
+      final bool canMove = holderId != _lostRunnerId && tasks.isNotEmpty;
+      expect(takeover.takerIds, <DeviceId>{if (canMove) holderId});
     }
   });
 
